@@ -1,43 +1,88 @@
-import { chromium } from 'playwright';
-import { preview } from 'vite';
-import { writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {preview} from 'vite';
 
-// Independent cold caches, equal bandwidth and latency for every identity.
-const [output, base] = process.argv.slice(2);
-const server = base ? null : await preview({preview:{host:'127.0.0.1',port:4251,strictPort:true}});
-const browser = await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const samples = [];
+const [output, base, mode='desktop', order='forward'] = process.argv.slice(2);
+const zones={LI:'first_campus_3f',ZHANG:'first_campus_4f',ZHOU:'first_campus_8f',CHEN:'skybridge'};
+const identities=Object.keys(zones);
+if(order==='reverse')identities.reverse();
+const devices=mode==='matrix'?['desktop','mobile']:[mode];
+const server=base?null:await preview({preview:{host:'127.0.0.1',port:4251,strictPort:true}});
+const url=base||'http://127.0.0.1:4251/';
+const samples=[];
 try {
-  for (const identity of ['LI','ZHANG','ZHOU','CHEN']) {
-    const page = await browser.newPage({viewport:{width:960,height:600}});
-    const session = await page.context().newCDPSession(page);
-    await session.send('Network.enable');
-    await session.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:1250000,uploadThroughput:625000});
-    await page.addInitScript(() => {
-      let seen = false;
-      const observer = new MutationObserver(() => {
-        if (document.getElementById('asset-loading-mask')) seen = true;
-        else if (seen) {
-          observer.disconnect();
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            window.firstGameFrame = performance.now();
-          }));
-        }
-      });
-      observer.observe(document,{childList:true,subtree:true});
-    });
-    await page.goto((base || 'http://127.0.0.1:4251/')+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded',timeout:120000});
-    await page.waitForFunction(() => window.firstGameFrame && window.worldRouter?.activeZoneInstance,null,{timeout:120000});
-    const sample = await page.evaluate(() => ({
-      zone:window.worldRouter.activeZoneId,
-      firstFrameMs:Math.round(window.firstGameFrame),
-      bytesCompleted:performance.getEntriesByType('resource').filter(r=>r.responseEnd<=window.firstGameFrame).reduce((n,r)=>n+r.encodedBodySize,0)
-    }));
-    samples.push({identity,...sample}); console.log(identity,sample);
-    await page.close();
+  for(const device of devices) {
+    const mobile=device==='mobile';
+    // Separate browser per device. Each visit has an empty HTTP cache and save.
+    const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+    try {
+      for(const identity of identities) {
+        const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:960,height:600},
+          isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
+        const errors=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        const cdp=await page.context().newCDPSession(page);
+        await cdp.send('Network.enable');
+        await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+        await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:1250000,uploadThroughput:625000});
+        if(mobile)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+        await page.addInitScript(()=>{
+          performance.setResourceTimingBufferSize(1500);
+          const marks=window.openingTrace={};
+          const getContext=HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext=function(type,...args) {
+            if(type!=='webgl2'||marks.contextStart)return getContext.call(this,type,...args);
+            marks.contextStart=performance.now();
+            const result=getContext.call(this,type,...args);
+            marks.contextEnd=performance.now();
+            return result;
+          };
+          const info=console.info;
+          console.info=(...args)=>{
+            if(String(args[0]).includes('[WorldRouter] Loading Zone:'))marks.zoneStart=performance.now();
+            info.apply(console,args);
+          };
+          let seen=false;
+          const observer=new MutationObserver(()=>{
+            if(document.getElementById('asset-loading-mask'))seen=true;
+            else if(seen) {
+              observer.disconnect();
+              marks.maskRemoved=performance.now();
+              requestAnimationFrame(()=>requestAnimationFrame(()=>{marks.frame=performance.now();}));
+            }
+          });
+          observer.observe(document,{childList:true,subtree:true});
+        });
+        await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded',timeout:150000});
+        await page.waitForFunction(()=>window.openingTrace.frame&&window.__storyQA?.worldRouter.activeZoneInstance,null,{timeout:150000});
+        const sample=await page.evaluate(()=>{
+          const m=window.openingTrace,q=window.__storyQA,nav=performance.getEntriesByType('navigation')[0];
+          const resources=performance.getEntriesByType('resource').filter(r=>r.startTime<=m.frame);
+          const request=r=>({file:new URL(r.name).pathname.split('/').slice(-2).join('/'),start:Math.round(r.startTime),
+            response:Math.round(r.responseStart),end:Math.round(r.responseEnd),bytes:r.encodedBodySize});
+          return {
+            zone:q.worldRouter.activeZoneId,identity:q.identityManager.currentIdentity,quality:q.qualitySettings.mode,
+            firstFrameMs:Math.round(m.frame),bytesCompleted:resources.filter(r=>r.responseEnd<=m.frame).reduce((n,r)=>n+r.encodedBodySize,0),
+            nav:{dns:Math.round(nav.domainLookupEnd-nav.domainLookupStart),connect:Math.round(nav.connectEnd-nav.connectStart),
+              responseStart:Math.round(nav.responseStart),responseEnd:Math.round(nav.responseEnd),dom:Math.round(nav.domContentLoadedEventEnd)},
+            marks:Object.fromEntries(Object.entries(m).map(([k,v])=>[k,Math.round(v)])),
+            gameMarks:performance.getEntriesByType('mark').filter(x=>x.name.startsWith('opening:')).map(x=>[x.name,Math.round(x.startTime)]),
+            resources:resources.map(request),drawCalls:q.qualitySettings.renderer.info.render.calls,
+            pbrMeshes:window.__materialAudit().pbrMeshCount,
+            environment:!!q.worldRouter.scene.environment,enabled:q.controller.enabled,dialogue:!!q.uiManager.dialogueSequence
+          };
+        });
+        assert.equal(sample.identity,identity);
+        assert.equal(sample.zone,zones[identity]);
+        assert.equal(sample.quality,mobile?'performance':'quality');
+        assert.ok(sample.drawCalls>0&&sample.pbrMeshes>0&&sample.environment&&(sample.enabled||sample.dialogue),'lit, textured and interactive opening');
+        assert.deepEqual(errors,[]);
+        samples.push({device,processFirst:identity===identities[0],...sample});
+        await writeFile(output,JSON.stringify(samples,null,2));
+        console.log(device,identity,sample.firstFrameMs,sample.nav,sample.marks);
+        await page.close();
+      }
+    }finally{await browser.close();}
   }
-  await writeFile(output,JSON.stringify(samples,null,2));
-} finally {
-  await browser.close();
-  await server?.close();
-}
+}finally{await server?.close();}

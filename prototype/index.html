@@ -12,6 +12,12 @@
   <link rel="stylesheet" href="./mobile.css" />
 </head>
 <body>
+  <!-- Discover the shared maps after the build's module links, before JS runs. -->
+  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Wood051_768-JPG_Color.jpg">
+  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Wood051_768-JPG_NormalGL.jpg">
+  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Wood051_768-JPG_Roughness.jpg">
+  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Terrazzo001_768-JPG_Color.jpg">
+  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/PaintedPlaster017_1K-JPG_NormalGL.jpg">
   <div id="asset-loading-mask" role="status" style="position:fixed;inset:0;z-index:50000;background:#101813;color:#e0e6df;display:grid;place-content:center;text-align:center">
     <h1>青嶺醫療中心</h1>
     <p id="asset-loading-message">夜間系統載入中…</p>

@@ -20,9 +20,13 @@ export function asset(parent, name, position, scale = [1, 1, 1], yaw = 0) {
   return model;
 }
 
+function solidGeometry(material, size, radius) {
+  const geometry = new RoundedBoxGeometry(...size, 2, Math.min(radius, ...size.map(v => v / 4)));
+  return applyMetricSurfaceUVs(geometry, material);
+}
+
 export function solid(parent, material, position, size, radius = 0.012) {
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(...size, 2, Math.min(radius, ...size.map(v => v / 4))), material);
-  applyMetricSurfaceUVs(mesh.geometry, material);
+  const mesh = new THREE.Mesh(solidGeometry(material, size, radius), material);
   mesh.position.set(...position);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -62,9 +66,13 @@ export function monitor(parent, materials, x, y, z, yaw = 0) {
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.285), new THREE.MeshBasicMaterial({map}));
   face.position.set(0, 0.36, 0.03); root.add(face);
   solid(root, materials.metal, [0, 0.015, 0.27], [0.43, 0.03, 0.15]);
-  for (let row = 0; row < 4; row++) for (let col = 0; col < 12; col++) {
-    solid(root, materials.wallDark, [-0.195 + col * 0.035, 0.033, 0.215 + row * 0.032], [0.029, 0.005, 0.026], 0.001);
-  }
+  const keys = new THREE.InstancedMesh(solidGeometry(materials.wallDark, [0.029, 0.005, 0.026], 0.001), materials.wallDark, 48);
+  keys.name = 'WorkstationKeyboardKeys';
+  keys.castShadow = keys.receiveShadow = true;
+  const matrix = new THREE.Matrix4();
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 12; col++)
+    keys.setMatrixAt(row * 12 + col, matrix.makeTranslation(-0.195 + col * 0.035, 0.033, 0.215 + row * 0.032));
+  root.add(keys);
   // Ordinary workstation items sit on the same existing desktop footprint.
   const mouse=new THREE.Mesh(new THREE.SphereGeometry(.035,16,10),materials.metal);
   mouse.scale.set(1,.55,1.5);mouse.position.set(.29,.022,.27);root.add(mouse);
@@ -94,14 +102,21 @@ export function wallTrim(parent, materials) {
     return object.isMesh && p?.height >= 2.4 && (p.width <= 0.45 || p.depth <= 0.45);
   });
   const root = artRoot(parent, 'Skirting');
+  const strips = new Map();
   for (const wall of walls) {
     const {width, depth} = wall.geometry.parameters;
     const alongX = width > depth;
+    const size = [alongX ? width : 0.025, 0.11, alongX ? 0.025 : depth];
+    const key = size.join(',');
+    if (!strips.has(key)) strips.set(key, solidGeometry(materials.wallBumper, size, 0.012));
     const p = wall.position;
     for (const side of [-1, 1]) {
       const x = p.x + (alongX ? 0 : side * (width / 2 + 0.012));
       const z = p.z + (alongX ? side * (depth / 2 + 0.012) : 0);
-      solid(root, materials.wallBumper, [x, 0.055, z], [alongX ? width : 0.025, 0.11, alongX ? 0.025 : depth]);
+      const strip = new THREE.Mesh(strips.get(key), materials.wallBumper);
+      strip.position.set(x, 0.055, z);
+      strip.castShadow = strip.receiveShadow = true;
+      root.add(strip);
     }
   }
 }

@@ -433,6 +433,31 @@
       "file": "artpass2/night-enamels.webp",
       "bytes": 385862,
       "sha256": "b7e78a217d6338e6b44a2e1a427322dbab295d639677a31e5f2d72b4a0e2fe31"
+    },
+    {
+      "file": "artpass2/night-prints.webp",
+      "bytes": 127800,
+      "sha256": "282266e4e19dc790a28df57f2cdcc7fce481b57d8a868ce0766a28ffc7e040d9"
+    },
+    {
+      "file": "artpass2/heritage-portraits.webp",
+      "bytes": 63308,
+      "sha256": "68cb996f35a66cf87e812b0c8b24b2295bc194dd16c71622f6f3f1a013fb8bad"
+    },
+    {
+      "file": "artpass2/enamel-boards.webp",
+      "bytes": 12766,
+      "sha256": "983754540fb5a8336348a4d01ec58f2ce23677882cc096421ecf6974d3f3d7b6"
+    },
+    {
+      "file": "artpass2/reservoir-dusk.webp",
+      "bytes": 85194,
+      "sha256": "7b08b77a7cbf055d2fcd890106d2d4f2141117dbde78c2f3dd983f8ed5f29ff0"
+    },
+    {
+      "file": "artpass2/reservoir-east.webp",
+      "bytes": 187382,
+      "sha256": "611f1c237c1ebdbd5a5c42ddb00d8c070c1bd6f9051ca232a4c081c2fda9d385"
     }
   ]
 }

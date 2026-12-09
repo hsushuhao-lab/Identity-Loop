@@ -13,6 +13,20 @@ const gltf=await new GLTFLoader().parseAsync(JSON.stringify(doc),'');
 const original=GLTFLoader.prototype.loadAsync;GLTFLoader.prototype.loadAsync=async()=>gltf;
 try{
  await preloadAnnieAsset();
+ for(const posture of ['standing','seated']){
+  const parent=new THREE.Group();
+  const trainer=createAnnieArt(parent,{state:'STORAGE_STATIC',posture});
+  const vertex=new THREE.Vector3();
+  trainer.userData.rig.model.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   assert(mesh.frustumCulled,'off-camera storage trainer can be skipped');
+   for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+    mesh.getVertexPosition(i,vertex);
+    assert(mesh.boundingSphere.containsPoint(vertex),posture+' trainer must remain fully inside its culling bounds');
+   }
+  });
+  disposeZoneArt(parent);
+ }
  for(const state of ['STORAGE_STATIC','BRIDGE_MANIFEST','FLOOR6_CPR']){
   const parent=new THREE.Group(),a=createAnnieArt(parent,{state,position:[1.42,0,-7.3],rotationY:-Math.PI/2}),r=a.userData.rig;
   assert.equal(Object.keys(r.bones).length,53);assert.equal(r.head.parent.isBone,true,'preserve skin hierarchy');

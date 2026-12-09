@@ -10,6 +10,37 @@ export const ART_PASS2=Object.freeze({
 
 const imageCache=new Map();
 const imagePromises=new Map();
+const nightTextures=new Map();
+
+export function loadNightArt(file){
+  return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    .then(()=>preloadArtPass2Image(base+'assets/artpass2/'+file+'.webp'));
+}
+
+export function updateArchivePrint(texture,tile,zoneRoot){
+  if(typeof Image==='undefined'||typeof requestAnimationFrame!=='function')return;
+  loadNightArt('heritage-portraits').then(image=>{
+    if(!zoneRoot.parent)return;
+    const w=image.width/5,h=image.height/2;
+    texture.image.getContext('2d').drawImage(image,(tile%5)*w,Math.floor(tile/5)*h,w,h,16,16,224,210);
+    texture.needsUpdate=true;texture.userData.archiveReady=true;
+  }).catch(error=>console.warn('[night art] archive photograph',error));
+}
+
+export function nightTexture(file,fallback,repeat=false){
+  if(typeof Image==='undefined'||typeof requestAnimationFrame!=='function')return null;
+  if(nightTextures.has(file))return nightTextures.get(file);
+  const pixel=document.createElement('canvas');pixel.width=pixel.height=1;
+  const ctx=pixel.getContext('2d');ctx.fillStyle=fallback;ctx.fillRect(0,0,1,1);
+  const texture=new THREE.Texture(pixel);
+  texture.name=file;texture.colorSpace=THREE.SRGBColorSpace;texture.userData.sharedAsset=true;
+  if(repeat)texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.needsUpdate=true;nightTextures.set(file,texture);
+  loadNightArt(file).then(image=>{
+    texture.dispose();texture.image=image;texture.needsUpdate=true;
+  }).catch(error=>{nightTextures.delete(file);console.warn('[night art]',file,error);});
+  return texture;
+}
 
 export function preloadArtPass2Image(key){
   const url=ART_PASS2[key]||key;

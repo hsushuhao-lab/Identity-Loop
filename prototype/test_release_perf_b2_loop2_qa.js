@@ -11,9 +11,11 @@ const zoneAssets=readFileSync('./src/art/ZoneAssetManifest.js','utf8');
 const b2=readFileSync('./src/world/zones/B2Archive.js','utf8');
 const routes=readFileSync('./src/world/shared/WorldRoutes.js','utf8');
 
-const essentialPreload=main.indexOf('await preloadZoneEssential(openingZoneId)');
-const sceneSetup=main.indexOf('// Setup Three.js Scene & Renderer');
-assert(essentialPreload>=0&&essentialPreload<sceneSetup,'opening essential models and PBR must be ready before scene construction');
+const start=main.indexOf('const openingAssetsReady=prepareOpeningAssets()');
+const gpu=main.indexOf('new THREE.PMREMGenerator');
+const ready=main.indexOf('await openingAssetsReady');
+assert(main.includes('()=>preloadZoneEssential(openingZoneId)')&&start>=0&&start<gpu&&gpu<ready&&ready<main.indexOf('new WorldRouter('),
+  'GPU setup overlaps asset loading and the world receives complete models and PBR');
 assert(zoneAssets.includes('preloadAssetNames(entries.models')&&zoneAssets.includes('preloadMaterialSurfaces(entries.surfaces'),'essential contract must load models and PBR together');
 for(const asset of ['officeChair','storageCabinet','workDesk','printer','bench','plant'])assert(zoneAssets.includes(`'${asset}'`),'opening critical asset missing: '+asset);
 assert(!main.includes('deferredHospitalAssets'),'first paint must not start a whole-world download storm');

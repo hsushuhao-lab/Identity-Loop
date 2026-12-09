@@ -17,6 +17,7 @@ import {installHospitalSurfaceKit,finishHospitalLighting} from '../art/HospitalS
 import {isMaterialSurfaceReady} from '../art/MaterialRegistry.js';
 import {installSignalLedgerProps} from '../art/SignalLedgerProps.js';
 import {installEchoSurveyProps} from '../art/EchoSurveyProps.js';
+import {installNightInteriors} from '../art/NightInteriors.js';
 
 import { FirstCampus3F } from './zones/FirstCampus3F.js';
 import { FirstCampus4F } from './zones/FirstCampus4F.js';
@@ -160,6 +161,7 @@ export class WorldRouter {
     this.installReadySurfaceKit(zoneId,this.activeZoneInstance);
     applyExteriorTime(this.activeZoneInstance.zoneGroup,gameState.gameTime);
     installEraPosters(this.activeZoneInstance, zoneId);
+    installNightInteriors(this.activeZoneInstance,zoneId);
     installMemoryEvidence(this.activeZoneInstance, zoneId);
     installIdentityFloorPhoto(this.activeZoneInstance, zoneId);
     addTravelFixtures(this.activeZoneInstance, zoneId);

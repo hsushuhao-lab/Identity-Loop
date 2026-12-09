@@ -6,6 +6,7 @@ import { worldNarrative, isIdentityRouteMode } from '../../story/IdentityPrivacy
 import { artRoot, solid, wallTrim } from '../../art/ArtDetails.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { buildDistantNightLandscape } from '../../art/LandscapeArt.js';
+import {updateArchivePrint} from '../../art/ArtPass2Assets.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
@@ -170,6 +171,7 @@ export class Skybridge {
     });
 
     // Archival vintage B&W portraits and historical exhibition along bridge columns
+    let archiveTile=0;
     const buildBridgePortrait = (x, y, z, rotY, title, role, period) => {
       const cv = document.createElement('canvas');
       cv.width = 256; cv.height = 320;
@@ -189,9 +191,10 @@ export class Skybridge {
       ctx.font = '12px sans-serif'; ctx.fillStyle = '#968e7b';
       ctx.fillText(role, 128, 277); ctx.fillText(period, 128, 292);
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      updateArchivePrint(tex,archiveTile++,this.zoneGroup);
       const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.90, 0.04), new THREE.MeshStandardMaterial({ color: 0x2b1c11, roughness: 0.7 }));
-      frame.position.z = -0.02; grp.add(frame);
+      frame.position.z = -0.026; grp.add(frame);
       grp.add(new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.84), new THREE.MeshBasicMaterial({ map: tex })));
       this.zoneGroup.add(grp);
     };

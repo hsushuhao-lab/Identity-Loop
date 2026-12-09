@@ -1,4 +1,5 @@
 import { AccessDoor } from '../shared/AccessDoor.js';
+import {updateArchivePrint} from '../../art/ArtPass2Assets.js';
 // FirstCampus8FBridgeEntry.js - Milestone M6: First Campus 8F Skybridge Transition Vestibule
 import * as THREE from 'three';
 import { worldNarrative } from '../../story/IdentityPrivacy.js';
@@ -111,6 +112,7 @@ export class FirstCampus8FBridgeEntry {
     });
 
     // Archival vintage B&W portraits on vestibule walls
+    let portraitIndex=0;
     const buildPortrait = (x, y, z, rotY, title, role, period) => {
       const cv = document.createElement('canvas');
       cv.width = 256; cv.height = 320;
@@ -130,9 +132,10 @@ export class FirstCampus8FBridgeEntry {
       ctx.font = '12px sans-serif'; ctx.fillStyle = '#99917d';
       ctx.fillText(role, 128, 277); ctx.fillText(period, 128, 292);
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      updateArchivePrint(tex,[0,1,6,8][portraitIndex++],this.zoneGroup);
       const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.92, 0.04), new THREE.MeshStandardMaterial({ color: 0x2b1c11, roughness: 0.7 }));
-      frame.position.z = -0.02; grp.add(frame);
+      frame.position.z = -0.026; grp.add(frame);
       grp.add(new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.86), new THREE.MeshBasicMaterial({ map: tex })));
       this.zoneGroup.add(grp);
     };

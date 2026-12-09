@@ -41,22 +41,27 @@ gameState.addListener((event,data)=>{
   }
   if(event==='loop_reset')soundManager.stopPhoneRing();
 });
-RectAreaLightUniformsLib.init();
 const requestedOpeningZone = new URLSearchParams(location.search).get('zone');
 const openingZoneId = identityLoopMode ? (ROUTE_STEPS[identityManager.currentRouteStep]?.zoneId||'first_campus_3f') : (zoneAssetManifest[requestedOpeningZone] ? requestedOpeningZone : 'first_campus_3f');
 const loadingMask=document.getElementById('asset-loading-mask');
 const loadingMessage=document.getElementById('asset-loading-message');
 const loadingRetry=document.getElementById('asset-loading-retry');
-while(true){
-  try{await withLoadDeadline(async()=>await preloadZoneEssential(openingZoneId),OPENING_LOAD_TIMEOUT_MS);break;}
-  catch(error){
-    console.error('[art] opening essential load failed',error);
-    loadingMessage.textContent='必要資料載入失敗，請重試。';
-    loadingRetry.hidden=false;
-    await new Promise(resolve=>{loadingRetry.onclick=resolve;});
-    loadingRetry.onclick=null;loadingRetry.hidden=true;
-    loadingMessage.textContent='夜間系統載入中…';
+async function prepareOpeningAssets(){
+  performance.mark('opening:assets-start');
+  while(true){
+    try{
+      await withLoadDeadline(()=>preloadZoneEssential(openingZoneId),OPENING_LOAD_TIMEOUT_MS);
+      break;
+    }catch(error){
+      console.error('[art] opening essential load failed',error);
+      loadingMessage.textContent='必要資料載入失敗，請重試。';
+      loadingRetry.hidden=false;
+      await new Promise(resolve=>{loadingRetry.onclick=resolve;});
+      loadingRetry.onclick=null;loadingRetry.hidden=true;
+      loadingMessage.textContent='夜間系統載入中…';
+    }
   }
+  performance.mark('opening:assets-ready');
 }
 const prefetchDestinationAssets = async destination => {
   const zoneId=destination?.zoneId;
@@ -89,6 +94,7 @@ import { IdentityLoopPanel, resumeM9WorldInput } from './ui/IdentityLoopPanel.js
 
 
 // Setup Three.js Scene & Renderer
+performance.mark('opening:renderer-start');
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x201c19);
@@ -108,6 +114,10 @@ catch {
   loadingRetry.hidden=false; loadingRetry.onclick=()=>location.reload();
   await new Promise(()=>{});
 }
+const openingAssetsReady=prepareOpeningAssets();
+// Dispatch the asset queue's microtasks before lighting and reflections take the main thread.
+await new Promise(resolve=>setTimeout(resolve,0));
+RectAreaLightUniformsLib.init();
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -125,6 +135,10 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new OutputPass());
 const qualitySettings = new QualitySettings(renderer, composer);
+performance.mark('opening:renderer-ready');
+// GPU setup and network requests are independent. World factories below
+// still receive their complete models, materials and reflection environment.
+await openingAssetsReady;
 
 import { WorldRouter } from './world/WorldRouter.js';
 
@@ -2120,6 +2134,7 @@ const zoneParam = urlParams.get('zone');
 const spawnParam = urlParams.get('spawn');
 const camPreset = urlParams.get('cam');
 
+performance.mark('opening:world-start');
 if(identityLoopMode){
   await identityRouteDirector.start();
 } else if (zoneParam || spawnParam) {
@@ -2169,7 +2184,9 @@ if (import.meta.env.DEV || urlParams.get('debug') === '1') {
   window.renderResourceStats = () => ({ ...renderer.info.memory });
 }
 
+performance.mark('opening:world-ready');
 animate();
+performance.mark('opening:render-submitted');
 loadingMask.remove();
 requestAnimationFrame(() => setTimeout(() => {
   void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));

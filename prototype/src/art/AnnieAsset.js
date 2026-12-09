@@ -47,7 +47,19 @@ export function createAnnieAsset(parent,{state='STORAGE_STATIC',position=[0,0,0]
     pose(root);
     if(seated&&stool)makeStool(root,resources);
     else {const anchor=new THREE.Group();anchor.name='Annie_Stool';anchor.visible=false;root.add(anchor);}
-    root.updateMatrixWorld(true);return root;
+    root.updateMatrixWorld(true);
+    if(state==='STORAGE_STATIC'){
+      // An entire 1.65 m trainer fits inside this envelope, including the
+      // seated limbs and turned head. Carry it with the mesh on cart relocation.
+      const envelope=new THREE.Sphere(new THREE.Vector3(0,.8,0),1.65);
+      model.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        const rootToMesh=mesh.matrixWorld.clone().invert().multiply(root.matrixWorld);
+        mesh.boundingSphere=envelope.clone().applyMatrix4(rootToMesh);
+        mesh.frustumCulled=true;
+      });
+    }
+    return root;
   };
   // A prefetched factory initializes synchronously, keeping existing named rig
   // anchors available during zone construction. The promise remains awaitable.
