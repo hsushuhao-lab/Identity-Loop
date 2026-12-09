@@ -363,6 +363,7 @@ export class IdentityRouteDirector {
   update() {
     this.syncAssessmentPresence();
     this.updateZhangArchivePressure();
+    if(this.uiManager.journalModal?.classList.contains('active'))return;
     if(
       this.step==='M5' &&
       this.beats[this.beatIndex]?.forcedBridgeReveal &&
@@ -512,7 +513,7 @@ export class IdentityRouteDirector {
       if(index===1) return { id:'DUTY_LOG', prompt:'打開並簽署 316 值班簿', passthrough:true, completeTask:'DUTY_LOG' };
       if(index===2) return { type:'credential_drawer_316', prompt:'打開活動櫃取得 HIS 登入卡', passthrough:true, completeFlag:'HIS_CREDENTIALS' };
       if(index===3) return { type:'workstation', prompt:'使用 316 HIS 工作站完成電子交班', passthrough:true, completeTask:'E_HANDOFF' };
-      if(index===4) return { type:'locker_316', prompt:'在電子櫃輸入 1700 解鎖', passthrough:true, completeFlag:'LOCKER_OPENED' };
+      if(index===4) return { type:'locker_316', prompt:'檢查值班櫃的電子鎖', passthrough:true, completeFlag:'LOCKER_OPENED' };
       if(index===5) return { id:'KEY_PICKUP', prompt:'從電子櫃內拿取正式值班鑰匙與感應卡', passthrough:true, completeTask:'KEY_PICKUP' };
       if((identity==='ZHANG'||identity==='LI')&&index===6) return { id:'316_PHONE', prompt:'接聽正在響的 316 電話' };
     }
@@ -1658,7 +1659,8 @@ export class IdentityRouteDirector {
     }else if(this.step==='M6'&&this.awaitingZone==='phantom_6f'){
       objective='回 4F 值班室；搭乘一般電梯';
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex>0&&this.beatIndex<6){
-      objective='完成 316 交班（可自由操作）：值班簿／HIS 登入卡／HIS 電子交班／1700 值班櫃／正式鑰匙與感應卡';
+      const next=['','翻開值班簿，簽到並閱讀交班附註','從書桌下方活動櫃取得 HIS 登入卡','使用 HIS 工作站完成電子交班','依值班簿的附註解開電子櫃','從櫃中領取正式鑰匙與感應卡'][this.beatIndex];
+      objective='完成 316 交班（可自由操作）｜'+next;
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex===0){
       if(!this.gameState.getFlag('FOUND_316_SPARE_KEY')) objective='前往三樓警衛查哨點，取得 316 備援鑰匙';
       else if(!this.gameState.getFlag('OPENED_316')) objective='回到 316 門口，用備援鑰匙開門';

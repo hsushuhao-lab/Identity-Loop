@@ -9,6 +9,7 @@ import { createAnnieArt } from '../../art/AnnieArt.js';
 import { Level3FBlockout } from '../Level3FBlockout.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { applyFirstFloorArt } from '../../art/FirstFloorArt.js';
+import { installPatrolGallery } from '../../art/PatrolGallery.js';
 import { applyAct1CollisionHotfix } from '../CollisionHotfix.js';
 import { KeyedKnobDoor } from '../shared/KeyedKnobDoor.js';
 import { asset, solid } from '../../art/ArtDetails.js';
@@ -201,17 +202,22 @@ export class FirstCampus3F {
     this.archiveDoor.setClosed(true);
 
     // Night guard patrol checkpoint opposite the museum wall. The 316 spare key is hidden here.
+    this.setGalleryTime = installPatrolGallery(this.zoneGroup, m);
     const patrolBox=solid(this.zoneGroup,m.metal,[19,1.34,1.69],[.48,.62,.12]);
     patrolBox.name='GuardPatrolCheckpoint_3F';
-    const patrolCanvas=document.createElement('canvas');patrolCanvas.width=480;patrolCanvas.height=220;
-    const pctx=patrolCanvas.getContext('2d');pctx.fillStyle='#dfe5e0';pctx.fillRect(0,0,480,220);
-    pctx.fillStyle='#385344';pctx.fillRect(0,0,480,58);pctx.fillStyle='#fff';pctx.font='bold 25px sans-serif';pctx.fillText('夜間警衛查哨點',20,39);
-    pctx.fillStyle='#34463d';pctx.font='20px sans-serif';pctx.fillText('巡檢紀錄／備援物品',20,96);pctx.fillText('17:00  三樓交接巡查',20,132);pctx.fillText('STAFF ONLY',20,172);
+    const patrolCanvas=document.createElement('canvas');patrolCanvas.width=560;patrolCanvas.height=480;
+    const pctx=patrolCanvas.getContext('2d');
     const patrolTex=new THREE.CanvasTexture(patrolCanvas);patrolTex.colorSpace=THREE.SRGBColorSpace;
     this.patrolCanvas=patrolCanvas;this.patrolContext=pctx;this.patrolTexture=patrolTex;
+    this.drawPatrolRegister(false);
     const patrolFace=new THREE.Mesh(new THREE.PlaneGeometry(.42,.38),new THREE.MeshBasicMaterial({map:patrolTex}));
     patrolFace.position.set(19,1.38,1.625);patrolFace.rotation.y=Math.PI;this.zoneGroup.add(patrolFace);
-    const hiddenKey=new THREE.Mesh(new THREE.TorusGeometry(.045,.009,10,20),m.stainless);hiddenKey.visible=false;hiddenKey.position.set(19,1.18,1.61);this.zoneGroup.add(hiddenKey);
+    const hiddenKey=new THREE.Mesh(new THREE.TorusGeometry(.042,.007,8,20),m.stainless);
+    hiddenKey.position.set(19,1.18,1.605);this.zoneGroup.add(hiddenKey);
+    const tagMaterial=new THREE.MeshStandardMaterial({color:0xc69a52,metalness:.56,roughness:.39});
+    solid(hiddenKey,tagMaterial,[.014,-.075,0],[.055,.094,.009]);
+    solid(hiddenKey,m.stainless,[-.024,-.078,0],[.015,.102,.009]);
+    solid(hiddenKey,m.stainless,[-.014,-.115,0],[.025,.012,.009]);
     // Interaction slab is physically aligned to the visible patrol board.
     // Keep a forgiving first-person hit area, but center it on the visible plaque so
     // the prompt no longer floats above/below the board.
@@ -499,6 +505,7 @@ export class FirstCampus3F {
   }
 
   syncStoryState() {
+    this.setGalleryTime?.(gameState.gameTime);
     const liPatrol=gameState.getFlag('LI_2117_PATROL_ACTIVE')===true;
     const moved=liPatrol||gameState.getFlag('NIGHT_PATROL_RETURN_3F')||gameState.getFlag('B2_EXITED_PERMANENTLY');
     const finalOffice=gameState.getFlag('B2_EXITED_PERMANENTLY')&&(gameState.getFlag('M7_B2_RESOLVED')||gameState.getFlag('HISTORY_PERSONNEL_PROFILES_REVIEWED'));
@@ -518,13 +525,26 @@ export class FirstCampus3F {
   }
 
   setPatrolFutureEntry() {
-    if(!this.patrolContext||!this.patrolCanvas||!this.patrolTexture)return;
-    const ctx=this.patrolContext,canvas=this.patrolCanvas;
-    ctx.fillStyle='#dfe5e0';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#385344';ctx.fillRect(0,0,canvas.width,58);ctx.fillStyle='#fff';ctx.font='bold 25px sans-serif';ctx.fillText('夜間警衛查哨點',20,39);
-    ctx.fillStyle='#34463d';ctx.font='20px sans-serif';ctx.fillText('巡檢紀錄／備援物品',20,94);ctx.fillText('17:00  三樓交接巡查',20,128);
-    ctx.fillStyle='#8a2f29';ctx.font='bold 21px sans-serif';ctx.fillText('21:17  三樓巡查完成',20,164);
-    ctx.fillStyle='#34463d';ctx.font='16px sans-serif';ctx.fillText('STAFF ONLY',20,198);
+    if(this.patrolContext && !this.patrolFutureStamped)this.drawPatrolRegister(true);
+  }
+
+  drawPatrolRegister(stamped) {
+    const ctx=this.patrolContext;
+    ctx.fillStyle='#ece2cb';ctx.fillRect(0,0,560,480);
+    ctx.fillStyle='#1e4546';ctx.fillRect(0,0,560,106);
+    ctx.fillStyle='#fbf1d8';ctx.font='bold 44px sans-serif';ctx.fillText('夜間警衛查哨點',27,68);
+    ctx.fillStyle='#6d6d59';ctx.font='23px sans-serif';ctx.fillText('東廊　／　備援鑰匙借用',28,153);
+    ctx.fillStyle='#a69c80';
+    for(let y=182;y<=405;y+=74)ctx.fillRect(26,y,508,2);
+    ctx.fillRect(155,182,2,222);
+    ctx.fillStyle='#2c504d';ctx.font='bold 30px monospace';ctx.fillText('17:00',34,232);
+    ctx.font='30px sans-serif';ctx.fillText('三樓交接巡查',175,232);
+    if(stamped){
+      ctx.strokeStyle='#954c40';ctx.lineWidth=3;ctx.strokeRect(31,267,466,52);
+      ctx.fillStyle='#934b40';ctx.font='bold 30px sans-serif';ctx.fillText('21:17　 三樓巡查完成',44,303);
+    }
+    ctx.fillStyle='#746e5b';ctx.font='22px sans-serif';ctx.fillText('總務室留存聯　・　歸還請掛回原鉤',28,449);
+    this.patrolFutureStamped=stamped;
     this.patrolTexture.needsUpdate=true;
   }
 

@@ -243,10 +243,16 @@ export class UIManager {
         e.preventDefault();this.stepMemory((e.code==='KeyA'||e.code==='ArrowLeft')?-1:1);return;
       }
       if(e.code==='Tab'){
-        e.preventDefault();
-        if(isIdentityRouteMode()){document.querySelector('#identity-loop-panel button')?.focus();return;}
-        if(this.journalModal?.classList.contains('active'))this.closeJournal();
-        else this.openJournal();
+        if(this.journalModal?.classList.contains('active')){
+          e.preventDefault();
+          if(!e.repeat)this.closeJournal();
+        }else if(isIdentityRouteMode()){
+          if(e.repeat || e.shiftKey || e.target.closest?.('input, button, select, textarea, summary, a'))return;
+          if(this.openFieldNotes?.())e.preventDefault();
+        }else{
+          e.preventDefault();
+          if(!e.repeat)this.openJournal();
+        }
         return;
       }
       if (e.code === 'Backquote' && (import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1')) {
@@ -291,6 +297,7 @@ export class UIManager {
   }
 
   showDialogue(lines, onComplete = null) {
+    if(this.journalModal?.classList.contains('active'))this.closeJournal(false);
     this.dialogueSequence = {lines, index:0, onComplete};
     this.advanceDialogue();
   }
@@ -403,7 +410,7 @@ export class UIManager {
       ? '櫃門已解鎖｜請從場景中的櫃內拿取值班物品'
       : '請輸入交班時間代碼（HHMM）';
     const input=document.getElementById('locker-code');
-    if(input&&!opened&&persistentMemory.data.knownCodes.pass_1700)input.value='1700';
+    if(input&&!opened)input.value=!isIdentityRouteMode()&&persistentMemory.data.knownCodes.pass_1700?'1700':'';
     this.lockerModal?.classList.add('active');
   }
 
@@ -720,27 +727,32 @@ export class UIManager {
 
   setBed33Handlers(handlers){this.bed33Handlers=handlers;}
 
-  openJournal(){
+  openJournal(entries){
     document.exitPointerLock?.();
     const notes=document.getElementById('journal-notes');
     const count=document.getElementById('journal-loop-count');
-    if(count)count.textContent=persistentMemory.data.loopCount===0?'這是第一次值班。':`已經回到這個夜班 ${persistentMemory.data.loopCount} 次。`;
+    const lines=entries ?? persistentMemory.data.journalNotes.map(note=>note.text);
+    if(count)count.textContent=entries
+      ? `${this.gameState.gameTime}　／　本次夜班　·　${lines.length} 筆紀錄`
+      : persistentMemory.data.loopCount===0?'這是第一次值班。':`已經回到這個夜班 ${persistentMemory.data.loopCount} 次。`;
     if(notes){
       notes.replaceChildren();
-      if(!persistentMemory.data.journalNotes.length){
-        const empty=document.createElement('div');empty.className='journal-empty';empty.textContent='除了印好的醫療換算表，沒有其他筆記。';notes.appendChild(empty);
+      if(!lines.length){
+        const empty=document.createElement('div');empty.className='journal-empty';
+        empty.textContent=entries?'今晚還沒有留下筆記。':'除了印好的醫療換算表，沒有其他筆記。';notes.appendChild(empty);
       }else{
-        for(const item of persistentMemory.data.journalNotes){
-          const row=document.createElement('div');row.className='journal-note';row.textContent=item.text;notes.appendChild(row);
+        for(const line of lines){
+          const row=document.createElement('div');row.className='journal-note';row.textContent=line;notes.appendChild(row);
         }
       }
     }
     this.journalModal?.classList.add('active');
+    document.getElementById('btn-close-journal')?.focus();
   }
 
-  closeJournal(){
+  closeJournal(resume=true){
     this.journalModal?.classList.remove('active');
-    this.onTerminalClose?.();
+    if(resume)this.onTerminalClose?.();
   }
 
   openBed33Assignment({canReject=false,rememberedRule=false}={}){

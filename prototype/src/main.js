@@ -185,13 +185,24 @@ uiManager = new UIManager(
 );
 
 uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep}:null;
+uiManager.openFieldNotes = () => {
+  if (!controller.enabled || uiManager.dialogueSequence || identityManager.runSave.runEnded ||
+      document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #identity-loop-panel.visible, #asset-loading-mask, #quality-settings[open]')) return false;
+  controller.resetInput();
+  controller.enabled = false;
+  const entries = Object.values(identityManager.runSave.evidence).map(item =>
+    anonymousNarrative(item.visibleText || item.summary || item.label || '舊版筆記字跡不清')
+  );
+  uiManager.openJournal(entries);
+  return true;
+};
 const hospitalPanel = new HospitalPanel({ simulation: hospitalSimulation, controller, worldRouter,
   context: () => ({ identity: identityManager.currentIdentity, seed: identityManager.runSave.runSeed, time: gameState.gameTime }),
   onClose: () => controller.requestPointerLock() });
 const touchControls = new TouchControls(controller, {
   blocked: () => Boolean(document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing, details#quality-settings[open]')),
   inspect: item => { if (item) uiManager.showSubtitle('觀察', identityLoopMode ? anonymousNarrative(item.label) : item.label, 3000); },
-  journal: () => document.body.classList.toggle('touch-objective-open'),
+  journal: () => identityLoopMode ? uiManager.openFieldNotes() : document.body.classList.toggle('touch-objective-open'),
   hasDialogue: () => Boolean(uiManager.dialogueSequence),
   notify:text=>uiManager.showSubtitle('操作',text,2600),
   continueDialogue: () => { if (uiManager.dialogueSequence) document.dispatchEvent(new KeyboardEvent('keydown', { code:'KeyE', key:'e', bubbles:true })); }
@@ -1026,13 +1037,22 @@ controller.onInteract = async (interactable) => {
       if(interactable.targetGroup)interactable.targetGroup.visible=false;
       interactable.interactable=false;
       soundManager.playKeyPickup();
-      uiManager.showSubtitle('值班醫師','「警衛查哨點裡真的留了 316 的備援鑰匙。先回去開門。」',3200);
+      if (identityLoopMode) {
+        const observation = {
+          ZHANG: '黃銅牌背面磨出一道凹痕。我用拇指把它遮住，免得刮到病人的手。',
+          LI: '拿到鑰匙，我先去摸口袋裡的筆。借用人那一格很窄。我握著筆，竟寫不下第一個字。',
+          ZHOU: '鑰匙取下來，牆上留了一圈淡色的印。我退了半步，剛好把空鉤和那幅山景框在一起。',
+          CHEN: '我把鑰匙收進靠走廊那側的口袋，另一隻手自然空了出來，像還要扶著什麼過門。'
+        }[identityManager.currentIdentity];
+        identityManager.recordEvidence({id:'patrol:spare-key',category:'route',milestone:'M1',visibleText:'查哨點｜'+observation});
+        uiManager.showSubtitle('內心',observation,5200);
+      } else uiManager.showSubtitle('值班醫師','「警衛查哨點裡真的留了 316 的備援鑰匙。先回去開門。」',3200);
       uiManager.showPrompt(null);
     }
   } else if (interactable.type === 'office_316_door') {
     if(!gameState.getFlag('FOUND_316_SPARE_KEY')){
-      soundManager.playClick();
-      uiManager.showSubtitle('316 總醫師辦公室','門鎖著。學長說過可以先去警衛查哨點看看。',3200);
+      soundManager.playDoorLockClack();
+      uiManager.showSubtitle('316 總醫師辦公室','門把只轉了半圈。門牌下的小箭頭指向走廊盡頭的山景壁畫；備援鑰匙在那裡的查哨箱。',4800);
       return;
     }
     if(!gameState.getFlag('OPENED_316')){

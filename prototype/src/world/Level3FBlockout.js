@@ -4,6 +4,7 @@ import {createAnnieArt} from '../art/AnnieArt.js';
 import { getMaterials, materialForSurface } from '../art/MaterialRegistry.js';
 import { applyExteriorTime } from '../art/CampusBackdrop.js';
 import {buildLegacyArchiveTerminal} from '../art/LegacyTerminalArt.js';
+import { fitDutyDoorGlass } from '../art/PatrolGallery.js';
 
 export class Level3FBlockout {
   constructor(scene) {
@@ -772,11 +773,12 @@ export class Level3FBlockout {
     this.scene.add(jambTop);
 
     // 316 is locked after office hours. The spare key is hidden nearby.
-    const doorMat = new THREE.MeshStandardMaterial({ color: 0x6d4c36, roughness: 0.62 });
+    const doorMat = materialForSurface('doorWood', 1.08, 2.28);
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.08,2.28,.07),doorMat);
     door.position.set(2.4,1.14,2.46);door.castShadow=true;
     door.userData={interactable:true,id:'316_OFFICE_DOOR',type:'office_316_door',label:'316 總醫師辦公室｜上鎖'};
     this.scene.add(door);this.interactables.push(door);this.officeDoorLeaf=door;this.officeDoorOpen=false;
+    fitDutyDoorGlass(door, this.materials);
     this.officeDoorCollider=new THREE.Box3(new THREE.Vector3(1.86,0,2.40),new THREE.Vector3(2.94,2.35,2.54));
     this.colliders.push(this.officeDoorCollider);
     const handleMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: 0.85, roughness: 0.25 });

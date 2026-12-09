@@ -846,6 +846,24 @@ body.his-flicker #canvas-container{animation:his-power-flicker .42s linear}
 .journal-notes{padding:24px 32px 34px;overflow:auto;min-height:280px;font-family:"Noto Serif TC","PMingLiU",serif;background:linear-gradient(90deg,rgba(255,255,255,.018),transparent 8%,transparent 92%,rgba(255,255,255,.015))}
 .journal-note{padding:11px 4px;border-bottom:1px dashed #3a342c;font-size:17px;line-height:1.7;color:#e1d4bd}
 .journal-note::before{content:"— ";color:#8b2f29}.journal-empty{color:#746b5c;font-style:italic}
+.identity-route-mode .journal-book {
+  width: min(610px, 94vw);
+  max-height: min(80dvh, 680px);
+  border: 1px solid #87795d;
+  border-left: 7px solid #173d42;
+  background: #eee7d6;
+}
+.identity-route-mode .journal-header {background:#173d42; border-bottom:3px solid #be9c62; padding:18px 22px}
+.identity-route-mode .journal-header small {color:#dbd4b9}
+.identity-route-mode .journal-header h2 {color:#fcf4de; letter-spacing:.1em}
+.identity-route-mode .journal-loop-count {color:#55564b; border-color:#c2b8a2; font-variant-numeric:tabular-nums}
+.identity-route-mode .journal-notes {
+  min-height:0; padding:6px 22px 22px 32px;
+  background:linear-gradient(90deg,transparent 18px,#c9a698 19px,transparent 20px);
+}
+.identity-route-mode .journal-note {color:#2d3530; border-color:#b6b29c; line-height:1.65}
+.identity-route-mode .journal-note::before {content:none}
+.identity-route-mode .journal-empty {padding-top:16px; color:#58594e}
 
 /* Legend 01 assignment form */
 .bed33-form{width:min(620px,92vw);background:#edf2ee;color:#202b26;border:1px solid #85978c;box-shadow:0 24px 72px rgba(0,0,0,.76)}

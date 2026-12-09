@@ -18,6 +18,7 @@
     "test:echo:browser": "node scripts/test-echo-survey-browser.mjs",
     "test:exploration": "node scripts/test-hospital-side-case.mjs && node scripts/test-signal-ledger-quest.mjs && node scripts/test-hospital-surface-kit.mjs && node scripts/test-metric-surface.mjs",
     "test:checkpoint:browser": "node scripts/test-m1-recovery-browser.mjs",
+    "test:night-shift:browser": "node scripts/test-night-journal-browser.mjs",
     "test:exploration:browser": "node scripts/test-hospital-annex-browser.mjs",
     "test:m9:browser": "node scripts/test-m9-defer-browser.mjs"
   },

@@ -63,7 +63,18 @@ try{
   if(mobile)await page.waitForFunction(()=>!document.getElementById('touch-controls').classList.contains('input-blocked'));
   report.openAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,current:q.controller.currentInteractable?.userData??q.controller.currentInteractable,dialogue:!!q.uiManager.dialogueSequence};});
   await interact();await dialogue();report.afterOpenAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,dialogue:!!q.uiManager.dialogueSequence};});await page.locator('.identity-entry-defer').waitFor({timeout:5000});assert.equal(await page.evaluate(()=>window.__storyQA.controller.enabled),false);
-  await page.locator('.identity-entry-defer')[mobile?'tap':'click']();await page.waitForFunction(()=>window.__storyQA.controller.enabled);
+  if(mobile){
+    await page.locator('.identity-entry-defer').tap();
+  }else{
+    await page.locator('.identity-case-binder summary').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('.identity-entry-defer').evaluate(el=>el===document.activeElement),true);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement.name),'m9-name');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+  }
+  await page.waitForFunction(()=>window.__storyQA.controller.enabled);
   assert.deepEqual(await page.evaluate(()=>window.__storyQA.identityManager.snapshot()),before,'deferral must preserve the exact run');
   if(mobile)await page.waitForFunction(()=>!document.getElementById('touch-controls').classList.contains('input-blocked'));
   const outbound=await walk([19,-4.8]);assert(outbound.distance>8);

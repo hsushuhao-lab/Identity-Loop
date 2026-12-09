@@ -104,7 +104,11 @@ try{
  await check('mobile dialogue continuation, evidence panel and blocked movement',async()=>{
   await page.evaluate(()=>{const q=window.__storyQA;q.controller.enabled=false;q.uiManager.showDialogue([{speaker:'值班醫師',text:'設備核對中。'}],()=>{q.controller.enabled=true;});q.touchControls.refresh();});
   await page.locator('#touch-continue').tap();assert.equal(await page.evaluate(()=>window.__storyQA.uiManager.dialogueSequence),null);
-  await page.locator('#touch-journal').tap();assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('touch-objective-open')),true);
+  await page.locator('#touch-journal').tap();assert.equal(await page.locator('#journal-modal').isVisible(),true);
+  assert.equal(await page.locator('#touch-move').isVisible(),false);
+  await page.locator('#btn-close-journal').tap();
+  await page.locator('#touch-objective').tap();
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('touch-objective-open')),true);
   await page.locator('#touch-objective').tap();
   await aim('HOSPITAL_PHONE');await tap();assert.equal(await page.locator('#touch-move').isVisible(),false);await page.locator('[data-close]').click();return {continued:true,inputSuspended:true};
  });
