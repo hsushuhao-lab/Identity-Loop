@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const out=process.argv[2]||'../../qa-evidence/character-refinement/character-browser';await mkdir(out,{recursive:true});
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4231,strictPort:true}});
 const names=await readdir('dist/assets'),js=await readFile('dist/assets/'+names.find(f=>/^index-.*\.js$/.test(f)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)[1];
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)[1];
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={method:'Production actor, loaded-zone simulation, real colliders and disposal; deterministic frame stepping. No physical-device frame-rate measurement.',bundleSHA256:createHash('sha256').update(js).digest('hex'),errors:[],checks:[]};
 try{

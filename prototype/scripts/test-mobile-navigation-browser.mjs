@@ -4,7 +4,7 @@ import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const out=process.argv[2]||'qa-results/mobile-navigation',supplied=process.argv[3];await mkdir(out,{recursive:true});
 const server=supplied?null:await preview({preview:{host:'127.0.0.1',port:4270,strictPort:true}}),base=supplied||'http://127.0.0.1:4270/';
-const js=await readFile('dist/assets/'+(await readdir('dist/assets')).find(n=>/^index-.*\.js$/.test(n)),'utf8'),loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const js=await readFile('dist/assets/'+(await readdir('dist/assets')).find(n=>/^index-.*\.js$/.test(n)),'utf8'),loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),page=await context.newPage(),cdp=await context.newCDPSession(page);
 const report={source:process.env.GITHUB_SHA||'working-tree',base,method:'Production bundle; native touchscreen/CDP gestures and UI clicks. Authored chapter/standing/camera fixtures, real controller collision steps; rendering sampled. Fullscreen success uses actual Chromium API; unsupported/rejection branches are explicitly mocked. Not physical-device acceptance.',checks:[],errors:[],screenshots:[]};

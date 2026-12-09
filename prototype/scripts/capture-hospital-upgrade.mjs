@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 const out=process.argv[2]||'../../qa-evidence/hospital-upgrade/before';await mkdir(out,{recursive:true});
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4211,strictPort:true}});
 const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)[1];
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)[1];
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={errors:[],views:[]};
 try{

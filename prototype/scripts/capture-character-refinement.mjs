@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 const out=process.argv[2]||'../../qa-evidence/character-refinement/before';await mkdir(out,{recursive:true});
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4221,strictPort:true}});
 const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)[1];
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)[1];
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={bundleSHA256:createHash('sha256').update(js).digest('hex'),method:'Same supported cameras, fixed M2 state/time, identical viewport and quality; actual production mesh under existing ward lighting. No physical-phone FPS claim.',errors:[],views:[]};
 try{for(const mobile of [false,true]){

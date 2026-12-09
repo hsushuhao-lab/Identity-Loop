@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const out=process.argv[2]||'qa-results/annie-integration';await mkdir(out,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4239,strictPort:true}}),base='http://127.0.0.1:4239/';
 const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(n=>/^index-.*\.js$/.test(n)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={method:'Actual integrated production scene factories, fixed arrival/camera fixtures, real keyboard/touch document interaction, failure/retry and zone cleanup. SwiftShader/browser emulation; no physical-phone FPS claim.',checks:[],views:[],errors:[],expectedFailures:[]};
 async function start(mobile=false,fail=false){

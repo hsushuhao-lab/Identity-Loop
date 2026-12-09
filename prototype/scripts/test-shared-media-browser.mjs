@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 const out=process.argv[2]||'qa-results/shared-media/browser';await mkdir(out,{recursive:true});
 const assets=await readdir('dist/assets');const bundle=await readFile('dist/assets/'+assets.find(n=>/^index-.*\.js$/.test(n)),'utf8');
-const mainName=bundle.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(mainName,'identify main render loop in tested build');
+const mainName=bundle.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(mainName,'identify main render loop in tested build');
 const report={method:'Production build, four seeded scene fixtures; actual E-key + geometry-ray checks and exhaustive reader pages. Render sampled on demand. Not a full route walkthrough.',routes:[],errors:[],warnings:[]};
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4177,strictPort:true}});
 const browser=await chromium.launch({headless:true,...(existsSync('/usr/bin/chromium')?{executablePath:'/usr/bin/chromium'}:{}),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});

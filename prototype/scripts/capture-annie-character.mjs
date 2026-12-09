@@ -12,7 +12,7 @@ const outDir=baseline?'dist':'qa-results/annie-character-build';
 if(!baseline)await build({root,base:'./',build:{outDir,emptyOutDir:true},plugins:[{name:'annie-qa-import',transformIndexHtml:{order:'pre',handler(html){return html.replace('</head>',`<script type="module">import * as api from '/src/art/AnnieCharacter.js';window.__annieCharacterAPI=api;</script></head>`);}}}]});
 const server=await preview({root,build:{outDir},preview:{host:'127.0.0.1',port:4227,strictPort:true}});
 const files=await readdir(root+'/'+outDir+'/assets'),js=await readFile(root+'/'+outDir+'/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1100,height:850}}),report={base:'d2e5302',bundleSHA256:createHash('sha256').update(js).digest('hex'),baseline,method:'Actual production-built 5F scene, fixed cameras/time with optional QA import. Headless Chromium SwiftShader, DPR 1. Pose/animation renders are QA fixtures; they do not change encounter triggers. No handset FPS claim.',errors:[],views:[],animations:[]};
 page.on('pageerror',e=>report.errors.push(e.message));page.on('response',r=>{if(r.status()>=400)report.errors.push(r.status()+' '+r.url());});

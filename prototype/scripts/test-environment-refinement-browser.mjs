@@ -4,7 +4,7 @@ import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const out=process.argv[2];assert(out);await mkdir(out,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4220,strictPort:true}}),base='http://127.0.0.1:4220/';
-const assets=await readdir('dist/assets'),js=await readFile('dist/assets/'+assets.find(p=>/^index-.*\.js$/.test(p)),'utf8'),loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const assets=await readdir('dist/assets'),js=await readFile('dist/assets/'+assets.find(p=>/^index-.*\.js$/.test(p)),'utf8'),loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={method:'Fixed production-world cameras, same quality, exposure, route and practical lights. Frozen main animation; resource counts only, no physical FPS acceptance.',errors:[],requests:[],views:[]};
 try{

@@ -8,7 +8,7 @@ const out=process.argv[2]||'qa-results/m9/browser';await mkdir(out,{recursive:tr
 const supplied=process.argv[3],server=supplied?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4201,strictPort:true}});
 const base=supplied||'http://127.0.0.1:4201/';
 const assets=await readdir('dist/assets'),js=await readFile('dist/assets/'+assets.find(x=>/^index-.*\.js$/.test(x)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={base,method:'Production bundle, persisted M9 checkpoint fixture. Physically supported unobstructed terminal approach, real E keys, radio controls and final submit. World rendering sampled; ending WebGL/clock/audio play naturally for the full first run. Frame data observed after rendering; PNGs taken on a separate paused replay. Not a whole-route walkthrough.',checks:[],errors:[],resources:[],screenshots:[]};
 const save=()=>writeFile(out+'/result.json',JSON.stringify(report,null,2));

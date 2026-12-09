@@ -4,7 +4,7 @@ import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const out=process.argv[2]||'../../qa-evidence/m9-defer-integration';await mkdir(out,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4240,strictPort:true}}),base='http://127.0.0.1:4240/';
-const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(n=>/^index-.*\.js$/.test(n)),'utf8'),loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(n=>/^index-.*\.js$/.test(n)),'utf8'),loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={method:'M9 chapter-arrival fixture, real E/touch and form controls, keyboard/native-CDP-touch walk through unchanged floor collision to archive and back. Main renderer clock stepped explicitly, no teleport during the excursion. Not continuous four-Seed story/ending acceptance or physical FPS.',runs:[],errors:[]};
 let page,cdp,mobile,touchPoint;

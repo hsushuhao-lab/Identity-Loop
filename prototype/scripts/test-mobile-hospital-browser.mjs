@@ -8,7 +8,7 @@ const out=process.argv[2]||'../../qa-evidence/mobile-hospital';await mkdir(out,{
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4197,strictPort:true}});
 const base='http://127.0.0.1:4197/';
 const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(x=>/^index-.*\.js$/.test(x)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={bundleSHA256:createHash('sha256').update(js).digest('hex'),method:'Production build with explicit story checkpoints and standing/aim fixtures; native CDP multi-touch events, real keyboard/UI handlers; rendering sampled on demand. No physical-device FPS acceptance.',checks:[],errors:[],screenshots:[],performance:[]};
 let page,context,cdp;

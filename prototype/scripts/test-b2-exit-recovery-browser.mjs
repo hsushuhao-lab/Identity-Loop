@@ -7,7 +7,7 @@ const out=process.argv[2]||'qa-results/b2-recovery';await mkdir(out,{recursive:t
 const supplied=process.argv[3],server=supplied?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4199,strictPort:true}});
 const base=supplied||'http://127.0.0.1:4199/';
 const assets=await readdir('dist/assets'),js=await readFile('dist/assets/'+assets.find(p=>/^index-.*\.js$/.test(p)),'utf8');
-const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop,'main renderer name');
+const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop,'main renderer name');
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const baseline=process.env.B2_BASELINE==='1';
 const report={baseline,method:'Production bundle with seeded checkpoints and supported standing fixtures; real E-key and UI handlers. Not a complete first-person playthrough. Main render sampled on demand; the actual route director runs continuously on a 16 ms clock to expose dialogue re-entry races.',base,checks:[],errors:[],resources:[],screenshots:[]};

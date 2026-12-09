@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 const out=process.argv[2]||'qa-results/echo-browser';await mkdir(out,{recursive:true});
 const base=process.argv[3]||'http://127.0.0.1:4273/';
 const server=process.argv[3]?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4273,strictPort:true}});
-const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');const loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)[1];
+const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)[1];
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={bundleSHA256:createHash('sha256').update(js).digest('hex'),method:'Production bundle; explicit M2 checkpoint, physical raycast approaches, real E/touch/UI and supported continuous walks. Main world rendering sampled; no physical-phone FPS claim.',checks:[],errors:[],screenshots:[]};
 let context,page,mobile=false;const save=()=>writeFile(out+'/result.json',JSON.stringify(report,null,2));

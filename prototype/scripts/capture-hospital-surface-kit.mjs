@@ -19,7 +19,7 @@ await build({ root, base: './', build: { outDir, emptyOutDir: true }, plugins: [
 const server = await preview({ root, build: { outDir }, preview: { host: '127.0.0.1', port: 4203, strictPort: true } });
 const files = await readdir(outDir + '/assets');
 const js = await readFile(outDir + '/assets/' + files.find(f => /^index-.*\.js$/.test(f)), 'utf8');
-const loop = js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)?.[1]; assert(loop);
+const loop = js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1]; assert(loop);
 const report = { base: 'bfa960a0bbf2410c7c40c931e2a8b1aee1f40593', bundleSHA256: createHash('sha256').update(js).digest('hex'),
   method: 'Production-built optional module in the actual 4F game scene. Fixed cameras, time, quality mode and RAF; SwiftShader headless Chromium at mobile viewports. On-demand render counters only; no physical-device FPS claim.',
   errors: [], views: [], checks: [] };

@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const out=process.argv[2]||'../../qa-evidence/character-refinement/annie-integrated';await mkdir(out,{recursive:true});
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4233,strictPort:true}});
-const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8'),loop=js.match(/function (\w+)\(\)\{requestAnimationFrame\(\1\)/)[1];
+const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8'),loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)[1];
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={bundleSHA256:createHash('sha256').update(js).digest('hex'),method:'Actual production factories in all encounter scenes; original practical lighting; pose/visibility and observer-camera QA fixtures, no encounter progression claim or handset FPS measurement.',errors:[],views:[],teardown:[]};
 try{for(const mobile of [false,true]){
