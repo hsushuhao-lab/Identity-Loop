@@ -44,14 +44,18 @@ const outdoorSurfaces = new Set(['ground', 'asphalt']);
 let preload;
 let outdoorPreload;
 const pendingSurfaces = new Map();
+const openingSurfaces = ['vinyl','terrazzo','wood'];
+const channels = ['Color','NormalGL','Roughness'];
+const mapKeys = ['map','normalMap','roughnessMap'];
 
 export function getMaterials() { return materials; }
 
 function loadMaterialEntries(entries) {
   const loader = new THREE.TextureLoader();
   return Promise.all(entries.map(async ([surface, { id, resolution = '2K' }]) => {
-    const textures = await Promise.all(['Color', 'NormalGL', 'Roughness'].map(async channel => {
-      const texture = await loader.loadAsync(`${textureRoot}${id}_${resolution}-JPG_${channel}.jpg`);
+    const prefix = openingSurfaces.includes(surface) ? `opening/${id}_768` : `${id}_${resolution}`;
+    const textures = await Promise.all(channels.map(async channel => {
+      const texture = await loader.loadAsync(`${textureRoot}${prefix}-JPG_${channel}.jpg`);
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.colorSpace = channel === 'Color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       texture.anisotropy = 8;
@@ -68,10 +72,30 @@ function loadMaterialEntries(entries) {
       material.normalScale.set(normalStrength, normalStrength);
       material.needsUpdate = true;
     }
-  })).then(() => {
-    for (const [key, material] of surfaces) applySurfaceMaps(material, key.split(':')[0]);
-    return materials;
-  });
+    for (const [key, material] of surfaces) {
+      if (material.userData.surface === surface) applySurfaceMaps(material, key.split(':')[0]);
+    }
+  })).then(() => materials);
+}
+
+// After the player has a scene, replace pixels in place. Repeated materials
+// retain their own UV transforms and share the source of the base texture.
+export function refineIndoorSurfaces() {
+  const loader = new THREE.ImageLoader();
+  return Promise.all(openingSurfaces.map(surface => assetLoadQueue.enqueue(async () => {
+    const images = await Promise.all(channels.map(channel =>
+      loader.loadAsync(`${textureRoot}${sources[surface].id}_2K-JPG_${channel}.jpg`)));
+    const mapped = [...Object.values(materials), ...surfaces.values()].filter(m => m.userData.surface === surface);
+    mapKeys.forEach((key,i) => {
+      const source = new THREE.Source(images[i]);
+      for (const texture of new Set(mapped.map(m => m[key]))) {
+        // Immutable GPU storage must be allocated again at the larger size.
+        texture.dispose();
+        texture.source = source;
+        texture.needsUpdate = true;
+      }
+    });
+  }, {optional:true})));
 }
 
 export function preloadMaterials() {

@@ -1,4 +1,5 @@
 import { buildFirstDutyBathroom } from './FirstDutyBathroom.js';
+import { installNightStation } from '../../art/NightShiftStations.js';
 import { buildSecondDutyBathroom } from './SecondDutyBathroom.js';
 import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
 import { SHARED_PHOTOS } from '../../story/SharedMedia.js';
@@ -70,6 +71,7 @@ export class WardFloorplan {
     // Central glass nursing station. Keep the station architecture/workstations,
     // but Identy Loop uses the workstation screen as the dialogue anchor.
     nursingStationV5(this,{x:o,z:-4.3,id:second?'second_station':'first_station'});
+    if(!second && this.floor===4) installNightStation(this,'ward',[4.70,1.67,-3.9],Math.PI/2);
 
     if(second&&this.floor===5){
       const stationComputer=this.workstations.find(item=>item.id==='second_station_A')?.screen;

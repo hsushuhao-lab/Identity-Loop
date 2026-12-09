@@ -1,5 +1,6 @@
 import { AccessDoor } from '../shared/AccessDoor.js';
 import {worldNarrative,isIdentityRouteMode} from '../../story/IdentityPrivacy.js';
+import { installNightStation } from '../../art/NightShiftStations.js';
 import {drawSharedPhoto,preloadSharedPhoto,MEDIA_FRAME_COLOR} from '../../art/SharedMediaArt.js';
 import { PlanWalls } from '../shared/PlanArchitecture.js';
 // FirstCampus2FER.js - Milestone M4: First Campus 2F Emergency / Acute Floor
@@ -420,6 +421,7 @@ export class FirstCampus2FER {
     this.erNoteInteraction={type:'p1_action',action:'ER_NOTE',label:'完成急診評估紀錄',position:new THREE.Vector3(13,1.2,-8.1),radius:2.5,interactable:!gameState.isTaskComplete('P1_ER_NOTE_DONE')};
     this.interactables.push(this.erNoteInteraction);
     this.buildArtDetails();
+    installNightStation(this,'er',[-2.2,1.68,-3.26]);
     this.buildAcuteGate();
     const bedWalls=new PlanWalls(this);
     bedWalls.line('x',3.5,9,20);bedWalls.cut('x',3.5,14.5,2.4);bedWalls.build();

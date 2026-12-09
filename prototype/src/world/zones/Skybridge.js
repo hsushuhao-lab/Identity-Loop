@@ -1,4 +1,5 @@
 import { AccessDoor } from '../shared/AccessDoor.js';
+import { installNightStation } from '../../art/NightShiftStations.js';
 // Skybridge.js - Milestone M7: Enclosed Long Structural Connector Bridge
 import * as THREE from 'three';
 import { worldNarrative, isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
@@ -255,6 +256,7 @@ export class Skybridge {
     for(let x=10;x<60;x+=10) solid(art,this.gf.materials.wallDark,[x,.004,0],[.025,.008,3.98]);
     wallTrim(this.zoneGroup,this.gf.materials);
 
+    installNightStation(this,'bridge',[22.5,1.54,1.74],Math.PI);
     // Doppelgänger appears only after the second-campus chest-pain discrepancy is resolved.
     const doubleGroup=createAnnieArt(this.zoneGroup,{materials:this.gf.materials,state:'BRIDGE_MANIFEST',position:[46,0,0],rotationY:-Math.PI/2});
     doubleGroup.visible=isIdentityRouteMode()?false:gameState.getFlag('M4_CHEST_RESOLVED');

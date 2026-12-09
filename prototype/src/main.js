@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { auditSceneMaterials, preloadMaterialSurfaces } from './art/MaterialRegistry.js';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
 import { zoneAssetManifest, preloadZoneEssential, preloadZoneOptional } from './art/ZoneAssetManifest.js';
+import { refineIndoorSurfaces } from './art/MaterialRegistry.js';
 import { preloadAssetNames } from './art/AssetRegistry.js';
 import { preloadArtPass2 } from './art/ArtPass2Assets.js';
 import { IdentityRouteDirector } from './story/IdentityRouteDirector.js';
@@ -57,9 +58,6 @@ while(true){
     loadingMessage.textContent='夜間系統載入中…';
   }
 }
-// Art Pass 2 is lightweight visual enrichment (~260 KB total) and is intentionally
-// background-prefetched. It never blocks zone readiness or reintroduces whole-world preload.
-void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
 const prefetchDestinationAssets = async destination => {
   const zoneId=destination?.zoneId;
   if (destination.allowCancel) await prepareZoneWithRetry(zoneId, {allowCancel:true});
@@ -841,6 +839,17 @@ function completeSecondCampus5FWardReport(){
   return true;
 }
 
+function noticeNightStation(station, inspecting=false) {
+  const entryId=station.face.userData.id;
+  const prior=identityManager.runSave.evidence[entryId];
+  const {title,sound,line}=station.reveal(identityManager.currentIdentity);
+  if(!prior){
+    soundManager[sound]();
+    identityManager.recordEvidence({id:entryId,category:'route',milestone:identityManager.currentRouteStep,visibleText:title+'｜'+line});
+  }
+  if(inspecting || (!prior && !uiManager.subtitleEl.classList.contains('visible'))) uiManager.showSubtitle('內心',line,6400);
+}
+
 controller.onInteract = async (interactable) => {
   if(interactable.type==='echo_survey'){echoSurveyPanel.open(interactable.target);return;}
   if(interactable.type==='hospital_ledger'){signalLedgerPanel.open(interactable.point);return;}
@@ -855,6 +864,11 @@ controller.onInteract = async (interactable) => {
     }
   }
   console.log('Interacting with:', interactable);
+  if(interactable.type==='night_station'){
+    if(identityLoopMode) noticeNightStation(worldRouter.activeZoneInstance.nightStation,true);
+    else uiManager.showSubtitle('值班醫師','院方留下的老設備。邊緣已經被磨亮了。',3200);
+    return;
+  }
 
   if(interactable.type==='bathroom_door'){
     const door=worldRouter.activeZoneInstance?.keyedDoors?.[interactable.doorId];
@@ -2040,6 +2054,13 @@ function animate() {
 
   controller.update(delta);
   worldRouter.update(delta);
+  const station=worldRouter.activeZoneInstance?.nightStation;
+  if(station && !station.printRequested && !loadingMask.isConnected) void station.loadPrint().catch(error=>console.warn('[art] night enamel unavailable',error));
+  if(identityLoopMode && station && !station.seen && controller.enabled && !identityRouteDirector.busy && !uiManager.dialogueSequence){
+    const p=controller.position, s=station.root.position;
+    const front=(p.x-s.x)*station.frontX+(p.z-s.z)*station.frontZ;
+    if(front>=0 && p.distanceToSquared(s)<14.44) noticeNightStation(station);
+  }
   if(identityLoopMode){if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!signalLedgerPanel.active&&!echoSurveyPanel.active)identityRouteDirector.update();if(!identityGoodEndingDirector?.active)qualitySettings.render(performance.now());return;}
   if(worldRouter.activeZoneId==='first_campus_2f' && controller.enabled && !cinematicDirector.activeId &&
     gameState.getFlag('GHOST_REGISTRATION_AVAILABLE') && !gameState.getFlag('LEGEND_ER0033_RESOLVED') && !gameState.getFlag('CG_00_33_GHOST_REGISTRATION_PLAYED') &&
@@ -2151,6 +2172,8 @@ if (import.meta.env.DEV || urlParams.get('debug') === '1') {
 animate();
 loadingMask.remove();
 requestAnimationFrame(() => setTimeout(() => {
+  void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));
+  void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
   void preloadZoneOptional(worldRouter.activeZoneId).catch(error => console.warn('[art] optional opening zone assets failed', error));
 }, 1000));
 console.log('Night Corridor - Full World Modeling System Initialized.');

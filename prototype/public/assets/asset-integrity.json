@@ -383,6 +383,56 @@
       "file": "characters/annie/wig-normal.jpg",
       "bytes": 8337,
       "sha256": "b6284593d3c9b4177f0ae3609795616d436ae6147dd4e5df10fb5bc063d76c6a"
+    },
+    {
+      "file": "textures/opening/Plastic010_768-JPG_Color.jpg",
+      "bytes": 9859,
+      "sha256": "98bf927d055d762d65507dc8a8613acc56d2c476ad49c0f7eb0ac5b6c427676c"
+    },
+    {
+      "file": "textures/opening/Plastic010_768-JPG_NormalGL.jpg",
+      "bytes": 8339,
+      "sha256": "2b503d096d7289eb2f8b7710bc30eca22bbccde3fd0f603a21e2b2d90ab2744b"
+    },
+    {
+      "file": "textures/opening/Plastic010_768-JPG_Roughness.jpg",
+      "bytes": 84427,
+      "sha256": "2f8caad091875ba07a97409896b21398a8e5ec7219ac8b1e40ccfa0c7855f52b"
+    },
+    {
+      "file": "textures/opening/Terrazzo001_768-JPG_Color.jpg",
+      "bytes": 246246,
+      "sha256": "7563aab141283217de6ada3f4d55847697e4ffb09576ef29fd66fc900d12f035"
+    },
+    {
+      "file": "textures/opening/Terrazzo001_768-JPG_NormalGL.jpg",
+      "bytes": 81709,
+      "sha256": "6bd89a5bff5750fd4ac7006df4449e8110b738865a960b4189fff7d282140201"
+    },
+    {
+      "file": "textures/opening/Terrazzo001_768-JPG_Roughness.jpg",
+      "bytes": 93107,
+      "sha256": "60011230c684c17673893ba20251386e1eefdecf74099fe3645a0e94e80f2954"
+    },
+    {
+      "file": "textures/opening/Wood051_768-JPG_Color.jpg",
+      "bytes": 93961,
+      "sha256": "5fa95c96a661249702bb186cc45127e764cd474a4e55092a6b688981c1eb426a"
+    },
+    {
+      "file": "textures/opening/Wood051_768-JPG_NormalGL.jpg",
+      "bytes": 151743,
+      "sha256": "6d04b2a4829f361c48d44ae2b0f79126c83804bb77c389e3889ef0025e778ebd"
+    },
+    {
+      "file": "textures/opening/Wood051_768-JPG_Roughness.jpg",
+      "bytes": 139007,
+      "sha256": "9398331cec2487e88e71df438c20efd59956f37dd05af2640ec17e96c082dd20"
+    },
+    {
+      "file": "artpass2/night-enamels.webp",
+      "bytes": 385862,
+      "sha256": "b7e78a217d6338e6b44a2e1a427322dbab295d639677a31e5f2d72b4a0e2fe31"
     }
   ]
 }
