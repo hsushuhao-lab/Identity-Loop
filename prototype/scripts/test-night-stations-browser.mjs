@@ -9,7 +9,7 @@ const server=base?null:await preview({preview:{host:'127.0.0.1',port:4252,strict
 const url=base||'http://127.0.0.1:4252/';
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const cases=[
-  ['ward','first_campus_4f',[5.96,1.7,-3.9]],
+  ['ward','first_campus_4f',[5.51,1.7,-6]],
   ['er','first_campus_2f',[-2.2,1.7,-1.72]],
   ['bridge','skybridge',[22.5,1.7,-.14]]
 ];

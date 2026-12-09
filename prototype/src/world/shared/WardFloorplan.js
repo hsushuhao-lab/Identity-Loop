@@ -71,7 +71,9 @@ export class WardFloorplan {
     // Central glass nursing station. Keep the station architecture/workstations,
     // but Identy Loop uses the workstation screen as the dialogue anchor.
     nursingStationV5(this,{x:o,z:-4.3,id:second?'second_station':'first_station'});
-    if(!second && this.floor===4) installNightStation(this,'ward',[4.70,1.67,-3.9],Math.PI/2);
+    // Face the glass station from the solid pier between 408 and 409. Staff
+    // and approaching players both see the enamel, and both doorways stay clear.
+    if(!second && this.floor===4) installNightStation(this,'ward',[6.78,1.67,-6],-Math.PI/2);
 
     if(second&&this.floor===5){
       const stationComputer=this.workstations.find(item=>item.id==='second_station_A')?.screen;

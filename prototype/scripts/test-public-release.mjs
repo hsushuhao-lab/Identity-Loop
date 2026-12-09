@@ -79,7 +79,12 @@ try{
       let selected=false;
       for(const [x,y]of [[270,640],[220,650],[140,640],[290,560],[100,600]]){
         await page.touchscreen.tap(x,y);await page.waitForTimeout(100);
-        selected=await page.evaluate(()=>window.worldRouter.controller.autoMoveOrigin==='touch');
+        // A short valid walk may already have finished between the tap and
+        // this sample. The position is durable evidence of that native input.
+        selected=await page.evaluate(before=>{
+          const c=window.worldRouter.controller;
+          return c.autoMoveOrigin==='touch'||Math.hypot(c.position.x-before[0],c.position.z-before[2])>.1;
+        },before);
         if(selected)break;
       }
       if(!selected){await page.screenshot({path:out+'/ordinary-tap-failure.png'});report.tapDiagnostic=await page.evaluate(()=>{const c=window.worldRouter.controller;return{zone:window.worldRouter.activeZoneId,enabled:c.enabled,blocked:c.tapNavigationBlocked?.(),position:c.position.toArray(),touch:c.touchMode,root:c.navigationRoot?.name,walkables:c.walkables.length,hits:c.clickRaycaster.intersectObjects(c.navigationRoot?[c.navigationRoot]:c.walkables,true).slice(0,5).map(h=>({name:h.object.name,id:h.object.userData.id,p:h.point.toArray(),walkable:c.walkables.includes(h.object),opacity:h.object.material?.opacity})),elements:[[270,640],[220,650],[140,640],[290,560],[100,600]].map(([x,y])=>document.elementFromPoint(x,y)?.id)}});}
