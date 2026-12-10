@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {fetchArt} from './OpeningArtPack.js';
+import {transposeTrainer} from './TrainerTransport.js';
 
 export const ANNIE_ASSET_STATES=Object.freeze({STORAGE_STATIC:'STORAGE_STATIC',BRIDGE_MANIFEST:'BRIDGE_MANIFEST',FLOOR6_CPR:'FLOOR6_CPR'});
 export const ANNIE_ASSET_URL=`${import.meta.env?.BASE_URL??'/'}assets/characters/annie/annie-trainer.glb`;
@@ -9,11 +11,24 @@ const cache=new Map();
 
 export function isAnnieAssetReady(url=ANNIE_ASSET_URL){return cache.get(url)?.loaded===true;}
 
+async function loadTrainer(loader,url){
+  if(typeof __PACKED_TRAINER__!=='undefined' && url===ANNIE_ASSET_URL && typeof DecompressionStream==='function'){
+    try{
+      const blob=await fetchArt(import.meta.env.BASE_URL+__PACKED_TRAINER__);
+      const inflated=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const bytes=transposeTrainer(new Uint8Array(inflated),false);
+      return await loader.parseAsync(bytes.buffer,''); // All ten textures are embedded.
+    }catch(error){console.warn('[art] loading original trainer GLB',error);}
+  }
+  return loader.loadAsync(url);
+}
+
 /** Prefetch the real GLB + its PBR textures before a zone's synchronous factory. */
 export function preloadAnnieAsset({url=ANNIE_ASSET_URL,manager}={}) {
   if(cache.has(url))return cache.get(url).promise;
   const entry={users:0,loaded:false};cache.set(url,entry);
-  entry.promise=new GLTFLoader(manager).loadAsync(url).then(gltf=>{
+  const loader=new GLTFLoader(manager);
+  entry.promise=(manager?loader.loadAsync(url):loadTrainer(loader,url)).then(gltf=>{
     gltf.scene.traverse(o=>{if(o.geometry)o.geometry.userData.sharedAsset=true;
       for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){m.userData.sharedAsset=true;for(const v of Object.values(m))if(v?.isTexture)v.userData.sharedAsset=true;}});
     entry.gltf=gltf;entry.loaded=true;return gltf;

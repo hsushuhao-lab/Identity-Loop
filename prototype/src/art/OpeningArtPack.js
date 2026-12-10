@@ -1,7 +1,7 @@
-import {unzipSync} from 'three/addons/libs/fflate.module.js';
+import {Unzip, UnzipInflate} from 'three/addons/libs/fflate.module.js';
 
 // Each received chunk renews the deadline. A slow, advancing download can finish.
-async function fetchArt(url){
+async function readArt(url,onChunk){
   const controller=new AbortController();
   let timer;
   function watch(){
@@ -12,30 +12,63 @@ async function fetchArt(url){
   try{
     const response=await fetch(url,{signal:controller.signal});
     if(!response.ok)throw new Error('HTTP '+response.status+' '+url);
-    const reader=response.body.getReader(),chunks=[];
+    const reader=response.body.getReader();
     for(;;){
       const {done,value}=await reader.read();
       if(done)break;
-      chunks.push(value);
       watch();
+      onChunk(value);
     }
-    return new Blob(chunks);
   }finally{clearTimeout(timer);}
 }
 
+export async function fetchArt(url){
+  const chunks=[];
+  await readArt(url,chunk=>chunks.push(chunk));
+  return new Blob(chunks);
+}
+
+// Decode finished files while the rest of the pack is still in flight.
+// If the connection breaks, only the missing files fall back to their own URLs.
 let pack;
-async function getPack(){
-  const path=import.meta.env.BASE_URL+__OPENING_ART_PACK__;
-  try{
-    const blob=await fetchArt(path);
-    const entries=unzipSync(new Uint8Array(await blob.arrayBuffer()));
-    performance.mark('opening:pack-ready');
-    return entries;
-  }catch(error){
-    performance.mark('opening:pack-fallback');
-    console.warn('[art] using individual opening files',error);
-    return {};
+function openPack(){
+  const entries=new Map();
+  let decoded=0;
+  function entry(name){
+    if(!entries.has(name)){
+      let resolve;
+      const ready=new Promise(done=>{resolve=done;});
+      entries.set(name,{ready,resolve});
+    }
+    return entries.get(name);
   }
+  const unzip=new Unzip(file=>{
+    const chunks=[];
+    file.ondata=(error,bytes,final)=>{
+      if(error)throw error;
+      chunks.push(bytes);
+      if(final){
+        if(++decoded===1)performance.mark('opening:first-pack-file');
+        window.openingScreen?.packProgress?.(decoded,__OPENING_ART_COUNT__);
+        entry(file.name).resolve(new Blob(chunks));
+      }
+    };
+    file.start();
+  });
+  unzip.register(UnzipInflate);
+  const done=readArt(import.meta.env.BASE_URL+__OPENING_ART_PACK__,chunk=>unzip.push(chunk))
+    .then(()=>{
+      unzip.push(new Uint8Array(),true);
+      performance.mark('opening:pack-ready');
+    }).catch(error=>{
+      performance.mark('opening:pack-fallback');
+      window.openingScreen?.packProgress?.(0,0);
+      console.warn('[art] using individual opening files',error);
+    });
+  return {
+    get:name=>Promise.race([entry(name).ready,done]),
+    release:name=>entries.delete(name)
+  };
 }
 
 // Only the production build has the pack. Both paths feed the original bytes to
@@ -43,14 +76,14 @@ async function getPack(){
 export async function loadOpeningFile(url,load,{packed=true}={}){
   if(typeof __OPENING_ART_PACK__==='undefined')return load(url);
   const key=url.slice(url.lastIndexOf('/')+1);
-  const files=packed?await (pack??=getPack()):null;
-  const bytes=files?.[key];
-  const source=bytes?new Blob([bytes]):await fetchArt(url);
+  const files=packed?(pack??=openPack()):null;
+  const blob=await files?.get(key);
+  const source=blob||await fetchArt(url);
   const mime=url.endsWith('.jpg')?'image/jpeg':'model/gltf-binary';
   const objectUrl=URL.createObjectURL(source.slice(0,source.size,mime));
   try{
     const result=await load(objectUrl);
-    if(bytes)delete files[key];
+    if(blob)files.release(key);
     return result;
   }finally{URL.revokeObjectURL(objectUrl);}
 }

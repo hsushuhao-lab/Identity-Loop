@@ -51,12 +51,13 @@ async function prepareOpeningAssets(){
   loadingMessage.textContent='正在載入場景…';
   window.openingScreen.watch('場景資料仍在下載，完成後會自動進入。');
   try{
-    await preloadZoneEssential(openingZoneId);
+    await preloadZoneEssential(openingZoneId,{routeStep:identityLoopMode?identityManager.currentRouteStep:null});
   }catch(error){
     window.openingScreen.failed('場景資料下載失敗，請重新載入。');
     throw error;
   }
-  window.openingScreen.watch('正在建立場景與光照…');
+  loadingMessage.textContent='正在建立場景與光照…';
+  window.openingScreen.watch(loadingMessage.textContent);
   performance.mark('opening:assets-ready');
 }
 const prefetchDestinationAssets = async destination => {

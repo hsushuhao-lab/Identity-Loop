@@ -3,14 +3,22 @@ import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 import {unzipSync} from 'three/addons/libs/fflate.module.js';
+import {gunzipSync} from 'node:zlib';
+import {transposeTrainer} from '../src/art/TrainerTransport.js';
 
 const out=process.argv[2]||'qa-results/opening-recovery';
 await mkdir(out,{recursive:true});
+const trainerDir='dist/assets/characters/annie';
+const trainerFiles=(await readdir(trainerDir)).filter(name=>name.endsWith('.gz.bin'));
+assert.equal(trainerFiles.length,1);
+assert.deepEqual(Buffer.from(transposeTrainer(gunzipSync(await readFile(trainerDir+'/'+trainerFiles[0])),false)),await readFile('public/assets/characters/annie/annie-trainer.glb'));
 const packs=(await readdir('dist/assets')).filter(f=>/^opening-.*\.zip$/.test(f));
 assert.equal(packs.length,1);
-const entries=unzipSync(await readFile('dist/assets/'+packs[0]));
+const zip=await readFile('dist/assets/'+packs[0]);
+const entries=unzipSync(zip);
 const files=Object.keys(entries);
-assert.equal(files.length,18);
+assert.equal(files.length,19);
+assert(files.includes('hospitalBed.glb'),'the ward bed travels with the other opening models');
 for(const name of files){
   const folder=name.endsWith('.glb')?'models':name.includes('_768-')?'textures/opening':'textures';
   assert.deepEqual(Buffer.from(entries[name]),await readFile('public/assets/'+folder+'/'+name),name);
@@ -23,6 +31,12 @@ const server=await preview({preview:{host:'127.0.0.1',port:4269,strictPort:true}
     const path=req.url.split('?')[0];
     if(path.endsWith(packs[0])){
       packRequests++;
+      if(scenario==='partial-pack'){
+        // A finished chair must remain usable if the later textures stop arriving.
+        res.writeHead(200,{'Content-Length':zip.length,'Content-Type':'application/zip'});
+        res.write(zip.subarray(0,Math.floor(zip.length/2)));
+        return;
+      }
       if(scenario==='stalled-pack')return;
       if(scenario==='slow-file'||scenario==='lost-file'){
         res.writeHead(503).end();return;
@@ -49,7 +63,7 @@ const server=await preview({preview:{host:'127.0.0.1',port:4269,strictPort:true}
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report=[];
 try{
-  for(scenario of ['slow-file','stalled-pack','lost-file','module-error','slow-module','stalled-module']){
+  for(scenario of ['partial-pack','slow-file','stalled-pack','lost-file','module-error','slow-module','stalled-module']){
     const page=await browser.newPage();
     chairRequests=packRequests=0;let modules=0;
     if(scenario.includes('module')){
@@ -63,6 +77,13 @@ try{
     }
     const start=Date.now();
     await page.goto('http://127.0.0.1:4269/?qa=story&identity=LI',{waitUntil:'commit'});
+    if(scenario==='partial-pack'){
+      await page.waitForFunction(()=>{
+        const progress=document.getElementById('asset-pack-progress');
+        return progress?.value>0&&progress.value<progress.max;
+      });
+      await page.screenshot({path:out+'/load-progress.png'});
+    }
     if(scenario==='module-error'){
       await page.waitForFunction(()=>performance.getEntriesByType('navigation')[0].type==='reload'&&document.querySelector('#asset-loading-retry')?.getClientRects().length);
       await page.waitForTimeout(2000);assert.equal(modules,2,'bounded automatic reload');
@@ -79,6 +100,10 @@ try{
     });
     assert(scene.enabled&&scene.pbr>0&&scene.marks.includes('opening:render-submitted'));
     if(scenario==='slow-file'){assert(Date.now()-start>=60000);assert.equal(chairRequests,1);}
+    if(scenario==='partial-pack'){
+      assert(scene.marks.includes('opening:pack-fallback'));
+      assert.equal(chairRequests,0,'a complete entry must survive an interrupted pack');
+    }
     if(scenario==='stalled-pack'||scenario==='lost-file'){
       assert(scene.marks.includes('opening:pack-fallback'));assert(Date.now()-start<45000);
       if(scenario==='lost-file')assert.equal(chairRequests,2);

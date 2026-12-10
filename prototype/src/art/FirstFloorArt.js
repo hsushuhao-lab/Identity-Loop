@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildCampusBackdrop } from './CampusBackdrop.js';
 import { getMaterials } from './MaterialRegistry.js';
 import { instantiateAsset } from './AssetRegistry.js';
+import {addCeilingGrid} from './CeilingGrid.js';
 
 export function applyFirstFloorArt(level) {
   const root = new THREE.Group();
@@ -99,8 +100,7 @@ export function applyFirstFloorArt(level) {
   }
   // Standard 600 mm acoustic ceiling T-grid, with actual depth at each joint.
   [[-8,0,8,7],[6,0,20,5],[6,5.5,10,6]].forEach(([x,z,w,d]) => {
-    for(let u=-w/2+.6;u<w/2;u+=.6) box(x+u,3.184,z,.012,.02,d,m.ceiling);
-    for(let v=-d/2+.6;v<d/2;v+=.6) box(x,3.184,z+v,w,.02,.012,m.ceiling);
+    addCeilingGrid(root, m.ceiling, x, 3.184, z, w, d, .012, .02, true);
   });
   // Render-only glazing replaces the opaque modeling skin; sealed collision stays intact.
   const shell = level.scene.getObjectByName('MODELING_3F_OPPOSITE_WALL_V3_SEALED');

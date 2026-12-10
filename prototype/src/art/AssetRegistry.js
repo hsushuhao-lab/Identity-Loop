@@ -31,7 +31,7 @@ async function loadAssetEntries(entries) {
   return Promise.all(entries.map(async ([name, file]) => {
     const url=root+file;
     const gltf = outdoorAssets.has(name)?await loader.loadAsync(url)
-      :await loadOpeningFile(url,path=>loader.loadAsync(path),{packed:openingCriticalAssets.has(name)});
+      :await loadOpeningFile(url,path=>loader.loadAsync(path),{packed:name==='hospitalBed'||openingCriticalAssets.has(name)});
     const collection = vegetation[name];
     const alpha = collection ? await new TextureLoader().loadAsync(`${root}${collection}/textures/${collection}_alpha_2k.png`) : null;
     if (alpha) { alpha.flipY = false; alpha.userData.sharedAsset = true; }

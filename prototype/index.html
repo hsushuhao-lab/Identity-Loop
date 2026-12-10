@@ -8,6 +8,20 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/identity-192.png" />
   <title>《夜班迴廊》Version 2: Identy Loop</title>
+  <style>
+    #asset-loading-mask{position:fixed;inset:0;z-index:50000;display:grid;align-items:center;color:#e9e0cd;background:linear-gradient(111deg,#182422,#102121 42%,#102020 66%,#111818 85%);font:15px/1.6 system-ui,sans-serif}
+    #asset-loading-mask section{width:min(29rem,78vw);margin:0 auto;border-top:1px solid #7d8a75;padding-top:1.05rem;text-align:left}
+    #asset-loading-mask .hospital-name{color:#bbcab9;font-size:.82rem;letter-spacing:.22em;margin:0}
+    #asset-loading-mask h1{color:#f0e5ce;font:500 clamp(2.8rem,9vw,5rem)/1.25 "Songti TC","PMingLiU",serif;letter-spacing:.10em;margin:.7rem 0 1.6rem}
+    #asset-loading-mask .loading-state{display:flex;gap:1rem;align-items:baseline;justify-content:space-between;color:#c9d2c6}
+    #asset-loading-message{font-size:.92rem;margin:0}
+    #asset-pack-count{font:12px/1.5 system-ui,sans-serif;color:#bcc8b7;white-space:nowrap;font-variant-numeric:tabular-nums}
+    #asset-loading-mask progress{display:block;width:100%;height:4px;margin:.65rem 0 1rem;border:0;background:#43504a;color:#d5b778;accent-color:#d5b778}
+    #asset-loading-mask progress::-webkit-progress-bar{background:#43504a}
+    #asset-loading-mask progress::-webkit-progress-value{background:#d5b778}
+    #asset-loading-retry{background:transparent;color:#f0e5ce;border:1px solid #94a294;padding:.55rem 1.1rem;min-height:44px;cursor:pointer}
+    #asset-loading-retry:focus-visible{outline:2px solid #e2c68a;outline-offset:3px}
+  </style>
   <script>
     // Runs while the module graph is still downloading. A late module can still start normally.
     (() => {
@@ -41,7 +55,18 @@
         }catch{}
       }
       const moduleDeadline=setTimeout(()=>failed('遊戲程式尚未啟動，可以重新載入。'),60000);
-      window.openingScreen={watch,failed,moduleReady(){
+      window.openingScreen={watch,failed,packProgress(count,total){
+        if(!active)return;
+        const bar=document.getElementById('asset-pack-progress');
+        const label=document.getElementById('asset-pack-count');
+        if(!bar||!label)return;
+        if(total){
+          bar.max=total;bar.value=count;
+          label.textContent='素材 '+count+' / '+total;
+        }else{
+          bar.removeAttribute('value');label.textContent='正在補讀素材';
+        }
+      },moduleReady(){
         clearTimeout(moduleDeadline);clearTimeout(timer);failureShown=false;
       },done(){
         clearTimeout(timer);active=false;
@@ -57,10 +82,14 @@
   <link rel="stylesheet" href="./mobile.css" />
 </head>
 <body>
-  <div id="asset-loading-mask" role="status" style="position:fixed;inset:0;z-index:50000;background:#101813;color:#e0e6df;display:grid;place-content:center;text-align:center">
-    <h1>青嶺醫療中心</h1>
-    <p id="asset-loading-message">夜間系統載入中…</p>
+  <div id="asset-loading-mask">
+    <section aria-labelledby="game-opening-title">
+    <p class="hospital-name">青嶺醫療中心</p>
+    <h1 id="game-opening-title">夜班迴廊</h1>
+    <div class="loading-state"><p id="asset-loading-message" role="status">正在啟動遊戲…</p><span id="asset-pack-count" aria-hidden="true"></span></div>
+    <progress id="asset-pack-progress" aria-label="場景素材"></progress>
     <button id="asset-loading-retry" hidden>重新載入</button>
+    </section>
   </div>
   <!-- 3D Canvas Viewport -->
   <div id="canvas-container"></div>

@@ -12,7 +12,7 @@ async function start(mobile=false,fail=false){
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:850},isMobile:mobile,hasTouch:mobile});
  page.on('pageerror',e=>report.errors.push(e.message));
  page.on('response',r=>{if(r.status()>=400)report.errors.push(r.status()+' '+r.url());});
- if(fail)await page.route('**/annie-trainer.glb',r=>{report.expectedFailures.push(r.request().url());return r.abort('failed');});
+ if(fail)await page.route('**/annie-trainer.glb*',r=>{report.expectedFailures.push(r.request().url());return r.abort('failed');});
  await page.addInitScript(name=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>fn.name===name?0:raf(fn);},loop);
  await page.goto(base+'?qa=story&identity=LI',{timeout:120000});
  await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,null,{timeout:120000});
@@ -70,7 +70,7 @@ try{
  await page.close();
  const mobile=await start(true);await load(mobile,'second_campus_5f');await documentInteraction(mobile,true);await mobile.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(63,1.25,1.65);q.lookAt([61,.95,1]);q.qualitySettings.lastRender=0;q.qualitySettings.render(performance.now());});await mobile.screenshot({path:out+'/mobile-seated.png'});await mobile.close();
  const failure=await start(true,true);await load(failure,'second_campus_5f');assert.equal(await failure.evaluate(()=>!!window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('Second5F_StorageAnnie').userData.characterResources),true);await documentInteraction(failure,true);report.checks.push('failed GLB uses playable procedural fallback');
- await failure.unroute('**/annie-trainer.glb');await load(failure,'second_campus_5f');assert.equal(await failure.evaluate(()=>!!window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('Second5F_StorageAnnie').userData.assetResources),true);report.checks.push('GLB retry recovers detailed model without scene/state rewrite');await failure.close();
+ await failure.unroute('**/annie-trainer.glb*');await load(failure,'second_campus_5f');assert.equal(await failure.evaluate(()=>!!window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('Second5F_StorageAnnie').userData.assetResources),true);report.checks.push('GLB retry recovers detailed model without scene/state rewrite');await failure.close();
  assert.deepEqual(report.errors,[]);report.verdict='PASS';
 }catch(error){report.verdict='FAIL';report.failure=error.stack;process.exitCode=1;console.error(error);}finally{await writeFile(out+'/result.json',JSON.stringify(report,null,2));await browser.close();await server.close();}
 console.log('ANNIE_INTEGRATION',report.verdict,report.checks.length,report.views.length);

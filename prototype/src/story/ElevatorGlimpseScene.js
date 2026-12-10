@@ -3,6 +3,7 @@ import { solid } from '../art/ArtDetails.js';
 import { getMaterials, materialForSurface } from '../art/MaterialRegistry.js';
 import { disposeZoneArt } from '../art/ArtResources.js';
 import {createAnnieMannequin,ANNIE_STATES} from '../world/shared/AnnieMannequin.js';
+import {preloadAnnieArt} from '../art/AnnieArt.js';
 import {soundManager} from '../audio/SoundManager.js';
 
 export function shouldPreviewSixthFloor({kind,fromFloor,destination,zoneId,gameState}){
@@ -13,6 +14,7 @@ export function shouldPreviewSixthFloor({kind,fromFloor,destination,zoneId,gameS
 }
 
 export async function playElevatorGlimpse(container) {
+  await preloadAnnieArt();
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x030706);
   const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.05,25);
   camera.position.set(0,1.65,2.5);camera.lookAt(0,1.65,-5);

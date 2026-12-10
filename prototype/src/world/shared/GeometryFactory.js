@@ -1,6 +1,7 @@
 // GeometryFactory.js - Standardized architectural primitives for modeling-first zones
 import * as THREE from 'three';
 import { getMaterials, materialForSurface } from '../../art/MaterialRegistry.js';
+import {addCeilingGrid} from '../../art/CeilingGrid.js';
 
 export class GeometryFactory {
   constructor() {
@@ -31,17 +32,7 @@ export class GeometryFactory {
     scene.add(mesh);
     const grid = new THREE.Group();
     grid.name = 'ArtRoot_CeilingGrid';
-    const trim = this.materials.ceiling;
-    for (let u = -width / 2 + 0.6; u < width / 2; u += 0.6) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, depth), trim);
-      rail.position.set(x + u, y - 0.012, z);
-      grid.add(rail);
-    }
-    for (let v = -depth / 2 + 0.6; v < depth / 2; v += 0.6) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(width, 0.012, 0.014), trim);
-      rail.position.set(x, y - 0.012, z + v);
-      grid.add(rail);
-    }
+    addCeilingGrid(grid, this.materials.ceiling, x, y - .012, z, width, depth, .014, .012);
     scene.add(grid);
     return mesh;
   }

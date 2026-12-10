@@ -1,26 +1,33 @@
 import { defineConfig } from 'vite';
 import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
+import {transposeTrainer} from './src/art/TrainerTransport.js';
 import {zipSync} from 'three/addons/libs/fflate.module.js';
 
 function openingArtPack(){
-  let fileName,source;
+  let fileName,source,trainerName,trainer;
   return {
     name:'opening-art-pack',apply:'build',
     config(){
       const assets=new URL('./public/assets/',import.meta.url);
-      const models=['officeChair','storageCabinet','workDesk','printer','bench','plant'];
+      const models=['hospitalBed','officeChair','storageCabinet','workDesk','printer','bench','plant'];
       const paths=[
         ...models.map(name=>'models/'+name+'.glb'),
-        ...readdirSync(new URL('textures/opening/',assets)).filter(f=>f.endsWith('.jpg')).sort().map(f=>'textures/opening/'+f),
-        ...['Color','NormalGL','Roughness'].map(channel=>'textures/PaintedPlaster017_1K-JPG_'+channel+'.jpg')
+        ...['Color','NormalGL','Roughness'].map(channel=>'textures/PaintedPlaster017_1K-JPG_'+channel+'.jpg'),
+        ...readdirSync(new URL('textures/opening/',assets)).filter(f=>f.endsWith('.jpg')).sort().map(f=>'textures/opening/'+f)
       ];
       const entries=Object.fromEntries(paths.map(path=>[path.split('/').pop(),readFileSync(new URL(path,assets))]));
       source=zipSync(entries,{level:6,mtime:new Date(2000,0,1)});
       fileName='assets/opening-'+createHash('sha256').update(source).digest('hex').slice(0,12)+'.zip';
-      return {define:{__OPENING_ART_PACK__:JSON.stringify(fileName)}};
+      trainer=gzipSync(transposeTrainer(readFileSync(new URL('characters/annie/annie-trainer.glb',assets)),true),{level:9});
+      trainerName='assets/characters/annie/annie-trainer.glb.'+createHash('sha256').update(trainer).digest('hex').slice(0,12)+'.gz.bin';
+      return {define:{__OPENING_ART_PACK__:JSON.stringify(fileName),__OPENING_ART_COUNT__:paths.length,__PACKED_TRAINER__:JSON.stringify(trainerName)}};
     },
-    generateBundle(){this.emitFile({type:'asset',fileName,source});},
+    generateBundle(){
+      this.emitFile({type:'asset',fileName,source});
+      this.emitFile({type:'asset',fileName:trainerName,source:trainer});
+    },
     transformIndexHtml(){return [{tag:'link',attrs:{rel:'preload',as:'fetch',crossorigin:'anonymous',fetchpriority:'low',href:'./'+fileName},injectTo:'body-prepend'}];}
   };
 }
