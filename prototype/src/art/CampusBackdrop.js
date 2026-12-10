@@ -17,6 +17,74 @@ const EXTERIOR_PALETTE={
   DAWN:{zenith:0x718ca4,horizon:0xe1b18c,glass:0x5c7180,warm:0xb29672,emissive:.13}
 };
 
+// A world-space direction gives the upper sky the same colour on both sides
+// of the panorama, including the cap seen when looking straight up.
+const skyShader=`
+  uniform vec3 zenith, horizon;
+  uniform float starOpacity;
+  vec3 skyAt(vec3 ray){
+    vec3 sky=mix(horizon,zenith,smoothstep(-0.08,0.75,ray.y));
+    vec2 grid=ray.xz*160.0;
+    float seed=fract(sin(dot(floor(grid),vec2(127.1,311.7)))*43758.5453);
+    float spot=pow(max(0.0,1.0-length(fract(grid)-0.5)*2.0),10.0);
+    return sky+vec3(step(0.998,seed)*spot*starOpacity*smoothstep(0.02,0.2,ray.y));
+  }`;
+
+function addReservoir(root,sky,bridge){
+  const west=nightTexture('reservoir-dusk','transparent');
+  if(!west)return;
+  const east=bridge?nightTexture('reservoir-east','transparent'):west;
+  const radius=bridge?30:76,photoHeight=bridge?43:54;
+  const material=new THREE.ShaderMaterial({
+    uniforms:{...sky.material.uniforms,westMap:{value:west},eastMap:{value:east},
+      tint:{value:new THREE.Color()},photoHeight:{value:photoHeight}},
+    defines:bridge?{BRIDGE_BANKS:1}:{},
+    side:THREE.BackSide,toneMapped:false,
+    vertexShader:`
+      varying vec3 localPoint,worldRay;
+      void main(){
+        localPoint=position;
+        vec4 world=modelMatrix*vec4(position,1.0);
+        worldRay=world.xyz-cameraPosition;
+        gl_Position=projectionMatrix*viewMatrix*world;
+      }`,
+    fragmentShader:`
+      ${skyShader}
+      uniform sampler2D westMap,eastMap;
+      uniform vec3 tint;
+      uniform float photoHeight;
+      varying vec3 localPoint,worldRay;
+      void main(){
+        vec3 sky=skyAt(normalize(worldRay));
+        float v=localPoint.y/photoHeight+0.5;
+        vec3 color=sky;
+        if(v<1.0){
+          vec2 azimuth=localPoint.xz/max(length(localPoint.xz),0.0001);
+          #ifdef BRIDGE_BANKS
+            float westU=clamp(0.5+atan(azimuth.x,azimuth.y)/3.14159265,0.0,1.0);
+            float eastU=clamp(0.5+atan(-azimuth.x,-azimuth.y)/3.14159265,0.0,1.0);
+            vec4 photo=mix(texture2D(eastMap,vec2(eastU,v)),texture2D(westMap,vec2(westU,v)),
+                           smoothstep(-0.16,0.16,azimuth.y));
+          #else
+            float turn=(atan(azimuth.x,azimuth.y)/6.2831853+0.5)*4.0;
+            vec4 photo=texture2D(westMap,vec2(1.0-abs(mod(turn,2.0)-1.0),v));
+          #endif
+          if(photo.a<0.01)discard;
+          color=mix(sky,photo.rgb*tint/max(photo.a,0.01),(1.0-smoothstep(0.76,1.0,v))*photo.a);
+        }
+        gl_FragColor=vec4(color,1.0);
+        #include <colorspace_fragment>
+      }`
+  });
+  // Enclose the entire view. The photo has already blended into the same
+  // directional sky well below the join between the cylinder and its cap.
+  const view=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,photoHeight*3,64,1,false),material);
+  view.name='Reservoir beyond the windows';view.renderOrder=-2;
+  if(bridge){view.position.set(30,3,0);view.scale.x=2.15;}
+  else{view.position.set(22,1,0);view.rotation.y=.41;}
+  root.add(view);
+}
+
 export function applyExteriorTime(root,time=gameState.gameTime) {
   const phase=getExteriorTimePhase(time),palette=EXTERIOR_PALETTE[phase];
   root?.traverse?.(object=>{
@@ -26,7 +94,7 @@ export function applyExteriorTime(root,time=gameState.gameTime) {
       object.material.uniforms.starOpacity.value=phase==='DEEP_NIGHT'?.78:phase==='DAWN'?.10:0;
     }
     if(object.name==='Campus story sky'&&object.userData.paintStorySky)object.userData.paintStorySky(palette,phase);
-    if(object.name==='Reservoir beyond the windows')object.material.color.setHex(phase==='DEEP_NIGHT'?0x81949c:phase==='DAWN'?0xc9d9dd:0xf1dcc8);
+    if(object.name==='Reservoir beyond the windows')object.material.uniforms.tint.value.setHex(phase==='DEEP_NIGHT'?0x81949c:phase==='DAWN'?0xc9d9dd:0xf1dcc8);
     if(object.name==='Campus exterior dark glass')object.material.color.setHex(palette.glass);
     if(object.name==='Campus exterior warm glass'){
       object.material.color.setHex(palette.warm);object.material.emissive.setHex(palette.warm);object.material.emissiveIntensity=palette.emissive;
@@ -62,8 +130,12 @@ export function buildCampusBackdrop(parent, { landscapeView = false } = {}) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.ShaderMaterial({
     uniforms:{zenith:{value:new THREE.Color(0x94adb7)},horizon:{value:new THREE.Color(0xd7dad1)},starOpacity:{value:0}},
     vertexShader:'varying vec3 direction; void main(){ direction=position; vec4 clip=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.0); gl_Position=clip.xyww; }',
-    fragmentShader:"uniform vec3 zenith; uniform vec3 horizon; uniform float starOpacity; varying vec3 direction; void main(){ vec3 ray=normalize(direction); float h=smoothstep(-0.08,0.75,ray.y); vec3 sky=mix(horizon,zenith,h); vec2 grid=ray.xz*160.0; vec2 cell=floor(grid); float seed=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453); float spot=pow(max(0.0,1.0-length(fract(grid)-0.5)*2.0),10.0); float star=step(0.998,seed)*spot*starOpacity*smoothstep(0.02,0.2,ray.y); gl_FragColor=vec4(sky+vec3(star),1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
-    side:THREE.BackSide,depthWrite:false,
+    fragmentShader:`${skyShader}
+      varying vec3 direction;
+      void main(){gl_FragColor=vec4(skyAt(normalize(direction)),1.0);
+      #include <colorspace_fragment>
+      }`,
+    side:THREE.BackSide,depthWrite:false,toneMapped:false,
   }));
   sky.name='Campus atmospheric sky';sky.frustumCulled=false;sky.renderOrder=-100;root.add(sky);
   floor(30,0,240,180,materialForSurface('pathGravel',240,180),-12);
@@ -140,30 +212,7 @@ export function buildCampusBackdrop(parent, { landscapeView = false } = {}) {
   }
   // Place each bank across the water from the bridge. The other campus windows
   // look past their existing buildings to a wider, distant horizon.
-  const reservoir=nightTexture('reservoir-dusk','transparent');
-  if(reservoir&&landscapeView){
-    for(const [angle,map] of [[-Math.PI/2,reservoir],[Math.PI/2,nightTexture('reservoir-east','transparent')]]){
-      const shore=new THREE.CylinderGeometry(30,30,43,48,1,true,angle,Math.PI);
-      // The clear placeholder discards its pixels. Once decoded, the opaque
-      // mountains must occlude the old 3D starfield and campus lights behind them.
-      const bank=new THREE.Mesh(shore,new THREE.MeshBasicMaterial({map,side:THREE.BackSide,alphaTest:.01,fog:false,toneMapped:false}));
-      bank.name='Reservoir beyond the windows';bank.position.set(30,3,0);
-      bank.scale.x=2.15;bank.renderOrder=-2;root.add(bank);
-    }
-  }else if(reservoir){
-    reservoir.wrapS=THREE.MirroredRepeatWrapping;
-    const ring=new THREE.CylinderGeometry(76,76,54,56,10,true);
-    const uv=ring.attributes.uv,colors=[];
-    for(let i=0;i<uv.count;i++){
-      const v=uv.getY(i);
-      uv.setX(i,uv.getX(i)*4);
-      colors.push(1,1,1,1-THREE.MathUtils.smoothstep(v,.82,1));
-    }
-    ring.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
-    const view=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({map:reservoir,vertexColors:true,side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,toneMapped:false}));
-    view.name='Reservoir beyond the windows';view.position.set(22,1,0);view.rotation.y=.41;
-    view.renderOrder=-2;root.add(view);
-  }
+  addReservoir(root,sky,landscapeView);
   parent.add(root);
   applyExteriorTime(root);
   return root;

@@ -31,7 +31,7 @@ try{
       const view=root.getObjectByName('Reservoir beyond the windows');
       return maps.some(m=>m.name==='night-prints'&&m.image?.width===1024)
         &&maps.some(m=>m.name==='enamel-boards'&&m.image?.width===512)
-        &&(!view||view.material.map?.image?.width===1920);
+        &&(!view||view.material.uniforms.westMap.value.image.width===1920);
     });
     const state=await page.evaluate(({position,target})=>{
       const q=window.__storyQA;
@@ -48,8 +48,10 @@ try{
     if(name==='reservoir'){
       assert(state.reservoir);
       assert(await page.evaluate(()=>{
-        const banks=window.worldRouter.activeZoneInstance.zoneGroup.getObjectsByProperty('name','Reservoir beyond the windows');
-        return banks.length===2&&banks.every(b=>b.material.depthWrite&&!b.material.transparent&&b.material.alphaTest>0);
+        const bank=window.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('Reservoir beyond the windows');
+        const {westMap,eastMap}=bank.material.uniforms;
+        return bank.material.depthWrite&&!bank.material.transparent&&westMap.value!==eastMap.value
+          &&westMap.value.image.width===1920&&eastMap.value.image.width===1920;
       }),'both banks must occlude the distant stars after their images arrive');
     }
     if(name==='portraits'||name==='reservoir'){
