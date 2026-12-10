@@ -33,6 +33,7 @@ async function verifyPromptView(page,model,label) {
     }).map(el=>el.id);
     return {viewport:[innerWidth,innerHeight],prompt:box.toJSON(),subject,overlap:overlaps(subject),obstructed};
   },model);
+  assert.deepEqual(metrics.viewport,[page.viewportSize().width,page.viewportSize().height],label+' emulated viewport');
   assert(metrics.prompt.width>0&&metrics.prompt.left>=0&&metrics.prompt.right<=metrics.viewport[0],label);
   assert.equal(metrics.overlap,false,label+' prompt covers subject');
   assert.deepEqual(metrics.obstructed,[],label+' prompt overlaps HUD');
@@ -40,9 +41,9 @@ async function verifyPromptView(page,model,label) {
   return metrics;
 }
 try{
-  for(const mobile of [false,true]){
-    const label=mobile?'touch':'desktop';
-    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile});
+  for(const [label,width,height] of [['desktop',1280,800],['touch',390,844],['landscape',844,390]]){
+    const mobile=label!=='desktop';
+    const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
     page.setDefaultTimeout(15000);
     const requests=[];
     page.on('pageerror',err=>result.errors.push(err.message));
@@ -76,11 +77,6 @@ try{
     });
     assert.equal(pose.feet,0);assert.equal(pose.supported,true);assert.equal(pose.blocked,false);assert.equal(pose.aim,'OLD_GUARD_POST');
     const views=[await verifyPromptView(page,'guard',label+'-guard')];
-    if(mobile){
-      await page.setViewportSize({width:844,height:390});
-      views.push(await verifyPromptView(page,'guard','landscape-guard'));
-      await page.setViewportSize({width:390,height:844});
-    }
     if(mobile){await page.evaluate(()=>window.__storyQA.touchControls.refresh());await page.locator('#touch-interact').tap();}
     else await page.keyboard.press('KeyE');
     const next=()=>mobile?page.locator('#touch-continue').tap():page.keyboard.press('KeyE');
@@ -109,14 +105,6 @@ try{
     if(mobile)await page.locator('#btn-close-archive').tap();else await page.keyboard.press('Escape');
     assert.equal(await page.locator('#archive-modal.active').count(),0);
     assert.equal(await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence),false);
-    if(mobile){
-      await page.setViewportSize({width:844,height:390});
-      await page.evaluate(({title,pages})=>window.__storyQA.uiManager.openArchiveDocument({title,pages}),{title,pages});
-      await page.locator('#btn-archive-next').tap();
-      await page.locator('#btn-close-archive').tap();
-      assert.equal(await page.locator('#archive-modal.active').count(),0);
-      await page.setViewportSize({width:390,height:844});
-    }
     const phone=await page.evaluate(()=>{
       const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance;
       const o=z.interactables.find(o=>o.userData.id==='IDENTITY_GUARD_PHONE');
@@ -144,10 +132,6 @@ try{
       return q.controller.currentInteractable?.id==='FLASK_DUTY'&&print.material.map.image.width>2;
     });
     views.push(await verifyPromptView(page,'photo',label+'-duty-photo'));
-    if(mobile){
-      await page.setViewportSize({width:844,height:390});
-      views.push(await verifyPromptView(page,'photo','landscape-duty-photo'));
-    }
     result.devices.push({label,pose,phone,requests,archiveCompletionCalls:1,views});
     await page.close();
   }
