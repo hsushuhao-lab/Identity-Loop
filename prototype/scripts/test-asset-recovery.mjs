@@ -11,9 +11,13 @@ GLTFLoader.prototype.loadAsync=async()=>{
  await new Promise(resolve=>releaseModel=resolve);
  const scene=new THREE.Group();scene.add(new THREE.Mesh(new THREE.BoxGeometry(1,2,1),new THREE.MeshStandardMaterial()));return {scene};
 };
-THREE.TextureLoader.prototype.loadAsync=async()=>{
+THREE.TextureLoader.prototype.loadAsync=async url=>{
  textureCalls++;
- if(failTexture){failTexture=false;throw new Error('temporary texture failure');}
+ if(failTexture&&url.includes('_Color.')){
+   // A failed compact map also tries the corresponding JPEG in this attempt.
+   if(url.endsWith('.jpg'))failTexture=false;
+   throw new Error('temporary texture failure');
+ }
  const texture=new THREE.Texture();texture.image={width:2,height:2};return texture;
 };
 try{

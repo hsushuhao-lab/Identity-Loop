@@ -79,11 +79,12 @@ export async function loadOpeningFile(url,load,{packed=true}={}){
   const files=packed?(pack??=openPack()):null;
   const blob=await files?.get(key);
   const source=blob||await fetchArt(url);
-  const mime=url.endsWith('.jpg')?'image/jpeg':'model/gltf-binary';
+  const mime=url.endsWith('.avif')?'image/avif':url.endsWith('.jpg')?'image/jpeg':'model/gltf-binary';
   const objectUrl=URL.createObjectURL(source.slice(0,source.size,mime));
   try{
-    const result=await load(objectUrl);
+    return await load(objectUrl);
+  }finally{
+    URL.revokeObjectURL(objectUrl);
     if(blob)files.release(key);
-    return result;
-  }finally{URL.revokeObjectURL(objectUrl);}
+  }
 }

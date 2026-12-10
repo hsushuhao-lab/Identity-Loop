@@ -13,6 +13,10 @@ else if(order!=='forward'){
   identities.push(...identities.splice(0,first));
 }
 const devices=mode==='matrix'?['desktop','mobile']:[mode];
+const downloadMbps=Number(process.env.OPENING_DOWNLOAD_MBPS||10);
+assert(downloadMbps>0&&Number.isFinite(downloadMbps),'expected a positive download rate in Mbps');
+const cases=process.env.OPENING_ONLY_IDENTITY?[process.env.OPENING_ONLY_IDENTITY]:identities;
+assert(cases.every(id=>Object.hasOwn(zones,id)),'unknown opening identity');
 const server=base?null:await preview({preview:{host:'127.0.0.1',port:4251,strictPort:true}});
 const url=base||'http://127.0.0.1:4251/';
 const samples=[];
@@ -22,7 +26,7 @@ try {
     // Separate browser per device. Each visit has an empty HTTP cache and save.
     const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
     try {
-      for(const identity of identities) {
+      for(const identity of cases) {
         const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:960,height:600},
           isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
         const errors=[];
@@ -34,7 +38,7 @@ try {
         const cdp=await page.context().newCDPSession(page);
         await cdp.send('Network.enable');
         await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
-        await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:1250000,uploadThroughput:625000});
+        await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:downloadMbps*125000,uploadThroughput:625000});
         if(mobile)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
         await page.addInitScript(()=>{
           performance.setResourceTimingBufferSize(1500);
@@ -99,7 +103,7 @@ try {
         assert.equal(sample.quality,mobile?'performance':'quality');
         assert.ok(sample.drawCalls>0&&sample.pbrMeshes>0&&sample.environment&&(sample.enabled||sample.dialogue),'lit, textured and interactive opening');
         assert.deepEqual(errors,[]);
-        samples.push({device,processFirst:identity===identities[0],...sample});
+        samples.push({device,downloadMbps,processFirst:identity===cases[0],...sample});
         await writeFile(output,JSON.stringify(samples,null,2));
         console.log(device,identity,sample.firstFrameMs,sample.nav,sample.marks);
         await page.close();

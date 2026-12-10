@@ -5,13 +5,14 @@ import {preview} from 'vite';
 import {unzipSync} from 'three/addons/libs/fflate.module.js';
 import {gunzipSync} from 'node:zlib';
 import {transposeTrainer} from '../src/art/TrainerTransport.js';
+import {verifyTrainerTransport} from './verify-trainer-transport.mjs';
 
 const out=process.argv[2]||'qa-results/opening-recovery';
 await mkdir(out,{recursive:true});
 const trainerDir='dist/assets/characters/annie';
 const trainerFiles=(await readdir(trainerDir)).filter(name=>name.endsWith('.gz.bin'));
 assert.equal(trainerFiles.length,1);
-assert.deepEqual(Buffer.from(transposeTrainer(gunzipSync(await readFile(trainerDir+'/'+trainerFiles[0])),false)),await readFile('public/assets/characters/annie/annie-trainer.glb'));
+verifyTrainerTransport(await readFile('public/assets/characters/annie/annie-trainer.glb'),Buffer.from(transposeTrainer(gunzipSync(await readFile(trainerDir+'/'+trainerFiles[0])),false)));
 const packs=(await readdir('dist/assets')).filter(f=>/^opening-.*\.zip$/.test(f));
 assert.equal(packs.length,1);
 const zip=await readFile('dist/assets/'+packs[0]);
@@ -20,7 +21,7 @@ const files=Object.keys(entries);
 assert.equal(files.length,19);
 assert(files.includes('hospitalBed.glb'),'the ward bed travels with the other opening models');
 for(const name of files){
-  const folder=name.endsWith('.glb')?'models':name.includes('_768-')?'textures/opening':'textures';
+  const folder=name.endsWith('.glb')?'models':'textures/opening';
   assert.deepEqual(Buffer.from(entries[name]),await readFile('public/assets/'+folder+'/'+name),name);
 }
 let scenario='',chairRequests=0,packRequests=0;

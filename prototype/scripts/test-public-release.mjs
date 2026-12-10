@@ -11,10 +11,7 @@ await mkdir(out,{recursive:true});
 const report={base,expected,method:'Public HTTPS production entry in fresh desktop and touch browser contexts; no QA query, chapter fixtures or world writes. Asset hashes are compared to this checkout.',assets:[],visits:[],errors:[]};
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const normalizeText=bytes=>Buffer.from(bytes.toString('utf8').replace(/\r\n/g,'\n'));
-let browser;
-try{
-  const fingerprint=await fetch(new URL('build-info.json?verify='+expected,base),{signal:AbortSignal.timeout(30000)});
-  assert(fingerprint.ok);report.build=await fingerprint.json();assert.equal(report.build.commit,expected);
+async function verifyPublicAssets(){
   const manifest=JSON.parse(await readFile('public/assets/asset-integrity.json','utf8'));
   const pending=[...manifest.records];
   await Promise.all(Array.from({length:4},async()=>{
@@ -25,7 +22,7 @@ try{
         try{
           const response=await fetch(url,{signal:AbortSignal.timeout(120000)});assert(response.ok,url.href);
           bytes=Buffer.from(await response.arrayBuffer());break;
-        }catch(error){if(attempt===3)throw error;}
+        }catch(error){if(attempt===3)throw new Error('Could not verify '+record.file,{cause:error});}
       }
       let compared=bytes,expectedBytes=record.bytes,expectedHash=record.sha256,comparison='exact-bytes';
       // Git's Windows checkout can use CRLF for JSON/glTF/license text, while
@@ -43,7 +40,13 @@ try{
       report.assets.push({file:record.file,bytes:bytes.length,comparison,comparedBytes:compared.length,sha256});
     }
   }));
-  browser=await chromium.launch({channel:process.env.RELEASE_BROWSER||'chrome',headless:true});
+}
+
+let browser;
+try{
+  const fingerprint=await fetch(new URL('build-info.json?verify='+expected,base),{signal:AbortSignal.timeout(30000)});
+  assert(fingerprint.ok);report.build=await fingerprint.json();assert.equal(report.build.commit,expected);
+  browser=await chromium.launch({channel:process.env.RELEASE_BROWSER||'chrome',headless:true,args:process.env.CI?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
   report.browser=browser.version();report.platform=process.platform;
   for(const mobile of [false,true]){
     const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
@@ -103,7 +106,9 @@ try{
     await page.screenshot({path:`${out}/${mobile?'touch':'desktop'}-opening.png`});
     report.visits.push({mobile,mobileControls,...visit});await context.close();
   }
-  assert.deepEqual(report.errors,[]);report.verdict='PASS';
+  assert.deepEqual(report.errors,[]);
+  await verifyPublicAssets();
+  report.verdict='PASS';
 }catch(error){report.verdict='FAIL';report.failure=error.stack;process.exitCode=1;console.error(error);}
 finally{await browser?.close();report.verifiedAt=new Date().toISOString();await writeFile(out+'/result.json',JSON.stringify(report,null,2));}
 console.log('PUBLIC_RELEASE',report.verdict,'assets',report.assets.length,'production visits',report.visits.length);

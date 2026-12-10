@@ -96,6 +96,7 @@ jobs:
           node scripts/test-metric-surface.mjs
           node scripts/test-asset-recovery.mjs
           node scripts/test-opening-load-deadline.mjs
+          node scripts/test-opening-materials.mjs
           node scripts/test-ceiling-grid.mjs
           node scripts/test-flask-records.mjs --story-only
           node scripts/test-hillside-ferns.mjs
@@ -114,6 +115,7 @@ jobs:
         run: |
           node scripts/write-build-info.mjs
           npm run build
+          node scripts/verify-trainer-transport.mjs dist
       - name: Setup Pages
         if: steps.freshness.outputs.current == 'true'
         uses: actions/configure-pages@v5

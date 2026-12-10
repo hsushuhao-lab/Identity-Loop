@@ -269,14 +269,12 @@ async function walk(identity,{wrong=false,mobile=false}={}){
       continue;
     }
 
-    if(state.dialogue){
-      await page.keyboard.press('KeyE');
-      run.actions++;
-      continue;
-    }
-
-    const triggered=await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaInteractCurrentBeat());
-    if(!triggered&&state.text.includes('[E] 繼續')){
+    // A timed line can appear while the chapter screenshot is being captured.
+    const triggered=await page.evaluate(()=>{
+      const q=window.__storyQA;
+      return q.uiManager.dialogueSequence?'dialogue':q.identityRouteDirector.qaInteractCurrentBeat();
+    });
+    if(triggered==='dialogue'){
       await page.keyboard.press('KeyE');
       run.actions++;
       continue;

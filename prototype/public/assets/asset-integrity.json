@@ -385,9 +385,34 @@
       "sha256": "b6284593d3c9b4177f0ae3609795616d436ae6147dd4e5df10fb5bc063d76c6a"
     },
     {
+      "file": "textures/opening/PaintedPlaster017_1K-JPG_Color.avif",
+      "bytes": 19227,
+      "sha256": "98bdf2b39174b3c128b2ce6adf0ee0c08d8130fa533cfb0fbf9bd31b103eae7d"
+    },
+    {
+      "file": "textures/opening/PaintedPlaster017_1K-JPG_NormalGL.avif",
+      "bytes": 102799,
+      "sha256": "ff90b3e04c381f25b1f983f4a086f6df27db302e306d9236ceb207523e20748f"
+    },
+    {
+      "file": "textures/opening/PaintedPlaster017_1K-JPG_Roughness.avif",
+      "bytes": 5139,
+      "sha256": "7dcbc5c8b0ea3b68a94a0b555e25227baf1b43417b560eeb696f64d112f7cc9f"
+    },
+    {
+      "file": "textures/opening/Plastic010_768-JPG_Color.avif",
+      "bytes": 972,
+      "sha256": "6180df1da438239a2ac1a9943a0139cff9eb2a176906ed3b7f1c344d5c931d5b"
+    },
+    {
       "file": "textures/opening/Plastic010_768-JPG_Color.jpg",
       "bytes": 9859,
       "sha256": "98bf927d055d762d65507dc8a8613acc56d2c476ad49c0f7eb0ac5b6c427676c"
+    },
+    {
+      "file": "textures/opening/Plastic010_768-JPG_NormalGL.avif",
+      "bytes": 401,
+      "sha256": "5ab85f195b802d56a62375884d2e815c1da38a9766c56d28ae7b4fb07c4f7855"
     },
     {
       "file": "textures/opening/Plastic010_768-JPG_NormalGL.jpg",
@@ -395,9 +420,19 @@
       "sha256": "2b503d096d7289eb2f8b7710bc30eca22bbccde3fd0f603a21e2b2d90ab2744b"
     },
     {
+      "file": "textures/opening/Plastic010_768-JPG_Roughness.avif",
+      "bytes": 22097,
+      "sha256": "0c6d9eb933b30a780060ba2cbce8359671f9c233ab1376c629b7d8694631e63b"
+    },
+    {
       "file": "textures/opening/Plastic010_768-JPG_Roughness.jpg",
       "bytes": 84427,
       "sha256": "2f8caad091875ba07a97409896b21398a8e5ec7219ac8b1e40ccfa0c7855f52b"
+    },
+    {
+      "file": "textures/opening/Terrazzo001_768-JPG_Color.avif",
+      "bytes": 131600,
+      "sha256": "598d1dcdf1bd6c0791d51af3fbf3e8474c07175c795051655dcb053465954cf9"
     },
     {
       "file": "textures/opening/Terrazzo001_768-JPG_Color.jpg",
@@ -405,9 +440,19 @@
       "sha256": "7563aab141283217de6ada3f4d55847697e4ffb09576ef29fd66fc900d12f035"
     },
     {
+      "file": "textures/opening/Terrazzo001_768-JPG_NormalGL.avif",
+      "bytes": 15607,
+      "sha256": "ccf1afab63097c43f1e0cdb62c58f4dd3124ff88b063a00c9d2e2eeb7375b371"
+    },
+    {
       "file": "textures/opening/Terrazzo001_768-JPG_NormalGL.jpg",
       "bytes": 81709,
       "sha256": "6bd89a5bff5750fd4ac7006df4449e8110b738865a960b4189fff7d282140201"
+    },
+    {
+      "file": "textures/opening/Terrazzo001_768-JPG_Roughness.avif",
+      "bytes": 32545,
+      "sha256": "75dc684249bcad7ed69ffb6cb26792717bfab30fbfeda3bb3c7819a548ba2668"
     },
     {
       "file": "textures/opening/Terrazzo001_768-JPG_Roughness.jpg",
@@ -415,14 +460,29 @@
       "sha256": "60011230c684c17673893ba20251386e1eefdecf74099fe3645a0e94e80f2954"
     },
     {
+      "file": "textures/opening/Wood051_768-JPG_Color.avif",
+      "bytes": 29573,
+      "sha256": "afa24b23c9432c8afdade796f37a71225d450903fab880d93f46d21fbac2323e"
+    },
+    {
       "file": "textures/opening/Wood051_768-JPG_Color.jpg",
       "bytes": 93961,
       "sha256": "5fa95c96a661249702bb186cc45127e764cd474a4e55092a6b688981c1eb426a"
     },
     {
+      "file": "textures/opening/Wood051_768-JPG_NormalGL.avif",
+      "bytes": 29052,
+      "sha256": "898bde197dc2edc83ff2d30b96102ef6dec59d7c6eed95408a86f54e91df0ef3"
+    },
+    {
       "file": "textures/opening/Wood051_768-JPG_NormalGL.jpg",
       "bytes": 151743,
       "sha256": "6d04b2a4829f361c48d44ae2b0f79126c83804bb77c389e3889ef0025e778ebd"
+    },
+    {
+      "file": "textures/opening/Wood051_768-JPG_Roughness.avif",
+      "bytes": 44427,
+      "sha256": "02b3b04ba170ec68bd8b66678fbfdbd25f853e7501c92f965196b98236c24d61"
     },
     {
       "file": "textures/opening/Wood051_768-JPG_Roughness.jpg",

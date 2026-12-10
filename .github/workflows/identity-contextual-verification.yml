@@ -9,6 +9,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  public-openings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - run: npm ci && npx playwright install --with-deps chromium
+      - name: Measure the deployed commit from an independent connection
+        env:
+          SITE: https://hsushuhao-lab.github.io/Identity-Loop/
+          RELEASE_BROWSER: chromium
+        run: |
+          node scripts/verify-live-build.mjs "$SITE"
+          mkdir -p qa-results/public-openings
+          for order in forward ZHANG ZHOU reverse; do
+            node scripts/measure-first-frame.mjs "qa-results/public-openings/$order.json" "$SITE" matrix "$order"
+          done
+          node scripts/test-public-release.mjs "$SITE" qa-results/public-openings/ordinary
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-opening-evidence
+          path: prototype/qa-results/
+
   contextual-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 35
