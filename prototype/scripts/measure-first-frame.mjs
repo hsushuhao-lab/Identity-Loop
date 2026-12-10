@@ -7,6 +7,11 @@ const [output, base, mode='desktop', order='forward'] = process.argv.slice(2);
 const zones={LI:'first_campus_3f',ZHANG:'first_campus_4f',ZHOU:'first_campus_8f',CHEN:'skybridge'};
 const identities=Object.keys(zones);
 if(order==='reverse')identities.reverse();
+else if(order!=='forward'){
+  const first=identities.indexOf(order);
+  assert(first>=0,'expected forward, reverse, or a starting identity');
+  identities.push(...identities.splice(0,first));
+}
 const devices=mode==='matrix'?['desktop','mobile']:[mode];
 const server=base?null:await preview({preview:{host:'127.0.0.1',port:4251,strictPort:true}});
 const url=base||'http://127.0.0.1:4251/';
@@ -21,7 +26,11 @@ try {
         const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:960,height:600},
           isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
         const errors=[];
+        const pending=new Set(),failed=[];
         page.on('pageerror',error=>errors.push(error.message));
+        page.on('request',r=>pending.add(r));
+        page.on('requestfinished',r=>pending.delete(r));
+        page.on('requestfailed',r=>{pending.delete(r);failed.push([r.url(),r.failure()?.errorText]);});
         const cdp=await page.context().newCDPSession(page);
         await cdp.send('Network.enable');
         await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
@@ -54,8 +63,20 @@ try {
           });
           observer.observe(document,{childList:true,subtree:true});
         });
-        await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded',timeout:150000});
-        await page.waitForFunction(()=>window.openingTrace.frame&&window.__storyQA?.worldRouter.activeZoneInstance,null,{timeout:150000});
+        try{
+          await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded',timeout:150000});
+          await page.waitForFunction(()=>window.openingTrace.frame&&window.__storyQA?.worldRouter.activeZoneInstance,null,{timeout:150000});
+        }catch(error){
+          const state=await page.evaluate(()=>({
+            message:document.querySelector('#asset-loading-message')?.textContent,
+            retryVisible:!!document.querySelector('#asset-loading-retry')?.getClientRects().length,
+            navigation:performance.getEntriesByType('navigation')[0]?.toJSON(),
+            marks:performance.getEntriesByType('mark').map(m=>[m.name,m.startTime]),
+            completed:performance.getEntriesByType('resource').map(r=>[r.name,r.responseEnd])
+          })).catch(()=>null);
+          await writeFile(output+'.failure.json',JSON.stringify({device,identity,order,error:String(error),state,errors,failed,pending:[...pending].map(r=>r.url())},null,2));
+          throw error;
+        }
         const sample=await page.evaluate(()=>{
           const m=window.openingTrace,q=window.__storyQA,nav=performance.getEntriesByType('navigation')[0];
           const resources=performance.getEntriesByType('resource').filter(r=>r.startTime<=m.frame);

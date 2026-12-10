@@ -1,4 +1,5 @@
 import { assetLoadQueue } from './AssetLoadQueue.js';
+import {loadOpeningFile} from './OpeningArtPack.js';
 import { Box3, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, SphereGeometry, TextureLoader, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { getMaterials } from './MaterialRegistry.js';
@@ -28,7 +29,9 @@ let outdoorPreload;
 async function loadAssetEntries(entries) {
   const loader = new GLTFLoader();
   return Promise.all(entries.map(async ([name, file]) => {
-    const gltf = await loader.loadAsync(`${root}${file}`);
+    const url=root+file;
+    const gltf = outdoorAssets.has(name)?await loader.loadAsync(url)
+      :await loadOpeningFile(url,path=>loader.loadAsync(path),{packed:openingCriticalAssets.has(name)});
     const collection = vegetation[name];
     const alpha = collection ? await new TextureLoader().loadAsync(`${root}${collection}/textures/${collection}_alpha_2k.png`) : null;
     if (alpha) { alpha.flipY = false; alpha.userData.sharedAsset = true; }

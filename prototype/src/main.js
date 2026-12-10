@@ -25,8 +25,8 @@ import {EchoSurvey} from './optional/EchoSurvey.js';
 import {EchoSurveyPanel} from './ui/EchoSurveyPanel.js';
 import { TouchControls, installEvidenceZoom } from './player/TouchControls.js';
 import { QualitySettings } from './art/QualitySettings.js';
-import { withLoadDeadline, OPENING_LOAD_TIMEOUT_MS } from './art/LoadDeadline.js';
 
+window.openingScreen.moduleReady();
 const identityLoopMode=new URLSearchParams(location.search).get('mode')!=='linear';
 const identityManager=new IdentityManager();
 const forcedIdentity=new URLSearchParams(location.search).get('identity');
@@ -48,19 +48,15 @@ const loadingMessage=document.getElementById('asset-loading-message');
 const loadingRetry=document.getElementById('asset-loading-retry');
 async function prepareOpeningAssets(){
   performance.mark('opening:assets-start');
-  while(true){
-    try{
-      await withLoadDeadline(()=>preloadZoneEssential(openingZoneId),OPENING_LOAD_TIMEOUT_MS);
-      break;
-    }catch(error){
-      console.error('[art] opening essential load failed',error);
-      loadingMessage.textContent='必要資料載入失敗，請重試。';
-      loadingRetry.hidden=false;
-      await new Promise(resolve=>{loadingRetry.onclick=resolve;});
-      loadingRetry.onclick=null;loadingRetry.hidden=true;
-      loadingMessage.textContent='夜間系統載入中…';
-    }
+  loadingMessage.textContent='正在載入場景…';
+  window.openingScreen.watch('場景資料仍在下載，完成後會自動進入。');
+  try{
+    await preloadZoneEssential(openingZoneId);
+  }catch(error){
+    window.openingScreen.failed('場景資料下載失敗，請重新載入。');
+    throw error;
   }
+  window.openingScreen.watch('正在建立場景與光照…');
   performance.mark('opening:assets-ready');
 }
 const prefetchDestinationAssets = async destination => {
@@ -110,6 +106,7 @@ const camera = new THREE.PerspectiveCamera(
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
 catch {
+  window.openingScreen.done();
   loadingMessage.textContent='此瀏覽器目前無法啟動 3D 畫面。請啟用硬體加速，或改用支援 WebGL2 的瀏覽器。';
   loadingRetry.hidden=false; loadingRetry.onclick=()=>location.reload();
   await new Promise(()=>{});
@@ -239,7 +236,10 @@ async function playIdentityGoodEnding(result){
 }
 identityLoopPanel.onReplayEnding=playIdentityGoodEnding;
 if(identityLoopMode)identityLoopPanel.start();
-const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,panel:identityLoopPanel,worldRouter,controller,gameState,uiManager,prepareZone:prepareZoneWithRetry,onEnding:result=>{
+// The opening has already completed its model, PBR and mannequin readiness pass.
+// Reuse it while the prologue is placing the player, including on a restored save.
+const prepareIdentityZone=zoneId=>loadingMask.isConnected&&zoneId===openingZoneId?openingAssetsReady:prepareZoneWithRetry(zoneId);
+const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,panel:identityLoopPanel,worldRouter,controller,gameState,uiManager,prepareZone:prepareIdentityZone,onEnding:result=>{
   if(result.type==='GOOD_END'){
     gameState.setFlag('GAME_COMPLETE',true);
     gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',false);
@@ -2187,6 +2187,7 @@ if (import.meta.env.DEV || urlParams.get('debug') === '1') {
 performance.mark('opening:world-ready');
 animate();
 performance.mark('opening:render-submitted');
+window.openingScreen.done();
 loadingMask.remove();
 requestAnimationFrame(() => setTimeout(() => {
   void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));

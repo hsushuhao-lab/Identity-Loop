@@ -14,7 +14,7 @@ const routes=readFileSync('./src/world/shared/WorldRoutes.js','utf8');
 const start=main.indexOf('const openingAssetsReady=prepareOpeningAssets()');
 const gpu=main.indexOf('new THREE.PMREMGenerator');
 const ready=main.indexOf('await openingAssetsReady');
-assert(main.includes('()=>preloadZoneEssential(openingZoneId)')&&start>=0&&start<gpu&&gpu<ready&&ready<main.indexOf('new WorldRouter('),
+assert(main.includes('await preloadZoneEssential(openingZoneId)')&&start>=0&&start<gpu&&gpu<ready&&ready<main.indexOf('new WorldRouter('),
   'GPU setup overlaps asset loading and the world receives complete models and PBR');
 assert(zoneAssets.includes('preloadAssetNames(entries.models')&&zoneAssets.includes('preloadMaterialSurfaces(entries.surfaces'),'essential contract must load models and PBR together');
 for(const asset of ['officeChair','storageCabinet','workDesk','printer','bench','plant'])assert(zoneAssets.includes(`'${asset}'`),'opening critical asset missing: '+asset);

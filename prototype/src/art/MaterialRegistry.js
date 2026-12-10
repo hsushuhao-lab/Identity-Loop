@@ -1,4 +1,5 @@
 import { assetLoadQueue } from './AssetLoadQueue.js';
+import {loadOpeningFile} from './OpeningArtPack.js';
 import * as THREE from 'three';
 
 const textureRoot = `${import.meta.env?.BASE_URL ?? '/'}assets/textures/`;
@@ -55,7 +56,8 @@ function loadMaterialEntries(entries) {
   return Promise.all(entries.map(async ([surface, { id, resolution = '2K' }]) => {
     const prefix = openingSurfaces.includes(surface) ? `opening/${id}_768` : `${id}_${resolution}`;
     const textures = await Promise.all(channels.map(async channel => {
-      const texture = await loader.loadAsync(`${textureRoot}${prefix}-JPG_${channel}.jpg`);
+      const url=`${textureRoot}${prefix}-JPG_${channel}.jpg`;
+      const texture = outdoorSurfaces.has(surface)?await loader.loadAsync(url):await loadOpeningFile(url,path=>loader.loadAsync(path));
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.colorSpace = channel === 'Color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       texture.anisotropy = 8;

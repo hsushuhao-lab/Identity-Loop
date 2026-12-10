@@ -8,16 +8,55 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/identity-192.png" />
   <title>《夜班迴廊》Version 2: Identy Loop</title>
+  <script>
+    // Runs while the module graph is still downloading. A late module can still start normally.
+    (() => {
+      let timer, active=true, failureShown=false;
+      const retryKey='identity-loop:opening-retry:'+location.pathname;
+      function show(text) {
+        const message=document.getElementById('asset-loading-message');
+        const retry=document.getElementById('asset-loading-retry');
+        if(!message||!active)return;
+        message.textContent=text;
+        retry.hidden=false;
+        retry.onclick=()=>location.reload();
+      }
+      function watch(text) {
+        clearTimeout(timer);
+        timer=setTimeout(()=>show(text),12000);
+      }
+      function failed(text) {
+        if(failureShown||!active)return;
+        failureShown=true;
+        clearTimeout(timer);
+        clearTimeout(moduleDeadline);
+        show(text);
+        // One fresh document can recover a failed module graph or stranded request.
+        // Keep the manual control available if this connection continues to fail.
+        try{
+          if(!sessionStorage.getItem(retryKey)){
+            sessionStorage.setItem(retryKey,'1');
+            timer=setTimeout(()=>location.reload(),1500);
+          }
+        }catch{}
+      }
+      const moduleDeadline=setTimeout(()=>failed('遊戲程式尚未啟動，可以重新載入。'),60000);
+      window.openingScreen={watch,failed,moduleReady(){
+        clearTimeout(moduleDeadline);clearTimeout(timer);failureShown=false;
+      },done(){
+        clearTimeout(timer);active=false;
+        try{sessionStorage.removeItem(retryKey);}catch{}
+      }};
+      addEventListener('error',event=>{
+        if(active&&event.target?.matches?.('script[type="module"]'))failed('遊戲程式下載失敗，請重新載入。');
+      },true);
+      watch('遊戲程式仍在下載。可以繼續等待，也可以重新載入。');
+    })();
+  </script>
   <link rel="stylesheet" href="./style.css" />
   <link rel="stylesheet" href="./mobile.css" />
 </head>
 <body>
-  <!-- Discover the shared maps after the build's module links, before JS runs. -->
-  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Wood051_768-JPG_Color.jpg">
-  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Wood051_768-JPG_NormalGL.jpg">
-  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Wood051_768-JPG_Roughness.jpg">
-  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/opening/Terrazzo001_768-JPG_Color.jpg">
-  <link rel="preload" as="image" crossorigin fetchpriority="low" href="./assets/textures/PaintedPlaster017_1K-JPG_NormalGL.jpg">
   <div id="asset-loading-mask" role="status" style="position:fixed;inset:0;z-index:50000;background:#101813;color:#e0e6df;display:grid;place-content:center;text-align:center">
     <h1>青嶺醫療中心</h1>
     <p id="asset-loading-message">夜間系統載入中…</p>
