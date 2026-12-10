@@ -65,6 +65,7 @@ if(getMaterials()!==getMaterials()||materialForSurface('wall',3,2)!==materialFor
 for(const file of (await readdir(new URL('textures/opening/',assets))).sort()) await record('textures/opening/'+file);
 await record('artpass2/night-enamels.webp');
 for(const file of ['night-prints','heritage-portraits','enamel-boards','reservoir-dusk','reservoir-east'])await record('artpass2/'+file+'.webp');
+for(const file of ['night-guard','night-desk'])await record('characters/security/'+file+'.webp');
 await writeFile(new URL('asset-integrity.json',assets),JSON.stringify({format:1,records},null,2)+'\n');
 console.log(`PASS: 8 GLBs + 2 vegetation glTF collections parsed, ${records.length} local files hashed; ${records.reduce((sum,r)=>sum+r.bytes,0)} bytes`);
 for(const record of records)if(record.variants)console.log(record.file,JSON.stringify(record.variants));

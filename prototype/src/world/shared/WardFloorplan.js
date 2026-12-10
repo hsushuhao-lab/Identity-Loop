@@ -218,6 +218,7 @@ export class WardFloorplan {
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:-7.885,y:2.62,z:6,rotationY:Math.PI/2,width:1.18,height:.34,code:'4F',title:'醫師值班室',subtitle:'ON-CALL ROOM',header:''});
     asset(this.zoneGroup,'hospitalBed',[-12.5,0,7.8],[1.2,.95,.97]);CollisionFactory.addBox(this.colliders,-12.5,.45,7.8,1.4,.9,2.2);
     solid(this.zoneGroup,this.gf.materials.doorWood,[-11.25,.28,8.1],[.5,.56,.5]);
+    solid(this.zoneGroup,this.gf.materials.metal,[-11.25,.60,8.1],[.07,.08,.07]).name='DutyBedsideLampStem';
     solid(this.zoneGroup,this.gf.materials.lightWarm,[-11.25,.76,8.1],[.19,.24,.19]);
     workstation(this,{x:-10.0,z:3.1,id:'duty_desk'});
     const dutyDesk=this.workstations.find(w=>w.id==='duty_desk');
@@ -315,7 +316,8 @@ export class WardFloorplan {
       const tape=solid(this.zoneGroup,m.wallBumper,[6.88,y,-3.0],[.025,.09,1.45]);
       tape.rotation.x=(y>1.2?.16:-.13);tape.name='Bed33_409_WarningTape';
     }
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:6.75,y:2.22,z:-3.0,rotationY:Math.PI/2,width:1.38,height:.38,code:'',title:'環境消毒與管線重置',subtitle:'暫停使用',header:''});
+    const closureNotice=SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:6.948,y:2.22,z:-3.0,rotationY:-Math.PI/2,width:1.38,height:.38,code:'',title:'環境消毒與管線重置',subtitle:'暫停使用',header:''});
+    this.keyedDoors.room_409.leaf.attach(closureNotice);
     const coldLight=new THREE.PointLight(0x9ac9c4,.32,2.2,2);coldLight.position.set(6.22,1.95,-3.0);coldLight.name='Bed33_409_ColdPeepholeLight';this.zoneGroup.add(coldLight);
     const sealedHit=new THREE.Mesh(new THREE.BoxGeometry(.55,2.1,1.75),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     sealedHit.position.set(6.72,1.18,-3.0);
@@ -510,6 +512,8 @@ export class WardFloorplan {
     const tex=new THREE.CanvasTexture(cardCanvas);tex.colorSpace=THREE.SRGBColorSpace;
     const card=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.62),new THREE.MeshBasicMaterial({map:tex}));
     card.position.set(bx+1.25,1.45,bz+.35);card.rotation.y=-Math.PI/2;this.zoneGroup.add(card);
+    solid(this.zoneGroup,m.metal,[bx+1.28,.726,bz+.35],[.055,1.452,.055]);
+    solid(this.zoneGroup,m.metal,[bx+1.28,.022,bz+.35],[.28,.044,.35]);
 
     const patientHit=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.6,2.2),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     patientHit.position.set(bx,1.0,bz);
@@ -525,7 +529,10 @@ export class WardFloorplan {
     this.secondCampusTreatmentOrder=form;
     this.interactables.push(form);
 
-    const roster=solid(this.zoneGroup,m.lightWarm,[bx+.36,.91,bz+.64],[.25,.012,.12]);
+    // Keep the loose sheet on the footboard clipboard outside the patient's assessment volume.
+    const board=solid(this.zoneGroup,m.doorWood,[bx,.70,bz+1.14],[.42,.31,.035]);
+    solid(this.zoneGroup,m.stainless,[bx,.82,bz+1.055],[.09,.04,.18]);
+    const roster=solid(this.zoneGroup,m.lightWarm,[board.position.x,.70,board.position.z+.021],[.29,.19,.008]);
     roster.name='SecondCampus_TrueNameRosterFragment';
     roster.userData={interactable:true,id:'SECOND_CHEST_NAME_CLUE',type:'second_chest_roster_clue',label:'檢查病床旁的舊名冊殘頁',documentTitle:'第一院區舊名冊殘頁',pages:['第一線：張 守 [墨漬]\\n\\n背面以鉛筆寫著：「守住 409 的門。」']};
     this.interactables.push(roster);

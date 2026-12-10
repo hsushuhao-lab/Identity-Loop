@@ -6,10 +6,10 @@ export function buildDeskCluster(parent,materials,{x,z,yaw=0,chairs=1,name='Desk
   asset(group,'workDesk',[0,0,0]);
   monitor(group,materials,0,.76,0,0);
   for(let i=0;i<chairs;i++)asset(group,'officeChair',[-.42+i*.84,0,.92],[.92,.92,.92],Math.PI);
-  const phone=new THREE.Group();phone.name=`${name}_Phone`;phone.position.set(-.48,.80,-.08);group.add(phone);
+  const phone=new THREE.Group();phone.name=`${name}_Phone`;phone.position.set(-.48,.76,-.08);group.add(phone);
   solid(phone,materials.wallDark,[0,.035,0],[.28,.07,.19]);
   solid(phone,materials.metal,[0,.105,0],[.35,.07,.08],.025);
-  for(let i=0;i<3;i++)solid(group,i%2?materials.wallBumper:materials.bedSheet,[.48+i*.07,.92,-.08],[.055,.28,.20]);
+  for(let i=0;i<3;i++)solid(group,i%2?materials.wallBumper:materials.bedSheet,[.48+i*.07,.90,-.08],[.055,.28,.20]);
   return group;
 }
 
@@ -21,7 +21,7 @@ export function buildSupplyCabinet(parent,materials,{x,z,yaw=0,rows=4,columns=5,
     const y=.18+row*.48;solid(group,materials.metal,[0,y,0],[1.42,.06,.45]);
     for(let column=0;column<columns;column++){
       const material=(row+column)%2?materials.wallBumper:materials.lightWarm;
-      solid(group,material,[-.52+column*.26,y+.16,.04],[.20,.22,.28],.015);
+      solid(group,material,[-.52+column*.26,y+.14,.04],[.20,.22,.28],.015);
     }
   }
   return group;
@@ -43,7 +43,10 @@ export function buildIvStand(parent,materials,{x,z,name='IVStand'}={}){
   solid(group,materials.stainless,[0,.92,0],[.035,1.84,.035]);
   solid(group,materials.stainless,[0,.04,0],[.52,.04,.08]);
   solid(group,materials.stainless,[0,1.80,0],[.38,.025,.025]);
-  for(const xOffset of [-.14,.14])solid(group,materials.bedSheet,[xOffset,1.55,0],[.18,.30,.07],.02);
+  for(const xOffset of [-.14,.14]){
+    solid(group,materials.stainless,[xOffset,1.75,0],[.012,.12,.016]);
+    solid(group,materials.bedSheet,[xOffset,1.55,0],[.18,.30,.07],.02);
+  }
   return group;
 }
 

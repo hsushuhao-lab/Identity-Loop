@@ -25,6 +25,20 @@ test('opaque walls occlude target selection and collision blocks a target after 
   f.c.colliders.push(new THREE.Box3(new THREE.Vector3(-3,0,4.85),new THREE.Vector3(3,3,5.15)));f.tick(180);
   assert(f.c.position.z>5.49);assert.equal(f.c.autoMoveTarget,null);
 });
+test('the desktop reticle, double-click and touch all respect the same wall',()=>{
+  const {c,root,pointEvent}=fixture();
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(3,3,.2),new THREE.MeshBasicMaterial());
+  wall.position.set(0,1.5,6);root.add(wall);
+  const note=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.04),new THREE.MeshBasicMaterial());
+  note.position.set(0,1.7,5);note.userData={interactable:true,id:'NOTE'};root.add(note);c.interactables.push(note);
+  const click=pointEvent([0,1.7,5]);
+  c.updateRaycast();assert.equal(c.currentInteractable,null);
+  c.handleDoubleClick(click);assert.equal(c.autoMoveTarget,null);
+  assert.equal(c.handleTap(click),false);
+  wall.visible=false;c.updateRaycast();assert.equal(c.currentInteractable,note.userData);
+  c.handleDoubleClick(click);assert.ok(c.autoMoveTarget);
+  assert.ok(c.handleTap(click));
+});
 test('interactive and irreversible targets are approached but require explicit interaction',()=>{
   const f=fixture(),item=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.4),new THREE.MeshBasicMaterial());item.position.set(0,1,2);item.userData={interactable:true,id:'B2_ONE_WAY_EXIT',type:'b2_exit_door'};f.root.add(item);f.c.interactables.push(item);
   assert(f.c.handleTap(f.pointEvent([0,1,2])));f.tick(250);assert(f.c.position.z>3.2&&f.c.position.z<3.8);assert.equal(f.c.autoMoveTarget,null);assert.equal(f.calls,0);assert.equal(f.c.currentInteractable,item.userData);

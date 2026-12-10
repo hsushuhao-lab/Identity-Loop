@@ -44,13 +44,14 @@ export class B1DispatchHub {
     board.position.set(-8.69,1.68,-3.5);board.rotation.y=Math.PI/2;
     board.userData={interactable:true,id:'CHEN_DISPATCH_BOARD',type:'chen_dispatch_board',label:'查看 1998 跨院救護調度白板'};
     this.zoneGroup.add(board);this.interactables.push(board);
-    solid(this.zoneGroup,m.metal,[-8.75,1.68,-3.5],[.07,2.14,3.62]).name='B1_DispatchBoard_Frame';
+    solid(this.zoneGroup,m.metal,[-8.774,1.68,-3.5],[.16,2.14,3.62]).name='B1_DispatchBoard_Frame';
     solid(this.zoneGroup,m.metal,[-8.59,.60,-3.5],[.26,.055,3.45]);
     for(let i=0;i<3;i++)solid(this.zoneGroup,m.wallBumper,[-8.54,.643,-3.8+i*.22],[.025,.025,.15],.008);
 
 
     // Open-front steel cabinet: the ledger rests on a shelf behind its door.
     const locker=new THREE.Group();locker.name='Chen_DispatchLocker';locker.position.set(-4.8,0,-13.9);this.zoneGroup.add(locker);
+    solid(locker,m.metal,[0,.03,0],[1.18,.06,.58]);
     solid(locker,m.wallBumper,[0,1.02,-.29],[1.22,1.98,.075]);
     for(const x of [-.59,.59])solid(locker,m.metal,[x,1.02,0],[.065,1.98,.64]);
     for(const y of [.09,1.97])solid(locker,m.metal,[0,y,0],[1.24,.07,.65]);
@@ -84,7 +85,7 @@ export class B1DispatchHub {
     liftHit.userData={interactable:false,id:'CHEN_DISPATCH_SERVICE_LIFT',type:'chen_dispatch_service_lift',label:'搭乘後勤工務電梯返回 3F'};
     this.zoneGroup.add(liftHit);this.interactables.push(liftHit);this.serviceLiftHit=liftHit;
     const panel=solid(lift,m.metal,[-.075,1.25,1.33],[.07,.34,.18]);panel.name='B1_ServiceLift_CallPanel';
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:8.65,y:2.75,z:-4.2,rotationY:-Math.PI/2,width:1.65,height:.38,code:'B1',title:'後勤工務電梯',subtitle:'3F / 316 ACCESS',header:''});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:8.838,y:2.75,z:-4.2,rotationY:-Math.PI/2,width:1.65,height:.38,code:'B1',title:'後勤工務電梯',subtitle:'3F / 316 ACCESS',header:''});
 
     // Route map / pipes reinforce the logistics identity without naming the player.
     const mapCanvas=document.createElement('canvas');mapCanvas.width=1000;mapCanvas.height=620;

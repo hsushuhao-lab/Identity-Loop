@@ -21,7 +21,7 @@
 #touch-controls button[hidden] { display: none; }
 #touch-controls.input-blocked #touch-move, #touch-controls.input-blocked #touch-interact, #touch-controls.input-blocked #touch-run, #touch-controls.input-blocked #touch-journal { visibility: hidden; }
 .touch-mode #control-hint, .touch-mode #crosshair { display: none; }
-.touch-mode #interaction-prompt { top: calc(50% + 33px); max-width: 65vw; left: 50%; transform: translateX(-50%); font-size: 12px; }
+.touch-mode #interaction-prompt { max-width:min(65vw,28rem); box-sizing:border-box; font-size:12px; }
 .touch-mode #hospital-hud-bar { max-width: calc(100vw - 194px); box-sizing:border-box; padding: 8px; left: max(8px,env(safe-area-inset-left)); top: max(8px,env(safe-area-inset-top)); font-size: 12px; }
 .touch-mode .hud-tag { display: none; }
 .touch-mode #task-panel { display: none; }

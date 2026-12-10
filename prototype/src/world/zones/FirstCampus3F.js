@@ -59,8 +59,8 @@ export class FirstCampus3F {
     const adminDeskSurface=.82;
     const officeDeskTop=solid(this.zoneGroup,m.floorWood,[-19.25,.78,5.35],[2.25,.08,.85]);
     officeDeskTop.name='AdminDesk_Surface';
-    solid(this.zoneGroup,m.metal,[-20.10,.38,5.35],[.08,.72,.08]);
-    solid(this.zoneGroup,m.metal,[-18.40,.38,5.35],[.08,.72,.08]);
+    solid(this.zoneGroup,m.metal,[-20.10,.37,5.35],[.08,.74,.08]);
+    solid(this.zoneGroup,m.metal,[-18.40,.37,5.35],[.08,.74,.08]);
     asset(this.zoneGroup,'officeChair',[-19.25,0,6.35],[1,1,1],Math.PI);
     asset(this.zoneGroup,'storageCabinet',[-21.35,0,10.55],[.88,.88,.88],Math.PI/2);
     asset(this.zoneGroup,'storageCabinet',[-20.15,0,10.55],[.88,.88,.88],Math.PI/2);
@@ -83,7 +83,7 @@ export class FirstCampus3F {
     monitorScreen.name='AdminDesk_Monitor';
     const adminKeyboard=solid(this.zoneGroup,m.wall,[-19.25,adminDeskSurface+.013,5.55],[.66,.026,.22]);
     adminKeyboard.name='AdminDesk_Keyboard';
-    for(const [i,[x,z]] of [[0,[-18.45,5.25]],[1,[-18.20,5.25]],[2,[-17.95,5.25]]]){
+    for(const [i,[x,z]] of [[0,[-18.76,5.25]],[1,[-18.52,5.25]],[2,[-18.28,5.25]]]){
       const file=solid(this.zoneGroup,m.lightWarm,[x,adminDeskSurface+.018,z],[.18,.036,.26]);
       file.name=`AdminDesk_File_${i}`;
     }

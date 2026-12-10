@@ -13,6 +13,7 @@ import { refineIndoorSurfaces } from './art/MaterialRegistry.js';
 import { preloadAssetNames } from './art/AssetRegistry.js';
 import { preloadArtPass2 } from './art/ArtPass2Assets.js';
 import { IdentityRouteDirector } from './story/IdentityRouteDirector.js';
+import { flaskDocument } from './story/FlaskRecords.js';
 import { ROUTE_STEPS } from './story/IdentityRoutes.js';
 import { anonymousNarrative } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
@@ -866,6 +867,14 @@ function noticeNightStation(station, inspecting=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(interactable.type==='flask_record'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||hospitalExcursion.transitioning||
+      gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')||document.querySelector('.modal-overlay.active,.cutscene-overlay.active')||
+      (identityLoopMode&&(identityRouteDirector.busy||identityRouteDirector.bindingFor()?.auto||identityManager.runSave.runEnded||identityRouteDirector.step==='M8')))return;
+    controller.cancelAutoMove();controller.enabled=false;
+    uiManager.openArchiveDocument(flaskDocument(interactable.id,identityLoopMode?identityManager.currentIdentity:null,persistentMemory));
+    return;
+  }
   if(interactable.type==='echo_survey'){echoSurveyPanel.open(interactable.target);return;}
   if(interactable.type==='hospital_ledger'){signalLedgerPanel.open(interactable.point);return;}
   if(interactable.type==='hospital_annex'){await hospitalExcursion.travel(interactable.action);return;}

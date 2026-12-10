@@ -5,16 +5,8 @@ export function visibleInWorld(object){
   return true;
 }
 
-// Pick the visible surface first, so a floor or hotspot behind a wall cannot
-// become a destination. The existing controller handles movement/collision.
-export function pickTapDestination(controller,event){
-  const rect=controller.domElement.getBoundingClientRect();
-  if(!rect.width||!rect.height)return null;
-  const ndc=new Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
-  controller.camera.updateMatrixWorld(true);
-  controller.navigationRoot?.updateWorldMatrix(true,true);
+export function firstWorldSurface(controller,ray){
   const roots=controller.navigationRoot?[controller.navigationRoot]:[...controller.walkables,...controller.interactables.filter(o=>o?.isObject3D)];
-  const ray=controller.clickRaycaster;ray.setFromCamera(ndc,controller.camera);
   for(const hit of ray.intersectObjects(roots,true)){
     if(!visibleInWorld(hit.object))continue;
     let object=null;
@@ -23,16 +15,30 @@ export function pickTapDestination(controller,event){
     }
     const materials=Array.isArray(hit.object.material)?hit.object.material:[hit.object.material];
     if(!object&&!materials.some(m=>m&&m.visible!==false&&(!m.transparent||m.opacity>.01)))continue;
-    if(object){
-      return {point:hit.point.clone(),stopDistance:1.5,focus:{object,id:object.userData.id,localPoint:object.worldToLocal(hit.point.clone())}};
-    }
-    if(!controller.walkables.includes(hit.object))return null;
-    const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld);
-    if(!normal||normal.y<.5||Math.abs(hit.point.y-(controller.position.y-controller.eyeHeight))>.35)return null;
-    if(controller.checkCollision(hit.point.x,hit.point.z)||controller.supportedHeight(hit.point.x,hit.point.z)===null)return null;
-    return {point:hit.point.clone(),stopDistance:.4,focus:null};
+    return {hit,object};
   }
   return null;
+}
+
+export function pickTapDestination(controller,event,useCentre=false){
+  const ndc=new Vector2();
+  if(!useCentre){
+    const rect=controller.domElement.getBoundingClientRect();
+    if(!rect.width||!rect.height)return null;
+    ndc.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
+  }
+  controller.camera.updateMatrixWorld(true);
+  controller.navigationRoot?.updateWorldMatrix(true,true);
+  const ray=controller.clickRaycaster;ray.setFromCamera(ndc,controller.camera);
+  const surface=firstWorldSurface(controller,ray);
+  if(!surface)return null;
+  const {hit,object}=surface;
+  if(object)return {point:hit.point.clone(),stopDistance:1.5,focus:{object,id:object.userData.id,localPoint:object.worldToLocal(hit.point.clone())}};
+  if(!controller.walkables.includes(hit.object))return null;
+  const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld);
+  if(!normal||normal.y<.5||Math.abs(hit.point.y-(controller.position.y-controller.eyeHeight))>.35)return null;
+  if(controller.checkCollision(hit.point.x,hit.point.z)||controller.supportedHeight(hit.point.x,hit.point.z)===null)return null;
+  return {point:hit.point.clone(),stopDistance:.4,focus:null};
 }
 
 export function tapBoundaryAt(controller,x,z){

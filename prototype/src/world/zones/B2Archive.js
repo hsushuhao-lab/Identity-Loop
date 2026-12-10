@@ -24,7 +24,7 @@ export class B2Archive {
     for(const z of [-1,-6,-11])this.gf.buildCeilingLight(this.zoneGroup,0,3.15,z,.55,2.6,0x6b5146);
 
     SignAnchor.buildWallPlaque({
-      scene:this.zoneGroup,x:-3.5,y:2.1,z:.8,rotationY:0,width:1.25,height:.42,
+      scene:this.zoneGroup,x:-4.838,y:2.1,z:.8,rotationY:Math.PI/2,width:1.25,height:.42,
       code:'B2',title:'封存隔離層',subtitle:'ARCHIVE / ISOLATION',header:'資料不存在於現行樓層圖'
     });
 

@@ -95,15 +95,15 @@
   <div id="canvas-container"></div>
   <noscript>Identity Loop 需要啟用 JavaScript 才能遊玩。</noscript>
 
-  <!-- Crosshair & Interaction Prompt -->
+  <!-- Crosshair -->
   <div id="crosshair"></div>
-  <div id="interaction-prompt">[E] 互動</div>
 
   <!-- Top Left Hospital Location & Time Info -->
   <div id="hospital-hud-bar">
     <div class="hud-tag">青嶺醫療中心</div>
     <div class="hud-location">3F 醫師辦公行政區</div>
     <div class="hud-time">17:00 ｜ 第一線值班：值班醫師｜姓名待核</div>
+    <div id="interaction-prompt"><kbd>E</kbd><span class="prompt-label"></span><small></small></div>
   </div>
 
   <!-- Top Right Task Checklist -->
@@ -141,19 +141,26 @@
   </aside>
 
   <!-- Bottom Left Control Guide -->
-  <div id="control-hint">
+  <details id="control-hint">
+    <summary>操作說明</summary>
+    <div class="control-keys">
     <span><kbd>WASD</kbd> / <kbd>方向鍵</kbd> 行走</span>
     <span><kbd>Shift</kbd> 快走</span>
     <span><kbd>滑鼠</kbd> 慢速視角</span>
     <span><kbd>雙擊</kbd> 自動走近物品 / 地面</span>
     <span><kbd>E</kbd> 互動</span>
     <span><kbd>Tab</kbd> 醫師手冊</span>
-  </div>
+    </div>
+  </details>
 
   <!-- Bottom Subtitle Box -->
-  <div id="subtitle-box">
-    <div id="subtitle-speaker">學長</div>
-    <div id="subtitle-text">「今天你值班喔？鑰匙在老地方，值班本記得簽一下。」</div>
+  <div id="subtitle-box" aria-live="polite" aria-atomic="true">
+    <img id="subtitle-portrait" alt="" width="72" height="86" hidden>
+    <div class="subtitle-copy">
+      <div id="subtitle-speaker"></div>
+      <div id="subtitle-text"></div>
+    </div>
+    <div class="subtitle-action" hidden><span id="subtitle-progress"></span><button type="button" id="subtitle-next"><kbd>E</kbd> 繼續</button></div>
   </div>
 
   <!-- HIS Electronic Handoff Workstation Modal -->
@@ -479,19 +486,19 @@
   </div>
 
   <!-- Archive document reader -->
-  <div id="archive-modal" class="modal-overlay">
+  <div id="archive-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="archive-document-title">
     <div class="archive-reader">
       <div class="archive-reader-header">
         <div>
-          <div class="archive-classification">院內機密｜資料保密｜禁止外洩</div>
+          <div class="archive-classification">青嶺醫療中心　／　夜班紀錄</div>
           <h2 id="archive-document-title">文件</h2>
         </div>
         <button id="btn-close-archive" class="btn-win-close" aria-label="關閉文件">✕</button>
       </div>
-      <div id="archive-document-page" class="archive-document-page"></div>
+      <div id="archive-document-page" class="archive-document-page" tabindex="0" aria-label="文件內文"></div>
       <div class="archive-reader-footer">
         <button id="btn-archive-prev" class="btn-secondary">上一頁</button>
-        <span id="archive-page-indicator">1 / 1</span>
+        <span id="archive-page-indicator" aria-live="polite">1 / 1</span>
         <button id="btn-archive-next" class="btn-primary">下一頁</button>
       </div>
     </div>

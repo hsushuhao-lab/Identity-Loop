@@ -44,7 +44,7 @@ export class Phantom6F {
     solid(elevator,frameMaterial,[0,1.12,-.055],[.035,2.18,.025]);
 
     SignAnchor.buildWallPlaque({
-      scene:this.zoneGroup,x:-2.9,y:2.1,z:-1.8,rotationY:0,width:1.15,height:.42,
+      scene:this.zoneGroup,x:-3.838,y:2.1,z:-1.8,rotationY:Math.PI/2,width:1.15,height:.42,
       code:'6F',title:'臨床技能中心',subtitle:'CLINICAL SKILLS CENTER',header:'青嶺醫療中心'
     });
 

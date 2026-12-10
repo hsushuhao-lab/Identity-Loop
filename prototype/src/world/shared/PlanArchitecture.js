@@ -152,6 +152,7 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
   const bag=make('iv_bag','iv_bag',[x+1.76,1.56,z-1.80]);solid(bag,m.glass,[0,0,0],[.20,.34,.08]);solid(bag,m.bedSheet,[0,.10,.045],[.11,.05,.01]);
 
   const cabinet=make('medication_cabinet','medication_cabinet',[x-4.28,0,z+.05]);
+  solid(cabinet,m.metal,[0,.414,0],[.29,.828,1.00]);
   solid(cabinet,m.stainless,[0,1.55,0],[.34,1.45,1.10]);solid(cabinet,m.glass,[.18,1.55,0],[.025,1.18,.88]);
 
   const scope=make('stethoscope','stethoscope',[x-4.43,0,z-1.05]);

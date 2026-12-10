@@ -96,6 +96,9 @@ jobs:
           node scripts/test-metric-surface.mjs
           node scripts/test-asset-recovery.mjs
           node scripts/test-opening-load-deadline.mjs
+          node scripts/test-ceiling-grid.mjs
+          node scripts/test-flask-records.mjs --story-only
+          node scripts/test-hillside-ferns.mjs
           node test_world_traversal_qa.js
           node test_screenshot_access_qa.js
           node test_second_campus_environment_qa.js

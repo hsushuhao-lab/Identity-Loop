@@ -18,6 +18,7 @@ import {isMaterialSurfaceReady} from '../art/MaterialRegistry.js';
 import {installSignalLedgerProps} from '../art/SignalLedgerProps.js';
 import {installEchoSurveyProps} from '../art/EchoSurveyProps.js';
 import {installNightInteriors} from '../art/NightInteriors.js';
+import {installFlaskKeepsakes} from '../art/FlaskKeepsakes.js';
 
 import { FirstCampus3F } from './zones/FirstCampus3F.js';
 import { FirstCampus4F } from './zones/FirstCampus4F.js';
@@ -162,6 +163,7 @@ export class WorldRouter {
     applyExteriorTime(this.activeZoneInstance.zoneGroup,gameState.gameTime);
     installEraPosters(this.activeZoneInstance, zoneId);
     installNightInteriors(this.activeZoneInstance,zoneId);
+    installFlaskKeepsakes(this.activeZoneInstance,zoneId);
     installMemoryEvidence(this.activeZoneInstance, zoneId);
     installIdentityFloorPhoto(this.activeZoneInstance, zoneId);
     addTravelFixtures(this.activeZoneInstance, zoneId);

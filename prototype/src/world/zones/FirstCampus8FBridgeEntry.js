@@ -208,7 +208,7 @@ export class FirstCampus8FBridgeEntry {
     this.interactables.push(historyPhoto);
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_0_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
-    new AccessDoor(this,{id:'BRIDGE_ACCESS',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'天橋感應門',portal:'bridge_from_first'});
+    new AccessDoor(this,{id:'BRIDGE_ACCESS',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'天橋感應門',portal:'bridge_from_first',portalFace:-1});
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;
   }

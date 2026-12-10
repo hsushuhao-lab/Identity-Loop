@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {FPSController} from './src/player/FPSController.js';
+import * as THREE from 'three';
 
 const main=readFileSync('./src/main.js','utf8');
 const ward=readFileSync('./src/world/shared/WardFloorplan.js','utf8');
 const floor3=readFileSync('./src/world/zones/FirstCampus3F.js','utf8');
-const fpsController=readFileSync('./src/player/FPSController.js','utf8');
 
 // 4F and second-campus 5F reporting must be completed by opening a ward access door.
 assert(main.includes('function completeFirstCampus4FWardReport()'),'4F door-report helper missing');
@@ -27,25 +27,18 @@ assert(floor3.includes("patrolHit.position.set(19,1.38,1.58)"),'initial checkpoi
 assert(floor3.includes("futureSignHit.position.set(19,1.38,1.58)"),'21:17 checkpoint interaction must reuse the board position');
 assert(floor3.includes("guardPatrolPoint={id:'3F_GUARD_PATROL_POINT',position:[19,1.38,1.625]"),'patrol metadata must match the visible board');
 
-// The 17:00 spare-key sensor and 21:17 patrol sensor intentionally overlap.
-// Raycast selection must skip a disabled front hit instead of masking the active 21:17 hotspot.
-assert(fpsController.includes('for (const hit of hits)'),'raycast must scan all geometric hits for the first active interactable');
-assert(!fpsController.includes('let cur = hits[0].object;'),'inactive nearest hit must not mask an overlapping active interaction');
-
-// Behavioral regression: the retired 17:00 sensor is geometrically first, while
-// the 21:17 sensor at the same board position is active. The active one must win.
-const retiredSensor={isObject3D:true,userData:{interactable:false,id:'316_SPARE_KEY'},parent:null};
-const patrol2117Sensor={isObject3D:true,userData:{interactable:true,id:'GUARD_SIGN_2117'},parent:null};
-const controller=Object.create(FPSController.prototype);
-controller.camera={updateMatrixWorld(){}};
-controller.interactables=[retiredSensor,patrol2117Sensor];
-controller.raycaster={
-  setFromCamera(){},
-  intersectObjects(){return [{object:retiredSensor},{object:patrol2117Sensor}];}
-};
-controller.currentInteractable=null;
-controller.onHoverChange=()=>{};
+// A retired invisible sensor sits ahead of the enabled evening checkpoint.
+globalThis.document={addEventListener(){}};
+const root=new THREE.Group(),camera=new THREE.PerspectiveCamera();
+const controller=new FPSController(camera,{addEventListener(){}},[],[],[]);
+controller.navigationRoot=root;
+for(const [id,enabled,z] of [['316_SPARE_KEY',false,-1.8],['GUARD_SIGN_2117',true,-2]]){
+  const sensor=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.30,.18),new THREE.MeshBasicMaterial({transparent:true,opacity:0}));
+  sensor.position.set(0,1.7,z);sensor.userData={id,interactable:enabled};
+  root.add(sensor);controller.interactables.push(sensor);
+}
+camera.position.set(0,1.7,0);camera.quaternion.identity();root.updateMatrixWorld(true);
 controller.updateRaycast();
-assert.equal(controller.currentInteractable,patrol2117Sensor.userData,'21:17 patrol interaction must remain reachable behind the inactive 17:00 sensor');
+assert.equal(controller.currentInteractable?.id,'GUARD_SIGN_2117','inactive morning sensor must not mask the evening board');
 
 console.log('WARD DOOR REPORT / 3F CHECKPOINT ALIGNMENT QA PASS');

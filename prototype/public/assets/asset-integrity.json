@@ -458,6 +458,16 @@
       "file": "artpass2/reservoir-east.webp",
       "bytes": 187382,
       "sha256": "611f1c237c1ebdbd5a5c42ddb00d8c070c1bd6f9051ca232a4c081c2fda9d385"
+    },
+    {
+      "file": "characters/security/night-guard.webp",
+      "bytes": 74810,
+      "sha256": "5cafae546055448067d350da48c66673747e19a298023e6b0865481a4e7db318"
+    },
+    {
+      "file": "characters/security/night-desk.webp",
+      "bytes": 40620,
+      "sha256": "e28402d3f7b1be5836a47bf9fcabed69b5eeed508d8d2a5cce9c036e10149012"
     }
   ]
 }

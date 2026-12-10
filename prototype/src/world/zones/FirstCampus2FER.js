@@ -157,7 +157,7 @@ export class FirstCampus2FER {
     this.gf.buildFloor(this.zoneGroup,this.walkables,8,0,6,2.4,1.8,this.gf.materials.floor);
     this.gf.buildCeiling(this.zoneGroup,8,3.2,6,2.4,1.8);
     for(const z of [5.1,6.9])this.gf.buildWall(this.zoneGroup,this.colliders,8,1.6,z,2,3.2,.18);
-    new AccessDoor(this,{id:'ER_NURSE_BEDS',x:8,z:6,yaw:Math.PI/2,width:1.6,title:'留觀區感應玻璃門',material:clearGlass});
+    new AccessDoor(this,{id:'ER_NURSE_BEDS',x:8,z:6,yaw:Math.PI/2,width:1.6,title:'留觀區感應玻璃門',material:clearGlass,readerInset:.23});
 
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
@@ -354,11 +354,11 @@ export class FirstCampus2FER {
     this.identityErDoctorCharting=doctorChartHit;
     asset(this.art,'officeChair',[13,0,-7.45],[1,1,1],Math.PI);
     asset(this.art,'storageCabinet',[10.2,0,-8.55],[.9,.9,.9],Math.PI);
-    asset(this.art,'hospitalBed',[17.4,0,-7.7],[1.05,.95,.95],Math.PI/2);
-    solid(this.art,this.gf.materials.doorWood,[15.7,.78,-9.05],[2.5,.06,.30]);
-    for(let i=0;i<9;i++)solid(this.art,i%2?this.gf.materials.wallBumper:this.gf.materials.bedSheet,[14.65+i*.25,1.08,-9.02],[.18,.48,.22]);
+    asset(this.art,'hospitalBed',[14.65,0,-6.2],[1.05,.95,.95],Math.PI/2);
+    solid(this.art,this.gf.materials.doorWood,[14.5,.78,-9.10],[2.5,.06,.42]);
+    for(let i=0;i<9;i++)solid(this.art,i%2?this.gf.materials.wallBumper:this.gf.materials.bedSheet,[13.50+i*.25,1.05,-9.06],[.18,.48,.22]);
     CollisionFactory.addBox(this.colliders, 13.0, 0.4, -8.55, 2.0, 0.8, 1.0);
-    CollisionFactory.addBox(this.colliders, 17.4, .45, -7.7, 1.3, .9, 2.1);
+    CollisionFactory.addBox(this.colliders,14.65,.45,-6.2,2.04,.9,1.05);
 
     // ==========================================
     // 7. HILLSIDE EXTERIOR AMBULANCE ENTRANCE (x = 22, z = 0)

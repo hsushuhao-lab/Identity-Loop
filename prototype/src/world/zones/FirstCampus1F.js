@@ -189,8 +189,8 @@ export class FirstCampus1F {
       scene: this.zoneGroup,
       x: 1.0,
       y: 1.6,
-      z: -7.78,
-      rotationY: Math.PI,
+      z: -7.898,
+      rotationY: 0,
       width: 1.1,
       height: 0.45,
       code: 'CLOSED',
@@ -301,13 +301,13 @@ export class FirstCampus1F {
     const photoLamp=new THREE.PointLight(0xffdfad,.22,3.8,2);
     photoLamp.position.set(-10.72,2.75,6.95);
     this.zoneGroup.add(photoLamp);
-    const cctv=monitor(guardPost,this.gf.materials,-.48,1.17,-.18,0);cctv.name='OldGuardPost_CCTVMonitor';
+    const cctv=monitor(guardPost,this.gf.materials,-.48,1.14,-.18,0);cctv.name='OldGuardPost_CCTVMonitor';
     solid(guardPost,this.gf.materials.metal,[.50,1.15,-.1],[.30,.12,.22]);
-    solid(guardPost,this.gf.materials.lightWarm,[.06,1.155,.08],[.36,.018,.24]).name='OldGuardPost_NightLogbook';
+    solid(guardPost,this.gf.materials.lightWarm,[.06,1.149,.08],[.36,.018,.24]).name='OldGuardPost_NightLogbook';
     // Use the same visual language as the 316 / duty-room extension phones:
     // dark base, keypad, separate handset and coiled cord. The hitbox is normally
     // disabled and becomes active only when the Zhou route actually rings it.
-    const deskPhone=new THREE.Group();deskPhone.name='OldGuardPost_DeskPhone';deskPhone.position.set(.72,1.15,.20);guardPost.add(deskPhone);
+    const deskPhone=new THREE.Group();deskPhone.name='OldGuardPost_DeskPhone';deskPhone.position.set(.72,1.13,.20);guardPost.add(deskPhone);
     solid(deskPhone,this.gf.materials.wallDark,[0,.045,0],[.30,.07,.20],.015);
     solid(deskPhone,this.gf.materials.bedSheet,[0,.092,-.055],[.25,.035,.055],.006);
     for(let row=0;row<3;row++)for(let col=0;col<3;col++){
@@ -338,10 +338,10 @@ export class FirstCampus1F {
     deskPhone.add(guardPhoneHit);
     this.interactables.push(guardPhoneHit);
     const keyRing=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,8,24),this.gf.materials.stainless);
-    keyRing.name='OldGuardPost_KeyRing';keyRing.rotation.x=Math.PI/2;keyRing.position.set(.76,.03,-.22);guardPost.add(keyRing);
+    keyRing.name='OldGuardPost_KeyRing';keyRing.rotation.x=Math.PI/2;keyRing.position.set(.76,1.149,-.22);guardPost.add(keyRing);
     for(let i=0;i<3;i++){
       const key=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.12,8),this.gf.materials.stainless);
-      key.name=`OldGuardPost_ServiceKey_${i+1}`;key.position.set(.70+i*.055,.03,-.30);key.rotation.z=(i-1)*.16;guardPost.add(key);
+      key.name=`OldGuardPost_ServiceKey_${i+1}`;key.position.set(.70+i*.055,1.148,-.30);key.rotation.set(Math.PI/2,0,(i-1)*.16);guardPost.add(key);
     }
     const taskLamp=new THREE.Group();taskLamp.name='OldGuardPost_TaskLamp';taskLamp.position.set(-.92,1.14,.20);guardPost.add(taskLamp);
     const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,.30,12),this.gf.materials.metal);lampStem.position.y=.15;taskLamp.add(lampStem);
@@ -447,6 +447,19 @@ export class FirstCampus1F {
       if (idx !== -1) this.colliders.splice(idx, 1);
       this.entranceCollider = null;
     }
+  }
+
+  setNightGuardOnDuty(present) {
+    if(present && !this.nightGuard && typeof document!=='undefined' && typeof document.createElementNS==='function'){
+      this.nightGuard=new THREE.Group();
+      this.nightGuard.position.set(.16,.005,-.87);
+      this.nightGuard.rotation.y=.08;
+      this.guardPostObject.add(this.nightGuard);
+      void import('../../art/NightGuard.js').then(({createNightGuard})=>{
+        if(this.zoneGroup.parent)this.nightGuard.add(createNightGuard());
+      }).catch(error=>console.warn('[art] night guard unavailable',error));
+    }
+    if(this.nightGuard)this.nightGuard.visible=present;
   }
 
   syncStoryState(){

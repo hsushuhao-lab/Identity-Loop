@@ -72,7 +72,7 @@ await test('Li 408C -> 409 -> order with irregular knocking; other seeds unchang
  for(const id of ['ZHANG','ZHOU','CHEN'])assert.match(JSON.stringify(getIdentityRouteScene('M2',id)),/四下/);
 });
 await test('Hidden parent cannot be picked; transparent active hitbox can',()=>{
- const p=new THREE.Group(),hit=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({transparent:true,opacity:0}));hit.userData={interactable:true,id:'hidden-test'};p.add(hit);p.position.set(0,1.7,-2);p.updateMatrixWorld(true);c.interactables=[hit];camera.position.set(0,1.7,0);camera.quaternion.identity();camera.updateMatrixWorld();p.visible=false;c.updateRaycast();assert.notEqual(c.currentInteractable?.id,'hidden-test');p.visible=true;c.updateRaycast();assert.equal(c.currentInteractable.id,'hidden-test');
+ const p=new THREE.Group(),hit=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({transparent:true,opacity:0}));hit.userData={interactable:true,id:'hidden-test'};p.add(hit);p.position.set(0,1.7,-2);p.updateMatrixWorld(true);c.navigationRoot=p;c.interactables=[hit];camera.position.set(0,1.7,0);camera.quaternion.identity();camera.updateMatrixWorld();p.visible=false;c.updateRaycast();assert.notEqual(c.currentInteractable?.id,'hidden-test');p.visible=true;c.updateRaycast();assert.equal(c.currentInteractable.id,'hidden-test');
 });
 if(process.env.CLOSURE_EVIDENCE){mkdirSync(process.env.CLOSURE_EVIDENCE,{recursive:true});writeFileSync(process.env.CLOSURE_EVIDENCE+'/geometry.json',JSON.stringify({method:'Production GLBs/controller/physics; text canvas stubbed, not a rendered playthrough.',results},null,2));}
 assert.equal(results.filter(r=>r.status==='FAIL').length,0,JSON.stringify(results.filter(r=>r.status==='FAIL')));

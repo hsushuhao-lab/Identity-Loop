@@ -4,7 +4,7 @@ import { SignAnchor } from './SignAnchor.js';
 
 /** A pocket-sliding, normally closed staff door. Geometry and collision share the aperture. */
 export class AccessDoor {
-  constructor(zone, {id, x, z, yaw=0, width=2.4, title='感應門禁', material, portal=null, readers=true, readerSide=1}) {
+  constructor(zone, {id, x, z, yaw=0, width=2.4, title='感應門禁', material, portal=null, readers=true, readerSide=1, readerInset=0, portalFace=0}) {
     this.zone=zone; this.id=id; this.portal=portal; this.width=width; this.readerSide=readerSide;
     const m=zone.gf.materials;
     this.root=new THREE.Group(); this.root.name=`AccessDoor_${id}`;
@@ -22,7 +22,7 @@ export class AccessDoor {
       return leaf;
     });
     this.readers=[];
-    const mountX=readerSide*(width/2+.16);
+    const mountX=readerSide*(width/2+.16-readerInset);
     const mount=new THREE.Group();mount.position.set(mountX,1.4,0);mount.name=`ReaderJambMount_${id}`;
     mount.userData={readerMount:true,mount:'jamb',doorId:id,readerSide};this.root.add(mount);
     solid(mount,m.metal,[0,0,0],[.24,.42,.30]);this.readerMounts=[mount];
@@ -45,8 +45,11 @@ export class AccessDoor {
       const led=new THREE.Mesh(new THREE.CircleGeometry(.037,16),new THREE.MeshBasicMaterial({color:0xdda634}));
       led.position.z=.042; if(readers)reader.add(led);
       else solid(reader,m.stainless,[0,0,.07],[.09,.04,.04]);
-      panel.userData={interactable:true,id:`${id}_${side===1?'front':'back'}`,type:'access_door',doorId:id,label:readers?`感應開啟${title}`:`鑰匙開啟${title}`};
-      zone.interactables.push(panel); this.readers.push(panel);
+      // The reverse of a travel threshold belongs to the neighbouring zone.
+      const playable=!portalFace||side===portalFace;
+      panel.userData={interactable:playable,id:`${id}_${side===1?'front':'back'}`,type:'access_door',doorId:id,label:readers?`感應開啟${title}`:`鑰匙開啟${title}`};
+      if(playable)zone.interactables.push(panel);
+      this.readers.push(panel);
     }
     SignAnchor.buildWallPlaque({scene:this.root,x:0,y:2.69,z:.14,width:Math.min(2.5,width+.25),height:.3,code:'',title,subtitle:'',header:''});
     this.root.updateWorldMatrix(true,true);

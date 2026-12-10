@@ -6,8 +6,8 @@ const PHOTO_ZONES = Object.freeze({
   first_campus_3f: { cell: 1, x: -21.84, y: 1.62, z: 7.4, rotationY: Math.PI / 2 },
   first_campus_4f: { cell: 2, x: -13.84, y: 1.62, z: 9.4, rotationY: Math.PI / 2 },
   second_campus_2f: { cell: 0, x: 65.0, y: 1.62, z: -10.28, rotationY: 0 },
-  second_campus_4f_story: { cell: 3, x: 76.1, y: 1.62, z: 0.13, rotationY: 0 },
-  second_campus_5f: { cell: 4, x: 76.1, y: 1.62, z: 0.13, rotationY: 0 },
+  second_campus_4f_story: { cell: 3, x: 76.1, y: 1.62, z: 9.863, rotationY: Math.PI },
+  second_campus_5f: { cell: 4, x: 76.1, y: 1.62, z: 9.863, rotationY: Math.PI },
   phantom_6f: { cell: 5, x: 3.83, y: 1.62, z: -6.3, rotationY: -Math.PI / 2 },
   b1_dispatch_hub: { cell: 6, x: 4.0, y: 2.0, z: -16.78, rotationY: 0 },
   b2_archive: { cell: 7, x: -4.82, y: 1.7, z: -15.2, rotationY: Math.PI / 2 }

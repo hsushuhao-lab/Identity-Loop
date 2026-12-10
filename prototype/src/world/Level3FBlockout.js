@@ -756,6 +756,11 @@ export class Level3FBlockout {
     railNorthEastEast.position.set(14.875, 1.05, 2.31);
     railNorthEastEast.castShadow = true;
     this.scene.add(railNorthEastEast);
+    const railBracket=new THREE.BoxGeometry(.055,.055,.18);
+    for(const x of [3.55,6.3,9.3,12.4,14.5,15.28]){
+      const bracket=new THREE.Mesh(railBracket,railMat);
+      bracket.position.set(x,1.03,2.40);this.scene.add(bracket);
+    }
 
     // 316 Office doorway frame & open door leaf
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x7c5d42, roughness: 0.65 });

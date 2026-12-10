@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { playIdentityM6Memory } from './IdentityM6Memories.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
+import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { sharedAlbum, photoSequence } from './SharedMedia.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
 import { soundManager } from '../audio/SoundManager.js';
@@ -790,6 +791,7 @@ export class IdentityRouteDirector {
 
     this.awaitingZone = null;
     this.syncAssessmentPresence();
+    this.worldRouter.activeZoneInstance?.setNightGuardOnDuty?.(nightGuardOnDuty(this.step));
     if(beat.chenWheelchairPush){
       this.gameState.setFlag('CHEN_WHEELCHAIR_BLOCKING',true);
     }

@@ -11,6 +11,9 @@ import { drawCharacterStrip } from '../art/CharacterPortraitArt.js';
 import { getCharacterProfile } from '../story/CharacterBible.js';
 import {drawMemoryFragment,drawPersonnelRosterBackdrop,preloadArtPass2Image} from '../art/ArtPass2Assets.js';
 import { renderDutyLogStatus } from './DutyLogStatus.js';
+import { nightGuardOnDuty } from '../story/NightGuardPresence.js';
+
+const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
 export class UIManager {
   constructor(gameState, onTerminalClose, onElevatorTransitionComplete) {
@@ -162,18 +165,18 @@ export class UIManager {
       });
     }
 
-    document.getElementById('btn-close-archive')?.addEventListener('click',()=>this.closeArchiveDocument());
+    document.getElementById('subtitle-next')?.addEventListener('click',()=>this.advanceDialogue());
+    document.getElementById('btn-close-archive')?.addEventListener('click',event=>{
+      event.stopPropagation();
+      this.closeArchiveDocument();
+    });
     document.getElementById('btn-close-poster')?.addEventListener('click',()=>this.closePoster());
     document.getElementById('btn-close-memory')?.addEventListener('click',()=>this.closeMemorySequence());
     document.getElementById('btn-memory-prev')?.addEventListener('click',()=>this.stepMemory(-1));
     document.getElementById('btn-memory-next')?.addEventListener('click',()=>this.stepMemory(1));
     document.getElementById('btn-close-identity-matrix')?.addEventListener('click',()=>this.closeIdentityMatrix());
-    document.getElementById('btn-archive-prev')?.addEventListener('click',()=>{
-      if(this.archivePageIndex>0){this.archivePageIndex--;this.renderArchivePage();soundManager.playClick();}
-    });
-    document.getElementById('btn-archive-next')?.addEventListener('click',()=>{
-      if(this.archivePageIndex<this.archivePages.length-1){this.archivePageIndex++;this.renderArchivePage();soundManager.playPaperSign();if(this.archivePageIndex===this.archivePages.length-1&&!this.archiveCompleted){this.archiveCompleted=true;this.archiveCompletionHandler?.();}}
-    });
+    document.getElementById('btn-archive-prev')?.addEventListener('click',()=>this.turnArchivePage(-1));
+    document.getElementById('btn-archive-next')?.addEventListener('click',()=>this.turnArchivePage(1));
 
     document.getElementById('btn-close-locker')?.addEventListener('click',()=>this.closeLocker());
     document.getElementById('btn-unlock-locker')?.addEventListener('click',()=>{
@@ -239,6 +242,20 @@ export class UIManager {
 
     // Debug toggle with Backquote (~)
     document.addEventListener('keydown', (e) => {
+      if(this.archiveModal?.classList.contains('active')){
+        if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+          e.preventDefault();
+          if(!e.repeat)this.turnArchivePage(e.code==='ArrowLeft'?-1:1);
+          return;
+        }
+        if(e.code==='Tab'){
+          const controls=[...this.archiveModal.querySelectorAll('button:not(:disabled),[tabindex="0"]')];
+          const target=controls.indexOf(document.activeElement)+(e.shiftKey?-1:1);
+          controls[(target+controls.length)%controls.length]?.focus();
+          e.preventDefault();
+          return;
+        }
+      }
       if(this.memoryModal?.classList.contains('active')&&(e.code==='KeyA'||e.code==='ArrowLeft'||e.code==='KeyD'||e.code==='ArrowRight')){
         e.preventDefault();this.stepMemory((e.code==='KeyA'||e.code==='ArrowLeft')?-1:1);return;
       }
@@ -287,8 +304,14 @@ export class UIManager {
 
   showPrompt(text) {
     if (text) {
-      this.promptEl.textContent = text;
-      this.promptEl.style.display = 'block';
+      if(this.lastPrompt!==text){
+        const lead=text.match(/^(\[E\]|●)\s*(.*?)(?:\s+·\s+([^·]+))?$/);
+        this.promptEl.querySelector('kbd').textContent=lead?.[1]==='●'?'點按':'E';
+        this.promptEl.querySelector('.prompt-label').textContent=lead?.[2]??text;
+        this.promptEl.querySelector('small').textContent=lead?.[3]??'';
+        this.lastPrompt=text;
+      }
+      this.promptEl.style.display = 'grid';
       this.crosshairEl.classList.add('active');
     } else {
       this.promptEl.style.display = 'none';
@@ -310,19 +333,29 @@ export class UIManager {
     if (!line) {
       this.dialogueSequence = null;
       this.subtitleEl.classList.remove('visible');
+      this.subtitleEl.querySelector('.subtitle-action').hidden=true;
       sequence.onComplete?.();
       return;
     }
-    this.subtitleSpeakerEl.textContent = isIdentityRouteMode()?anonymousNarrative(line.speaker):line.speaker;
-    this.subtitleTextEl.textContent = (isIdentityRouteMode()?anonymousNarrative(line.text):line.text) + '  [E] 繼續';
+    this.setSubtitleContent(line.speaker,line.text,sequence);
     this.subtitleEl.classList.add('visible');
   }
 
+  setSubtitleContent(speaker,text,sequence=null){
+    const portrait=document.getElementById('subtitle-portrait');
+    const showGuard=speaker==='王世榮'||(speaker==='警衛'&&nightGuardOnDuty(this.identityMediaContext?.()?.step));
+    if(showGuard&&!portrait.hasAttribute('src'))portrait.src=guardPortraitUrl;
+    portrait.hidden=!showGuard;
+    const action=this.subtitleEl.querySelector('.subtitle-action');
+    action.hidden=!sequence;
+    if(sequence)document.getElementById('subtitle-progress').textContent=`${sequence.index} / ${sequence.lines.length}`;
+    this.subtitleSpeakerEl.textContent=isIdentityRouteMode()?anonymousNarrative(speaker):speaker;
+    this.subtitleTextEl.textContent=isIdentityRouteMode()?anonymousNarrative(text):text;
+  }
+
   showSubtitle(speaker, text, duration = 6500) {
-    if(isIdentityRouteMode()){speaker=anonymousNarrative(speaker);text=anonymousNarrative(text);}
     if (this.dialogueSequence) return;
-    this.subtitleSpeakerEl.textContent = speaker;
-    this.subtitleTextEl.textContent = text;
+    this.setSubtitleContent(speaker,text);
     this.subtitleEl.classList.add('visible');
 
     if (this.subtitleTimer) clearTimeout(this.subtitleTimer);
@@ -626,9 +659,11 @@ export class UIManager {
     this.archiveCompletionHandler=restricted?null:(documentData.onComplete||null);
     this.archiveCompleted=false;
     this.archiveTitleEl.textContent = documentData.title || '院內文件';
+    this.archiveReturnFocus=document.activeElement;
     this.archiveModal.classList.add('active');
     this.renderArchivePage();
-    if(documentData.title==='1998 夜班核心人員名錄'){
+    document.getElementById('btn-close-archive')?.focus({preventScroll:true});
+    if(!restricted && documentData.title==='1998 夜班核心人員名錄'){
       void (isIdentityRouteMode()?preloadSharedPhoto('group'):preloadArtPass2Image('personnelRoster')).then(()=>this.renderArchivePage()).catch(error=>{
         console.warn('[art] personnel roster backdrop unavailable',error);
       });
@@ -636,11 +671,24 @@ export class UIManager {
     soundManager.playPaperSign();
   }
 
+  turnArchivePage(delta){
+    const next=this.archivePageIndex+delta;
+    if(next<0||next>=this.archivePages.length)return;
+    this.archivePageIndex=next;
+    this.renderArchivePage();
+    soundManager.playPaperSign();
+    if(next===this.archivePages.length-1&&!this.archiveCompleted){
+      this.archiveCompleted=true;
+      this.archiveCompletionHandler?.();
+    }
+  }
+
   renderArchivePage() {
     if(!this.archivePageEl)return;
     const page=this.archivePages[this.archivePageIndex] ?? '';
     this.archivePageEl.classList.toggle('personnel-dossier',Boolean(page&&typeof page==='object'&&page.kind==='personnel'));
     this.archivePageEl.replaceChildren();
+    this.archivePageEl.scrollTop=0;
 
     if(page&&typeof page==='object'&&page.kind==='personnel'){
       const card=document.createElement('div');card.className='personnel-dossier-card';
@@ -662,7 +710,13 @@ export class UIManager {
       for(let y=36;y<500;y+=42){ctx.beginPath();ctx.moveTo(28,y);ctx.lineTo(392,y);ctx.stroke();}
       ctx.fillStyle='rgba(218,191,146,.74)';ctx.font='bold 18px monospace';ctx.fillText(isIdentityRouteMode()?'工作留影／非個人證件照':'ARCHIVE / 1998',28,42);
       const index=document.createElement('div');index.className='personnel-dossier-index';index.textContent=`ARCHIVE PERSONNEL FILE ${String(this.archivePageIndex+1).padStart(2,'0')}`;
-      portrait.append(canvas,index);
+      if(page.name==='王世榮'){
+        const photo=new Image();
+        photo.src=guardPortraitUrl;
+        photo.alt='值夜時在警衛桌旁的留影';
+        photo.className='personnel-duty-photo';
+        portrait.append(photo,index);
+      }else portrait.append(canvas,index);
 
       const copy=document.createElement('div');copy.className='personnel-dossier-copy';
       const classification=document.createElement('small');classification.textContent='1998 NIGHT DUTY PERSONNEL / VERIFIED SOURCE';
@@ -693,8 +747,11 @@ export class UIManager {
   }
 
   closeArchiveDocument() {
+    if(!this.archiveModal?.classList.contains('active'))return;
     this.archiveModal?.classList.remove('active');
     this.archiveCompletionHandler=null;
+    soundManager.playClick();
+    if(this.archiveReturnFocus?.isConnected)this.archiveReturnFocus.focus({preventScroll:true});
     if(this.onTerminalClose)this.onTerminalClose();
   }
 

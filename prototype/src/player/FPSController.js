@@ -1,7 +1,7 @@
 // FPSController.js - Comfortable first-person controller with collision, raycast interaction and double-click auto-walk
 import * as THREE from 'three';
 import { soundManager } from '../audio/SoundManager.js';
-import {pickTapDestination,tapBoundaryAt,tapFocusPoint} from './TapDestination.js';
+import {firstWorldSurface,pickTapDestination,tapBoundaryAt,tapFocusPoint,visibleInWorld} from './TapDestination.js';
 
 export class FPSController {
   constructor(camera, domElement, colliders, interactables, walkables = []) {
@@ -156,41 +156,10 @@ export class FPSController {
 
   handleDoubleClick(event) {
     this.cancelAutoMove();
-    // Pointer lock has no meaningful cursor position, so use the crosshair/centre.
-    const ndc = new THREE.Vector2(0, 0);
-    if (!this.isLocked) {
-      const rect = this.domElement.getBoundingClientRect();
-      ndc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      ndc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    }
-
-    this.clickRaycaster.setFromCamera(ndc, this.camera);
-    const clickTargets = [
-      ...this.interactables.filter(o => o?.isObject3D),
-      ...this.walkables.filter(o => o?.isObject3D)
-    ];
-    const hits = this.clickRaycaster.intersectObjects(clickTargets, true);
-    if (hits.length === 0) return;
-
-    const hit = hits[0];
-    let node = hit.object;
-    let interactableData = null;
-    while (node) {
-      if (node.userData?.interactable) {
-        interactableData = node.userData;
-        break;
-      }
-      node = node.parent;
-    }
-
-    const target = new THREE.Vector3();
-    if (interactableData) {
-      hit.object.getWorldPosition(target);
-      this.autoMoveStopDistance = 1.15;
-    } else {
-      target.copy(hit.point);
-      this.autoMoveStopDistance = 0.45;
-    }
+    const picked=pickTapDestination(this,event,this.isLocked);
+    if(!picked)return;
+    const target=picked.point;
+    this.autoMoveStopDistance=picked.focus?1.15:.45;
 
     target.y = this.position.y;
     this.autoMoveTarget = target;
@@ -358,33 +327,15 @@ export class FPSController {
     this.camera.updateMatrixWorld(true);
     this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
 
-    // THREE.Raycaster accepts Object3D only.
-    // P1 action anchors are lightweight proximity records and must not be
-    // passed into intersectObjects().
-    const rayTargets = this.interactables.filter(o => o?.isObject3D);
-    const hits = this.raycaster.intersectObjects(rayTargets, true);
-
-    let foundInteractable = null;
-
-    // A disabled mesh can overlap an active story hotspot (for example the
-    // 3F patrol board reuses the same physical location at 17:00 and 21:17).
-    // Do not let the nearest inactive hit mask an interactable behind it.
-    for (const hit of hits) {
-      // Raycaster also intersects hidden meshes; hidden parent groups cannot be picked.
-      let visible=true;
-      for(let node=hit.object;node;node=node.parent)if(node.visible===false){visible=false;break;}
-      if(!visible)continue;
-      let cur = hit.object;
-
-      while (cur) {
-        if (cur.userData?.interactable) {
-          foundInteractable = cur.userData;
-          break;
-        }
-        cur = cur.parent;
-      }
-
-      if (foundInteractable) break;
+    // Only test full scene geometry when an action is under the reticle.
+    const candidates=this.interactables.filter(o=>o?.isObject3D&&o.userData?.interactable);
+    const potential=this.raycaster.intersectObjects(candidates,true).find(h=>visibleInWorld(h.object));
+    let foundInteractable=null;
+    if(potential){
+      const reach=this.raycaster.far;
+      this.raycaster.far=Math.min(reach,potential.distance+.001);
+      foundInteractable=firstWorldSurface(this,this.raycaster)?.object?.userData||null;
+      this.raycaster.far=reach;
     }
 
     // P1 normal-duty actions intentionally use proximity anchors rather than
@@ -409,6 +360,13 @@ export class FPSController {
         const radius = item.radius ?? 1.5;
 
         if (distance <= radius && distance < nearestDistance) {
+          // Anchors describe a work area, sometimes below a desk surface.
+          // A full-height barrier between the player and that area blocks use.
+          if(distance>0){
+            const direction=new THREE.Vector3(item.position.x-this.position.x,0,item.position.z-this.position.z).normalize();
+            const line=new THREE.Ray(this.position,direction),point=new THREE.Vector3();
+            if(this.colliders.some(box=>line.intersectBox(box,point)&&point.distanceTo(this.position)<distance-.02))continue;
+          }
           nearest = item;
           nearestDistance = distance;
         }

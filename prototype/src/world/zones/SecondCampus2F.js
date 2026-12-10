@@ -178,7 +178,12 @@ export class SecondCampus2F {
     this.gf.buildFloor(this.zoneGroup,this.walkables,72,0,8.85,8,8.7,this.gf.materials.floor);
     this.gf.buildCeiling(this.zoneGroup,72,3.2,8.85,8,8.7);
     this.gf.buildWall(this.zoneGroup,this.colliders,72,1.6,13.2,8,3.2,.4);
-    for(const x of [68,76])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,8.85,.4,3.2,8.7);
+    this.gf.buildWall(this.zoneGroup,this.colliders,76,1.6,8.85,.4,3.2,8.7);
+    // The shared stair landing is west of room 203. Leave its door opening
+    // clear through the room shell as well as the vertical-core shell.
+    this.gf.buildWall(this.zoneGroup,this.colliders,68,1.6,7.45,.4,3.2,5.9);
+    this.gf.buildWall(this.zoneGroup,this.colliders,68,1.6,12.6,.4,3.2,1.2);
+    this.gf.buildWall(this.zoneGroup,this.colliders,68,2.8,11.2,.4,.8,1.6);
     for(const [x,width] of [[69.5,3],[74.5,3]])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,4.5,width,3.2,.4);
     // Keep the elevator-side opening unobstructed: no door leaf/frame in front of this passage.
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:70.65,y:1.9,z:4.28,rotationY:0,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
@@ -281,7 +286,7 @@ export class SecondCampus2F {
     asset(art, 'bench', [70, 0, -3.85]);
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_60_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
-    new AccessDoor(this,{id:'BRIDGE_ACCESS',x:60,z:0,yaw:Math.PI/2,width:2.8,title:'天橋感應門',portal:'bridge_from_second'});
+    new AccessDoor(this,{id:'BRIDGE_ACCESS',x:60,z:0,yaw:Math.PI/2,width:2.8,title:'天橋感應門',portal:'bridge_from_second',portalFace:1});
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;
   }

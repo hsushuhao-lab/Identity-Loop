@@ -319,6 +319,18 @@ export function buildHillsidePreview(parent) {
       positions.needsUpdate=true;mesh.geometry.computeVertexNormals();
     }
   });
+  // The landing cut also lowers the last row of triangles beneath surviving
+  // plants. Seat their roots on those triangles after the cut, once at build.
+  const terrain=preview.zoneGroup.getObjectByName('Visible hillside terrain');
+  const {height,heightSegments}=terrain.geometry.parameters;
+  const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+  for(const plant of terrain.parent.children){
+    if(!plant.visible||!plant.name.startsWith('ArtAsset/')||plant.position.z<-17-height/heightSegments)continue;
+    const {x,y,z}=plant.position;
+    ray.set(new THREE.Vector3(x,y+2,z),down);
+    const hit=ray.intersectObject(terrain,false)[0];
+    if(hit)plant.position.y=hit.point.y;
+  }
   for(let i=1;i<mainPath.length;i++) {
     const [ax,az]=mainPath[i-1],[bx,bz]=mainPath[i],length=Math.hypot(bx-ax,bz-az);
     const path=new THREE.Mesh(new THREE.PlaneGeometry(3.6,length+.5),materialForSurface('pathGravel',3.6,length+.5));
