@@ -37,7 +37,7 @@ function addReservoir(root,sky,bridge){
   const radius=bridge?30:76,photoHeight=bridge?43:54;
   const material=new THREE.ShaderMaterial({
     uniforms:{...sky.material.uniforms,westMap:{value:west},eastMap:{value:east},
-      tint:{value:new THREE.Color()},photoHeight:{value:photoHeight}},
+      tint:{value:new THREE.Color()},photoHeight:{value:photoHeight},returnPass:{value:0}},
     defines:bridge?{BRIDGE_BANKS:1}:{},
     side:THREE.BackSide,toneMapped:false,
     vertexShader:`
@@ -53,6 +53,9 @@ function addReservoir(root,sky,bridge){
       uniform sampler2D westMap,eastMap;
       uniform vec3 tint;
       uniform float photoHeight;
+      #ifdef BRIDGE_BANKS
+      uniform float returnPass;
+      #endif
       varying vec3 localPoint,worldRay;
       void main(){
         vec3 sky=skyAt(normalize(worldRay));
@@ -63,7 +66,23 @@ function addReservoir(root,sky,bridge){
           #ifdef BRIDGE_BANKS
             float westU=clamp(0.5+atan(azimuth.x,azimuth.y)/3.14159265,0.0,1.0);
             float eastU=clamp(0.5+atan(-azimuth.x,-azimuth.y)/3.14159265,0.0,1.0);
-            vec4 photo=mix(texture2D(eastMap,vec2(eastU,v)),texture2D(westMap,vec2(westU,v)),
+            vec4 east=texture2D(eastMap,vec2(eastU,v));
+            // Locations in the 1920 x 640 east-bank plate. The mullion and
+            // the rippled surface stay visible when the ward lamp goes out.
+            vec2 px=vec2(eastU*1920.0,(1.0-v)*640.0);
+            if(abs(px.x-464.0)<18.0){
+              vec2 w=abs(px-vec2(464.0,234.0));
+              float pane=(1.0-smoothstep(5.2,7.2,w.x))*(1.0-smoothstep(1.6,3.2,w.y));
+              vec3 lamp=vec3(0.90,0.54,0.23)*mix(0.40,1.0,smoothstep(0.35,1.0,w.x));
+              east.rgb=mix(east.rgb,mix(lamp,vec3(0.036,0.064,0.083),returnPass),pane);
+              float horizontal=abs(px.x-464.0-sin(px.y*0.37)*2.5);
+              float streak=(1.0-smoothstep(1.0,10.0,horizontal))*smoothstep(374.0,386.0,px.y)*(1.0-smoothstep(410.0,431.0,px.y));
+              float ripple=pow(0.5+0.5*sin(px.y*1.17+sin(px.y*0.32)),3.0);
+              // Foreground reeds are warmer than the blue reflecting water.
+              float openWater=smoothstep(0.006,0.045,east.b-east.r);
+              east.rgb+=vec3(0.49,0.27,0.095)*streak*ripple*openWater;
+            }
+            vec4 photo=mix(east,texture2D(westMap,vec2(westU,v)),
                            smoothstep(-0.16,0.16,azimuth.y));
           #else
             float turn=(atan(azimuth.x,azimuth.y)/6.2831853+0.5)*4.0;

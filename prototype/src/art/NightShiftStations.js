@@ -21,6 +21,12 @@ const stations = {
     CHEN:['回程軌跡', 'playWheelchairRattle','圖上的兩道輪痕只到伸縮縫。我停下來，細細的輪聲還自己往前走了一小段。']}
 };
 const paper='#eee1be', dark='#17292b';
+const eastBankReadings={
+  ZHANG:'河面上還有一道暖光。我沿著光往上找，病房那格窗已經暗了。剛才是誰替她關燈的？',
+  LI:'我從屋頂的十字往右數。那扇窗黑了，水上的黃光還在原位。交班本裡這盞燈該記在哪一邊？',
+  ZHOU:'我把東岸病房和水面的光收進同一格。窗框裡是黑的，底下那道金色還被水紋一截截剪開。',
+  CHEN:'從第二院區往回走，我一向靠水上那道黃光認路。今晚倒影還在，岸上給我指路的窗卻黑了。'
+};
 function label(ctx,text,x,y,size,color=paper,font='sans-serif') {
   ctx.fillStyle=color; ctx.font='bold '+size+'px '+font; ctx.fillText(text,x,y);
 }
@@ -151,6 +157,7 @@ export function installNightStation(zone,kind,position,yaw=0) {
     ({ward:wardFace,er:ticketFace,bridge:bridgeFace})[kind](ctx,id,print);
     rule(ctx,33,251,701,1,spec.trim);
     label(ctx,id?spec[id][0]:({ward:'夜班待命',er:'候診順序',bridge:'兩院間山稜線'})[kind],35,291,26);
+    if(kind==='bridge')label(ctx,'東岸觀測點　往第二院區端',234,290,18,spec.trim);
     for(let i=0;i<24;i++)rule(ctx,527+i*8,275,1,i%4===0?17:7,spec.trim);
     for(const x of [12,752])for(const y of [14,306]){
       rule(ctx,x-3,y-3,7,7,spec.trim);rule(ctx,x-2,y,5,1,dark);
@@ -186,6 +193,10 @@ export function installNightStation(zone,kind,position,yaw=0) {
         mural.position.set(0,friezeY,.039);root.add(mural);
       }
       this.printReady=true;
+    },
+    readEastBank(identity){
+      const line=this.returningBank?eastBankReadings[identity]:'順著銅片上的缺口看，東岸十字樓有一扇暖色的窗。正下方的水面也有一道光。';
+      return {title:'東岸病房倒影',sound:spec[identity][1],line};
     },
     reveal(identity){
       shownIdentity=identity;

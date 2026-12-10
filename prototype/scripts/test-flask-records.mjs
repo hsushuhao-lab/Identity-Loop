@@ -13,20 +13,25 @@ for(const id of ids){
   const voices=['ZHANG','LI','ZHOU','CHEN'].map(identity=>flaskDocument(id,identity,freshMemory()).pages[1]);
   assert.equal(new Set(voices).size,4);
 }
+const wardOpening=flaskDocument('FLASK_STATION','ZHANG',freshMemory());
+assert.match(wardOpening.pages.at(-1),/401.*明信片/);
+assert.match(wardOpening.pages.at(-1),/值班室的鑰匙.*316/);
 for(const order of [ids,[...ids].reverse()]){
   const memory=freshMemory();
   for(const id of order)flaskDocument(id,'ZHOU',memory).onComplete();
   assert.equal(memory.data.journalNotes.length,6);
   const reread=flaskDocument(order[0],'ZHOU',memory);
-  assert.match(reread.pages.at(-1),/還給妳留了半蓋/);
+  assert.match(reread.pages.at(-1),/比對兩聯/);
   reread.onComplete();
   assert.equal(memory.data.journalNotes.length,6);
 }
 if(process.argv.includes('--story-only'))process.exit(0);
 
-const out='qa-results/flask-records';
+const source=process.argv[2]||'dist',out=process.argv[3]||'qa-results/flask-records';
+const remote=/^https?:\/\//.test(source);
 await mkdir(out,{recursive:true});
-const server=await preview({build:{outDir:process.argv[2]||'dist'},preview:{host:'127.0.0.1',port:4266,strictPort:true}});
+const server=remote?null:await preview({build:{outDir:source},preview:{host:'127.0.0.1',port:4266,strictPort:true}});
+const base=remote?source.replace(/\/?$/,'/'):'http://127.0.0.1:4266/';
 let browser;
 try{
   browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -34,9 +39,18 @@ try{
   for(const touch of [false,true]){
     const identity=touch?'CHEN':'LI';
     const page=await browser.newPage({hasTouch:touch,isMobile:touch,viewport:touch?{width:844,height:390}:{width:1080,height:640}});
-    const errors=[];
+    const errors=[],storyRequests=[];
+    page.on('request',req=>{if(/\/FlaskRecords-[^/]+\.js(\?|$)/.test(req.url()))storyRequests.push(req.url());});
+    let releaseDownload,started;
+    const downloading=new Promise(resolve=>{started=resolve;});
+    const gate=new Promise(resolve=>{releaseDownload=resolve;});
+    await page.route('**/FlaskRecords-*.js*',async route=>{
+      if(!touch&&storyRequests.length===1){await route.abort();return;}
+      if(touch){started();await gate;}
+      await route.continue();
+    });
     page.on('pageerror',e=>errors.push(e.message));
-    await page.goto('http://127.0.0.1:4266/?qa=story&identity='+identity,{waitUntil:'domcontentloaded'});
+    await page.goto(base+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.__storyQA?.controller.enabled&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
     await page.evaluate(()=>{
       const quality=window.__storyQA.qualitySettings,render=quality.render.bind(quality);
@@ -53,6 +67,26 @@ try{
     }
     const act=async selector=>touch?page.locator(selector).tap():page.locator(selector).click();
     const interact=async()=>touch?act('#touch-interact'):page.keyboard.press('e');
+    async function answerPhone(side,end){
+      const hit=await page.evaluate(()=>{
+        const q=window.__storyQA;
+        q.controller.teleport(5.144,1.7,4.981);
+        return q.lookAt([5.379,1.125,5.548]).current;
+      });
+      assert.equal(hit,'316_PHONE');
+      await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.levelInstance.flaskLineLamp.material.emissiveIntensity>0);
+      await interact();
+      await page.locator('#story-choice-modal.active').waitFor();
+      assert.match(await page.locator('#story-choice-title').innerText(),/七號/);
+      if(end)await page.screenshot({path:out+'/'+identity+'-phone.png'});
+      await act('#btn-story-'+side);
+      const reply=await page.locator('#subtitle-text').innerText();
+      if(touch)await act('#touch-continue');else await page.keyboard.press('e');
+      const next=await page.locator('#subtitle-text').innerText();
+      if(touch)await act('#touch-continue');else await page.keyboard.press('e');
+      assert.match(next,end?/401/:/四樓/);
+      results.push({identity,action:'316 call',side,reply,next});
+    }
     const startStep=await page.evaluate(()=>window.__storyQA.identityManager.currentRouteStep);
     for(const [i,id] of [...ids,ids[0]].entries()){
       const index=ids.indexOf(id),stand=eyePositions[index],zone=index<2?'first_campus_3f':'first_campus_4f';
@@ -67,6 +101,24 @@ try{
         return {blocked:q.controller.checkCollision(x,z),supported:q.controller.supportedHeight(x,z)!==null,picked:q.lookAt(target).current};
       },{zone,id,stand});
       assert.deepEqual(pick,{blocked:false,supported:true,picked:id},identity+'/'+id);
+      if(i===0){
+        assert.equal(storyRequests.length,0,'the actual opening must not request document text');
+        if(!touch){
+          await interact();
+          await page.waitForFunction(()=>window.__storyQA.controller.enabled&&document.getElementById('subtitle-text').textContent.includes('重試'));
+          assert.equal(await page.locator('#archive-modal.active').count(),0);
+        }else{
+          const wasRinging=await page.evaluate(()=>{const q=window.__storyQA,v=q.gameState.getFlag('PHONE_RING_ACTIVE');q.setFlag('PHONE_RING_ACTIVE',false);return v;});
+          await interact();await downloading;
+          await page.evaluate(()=>window.__storyQA.setFlag('PHONE_RING_ACTIVE',true));
+          const finished=page.waitForEvent('requestfinished',r=>/\/FlaskRecords-/.test(r.url()));
+          releaseDownload();await finished;
+          await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+          assert.equal(await page.locator('#archive-modal.active').count(),0,'a new mainline ring cancels the delayed reader');
+          assert(await page.evaluate(()=>window.__storyQA.controller.enabled));
+          await page.evaluate(v=>window.__storyQA.setFlag('PHONE_RING_ACTIVE',v),wasRinging);
+        }
+      }
       if(id==='FLASK_DUTY'||id==='FLASK_401'){
         const frameHit=await page.evaluate(id=>{
           const q=window.__storyQA,mesh=q.worldRouter.activeZoneInstance.zoneGroup.getObjectByName(id);
@@ -92,7 +144,13 @@ try{
         pages.push(await page.locator('#archive-document-page').innerText());
       }
       assert.equal(pages[1],flaskDocument(id,identity,freshMemory()).pages[1]);
-      if(i===ids.length-1||i===ids.length)assert.match(pages.at(-1),/還給妳留了半蓋/);
+      if(i===ids.length-1||i===ids.length)assert.match(pages.at(-1),/比對兩聯/);
+      if(i===ids.length){
+        await act('#btn-archive-compare');
+        await page.locator('.flask-inspection[open]').waitFor();
+        await act('[data-nudge="-1"]');await act('[data-nudge="-1"]');
+        await act('[data-column="office"]');await act('[data-return]');
+      }
       if(id==='FLASK_DUTY')await page.screenshot({path:out+'/'+identity+'-ending.png'});
       await act('#btn-close-archive');
       const state=await page.evaluate(()=>({enabled:window.__storyQA.controller.enabled,step:window.__storyQA.identityManager.currentRouteStep,
@@ -101,13 +159,29 @@ try{
       if(i>=ids.length-1)assert.equal(state.saved.filter(n=>n==='FLASK_RETURN').length,1);
       results.push({identity,id,zone,stand,title,pages:pages.length,selected:pick.picked});
       console.log(identity,id,title,pages.length);
+      if(id==='FLASK_316')await answerPhone('secondary',false);
     }
+    await answerPhone(touch?'secondary':'primary',true);
+    const cardHit=await page.evaluate(async()=>{
+      const q=window.__storyQA;await q.prefetch({zoneId:'first_campus_4f'});q.load('first_campus_4f');
+      q.controller.teleport(-10.44,1.7,-3);return q.lookAt([-11.65,.712,-3]).current;
+    });assert.equal(cardHit,'FLASK_401');
+    await interact();await page.locator('#archive-modal.active').waitFor();
+    while(await page.locator('#btn-archive-next').isEnabled())await act('#btn-archive-next');
+    const ending=await page.locator('#archive-document-page').innerText();
+    assert.match(ending,touch?/沒畫歪/:/媽，茶我喝了/);
+    await page.screenshot({path:out+'/'+identity+'-revisit.png'});
+    await act('#btn-close-archive');
+    results.push({identity,action:'401 revisit',ending});
+    assert.equal(storyRequests.length,touch?1:2);
+    if(!touch)assert.match(storyRequests[1],/\?retry=1$/);
+    results.push({identity,openingStoryRequests:0,storyRequests});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>!!window.__storyQA);
     const restored=await page.evaluate(()=>window.__storyQA.persistentMemory.data.journalNotes.map(note=>note.id));
-    for(const id of [...ids,'FLASK_RETURN'])assert.equal(restored.filter(key=>key===id).length,1);
+    for(const id of [...ids,'FLASK_RETURN','FLASK_PAIR_MATCH','FLASK_CALL_STAMP',touch?'FLASK_CALL_MESSAGE':'FLASK_CALL_TEA','FLASK_401_REVISIT'])assert.equal(restored.filter(key=>key===id).length,1);
     assert.deepEqual(errors,[]);
     await page.close();
   }
   await writeFile(out+'/results.json',JSON.stringify(results,null,2));
-}finally{await browser?.close();await new Promise(resolve=>server.httpServer.close(resolve));}
+}finally{await browser?.close();if(server)await new Promise(resolve=>server.httpServer.close(resolve));}

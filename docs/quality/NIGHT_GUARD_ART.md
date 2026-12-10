@@ -1,14 +1,17 @@
 # Night guard art source
 
-The three original fictional portraits were generated with OpenAI ImageGen on 2026-12-10 for Identity Loop. The character reference is the game's 1998 character bible. The desk view established the actor, the standing front view used the desk view as its reference, and the reverse angle used the standing front view. There were no external photographs.
+OpenAI ImageGen generated four reference images of the fictional guard on 2026-12-10. The character comes from the game's 1998 character bible. The desk portrait established his likeness. The standing front used the portrait, the rear used the front, and the profile used the packed standing front and rear as its reference.
 
 | View | Generated PNG filename | In-game use |
 | --- | --- | --- |
 | At the desk | `exec-b2424e31-f15d-4d16-ac9f-3b24ddc36f9e.png` | `night-desk.webp`, 576 × 768. Appears during first-campus guard dialogue and in his unlocked personnel file. |
-| Standing, front | `exec-d86359d1-da9f-4eea-ac76-7aa02c69941e.png` | Left half of `night-guard.webp` |
-| Standing, rear | `exec-9b2219a4-86d3-4739-8c74-30ba2fc0556f.png` | Right half of `night-guard.webp` |
+| Standing, front | `exec-d86359d1-da9f-4eea-ac76-7aa02c69941e.png` | Front-facing surfaces of the model |
+| Standing, rear | `exec-9b2219a4-86d3-4739-8c74-30ba2fc0556f.png` | Back-facing surfaces |
+| Standing, right-facing profile | `exec-da6b5b55-976c-400b-bea1-1577eb6a6968.png` | Skin, hair and fabric on the lateral surfaces. The same single profile supplies both sides. |
 
-The build serves only the two WebPs. The portrait was resized with Lanczos and encoded at WebP quality 81. The two 1024 × 1536 standing sources were each cropped to (160, 0, 864, 1536), resized to 352 × 768 and placed side by side with their alpha channels intact, then encoded at quality 83. The resulting 704 × 768 atlas wraps a single mesh with independently shaped limbs, head, trunk and shoes. Source-image measurements and front-to-back registration landmarks are in `prototype/src/art/NightGuard.js`. A small breathing deformation leaves the soles planted and respects reduced motion.
+The game serves two WebPs. The dialogue portrait uses Lanczos resampling and WebP quality 81. The standing model uses a single 1024 × 864 WebP. Ten cylindrical texture strips wrap the head, neck, trunk, arms, notebook, legs and shoes. Front and rear detail comes from the two 1024 × 1536 originals, each cropped to (160, 0, 864, 1536) and resized to 352 × 768. One right-facing profile supplies the ear, temple and sleeve at both sides. The bake aligns scalp, nose, collar, belt and shoe heights, then blends adjacent views across each strip. Intermediate angles and the opposite profile are mesh reprojections of those three standing references.
+
+`prototype/scripts/night-guard-art/` holds the source WebPs and the Python/Pillow/NumPy bake. Run `python prototype/scripts/night-guard-art/bake.py` at the repository root to regenerate the model atlas. The reference crops stay outside the public build. The head and neck have small yaw and pitch deformations. The guard raises his gaze when a visitor stands in front of the desk and looks toward the receiver during Zhou's or Chen's desk call. Reduced motion keeps the model still, including its breathing.
 
 The actor appears at his first-campus post during the scripted meetings with Zhou and Chen. Story steps and scene changes control his presence. The separate second-campus coffee shift and unidentified callers retain their own speakers. The model and texture load when the actor is called. The desk photo loads when the player sees him speak or reads his file.
 

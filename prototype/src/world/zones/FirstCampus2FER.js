@@ -15,6 +15,7 @@ import { SignAnchor } from '../shared/SignAnchor.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
 import { gameState } from '../../core/GameState.js';
 import {buildClinicalCart,buildDeskCluster,buildIvStand,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
+import {addBedsidePatient} from '../../art/BedsidePatient.js';
 
 export class FirstCampus2FER {
   constructor(scene, geometryFactory) {
@@ -503,19 +504,11 @@ export class FirstCampus2FER {
     this.janeDoePatient.position.set(10.5,.83,7.5);
     this.janeDoePatient.visible=false;
     this.zoneGroup.add(this.janeDoePatient);
-    const gown=new THREE.MeshStandardMaterial({color:0x555a55,roughness:.98});
     const skin=new THREE.MeshStandardMaterial({color:0xc8b7a7,roughness:.94});
-    const hair=new THREE.MeshStandardMaterial({color:0x383633,roughness:1});
-    const torso=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),gown);torso.scale.set(.28,.19,.46);torso.position.z=-.06;this.janeDoePatient.add(torso);
-    const blanket=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),m.bedSheet);blanket.scale.set(.34,.13,.32);blanket.position.set(0,-.04,-.43);this.janeDoePatient.add(blanket);
-    const head=new THREE.Mesh(new THREE.SphereGeometry(.15,24,18),skin);head.scale.set(.88,.82,1);head.position.set(0,.025,.64);this.janeDoePatient.add(head);
-    const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.155,24,16),hair);hairCap.scale.set(1,.42,1);hairCap.position.set(0,.1,.65);this.janeDoePatient.add(hairCap);
-    for(const side of [-1,1]){
-      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.34,5,10),skin);arm.rotation.z=side*.16;arm.position.set(side*.31,-.005,.05);this.janeDoePatient.add(arm);
-    }
-    const wristband=new THREE.Mesh(new THREE.TorusGeometry(.06,.013,8,20),new THREE.MeshStandardMaterial({color:0xc9a94a,roughness:.82}));
-    wristband.rotation.x=Math.PI/2;wristband.position.set(-.30,-.005,.25);this.janeDoePatient.add(wristband);
-    const tag=new THREE.Mesh(new THREE.BoxGeometry(.16,.045,.07),new THREE.MeshStandardMaterial({color:0xe0cf87,roughness:.9}));tag.position.set(-.35,-.005,.25);this.janeDoePatient.add(tag);
+    const band=addBedsidePatient(this.janeDoePatient,skin,-1,new THREE.MeshStandardMaterial({color:0xc9a94a,roughness:.82}));
+    const tag=new THREE.Mesh(new THREE.BoxGeometry(.086,.018,.040),new THREE.MeshStandardMaterial({color:0xe0cf87,roughness:.9}));
+    tag.quaternion.copy(band.quaternion).invert();
+    tag.position.set(0,.050,0).applyQuaternion(tag.quaternion);band.add(tag);
     const janeHit=new THREE.Mesh(new THREE.BoxGeometry(.95,.65,1.45),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     janeHit.position.set(0,.08,.03);janeHit.userData={interactable:false,id:'2F_JANE_DOE_ASSESSMENT',type:'p1_action',action:'ER_ASSESS',label:'評估身分不詳男性'};
     this.janeDoePatient.add(janeHit);this.janeDoeHit=janeHit;this.interactables.push(janeHit);

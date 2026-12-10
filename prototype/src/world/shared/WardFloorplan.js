@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { worldNarrative } from '../../story/IdentityPrivacy.js';
 import { solid, asset } from '../../art/ArtDetails.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
+import {addBedsidePatient} from '../../art/BedsidePatient.js';
 import { PlanWalls, ordinaryRoom, nursingStationV5, workstation } from './PlanArchitecture.js';
 import { AccessDoor } from './AccessDoor.js';
 import { KeyedKnobDoor } from './KeyedKnobDoor.js';
@@ -488,20 +489,9 @@ export class WardFloorplan {
       position:new THREE.Vector3(o-2.35,0,-2.35),radius:4.8,
       interactable:false,id:'SECOND_5F_NURSING_REPORT',type:'decorative',label:''
     };
-    const patient=new THREE.Group();patient.name='SecondCampus_ChestPainPatient';patient.position.set(bx,.80,bz);this.zoneGroup.add(patient);
-    const gown=new THREE.MeshStandardMaterial({color:0xd3ddd5,roughness:.96});
+    const patient=new THREE.Group();patient.name='SecondCampus_ChestPainPatient';patient.position.set(bx,.83,bz);patient.rotation.y=Math.PI;this.zoneGroup.add(patient);
     const skin=new THREE.MeshStandardMaterial({color:0xc7b5a4,roughness:.94});
-    const hair=new THREE.MeshStandardMaterial({color:0x383635,roughness:1});
-    const torso=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),gown);torso.name='SecondCampus_ChestPainPatient_Gown';torso.scale.set(.27,.20,.48);patient.add(torso);
-    const blanket=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),this.gf.materials.bedSheet);blanket.name='SecondCampus_ChestPainPatient_Blanket';blanket.scale.set(.34,.15,.36);blanket.position.set(0,-.02,-.40);patient.add(blanket);
-    const pillow=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),this.gf.materials.bedSheet);pillow.name='SecondCampus_ChestPainPatient_Pillow';pillow.scale.set(.27,.08,.32);pillow.position.set(0,-.015,.62);patient.add(pillow);
-    const face=new THREE.Mesh(new THREE.SphereGeometry(.145,24,18),skin);face.name='SecondCampus_ChestPainPatient_Face';face.scale.set(.92,.78,1);face.position.set(0,.015,.72);patient.add(face);
-    const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.15,24,16),hair);hairCap.scale.set(1,.48,1);hairCap.position.set(0,.09,.71);patient.add(hairCap);
-    const armMat=new THREE.MeshStandardMaterial({color:0xc7b5a4,roughness:.94});
-    for(const side of [-1,1]){
-      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.38,5,10),armMat);arm.rotation.x=Math.PI/2;arm.position.set(side*.31,.015,.02);patient.add(arm);
-    }
-    const wristband=new THREE.Mesh(new THREE.TorusGeometry(.062,.014,8,20),this.gf.materials.lightWarm);wristband.name='SecondCampus_ChestPainPatient_Wristband';wristband.rotation.x=Math.PI/2;wristband.position.set(.31,.015,.28);patient.add(wristband);
+    addBedsidePatient(patient,skin,1,this.gf.materials.lightWarm);
 
     const cardCanvas=document.createElement('canvas');cardCanvas.width=620;cardCanvas.height=360;
     const ctx=cardCanvas.getContext('2d');ctx.fillStyle='#f2eee3';ctx.fillRect(0,0,620,360);

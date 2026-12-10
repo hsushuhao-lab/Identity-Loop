@@ -477,6 +477,8 @@ export class Level3FBlockout {
     const phoneBase=new THREE.Group();phoneBase.name='DutyPhone_316_Base';phoneBase.position.set(5.45,.02,5.72);this.scene.add(phoneBase);
     const phonePart=(material,position,size)=>{const part=new THREE.Mesh(new THREE.BoxGeometry(...size),material);part.position.set(...position);phoneBase.add(part);return part;};
     phonePart(this.materials.wallDark,[0,.84,0],[.28,.07,.20]);
+    this.flaskLineLamp=phonePart(new THREE.MeshStandardMaterial({color:0x67411c,emissive:0xffac36,emissiveIntensity:0,roughness:.38}),[.116,.879,.035],[.034,.008,.052]);
+    this.flaskLineLamp.name='316_AmberLineLamp';
     phonePart(this.materials.fixture,[0,.89,-.01],[.19,.018,.09]);
     phonePart(this.materials.ceiling,[0,.92,-.055],[.25,.035,.055]);
     for(let row=0;row<3;row++)for(let col=0;col<3;col++)phonePart(this.materials.metal,[-.065+col*.065,.885,.025+row*.035],[.025,.008,.016]);
@@ -788,7 +790,7 @@ export class Level3FBlockout {
     this.colliders.push(this.officeDoorCollider);
     const handleMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: 0.85, roughness: 0.25 });
     const handleBar = new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),handleMat);
-    handleBar.position.set(.36,-.09,-.07);door.add(handleBar);
+    handleBar.position.set(.36,-.09,-.07);door.add(handleBar);door.tapDoorHandles=[handleBar];
 
     // 316 Plaque mounted physically on the corridor wall to the left of the doorway
     const plaqueMountMat = new THREE.MeshStandardMaterial({ color: 0x22362b, metalness: 0.3, roughness: 0.6 });

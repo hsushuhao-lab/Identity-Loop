@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function clinicalCharacterMaterials(){
+export function clinicalCottonWeave(){
   const grain=new Uint8Array(128*128*4);
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
     const noise=((x*73+y*31+x*y*3)%17)-8;
@@ -8,6 +8,11 @@ export function clinicalCharacterMaterials(){
     grain.set([v,v,v,255],(y*128+x)*4);
   }
   const weave=new THREE.DataTexture(grain,128,128);weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(5,6);weave.needsUpdate=true;
+  return weave;
+}
+
+export function clinicalCharacterMaterials(){
+  const weave=clinicalCottonWeave();
   const cloth=new THREE.MeshStandardMaterial({name:'Attendant/TailoredCotton',color:0x728078,map:weave,bumpMap:weave,bumpScale:.0017,roughness:.92});
   const trousers=cloth.clone();trousers.name='Attendant/CottonTrousers';trousers.color.set(0x5c6d65);
   const materials={cloth,trousers,

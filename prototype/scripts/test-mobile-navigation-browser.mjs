@@ -23,8 +23,8 @@ async function aimTapObject(id){
   const p=await page.evaluate(id=>{const q=window.__storyQA,o=q.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.id===id);if(!o)throw Error('missing '+id);const target=o.getWorldPosition(q.controller.position.clone());q.lookAt([target.x-.7,target.y,target.z]);return target.toArray();},id);
   const screenPoint=await tapWorld(p);const selected=await state();assert.equal(selected.origin,'touch');assert.equal(selected.focus,id);return screenPoint;
 }
-async function supportedApproach(id){
-  return page.evaluate(id=>{
+async function supportedApproach(id,behindDesk=false){
+  return page.evaluate(({id,behindDesk})=>{
     const q=window.__storyQA,c=q.controller,o=c.interactables.find(o=>o.userData?.id===id);
     c.navigationRoot.updateMatrixWorld(true);const p=o.getWorldPosition(c.position.clone());
     const visible=o=>{for(let n=o;n;n=n.parent)if(!n.visible)return false;return true;};
@@ -39,14 +39,18 @@ async function supportedApproach(id){
       });
       let own=false;for(let n=hit?.object;n;n=n.parent)if(n===o)own=true;if(!own)continue;
       const d=Math.hypot(hit.point.x-c.position.x,hit.point.z-c.position.z);if(d<1.9)continue;
-      const start=c.position.clone();let clear=true;
-      for(let travel=.05;travel<d-1.5;travel+=.05){const t=travel/d,x=start.x+(hit.point.x-start.x)*t,z=start.z+(hit.point.z-start.z)*t;if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null){clear=false;break;}}
-      if(!clear)continue;
+      const start=c.position.clone();let clear=true,lowObstacle=false;
+      for(let travel=.05;travel<d-1.5;travel+=.05){
+        const t=travel/d,x=start.x+(hit.point.x-start.x)*t,z=start.z+(hit.point.z-start.z)*t;
+        const box=c.collisionAt(x,z);
+        if(box||c.supportedHeight(x,z)===null){clear=false;lowObstacle=!!box&&box.max.y<start.y;break;}
+      }
+      if(behindDesk?!lowObstacle:!clear)continue;
       c.enabled=true;q.lookAt([p.x-.6*Math.sin(angle),p.y,p.z+.6*Math.cos(angle)]);
       return{id,point:p.toArray(),standing:start.toArray()};
     }
     throw Error('No supported unobstructed approach for '+id);
-  },id);
+  },{id,behindDesk});
 }
 async function shot(name){await page.evaluate(()=>{const q=window.__storyQA;const now=performance.now();q.qualitySettings.lastRender=now-1000;q.qualitySettings.render(now);});await page.screenshot({path:out+'/'+name+'.png'});report.screenshots.push(name+'.png');}
 try{
@@ -69,7 +73,51 @@ try{
     await setup('first_campus_3f',[2.4,1.7,0],[2.4,1.3,3]);
     const door=await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.type==='office_316_door').userData.id);
     await aimTapObject(door);await step(240);const end=await state();assert.equal(end.zone,'first_campus_3f');assert.equal(end.target,null);
-    const actual=await page.evaluate(()=>{const q=window.__storyQA;return{open:q.worldRouter.activeZoneInstance.levelInstance.officeDoorOpen,collision:q.controller.checkCollision(q.controller.position.x,q.controller.position.z)};});assert.equal(actual.open,false);assert.equal(actual.collision,false);return{door,position:end.position,...actual};
+    const actual=await page.evaluate(()=>{const q=window.__storyQA;return{open:q.worldRouter.activeZoneInstance.levelInstance.officeDoorOpen,collision:q.controller.checkCollision(q.controller.position.x,q.controller.position.z)};});assert.equal(actual.open,false);assert.equal(actual.collision,false);assert.equal(end.hover,door);return{door,position:end.position,...actual};
+  });
+  await check('a note visible across real furniture can be approached and read by native tap',async()=>{
+    let approach;
+    for(const [zone,id] of [['first_campus_4f','FLASK_STATION'],['first_campus_3f','FLASK_302']]){
+      await setup(zone);
+      try{approach=await supportedApproach(id,true);break;}catch(error){if(!String(error).includes('No supported'))throw error;}
+    }
+    assert(approach,'expected a real paper visible across low furniture');
+    await tapWorld(approach.point);assert.equal((await state()).focus,approach.id);
+    await step(360);const end=await state();assert.equal(end.hover,approach.id);
+    assert.equal(await page.locator('#archive-modal.active').count(),0);
+    await page.locator('#touch-interact').tap();await page.locator('#archive-modal.active').waitFor();
+    const title=await page.locator('#archive-document-title').innerText();
+    await page.locator('#btn-close-archive').tap();
+    return{...approach,arrived:end.position,title};
+  });
+  await check('the nursing station exit can be used from its leaf and the middle of its lit reader',async()=>{
+    const picked=[];
+    for(const aim of ['leaf','LED']){
+      await setup('first_campus_4f',[3.41,1.7,-7.16],[3.38,1.4,-8.6]);
+      picked.push(await page.evaluate(aim=>{
+        const q=window.__storyQA,d=q.worldRouter.activeZoneInstance.accessDoors.first_station_ward,c=q.controller;
+        const panel=d.readers.toSorted((a,b)=>a.getWorldPosition(c.position.clone()).distanceTo(c.position)-b.getWorldPosition(c.position.clone()).distanceTo(c.position))[0];
+        const o=aim==='leaf'?d.leaves[0]:panel.children[0];
+        q.lookAt(o.getWorldPosition(c.position.clone()).toArray());
+        return {aim,id:c.currentInteractable?.doorId,label:c.currentInteractable?.label};
+      },aim));
+      assert.equal(picked.at(-1).id,'first_station_ward',aim);
+      assert.match(picked.at(-1).label,/讀卡機/);
+      if(aim==='leaf')await page.keyboard.press('e');else await page.locator('#touch-interact').tap();
+      assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.accessDoors.first_station_ward.closed),false);
+    }
+    return picked;
+  });
+  await check('the duty room describes the formal 316 key when the ward spare is held',async()=>{
+    await setup('first_campus_4f',[-6.5,1.7,6],[-8,1.3,6]);
+    const picked=await page.evaluate(()=>{
+      const q=window.__storyQA;q.gameState.setFlag('ZHANG_4F_SPARE_KEY_BORROWED',true);
+      return q.controller.currentInteractable?.doorId;
+    });
+    assert.equal(picked,'duty_room');await page.locator('#touch-interact').tap();
+    const hint=await page.evaluate(()=>window.__storyQA.uiManager.subtitleTextEl.textContent);
+    assert.match(hint,/316 電子櫃/);assert.match(hint,/只開病房/);
+    return {picked,hint};
   });
   await check('B2 exit target does not auto-interact or leave the one-way archive',async()=>{
     await setup('b2_archive',[2,1.7,-2],[0,1.15,1.18]);const before=await state();await aimTapObject('B2_ONE_WAY_EXIT');await step(240);const end=await state();assert.equal(end.zone,'b2_archive');assert.equal(end.target,null);assert.deepEqual(end.run,before.run);assert(Math.hypot(end.position[0]-before.position[0],end.position[2]-before.position[2])>.5);return{position:end.position,hover:end.hover};

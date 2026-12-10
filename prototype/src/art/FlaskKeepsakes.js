@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {nightTexture} from './ArtPass2Assets.js';
+import {persistentMemory} from '../core/PersistentMemory.js';
+import {flaskEnding} from '../story/FlaskProgress.js';
 
 // The paper, its marks and the things lying on it form one pickable mesh.
 // Camera rays therefore hit the visible prop itself, including its thin edge.
@@ -20,7 +22,7 @@ function craft(){
     box(x,y,z,w,h,d,tint,yaw=0){place(new THREE.BoxGeometry(w,h,d),x,y,z,tint,yaw);},
     round(x,y,z,top,bottom,h,tint){place(new THREE.CylinderGeometry(top,bottom,h,14),x,y,z,tint);},
     loop(x,y,z,r,wire,tint){place(new THREE.TorusGeometry(r,wire,5,16),x,y,z,tint);},
-    pencilCircle(x,y,z){place(new THREE.RingGeometry(.007,.008,12).rotateX(-Math.PI/2),x,y,z,ink);},
+    pencilCircle(x,y,z,r=.007,tint=ink){place(new THREE.RingGeometry(r,r+.0015,18).rotateX(-Math.PI/2),x,y,z,tint);},
     mesh(material){
       const merged=mergeGeometries(parts);
       for(const part of parts)part.dispose();
@@ -62,6 +64,12 @@ function dress(c,kind){
     c.loop(-.005,.049,-.09,.020,.0035,brass);
     c.box(.030,.022,.020,.126,.008,.008,0x734338,.30);
   }else if(kind==='ward'){
+    const ending=flaskEnding(persistentMemory);
+    if(ending){
+      c.box(0,.020,0,.255,.004,.179,0xddd2b3);
+      if(ending==='tea')c.pencilCircle(.048,.023,-.003,.036,0x9d7246);
+      for(let i=0;i<(ending==='tea'?2:4);i++)c.box(-.061+i*.006,.023,-.046+i*.016,.056-i*.007,.001,.003,ink,-.06*i);
+    }else{
     // Low river postcard. Three pencil circles echo the dents in the lid.
     c.box(0,.019,0,.255,.002,.179,0x97a6a0);
     c.box(0,.021,.024,.245,.002,.081,0x6a807d);
@@ -70,6 +78,7 @@ function dress(c,kind){
     for(const x of [-.067,-.017,.033])c.box(x,.024,.007,.009,.002,.022,0x66665c);
     c.box(-.017,.026,-.004,.137,.002,.009,0x6a6156);
     for(const x of [.064,.085,.106])c.pencilCircle(x,.0225,.059);
+    }
     c.round(.211,.052,-.022,.048,.038,.104,0xd7cfac);
     c.round(.211,.105,-.022,.040,.040,.002,0x77674b);
     c.loop(.259,.065,-.022,.028,.006,0xc4c09f);

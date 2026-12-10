@@ -5,7 +5,7 @@ import { SignAnchor } from './SignAnchor.js';
 /** A pocket-sliding, normally closed staff door. Geometry and collision share the aperture. */
 export class AccessDoor {
   constructor(zone, {id, x, z, yaw=0, width=2.4, title='感應門禁', material, portal=null, readers=true, readerSide=1, readerInset=0, portalFace=0}) {
-    this.zone=zone; this.id=id; this.portal=portal; this.width=width; this.readerSide=readerSide;
+    this.zone=zone; this.id=id; this.portal=portal; this.width=width; this.readerSide=readerSide;this.usesReader=readers;
     const m=zone.gf.materials;
     this.root=new THREE.Group(); this.root.name=`AccessDoor_${id}`;
     this.root.position.set(x,0,z); this.root.rotation.y=yaw; zone.zoneGroup.add(this.root);
@@ -43,8 +43,8 @@ export class AccessDoor {
       reader.rotation.y=side===1?0:Math.PI; mount.add(reader);
       const panel=solid(reader,m.metal,[0,0,0],[.17,.32,.07]);
       const led=new THREE.Mesh(new THREE.CircleGeometry(.037,16),new THREE.MeshBasicMaterial({color:0xdda634}));
-      led.position.z=.042; if(readers)reader.add(led);
-      else solid(reader,m.stainless,[0,0,.07],[.09,.04,.04]);
+      led.position.z=.042; if(readers)panel.add(led);
+      else solid(panel,m.stainless,[0,0,.07],[.09,.04,.04]);
       // The reverse of a travel threshold belongs to the neighbouring zone.
       const playable=!portalFace||side===portalFace;
       panel.userData={interactable:playable,id:`${id}_${side===1?'front':'back'}`,type:'access_door',doorId:id,label:readers?`感應開啟${title}`:`鑰匙開啟${title}`};
@@ -59,12 +59,14 @@ export class AccessDoor {
   }
   setClosed(closed) {
     this.closed=closed;
+    for(const leaf of this.leaves)leaf.tapDoorHandles=closed?this.readers.filter(panel=>panel.userData.interactable):null;
     this.leaves.forEach((leaf,i)=>{leaf.position.x=(i===0?-1:1)*(closed?this.width/4:this.width*.75);});
     const i=this.zone.colliders.indexOf(this.closedBox);
     if(closed&&i<0)this.zone.colliders.push(this.closedBox);
     if(!closed&&i>=0)this.zone.colliders.splice(i,1);
-    for(const panel of this.readers) panel.userData.label=closed?'感應開門':'感應關門';
-    if(this.readerSensor)this.readerSensor.userData.label=closed?'感應開門':'感應關門';
+    const label=closed?(this.usesReader?'使用門邊讀卡機開門':'用鑰匙開門'):'關門';
+    for(const panel of this.readers)panel.userData.label=label;
+    if(this.readerSensor)this.readerSensor.userData.label=label;
     this.root.updateWorldMatrix(true,true);
   }
   toggle(position) {

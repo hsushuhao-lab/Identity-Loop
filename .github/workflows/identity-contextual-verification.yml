@@ -34,6 +34,14 @@ jobs:
             node scripts/measure-first-frame.mjs "qa-results/public-openings/$order.json" "$SITE" matrix "$order"
           done
           node scripts/test-public-release.mjs "$SITE" qa-results/public-openings/ordinary
+      - name: Play the published callback and both skybridge crossings
+        working-directory: prototype
+        env:
+          SITE: https://hsushuhao-lab.github.io/Identity-Loop/
+        run: |
+          node scripts/test-flask-records.mjs "$SITE" qa-results/public-callback
+          node scripts/test-316-phone-browser.mjs qa-results/public-call-priority "$SITE"
+          node scripts/test-east-bank-browser.mjs qa-results/public-bridge "$SITE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

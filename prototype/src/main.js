@@ -13,7 +13,9 @@ import { refineIndoorSurfaces } from './art/MaterialRegistry.js';
 import { preloadAssetNames } from './art/AssetRegistry.js';
 import { preloadArtPass2 } from './art/ArtPass2Assets.js';
 import { IdentityRouteDirector } from './story/IdentityRouteDirector.js';
-import { flaskDocument } from './story/FlaskRecords.js';
+import { flaskProgress } from './story/FlaskProgress.js';
+import { withFlaskStory } from './story/LoadFlaskStory.js';
+import { FlaskPhone } from './story/FlaskPhone.js';
 import { ROUTE_STEPS } from './story/IdentityRoutes.js';
 import { anonymousNarrative } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
@@ -794,9 +796,19 @@ if(new URLSearchParams(location.search).get('qa')==='story'){
 }
 
 // Setup Raycast Hover & Interaction
+const flaskPhone=new FlaskPhone({memory:persistentMemory,world:worldRouter,controller,ui:uiManager,sound:soundManager,
+  canExplore:canInspectFlask,
+  reserved:data=>gameState.getFlag('PHONE_RING_ACTIVE')||gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING')||
+    (identityLoopMode&&identityRouteDirector.matchesBinding(data))});
+function canInspectFlask(){
+  return controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!hospitalExcursion.transitioning&&
+    !gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active')&&
+    (!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'));
+}
 controller.onHoverChange = (interactable) => {
   if (interactable) {
-    uiManager.showPrompt(`${controller.touchMode ? '●' : '[E]'} ${identityLoopMode?anonymousNarrative(interactable.label):interactable.label}${controller.touchMode ? ' · 長按觀察' : '  ·  雙擊走近'}`);
+    const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
+    uiManager.showPrompt(`${controller.touchMode ? '●' : '[E]'} ${identityLoopMode?anonymousNarrative(label):label}${controller.touchMode ? ' · 長按觀察' : '  ·  雙擊走近'}`);
   } else {
     uiManager.showPrompt(null);
   }
@@ -855,10 +867,10 @@ function completeSecondCampus5FWardReport(){
   return true;
 }
 
-function noticeNightStation(station, inspecting=false) {
-  const entryId=station.face.userData.id;
+function noticeNightStation(station, inspecting=false, eastBank=false) {
+  const entryId=eastBank?(station.returningBank?'night-station:bridge-return':'night-station:bridge-bank'):station.face.userData.id;
   const prior=identityManager.runSave.evidence[entryId];
-  const {title,sound,line}=station.reveal(identityManager.currentIdentity);
+  const {title,sound,line}=eastBank?station.readEastBank(identityManager.currentIdentity):station.reveal(identityManager.currentIdentity);
   if(!prior){
     soundManager[sound]();
     identityManager.recordEvidence({id:entryId,category:'route',milestone:identityManager.currentRouteStep,visibleText:title+'｜'+line});
@@ -867,12 +879,30 @@ function noticeNightStation(station, inspecting=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(interactable.type==='east_bank_sight'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||(identityLoopMode&&identityRouteDirector.busy))return;
+    if(gameState.getFlag('BRIDGE_NO_LOOKBACK_RULE_ACTIVE')){
+      uiManager.showSubtitle('內心','手已經搭上銅片。我還記得剛才的約定，先走完這段路。',4200);
+      return;
+    }
+    const zone=worldRouter.activeZoneInstance,station=zone.nightStation;
+    controller.facePoint(zone.bankViewPoint);
+    if(identityLoopMode)noticeNightStation(station,true,true);
+    else uiManager.showSubtitle('東岸病房',station.readEastBank('LI').line,6400);
+    return;
+  }
+  if(flaskPhone.pick(interactable))return;
   if(interactable.type==='flask_record'){
-    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||hospitalExcursion.transitioning||
-      gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')||document.querySelector('.modal-overlay.active,.cutscene-overlay.active')||
-      (identityLoopMode&&(identityRouteDirector.busy||identityRouteDirector.bindingFor()?.auto||identityManager.runSave.runEnded||identityRouteDirector.step==='M8')))return;
-    controller.cancelAutoMove();controller.enabled=false;
-    uiManager.openArchiveDocument(flaskDocument(interactable.id,identityLoopMode?identityManager.currentIdentity:null,persistentMemory));
+    if(!canInspectFlask())return;
+    const zone=worldRouter.activeZoneInstance;
+    const aimed=controller.currentInteractable===interactable;
+    const dutyCall=()=>gameState.getFlag('PHONE_RING_ACTIVE')||gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING');
+    const alreadyRinging=dutyCall();
+    void withFlaskStory(({flaskDocument})=>{
+      controller.cancelAutoMove();controller.enabled=false;
+      uiManager.openArchiveDocument(flaskDocument(interactable.id,identityLoopMode?identityManager.currentIdentity:null,persistentMemory,flaskProgress(persistentMemory)));
+    },()=>worldRouter.activeZoneInstance===zone&&canInspectFlask()&&(alreadyRinging||!dutyCall())&&(!aimed||controller.currentInteractable===interactable),
+    text=>uiManager.showSubtitle('七號寄物',text,2400));
     return;
   }
   if(interactable.type==='echo_survey'){echoSurveyPanel.open(interactable.target);return;}
@@ -1027,12 +1057,14 @@ controller.onInteract = async (interactable) => {
     if (!gameState.isTaskComplete('KEY_PICKUP') && !borrowedWardSpareKey && !borrowedSecondConsultKey && !sharedStorage) {
       soundManager.playClick();
       let lockLine='「這是傳統喇叭鎖，先去 316 拿值班室鑰匙與感應卡。」';
-      if(identityLoopMode&&worldRouter.activeZoneId==='first_campus_4f'){
+      if(worldRouter.activeZoneId==='first_campus_4f'&&interactable.doorId==='duty_room'){
+        lockLine='醫師值班室要用三樓 316 電子櫃裡的值班鑰匙。護理站的備用鑰匙只開病房。';
+      }else if(identityLoopMode&&identityManager.currentIdentity==='ZHANG'&&worldRouter.activeZoneId==='first_campus_4f'&&/^room_40[1-8]$/.test(interactable.doorId||'')){
         lockLine='「病房門是傳統喇叭鎖。先回護理站借查房用的備用鑰匙。」';
       }else if(identityLoopMode&&worldRouter.activeZoneId==='second_campus_5f'&&interactable.doorId==='room_504'){
         lockLine='「504 病房門鎖著。先回護理站借這次會診用的備用鑰匙。」';
       }
-      uiManager.showSubtitle('值班醫師',lockLine,3000);
+      uiManager.showSubtitle('值班醫師',lockLine,5000);
       return;
     }
     const zone=worldRouter.activeZoneInstance;
@@ -2078,6 +2110,7 @@ function animate() {
 
   controller.update(delta);
   worldRouter.update(delta);
+  flaskPhone.update(performance.now());
   const station=worldRouter.activeZoneInstance?.nightStation;
   if(station && !station.printRequested && !loadingMask.isConnected) void station.loadPrint().catch(error=>console.warn('[art] night enamel unavailable',error));
   if(identityLoopMode && station && !station.seen && controller.enabled && !identityRouteDirector.busy && !uiManager.dialogueSequence){

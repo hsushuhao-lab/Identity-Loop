@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // Each row gives height in the photo, left/right silhouette, depth and forward offset.
 const sections = [
   // Head, neck, shirt and pelvis
-  [[15,463,480,7,0],[24,442,506,34,0],[41,419,525,58,0],[68,396,544,75,0],[100,391,555,86,2],[140,399,563,84,3],[163,401,562,81,6],[195,427,554,77,4],[217,450,547,64,4],[232,480,532,35,3]],
+  [[15,463,480,7,0],[24,442,506,34,0],[41,419,525,58,0],[68,396,544,75,0],[100,391,555,86,2],[122,395,559,85,2],[138,399,562,84,3],[145,400,563,84,3],[150,400,562,83,4],[155,401,562,82,4],[163,401,562,81,6],[182,418,558,78,5],[195,427,554,77,4],[217,450,547,64,4],[232,480,532,35,3]],
   [[173,441,530,48,-4],[208,434,547,50,-6],[244,419,553,54,-8],[271,406,565,60,-9]],
   [[211,435,548,53,-12],[231,379,572,78,-12],[257,335,620,94,-15],[302,318,651,111,-14],[370,325,659,121,-10],[450,328,652,120,-10],[553,350,659,109,-7],[630,354,657,107,-7],[683,355,655,108,-7],[747,350,650,112,-8],[817,338,648,111,-12],[871,341,647,98,-14]],
   // Bent arms, shirt cuffs, hands and notebook
@@ -18,32 +18,40 @@ const sections = [
   [[1434,553,646,44,8],[1455,550,655,56,20],[1479,545,674,73,37],[1495,534,689,90,52],[1515,528,707,95,55],[1526,537,698,87,55]]
 ];
 
-// View alignment at scalp, collar, belt, crotch, ankles and soles. The rear
-// photograph was taken straight on; the front head leans slightly to one side.
-const landmarks = [[15,14,43],[215,204,29],[300,288,14],[650,630,6],[870,867,0],[1440,1437,0],[1526,1525,0]];
-function rearCoordinates(x,y) {
-  const i=landmarks.findIndex(point=>point[0]>=y);
-  const a=landmarks[Math.max(0,i-1)], b=landmarks[Math.max(0,i)];
-  const t=a===b?0:(y-a[0])/(b[0]-a[0]);
-  return [1024-x-(a[2]+t*(b[2]-a[2])),a[1]+t*(b[1]-a[1])];
-}
+// Each strip wraps a complete volume. The three photographic views have
+// already been aligned and blended, including the ears and temples.
+const atlasRects = [
+  [4,4,384,156],[392,4,118,72],[4,168,584,340],[596,4,212,252],
+  [812,4,208,224],[392,82,100,70],[4,516,240,344],[248,516,240,344],
+  [500,516,200,52],[704,516,200,52]
+];
+const noseDepth = {122:5,138:14,145:17,150:15,155:8,163:2,182:4,195:2};
 
-export function createNightGuard() {
-  const position=[], uv=[], color=[], index=[], breath=[];
+export function createNightGuard(isDeskPhoneRinging) {
+  const position=[], uv=[], color=[], index=[], breath=[], glance=[], nod=[];
   const scale=1.72/(1526-15), sides=12;
-  for(const profile of sections){
+  for(const [part,profile] of sections.entries()){
+    const [u,v,w,h]=atlasRects[part];
+    const top=profile[0][0],bottom=Math.max(...profile.map(row=>row[0]));
     for(const rear of [false,true]){
       const first=position.length/3;
       for(const [y,left,right,depth,offset] of profile){
         for(let k=0;k<=sides;k++){
           const angle=Math.PI*k/sides;
           const x=(left+right)/2-(right-left)*Math.cos(angle)/2;
-          const z=offset+(rear?-1:1)*Math.sin(angle)*depth;
+          const nose=part===0&&!rear?(noseDepth[y]||0)*Math.sin(angle)**8:0;
+          const z=offset+(rear?-1:1)*Math.sin(angle)*depth+nose;
           position.push((x-505)*scale,(1526-y)*scale,z*scale);
           const upperBody=THREE.MathUtils.clamp((730-y)/210,0,1);
           breath.push(0,.004*upperBody,.003*upperBody);
-          const [px,py]=rear?rearCoordinates(x,y):[x,y];
-          uv.push((rear?.5:0)+(px-160)/1408,1-py/1536);
+          const turn=rear?1-k/(2*sides):k/(2*sides);
+          uv.push((u+.5+turn*(w-1))/1024,1-(v+.5+(y-top)/(bottom-top)*(h-1))/864);
+          // Neck fades into the collar. The unweighted torso and hand props
+          // stay still while he looks up from the desk.
+          const neck=part<2?1-THREE.MathUtils.smoothstep(y,188,251):0;
+          const pivotX=(x-488)*scale,pivotY=(222-y)*scale,pivotZ=(z+4)*scale;
+          glance.push(pivotZ*.18*neck,0,-pivotX*.18*neck);
+          nod.push(0,-pivotZ*.11*neck,pivotY*.11*neck);
           const shade=.77+.23*Math.sin(angle);
           color.push(shade,shade,shade);
         }
@@ -55,6 +63,16 @@ export function createNightGuard() {
           else index.push(a,b,a+1,a+1,b,b+1);
         }
       }
+      // Cap the scalp and chin. Arms and legs terminate inside their cuffs.
+      if(part===0){
+        for(const row of [0,profile.length-1]){
+          const start=first+row*(sides+1);
+          for(let k=1;k<sides;k++){
+            if(rear===(row===0))index.push(start,start+k+1,start+k);
+            else index.push(start,start+k,start+k+1);
+          }
+        }
+      }
     }
   }
   const geometry=new THREE.BufferGeometry();
@@ -63,12 +81,28 @@ export function createNightGuard() {
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
   geometry.setIndex(index);
   geometry.morphTargetsRelative=true;
-  geometry.morphAttributes.position=[new THREE.Float32BufferAttribute(breath,3)];
+  geometry.morphAttributes.position=[breath,glance,nod].map(values=>new THREE.Float32BufferAttribute(values,3));
   const material=new THREE.MeshBasicMaterial({vertexColors:true,alphaTest:.48,color:0xe9e3d3});
   const actor=new THREE.Mesh(geometry,material);
   actor.name='NightGuard_OnDuty';
   if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    actor.onBeforeRender=()=>{actor.morphTargetInfluences[0]=.5+.5*Math.sin(performance.now()*.0013);};
+    const visitor=new THREE.Vector3();
+    let last=performance.now();
+    actor.onBeforeRender=(_renderer,_scene,camera)=>{
+      const now=performance.now(), dt=Math.min(.12,(now-last)/1000);
+      last=now;
+      actor.worldToLocal(camera.getWorldPosition(visitor));
+      const distance=Math.hypot(visitor.x,visitor.z);
+      const inFront=visitor.z>Math.abs(visitor.x)*.55;
+      const attention=inFront?1-THREE.MathUtils.smoothstep(distance,1.8,3.5):0;
+      const phone=isDeskPhoneRinging?.();
+      const turn=phone ? .85 : attention*THREE.MathUtils.clamp(visitor.x,-1,1);
+      const tilt=phone ? .9 : .62-attention*.92;
+      const pose=actor.morphTargetInfluences;
+      pose[0]=.5+.5*Math.sin(now*.0013);
+      pose[1]=THREE.MathUtils.damp(pose[1],turn,4,dt);
+      pose[2]=THREE.MathUtils.damp(pose[2],tilt,4,dt);
+    };
   }
   actor.visible=false;
   material.map=new THREE.TextureLoader().load(

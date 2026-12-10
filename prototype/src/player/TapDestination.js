@@ -1,4 +1,4 @@
-import {Vector2} from 'three';
+import {Raycaster,Vector2,Vector3} from 'three';
 
 export function visibleInWorld(object){
   for(let node=object;node;node=node.parent)if(node.visible===false)return false;
@@ -32,13 +32,32 @@ export function pickTapDestination(controller,event,useCentre=false){
   const ray=controller.clickRaycaster;ray.setFromCamera(ndc,controller.camera);
   const surface=firstWorldSurface(controller,ray);
   if(!surface)return null;
-  const {hit,object}=surface;
+  const {hit,object}=doorHardwareSurface(controller,surface,ray.ray.origin,ray.far);
   if(object)return {point:hit.point.clone(),stopDistance:1.5,focus:{object,id:object.userData.id,localPoint:object.worldToLocal(hit.point.clone())}};
   if(!controller.walkables.includes(hit.object))return null;
   const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld);
   if(!normal||normal.y<.5||Math.abs(hit.point.y-(controller.position.y-controller.eyeHeight))>.35)return null;
   if(controller.checkCollision(hit.point.x,hit.point.z)||controller.supportedHeight(hit.point.x,hit.point.z)===null)return null;
   return {point:hit.point.clone(),stopDistance:.4,focus:null};
+}
+
+// Use a second physical sight line from the same eye to a closed door's
+// hardware. Neither input can select a reader hidden behind another wall.
+export function doorHardwareSurface(controller,surface,origin,reach){
+  const {hit}=surface;
+  for(let leaf=hit.object;leaf;leaf=leaf.parent){
+    if(!leaf.tapDoorHandles)continue;
+    const points=leaf.tapDoorHandles.map(handle=>handle.getWorldPosition(new Vector3()))
+      .sort((a,b)=>a.distanceToSquared(origin)-b.distanceToSquared(origin));
+    for(const point of points){
+      const direction=point.sub(origin),distance=direction.length();
+      const towardHandle=new Raycaster(origin,direction.normalize(),0,Math.min(distance+.03,reach));
+      const handle=firstWorldSurface(controller,towardHandle);
+      if(handle?.object&&(handle.object===leaf||leaf.userData.doorId&&handle.object.userData.doorId===leaf.userData.doorId))return handle;
+    }
+    break;
+  }
+  return surface;
 }
 
 export function tapBoundaryAt(controller,x,z){

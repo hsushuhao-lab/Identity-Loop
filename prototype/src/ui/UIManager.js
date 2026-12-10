@@ -177,6 +177,7 @@ export class UIManager {
     document.getElementById('btn-close-identity-matrix')?.addEventListener('click',()=>this.closeIdentityMatrix());
     document.getElementById('btn-archive-prev')?.addEventListener('click',()=>this.turnArchivePage(-1));
     document.getElementById('btn-archive-next')?.addEventListener('click',()=>this.turnArchivePage(1));
+    document.getElementById('btn-archive-compare')?.addEventListener('click',()=>this.inspectFlaskSlips());
 
     document.getElementById('btn-close-locker')?.addEventListener('click',()=>this.closeLocker());
     document.getElementById('btn-unlock-locker')?.addEventListener('click',()=>{
@@ -242,6 +243,7 @@ export class UIManager {
 
     // Debug toggle with Backquote (~)
     document.addEventListener('keydown', (e) => {
+      if(this.closeSlipInspection)return;
       if(this.archiveModal?.classList.contains('active')){
         if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
           e.preventDefault();
@@ -249,7 +251,7 @@ export class UIManager {
           return;
         }
         if(e.code==='Tab'){
-          const controls=[...this.archiveModal.querySelectorAll('button:not(:disabled),[tabindex="0"]')];
+          const controls=[...this.archiveModal.querySelectorAll('button:not(:disabled):not([hidden]),[tabindex="0"]')];
           const target=controls.indexOf(document.activeElement)+(e.shiftKey?-1:1);
           controls[(target+controls.length)%controls.length]?.focus();
           e.preventDefault();
@@ -649,6 +651,8 @@ export class UIManager {
   }
 
   openArchiveDocument(documentData) {
+    this.closeSlipInspection?.();
+    this.stampComparison=documentData.stampComparison?{...documentData.stampComparison}:null;
     document.exitPointerLock?.();
     const context=this.identityMediaContext?.();
     const personnel=documentData.pages?.some(page=>page?.kind==='personnel');
@@ -681,6 +685,25 @@ export class UIManager {
       this.archiveCompleted=true;
       this.archiveCompletionHandler?.();
     }
+  }
+
+  async inspectFlaskSlips(){
+    const comparison=this.stampComparison;
+    if(!comparison||this.closeSlipInspection)return;
+    const button=document.getElementById('btn-archive-compare');
+    button.disabled=true;
+    try{
+      const {openSlipInspection}=await import('./FlaskStampInspection.js');
+      if(this.stampComparison!==comparison||!this.archiveModal.classList.contains('active')||button.hidden)return;
+      this.closeSlipInspection=openSlipInspection(this.archiveModal,comparison,()=>{
+        this.closeSlipInspection=null;
+        button.textContent=comparison.confirmed?'重看對章':'比對兩聯';
+        button.focus({preventScroll:true});
+      });
+    }catch(error){
+      button.textContent='重新開啟對章';
+      console.warn('[archive] stamp inspection unavailable',error);
+    }finally{button.disabled=false;}
   }
 
   renderArchivePage() {
@@ -743,11 +766,18 @@ export class UIManager {
 
     this.archiveIndicatorEl.textContent = `${this.archivePageIndex+1} / ${Math.max(1,this.archivePages.length)}`;
     document.getElementById('btn-archive-prev').disabled=this.archivePageIndex===0;
-    document.getElementById('btn-archive-next').disabled=this.archivePageIndex>=this.archivePages.length-1;
+    const last=this.archivePageIndex>=this.archivePages.length-1;
+    const next=document.getElementById('btn-archive-next'),compare=document.getElementById('btn-archive-compare');
+    next.disabled=last;
+    next.hidden=Boolean(this.stampComparison&&last);
+    compare.hidden=!next.hidden;
+    compare.textContent=this.stampComparison?.confirmed?'重看對章':'比對兩聯';
   }
 
   closeArchiveDocument() {
     if(!this.archiveModal?.classList.contains('active'))return;
+    this.closeSlipInspection?.();
+    this.stampComparison=null;
     this.archiveModal?.classList.remove('active');
     this.archiveCompletionHandler=null;
     soundManager.playClick();
@@ -1120,6 +1150,8 @@ export class UIManager {
   }
 
   closeAllTransientOverlays(){
+    this.closeSlipInspection?.();
+    this.stampComparison=null;
     document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active').forEach(el=>{
       if(el===this.loopCutscene)return;
       el.classList.remove('active');

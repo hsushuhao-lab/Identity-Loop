@@ -48,7 +48,7 @@ export class TouchControls {
         if (point?.mode === 'move') controller.touchMove.x = controller.touchMove.z = 0;
         this.points.delete(e.pointerId);
         if(type==='pointerup'&&point?.target===canvas&&!point.dragged&&!point.multi&&performance.now()-point.started<400&&!this.navigationBlocked()&&controller.enabled){
-          if(!controller.handleTap?.(e))this.notify('請點選可到達的地面或物件。遇到障礙會停止；門與選擇需自行互動。');
+          if(!controller.handleTap?.(e))this.notify('請點看得見的地面或物件。門擋在前面時，先點門把或感應器。');
           this.refresh();
         }
       });

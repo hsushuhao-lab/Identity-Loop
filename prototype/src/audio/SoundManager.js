@@ -274,7 +274,7 @@ export class SoundManager {
     } catch (e) {}
   }
 
-  playPhoneRingPattern() {
+  playPhoneRingPattern({singlePair=false}={}) {
     if (!this.ctx || this.ctx.state!=='running' || this.isMuted) return;
     try {
       const ringAt=(t)=>{
@@ -290,7 +290,8 @@ export class SoundManager {
         }
       };
       const now=this.ctx.currentTime;
-      ringAt(now);ringAt(now+.48);ringAt(now+2.35);ringAt(now+2.83);
+      ringAt(now);ringAt(now+.48);
+      if(!singlePair){ringAt(now+2.35);ringAt(now+2.83);}
       this.debugCounters.phoneBurst++;
     } catch (e) {}
   }

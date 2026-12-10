@@ -99,6 +99,7 @@ jobs:
           node scripts/test-opening-materials.mjs
           node scripts/test-ceiling-grid.mjs
           node scripts/test-flask-records.mjs --story-only
+          node scripts/test-flask-phone.mjs
           node scripts/test-hillside-ferns.mjs
           node test_world_traversal_qa.js
           node test_screenshot_access_qa.js

@@ -1,7 +1,8 @@
 // FPSController.js - Comfortable first-person controller with collision, raycast interaction and double-click auto-walk
 import * as THREE from 'three';
 import { soundManager } from '../audio/SoundManager.js';
-import {firstWorldSurface,pickTapDestination,tapBoundaryAt,tapFocusPoint,visibleInWorld} from './TapDestination.js';
+import {doorHardwareSurface,firstWorldSurface,pickTapDestination,tapBoundaryAt,tapFocusPoint,visibleInWorld} from './TapDestination.js';
+import {tabletopApproach} from './TabletopApproach.js';
 
 export class FPSController {
   constructor(camera, domElement, colliders, interactables, walkables = []) {
@@ -167,7 +168,20 @@ export class FPSController {
 
   cancelAutoMove() {
     this.autoMoveTarget = null;
+    this.tabletopPath=null;
     this.autoMoveFocus=null;this.autoMoveOrigin=null;this.autoMoveElapsed=0;
+  }
+
+  faceTapTarget(){
+    const point=tapFocusPoint(this);
+    if(point)this.facePoint(point);
+  }
+
+  facePoint(point){
+    const aim=point.clone().sub(this.position);
+    this.yaw=Math.atan2(-aim.x,-aim.z);
+    this.pitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
+    this.updateCameraRotation();
   }
 
   handleTap(event){
@@ -187,7 +201,7 @@ export class FPSController {
       this.autoMoveElapsed=(this.autoMoveElapsed||0)+delta;
       const focus=tapFocusPoint(this);
       if(focus===false||this.autoMoveElapsed>20||this.tapNavigationBlocked?.())this.cancelAutoMove();
-      else if(focus){this.autoMoveTarget.x=focus.x;this.autoMoveTarget.z=focus.z;}
+      else if(focus&&!this.tabletopPath){this.autoMoveTarget.x=focus.x;this.autoMoveTarget.z=focus.z;}
     }
 
     const manualInput = this.keys.forward || this.keys.backward || this.keys.left || this.keys.right || this.touchMove.x || this.touchMove.z;
@@ -227,17 +241,16 @@ export class FPSController {
       );
       const distance = toTarget.length();
       if (distance <= this.autoMoveStopDistance) {
-        const focus=this.autoMoveOrigin==='touch'&&tapFocusPoint(this);
-        if(focus){
-          const aim=focus.clone().sub(this.camera.position);
-          this.yaw=Math.atan2(-aim.x,-aim.z);this.pitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
-          this.updateCameraRotation();
+        if(this.tabletopPath?.length)this.autoMoveTarget=this.tabletopPath.shift();
+        else{
+          if(this.autoMoveOrigin==='touch')this.faceTapTarget();
+          this.cancelAutoMove();
         }
-        this.cancelAutoMove();
       } else {
         toTarget.normalize();
-        deltaX = toTarget.x * this.autoMoveSpeed * delta;
-        deltaZ = toTarget.z * this.autoMoveSpeed * delta;
+        const stride=Math.min(distance,this.autoMoveSpeed*delta);
+        deltaX = toTarget.x * stride;
+        deltaZ = toTarget.z * stride;
 
         // Turn the body/camera gently toward the travel direction without snapping.
         const targetYaw = Math.atan2(-toTarget.x, -toTarget.z);
@@ -296,11 +309,23 @@ export class FPSController {
         const x = this.position.x + (axis === 'x' ? delta : 0);
         const z = this.position.z + (axis === 'z' ? delta : 0);
         const ground = this.supportedHeight(x, z);
-        if (ground !== null && !this.checkCollision(x, z)&&!(guardTapTravel&&tapBoundaryAt(this,x,z))) {
+        const blocker=this.collisionAt(x,z);
+        const boundary=guardTapTravel&&tapBoundaryAt(this,x,z);
+        if (ground !== null && !blocker&&!boundary) {
           this.position[axis] += delta;
           this.position.y = ground + this.eyeHeight;
         } else {
           this.velocity[axis] = 0;
+          if(guardTapTravel&&this.autoMoveFocus&&!this.tabletopPath&&ground!==null&&!boundary){
+            const path=tabletopApproach(this,blocker);
+            if(path?.length){
+              this.tabletopPath=path;
+              this.autoMoveTarget=path.shift();
+              this.autoMoveStopDistance=.055;
+              return;
+            }
+            if(path)this.faceTapTarget();
+          }
           if (this.autoMoveTarget) this.cancelAutoMove();
           if(guardTapTravel)return;
         }
@@ -308,7 +333,7 @@ export class FPSController {
     }
   }
 
-  checkCollision(x, z) {
+  collisionAt(x, z) {
     const r = this.playerRadius;
     const bottomY = this.position.y - this.eyeHeight + 0.15;
     const topY = this.position.y + 0.25;
@@ -317,11 +342,10 @@ export class FPSController {
       new THREE.Vector3(x + r, topY, z + r)
     );
 
-    for (const box of this.colliders) {
-      if (playerBox.intersectsBox(box)) return true;
-    }
-    return false;
+    return this.colliders.find(box=>playerBox.intersectsBox(box));
   }
+
+  checkCollision(x,z){return Boolean(this.collisionAt(x,z));}
 
   updateRaycast() {
     this.camera.updateMatrixWorld(true);
@@ -329,13 +353,18 @@ export class FPSController {
 
     // Only test full scene geometry when an action is under the reticle.
     const candidates=this.interactables.filter(o=>o?.isObject3D&&o.userData?.interactable);
+    for(const leaf of this.readerDoors||[])if(leaf.tapDoorHandles)candidates.push(leaf);
     const potential=this.raycaster.intersectObjects(candidates,true).find(h=>visibleInWorld(h.object));
     let foundInteractable=null;
     if(potential){
       const reach=this.raycaster.far;
       this.raycaster.far=Math.min(reach,potential.distance+.001);
-      foundInteractable=firstWorldSurface(this,this.raycaster)?.object?.userData||null;
+      const surface=firstWorldSurface(this,this.raycaster);
       this.raycaster.far=reach;
+      if(surface){
+        const target=surface.object?surface:doorHardwareSurface(this,surface,this.raycaster.ray.origin,reach);
+        foundInteractable=target.object?.userData||null;
+      }
     }
 
     // P1 normal-duty actions intentionally use proximity anchors rather than

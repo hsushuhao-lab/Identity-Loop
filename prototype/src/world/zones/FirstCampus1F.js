@@ -456,7 +456,10 @@ export class FirstCampus1F {
       this.nightGuard.rotation.y=.08;
       this.guardPostObject.add(this.nightGuard);
       void import('../../art/NightGuard.js').then(({createNightGuard})=>{
-        if(this.zoneGroup.parent)this.nightGuard.add(createNightGuard());
+        if(this.zoneGroup.parent)this.nightGuard.add(createNightGuard(()=>{
+          const kind=gameState.getFlag('PHONE_CALL_KIND');
+          return gameState.getFlag('PHONE_RING_ACTIVE') && (kind==='IDENTITY_ZHOU_ER' || kind==='IDENTITY_CHEN_ER');
+        }));
       }).catch(error=>console.warn('[art] night guard unavailable',error));
     }
     if(this.nightGuard)this.nightGuard.visible=present;

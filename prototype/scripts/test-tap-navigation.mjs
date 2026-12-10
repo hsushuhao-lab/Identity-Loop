@@ -50,6 +50,37 @@ test('removed targets, disabled controls, blockers, manual keys and resets cance
   }
   const f=fixture(),item=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.4),new THREE.MeshBasicMaterial());item.position.set(0,1,2);item.userData={interactable:true,id:'OLD'};f.root.add(item);f.c.interactables.push(item);assert(f.c.handleTap(f.pointEvent([0,1,2])));item.userData.id='NEW';f.tick(1);assert.equal(f.c.autoMoveTarget,null);
 });
+
+test('a tapped paper across a wide desk is still in focus at a usable standing spot',()=>{
+  const f=fixture();
+  const desk=new THREE.Mesh(new THREE.BoxGeometry(3,.8,3.6),new THREE.MeshBasicMaterial());
+  desk.position.set(0,.4,3);f.root.add(desk);f.c.colliders.push(new THREE.Box3().setFromObject(desk));
+  const paper=new THREE.Mesh(new THREE.BoxGeometry(.42,.016,.28),new THREE.MeshBasicMaterial());
+  paper.position.set(.55,.814,1.88);paper.userData={id:'DESK_PAPER',type:'flask_record',interactable:true};
+  f.root.add(paper);f.c.interactables.push(paper);
+  assert(f.c.handleTap(f.pointEvent(paper.position.toArray())));
+  f.tick(420);
+  assert.equal(f.c.autoMoveTarget,null);
+  assert.equal(f.c.currentInteractable?.id,'DESK_PAPER');
+  assert.equal(f.c.checkCollision(f.c.position.x,f.c.position.z),false);
+  assert.equal(f.calls,0);f.c.interact();assert.equal(f.calls,1);
+});
+
+test('a paper beyond normal reach is approached around the counter edge without opening it',()=>{
+  const f=fixture(),desk=new THREE.Mesh(new THREE.BoxGeometry(2,.74,5),new THREE.MeshBasicMaterial());
+  desk.position.set(0,.37,2.4);f.root.add(desk);f.c.colliders.push(new THREE.Box3().setFromObject(desk));
+  const paper=new THREE.Mesh(new THREE.BoxGeometry(.40,.025,.24),new THREE.MeshBasicMaterial());
+  paper.position.set(.2,.755,.32);paper.userData={id:'FAR_PAPER',interactable:true};
+  f.root.add(paper);f.c.interactables.push(paper);
+  assert(f.c.handleTap(f.pointEvent(paper.position.toArray())));
+  let furthestSide=0;
+  for(let i=0;i<150;i++){
+    f.c.update(.1);furthestSide=Math.max(furthestSide,Math.abs(f.c.position.x));
+    assert.equal(f.c.checkCollision(f.c.position.x,f.c.position.z),false);
+  }
+  assert(furthestSide>1.34);assert.equal(f.c.currentInteractable?.id,'FAR_PAPER');
+  assert.equal(f.c.autoMoveTarget,null);assert.equal(f.calls,0);
+});
 test('tap navigation stops before portal boundaries without crossing floors',()=>{
   const f=fixture();assert(f.c.handleTap(f.pointEvent([0,0,1])));f.c.tapTravelBoundaries=[[[-1,-1,3],[1,3,4]]];f.tick(250);assert(f.c.position.z>4.39);assert.equal(f.c.autoMoveTarget,null);
   assert.equal(f.c.handleTap(f.pointEvent([0,0,3.5])),false);

@@ -235,7 +235,8 @@ export class Skybridge {
     });
 
     const art=artRoot(this.zoneGroup,'Bridge');
-    buildCampusBackdrop(art, { landscapeView: true });
+    const backdrop=buildCampusBackdrop(art, { landscapeView: true });
+    this.eastBank=backdrop.getObjectByName('Reservoir beyond the windows');
     this.distantLandscapes = [
       buildDistantNightLandscape(art, { position: [30, -10, -38] }),
       buildDistantNightLandscape(art, { position: [30, -10, 38], rotationY: Math.PI })
@@ -260,6 +261,17 @@ export class Skybridge {
     wallTrim(this.zoneGroup,this.gf.materials);
 
     installNightStation(this,'bridge',[22.5,1.54,1.74],Math.PI);
+    // The old survey sight rests on the east handrail. The cut between its
+    // two uprights frames the same ward on both crossings.
+    const sight=new THREE.Group();sight.name='East bank ward sight';
+    sight.position.set(53.6,1.10,-1.78);sight.rotation.y=-.86;art.add(sight);
+    solid(sight,this.gf.materials.stainless,[0,0,0],[.32,.05,.14]);
+    for(const side of [-1,1])solid(sight,this.gf.materials.metal,[side*.045,.075,0],[.034,.12,.035]);
+    sight.userData={interactable:true,id:'EAST_BANK_SIGHT',type:'east_bank_sight',label:'沿準星看東岸病房與水面'};
+    this.interactables.push(sight);
+    // Midpoint between the ward and its reflection on the panorama cylinder.
+    const eastAngle=(464/1920-.5)*Math.PI;
+    this.bankViewPoint=new THREE.Vector3(30-64.5*Math.sin(eastAngle),3,-30*Math.cos(eastAngle));
     // Doppelgänger appears only after the second-campus chest-pain discrepancy is resolved.
     const doubleGroup=createAnnieArt(this.zoneGroup,{materials:this.gf.materials,state:'BRIDGE_MANIFEST',position:[46,0,0],rotationY:-Math.PI/2});
     doubleGroup.visible=isIdentityRouteMode()?false:gameState.getFlag('M4_CHEST_RESOLVED');
@@ -272,6 +284,11 @@ export class Skybridge {
     new AccessDoor(this,{id:'BRIDGE_FIRST',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'第一院區感應門',portal:'first_bridge_return',portalFace:1});
     new AccessDoor(this,{id:'BRIDGE_SECOND',x:60,z:0,yaw:Math.PI/2,width:2.4,title:'第二院區感應門',portal:'second_bridge_return',portalFace:-1});
     return this;
+  }
+
+  setReturningBank(returning){
+    this.nightStation.returningBank=returning;
+    if(this.eastBank)this.eastBank.material.uniforms.returnPass.value=returning?1:0;
   }
 
   update(camera,delta=0){
