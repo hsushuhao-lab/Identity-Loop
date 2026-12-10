@@ -40,7 +40,10 @@ function preloadEntries(entries,optional=false) {
 export async function preloadZoneEssential(zoneId,{routeStep}={}) {
   const manifest = zoneAssetManifest[zoneId];
   if (!manifest) throw new Error(`Missing zone asset manifest: ${zoneId}`);
-  const needsAnnie=annieZones.has(zoneId) && !(zoneId==='skybridge' && routeStep==='CHEN_OPEN_SKYBRIDGE');
+  // In the 316 prologue the storage cart is behind a wall and the patrol seat is empty.
+  const deferredTrainer=(zoneId==='skybridge' && routeStep==='CHEN_OPEN_SKYBRIDGE') ||
+    (zoneId==='first_campus_3f' && routeStep==='M1');
+  const needsAnnie=annieZones.has(zoneId) && !deferredTrainer;
   for(let attempt=0;attempt<3;attempt++) {
     try {return await Promise.all([preloadEntries(manifest.essential),needsAnnie?preloadAnnieArt():null]);}
     catch(error) {

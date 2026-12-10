@@ -72,6 +72,7 @@ try{
     await page.route('**/annie-trainer.glb.*.gz.bin',route=>{packed++;return route.abort();});
     await page.goto(url+'?qa=story&identity=LI');
     await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneId==='first_campus_3f'&&!document.querySelector('#asset-loading-mask'));
+    await page.waitForFunction(()=>window.worldRouter.activeZoneInstance.levelInstance.anneGroup.userData.assetVersion===1);
     assert.equal(await page.evaluate(()=>Object.keys(window.worldRouter.activeZoneInstance.levelInstance.anneGroup.userData.rig.bones).length),53,mode);
     assert.equal(raw,1,mode);
     assert.equal(packed,mode==='no-gzip-api'?0:1,mode);

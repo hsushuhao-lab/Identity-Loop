@@ -34,7 +34,20 @@ function openingArtPack(){
 
 export default defineConfig({
   base: './',
-  plugins: [openingArtPack()],
+  plugins: [
+    openingArtPack(),
+    {
+      name:'inline-opening-styles',apply:'build',
+      transformIndexHtml:{order:'post',handler(html,{bundle}){
+        // Keep the minified cascade at its original position. A sheet with URL
+        // dependencies retains its external URL base.
+        return html.replace(/<link rel="stylesheet" crossorigin href="\.\/(assets\/index-[^"]+\.css)">/g,(link,file)=>{
+          const css=String(bundle[file].source);
+          return /url\(|image-set\(|@import/i.test(css)?link:`<style>${css}</style>`;
+        });
+      }}
+    }
+  ],
   build: {
     outDir: 'dist',
     target: 'es2022',

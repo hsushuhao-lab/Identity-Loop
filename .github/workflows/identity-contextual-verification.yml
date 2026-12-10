@@ -70,6 +70,13 @@ jobs:
       - name: Install browser
         working-directory: prototype
         run: npx playwright install --with-deps chromium
+      - name: Verify first-frame transport and delayed 316 model
+        working-directory: prototype
+        run: |
+          node scripts/test-first-frame-transport.mjs
+          node scripts/test-opening-styles.mjs
+          node scripts/test-316-background-trainer.mjs
+          node scripts/test-opening-scene-assets.mjs
       - name: Four routes contextual browser QA
         working-directory: prototype
         run: node scripts/test-identity-routes-browser.mjs qa-results/identity-contextual

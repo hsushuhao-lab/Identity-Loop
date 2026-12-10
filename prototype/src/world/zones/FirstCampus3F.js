@@ -6,6 +6,7 @@ import { worldNarrative } from '../../story/IdentityPrivacy.js';
 import { gameState } from '../../core/GameState.js';
 import { persistentMemory } from '../../core/PersistentMemory.js';
 import { createAnnieArt } from '../../art/AnnieArt.js';
+import { preloadAnnieAsset } from '../../art/AnnieAsset.js';
 import { Level3FBlockout } from '../Level3FBlockout.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { applyFirstFloorArt } from '../../art/FirstFloorArt.js';
@@ -502,6 +503,30 @@ export class FirstCampus3F {
 
   unlock302() {
     return this.levelInstance?.unlock302?.() || false;
+  }
+
+  async refineStorageTrainers() {
+    const level=this.levelInstance;
+    if(!level?.anneGroup.userData.characterResources)return;
+    try {await preloadAnnieAsset();}
+    catch(error){console.warn('[art] keeping the 3F training mannequins',error);return;}
+    if(this.levelInstance!==level||!level.anneGroup.userData.characterResources)return;
+    // Use the live pose: the cart may have moved, or the patrol scene begun, during download.
+    const replace=(previous,posture)=>{
+      const next=createAnnieArt(previous.parent,{state:'STORAGE_STATIC',posture,contactShadow:posture!=='standing'});
+      next.position.copy(previous.position);next.rotation.copy(previous.rotation);
+      next.scale.copy(previous.scale);next.visible=previous.visible;
+      previous.userData.disposeArt();previous.removeFromParent();
+      return next;
+    };
+    level.anneGroup=replace(level.anneGroup,'standing');
+    level.anneHead=level.anneGroup.getObjectByName('Annie_Head');
+    level.anneStool=level.anneGroup.getObjectByName('Annie_Stool');
+    const patrol=this.patrolAnnie;
+    this.patrolAnnie=replace(patrol,'seated');
+    this.patrolAnnie.name=patrol.name;
+    this.patrolAnnie.userData.storyLocation=patrol.userData.storyLocation;
+    this.zoneGroup.updateMatrixWorld(true);
   }
 
   syncStoryState() {

@@ -30,11 +30,12 @@ try {
         const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:960,height:600},
           isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
         const errors=[];
-        const pending=new Set(),failed=[];
+        const pending=new Set(),failed=[],httpErrors=[];
         page.on('pageerror',error=>errors.push(error.message));
         page.on('request',r=>pending.add(r));
         page.on('requestfinished',r=>pending.delete(r));
         page.on('requestfailed',r=>{pending.delete(r);failed.push([r.url(),r.failure()?.errorText]);});
+        page.on('response',r=>{if(r.status()>=400)httpErrors.push([r.status(),r.request().resourceType(),r.url()]);});
         const cdp=await page.context().newCDPSession(page);
         await cdp.send('Network.enable');
         await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
@@ -43,6 +44,10 @@ try {
         await page.addInitScript(()=>{
           performance.setResourceTimingBufferSize(1500);
           const marks=window.openingTrace={};
+          // An automatic retry creates a new document and resets performance.now().
+          const visitKey='qa:first-opening-origin';
+          if(!sessionStorage.getItem(visitKey))sessionStorage.setItem(visitKey,String(performance.timeOrigin));
+          marks.priorDocumentMs=Math.round(performance.timeOrigin-Number(sessionStorage.getItem(visitKey)));
           const getContext=HTMLCanvasElement.prototype.getContext;
           HTMLCanvasElement.prototype.getContext=function(type,...args) {
             if(type!=='webgl2'||marks.contextStart)return getContext.call(this,type,...args);
@@ -68,7 +73,8 @@ try {
           observer.observe(document,{childList:true,subtree:true});
         });
         try{
-          await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded',timeout:150000});
+          const documentResponse=await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded',timeout:150000});
+          if(!documentResponse?.ok())throw Error('Opening document returned HTTP '+documentResponse?.status());
           await page.waitForFunction(()=>window.openingTrace.frame&&window.__storyQA?.worldRouter.activeZoneInstance,null,{timeout:150000});
         }catch(error){
           const state=await page.evaluate(()=>({
@@ -78,7 +84,7 @@ try {
             marks:performance.getEntriesByType('mark').map(m=>[m.name,m.startTime]),
             completed:performance.getEntriesByType('resource').map(r=>[r.name,r.responseEnd])
           })).catch(()=>null);
-          await writeFile(output+'.failure.json',JSON.stringify({device,identity,order,error:String(error),state,errors,failed,pending:[...pending].map(r=>r.url())},null,2));
+          await writeFile(output+'.failure.json',JSON.stringify({device,identity,order,error:String(error),state,errors,failed,httpErrors,pending:[...pending].map(r=>r.url())},null,2));
           throw error;
         }
         const sample=await page.evaluate(()=>{
@@ -88,7 +94,7 @@ try {
             response:Math.round(r.responseStart),end:Math.round(r.responseEnd),bytes:r.encodedBodySize});
           return {
             zone:q.worldRouter.activeZoneId,identity:q.identityManager.currentIdentity,quality:q.qualitySettings.mode,
-            firstFrameMs:Math.round(m.frame),bytesCompleted:resources.filter(r=>r.responseEnd<=m.frame).reduce((n,r)=>n+r.encodedBodySize,0),
+            firstFrameMs:m.priorDocumentMs+Math.round(m.frame),bytesCompleted:resources.filter(r=>r.responseEnd<=m.frame).reduce((n,r)=>n+r.encodedBodySize,0),
             nav:{dns:Math.round(nav.domainLookupEnd-nav.domainLookupStart),connect:Math.round(nav.connectEnd-nav.connectStart),
               responseStart:Math.round(nav.responseStart),responseEnd:Math.round(nav.responseEnd),dom:Math.round(nav.domContentLoadedEventEnd)},
             marks:Object.fromEntries(Object.entries(m).map(([k,v])=>[k,Math.round(v)])),

@@ -2233,6 +2233,7 @@ performance.mark('opening:render-submitted');
 window.openingScreen.done();
 loadingMask.remove();
 requestAnimationFrame(() => setTimeout(() => {
+  void worldRouter.activeZoneInstance?.refineStorageTrainers?.();
   void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));
   void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
   void preloadZoneOptional(worldRouter.activeZoneId).catch(error => console.warn('[art] optional opening zone assets failed', error));
