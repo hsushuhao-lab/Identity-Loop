@@ -31,7 +31,8 @@ try{
       const view=root.getObjectByName('Reservoir beyond the windows');
       return maps.some(m=>m.name==='night-prints'&&m.image?.width===1024)
         &&maps.some(m=>m.name==='enamel-boards'&&m.image?.width===512)
-        &&(!view||view.material.uniforms.westMap.value.image.width===1920);
+        &&(!view||[view.material.uniforms.westMap,view.material.uniforms.eastMap]
+          .every(map=>map.value.image.width===1920));
     });
     const state=await page.evaluate(({position,target})=>{
       const q=window.__storyQA;
