@@ -144,7 +144,9 @@ export function buildCampusBackdrop(parent, { landscapeView = false } = {}) {
   if(reservoir&&landscapeView){
     for(const [angle,map] of [[-Math.PI/2,reservoir],[Math.PI/2,nightTexture('reservoir-east','transparent')]]){
       const shore=new THREE.CylinderGeometry(30,30,43,48,1,true,angle,Math.PI);
-      const bank=new THREE.Mesh(shore,new THREE.MeshBasicMaterial({map,side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,toneMapped:false}));
+      // The clear placeholder discards its pixels. Once decoded, the opaque
+      // mountains must occlude the old 3D starfield and campus lights behind them.
+      const bank=new THREE.Mesh(shore,new THREE.MeshBasicMaterial({map,side:THREE.BackSide,alphaTest:.01,fog:false,toneMapped:false}));
       bank.name='Reservoir beyond the windows';bank.position.set(30,3,0);
       bank.scale.x=2.15;bank.renderOrder=-2;root.add(bank);
     }

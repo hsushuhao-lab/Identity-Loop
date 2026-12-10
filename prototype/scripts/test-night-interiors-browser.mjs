@@ -45,7 +45,13 @@ try{
     assert.equal(state.zone,zone);
     assert(state.prints>=2);
     assert.equal(state.blocked,false,name+' viewpoint must be walkable');
-    if(name==='reservoir')assert(state.reservoir);
+    if(name==='reservoir'){
+      assert(state.reservoir);
+      assert(await page.evaluate(()=>{
+        const banks=window.worldRouter.activeZoneInstance.zoneGroup.getObjectsByProperty('name','Reservoir beyond the windows');
+        return banks.length===2&&banks.every(b=>b.material.depthWrite&&!b.material.transparent&&b.material.alphaTest>0);
+      }),'both banks must occlude the distant stars after their images arrive');
+    }
     if(name==='portraits'||name==='reservoir'){
       await page.waitForFunction(count=>{
         let ready=0;
