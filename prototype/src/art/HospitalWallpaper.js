@@ -18,6 +18,38 @@ const zoneStock={
 };
 const finishes=new Map();
 
+// A white roughness sample retains the paper's uniform .86 finish while using
+// the same Standard shader as the surrounding albedo/normal/roughness surfaces.
+const paperRoughness=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+paperRoughness.userData.sharedAsset=true;
+paperRoughness.needsUpdate=true;
+
+function embossedNormal(context,size){
+  const pixels=context.getImageData?.(0,0,size,size)?.data;
+  // Geometry-only scene builders supply a canvas without a pixel buffer.
+  if(!pixels)size=1;
+  const normal=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++){
+    const up=((y+size-1)%size)*size,down=((y+1)%size)*size,row=y*size;
+    for(let x=0;x<size;x++){
+      const left=(x+size-1)%size,right=(x+1)%size;
+      // The old height sampler used red. Canvas rows run down, UVs run up.
+      const nx=pixels?(pixels[(row+left)*4]-pixels[(row+right)*4])/255:0;
+      const ny=pixels?(pixels[(down+x)*4]-pixels[(up+x)*4])/255:0;
+      const scale=127.5/Math.sqrt(1+nx*nx+ny*ny),i=(row+x)*4;
+      normal[i]=Math.round(127.5+nx*scale);
+      normal[i+1]=Math.round(127.5+ny*scale);
+      normal[i+2]=Math.round(127.5+scale);normal[i+3]=255;
+    }
+  }
+  const map=new THREE.DataTexture(normal,size,size);
+  map.flipY=true;
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
+  map.generateMipmaps=true;map.anisotropy=4;map.userData.sharedAsset=true;map.needsUpdate=true;
+  return map;
+}
+
 function makeFinish(stock){
   const [ground,ink,silk]=stocks[stock];
   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
@@ -88,7 +120,8 @@ function makeFinish(stock){
   c.globalAlpha=.57;c.fillStyle=silk;c.fillRect(1.2,0,1.2,256);
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;map.userData.sharedAsset=true;
-  const material=new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.0018,roughness:.86});
+  const material=new THREE.MeshStandardMaterial({map,normalMap:embossedNormal(c,canvas.width),roughnessMap:paperRoughness,roughness:.86});
+  material.normalScale.setScalar(.065);
   material.name='hospital/wallpaper/'+stock;
   material.userData={sharedAsset:true,wallpaperStyle:stock,physicalMetres:strip};
   return material;

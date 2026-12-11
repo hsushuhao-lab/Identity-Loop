@@ -30,7 +30,6 @@ export async function fetchArt(url){
 
 // Decode finished files while the rest of the pack is still in flight.
 // If the connection breaks, only the missing files fall back to their own URLs.
-let pack;
 function openPack(){
   const entries=new Map();
   let decoded=0;
@@ -71,12 +70,16 @@ function openPack(){
   };
 }
 
+// The production page can evaluate this small module while the game code is
+// still downloading. Later scene requests consume the same in-flight archive.
+const pack=typeof __OPENING_ART_PACK__==='undefined'?null:openPack();
+
 // Only the production build has the pack. Both paths feed the original bytes to
 // the same Three.js decoder. A fresh fetch on retry owns a fresh abort signal.
 export async function loadOpeningFile(url,load,{packed=true}={}){
   if(typeof __OPENING_ART_PACK__==='undefined')return load(url);
   const key=url.slice(url.lastIndexOf('/')+1);
-  const files=packed?(pack??=openPack()):null;
+  const files=packed?pack:null;
   const blob=await files?.get(key);
   const source=blob||await fetchArt(url);
   const mime=url.endsWith('.avif')?'image/avif':url.endsWith('.jpg')?'image/jpeg':'model/gltf-binary';

@@ -20,8 +20,20 @@ export function asset(parent, name, position, scale = [1, 1, 1], yaw = 0) {
   return model;
 }
 
+// A synchronous build often requests the same rounded cabinet/rail profiles.
+// Keep the bare shapes only for this turn, and give every prop private buffers.
+const roundedTemplates=new Map();
 function solidGeometry(material, size, radius) {
-  const geometry = new RoundedBoxGeometry(...size, 2, Math.min(radius, ...size.map(v => v / 4)));
+  const edge=Math.min(radius,...size.map(v=>v/4)),key=size.join(',')+','+edge;
+  let template=roundedTemplates.get(key);
+  if(!template){
+    if(!roundedTemplates.size)queueMicrotask(()=>roundedTemplates.clear());
+    template=new RoundedBoxGeometry(...size,2,edge);
+    roundedTemplates.set(key,template);
+  }
+  // The default Three.js clone first constructs a second fully rounded box.
+  const geometry=new RoundedBoxGeometry(1,1,1,0).copy(template);
+  geometry.userData={}; // BufferGeometry.copy shares userData by reference.
   return applyMetricSurfaceUVs(geometry, material);
 }
 

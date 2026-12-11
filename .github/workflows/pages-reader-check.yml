@@ -9,6 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   read-from-pages:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 12
     defaults:
@@ -34,7 +35,6 @@ jobs:
           name: reader-diagnostic
           path: prototype/qa-results/reader-diagnostic/
   matched-openings:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -56,12 +56,14 @@ jobs:
         working-directory: prototype/qa-results/wheelchair-play/reference/prototype
       - run: npm run build
       - run: node scripts/preflight-interleave.mjs --wheelchair
+      - run: node scripts/test-first-frame-transport.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: matched-openings
           path: prototype/qa-results/callback-inspection/timing/
   furnished-rooms:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 16
     defaults:

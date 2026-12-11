@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {paperWall,dressHospitalWalls} from '../src/art/HospitalWallpaper.js';
 
-const ctx=new Proxy({},{get:()=>()=>{}});
+const size=256,ink=new Uint8ClampedArray(size*size*4);
+for(let y=0;y<size;y++)for(let x=0;x<size;x++)ink[(y*size+x)*4]=90+(x===0?60:0)+(y===0?50:0);
+const ctx=new Proxy({getImageData:()=>({data:ink})},{get:(target,key)=>target[key]||(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
 const original=new THREE.MeshStandardMaterial();
 for(const [zone,z,rounded] of [['skybridge',2,false],['skybridge',-2,false],['first_campus_8f',2,true],['first_campus_3f',-2.42,false]]){
@@ -34,6 +36,23 @@ dressHospitalWalls(root,'second_campus_2f');
 assert.equal(partition.geometry.groups.length,2);
 const styles=partition.material.map(m=>m.userData.wallpaperStyle);
 assert.deepEqual(new Set(styles),new Set(['linen','clinic']));
+for(const material of partition.material){
+  const normal=material.normalMap;
+  assert(material.map && !material.bumpMap && normal && material.roughnessMap,'indoor Standard shader map combination');
+  assert.equal(material.map.colorSpace,THREE.SRGBColorSpace);
+  assert.equal(normal.colorSpace,THREE.NoColorSpace);
+  assert.equal(normal.flipY,material.map.flipY);
+  assert.equal(normal.wrapS,THREE.RepeatWrapping);
+  assert.equal(normal.wrapT,THREE.RepeatWrapping);
+  assert.equal(normal.image.width,size);
+  const channel=(x,y,n)=>normal.image.data[(y*size+x)*4+n];
+  assert(channel(size-1,3,0)<128&&channel(1,3,0)>128,'height slope wraps across the horizontal wallpaper seam');
+  assert(channel(3,size-1,1)>128&&channel(3,1,1)<128,'canvas-down and UV-up slope wraps across the vertical seam');
+  assert.equal(channel(3,3,2),255,'flat paper faces out');
+  assert.equal(material.roughnessMap.image.data[1],255);
+  assert.equal(material.roughness,.86);
+}
+assert.equal(partition.material[0].roughnessMap,partition.material[1].roughnessMap,'shared neutral roughness');
 for(const group of partition.geometry.groups){
   for(let j=group.start;j<group.start+group.count;j++){
     const i=partition.geometry.index.getX(j),nx=partition.geometry.attributes.normal.getX(i);
