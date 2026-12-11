@@ -56,7 +56,7 @@ function embossedNormal(context,size){
 function makeFinish(stock){
   const [ground,ink,silk]=stocks[stock];
   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-  const c=canvas.getContext('2d',{willReadFrequently:true});c.fillStyle=ground;c.fillRect(0,0,256,256);
+  const c=canvas.getContext('2d');c.fillStyle=ground;c.fillRect(0,0,256,256);
   let seed=83231;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   // The sizing yellows slightly at the edge of the pasted roll.

@@ -80,4 +80,8 @@ try{
 }finally{
   globalThis.setTimeout=timer;delete globalThis.requestAnimationFrame;delete globalThis.requestIdleCallback;
 }
+globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})};
+const noPixels=new THREE.Mesh(new THREE.BoxGeometry(3,3,.2),original);
+paperWall(noPixels,'b2_archive');
+assert.equal(noPixels.material.normalMap.image.width,1,'headless geometry audits need no pixel renderer');
 console.log('PASS wallpaper: interior metric repeat, original outward faces and sill UVs, glazing, same first-frame print, shared Standard shader channels and wrapped baked relief');

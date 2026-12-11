@@ -23,7 +23,7 @@ export function asset(parent, name, position, scale = [1, 1, 1], yaw = 0) {
 // A synchronous build often requests the same rounded cabinet/rail profiles.
 // Keep the bare shapes only for this turn, and give every prop private buffers.
 const roundedTemplates=new Map();
-function solidGeometry(material, size, radius) {
+export function solidGeometry(material, size, radius = 0.012) {
   const edge=Math.min(radius,...size.map(v=>v/4)),key=size.join(',')+','+edge;
   let template=roundedTemplates.get(key);
   if(!template){

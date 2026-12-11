@@ -3,7 +3,7 @@ import { installNightStation } from '../../art/NightShiftStations.js';
 // Skybridge.js - Milestone M7: Enclosed Long Structural Connector Bridge
 import * as THREE from 'three';
 import { worldNarrative, isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
-import { artRoot, solid, wallTrim } from '../../art/ArtDetails.js';
+import { artRoot, solid, solidGeometry, wallTrim } from '../../art/ArtDetails.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { buildDistantNightLandscape } from '../../art/LandscapeArt.js';
 import {updateArchivePrint} from '../../art/ArtPass2Assets.js';
@@ -251,11 +251,23 @@ export class Skybridge {
       solid(art,this.gf.materials.metal,[end+(end<0?.2:-.2),1.25,0],[.04,2.5,.025]);
       solid(art,this.gf.materials.lightWarm,[x,3.09,0],[1.2,.04,.35]);
     }
-    for (const z of [-1.8,1.8]) {
+    const railSides=[-1.8,1.8];
+    for (const z of railSides) {
       solid(art,this.gf.materials.metal,[30,.94,z],[60,.055,.12]);
       solid(art,this.gf.materials.metal,[30,2.7,z],[60,.04,.09]);
-      for(let x=2.5;x<60;x+=5) solid(art,this.gf.materials.metal,[x,1.8,z],[.055,1.8,.08]);
-      for(let x=1;x<60;x+=2) solid(art,this.gf.materials.metal,[x,1.02,z],[.03,.12,.13]);
+    }
+    const railMetal=this.gf.materials.metal, placement=new THREE.Matrix4();
+    for(const [name,size,y,spacing,count] of [
+      ['BridgeWindowMullions',[.055,1.8,.08],1.8,5,12],
+      ['BridgeHandrailBrackets',[.03,.12,.13],1.02,2,30]
+    ]){
+      const batch=new THREE.InstancedMesh(solidGeometry(railMetal,size),railMetal,railSides.length*count);
+      batch.name=name;batch.castShadow=batch.receiveShadow=true;
+      let index=0;
+      for(const z of railSides) for(let i=0;i<count;i++){
+        batch.setMatrixAt(index++,placement.makeTranslation((i+.5)*spacing,y,z));
+      }
+      art.add(batch);
     }
     for(let x=10;x<60;x+=10) solid(art,this.gf.materials.wallDark,[x,.004,0],[.025,.008,3.98]);
     wallTrim(this.zoneGroup,this.gf.materials);

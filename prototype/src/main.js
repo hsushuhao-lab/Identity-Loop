@@ -176,7 +176,9 @@ uiManager = new UIManager(
   () => {
     // On modal close, resume player controls
     controller.enabled = true;
-    setTimeout(() => {
+    // Let the click finish switching overlays, then return mouse look while
+    // its user activation is still available, before the next WebGL frame.
+    queueMicrotask(() => {
       const overlayActive =
         document.querySelector('.modal-overlay.active') ||
         document.querySelector('.cutscene-overlay.active');
@@ -188,7 +190,7 @@ uiManager = new UIManager(
       ) {
         controller.requestPointerLock();
       }
-    }, 100);
+    });
   },
   () => {
     // Elevator cutscene finish callback

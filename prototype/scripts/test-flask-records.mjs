@@ -86,11 +86,31 @@ try{
       }
     }
     async function closeReader(){
-      await act('#btn-close-archive');
-      // Desktop control returns asynchronously after a modal. Place the next
-      // viewing fixture only after the mouse has returned to the game canvas.
-      await page.waitForFunction(touch=>window.__storyQA.controller.enabled&&
-        (touch||document.pointerLockElement===window.__storyQA.controller.domElement),touch);
+      const trace=await page.evaluateHandle(()=>{
+        const events=[],title=document.querySelector('#archive-document-title').textContent;
+        const snapshot=type=>{const q=window.__storyQA;events.push({type,at:Math.round(performance.now()),
+          locked:document.pointerLockElement===q.controller.domElement,enabled:q.controller.enabled,
+          gesture:navigator.userActivation.isActive,active:document.activeElement?.id,
+          overlays:[...document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active')].map(el=>el.id)});};
+        const observe=e=>snapshot(e.type);
+        const types=['click','pointerlockchange','pointerlockerror'];
+        for(const type of types)document.addEventListener(type,observe,true);
+        snapshot('before close');
+        return {title,events,snapshot,stop(){for(const type of types)document.removeEventListener(type,observe,true);}};
+      });
+      try{
+        await act('#btn-close-archive');
+        // The pointer lock is an input event, independent of the 3D draw cadence.
+        await page.waitForFunction(touch=>window.__storyQA.controller.enabled&&
+          (touch||document.pointerLockElement===window.__storyQA.controller.domElement),touch,{polling:100});
+      }catch(error){
+        const state=await trace.evaluate(t=>{t.snapshot('timeout');return {title:t.title,events:t.events};});
+        await writeFile(out+'/close-reader-failure.json',JSON.stringify({identity,state,errors},null,2));
+        console.error('CLOSE_READER_FAILURE',JSON.stringify(state));
+        throw error;
+      }finally{
+        await trace.evaluate(t=>t.stop());await trace.dispose();
+      }
     }
     async function answerPhone(side,end){
       const hit=await page.evaluate(()=>{
