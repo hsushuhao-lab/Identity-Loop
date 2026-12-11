@@ -203,8 +203,17 @@ async function inspectFurnishing(id){
   const title=await page.locator('#archive-document-title').innerText(),body=await page.locator('#archive-document-page').innerText();
   assert(body.length>=8,id);
   await use('desktop','#btn-close-archive');
-  await page.waitForFunction(()=>window.__storyQA.controller.enabled&&document.pointerLockElement===window.__storyQA.controller.domElement);
-  return {id,eye,title,body};
+  await page.waitForSelector('#archive-modal.active',{state:'hidden'});
+  await page.waitForFunction(()=>window.__storyQA.controller.enabled);
+  // A browser can require a fresh gesture to lock the pointer after closing
+  // two readers in quick succession. Verify the ordinary click-to-look path.
+  const relocked=await page.waitForFunction(()=>document.pointerLockElement===window.__storyQA.controller.domElement,
+    null,{timeout:1500}).then(()=>true,()=>false);
+  if(!relocked){
+    await page.locator('#canvas-container canvas').click({position:{x:160,y:225}});
+    await page.waitForFunction(()=>document.pointerLockElement===window.__storyQA.controller.domElement);
+  }
+  return {id,eye,title,body,clickedCanvasToResume:!relocked};
 }
 
 async function surveyZones(before) {

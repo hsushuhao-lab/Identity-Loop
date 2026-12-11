@@ -64,4 +64,20 @@ for(const group of partition.geometry.groups){
 }
 assert.equal(glass.material,glassMaterial);
 assert.deepEqual([...glass.geometry.attributes.uv.array],[...glassUV.array]);
-console.log('PASS wallpaper: interior metric repeat, partition facing, original outward faces and both sill UVs, untouched glazing and material draw groups');
+let afterPaint,atIdle;
+globalThis.requestAnimationFrame=fn=>{afterPaint=fn;};
+globalThis.requestIdleCallback=fn=>{atIdle=fn;};
+const paper=new THREE.Mesh(new THREE.BoxGeometry(3,3,.2),original);
+paperWall(paper,'first_campus_4f');
+const wall=paper.material,albedo=wall.map;
+assert.equal(wall.normalMap.image.width,1,'initial shader already has a neutral normal map');
+const timer=globalThis.setTimeout;
+try{
+  globalThis.setTimeout=fn=>fn();
+  afterPaint();assert.equal(wall.normalMap.image.width,1);
+  atIdle();assert.equal(wall.normalMap.image.width,size);
+  assert.equal(wall.map,albedo,'first and settled wallpaper use exactly the same colour print');
+}finally{
+  globalThis.setTimeout=timer;delete globalThis.requestAnimationFrame;delete globalThis.requestIdleCallback;
+}
+console.log('PASS wallpaper: interior metric repeat, original outward faces and sill UVs, glazing, same first-frame print, shared Standard shader channels and wrapped baked relief');

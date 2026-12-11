@@ -103,11 +103,17 @@ try{
       await interact();
       await page.locator('#story-choice-modal.active').waitFor();
       assert.match(await page.locator('#story-choice-title').innerText(),/七號/);
+      const frameProbe=await page.evaluateHandle(()=>{
+        const probe={count:0,last:performance.now(),frame:0};
+        const tick=()=>{probe.count++;probe.last=performance.now();probe.frame=requestAnimationFrame(tick);};
+        probe.frame=requestAnimationFrame(tick);
+        return probe;
+      });
       if(end)await page.screenshot({path:out+'/'+identity+'-phone.png'});
       try{
         await act('#btn-story-'+side);
       }catch(error){
-        const state=await page.evaluate(side=>{
+        const state=await page.evaluate(({side,probe})=>{
           const q=window.__storyQA,modal=document.querySelector('#story-choice-modal'),b=document.querySelector('#btn-story-'+side);
           const r=b.getBoundingClientRect(),center=[r.x+r.width/2,r.y+r.height/2],css=getComputedStyle(b);
           return {title:document.querySelector('#story-choice-title').textContent,rect:r.toJSON(),display:css.display,
@@ -117,13 +123,18 @@ try{
             overlays:[...document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active')].map(e=>e.id),
             enabled:q.controller.enabled,step:q.identityRouteDirector.step,beat:q.identityRouteDirector.beatIndex,
             ring:q.gameState.getFlag('PHONE_RING_ACTIVE'),pending:q.gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING'),
-            frameAgeMs:performance.now()-q.qualitySettings.lastRender,frames:q.qualitySettings.samples.slice(-12),
+            animationFrames:probe.count,animationFrameAgeMs:performance.now()-probe.last,
+            backdropHeld:q.qualitySettings.heldBackdrop,webGLFrameAgeMs:performance.now()-q.qualitySettings.lastRender,
+            frames:q.qualitySettings.samples.slice(-12),
             subtitle:document.querySelector('#subtitle-text').textContent};
-        },side);
+        },{side,probe:frameProbe});
         await writeFile(out+'/phone-failure.json',JSON.stringify({identity,side,end,state,errors},null,2));
         console.error('PHONE_CHOICE_FAILURE',JSON.stringify(state));
         await page.screenshot({path:out+'/phone-failure.png',timeout:5000}).catch(()=>{});
         throw error;
+      }finally{
+        await frameProbe.evaluate(probe=>cancelAnimationFrame(probe.frame));
+        await frameProbe.dispose();
       }
       const reply=await page.locator('#subtitle-text').innerText();
       if(touch)await act('#touch-continue');else await page.keyboard.press('e');
