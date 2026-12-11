@@ -9,6 +9,7 @@ import { worldNarrative } from '../../story/IdentityPrivacy.js';
 import { solid, asset } from '../../art/ArtDetails.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import {addBedsidePatient} from '../../art/BedsidePatient.js';
+import {buildHospitalWheelchair} from '../../art/HospitalWheelchair.js';
 import { PlanWalls, ordinaryRoom, nursingStationV5, workstation } from './PlanArchitecture.js';
 import { AccessDoor } from './AccessDoor.js';
 import { KeyedKnobDoor } from './KeyedKnobDoor.js';
@@ -462,17 +463,11 @@ export class WardFloorplan {
 
     // Old wheelchair blocks the duty-room-to-elevator path until Chen pushes it.
     const wheelchair=new THREE.Group();wheelchair.name='Chen_Wheelchair';wheelchair.position.set(o+7.1,0,5.65);
-    const chairMetal=new THREE.MeshStandardMaterial({color:0x6f7773,roughness:.52,metalness:.58});
-    const chairSeat=new THREE.MeshStandardMaterial({color:0x30423a,roughness:.82});
-    const seat=new THREE.Mesh(new THREE.BoxGeometry(.55,.08,.48),chairSeat);seat.position.set(0,.62,0);wheelchair.add(seat);
-    const back=new THREE.Mesh(new THREE.BoxGeometry(.55,.62,.08),chairSeat);back.position.set(0,.91,.22);wheelchair.add(back);
-    for(const x of [-.34,.34]){
-      const wheel=new THREE.Mesh(new THREE.TorusGeometry(.31,.035,10,30),chairMetal);wheel.rotation.y=Math.PI/2;wheel.position.set(x,.38,0);wheelchair.add(wheel);
-      const caster=new THREE.Mesh(new THREE.TorusGeometry(.11,.022,8,24),chairMetal);caster.rotation.y=Math.PI/2;caster.position.set(x,.13,-.42);wheelchair.add(caster);
-      const handle=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.43,10),chairMetal);handle.position.set(x,.98,.36);handle.rotation.x=.18;wheelchair.add(handle);
-    }
-    const wheelHit=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.5,1.25),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-    wheelHit.position.set(0,.65,0);wheelHit.userData={interactable:false,id:'CHEN_WHEELCHAIR',type:'chen_wheelchair',label:'推開擋住通道的舊輪椅'};
+    wheelchair.rotation.y=Math.PI/2;
+    const wheelHit=new THREE.Group();
+    wheelHit.position.set(0,.65,.20);wheelHit.userData={interactable:false,id:'CHEN_WHEELCHAIR',type:'chen_wheelchair',label:'推開擋住通道的舊輪椅'};
+    const chairArt=new THREE.Group();chairArt.position.copy(wheelHit.position).negate();wheelHit.add(chairArt);
+    this.chenWheels=buildHospitalWheelchair(chairArt,{old:true});
     wheelchair.add(wheelHit);this.zoneGroup.add(wheelchair);this.interactables.push(wheelHit);this.chenWheelchair=wheelchair;this.chenWheelchairHit=wheelHit;
     this.chenWheelchairCollider=null;
 
@@ -571,16 +566,33 @@ export class WardFloorplan {
     }
     if(this.chenWheelchairHit){
       const pushed=gameState.getFlag('CHEN_WHEELCHAIR_PUSHED')===true;
-      const active=gameState.getFlag('CHEN_WHEELCHAIR_BLOCKING')===true&&!pushed;
-      if(this.chenWheelchair)this.chenWheelchair.visible=active||pushed;
+      const active=gameState.getFlag('CHEN_WHEELCHAIR_BLOCKING')===true&&!pushed&&!this.chenChairMoving;
+      this.chenWheelchair.visible=!!(active||pushed||this.chenChairMoving);
+      if(!this.chenChairMoving)this.placeChenWheelchair(pushed?-2:0);
       this.chenWheelchairHit.userData.interactable=active;
-      this.setChenWheelchairBlocking(active);
+      this.setChenWheelchairBlocking(this.chenWheelchair.visible);
     }
+  }
+
+  placeChenWheelchair(offset){
+    const x=this.planOrigin+7.1+offset;
+    this.chenWheelchair.position.x=x;
+    this.chenWheels.roll(offset);
+    if(this.chenWheelchairCollider){
+      this.chenWheelchairCollider.min.x=x-.59;
+      this.chenWheelchairCollider.max.x=x+.43;
+    }
+  }
+
+  chenWheelchairPathOccupied(position,radius){
+    const box=this.chenWheelchairCollider;
+    return box && position.x+radius>=box.min.x-2 && position.x-radius<=box.max.x &&
+      position.z+radius>=box.min.z && position.z-radius<=box.max.z;
   }
 
   setChenWheelchairBlocking(active){
     if(active&&!this.chenWheelchairCollider){
-      this.chenWheelchairCollider=CollisionFactory.addBox(this.colliders,this.planOrigin+7.1,.72,5.65,1.10,1.42,1.05);
+      this.chenWheelchairCollider=CollisionFactory.addBox(this.colliders,this.chenWheelchair.position.x-.08,.475,5.65,1.02,.95,.68);
     }else if(!active&&this.chenWheelchairCollider){
       const idx=this.colliders.indexOf(this.chenWheelchairCollider);
       if(idx>=0)this.colliders.splice(idx,1);
@@ -590,17 +602,19 @@ export class WardFloorplan {
 
   pushChenWheelchair(onComplete){
     if(!this.chenWheelchair||gameState.getFlag('CHEN_WHEELCHAIR_PUSHED')){onComplete?.();return;}
-    this.setChenWheelchairBlocking(false);
-    const startX=this.chenWheelchair.position.x,targetX=startX-2.0,start=performance.now(),duration=1750;
+    if(this.chenChairMoving)return;
+    this.chenChairMoving=true;
+    this.chenWheelchairHit.userData.interactable=false;
+    const start=performance.now(),duration=1750;
     const tick=now=>{
       const t=Math.min(1,(now-start)/duration);
       const ease=1-Math.pow(1-t,3);
-      this.chenWheelchair.position.x=startX+(targetX-startX)*ease;
+      this.placeChenWheelchair(-2*ease);
       if(t<1)requestAnimationFrame(tick);
       else{
+        this.chenChairMoving=false;
         gameState.setFlag('CHEN_WHEELCHAIR_PUSHED',true);
         gameState.setFlag('CHEN_WHEELCHAIR_BLOCKING',false);
-        if(this.chenWheelchairHit)this.chenWheelchairHit.userData.interactable=false;
         onComplete?.();
       }
     };

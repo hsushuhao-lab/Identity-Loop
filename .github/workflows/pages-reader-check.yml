@@ -26,6 +26,7 @@ jobs:
       - run: npm run build
       - run: node scripts/test-tap-navigation.mjs
       - run: node scripts/test-flask-records.mjs dist qa-results/reader-diagnostic
+      - run: node scripts/test-wheelchair-browser.mjs dist qa-results/reader-diagnostic/wheelchair
       - uses: actions/upload-artifact@v4
         if: always()
         with:

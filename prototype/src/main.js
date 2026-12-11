@@ -211,7 +211,10 @@ uiManager.openFieldNotes = () => {
 };
 const hospitalPanel = new HospitalPanel({ simulation: hospitalSimulation, controller, worldRouter,
   context: () => ({ identity: identityManager.currentIdentity, seed: identityManager.runSave.runSeed, time: gameState.gameTime }),
-  onClose: () => controller.requestPointerLock() });
+  onClose: soundCaption => {
+    controller.requestPointerLock();
+    if (soundCaption) uiManager.showSubtitle('現場', soundCaption, 2300);
+  } });
 const touchControls = new TouchControls(controller, {
   blocked: () => Boolean(document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing, details#quality-settings[open]')),
   inspect: item => { if (item) uiManager.showSubtitle('觀察', identityLoopMode ? anonymousNarrative(item.label) : item.label, 3000); },

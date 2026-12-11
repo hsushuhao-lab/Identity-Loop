@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {buildEquipmentAttendant} from '../../art/EquipmentAttendant.js';
+import {buildHospitalWheelchair} from '../../art/HospitalWheelchair.js';
 import {dressHospitalSlice} from '../../art/HospitalAtmosphere.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {PATROL_STOPS} from '../../core/HospitalSimulation.js';
@@ -38,15 +39,34 @@ export function installHospitalSystems(zone, zoneId, simulation) {
   box(badge,[.13,.055,.015],[0,.17,.045],screen);
   const lamp = new THREE.PointLight(0xb4cfb8, .5, 4, 2); lamp.position.set(2.4,2.2,-2.8); group.add(lamp);
   const wheelchair = anchor('HOSPITAL_WHEELCHAIR', '移動輪椅／查看收納袋', [pads[0][0],0,pads[0][1]]);
-  box(wheelchair,[.50,.07,.45],[0,.58,0],dark);
-  box(wheelchair,[.50,.48,.06],[0,.85,.20],dark);
-  box(wheelchair,[.30,.27,.08],[0,.76,.25],metal);
-  for (const x of [-.30,.30]) {
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(.30,.025,8,20),metal);
-    wheel.rotation.y = Math.PI/2; wheel.position.set(x,.32,.08); wheelchair.add(wheel);
-    box(wheelchair,[.035,.60,.035],[x,.50,0],metal);
-  }
+  const wheels = buildHospitalWheelchair(wheelchair);
   const collider = new THREE.Box3(); zone.colliders.push(collider);
+  const placeChair = z => {
+    const x = wheelchair.position.x;
+    wheelchair.position.z = z;
+    wheels.roll(z-pads[0][1]);
+    collider.min.set(x-.34,0,z-.59);
+    collider.max.set(x+.34,.95,z+.43);
+    wheelchair.updateMatrixWorld(true);
+  };
+  let lastPad, moveFrame;
+  wheelchair.userData.disposeArt = () => { if(moveFrame!==undefined)cancelAnimationFrame(moveFrame); };
+  const syncChair = pad => {
+    if(pad===lastPad)return;
+    const target=pads[pad][1];
+    if(lastPad===undefined)placeChair(target);
+    else{
+      if(moveFrame!==undefined)cancelAnimationFrame(moveFrame);
+      const from=wheelchair.position.z,start=performance.now();
+      const tick=now=>{
+        const t=Math.min(1,(now-start)/850),ease=t*t*(3-2*t);
+        placeChair(from+(target-from)*ease);
+        moveFrame=t<1?requestAnimationFrame(tick):undefined;
+      };
+      moveFrame=requestAnimationFrame(tick);
+    }
+    lastPad=pad;
+  };
   // A separate, anonymous equipment attendant; no story NPC or identity badge.
   const staff = anchor('HOSPITAL_STAFF', '詢問器材巡查人員', [5.65,0,-13.8]);
   staff.name = 'HospitalSystems_EquipmentAttendant';
@@ -61,14 +81,18 @@ export function installHospitalSystems(zone, zoneId, simulation) {
     staff.updateMatrixWorld(true);
   };
   const synchronize = () => {
-    const state = simulation.snapshot(), [x,z] = pads[state.wheelchairPad];
-    wheelchair.position.set(x,0,z); lamp.intensity = state.taskPower ? .5 : 0;
-    collider.set(new THREE.Vector3(x-.34,.05,z-.32),new THREE.Vector3(x+.34,1.13,z+.34));
+    const state = simulation.snapshot();
+    syncChair(state.wheelchairPad); lamp.intensity = state.taskPower ? .5 : 0;
     group.updateMatrixWorld(true);
     synchronizeStaff();
     zone.hospitalSystems?.dressing?.synchronize();
   };
   zone.hospitalSystems = { group, wheelchair, synchronize, collider, pads, staff, actor, staffCollider, synchronizeStaff,
+    wheelchairPathOccupied(position,radius){
+      const target=pads[1-simulation.data.wheelchairPad][1];
+      return position.x+radius>=collider.min.x && position.x-radius<=collider.max.x &&
+        position.z+radius>=Math.min(collider.min.z,target-.59) && position.z-radius<=Math.max(collider.max.z,target+.43);
+    },
     blockedStaff: (x,z,player) => {
       if(player && Math.hypot(player.x-x,player.z-z)<.85) return true;
       // Turn before taking another stride at patrol reversals. Pure simulation

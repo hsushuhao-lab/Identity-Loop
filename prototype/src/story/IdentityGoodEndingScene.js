@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {asset,solid} from '../art/ArtDetails.js';
+import {buildHospitalWheelchair} from '../art/HospitalWheelchair.js';
 import {getMaterials,materialForSurface} from '../art/MaterialRegistry.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
 
@@ -91,13 +92,8 @@ export function buildIdentityGoodEnding(identity){
     shots=[shot('放下相機','我看見了，也留下了證據。',[-1.7,1.5,1.65],[-1.3,1.36,1.35],[-.7,y+.12,.15]),shot('警告離開桌角','但留下影像，不等於已經有人收到警告。',[-.2,1.85,1.65],[.4,1.7,1.4],[.25,y,.4]),shot('THE WARNING','我是周啟文。這一次，警告不會再停在桌上。',[1.6,1.55,2.45],[1.2,1.5,2.2],[.15,y+.3,.1])];
     animate=t=>{camera.rotation.x=-.24*ease(t/7);camera.position.x=-.55-.20*ease(t/7);memo.position.x=-.1+.76*ease((t-8)/7);memo.position.y=y+.006+.068*ease((t-8)/7);};
   }else{
-    const chair=new THREE.Group();chair.name='CHEN_HaltedWheelchair';scene.add(chair);chair.position.set(-.75,0,.55);
-    solid(chair,m.wallBumper,[0,.59,0],[.55,.07,.53]);solid(chair,m.wallBumper,[0,.9,-.23],[.55,.57,.07]);
-    for(const x of [-.35,.35]){
-      const wheel=new THREE.Mesh(new THREE.TorusGeometry(.32,.035,12,40),m.stainless);wheel.rotation.y=Math.PI/2;wheel.position.set(x,.36,-.09);wheel.name='CHEN_Wheel';chair.add(wheel);
-      const caster=new THREE.Mesh(new THREE.TorusGeometry(.10,.023,10,24),m.metal);caster.rotation.y=Math.PI/2;caster.position.set(x,.13,.33);chair.add(caster);
-      solid(chair,m.stainless,[x,.72,0],[.03,.80,.03]);solid(chair,m.wallDark,[x,1.04,-.38],[.045,.045,.23]);
-    }
+    const chair=new THREE.Group();chair.name='CHEN_HaltedWheelchair';scene.add(chair);chair.position.set(-.75,-.01,.55);
+    const wheels=buildHospitalWheelchair(chair,{old:true});
     const barrier=solid(scene,m.metal,[-.7,.85,-1.7],[2.4,.055,.055]);barrier.name='CHEN_StopBarrier';
     for(const x of [-1.85,.45])solid(scene,m.metal,[x,.44,-1.7],[.055,.88,.055]);
     const stand=solid(scene,m.doorWood,[1.55,.43,.45],[1.05,.86,.60]);stand.name='CHEN_DispatchStand';
@@ -107,7 +103,12 @@ export function buildIdentityGoodEnding(identity){
     label(['陳柏勳','MED-890605','跨院支援 / 交班完成'],[1.55,1.35,.207],[.72,.45]);
     const badge=label(['MED-890605','陳柏勳'],[1.9,.88,.53],[.22,.15],true);badge.name='CHEN_GreyBadge';
     shots=[shot('停在門前','我一直知道怎麼走，卻沒有先確認那是不是能抵達的地方。',[-2.2,1.65,2.55],[-1.9,1.5,2.15],[-.7,.7,.1]),shot('撤銷目的地','錯誤的目的地，就應該停止流程。',[2.9,1.75,1.8],[2.35,1.55,1.55],[1.55,.95,.4]),shot('THE TRANSFER','我是陳柏勳。這一次，我把接收的責任也一起核對。',[1.75,1.7,3.0],[1.1,1.65,2.6],[.05,.8,-.4])];
-    animate=t=>{chair.position.z=.55-.48*ease(t/7);chair.rotation.y=.62*ease((t-8)/9);order.rotation.z=.035*ease((t-8)/7);};
+    animate=t=>{
+      const travel=-.48*ease(t/7);
+      chair.position.z=.55+travel;
+      wheels.roll(travel);
+      order.rotation.z=.035*ease((t-8)/7);
+    };
   }
   return {scene,shots,update(t){animate(t);dawn.intensity=1+2*ease(t/24);windowMat.color.setRGB(.35+.3*ease(t/24),.45+.25*ease(t/24),.4+.2*ease(t/24));scene.updateMatrixWorld(true);}};
 }

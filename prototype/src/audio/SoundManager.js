@@ -361,11 +361,11 @@ export class SoundManager {
     }catch(e){}
   }
 
-  playWheelchairRattle(volume=.13) {
+  playWheelchairRattle(volume=.13, clicks=3) {
     if(!this.ctx||this.isMuted)return;
     try{
       const now=this.ctx.currentTime;
-      for(let i=0;i<3;i++){
+      for(let i=0;i<clicks;i++){
         const t=now+i*.24;
         const osc=this.ctx.createOscillator(),gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
         osc.type='sawtooth';osc.frequency.setValueAtTime(320+i*18,t);osc.frequency.exponentialRampToValueAtTime(92,t+.16);

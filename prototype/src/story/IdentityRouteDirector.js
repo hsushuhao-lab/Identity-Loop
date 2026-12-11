@@ -266,6 +266,12 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('ER0033_SLIP_COLLECTED',true);
       this.beatIndex=2;
     }
+    if (this.manager.currentIdentity === 'CHEN' && this.manager.runSave.evidence['route:M4:7']) {
+      this.gameState.setFlag('CHEN_WHEELCHAIR_PUSHED', true);
+      this.gameState.setFlag('CHEN_WHEELCHAIR_BLOCKING', false);
+      this.gameState.setFlag('CHEN_WHEELCHAIR_MOTOR_MEMORY', true);
+      if (this.step === 'M4') this.beatIndex = 8;
+    }
 
     if (route.time === '16:50') {
       this.gameState.gameTime = route.time;
@@ -986,6 +992,11 @@ export class IdentityRouteDirector {
         return true;
       }
       return false;
+    }
+    if (data.id === 'CHEN_WHEELCHAIR' &&
+      this.worldRouter.activeZoneInstance?.chenWheelchairPathOccupied?.(this.controller.position, this.controller.playerRadius)) {
+      this.uiManager.showSubtitle('內心', '站在這裡會擋住輪椅。繞到椅背或側面，就能把它推開。', 3200);
+      return true;
     }
     const binding=this.bindingFor();
     if(binding?.passthrough) return false;
