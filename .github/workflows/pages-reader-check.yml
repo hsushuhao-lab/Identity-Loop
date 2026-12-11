@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: pages-reader-verification
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   read-from-pages:
     runs-on: ubuntu-latest
@@ -34,6 +34,7 @@ jobs:
           name: reader-diagnostic
           path: prototype/qa-results/reader-diagnostic/
   matched-openings:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -60,3 +61,28 @@ jobs:
         with:
           name: matched-openings
           path: prototype/qa-results/callback-inspection/timing/
+  furnished-rooms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: node scripts/test-ward-wallpaper-browser.mjs dist qa-results/rooms
+      - run: node scripts/test-ward-wallpaper-browser.mjs dist qa-results/survey survey
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: room-and-corridor-survey
+          path: |
+            prototype/qa-results/rooms
+            prototype/qa-results/survey

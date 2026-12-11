@@ -13,7 +13,7 @@ const arrangements = {
   ],
   first_campus_3f: [
     ['tea',6.25,2.70,0,'辦公室茶櫃','保溫壺底的圓印已經洗不掉。有人在杯墊背面寫了「要去巡房，先等茶涼」。'],
-    ['files',-21.89,8.9,1,'行政留件'],
+    ['files',-21.89,4.43,1,'行政留件'],
     ['archive',-11.47,-6.65,1,'科秘書舊卷'],
     ['archive',21.85,1.7,2,'院史索引'],
     ['peg',15.88,4.55,-1,'器材保養']
@@ -27,7 +27,7 @@ const arrangements = {
   ],
   second_campus_1f: [
     ['rain',77.8,-.55,-1,'山側值勤雨具','雨傘照長短分格放回。最短那把的木柄早已磨亮，傘布卻很新，像是有人換過好幾回。'],
-    ['files',74.35,-7.80,0,'訪客簿留存']
+    ['files',69.0,-7.80,0,'訪客簿留存']
   ],
   second_campus_2f: [
     ['linen',76.85,4.30,2,'連通口備毯'],
@@ -291,7 +291,7 @@ export function furnishNightRooms(zone,id){
   if(zone.bedAreas?.length&&zone.roomAreas?.some(r=>r.kind==='ward')){
     const o=zone.planOrigin||0;
     list.push(['linen',o-7.89,-11.35,1,'護理站清潔布巾','布巾的藍線朝外，洗衣房就知道少了哪一疊。櫃門內側仍黏著前一班留下的紙膠帶。'],
-      ['tea',o+5.65,2.11,0,'陪病茶水'],['files',o-11.89,1,1,'儲藏室清點']);
+      ['tea',o+5.65,2.11,0,'陪病茶水'],['files',o-9.45,.11,0,'儲藏室清點']);
     if(o)list.push(['archive',o+11.25,9.89,2,'值班室交接冊']);
     furnishBedWalls(zone);
   }

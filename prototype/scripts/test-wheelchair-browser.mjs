@@ -34,7 +34,7 @@ let page;
 async function start(mobile, identity) {
   const context = await browser.newContext({viewport: mobile ? {width:390,height:844} : {width:1120,height:720}, hasTouch:mobile, isMobile:mobile, deviceScaleFactor:1});
   page = await context.newPage();
-  page.on('pageerror', error => report.errors.push(error.message));
+  page.on('pageerror', error => report.errors.push({identity,device:mobile?'mobile':'desktop',url:page.url(),message:error.message,stack:error.stack}));
   await page.addInitScript(({loop,mobile}) => {
     const raf = requestAnimationFrame.bind(window);
     window.requestAnimationFrame = fn => {
@@ -160,7 +160,9 @@ async function watchMotion(story) {
     const q=window.__storyQA, c=q.controller, z=q.worldRouter.activeZoneInstance;
     const chair=story?z.chenWheelchair:z.hospitalSystems.wheelchair;
     const start=chair.position.clone(), axis=story?'x':'z', endpoint=story?-2:-1.4;
-    const trace=window.__wheelchairMotion=[];
+    const trace=[];
+    let nextFrame;
+    window.__stopWheelchairMotion=()=>{cancelAnimationFrame(nextFrame);return trace;};
     const sample=()=>{
       const slide=chair.position[axis]-start[axis], self=story?z.chenWheelchairCollider:z.hospitalSystems.collider;
       const prior=trace.at(-1);
@@ -186,7 +188,7 @@ async function watchMotion(story) {
         trace.push({slide,spin:chair.getObjectByName('Wheelchair_RearLeft')?.rotation.x,throughPlayer,walls:[...walls],
           collider:self && [self.min[axis],self.max[axis]]});
       }
-      if(Math.abs(endpoint-slide)>.001 && window.__wheelchairMotion===trace)requestAnimationFrame(sample);
+      if(Math.abs(endpoint-slide)>.001)nextFrame=requestAnimationFrame(sample);
     };
     sample();
   },story);
@@ -286,7 +288,7 @@ async function run(mobile, story) {
       await page.waitForFunction(()=>Math.abs(window.__storyQA.worldRouter.activeZoneInstance.hospitalSystems.wheelchair.position.z+6.45)<.001,null,{timeout:6000});
     }
     rec.after=await snapshot(story);
-    rec.motion=await page.evaluate(()=>{const r=window.__wheelchairMotion;window.__wheelchairMotion=null;return r;});
+    rec.motion=await page.evaluate(()=>window.__stopWheelchairMotion());
     await check(name,rec.motion.length>=3 && rec.motion.every(f=>!f.throughPlayer&&!f.walls.length),'animated push must stay clear of the player and architectural colliders');
     await check(name,rec.motion.filter(f=>Math.abs(f.slide)>.07).every(f=>f.spin!==undefined&&Math.abs(f.spin*.30-f.slide)<.02),'rear wheel rotation must match linear travel');
     const axis=story?0:2, initial=rec.before.collider;

@@ -177,7 +177,7 @@ async function playBound(device,identity,beat,id,room) {
 }
 
 const furnishingViews={
-  ward_service_annex:{eye:[2.75,4.2],aim:[4.25,1.48,6.9]},
+  ward_service_annex:{eye:[1.85,3],aim:[4.75,1.6,6.2]},
   b2_archive:{eye:[-1.97,-.77],aim:[-2.95,1.32,1.82]},
   b1_dispatch_hub:{eye:[6.96,-14.35],aim:[8.80,1.50,-13.75]},
   first_campus_1f:{eye:[14.95,-.76],aim:[17.75,1.65,-.72]},
@@ -249,13 +249,34 @@ async function surveyZones(before) {
           }
         });
         for(const item of all)if(item.userData?.id?.startsWith('NIGHT_FURNISHING_'))documents.push(item.userData.id);
-        let eye;
+        let eye,clearSight;
         if(view){
           const [x,z]=view.eye;c.teleport(x,c.eyeHeight,z);q.lookAt(view.aim);
           if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)throw Error('Unsupported survey eye '+zone+' '+view.eye);
           eye=c.position.toArray();
+          // Sample the old sign face, including its corners. Earlier builds
+          // left the poster selectable while covering its bottom half.
+          const poster=root.getObjectByName('EraPosterFace/poster_01_restraint_sop');
+          const clock=root.getObjectByName('EchoSurvey_LocalTestClock');
+          const target=zone==='first_campus_1f'?poster:zone==='ward_service_annex'?clock:null;
+          if(target){
+            const box=c.colliders[0].clone().setFromObject(target),center=box.getCenter(c.position.clone());
+            const span=box.getSize(center.clone()),ray=new c.raycaster.constructor();
+            const front=c.position.x<center.x?-1:1;
+            clearSight=[];
+            for(const dz of [-.42,0,.42])for(const dy of [-.4,0,.4]){
+              const point=center.clone();point.x+=front*(span.x/2+.002);point.z+=dz*span.z;point.y+=dy*span.y;
+              ray.set(c.position,point.clone().sub(c.position).normalize());ray.far=c.position.distanceTo(point);
+              const blocked=ray.intersectObject(root,true).find(hit=>{
+                for(let a=hit.object;a;a=a.parent)if(a.userData.furnishingKind)return true;
+                return false;
+              });
+              const projected=point.clone().project(c.camera);
+              clearSight.push({blocked:!!blocked,inView:Math.abs(projected.x)<1&&Math.abs(projected.y)<1&&projected.z<1});
+            }
+          }
         }
-        return {props,styles,invalidWalls,glassPanes,uvError,documents,eye};
+        return {props,styles,invalidWalls,glassPanes,uvError,documents,eye,clearSight};
       },{zone,view});
       result.zones[zone]=inspected;
       if(view)await photograph(zone,'desktop');
@@ -264,6 +285,9 @@ async function surveyZones(before) {
         assert(inspected.uvError<.001 && !inspected.invalidWalls,zone+' wallpaper projection '+inspected.uvError);
         if(zone==='skybridge')assert.equal(inspected.glassPanes,2);
         if(zone==='second_campus_2f')assert(inspected.styles.linen&&inspected.styles.clinic);
+        if(['first_campus_1f','ward_service_annex'].includes(zone)){
+          assert(inspected.clearSight?.length===9&&inspected.clearSight.every(s=>!s.blocked&&s.inView),zone+' sign not fully visible from the survey viewpoint');
+        }
         for(const id of inspected.documents){
           try{result.interactions.push(await inspectFurnishing(id));}
           catch(error){result.errors.push(zone+': '+error.message);}

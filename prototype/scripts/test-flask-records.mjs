@@ -41,11 +41,11 @@ try{
     const page=await browser.newPage({hasTouch:touch,isMobile:touch,viewport:touch?{width:844,height:390}:{width:1080,height:640}});
     const errors=[],storyRequests=[];
     page.on('request',req=>{if(/\/FlaskRecords-[^/]+\.js(\?|$)/.test(req.url()))storyRequests.push(req.url());});
-    let releaseDownload,started;
+    let releaseDownload,started,abortFirst=!touch;
     const downloading=new Promise(resolve=>{started=resolve;});
     const gate=new Promise(resolve=>{releaseDownload=resolve;});
     await page.route('**/FlaskRecords-*.js*',async route=>{
-      if(!touch&&storyRequests.length===1){await route.abort();return;}
+      if(abortFirst){abortFirst=false;await route.abort();return;}
       if(touch){started();await gate;}
       await route.continue();
     });
@@ -149,8 +149,33 @@ try{
       if(i===0){
         assert.equal(storyRequests.length,0,'the actual opening must not request document text');
         if(!touch){
-          await interact();
-          await page.waitForFunction(()=>window.__storyQA.controller.enabled&&document.getElementById('subtitle-text').textContent.includes('重試'));
+          // Register the observation before the real E. A transient subtitle can be
+          // replaced between keyboard.press finishing and the next software-rendered frame.
+          await page.evaluate(()=>{
+            const text=document.getElementById('subtitle-text'),q=window.__storyQA;
+            const messages=window.__flaskFeedback=[];
+            const observer=new MutationObserver(()=>{
+              messages.push({text:text.textContent,enabled:q.controller.enabled,visible:q.uiManager.subtitleEl.classList.contains('visible')});
+            });
+            observer.observe(text,{childList:true,characterData:true,subtree:true});
+            window.__stopFlaskFeedback=()=>observer.disconnect();
+          });
+          try{
+            await interact();
+            await page.waitForFunction(()=>window.__flaskFeedback.some(m=>m.enabled&&m.visible&&m.text.includes('重試')),null,{polling:100});
+          }catch(error){
+            const state=await page.evaluate(()=>{
+              const q=window.__storyQA,c=q.controller;
+              return {messages:window.__flaskFeedback,zone:q.worldRouter.activeZoneId,step:q.identityRouteDirector.step,
+                enabled:c.enabled,selected:c.currentInteractable?.id,eye:c.position.toArray(),yaw:c.yaw,pitch:c.pitch,
+                busy:q.identityRouteDirector.busy,dialogue:!!q.uiManager.dialogueSequence,locked:!!document.pointerLockElement,
+                ring:q.gameState.getFlag('PHONE_RING_ACTIVE'),subtitle:document.querySelector('#subtitle-text').textContent,
+                overlays:[...document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active')].map(el=>el.id)};
+            });
+            await writeFile(out+'/retry-failure.json',JSON.stringify({state,abortIssued:!abortFirst,storyRequests,errors},null,2));
+            console.error('FLASK_RETRY_FAILURE',JSON.stringify({state,abortIssued:!abortFirst,storyRequests,errors}));
+            throw error;
+          }finally{await page.evaluate(()=>window.__stopFlaskFeedback());}
           assert.equal(await page.locator('#archive-modal.active').count(),0);
         }else{
           const wasRinging=await page.evaluate(()=>{const q=window.__storyQA,v=q.gameState.getFlag('PHONE_RING_ACTIVE');q.setFlag('PHONE_RING_ACTIVE',false);return v;});
