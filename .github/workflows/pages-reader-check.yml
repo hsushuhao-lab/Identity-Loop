@@ -1,0 +1,31 @@
+name: Pages reader interaction check
+on:
+  push:
+    branches: [codex/pages-reader-verification]
+permissions:
+  contents: read
+concurrency:
+  group: pages-reader-verification
+  cancel-in-progress: true
+jobs:
+  read-from-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-flask-records.mjs https://hsushuhao-lab.github.io/Identity-Loop/ qa-results/reader-diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-diagnostic
+          path: prototype/qa-results/reader-diagnostic/

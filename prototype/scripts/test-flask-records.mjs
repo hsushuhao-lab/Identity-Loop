@@ -154,10 +154,33 @@ try{
         throw error;
       }
       if(i===0){
+        await page.evaluate(()=>{
+          const c=window.__storyQA.controller,events=[];
+          const sample=(type,detail={})=>events.push({type,time:Math.round(performance.now()),locked:document.pointerLockElement===c.domElement,
+            enabled:c.enabled,target:c.currentInteractable?.id,eye:c.position.toArray(),yaw:c.yaw,pitch:c.pitch,
+            modal:document.querySelector('#archive-modal')?.classList.contains('active'),...detail});
+          const stop=new AbortController();
+          for(const type of ['pointerlockchange','mousemove','keydown','click']){
+            document.addEventListener(type,e=>sample(type,{dx:e.movementX,dy:e.movementY,key:e.code,control:e.target.id}),
+              {capture:true,signal:stop.signal});
+          }
+          sample('before-close');
+          window.readerReopenTrace={events,sample,stop};
+        });
         await closeReader();
         assert.equal(await page.evaluate(()=>window.__storyQA.persistentMemory.data.journalNotes.some(n=>n.id==='FLASK_302')),false);
-        await interact();
-        await page.locator('#archive-modal.active').waitFor();
+        try{
+          await page.screenshot({path:out+'/'+identity+'-302-after-close.png'});
+          await page.evaluate(()=>window.readerReopenTrace.sample('before-reopen'));
+          await interact();
+          await page.locator('#archive-modal.active').waitFor({timeout:5000});
+        }finally{
+          const trace=await page.evaluate(()=>{
+            const {sample,stop,events}=window.readerReopenTrace;
+            sample('after-reopen');stop.abort();delete window.readerReopenTrace;return events;
+          });
+          await writeFile(out+'/'+identity+'-302-reopen.json',JSON.stringify(trace,null,2));
+        }
       }
       const title=await page.locator('#archive-document-title').innerText();
       const pages=[await page.locator('#archive-document-page').innerText()];
