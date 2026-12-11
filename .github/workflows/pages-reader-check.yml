@@ -27,8 +27,36 @@ jobs:
       - run: node scripts/test-tap-navigation.mjs
       - run: node scripts/test-flask-records.mjs dist qa-results/reader-diagnostic
       - run: node scripts/test-wheelchair-browser.mjs dist qa-results/reader-diagnostic/wheelchair
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: reader-diagnostic
           path: prototype/qa-results/reader-diagnostic/
+  matched-openings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f51b03dfc5fd84d15c2c736b6c1daaf74cfc74cc
+          path: prototype/qa-results/wheelchair-play/reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: npm ci && npm run build
+        working-directory: prototype/qa-results/wheelchair-play/reference/prototype
+      - run: npm run build
+      - run: node scripts/preflight-interleave.mjs --wheelchair
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-openings
+          path: prototype/qa-results/callback-inspection/timing/

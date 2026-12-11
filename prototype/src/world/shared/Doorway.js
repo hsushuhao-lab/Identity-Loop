@@ -63,6 +63,7 @@ export class Doorway {
       defaultFrameMat
     );
     lintelMesh.position.set(x, lintelCenterY, z);
+    lintelMesh.userData.wallpaper=true;
     lintelMesh.castShadow = true;
     lintelMesh.receiveShadow = true;
     group.add(lintelMesh);

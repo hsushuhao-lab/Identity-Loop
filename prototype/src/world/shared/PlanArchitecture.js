@@ -210,7 +210,7 @@ export function nursingStationV5(zone,{x,z=-4.3,id}){
     if(b-a<.05)return;
     const alongX=axis==='x',cx=alongX?(a+b)/2:at,cz=alongX?at:(a+b)/2;
     const sx=alongX?b-a:thickness,sz=alongX?thickness:b-a;
-    solid(zone.zoneGroup,m.wall,[cx,lowerH/2,cz],[sx,lowerH,sz]);
+    solid(zone.zoneGroup,m.wall,[cx,lowerH/2,cz],[sx,lowerH,sz]).userData.wallpaper=true;
     solid(zone.zoneGroup,glass,[cx,glassY,cz],[alongX?sx:sx*.22+.025,glassH,alongX?sz*.22+.025:sz]);
     solid(zone.zoneGroup,m.metal,[cx,lowerH+.02,cz],[sx+.02,.06,sz+.02]);
     solid(zone.zoneGroup,m.metal,[cx,lowerH+glassH+.05,cz],[sx+.02,.10,sz+.02]);

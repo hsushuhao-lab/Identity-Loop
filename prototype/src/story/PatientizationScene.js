@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { solid } from '../art/ArtDetails.js';
 import { getMaterials, materialForSurface } from '../art/MaterialRegistry.js';
 import { disposeZoneArt } from '../art/ArtResources.js';
+import {paperWall} from '../art/HospitalWallpaper.js';
 
 export class PatientizationScene {
   constructor(container) {
@@ -22,8 +23,8 @@ export class PatientizationScene {
       return object;
     };
     mesh('409 tiled floor', materialForSurface('floorTile', 5, 6), [0,-.05,0], [5,.1,6]);
-    mesh('409 rear wall', materialForSurface('wall', 5, 3), [0,1.5,-3], [5,3,.15]);
-    for(const x of [-2.5,2.5])mesh('409 side wall', materialForSurface('wall',6,3), [x,1.5,0], [.15,3,6]);
+    paperWall(mesh('409 rear wall',m.wall,[0,1.5,-3],[5,3,.15]),'first_campus_4f');
+    for(const x of [-2.5,2.5])paperWall(mesh('409 side wall',m.wall,[x,1.5,0],[.15,3,6]),'first_campus_4f');
     mesh('409 ceiling', materialForSurface('ceiling',5,6), [0,3,0], [5,.1,6]);
     mesh('409 locked door', materialForSurface('doorWood',1,2.3), [1.4,1.15,-2.9], [1,2.3,.08]);
     mesh('409 bed frame', m.metal, [0,.5,0], [1.04,.15,2.2]);

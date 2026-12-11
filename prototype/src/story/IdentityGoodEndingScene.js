@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {asset,solid} from '../art/ArtDetails.js';
 import {buildHospitalWheelchair} from '../art/HospitalWheelchair.js';
 import {getMaterials,materialForSurface} from '../art/MaterialRegistry.js';
+import {paperWall} from '../art/HospitalWallpaper.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
 
 const ease=t=>{t=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t);};
@@ -21,15 +22,17 @@ export function buildIdentityGoodEnding(identity){
   const scene=new THREE.Scene();scene.name=`IdentityGoodEnding_${identity}`;scene.background=new THREE.Color(0x111915);
   scene.fog=new THREE.Fog(0x182019,9,20);
   solid(scene,materialForSurface('floorTile',8,7),[0,-.06,0],[8,.1,7]);
+  const zone={LI:'first_campus_3f',ZHANG:'first_campus_2f',ZHOU:'first_campus_8f',CHEN:'second_campus_5f'}[identity];
+  const wall=(position,size)=>paperWall(solid(scene,m.wall,position,size),zone);
   if(identity==='ZHANG'){
     // A real opening, not a door standing in front of an unbroken wall.
-    for(const [x,width]of [[-1.45,5.1],[3.15,1.7]])solid(scene,materialForSurface('wall',width,3.3),[x,1.65,-3.4],[width,3.3,.14]);
-    solid(scene,materialForSurface('wall',1.2,.7),[1.7,2.95,-3.4],[1.2,.7,.14]);
+    for(const [x,width]of [[-1.45,5.1],[3.15,1.7]])wall([x,1.65,-3.4],[width,3.3,.14]);
+    wall([1.7,2.95,-3.4],[1.2,.7,.14]);
     solid(scene,new THREE.MeshBasicMaterial({color:0xbecbbe}),[1.7,1.3,-3.52],[1.19,2.58,.02]);
     for(const x of [1.06,2.34])solid(scene,m.metal,[x,1.32,-3.32],[.08,2.64,.09]);
     solid(scene,m.metal,[1.7,2.64,-3.32],[1.36,.08,.09]);
-  }else solid(scene,materialForSurface('wall',8,3.3),[0,1.65,-3.4],[8,3.3,.14]);
-  for(const x of [-4,4])solid(scene,materialForSurface('wall',7,3.3),[x,1.65,0],[.14,3.3,7]);
+  }else wall([0,1.65,-3.4],[8,3.3,.14]);
+  for(const x of [-4,4])wall([x,1.65,0],[.14,3.3,7]);
   for(const x of [-3.9,3.9])solid(scene,m.wallBumper,[x,.18,0],[.05,.30,7]);
   scene.add(new THREE.HemisphereLight(0xced9d3,0x28231c,1.15));
   const key=new THREE.DirectionalLight(0xe1e5d8,2.2);key.position.set(-2.5,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-5;scene.add(key);

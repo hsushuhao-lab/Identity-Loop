@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {paperWall,dressHospitalWalls} from '../src/art/HospitalWallpaper.js';
+
+const ctx=new Proxy({},{get:()=>()=>{}});
+globalThis.document={createElement:()=>({getContext:()=>ctx})};
+const original=new THREE.MeshStandardMaterial();
+for(const [zone,z,rounded] of [['skybridge',2,false],['skybridge',-2,false],['first_campus_8f',2,true],['first_campus_3f',-2.42,false]]){
+  const geometry=rounded?new RoundedBoxGeometry(20,.5,.35,2,.012):new THREE.BoxGeometry(20,.5,.35);
+  const mesh=new THREE.Mesh(geometry,original);mesh.position.set(10,2.95,z);
+  const originalUV=geometry.attributes.uv.clone(),oldGroups=geometry.groups.slice(),oldIndex=geometry.index?.clone();
+  paperWall(mesh,zone);
+  assert.equal(mesh.material.length,2);
+  assert.equal(geometry.groups.length,2,'one draw per actual finish');
+  const preserved=geometry.groups.find(g=>mesh.material[g.materialIndex]===original);
+  const kept=new Set();
+  for(let j=preserved.start;j<preserved.start+preserved.count;j++){
+    const k=geometry.index.getX(j);kept.add(k);
+    assert.equal(geometry.attributes.uv.getX(k),originalUV.getX(k));
+    assert.equal(geometry.attributes.uv.getY(k),originalUV.getY(k));
+  }
+  for(const group of oldGroups){
+    const outward=zone==='first_campus_3f'||z<0?5:4;
+    const expected=[2,3,outward].includes(group.materialIndex);
+    for(let j=group.start;j<group.start+group.count;j++)assert.equal(kept.has(oldIndex?oldIndex.getX(j):j),expected);
+  }
+}
+const root=new THREE.Group(),partition=new THREE.Mesh(new THREE.BoxGeometry(.4,3.2,6),original);
+partition.position.set(70,1.6,-7.5);partition.userData.wallpaper=true;root.add(partition);
+const glass=new THREE.Mesh(new THREE.PlaneGeometry(60,1.8),new THREE.MeshStandardMaterial({transparent:true,opacity:.22}));root.add(glass);
+const glassUV=glass.geometry.attributes.uv.clone(),glassMaterial=glass.material;
+dressHospitalWalls(root,'second_campus_2f');
+assert.equal(partition.geometry.groups.length,2);
+const styles=partition.material.map(m=>m.userData.wallpaperStyle);
+assert.deepEqual(new Set(styles),new Set(['linen','clinic']));
+for(const group of partition.geometry.groups){
+  for(let j=group.start;j<group.start+group.count;j++){
+    const i=partition.geometry.index.getX(j),nx=partition.geometry.attributes.normal.getX(i);
+    if(Math.abs(nx)<.99)continue;
+    assert.equal(styles[group.materialIndex],nx<0?'linen':'clinic');
+    const worldZ=partition.position.z+partition.geometry.attributes.position.getZ(i);
+    assert.ok(Math.abs(partition.geometry.attributes.uv.getX(i)*.64+nx*worldZ)<.00001);
+  }
+}
+assert.equal(glass.material,glassMaterial);
+assert.deepEqual([...glass.geometry.attributes.uv.array],[...glassUV.array]);
+console.log('PASS wallpaper: interior metric repeat, partition facing, original outward faces and both sill UVs, untouched glazing and material draw groups');

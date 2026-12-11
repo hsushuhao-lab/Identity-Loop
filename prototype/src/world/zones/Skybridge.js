@@ -245,8 +245,8 @@ export class Skybridge {
     for (const [x, end] of [[-4,-8],[64,68]]) {
       solid(art,this.gf.materials.floorTile,[x,-.08,0],[8,.16,4]);
       solid(art,this.gf.materials.ceiling,[x,3.2,0],[8,.15,4]);
-      for(const z of [-2,2])solid(art,this.gf.materials.wall,[x,1.6,z],[8,3.2,.3]);
-      solid(art,this.gf.materials.wall,[end,1.6,0],[.3,3.2,4]);
+      for(const z of [-2,2])solid(art,this.gf.materials.wall,[x,1.6,z],[8,3.2,.3]).userData.wallpaper=true;
+      solid(art,this.gf.materials.wall,[end,1.6,0],[.3,3.2,4]).userData.wallpaper=true;
       solid(art,this.gf.materials.stainless,[end+(end<0?.17:-.17),1.25,0],[.04,2.5,2]);
       solid(art,this.gf.materials.metal,[end+(end<0?.2:-.2),1.25,0],[.04,2.5,.025]);
       solid(art,this.gf.materials.lightWarm,[x,3.09,0],[1.2,.04,.35]);

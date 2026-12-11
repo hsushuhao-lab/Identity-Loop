@@ -354,7 +354,7 @@ export class FirstCampus3F {
     solid(galleryRoot,m.floorWood,[0,0,-.035],[4.05,1.92,.10]);
     const galleryMaterial=new THREE.MeshStandardMaterial({color:0x3d3126,roughness:.74,metalness:0,emissive:0x100b07,emissiveIntensity:.18});
     const galleryFace=new THREE.Mesh(new THREE.PlaneGeometry(3.85,1.74),galleryMaterial);
-    galleryFace.position.z=.025;
+    galleryFace.position.z=.0155;
     galleryFace.name='Archive_HistoryPhotoWall_Face';
     galleryFace.userData={
       interactable:true,

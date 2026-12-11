@@ -40,6 +40,7 @@ async function shot(name){
 async function aim(id){return page.evaluate(id=>{
  const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance,o=z.interactables.find(o=>o.userData?.id===id);if(!o)throw Error('Missing '+id);
  z.zoneGroup.updateMatrixWorld(true);const center=o.getWorldPosition(c.position.clone()),ray=new c.raycaster.constructor();if(id==='HOSPITAL_STAFF')center.y+=1.1;
+ if(id==='HOSPITAL_WHEELCHAIR')center.y+=.46;
  const visible=o=>{for(let n=o;n;n=n.parent)if(!n.visible)return false;return true;};
  for(const radius of [1.5,1.1,.8,1.9,2.3,2.8])for(let i=0;i<64;i++){
    const angle=Math.PI/2+i*Math.PI/32;c.teleport(center.x+radius*Math.cos(angle),1.7,center.z+radius*Math.sin(angle));
@@ -87,7 +88,8 @@ try{
  await check('wheelchair collider + light + call history survive zone unload/reload',async()=>{
   await aim('HOSPITAL_WHEELCHAIR');await tap();await page.locator('[data-push]').click();
   assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot().wheelchairPad),1);
-  await page.locator('[data-tab="terminal"]').click();await page.locator('[data-power-switch]').click();
+  assert.equal(await page.locator('#hospital-panel').isVisible(),false);
+  await aim('HOSPITAL_TERMINAL');await tap();await page.locator('[data-power-switch]').click();
   await page.locator('[data-tab="cctv"]').click();await shot('mobile-portrait-monitor');
   await page.locator('[data-close]').click();
   const saved=await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot());

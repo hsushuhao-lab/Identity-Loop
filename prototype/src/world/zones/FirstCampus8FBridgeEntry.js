@@ -163,12 +163,12 @@ export class FirstCampus8FBridgeEntry {
     solid(art,this.gf.materials.floorTile,[10,-.08,0],[20,.16,4]);
     solid(art,this.gf.materials.ceiling,[10,3.2,0],[20,.16,4]);
     for(const z of [-2,2]) {
-      solid(art,this.gf.materials.wall,[10,.45,z],[20,.9,.35]);
-      solid(art,this.gf.materials.wall,[10,2.95,z],[20,.5,.35]);
+      solid(art,this.gf.materials.wall,[10,.45,z],[20,.9,.35]).userData.wallpaper=true;
+      solid(art,this.gf.materials.wall,[10,2.95,z],[20,.5,.35]).userData.wallpaper=true;
       solid(art,this.gf.materials.glass,[10,1.8,z],[20,1.8,.025]);
       for(let x=0;x<=20;x+=5)solid(art,this.gf.materials.metal,[x,1.8,z],[.2,1.8,.35]);
     }
-    solid(art,this.gf.materials.wall,[20,1.6,0],[.3,3.2,4]);
+    solid(art,this.gf.materials.wall,[20,1.6,0],[.3,3.2,4]).userData.wallpaper=true;
     for(const x of [5,12,18])solid(art,this.gf.materials.lightWarm,[x,3.10,0],[1.2,.04,.35]);
     // Keep the 8F transfer lobby and bridge approach clear of loose seating/furniture.
     asset(art,'plant',[-10.5,0,-2.7]);

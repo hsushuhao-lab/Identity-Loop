@@ -41,6 +41,7 @@ export class GeometryFactory {
     const geo = new THREE.BoxGeometry(width, height, depth);
     // A wall along Z has depth as its visible length, not the .22m thickness.
     const mesh = new THREE.Mesh(geo, this.surface(material, Math.max(width, depth), height));
+    mesh.userData.wallpaper=material===this.materials.wall||material===this.materials.wallDark;
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;

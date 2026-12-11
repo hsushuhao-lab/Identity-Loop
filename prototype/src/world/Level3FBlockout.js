@@ -59,6 +59,7 @@ export class Level3FBlockout {
     const materialName=Object.keys(shared).find(key=>shared[key]===mat);
     const resolvedMaterial=materialName?materialForSurface(materialName,width,height):mat;
     const mesh = new THREE.Mesh(geo, resolvedMaterial);
+    mesh.userData.wallpaper=mat===this.materials.wall||mat===this.materials.wallDark;
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
