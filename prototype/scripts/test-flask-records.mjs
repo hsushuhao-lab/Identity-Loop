@@ -52,11 +52,6 @@ try{
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.__storyQA?.controller.enabled&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
-    await page.evaluate(()=>{
-      const quality=window.__storyQA.qualitySettings,render=quality.render.bind(quality);
-      window.renderRecordFrame=()=>{quality.lastRender=0;render(performance.now());};
-      quality.render=()=>false;
-    });
     for(let stable=0,i=0;stable<4&&i<75;i++){
       await page.waitForTimeout(330);
       const state=await page.evaluate(()=>{const q=window.__storyQA;return {dialogue:!!q.uiManager.dialogueSequence,ready:q.controller.enabled&&!q.identityRouteDirector.busy};});
@@ -67,6 +62,13 @@ try{
     }
     const act=async selector=>touch?page.locator(selector).tap():page.locator(selector).click();
     const interact=async()=>touch?act('#touch-interact'):page.keyboard.press('e');
+    async function closeReader(){
+      await act('#btn-close-archive');
+      // Desktop control returns asynchronously after a modal. Place the next
+      // viewing fixture only after the mouse has returned to the game canvas.
+      await page.waitForFunction(touch=>window.__storyQA.controller.enabled&&
+        (touch||document.pointerLockElement===window.__storyQA.controller.domElement),touch);
+    }
     async function answerPhone(side,end){
       const hit=await page.evaluate(()=>{
         const q=window.__storyQA;
@@ -123,16 +125,36 @@ try{
         const frameHit=await page.evaluate(id=>{
           const q=window.__storyQA,mesh=q.worldRouter.activeZoneInstance.zoneGroup.getObjectByName(id);
           const print=mesh.children[0],aim=print.getWorldPosition(print.position.clone());
-          const hit=q.lookAt(aim.toArray()).current;
-          window.renderRecordFrame();return hit;
+          return q.lookAt(aim.toArray()).current;
         },id);
         assert.equal(frameHit,id,'visible framed print');
+        await page.waitForFunction(id=>window.__storyQA.controller.currentInteractable?.id===id&&
+          document.getElementById('crosshair').classList.contains('active'),id);
         await page.screenshot({path:out+'/'+identity+'-'+id+'.png'});
       }
       await interact();
-      await page.locator('#archive-modal.active').waitFor({timeout:5000});
+      try{
+        await page.locator('#archive-modal.active').waitFor({timeout:5000});
+      }catch(error){
+        const state=await page.evaluate(()=>{
+          const {controller:c,uiManager:ui,worldRouter:w,identityRouteDirector:r}=window.__storyQA;
+          const hits=c.raycaster.intersectObject(c.navigationRoot,true).filter(hit=>{
+            for(let node=hit.object;node;node=node.parent)if(!node.visible)return false;
+            return true;
+          }).slice(0,6).map(hit=>{
+            const path=[];for(let node=hit.object;node;node=node.parent)if(node.name||node.userData?.id)path.push(node.name||node.userData.id);
+            return {path,distance:hit.distance};
+          });
+          return {zone:w.activeZoneId,enabled:c.enabled,current:c.currentInteractable?.id,eye:c.position.toArray(),
+            aim:c.raycaster.ray.direction.toArray(),hits,busy:r.busy,dialogue:!!ui.dialogueSequence,
+            overlays:[...document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active')].map(el=>el.id),
+            subtitle:document.querySelector('#subtitle-text')?.textContent,ring:window.__storyQA.gameState.getFlag('PHONE_RING_ACTIVE')};
+        });
+        await writeFile(out+'/reader-failure.json',JSON.stringify({identity,id,state,errors},null,2));
+        throw error;
+      }
       if(i===0){
-        await act('#btn-close-archive');
+        await closeReader();
         assert.equal(await page.evaluate(()=>window.__storyQA.persistentMemory.data.journalNotes.some(n=>n.id==='FLASK_302')),false);
         await interact();
         await page.locator('#archive-modal.active').waitFor();
@@ -152,7 +174,7 @@ try{
         await act('[data-column="office"]');await act('[data-return]');
       }
       if(id==='FLASK_DUTY')await page.screenshot({path:out+'/'+identity+'-ending.png'});
-      await act('#btn-close-archive');
+      await closeReader();
       const state=await page.evaluate(()=>({enabled:window.__storyQA.controller.enabled,step:window.__storyQA.identityManager.currentRouteStep,
         saved:JSON.parse(localStorage.getItem('IdentyLoop_RuntimeData')).journalNotes.map(n=>n.id)}));
       assert.equal(state.step,startStep);assert(state.enabled&&state.saved.includes(id));
@@ -171,7 +193,7 @@ try{
     const ending=await page.locator('#archive-document-page').innerText();
     assert.match(ending,touch?/沒畫歪/:/媽，茶我喝了/);
     await page.screenshot({path:out+'/'+identity+'-revisit.png'});
-    await act('#btn-close-archive');
+    await closeReader();
     results.push({identity,action:'401 revisit',ending});
     assert.equal(storyRequests.length,touch?1:2);
     if(!touch)assert.match(storyRequests[1],/\?retry=1$/);
