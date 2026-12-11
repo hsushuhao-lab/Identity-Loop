@@ -42,6 +42,58 @@ async function verifyPublicAssets(){
   }));
 }
 
+// Select a patch of floor the player can see and walk directly to. The nurse
+// starts beside a counter and the 316 opening faces a closed door.
+function visibleFloorTap(){
+  const c=window.worldRouter.controller,before=c.position.toArray(),viewport=c.domElement.getBoundingClientRect();
+  const ray=new c.clickRaycaster.constructor();
+  for(const distance of [1.65,1.15])for(const angle of [0,.24,-.24,.48,-.48]){
+    const dx=-Math.sin(c.yaw+angle)*distance,dz=-Math.cos(c.yaw+angle)*distance;
+    const floor=c.supportedHeight(before[0]+dx,before[2]+dz);
+    if(floor===null)continue;
+    const point=c.position.clone().set(before[0]+dx,floor,before[2]+dz),ndc=point.clone().project(c.camera);
+    const x=Math.round(viewport.left+(1+ndc.x)*viewport.width/2),y=Math.round(viewport.top+(1-ndc.y)*viewport.height/2);
+    if(ndc.z<0||ndc.z>1||document.elementFromPoint(x,y)!==c.domElement)continue;
+    let clear=true;
+    for(let step=1;step<=16;step++){
+      const sx=before[0]+dx*step/16,sz=before[2]+dz*step/16;
+      if(c.checkCollision(sx,sz)||c.supportedHeight(sx,sz)===null){clear=false;break;}
+    }
+    if(!clear)continue;
+    ray.setFromCamera({x:(x-viewport.left)*2/viewport.width-1,y:1-(y-viewport.top)*2/viewport.height},c.camera);
+    const hit=ray.intersectObject(c.navigationRoot,true).find(h=>{
+      for(let o=h.object;o;o=o.parent)if(!o.visible)return false;
+      return [h.object.material].flat().some(m=>m?.visible&&(!m.transparent||m.opacity>.01));
+    });
+    if(hit&&c.walkables.includes(hit.object)&&hit.point.distanceTo(point)<.03)return {x,y,point:hit.point.toArray(),before};
+  }
+  return null;
+}
+
+async function checkFloorMovement(page,context){
+  const touch=await context.newCDPSession(page);
+  async function look(x,y){
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:330,y:325}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x,y}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  await look(330,565);
+  let tap;
+  for(let turn=0;turn<8;turn++){
+    tap=await page.evaluate(visibleFloorTap);
+    if(tap)break;
+    await look(65,325);
+  }
+  assert(tap,'no visible patch of directly reachable floor after turning');
+  report.tapDestination=tap;
+  await page.touchscreen.tap(tap.x,tap.y);
+  await page.waitForFunction(({before,point})=>{
+    const p=window.worldRouter.controller.position;
+    return Math.hypot(before[0]-point[0],before[2]-point[2])-Math.hypot(p.x-point[0],p.z-point[2])>.3;
+  },tap,{timeout:15000});
+  return {tap,after:await page.evaluate(()=>window.worldRouter.controller.position.toArray())};
+}
+
 let browser;
 try{
   const fingerprint=await fetch(new URL('build-info.json?verify='+expected,base),{signal:AbortSignal.timeout(30000)});
@@ -72,34 +124,26 @@ try{
       }
       assert.equal(settled,3,'ordinary opening must finish through native dialogue controls');
       await page.locator('#touch-objective').tap();await page.locator('#touch-objective').tap();
-      // Opening cameras differ by route. Look down through the real touch gesture
-      // so the tap sees nearby floor rather than a closed door across the corridor.
-      const touch=await context.newCDPSession(page);
-      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:330,y:360}]});
-      await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:1,x:330,y:500}]});
-      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      const before=await page.evaluate(()=>window.worldRouter.controller.position.toArray());
-      let selected=false;
-      for(const [x,y]of [[270,640],[220,650],[140,640],[290,560],[100,600]]){
-        await page.touchscreen.tap(x,y);await page.waitForTimeout(100);
-        // A short valid walk may already have finished between the tap and
-        // this sample. The position is durable evidence of that native input.
-        selected=await page.evaluate(before=>{
-          const c=window.worldRouter.controller;
-          return c.autoMoveOrigin==='touch'||Math.hypot(c.position.x-before[0],c.position.z-before[2])>.1;
-        },before);
-        if(selected)break;
+      let movement;
+      try{
+        movement=await checkFloorMovement(page,context);
+      }catch(error){
+        report.tapDiagnostic=await page.evaluate(()=>{
+          const w=window.worldRouter,c=w.controller;
+          return {zone:w.activeZoneId,position:c.position.toArray(),yaw:c.yaw,pitch:c.pitch,enabled:c.enabled,
+            blocked:!!c.tapNavigationBlocked?.(),colliding:c.checkCollision(c.position.x,c.position.z),
+            supportedHeight:c.supportedHeight(c.position.x,c.position.z),target:c.autoMoveTarget?.toArray(),
+            focus:c.autoMoveFocus?.id,origin:c.autoMoveOrigin,dialogueVisible:document.querySelector('#touch-continue')?.getClientRects().length};
+        });
+        await page.screenshot({path:out+'/ordinary-tap-failure.png'});throw error;
       }
-      if(!selected){await page.screenshot({path:out+'/ordinary-tap-failure.png'});report.tapDiagnostic=await page.evaluate(()=>{const c=window.worldRouter.controller;return{zone:window.worldRouter.activeZoneId,enabled:c.enabled,blocked:c.tapNavigationBlocked?.(),position:c.position.toArray(),touch:c.touchMode,root:c.navigationRoot?.name,walkables:c.walkables.length,hits:c.clickRaycaster.intersectObjects(c.navigationRoot?[c.navigationRoot]:c.walkables,true).slice(0,5).map(h=>({name:h.object.name,id:h.object.userData.id,p:h.point.toArray(),walkable:c.walkables.includes(h.object),opacity:h.object.material?.opacity})),elements:[[270,640],[220,650],[140,640],[290,560],[100,600]].map(([x,y])=>document.elementFromPoint(x,y)?.id)}});}
-      assert(selected,'ordinary opening must accept a native floor tap: '+JSON.stringify(report.tapDiagnostic));
-      await page.waitForFunction(before=>{const p=window.worldRouter.controller.position;return Math.hypot(p.x-before[0],p.z-before[2])>.1;},before,{timeout:15000});
       await page.locator('#touch-objective').tap();await page.locator('#touch-objective').tap();
       assert.equal(await page.evaluate(()=>window.worldRouter.controller.autoMoveTarget),null);
       await page.locator('#touch-fullscreen').tap();await page.waitForFunction(()=>!!document.fullscreenElement);
       assert.equal(await page.locator('#touch-fullscreen').getAttribute('aria-pressed'),'true');
       await page.locator('#touch-fullscreen').tap();await page.waitForFunction(()=>!document.fullscreenElement);
       assert.equal(await page.locator('#touch-fullscreen').getAttribute('aria-pressed'),'false');
-      mobileControls={nativeFloorTap:true,realTimeMovement:true,uiCancel:true,nativeFullscreenEnterExit:true};
+      mobileControls={nativeFloorTap:true,realTimeMovement:true,movement,uiCancel:true,nativeFullscreenEnterExit:true};
     }
     const visit=await page.evaluate(()=>({zone:window.worldRouter.activeZoneId,enabled:window.worldRouter.controller.enabled,position:window.worldRouter.controller.position.toArray(),resources:performance.getEntriesByType('resource').map(r=>r.name).filter(n=>n.includes('/assets/'))}));
     assert(visit.position.every(Number.isFinite));
