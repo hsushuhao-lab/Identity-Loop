@@ -211,14 +211,30 @@ async function run(mobile, story) {
       await shot(name + '-' + view);
       await check(name,v.hits.every(h=>h.selected===id),view+' has visible wheelchair surfaces that the reticle misses');
       if(mobile){
-        const point=await page.evaluate(aim=>{
-          const q=window.__storyQA;q.lookAt(aim);
-          const r=q.controller.domElement.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];
-        },v.aim);
+        // The center also hosts the touch action button. Tap visible upholstery
+        // or frame pixels on the actual canvas without moving the camera.
+        const contact=await page.evaluate(hits=>{
+          const c=window.__storyQA.controller,canvas=c.domElement,r=canvas.getBoundingClientRect();
+          const points=hits.map(h=>{
+            const p=c.position.clone().fromArray(h.aim).project(c.camera);
+            const x=Math.round(r.x+(p.x+1)*r.width/2),y=Math.round(r.y+(1-p.y)*r.height/2);
+            return {x,y,part:h.part,canvas:document.elementFromPoint(x,y)===canvas};
+          });
+          return points.find(p=>p.canvas&&p.part.includes('Sling')) || points.find(p=>p.canvas);
+        },v.hits);
+        assert(contact,view+' has no exposed touchable canvas pixels on the wheelchair');
+        v.nativeTap=contact;
+        const point=[contact.x,contact.y];
         await page.touchscreen.tap(...point);
-        v.touchFocus=await page.evaluate(()=>{
-          const c=window.__storyQA.controller,id=c.autoMoveFocus?.id;c.cancelAutoMove();return id??null;
-        });
+        const touch=await page.evaluate(([x,y])=>{
+          const q=window.__storyQA,c=q.controller,id=c.autoMoveFocus?.id;
+          const surface=document.elementFromPoint(x,y);
+          const state={id:id??null,enabled:c.enabled,modal:q.touchControls.blocked(),dialogue:!!q.uiManager.dialogueSequence,
+            reticle:c.currentInteractable?.id,element:surface?.id||surface?.tagName,subtitle:document.querySelector('#subtitle-text')?.textContent};
+          c.cancelAutoMove();return state;
+        },point);
+        v.touchFocus=touch.id;
+        if(!touch.id)v.touchDiagnostics=touch;
         await check(name,v.touchFocus===id,view+' native canvas tap failed to select the visible wheelchair');
       }
     }
