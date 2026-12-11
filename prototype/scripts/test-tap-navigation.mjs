@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {FPSController} from '../src/player/FPSController.js';
 
+test('restoring pointer lock preserves the reading angle and accepts deliberate mouse motion',()=>{
+  const listeners=new Map(),canvas={addEventListener(){}};
+  globalThis.document={addEventListener:(type,fn)=>listeners.set(type,fn),pointerLockElement:null};
+  globalThis.window={addEventListener(){}};
+  const c=new FPSController(new THREE.PerspectiveCamera(),canvas,[],[]);
+  const move=(clientX,clientY,movementX,movementY)=>listeners.get('mousemove')({clientX,clientY,movementX,movementY});
+  const lock=element=>{document.pointerLockElement=element;listeners.get('pointerlockchange')();};
+  // Same cursor movement returned by the Linux runner when it closed the 302 paper.
+  c.enabled=false;move(840,131,840,131);c.enabled=true;lock(canvas);
+  const yaw=c.yaw,pitch=c.pitch;
+  move(840,131,0,0);move(840,131,-840,-131);
+  assert.equal(c.yaw,yaw);assert.equal(c.pitch,pitch);
+  move(840,131,7,-3);assert.equal(c.yaw,yaw-7*c.mouseSensitivity);
+  lock(null);move(840,131,0,0);lock(canvas);
+  const restored=c.yaw;
+  move(840,131,-28,11);assert.equal(c.yaw,restored+28*c.mouseSensitivity);
+});
+
 function fixture(){
   globalThis.document={addEventListener(){}};globalThis.window={addEventListener(){}};
   const camera=new THREE.PerspectiveCamera(70,1,.1,100),root=new THREE.Group();

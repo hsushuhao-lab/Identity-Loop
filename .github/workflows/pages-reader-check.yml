@@ -23,7 +23,9 @@ jobs:
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: node scripts/test-flask-records.mjs https://hsushuhao-lab.github.io/Identity-Loop/ qa-results/reader-diagnostic
+      - run: npm run build
+      - run: node scripts/test-tap-navigation.mjs
+      - run: node scripts/test-flask-records.mjs dist qa-results/reader-diagnostic
       - uses: actions/upload-artifact@v4
         if: always()
         with:
