@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: interiors-reader-and-walkthrough
+  group: night-reference-validation
   cancel-in-progress: false
 jobs:
   read-from-pages:
@@ -35,7 +35,6 @@ jobs:
           name: reader-diagnostic
           path: prototype/qa-results/reader-diagnostic/
   matched-openings:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -45,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: f51b03dfc5fd84d15c2c736b6c1daaf74cfc74cc
+          ref: f9a882fd2640ac7386e2b35a57ca2e590445a86f
           path: prototype/qa-results/wheelchair-play/reference
       - uses: actions/setup-node@v4
         with:
@@ -77,7 +76,10 @@ jobs:
           cache: npm
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci && npx playwright install --with-deps chromium
-      - run: node scripts/test-ward-wallpaper-browser.mjs https://hsushuhao-lab.github.io/Identity-Loop/ qa-results/survey survey
+      - run: npm run build
+      - run: node scripts/test-ward-wallpaper-browser.mjs dist qa-results/survey survey
+      - run: node scripts/test-night-reference-browser.mjs dist qa-results/new-night
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -85,3 +87,4 @@ jobs:
           path: |
             prototype/qa-results/rooms
             prototype/qa-results/survey
+            prototype/qa-results/new-night

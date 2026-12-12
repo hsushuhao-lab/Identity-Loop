@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
@@ -7,6 +7,8 @@ import {FPSController} from '../src/player/FPSController.js';
 import {preloadAssetNames} from '../src/art/AssetRegistry.js';
 import {HospitalSimulation} from '../src/core/HospitalSimulation.js';
 import {EchoSurvey} from '../src/optional/EchoSurvey.js';
+import {buildNightWear} from '../src/art/NightWear.js';
+import {buildNightLitter} from '../src/art/NightLitter.js';
 
 // Production meshes, dimensions and transforms, with no GPU or image downloads.
 const paint=new Proxy({measureText:t=>({width:t.length*20})},{get:(obj,key)=>obj[key]||(()=>({addColorStop(){}}))});
@@ -55,6 +57,53 @@ function covers(item,face){
   return covered;
 }
 
+function checkWallDisplays(root){
+  const walls=[],objects=[],displays=[];
+  root.traverseVisible(o=>{
+    if(!o.isMesh||o.isInstancedMesh||
+      [o.material].flat().every(mat=>mat.visible===false||mat.transparent&&mat.opacity<.75))return;
+    o.geometry.computeBoundingBox();
+    const bounds=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    if(bounds.min.y>4||bounds.max.y<.3)return;
+    objects.push({o,bounds});
+    if(o.userData.wallpaper)walls.push(o);
+    const {width,height}=o.geometry.parameters||{};
+    if(o.geometry.type==='PlaneGeometry'&&!o.material.transparent&&width>=.12&&height>=.045&&
+      (o.material.map||/EraPosterFace|MemoryEvidenceFace|IDENTITY_FLOOR_PHOTO|IdentityHistoryGroupPhoto/.test(o.name))){
+      const normal=o.getWorldDirection(new THREE.Vector3());
+      if(Math.abs(normal.y)>.18)return;
+      displays.push({o,normal,point:(u,v)=>o.localToWorld(new THREE.Vector3(u*width,v*height,0))});
+    }
+    if(o.material.name==='hospital/framed-night-print'){
+      const p=o.geometry.attributes.position,normal=o.geometry.attributes.normal;
+      for(let i=0;i<p.count;i+=4){
+        const vector=k=>new THREE.Vector3().fromBufferAttribute(p,i+k).applyMatrix4(o.matrixWorld);
+        const a=vector(0),right=vector(1).sub(a),down=vector(2).sub(a);
+        displays.push({o,normal:new THREE.Vector3().fromBufferAttribute(normal,i).transformDirection(o.matrixWorld),
+          point:(u,v)=>a.clone().addScaledVector(right,u+.5).addScaledVector(down,.5-v)});
+      }
+    }
+  });
+  const ray=new THREE.Raycaster(),cases=[];
+  const grid=[-.47,-.38,-.25,-.12,0,.12,.25,.38,.47];
+  for(const {o,normal,point} of displays){
+    const center=point(0,0),front=normal.clone().negate();
+    ray.set(center.clone().addScaledVector(normal,-.002),front);ray.far=.33;
+    if(!ray.intersectObjects(walls,false).length)continue;
+    const scan=new THREE.Box3().setFromPoints([point(-.5,-.5),point(.5,.5),point(-.5,-.5).addScaledVector(normal,.8),point(.5,.5).addScaledVector(normal,.8)]);
+    const candidates=objects.filter(item=>item.o!==o&&item.bounds.intersectsBox(scan)).map(item=>item.o);
+    const blockers=new Set();
+    ray.far=.791;
+    for(const u of grid)for(const v of grid){
+      ray.set(point(u,v).addScaledVector(normal,.8),front);
+      const hit=ray.intersectObjects(candidates,false)[0];
+      if(hit)blockers.add(hit.object.name||hit.object.parent.name||hit.object.geometry.type);
+    }
+    cases.push({face:o.name||o.parent.name,center:center.toArray().map(v=>+v.toFixed(3)),blockers:[...blockers]});
+  }
+  return cases;
+}
+
 const failures=[];
 const oldPlacements={
   first_campus_1f:['queue',17.8,-.35,-1,o=>o.name==='EraPosterFace/poster_01_restraint_sop'],
@@ -63,9 +112,11 @@ const oldPlacements={
   first_campus_4f:['files',-11.89,1,1,o=>o.parent.children.some(n=>n.userData.id==='HOSPITAL_ANNEX_ENTRY')],
   second_campus_1f:['files',74.35,-7.8,0,o=>o.parent.name==='Plaque_EXIT_山側環山步道出口']
 };
-let itemCount=0,faceCount=0;
+let itemCount=0,faceCount=0,wearCount=0,scrapCount=0;
+const wallDisplays={};
+const sampleWear=new THREE.MeshStandardMaterial();
 for(const zoneId of Object.keys(router.zones)){
-  const root=router.loadZone(zoneId).zoneGroup,items=[],faces=[];
+  const zone=router.loadZone(zoneId),root=zone.zoneGroup,items=[],faces=[];
   root.updateWorldMatrix(true,true);
   root.traverseVisible(mesh=>{
     if(mesh.userData.furnishingKind)items.push(mesh);
@@ -81,8 +132,33 @@ for(const zoneId of Object.keys(router.zones)){
     const old=items.find(o=>o.userData.furnishingKind===kind).clone();
     old.position.set(x,0,z);old.rotation.y=turn*Math.PI/2;old.updateMatrixWorld(true);
     const target=faces.find(match);
-    assert(target&&covers(old,target),zoneId+' historical placement should obscure the original text');
+    assert(target);
+    const y=target.parent.position.y;
+    // The real mountain exit sign was also moved after the monitor obscured it.
+    if(zoneId==='second_campus_1f'){target.parent.position.y=1.8;target.parent.updateWorldMatrix(true,true);}
+    const obscured=covers(old,target);
+    target.parent.position.y=y;target.parent.updateWorldMatrix(true,true);
+    assert(obscured,zoneId+' historical placement should obscure the original text');
   }
+  wallDisplays[zoneId]=checkWallDisplays(root);
+  for(const face of wallDisplays[zoneId].filter(item=>item.blockers.length)){
+    failures.push(zoneId+' '+face.face+' '+face.center+' covered by '+face.blockers.join(', '));
+  }
+  const wear=buildNightWear(zone,zoneId,sampleWear);
+  assert(wear?.userData.wearPatches?.length>=2,zoneId+' needs at least two supported wear patches');
+  assert(!zone.interactables.includes(wear));
+  const hits=[];
+  wear.raycast(new THREE.Raycaster(),hits);
+  assert.equal(hits.length,0);
+  wearCount+=wear.userData.wearPatches.length;
+  const scraps=buildNightLitter(zone,zoneId)?.userData.scrapSupports;
+  assert(scraps?.length>=5,zoneId+' needs floor-supported scraps');
+  for(const {position:[,y],floor} of scraps)assert(y-floor>0&&y-floor<.002);
+  scrapCount+=scraps.length;
 }
+if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(wallDisplays,null,2));
 assert.deepEqual(failures,[]);
-console.log('PASS',Object.keys(router.zones).length,'zones,',itemCount,'furnishings and',faceCount,'readable faces;',Object.keys(oldPlacements).length,'historical obstructions detected');
+const wallCount=Object.values(wallDisplays).reduce((count,zone)=>count+zone.length,0);
+console.log('PASS',Object.keys(router.zones).length,'zones,',itemCount,'furnishings,',faceCount,'readable faces,',
+  wallCount,'wall displays with 81 clearance probes each,',wearCount,'supported wear patches and',scrapCount,'floor scraps;',
+  Object.keys(oldPlacements).length,'historical obstructions detected');

@@ -4,7 +4,7 @@ import { SignAnchor } from './SignAnchor.js';
 
 /** A pocket-sliding, normally closed staff door. Geometry and collision share the aperture. */
 export class AccessDoor {
-  constructor(zone, {id, x, z, yaw=0, width=2.4, title='感應門禁', material, portal=null, readers=true, readerSide=1, readerInset=0, portalFace=0}) {
+  constructor(zone, {id, x, z, yaw=0, width=2.4, title='感應門禁', material, portal=null, readers=true, readerSide=1, readerInset=0, portalFace=0, signDepth=.119, signSide=portalFace||1, signY=2.69}) {
     this.zone=zone; this.id=id; this.portal=portal; this.width=width; this.readerSide=readerSide;this.usesReader=readers;
     const m=zone.gf.materials;
     this.root=new THREE.Group(); this.root.name=`AccessDoor_${id}`;
@@ -51,7 +51,8 @@ export class AccessDoor {
       if(playable)zone.interactables.push(panel);
       this.readers.push(panel);
     }
-    SignAnchor.buildWallPlaque({scene:this.root,x:0,y:2.69,z:.14,width:Math.min(2.5,width+.25),height:.3,code:'',title,subtitle:'',header:''});
+    SignAnchor.buildWallPlaque({scene:this.root,x:0,y:signY,z:signSide*signDepth,rotationY:signSide<0?Math.PI:0,
+      width:Math.min(2.5,width+.25),height:.3,code:'',title,subtitle:'',header:''});
     this.root.updateWorldMatrix(true,true);
     this.closedBox=new THREE.Box3(new THREE.Vector3(-width/2,0,-.1),new THREE.Vector3(width/2,2.35,.1)).applyMatrix4(this.root.matrixWorld);
     this.closed=false; this.setClosed(true);

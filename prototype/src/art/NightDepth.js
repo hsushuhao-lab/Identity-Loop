@@ -1,0 +1,139 @@
+import * as THREE from 'three';
+
+// Each panel sits under an existing fixture. Uneven output gives the eyes
+// separate landmarks to adjust to as they travel: desk, clinical bay, exhibit,
+// or the next lit stretch of bridge.
+export const NIGHT_DEPTH = {
+  first_campus_1f: {
+    fill: .54, sky: 0xbecbd1, ground: 0x9e9182,
+    task: { name: 'OldGuardPost_WarmTaskLight', tone: 0xffc084, intensity: .74 },
+    lamps: [
+      { at: [-7, 3.85, 0], target: [-9.6, 1.08, 2.8], tone: 0xffdaaa, intensity: 5.9, size: [3.3, 1.3] },
+      { at: [2, 3.85, -3], target: [2, 1.12, -.5], tone: 0xcde0e4, intensity: 4.15, size: [3.05, 1.30] },
+      { at: [2, 3.85, 3], tone: 0xb6c9cc, intensity: 2.55, size: [2.7, 1.18] },
+      { at: [12, 3.85, 0], tone: 0xe5dfcc, intensity: 3.85, size: [2.8, 1.12] }
+    ],
+    haze: [{ at: [2, 3.89, -3], color: 0xdce9f1, drop: 2.45, width: 1.5, amount: .095 }]
+  },
+  first_campus_2f: {
+    fill: .59, sky: 0xbccecf, ground: 0x9a9385,
+    lamps: [
+      { at: [-8, 3.05, 0], tone: 0xc6d8da, intensity: 3.65, size: [2.05, .95] },
+      { at: [0, 3.05, 0], tone: 0xb2ccd2, intensity: 2.8, size: [1.75, .85] },
+      { at: [8, 3.05, 0], tone: 0xd2e1e3, intensity: 4.35, size: [2.1, .95] },
+      { at: [16, 3.05, 0], tone: 0xb5c9cc, intensity: 2.65, size: [1.75, .85] },
+      { at: [3.5, 3.05, 6], target: [3.5, 1.1, 3.55], tone: 0xdce7dc, intensity: 5.65, size: [2.1, 1.10] },
+      { at: [14.5, 3.05, 6.5], tone: 0xd5e6e4, intensity: 5.9, size: [3.45, .93] },
+      { at: [3.5, 3.05, -6.5], tone: 0xcce2eb, intensity: 4.4, size: [1.85, .94] },
+      { at: [12.15, 1.11, -8.68], target: [12.9, .78, -8.52], tone: 0xffbf7e, intensity: 9.2, size: [.34, .27] }
+    ],
+    haze: [{ at: [8, 3.09, 0], color: 0xc2deed, drop: 1.95, width: 1.35, amount: .12 }]
+  },
+  first_campus_3f: {
+    fill: .47, sky: 0xb0c6cf, ground: 0x8d8275,
+    lamps: [
+      { at: [-8, 2.99, 0], tone: 0xc3d2d6, intensity: 2.2, size: [2.7, .85] },
+      { at: [2.5, 3.05, 0], tone: 0xdcebec, intensity: 4.2, size: [1.45, .61] },
+      { at: [14, 3.05, 0], tone: 0xb0cacc, intensity: 1.5, size: [1.3, .57] },
+      { at: [8, 3.01, 5.5], tone: 0xf3d2a7, intensity: 2.55, size: [1.28, .66] },
+      { at: [5.16, 1.07, 6.43], tone: 0xffbe76, intensity: 8.1, size: [.34, .23] }
+    ],
+    haze: [{ at: [2.5, 3.08, 0], color: 0xc6e7ed, drop: 1.35, width: 1.42, amount: .095 }]
+  },
+  first_campus_4f: {
+    fill: .52, sky: 0xbfc9ce, ground: 0x998d7f,
+    lamps: [
+      { at: [0, 3.05, 1], tone: 0xe5e8e0, intensity: 3.25, size: [2.5, .95] },
+      { at: [-11, 3.05, 6], tone: 0xf8d4af, intensity: 2.1, size: [1.45, .70] },
+      { at: [-6, 3.05, -4], tone: 0xd5e1e2, intensity: 2.9, size: [1.8, .85] },
+      { at: [0, 3.05, -12], target: [-2.75, .72, -11.9], tone: 0xd5ddd4, intensity: 2.75, size: [1.7, .85] },
+      { at: [0, 3.05, -18], tone: 0xd4e9e9, intensity: 4.8, size: [1.7, .85] },
+      { at: [6, 3.05, -4], tone: 0xe5edeb, intensity: 5.2, size: [2.15, .95] }
+    ],
+    haze: [{ at: [0, 3.09, -18], color: 0xc6ebf1, drop: 2.55, width: 1.15, amount: .15 }]
+  },
+  first_campus_8f: {
+    fill: .39, sky: 0xb7c4cd, ground: 0x9a8775,
+    lamps: [
+      { at: [-8, 3.05, 0], target: [-10.8, 1.46, 0], tone: 0xd9e2e4, intensity: 4.1, size: [2.2, .91] },
+      { at: [-2, 3.05, 0], target: [-1.57, 1.34, 1.45], tone: 0xffcf92, intensity: 4.6, size: [1.65, .9] }
+    ],
+    haze: [{ at: [-2, 3.08, 0], color: 0xffe0b0, drop: 1.65, width: 1.25, amount: .085 }]
+  },
+  skybridge: {
+    fill: .41, sky: 0x9cb9c9, ground: 0x778882,
+    lamps: [
+      { at: [5, 3.06, -.25], tone: 0xccdedc, intensity: 3.3, size: [2.8, 1.20] },
+      { at: [18, 3.06, -.25], tone: 0xf1cc9e, intensity: 2.0, size: [2.1, .94] },
+      { at: [33, 3.06, -.25], tone: 0xc6e4ee, intensity: 4.5, size: [2.65, .96] },
+      { at: [40, 3.06, .25], tone: 0x9db9bd, intensity: 1.3, size: [2.55, .80] },
+      { at: [55, 3.06, .25], tone: 0xe5b887, intensity: 4.55, size: [2.4, 1.12] }
+    ],
+    tubes: new Map([[5,0xcfdfdc],[12,0x62787b],[18,0xe1c5a5],[25,0x61747b],
+      [33,0xcfecf5],[40,0x9ab9be],[48,0x657e83],[55,0xf2d2a7]]),
+    haze: [
+      { at: [33, 3.09, -.25], color: 0xb0dcf2, drop: 2.35, width: 1.15, amount: .17 },
+      { at: [55, 3.09, .25], color: 0xeaca9b, drop: 2.35, width: 1.20, amount: .18 }
+    ]
+  },
+  second_campus_1f: {
+    fill: .49, sky: 0xafc1c9, ground: 0x887f73,
+    lamps: [
+      { at: [72.98, 1.47, -4.78], target: [73.77, 1.17, -4.46], tone: 0xffc183, intensity: 10.5, size: [.42, .28] },
+      { at: [72, 2.63, -8.27], target: [72.1, .3, -11.2], tone: 0xaec9d7, intensity: 4.0, size: [1.30, .55] }
+    ],
+    haze: [{ at: [72, 3.09, -4], color: 0xffdab1, drop: 1.6, width: 1.2, amount: .08 }]
+  }
+};
+
+let scatterMaterial;
+function fixtureScatterMaterial() {
+  if (scatterMaterial) return scatterMaterial;
+
+  const size = 48;
+  const light = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const v = y / (size - 1);
+    for (let x = 0; x < size; x++) {
+      const side = Math.sin(Math.PI * x / (size - 1)) ** 2.8;
+      const length = v ** 1.6 * THREE.MathUtils.smoothstep(1 - v, 0, .09);
+      const i = (y * size + x) * 4;
+      light[i] = light[i + 1] = light[i + 2] = 255;
+      light[i + 3] = Math.round(side * length * 255);
+    }
+  }
+  const map = new THREE.DataTexture(light, size, size);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  scatterMaterial = new THREE.MeshBasicMaterial({
+    map, vertexColors: true, side: THREE.DoubleSide, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+  });
+  return scatterMaterial;
+}
+
+export function addFixtureScatter(group, shafts, level) {
+  const points = [], uv = [], colors = [], triangles = [];
+  for (const {at: [x, y, z], color, drop, width, amount} of shafts) {
+    const tint = new THREE.Color(color).multiplyScalar(amount * level);
+    // Two soft sections approximate a beam without a fullscreen fog pass.
+    for (const [dx, dz] of [[1, 0], [0, 1]]) {
+      const first = points.length / 3;
+      const tip = width * .32, skirt = width * .65;
+      points.push(x - dx * skirt, y - drop, z - dz * skirt, x + dx * skirt, y - drop, z + dz * skirt,
+        x + dx * tip, y, z + dz * tip, x - dx * tip, y, z - dz * tip);
+      uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+      for (let vertex = 0; vertex < 4; vertex++) colors.push(tint.r, tint.g, tint.b);
+      triangles.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(triangles);
+  const scatter = new THREE.Mesh(geometry, fixtureScatterMaterial());
+  scatter.name = 'NightFixtureScatter';
+  scatter.raycast = () => {};
+  group.add(scatter);
+}

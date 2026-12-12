@@ -89,7 +89,8 @@ export class FirstCampus8FBridgeEntry {
     SignAnchor.buildHangingSign({
       scene: this.zoneGroup,
       x: -1.0,
-      y: 2.65,
+      y: 2.931,
+      height: .355,
       z: 0,
       ceilingY: 3.2,
       rotationY: Math.PI / 2,
@@ -136,7 +137,9 @@ export class FirstCampus8FBridgeEntry {
       const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.92, 0.04), new THREE.MeshStandardMaterial({ color: 0x2b1c11, roughness: 0.7 }));
       frame.position.z = -0.026; grp.add(frame);
-      grp.add(new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.86), new THREE.MeshBasicMaterial({ map: tex })));
+      const print=new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.86), new THREE.MeshBasicMaterial({ map: tex }));
+      print.name='VestibulePortrait_'+portraitIndex;
+      grp.add(print);
       this.zoneGroup.add(grp);
     };
 
@@ -208,7 +211,7 @@ export class FirstCampus8FBridgeEntry {
     this.interactables.push(historyPhoto);
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_0_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
-    new AccessDoor(this,{id:'BRIDGE_ACCESS',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'天橋感應門',portal:'bridge_from_first',portalFace:-1});
+    new AccessDoor(this,{id:'BRIDGE_ACCESS',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'天橋感應門',portal:'bridge_from_first',portalFace:-1,signDepth:.209,signY:2.55});
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;
   }

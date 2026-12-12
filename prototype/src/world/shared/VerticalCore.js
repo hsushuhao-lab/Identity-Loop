@@ -63,7 +63,7 @@ export function buildVerticalCore(zone,zoneId){
  if(zoneId==='first_campus_4f'&&!gameState.getFlag('STAIR_SHORTCUT_3F_4F')){
    const bolt=solid(stair,m.stainless,[.37,1.44,.14],[.28,.09,.09]);bolt.name='StairBolt_4F_UnlockSide';
  }
- SignAnchor.buildWallPlaque({scene:stair,x:0,y:2.7,z:-.099,width:1.1,height:.3,code:'',title:'安全梯',subtitle:'',header:''});
+ SignAnchor.buildWallPlaque({scene:stair,x:0,y:2.7,z:zoneId==='first_campus_2f'?-.024:-.099,width:1.1,height:.3,code:'',title:'安全梯',subtitle:'',header:''});
  root.updateWorldMatrix(true,true);for(const c of local.colliders)zone.colliders.push(c.applyMatrix4(root.matrixWorld));
  zone.walkables.push(...local.walkables);zone.colliders.push(new THREE.Box3().setFromObject(leaf));
  zone.verticalCore={origin,layout:first?'FIRST_CORE_V1':'SECOND_CORE_V1',lift:[0,3.81],panel:[1.65,3.72],stairs:first?[7.78,1]:[-5,3.78],root};

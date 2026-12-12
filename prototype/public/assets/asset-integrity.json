@@ -525,6 +525,16 @@
       "sha256": "73e28008325018ce17ce0b1944a0fed96271f8f3eaf04e48055731db6f8a561f"
     },
     {
+      "file": "artpass2/night-wear-atlas.webp",
+      "bytes": 51050,
+      "sha256": "560a731c5b834659ede56fe1fdc565fb0b8dd62ed138a1f428f944ff5f998132"
+    },
+    {
+      "file": "artpass2/administration-reservoir.webp",
+      "bytes": 76204,
+      "sha256": "6126ad44d93873ce7c5da76be76b57464e38432fa2e78625a24749bed8536039"
+    },
+    {
       "file": "characters/security/night-guard.webp",
       "bytes": 77254,
       "sha256": "d535b5fdbad1e0c4f10e2d1c4aaea7a61418a5d569dceca23593803465cc9f85"

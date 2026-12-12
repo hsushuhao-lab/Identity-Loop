@@ -20,6 +20,8 @@ import {installSignalLedgerProps} from '../art/SignalLedgerProps.js';
 import {installEchoSurveyProps} from '../art/EchoSurveyProps.js';
 import {installNightInteriors} from '../art/NightInteriors.js';
 import {dressHospitalWalls} from '../art/HospitalWallpaper.js';
+import {installNightWear} from '../art/NightWear.js';
+import {installNightLitter} from '../art/NightLitter.js';
 import {installFlaskKeepsakes} from '../art/FlaskKeepsakes.js';
 
 import { FirstCampus3F } from './zones/FirstCampus3F.js';
@@ -170,6 +172,8 @@ export class WorldRouter {
     installIdentityFloorPhoto(this.activeZoneInstance, zoneId);
     addTravelFixtures(this.activeZoneInstance, zoneId);
     dressHospitalWalls(this.activeZoneInstance.zoneGroup,zoneId);
+    installNightWear(this.activeZoneInstance,zoneId);
+    installNightLitter(this.activeZoneInstance,zoneId);
     this.installReadySurfaceKit(zoneId,this.activeZoneInstance);
     floorStateManager.apply(zoneId,this.activeZoneInstance);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);

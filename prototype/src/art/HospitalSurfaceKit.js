@@ -110,7 +110,7 @@ export function wardSurfacePanels() {
 export function finishHospitalLighting(lightGroup) {
   const saved = [];
   lightGroup?.traverse(light => {
-    if (!light.isRectAreaLight) return;
+    if (!light.isRectAreaLight || light.userData.authoredTone) return;
     saved.push([light, light.color.clone()]);
     light.color.setHex(HOSPITAL_SURFACE_STYLE.overheadColor);
   });

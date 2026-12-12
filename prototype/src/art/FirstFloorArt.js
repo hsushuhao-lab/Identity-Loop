@@ -68,10 +68,10 @@ export function applyFirstFloorArt(level) {
   asset('fern_b',-4.75,0,-2.95,[.46,.46,.46]);
 
   // Wall-side amenities stay on the solid south-wall segment, clear of the 302 doorway.
-  box(-5.55,.56,-3.10,.44,1.12,.34,m.wall);
-  box(-5.55,1.08,-3.02,.28,.14,.18,m.glass);
+  box(-4.67,.49,-3.10,.44,.98,.34,m.wall);
+  box(-4.67,.965,-3.02,.28,.14,.18,m.glass);
   box(-6.10,.18,-3.08,.32,.36,.30,m.wallDark);
-  box(-4.75,1.28,-3.20,.26,.34,.10,m.wall);
+  box(-4.32,1.28,-3.20,.26,.34,.10,m.wall);
 
   // Wall clock and fire/evacuation notice make the lobby read as a staffed hospital space.
   const clockFace=new THREE.Mesh(new THREE.CircleGeometry(.30,32),new THREE.MeshStandardMaterial({color:0xf3f0e6,roughness:.9}));
@@ -126,7 +126,32 @@ export function applyFirstFloorArt(level) {
     }
     box((start+16.2)/2,1.83,-2.42,16.2-start,1.36,.24,m.wall).userData.wallpaper=true;
     for(const child of level.scene.children)if(child.geometry?.parameters.width===60 && child.geometry?.parameters.height===20)child.visible=false;
-    buildCampusBackdrop(root);
+    buildCampusBackdrop(root,{officeView:true});
+    const dripTray=new THREE.Group();
+    dripTray.name='AdminWindowRainTray';dripTray.position.set(5.94,1.151,-2.16);root.add(dripTray);
+    box(5.94,1.129,-2.23,.70,.044,.37,m.wallDark);
+    const rim=new THREE.LatheGeometry([[0,0],[.088,0],[.108,.021],[.110,.040],[.101,.040],[.097,.016],[0,.016]]
+      .map(([x,y])=>new THREE.Vector2(x,y)),28);
+    const tin=new THREE.MeshStandardMaterial({color:0x88735b,metalness:.36,roughness:.59});
+    const bowl=new THREE.Mesh(rim,tin);bowl.scale.x=1.82;bowl.castShadow=true;dripTray.add(bowl);
+    const water=new THREE.Mesh(new THREE.CircleGeometry(.094,28),new THREE.MeshStandardMaterial({
+      color:0x4d5b56,roughness:.24,metalness:.24
+    }));
+    water.rotation.x=-Math.PI/2;water.scale.x=1.81;water.position.y=.021;dripTray.add(water);
+    const paper=new THREE.Mesh(new THREE.BoxGeometry(.092,.134,.003),new THREE.MeshStandardMaterial({
+      color:0xbeb292,roughness:.93
+    }));
+    paper.rotation.x=-Math.PI/2+.19;paper.rotation.z=.15;paper.position.set(.24,.018,-.015);dripTray.add(paper);
+    for(let i=0;i<3;i++){
+      const line=new THREE.Mesh(new THREE.BoxGeometry(.061-i*.006,.001,.004),m.wallDark);
+      line.position.set(.238,.025+i*.003,-.041+i*.017);dripTray.add(line);
+    }
+    dripTray.userData={interactable:true,id:'ADMIN_WINDOW_RAIN_LEDGER',type:'archive_document',
+      label:'查看窗台的雨水巡查紙',documentTitle:'行政走廊・窗台漏雨紀錄',pages:[
+        '窗框西側，雨後積水。淺盤擦乾，巡房時再量。前一班把盤底的刻度補了一道鉛筆線。',
+        '17:00　半格。23:55　兩格。03:30　盤子空了。最後一筆寫著「水在窗外往上走」。'
+      ]};
+    level.interactables.push(dripTray);
     centers.forEach(x => {
       box(x,1.83,-2.195,.04,1.38,.045);
       box(x,1.83,-2.19,2.5,.035,.045);

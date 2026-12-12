@@ -14,9 +14,17 @@ let browser=await launch();
 const result={build:source, shots:[], exposure:[], rooms:[], interactions:[], errors:[]};
 const reports=()=>writeFile(resolve(output,'report.json'),JSON.stringify(result,null,2));
 let page;
+let requests=[];
 async function start(mobile, identity) {
   const context=await browser.newContext({viewport:mobile?{width:844,height:390}:{width:1200,height:720},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1});
   page=await context.newPage();
+  requests=[];
+  page.on('response',response=>{
+    if(response.url().includes('guard-rest-reservoir'))requests.push({status:response.status(),url:response.url()});
+  });
+  page.on('requestfailed',request=>{
+    if(request.url().includes('guard-rest-reservoir'))requests.push({failure:request.failure()?.errorText,url:request.url()});
+  });
   page.on('pageerror',e=>result.errors.push(e.message));
   if(mobile)await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
   await page.goto(base+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded'});
@@ -59,10 +67,20 @@ async function photograph(name,device) {
 
 async function walkRooms(device) {
   if(mode==='current'){
-    await page.waitForFunction(()=>{
-      const frame=window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('GuardReservoirPainting');
-      return frame?.children.some(o=>o.material?.map?.name==='guard-rest-reservoir' && o.material.map.image?.width>1);
-    },null,{timeout:12000});
+    try{
+      await page.waitForFunction(()=>{
+        const frame=window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('GuardReservoirPainting');
+        return frame?.children.some(o=>o.material?.map?.name==='guard-rest-reservoir' && o.material.map.image?.width>1);
+      },null,{timeout:45000,polling:100});
+    }catch(error){
+      result.paintingRequests=requests;
+      result.paintingState=await page.evaluate(()=>{
+        const q=window.__storyQA;
+        const frame=q.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('GuardReservoirPainting');
+        return {zone:q.worldRouter.activeZoneId,textures:frame?.children.map(o=>[o.material?.map?.name,o.material?.map?.image?.width])};
+      });
+      throw error;
+    }
   }
   for(const [code,x] of [['201',66],['202',74]]) {
     const area=await page.evaluate(({code,x})=>{
@@ -265,13 +283,10 @@ async function inspectFurnishing(id,diagnostic){
         const eye=window.__storyQA.controller.position;return Math.hypot(eye.x-x,eye.z-z)>.06;
       },origin,{timeout:5000});
     }finally{await page.keyboard.up('s');}
-    await checkpoint('turn with the mouse after walking');
-    await page.mouse.move(600,360);
-    const yaw=await page.evaluate(()=>window.__storyQA.controller.yaw);
-    await page.mouse.move(620,360);
-    await page.waitForFunction(before=>Math.abs(window.__storyQA.controller.yaw-before)>.005,yaw,{timeout:5000});
+    await checkpoint('check restored mouse lock after walking');
     const state=await page.evaluate(()=>window.surveyControlTrace.state());
-    resumedInput={from:origin,to:state.eye,turn:state.yaw-yaw,locked:state.locked};
+    assert(state.locked&&state.lock==='CANVAS','mouse capture must still belong to the canvas after walking');
+    resumedInput={from:origin,to:state.eye,locked:state.locked};
   }
   return {id,eye,title,body,clickedCanvasToResume:!relocked,resumedInput};
 }

@@ -30,15 +30,16 @@ const skyShader=`
     return sky+vec3(step(0.998,seed)*spot*starOpacity*smoothstep(0.02,0.2,ray.y));
   }`;
 
-function addReservoir(root,sky,bridge){
+function addReservoir(root,sky,bridge,officeView){
   const west=nightTexture('reservoir-dusk','transparent');
   if(!west)return;
   const east=bridge?nightTexture('reservoir-east','transparent'):west;
-  const radius=bridge?30:76,photoHeight=bridge?43:54;
+  const office=officeView?nightTexture('administration-reservoir','transparent'):west;
+  const radius=bridge?30:officeView?31:76,photoHeight=bridge?43:officeView?25:54;
   const material=new THREE.ShaderMaterial({
     uniforms:{...sky.material.uniforms,westMap:{value:west},eastMap:{value:east},
-      tint:{value:new THREE.Color()},photoHeight:{value:photoHeight},returnPass:{value:0}},
-    defines:bridge?{BRIDGE_BANKS:1}:{},
+      tint:{value:new THREE.Color()},photoHeight:{value:photoHeight},returnPass:{value:0},officeMap:{value:office}},
+    defines:bridge?{BRIDGE_BANKS:1}:officeView?{OFFICE_BANK:1}:{},
     side:THREE.BackSide,toneMapped:false,
     vertexShader:`
       varying vec3 localPoint,worldRay;
@@ -55,6 +56,9 @@ function addReservoir(root,sky,bridge){
       uniform float photoHeight;
       #ifdef BRIDGE_BANKS
       uniform float returnPass;
+      #endif
+      #ifdef OFFICE_BANK
+      uniform sampler2D officeMap;
       #endif
       varying vec3 localPoint,worldRay;
       void main(){
@@ -87,6 +91,11 @@ function addReservoir(root,sky,bridge){
           #else
             float turn=(atan(azimuth.x,azimuth.y)/6.2831853+0.5)*4.0;
             vec4 photo=texture2D(westMap,vec2(1.0-abs(mod(turn,2.0)-1.0),v));
+            #ifdef OFFICE_BANK
+              float officeU=clamp(.5+atan(-azimuth.x,-azimuth.y)*.39,0.0,1.0);
+              vec4 bank=texture2D(officeMap,vec2(officeU,v));
+              photo=mix(photo,bank,bank.a*smoothstep(.24,.72,-azimuth.y));
+            #endif
           #endif
           if(photo.a<0.01)discard;
           color=mix(sky,photo.rgb*tint/max(photo.a,0.01),(1.0-smoothstep(0.76,1.0,v))*photo.a);
@@ -100,6 +109,7 @@ function addReservoir(root,sky,bridge){
   const view=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,photoHeight*3,64,1,false),material);
   view.name='Reservoir beyond the windows';view.renderOrder=-2;
   if(bridge){view.position.set(30,3,0);view.scale.x=2.15;}
+  else if(officeView)view.position.set(6,1,0);
   else{view.position.set(22,1,0);view.rotation.y=.41;}
   root.add(view);
 }
@@ -127,7 +137,7 @@ export function preloadCampusBackdropAssets() {
   return Promise.all([preloadOutdoorAssets(), preloadOutdoorMaterials()]);
 }
 
-export function buildCampusBackdrop(parent, { landscapeView = false } = {}) {
+export function buildCampusBackdrop(parent, { landscapeView = false, officeView = false } = {}) {
   const root = new THREE.Group();
   root.name = 'ArtRoot_ExteriorCampus';
   const m = getMaterials();
@@ -231,7 +241,7 @@ export function buildCampusBackdrop(parent, { landscapeView = false } = {}) {
   }
   // Place each bank across the water from the bridge. The other campus windows
   // look past their existing buildings to a wider, distant horizon.
-  addReservoir(root,sky,landscapeView);
+  addReservoir(root,sky,landscapeView,officeView);
   parent.add(root);
   applyExteriorTime(root);
   return root;
