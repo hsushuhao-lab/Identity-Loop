@@ -322,6 +322,10 @@
       </div>
       <div class="locker-body">
         <p id="locker-hint">值班手冊似乎暗示：密碼與今晚交班開始的時間有關。</p>
+        <details id="locker-code-help" class="puzzle-hint" hidden>
+          <summary>提示｜怎麼輸入交班時間？</summary>
+          <p>值班簿記的是 17:00。去掉冒號，輸入 1700。</p>
+        </details>
         <input id="locker-code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" />
         <button id="btn-unlock-locker" class="btn-primary">解鎖</button>
         <div id="locker-status">櫃門鎖定中</div>
@@ -448,6 +452,10 @@
       <div id="story-choice-title" class="bed33-form-header">夜班事件</div>
       <div class="bed33-form-body">
         <p id="story-choice-body"></p>
+        <details id="story-choice-hint" class="puzzle-hint" hidden>
+          <summary>提示｜卡住時查看</summary>
+          <p></p>
+        </details>
       </div>
       <div class="bed33-form-actions">
         <button id="btn-story-secondary" class="btn-secondary">暫緩</button>

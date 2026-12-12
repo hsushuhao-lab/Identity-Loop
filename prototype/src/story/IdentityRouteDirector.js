@@ -721,7 +721,7 @@ export class IdentityRouteDirector {
     }
 
     if (step === 'M8') return { auto: true };
-    if (step === 'M9') return { type: 'legacy_terminal_316', prompt: '使用 316 舊終端選擇姓名與員編，完成最後交班' };
+    if (step === 'M9') return { type: 'legacy_terminal_316', prompt: '使用 316 舊終端選擇姓名，完成最後交班' };
 
     return { contextual: true, fromSpawn: true, distance: 1.45, prompt: this.beats[index]?.review || this.beats[index]?.label || '查看' };
   }
@@ -1153,6 +1153,7 @@ export class IdentityRouteDirector {
     this.uiManager.openStoryChoice({
       title:'空中天橋',
       body:'剛才那個白袍人影就在身後。\n\n理智告訴你不能回頭，但你非常想確認她到底是誰。',
+      hint:'選擇忍住後，繼續朝第一院區前進。直到離開天橋前，鏡頭也要朝前。',
       primaryText:'忍住，不回頭',
       secondaryText:'回頭確認',
       onPrimary:()=>{
@@ -1405,7 +1406,7 @@ export class IdentityRouteDirector {
         const review=beat.chenCrosscheck||beat.zhangCareReview||beat.zhouWarningReview;
         let submitted=false;
         this.uiManager.openStoryChoice({
-          title:review.title,body:review.body,primaryText:review.primary,secondaryText:review.secondary,
+          title:review.title,body:review.body,hint:review.retry,primaryText:review.primary,secondaryText:review.secondary,
           onPrimary:()=>{
             if(submitted)return;
             submitted=true;
@@ -1429,6 +1430,7 @@ export class IdentityRouteDirector {
         this.uiManager.openStoryChoice({
           title:'第一院區 2F 急診｜醫囑單',
           body:'傳真機吐出一張已經填好的「無名男性留觀個案 → 既定病區」醫囑單。\n\n要扣留這張來源可疑的單據，還是順著既有流程簽署？',
+          hint:'單上的目的地早於床邊評估，也沒有接收人。先保留原單，才能回 316 查它從哪裡來。',
           primaryText:'扣留單據，拒絕盲從',
           secondaryText:'簽署交接，送入既定病區',
           systemTrap:'secondary',
@@ -1500,6 +1502,7 @@ export class IdentityRouteDirector {
         this.uiManager.openStoryChoice({
           title:'第二院區｜醫囑單',
           body:'504B 病況已穩定，但這張醫囑單在醫師重新查核前就已填好目的地。\n\n要簽名核准這張醫囑單，還是拒絕簽名並重新核對？',
+          hint:'查到病人是誰，還要查目的地是否成立。這張單在查核前就填好病區，應先退回。',
           primaryText:'不簽名，退回重核',
           secondaryText:'簽名核准醫囑單',
           systemTrap:'secondary',
@@ -1528,6 +1531,7 @@ export class IdentityRouteDirector {
           body:liCharting
             ?'病人已完成床邊核對，工務吊牌與既有資料可以對上。HIS 仍把「建立新病歷」列為標準流程。\n\n要建立新的無名病歷，還是沿用已核對的既有紀錄書寫本次評估？'
             :'HIS 找不到這名男子的有效掛號。\n\n你要直接建立一筆「無名病人」新病歷，還是先核對他的工務吊牌與既有舊掛號？',
+          hint:'從病人身上的工務吊牌回查舊資料。找到能對上的來源，再沿用那筆紀錄。',
           primaryText:liCharting?'沿用既有紀錄，完成評估紀錄':'先核對身分，不新建病歷',
           secondaryText:'建立無名新病歷',
           systemTrap:this.manager.currentIdentity==='LI'?'secondary':null,
@@ -1551,6 +1555,7 @@ export class IdentityRouteDirector {
         this.uiManager.openStoryChoice({
           title:'00:33｜有紀錄，但沒有病人',
           body:'系統已有 1998-ER-0217，建檔時間 00:33；檢傷區、候診區、留觀床卻完全找不到對應的人。\n\n要只查閱既有舊索引，還是把這筆異常直接建立成新的「無名病人」病歷？',
+          hint:'現場三處都找不到病人。只帶原本的流水號回 316 查舊索引。',
           primaryText:'只查既有紀錄，不新建',
           secondaryText:'建立無名新病歷',
           systemTrap:'secondary',
@@ -1590,6 +1595,7 @@ export class IdentityRouteDirector {
         this.uiManager.openStoryChoice({
           title: 'B-Panel 備援控制',
           body: '舊手冊要求 1 → 3 → 4；現場紀錄卻顯示這個順序會鎖死防火門並停止排煙。你要採取哪個操作？',
+          hint: '工務技師提到的「紫色」就是備援排煙。啟動它，讓煙排出去。',
           primaryText: '啟動紫色備援排煙',
           secondaryText: '依舊手冊拉下 1 → 3 → 4',
           systemTrap:this.manager.currentIdentity==='LI'?'secondary':null,
@@ -1654,7 +1660,8 @@ export class IdentityRouteDirector {
       b2_archive: 'B2 封存層',
       b1_dispatch_hub: 'B1 地下救護車接駁調度室'
     };
-    let objective;
+    const binding=this.bindingFor();
+    let objective, hint;
     if(this.step==='M1'&&this.awaitingZone&&this.manager.currentIdentity==='ZHOU'){
       objective='前往第一院區 3F，回 316 補交班';
     }else if(this.step==='LI_ER_2005'){
@@ -1674,20 +1681,31 @@ export class IdentityRouteDirector {
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex>0&&this.beatIndex<6){
       const next=['','翻開值班簿，簽到並閱讀交班附註','從書桌下方活動櫃取得 HIS 登入卡','使用 HIS 工作站完成電子交班','依值班簿的附註解開電子櫃','從櫃中領取正式鑰匙與感應卡'][this.beatIndex];
       objective='完成 316 交班（可自由操作）｜'+next;
+      hint={3:'先用活動櫃裡的登入卡登入，再按工作站的交班簽核。',4:'電子鎖要輸入值班簿上的交班開始時間，格式為四位數。'}[this.beatIndex];
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex===0){
-      if(!this.gameState.getFlag('FOUND_316_SPARE_KEY')) objective='前往三樓警衛查哨點，取得 316 備援鑰匙';
+      if(!this.gameState.getFlag('FOUND_316_SPARE_KEY')){
+        objective='前往三樓警衛查哨點，取得 316 備援鑰匙';
+        hint='沿三樓走廊找到「夜間警衛查哨點」的壁牌，靠近查看牌子下方的備援鑰匙。';
+      }
       else if(!this.gameState.getFlag('OPENED_316')) objective='回到 316 門口，用備援鑰匙開門';
       else objective='走進 316 辦公室，開始正式交班';
     }else{
       objective = this.awaitingZone
         ? `前往${zoneLabels[this.awaitingZone] || '下一個區域'}｜${beat.review || beat.label || ROUTE_STEPS[this.step].label}`
-        : (beat.review || beat.label);
+        : ((binding?.id||binding?.type) && binding.prompt || beat.review || beat.label);
+      if(!this.awaitingZone){
+        if(binding?.proximityBridge)hint='到天橋中段會聽見身後的動靜。繼續往前，直到走出天橋。';
+        else if(this.step==='M9')hint='終端內可直接比對四人的開局地點與記憶物件。';
+        else if(beat.chenLockbox)hint='私人保險箱在五樓值班室桌下，鎖面有四位數的提示。';
+        else if(beat.cartCheck)hint='工作車就在護理站旁。靠近查看車上的藥盒、托盤、血壓計及血氧機。';
+      }
     }
     this.uiManager.renderTaskBoard('目前任務', [
       {
         id: 'identity-route-objective',
         state: 'active',
-        text: objective
+        text: objective,
+        hint
       }
     ]);
   }

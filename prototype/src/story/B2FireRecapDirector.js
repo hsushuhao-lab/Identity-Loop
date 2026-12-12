@@ -72,7 +72,7 @@ function buildVictimMap(){
 }
 
 function buildVictimEvidence(){
-  return '八個位置屬於同一場事故。B2 對四名醫師只保留職務、事故位置與遮罩員編；完整姓名與完整員編配對必須到 3F 文史館的 1998 夜班核心人員名錄交叉核對。';
+  return '八個位置屬於同一場事故。B2 對四名醫師只保留職務、事故位置與遮罩員編。想核對姓名，可以回 3F 文史館翻閱 1998 夜班核心人員名錄。';
 }
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));

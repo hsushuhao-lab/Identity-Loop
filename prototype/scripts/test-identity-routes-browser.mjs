@@ -205,11 +205,10 @@ async function walk(identity,{wrong=false,mobile=false}={}){
 
     if(manualEntryVisible){
       assert.equal(state.step,'M9');
-      assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),8,'M9 must offer two independent four-choice groups');
+      assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),4,'M9 offers only four names');
       const selected=wrong?Object.keys(IDENTITY_PROFILES).find(x=>x!==identity):identity;
       await page.locator(`input[name="m9-name"][value="${selected}"]`).check();
-      await page.locator(`input[name="m9-employee"][value="${selected}"]`).check();
-      await shot(`${identity}${wrong?'-wrong':''}${mobile?'-mobile':''}-choice-pair`);
+      await shot(`${identity}${wrong?'-wrong':''}${mobile?'-mobile':''}-choice-name`);
       await page.locator('.identity-entry-submit').click();
       await page.waitForFunction(()=>window.__storyQA.identityManager.snapshot().runSave.runEnded===true,{},{timeout:30000});
       const ended=await page.evaluate(()=>window.__storyQA.identityManager.snapshot());

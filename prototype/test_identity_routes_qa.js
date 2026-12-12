@@ -272,11 +272,12 @@ for(const [identity,profile] of Object.entries(b2Doctors)){
   assert.equal(map.includes(profile.masked),true,`B2 must preserve masked employee prefix: ${identity}`);
 }
 assert.match(b2RecapSource,/buildVictimMap\(\)/);
-assert.match(b2RecapSource,/完整姓名與完整員編配對必須到 3F 文史館/);
+assert.match(b2RecapSource,/想核對姓名，可以回 3F 文史館/);
 assert.match(mainSourceFor316,/hiddenIdentity:identityLoopMode\?identityManager\?\.currentIdentity:null/);
 assert.match(mainSourceFor316,/CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••/);
 const identityPanelSource=readFileSync(new URL('./src/ui/IdentityLoopPanel.js',import.meta.url),'utf8');
-assert.match(identityPanelSource,/分別選擇姓名與員編/);
+assert.match(identityPanelSource,/選擇這一輪值夜班的姓名/);
+assert.match(identityPanelSource,/比對四人的夜班記憶/);
 assert.match(identityPanelSource,/identity-entry-form/);
 assert.match(identityPanelSource,/正式提交交班/);
 assert.match(identityPanelSource,/input.type='radio'/);

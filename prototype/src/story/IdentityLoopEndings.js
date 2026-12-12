@@ -1,4 +1,4 @@
-import { IDENTITY_PROFILES, IdentityEnum } from '../core/IdentityManager.js';
+import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
 
 export const GOOD_ENDINGS=Object.freeze({
   ZHANG:Object.freeze({title:'THE NAME',lines:['我是第一線住院醫師張守恆。MED-870409。','409-A 裡沒有無名氏。','每一個病人都有名字。']}),
@@ -9,5 +9,15 @@ export const GOOD_ENDINGS=Object.freeze({
 
 export const WRONG_MEMORY_LINES=Object.freeze(['IDENTITY RESTORED','FATAL COGNITIVE DISSONANCE','AUTOBIOGRAPHICAL PROOF MISMATCH','YOU CANNOT ESCAPE AS ANOTHER MAN','RECLASSIFY SUBJECT','UNIDENTIFIED PATIENT','LOCATION 409-A']);
 
+const rosterClues={
+  ZHANG:'提早到四樓病房、先去看 408C；黑咖啡和藍印泥。',
+  LI:'從 316 開始正式交班；熟悉 B-Panel 舊順序 1 → 3 → 4。',
+  ZHOU:'在八樓看團隊合照；記得缺席的攝影者、相機與 Casio。',
+  CHEN:'從天橋趕去第二院區會診；灰滾邊證件與跨院車次 094。'
+};
+
 export function getGoodEnding(identity){return IDENTITY_PROFILES[identity]&&GOOD_ENDINGS[identity]||null;}
-export function getM9Candidates(){return Object.values(IdentityEnum).map(identity=>({identity,...IDENTITY_PROFILES[identity]}));}
+export function getM9Candidates(){return ['LI','ZHANG','ZHOU','CHEN'].map(identity=>{
+  const {name,role}=IDENTITY_PROFILES[identity];
+  return {identity,name,role,clue:rosterClues[identity]};
+});}

@@ -183,7 +183,7 @@ export class UIManager {
     document.getElementById('btn-unlock-locker')?.addEventListener('click',()=>{
       const value=document.getElementById('locker-code')?.value.trim();
       const status=document.getElementById('locker-status');
-      if(value!=='1700'){status.textContent='紅燈閃爍：密碼錯誤';soundManager.playClick();return;}
+      if(value!=='1700'){status.textContent=isIdentityRouteMode()?'密碼錯誤。可展開上方提示確認時間格式。':'紅燈閃爍：密碼錯誤';soundManager.playClick();return;}
       persistentMemory.learnCode('pass_1700');
       status.textContent='綠燈亮起：櫃門已解鎖｜請關閉畫面並從櫃內拿取實體鑰匙與感應卡';
       document.getElementById('locker-contents')?.classList.add('revealed');
@@ -439,6 +439,9 @@ export class UIManager {
   openLocker() {
     document.exitPointerLock?.();
     const opened=this.gameState.getFlag('LOCKER_OPENED');
+    const help=document.getElementById('locker-code-help');
+    help.hidden=opened||!isIdentityRouteMode();
+    help.open=false;
     const contents=document.getElementById('locker-contents');
     contents?.classList.toggle('revealed',opened);
     document.getElementById('locker-status').textContent=opened
@@ -476,6 +479,7 @@ export class UIManager {
     const body=root.querySelector('[data-body]');
     body.innerHTML=`
       <div style="font-size:15px;line-height:1.7;margin-bottom:14px;color:#cdd7d1">灰綠色手提金屬保險箱。四位數機械鎖沒有任何姓名標籤。</div>
+      <details class="puzzle-hint"><summary>提示｜剛才記起的數字</summary><p>摸到旋鈕時，你想起 5、0、4、2。依序輸入 5042。</p></details>
       <div style="font-size:14px;line-height:1.7;margin-bottom:16px;color:#9fb0a5">腦袋還一片空白，手指卻像知道這四個數字該怎麼排列。</div>
       <input id="chen-5042-code" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="____"
         style="width:180px;background:#0b100d;border:1px solid #68786f;color:#fff;font:700 28px ui-monospace,monospace;letter-spacing:12px;padding:10px 14px;border-radius:5px;text-align:center">
@@ -903,12 +907,16 @@ export class UIManager {
     this.loopCutscene.classList.remove('active');
   }
 
-  openStoryChoice({title,body,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null}){
+  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null}){
     document.exitPointerLock?.();
     const primary=document.getElementById('btn-story-primary');
     const secondary=document.getElementById('btn-story-secondary');
     document.getElementById('story-choice-title').textContent=title;
     document.getElementById('story-choice-body').textContent=body;
+    const help=document.getElementById('story-choice-hint');
+    help.hidden=!hint;
+    help.open=false;
+    help.querySelector('p').textContent=hint||'';
     if(primary)primary.textContent=primaryText;
     if(secondary)secondary.textContent=secondaryText;
     this.storyChoiceHandlers={primary:onPrimary,secondary:onSecondary};
@@ -1392,6 +1400,12 @@ export class UIManager {
       const label = document.createElement('span');
       label.className = 'task-text';
       label.textContent = item.text;
+      if(item.hint){
+        const help=document.createElement('small');
+        help.className='task-hint';
+        help.textContent=item.hint;
+        label.append(help);
+      }
       row.append(box, label);
       listEl.appendChild(row);
     }

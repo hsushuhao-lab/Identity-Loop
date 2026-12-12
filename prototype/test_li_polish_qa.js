@@ -47,11 +47,11 @@ assert.match(scenes,/lightFlicker: identity==='LI'/);
 assert.match(director,/playCurrentZoneLightFlicker/);
 assert.match(director,/LI_SECOND_CAMPUS_LIGHT_FLICKER_SEEN/);
 
-// M9 requires two independent selections and commits the pair without a name-only shortcut.
+// M9 has one name selection and a roster the player can consult before committing.
 assert.match(panel,/input.type='radio'/);
-assert.match(panel,/name:\['LI','ZHANG','ZHOU','CHEN'\]/);
-assert.match(panel,/employee:\['CHEN','LI','ZHANG','ZHOU'\]/);
-assert.match(panel,/this\.commit\(selected.name,selected.employee\)/);
+assert.match(panel,/input.name='m9-name'/);
+assert.doesNotMatch(panel,/m9-employee|selected\.employee/);
+assert.match(panel,/this\.commit\(selectedIdentity\)/);
 assert.doesNotMatch(panel,/STAFF ID NOT RECOGNIZED — RETRY|normalize\('NFKC'\)/);
 assert.match(panel,/input.disabled=true/);
 assert.match(sound,/playTerminalKey\(\)/);

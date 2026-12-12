@@ -23,8 +23,8 @@ test('deferring restores world input after closing the panel without spending th
   assert.equal(f.clears,1);
   assert.equal(f.panel.onCommit,null);
   assert.deepEqual(f.manager.snapshot(),saved);
-  assert.equal(f.manager.commitM9('ZHOU','ZHOU').type,'GOOD_END');
-  assert.equal(f.manager.commitM9('ZHOU','ZHOU').reason,'ALREADY_COMMITTED');
+  assert.equal(f.manager.commitM9('ZHOU').type,'GOOD_END');
+  assert.equal(f.manager.commitM9('ZHOU').reason,'ALREADY_COMMITTED');
 });
 
 test('recovery keeps input blocked for a live dialogue or an ended run',()=>{
@@ -32,7 +32,7 @@ test('recovery keeps input blocked for a live dialogue or an ended run',()=>{
   assert.equal(resumeM9WorldInput(controller,f.manager,ui),false);
   ui.dialogueSequence=null;
   assert.equal(resumeM9WorldInput(controller,f.manager,ui),true);
-  f.manager.commitM9('ZHOU','LI');
+  f.manager.commitM9('LI');
   assert.equal(resumeM9WorldInput(controller,f.manager,ui),false);
 });
 
@@ -42,17 +42,17 @@ test('duplicate or stale deferral events cannot resume an ended run',()=>{
   assert.equal(f.panel.deferM9(),true);
   assert.equal(f.panel.deferM9(),false);
   assert.equal(resumes,1);
-  f.classes.add('m9-open');f.manager.commitM9('ZHOU','LI');
+  f.classes.add('m9-open');f.manager.commitM9('LI');
   assert.equal(f.panel.deferM9(),false);
   assert.equal(resumes,1);
 });
 
-test('each identity can leave for evidence and still submit its original pair once',()=>{
+test('each identity can leave for evidence and still submit its name once',()=>{
   for(const identity of ['LI','ZHANG','ZHOU','CHEN']){
     const f=fixture(identity),saved=f.manager.snapshot();
     assert.equal(f.panel.deferM9(),true);
     assert.deepEqual(f.manager.snapshot(),saved);
-    assert.equal(f.manager.commitM9(identity,identity).type,'GOOD_END');
-    assert.equal(f.manager.commitM9(identity,identity).reason,'ALREADY_COMMITTED');
+    assert.equal(f.manager.commitM9(identity).type,'GOOD_END');
+    assert.equal(f.manager.commitM9(identity).reason,'ALREADY_COMMITTED');
   }
 });

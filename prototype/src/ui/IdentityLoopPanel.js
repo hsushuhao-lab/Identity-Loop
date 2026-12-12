@@ -34,7 +34,7 @@ export class IdentityLoopPanel{
     if(!this.root)return;
     this.root.classList.add('visible','archive-open');
     const body=this.root.querySelector('[data-identity-detail]');
-    if(body){body.replaceChildren();const heading=document.createElement('h3');heading.textContent='B2 / IDENTITY ARCHIVE';body.append(heading);const p=document.createElement('p');p.textContent='CURRENT SELF = CORRUPTED｜客觀檔案已恢復，當前身分仍未判定。';body.append(p);const list=document.createElement('ul');for(const item of B2_ARCHIVE_IDENTITIES){const li=document.createElement('li');li.textContent=`封存人員｜${item.role}｜姓名與員編待最終核對`;list.append(li);}body.append(list);const fire=document.createElement('p');fire.className='identity-loop-fire-memory';fire.textContent=B2_FIRE_MEMORY.join(' · ');body.append(fire);}
+    if(body){body.replaceChildren();const heading=document.createElement('h3');heading.textContent='B2 / IDENTITY ARCHIVE';body.append(heading);const p=document.createElement('p');p.textContent='CURRENT SELF = CORRUPTED｜客觀檔案已恢復，當前身分仍未判定。';body.append(p);const list=document.createElement('ul');for(const item of B2_ARCHIVE_IDENTITIES){const li=document.createElement('li');li.textContent=`封存人員｜${item.role}｜姓名待核`;list.append(li);}body.append(list);const fire=document.createElement('p');fire.className='identity-loop-fire-memory';fire.textContent=B2_FIRE_MEMORY.join(' · ');body.append(fire);}
     this.render();
   }
   deferM9(){
@@ -53,11 +53,18 @@ export class IdentityLoopPanel{
     this.onDefer=onDefer;
     this.root.classList.add('visible','m9-open');
     this.root.classList.remove('archive-open','ending-open');
-    this.root.querySelector('[data-identity-detail]').textContent='分別選擇姓名與員編。兩項都必須屬於這一輪的你；選到其他人的資料或不相符的配對，都會使身分核對失敗。正式提交僅有一次，提交後不可更改。若姓名與員編配對仍未確認，先退出終端，到同層 3F 文史館翻閱「1998 夜班核心人員名錄」，再回 316 提交。';
+    this.root.querySelector('[data-identity-detail]').textContent='選擇這一輪值夜班的姓名。先展開提示，比對開局地點與記得的物件。也可暫時離開，回文史館查閱「1998 夜班核心人員名錄」。正式提交只有一次。';
     const choices=this.root.querySelector('[data-identity-choices]');choices.replaceChildren();
     const form=document.createElement('form');form.className='identity-entry-form identity-selection-form';
-    // Keep the evidence readable during the irreversible decision, without
-    // changing either answer list or giving correctness hints.
+    const candidates=getM9Candidates();
+    const roster=document.createElement('details');roster.className='puzzle-hint';
+    const rosterTitle=document.createElement('summary');rosterTitle.textContent='提示｜比對四人的夜班記憶';roster.append(rosterTitle);
+    const rosterList=document.createElement('ul');
+    for(const {name,role,clue} of candidates){
+      const li=document.createElement('li');li.textContent=`${name}（${role}）｜${clue}`;rosterList.append(li);
+    }
+    roster.append(rosterList);form.append(roster);
+
     const binder=document.createElement('details');binder.className='identity-case-binder';
     const binderTitle=document.createElement('summary');binderTitle.textContent='翻閱今晚的值班紀錄（唯讀）';binder.append(binderTitle);
     const binderList=document.createElement('ul');
@@ -84,43 +91,35 @@ export class IdentityLoopPanel{
     const status=document.createElement('div');status.className='identity-entry-status';status.setAttribute('aria-live','polite');
     const summary=document.createElement('p');summary.className='identity-selection-summary';summary.setAttribute('aria-live','polite');
     const submit=document.createElement('button');submit.type='submit';submit.className='identity-entry-submit';submit.textContent='正式提交交班（不可更改）';submit.disabled=true;
-    const candidates=getM9Candidates(),selected={};
-    // Deliberately different fixed orders: rows do not disclose matched pairs.
-    const orders={name:['LI','ZHANG','ZHOU','CHEN'],employee:['CHEN','LI','ZHANG','ZHOU']};
-    for(const [part,title]of [['name','姓名'],['employee','員編']]){
-      const group=document.createElement('fieldset');group.dataset.identityGroup=part;
-      const legend=document.createElement('legend');legend.textContent=title;group.append(legend);
-      for(const identity of orders[part]){
-        const candidate=candidates.find(item=>item.identity===identity);
-        const label=document.createElement('label');label.className='identity-selection-option';
-        const input=document.createElement('input');input.type='radio';input.name='m9-'+part;input.value=identity;input.required=true;
-        const text=document.createElement('span');text.textContent=part==='name'?candidate.name:candidate.employeeId;
-        input.addEventListener('change',()=>{
-          selected[part]=identity;status.textContent='';
-          const n=candidates.find(x=>x.identity===selected.name),e=candidates.find(x=>x.identity===selected.employee);
-          summary.textContent=`姓名：${n?.name||'尚未選擇'}　／　員編：${e?.employeeId||'尚未選擇'}`;
-          submit.disabled=!(n&&e);
-          soundManager.playClick();
-        });
-        label.append(input,text);group.append(label);
-      }
-      form.append(group);
+    let selectedIdentity;
+    const group=document.createElement('fieldset');group.dataset.identityGroup='name';
+    const legend=document.createElement('legend');legend.textContent='姓名';group.append(legend);
+    for(const {identity,name} of candidates){
+      const label=document.createElement('label');label.className='identity-selection-option';
+      const input=document.createElement('input');input.type='radio';input.name='m9-name';input.value=identity;input.required=true;
+      const text=document.createElement('span');text.textContent=name;
+      input.addEventListener('change',()=>{
+        selectedIdentity=identity;
+        summary.textContent=`已選擇 ${name}`;
+        submit.disabled=false;
+        soundManager.playClick();
+      });
+      label.append(input,text);group.append(label);
     }
+    form.append(group);
     let submitting=false;
     form.addEventListener('submit',event=>{
       event.preventDefault();
-      if(submitting||!selected.name||!selected.employee)return;
+      if(submitting||!selectedIdentity)return;
       submitting=true;
       for(const input of form.querySelectorAll('input,button'))input.disabled=true;
-      // Persist the irreversible pair synchronously. Reload during the cinematic
-      // cannot turn a mismatched staff number into a successful name-only result.
-      const result=this.commit(selected.name,selected.employee);
+      const result=this.commit(selectedIdentity);
       if(!result.ok){status.textContent='此回合無法再次提交。';}
     });
-    summary.textContent='姓名：尚未選擇　／　員編：尚未選擇';
+    summary.textContent='尚未選擇姓名';
     form.append(summary,submit,status);choices.append(form);this.root.scrollTop=0;this.render();
   }
-  commit(identity,employeeIdentity){const result=this.manager.commitM9(identity,employeeIdentity);if(!result.ok)return result;this.root?.classList.remove('m9-open');this.root?.querySelector('[data-identity-choices]')?.replaceChildren();this.render();this.showEnding(result);this.onCommit?.(result);return result;}
+  commit(identity){const result=this.manager.commitM9(identity);if(!result.ok)return result;this.root?.classList.remove('m9-open');this.root?.querySelector('[data-identity-choices]')?.replaceChildren();this.render();this.showEnding(result);this.onCommit?.(result);return result;}
   showEnding(result){
     if(!this.root)return;
     this.root.classList.add('visible','ending-open');

@@ -42,16 +42,14 @@ async function start(identity,width=1280){
  for(let i=0;i<15;i++){if(!await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence))break;await page.keyboard.press('KeyE');}
  await page.locator('#identity-loop-panel.m9-open').waitFor();
  assert.equal(await page.locator('.identity-selection-form input[type=text]').count(),0);
- assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),8);
+ assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),4);
+ assert.equal(await page.locator('input[name="m9-employee"]').count(),0);
  assert.equal(await page.locator('.identity-selection-form input:checked').count(),0);
  assert.equal(await page.locator('.identity-entry-submit').isDisabled(),true);
  return hit;
 }
-async function choose(name,staff){
+async function choose(name){
  await page.locator(`input[name="m9-name"][value="${name}"]`).check();
- assert.equal(await page.locator('input[name="m9-employee"]:checked').count(),0,'choosing a name must not auto-pair an ID');
- assert.equal(await page.locator('.identity-entry-submit').isDisabled(),true);
- await page.locator(`input[name="m9-employee"][value="${staff}"]`).check();
  assert.equal(await page.locator('.identity-entry-submit').isEnabled(),true);
 }
 async function check(name,fn){const details=await fn();report.checks.push({name,status:'PASS',details});await save();console.log('M9_PASS',name);}
@@ -59,14 +57,20 @@ async function current(){return page.evaluate(()=>window.__storyQA.identityManag
 try{
  for(const [i,id]of ['LI','ZHANG','ZHOU','CHEN'].entries()){
   const width=i===3?390:1280;const hit=await start(id,width);
-  await check(`${id}: independent unselected groups, accessible terminal, no typed entry`,async()=>{
-   await choose(id,id);await page.evaluate(()=>window.__m9WorldFrame?.());await shot(`${id}-M9-choice-pair-${width}`);
+  await check(`${id}: four names start unselected, clue list is readable`,async()=>{
+   const hint=page.locator('.identity-selection-form .puzzle-hint');
+   await hint.locator('summary').click();
+   assert.equal(await hint.locator('li').count(),4);
+   assert(!/MED-|員編/.test(await hint.innerText()));
+   await shot(`${id}-M9-clues-${width}`);
+   await hint.locator('summary').click();
+   await choose(id);await page.evaluate(()=>window.__m9WorldFrame?.());await shot(`${id}-M9-choice-name-${width}`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   return {hit,width,selectedName:IDENTITY_PROFILES[id].name,selectedId:IDENTITY_PROFILES[id].employeeId};
+   return {hit,width,selectedName:IDENTITY_PROFILES[id].name};
   });
-  await check(`${id}: correct pair plays its own full 24-second three-shot CG`,async()=>{
+  await check(`${id}: correct name plays its own full 24-second three-shot CG`,async()=>{
    await page.locator('.identity-entry-submit').click();
-   const saved=await current();assert.equal(saved.runSave.m9CommittedChoice,id);assert.equal(saved.runSave.m9CommittedEmployeeChoice,id);assert.deepEqual(saved.metaSave.completedGoodEnds,[id]);
+   const saved=await current();assert.equal(saved.runSave.m9CommittedChoice,id);assert.equal(saved.runSave.m9CommittedEmployeeChoice,undefined);assert.deepEqual(saved.metaSave.completedGoodEnds,[id]);
    await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='playing',{},{timeout:30000});
    assert.equal(await page.locator('#identity-good-ending').getAttribute('data-identity'),id);
    // Observe rendered frames in the browser before finish() disposes the scene.
@@ -135,25 +139,21 @@ try{
   });
  }
  for(const id of ['LI','ZHANG','ZHOU','CHEN']){
-  const other=['LI','ZHANG','ZHOU','CHEN'].find(x=>x!==id);
-  for(const [label,name,staff]of [['correct-name-wrong-id',id,other],['wrong-name-correct-id',other,id],['other-person-matched-pair',other,other]]){
-   await start(id);await choose(name,staff);
-   await check(`${id}: ${label} is an irreversible bad ending, including reload`,async()=>{
+  const name=['LI','ZHANG','ZHOU','CHEN'].find(x=>x!==id);
+   await start(id);await choose(name);
+   await check(`${id}: wrong name is an irreversible bad ending, including reload`,async()=>{
     await page.locator('.identity-entry-submit').click();await page.waitForFunction(()=>window.__storyQA.identityManager.runSave.runEnded);
     const saved=await current();assert.deepEqual(saved.metaSave.completedGoodEnds,[]);
-    assert.equal(saved.runSave.m9CommittedChoice,name);assert.equal(saved.runSave.m9CommittedEmployeeChoice,staff);
+    assert.equal(saved.runSave.m9CommittedChoice,name);assert.equal(saved.runSave.m9CommittedEmployeeChoice,undefined);
     assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.committedM9Result.type),'WRONG_MEMORY_BAD_END');
     assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('FINAL_PATIENTIZATION_ACTIVE')),true);
     assert.equal(await page.locator('#identity-good-ending').count(),0);
-    if(label==='correct-name-wrong-id'){
-     await shot(`${id}-wrong-staff-id-locked`);
+     await shot(`${id}-wrong-name-locked`);
      await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.__storyQA?.identityManager.runSave.runEnded,{},{timeout:120000});
      assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.committedM9Result.type),'WRONG_MEMORY_BAD_END');
      assert.equal(await page.locator('#identity-loop-panel.m9-open').count(),0);assert.deepEqual(await current(),saved);
-    }
     assert.equal((await page.evaluate(id=>window.__storyQA.identityLoopPanel.commit(id,id),id)).reason,'ALREADY_COMMITTED');return saved.runSave;
    });
-  }
  }
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.resources,[]);report.verdict='PASS';
 }catch(error){report.verdict='FAIL';report.failure=String(error.stack);console.error(error);if(page)try{await shot('failure');}catch{}process.exitCode=1;}

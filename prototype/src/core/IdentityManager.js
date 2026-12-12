@@ -20,7 +20,7 @@ const ZHOU_PRE_GUARD_ROUTE=Object.freeze(['ZHOU_OPEN_8F','M4','M5','M1','ZHOU_1F
 const ZHOU_PRE16_ROUTE=Object.freeze(['ZHOU_OPEN_8F','M4','M5','M1','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK','M3','M2','ZHOU_2117_RETURN','M6','M7','B2','M8','M9']);
 const clone=value=>JSON.parse(JSON.stringify(value));
 const freshMeta=()=>({completedGoodEnds:[],identityBag:[],m10Unlocked:false});
-const freshRun=()=>({currentIdentity:null,currentRouteStep:0,completedStoryModules:[],currentMilestone:null,evidence:{},m1HandoffCheckpoint:null,m9CommittedChoice:null,m9CommittedEmployeeChoice:null,m9ChoiceRevision:1,runEnded:false,b2Entered:false,runSeed:null});
+const freshRun=()=>({currentIdentity:null,currentRouteStep:0,completedStoryModules:[],currentMilestone:null,evidence:{},m1HandoffCheckpoint:null,m9CommittedChoice:null,m9ChoiceRevision:2,runEnded:false,b2Entered:false,runSeed:null});
 
 function defaultStorage(){
   if(typeof window!=='undefined'&&window.localStorage)return window.localStorage;
@@ -80,7 +80,7 @@ export class IdentityManager{
     runSave.m1HandoffCheckpoint=runSave.currentMilestone==='M1'?validateM1Checkpoint(runSave.m1HandoffCheckpoint,runSave):null;
     // Old released builds accepted only a matched personnel record. Preserve those
     // already-finalized choices; never infer the missing half for a new selection.
-    const migrateM9=runSave.runEnded&&validIdentity(runSave.m9CommittedChoice)&&parsed.runSave?.m9ChoiceRevision!==1;
+    const migrateM9=runSave.runEnded&&validIdentity(runSave.m9CommittedChoice)&&parsed.runSave?.m9ChoiceRevision==null;
     if(migrateM9){runSave.m9CommittedEmployeeChoice=runSave.m9CommittedChoice;runSave.m9ChoiceRevision=1;}
     const state={version:2,metaSave,runSave};
     if(parsed.version!==2||parsed.runSave?.runSeed==null||migrateChen||migrateZhang||migrateZhou||migrateM9)this.storage.setItem(IDENTITY_STORAGE_KEY,JSON.stringify(state));
@@ -166,19 +166,22 @@ export class IdentityManager{
   canEnterB2(){return this.currentRouteStep==='B2'&&!this.runSave.runEnded&&!this.runSave.b2Entered;}
 
   get committedM9Result(){
-    const {runEnded,currentIdentity:identity,m9CommittedChoice:selectedIdentity,m9CommittedEmployeeChoice:selectedEmployeeIdentity}=this.runSave;
-    if(!runEnded||!validIdentity(selectedIdentity)||!validIdentity(selectedEmployeeIdentity))return null;
-    const correct=selectedIdentity===identity&&selectedEmployeeIdentity===identity;
-    return {ok:true,type:correct?'GOOD_END':'WRONG_MEMORY_BAD_END',identity,selectedIdentity,selectedEmployeeIdentity,m10Unlocked:this.metaSave.m10Unlocked};
+    const {runEnded,currentIdentity:identity,m9CommittedChoice:selectedIdentity,m9CommittedEmployeeChoice:selectedEmployeeIdentity,m9ChoiceRevision}=this.runSave;
+    if(!runEnded||!validIdentity(selectedIdentity))return null;
+    const legacyPair=m9ChoiceRevision===1;
+    if(legacyPair&&!validIdentity(selectedEmployeeIdentity))return null;
+    const correct=selectedIdentity===identity&&(!legacyPair||selectedEmployeeIdentity===identity);
+    return {ok:true,type:correct?'GOOD_END':'WRONG_MEMORY_BAD_END',identity,selectedIdentity,...(legacyPair?{selectedEmployeeIdentity}:{}),m10Unlocked:this.metaSave.m10Unlocked};
   }
 
-  commitM9(selectedIdentity,selectedEmployeeIdentity){
+  commitM9(selectedIdentity){
     if(this.runSave.m9CommittedChoice||this.runSave.runEnded)return {ok:false,reason:'ALREADY_COMMITTED'};
     if(this.currentRouteStep!=='M9'||this.runSave.currentRouteStep!==this.route.length-1)return {ok:false,reason:'M9_NOT_ACTIVE'};
-    if(!validIdentity(selectedIdentity)||!validIdentity(selectedEmployeeIdentity))return {ok:false,reason:'INCOMPLETE_SELECTION'};
-    this.runSave.currentMilestone='M9';this.runSave.m9CommittedChoice=selectedIdentity;this.runSave.m9CommittedEmployeeChoice=selectedEmployeeIdentity;this.runSave.m9ChoiceRevision=1;this.runSave.runEnded=true;
+    if(!validIdentity(selectedIdentity))return {ok:false,reason:'INCOMPLETE_SELECTION'};
+    this.runSave.currentMilestone='M9';this.runSave.m9CommittedChoice=selectedIdentity;this.runSave.m9ChoiceRevision=2;this.runSave.runEnded=true;
+    delete this.runSave.m9CommittedEmployeeChoice;
     this.runSave.completedStoryModules.push('M9');this.runSave.currentRouteStep+=1;
-    const correct=selectedIdentity===this.currentIdentity&&selectedEmployeeIdentity===this.currentIdentity;
+    const correct=selectedIdentity===this.currentIdentity;
     if(correct){
       if(!this.metaSave.completedGoodEnds.includes(this.currentIdentity))this.metaSave.completedGoodEnds.push(this.currentIdentity);
       this.metaSave.m10Unlocked=IDENTITIES.every(identity=>this.metaSave.completedGoodEnds.includes(identity));
