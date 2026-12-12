@@ -13,10 +13,12 @@ function openingArtPack(){
     name:'opening-art-pack',apply:'build',
     config(){
       const assets=new URL('./public/assets/',import.meta.url);
-      const models=['hospitalBed','officeChair','storageCabinet','workDesk','printer','bench','plant'];
+      const models=['plant','officeChair','storageCabinet','workDesk','printer','bench','hospitalBed'];
+      // The archive is streamed. All four openings use the surfaces, while
+      // only the ward opening needs the bed model before its first frame.
       const paths=[
-        ...models.map(name=>'models/'+name+'.glb'),
-        ...readdirSync(new URL('textures/opening/',assets)).filter(f=>f.endsWith('.avif')).sort().map(f=>'textures/opening/'+f)
+        ...readdirSync(new URL('textures/opening/',assets)).filter(f=>f.endsWith('.avif')).sort().map(f=>'textures/opening/'+f),
+        ...models.map(name=>'models/'+name+'.glb')
       ];
       const entries=Object.fromEntries(paths.map(path=>[path.split('/').pop(),readFileSync(new URL(path,assets))]));
       source=zipSync(entries,{level:6,mtime:new Date(2000,0,1)});

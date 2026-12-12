@@ -6,14 +6,14 @@ import {preloadAnnieArt} from './AnnieArt.js';
 const annieZones=new Set(['first_campus_3f','skybridge','second_campus_5f','phantom_6f']);
 
 const clinicalSurfaces = ['plaster', 'vinyl', 'terrazzo', 'wood'];
-const clinicalFurniture = ['officeChair', 'storageCabinet', 'workDesk', 'printer', 'bench', 'plant'];
+const clinicalFurniture = ['plant', 'officeChair', 'storageCabinet', 'workDesk', 'printer', 'bench'];
 const exteriorModels = ['shrub', 'fern', 'campusTree'];
 const indoor = models => ({ essential: { models, surfaces: clinicalSurfaces }, optional: { models: [], surfaces: [] } });
 const withExterior = models => ({ essential: { models, surfaces: clinicalSurfaces }, optional: { models: exteriorModels, surfaces: ['ground', 'asphalt'] } });
 
 export const zoneAssetManifest = Object.freeze({
   first_campus_3f: withExterior(clinicalFurniture),
-  first_campus_4f: indoor(['hospitalBed', ...clinicalFurniture]),
+  first_campus_4f: indoor([...clinicalFurniture, 'hospitalBed']),
   ward_service_annex:indoor(['workDesk','storageCabinet']),
   first_campus_2f: withExterior([...clinicalFurniture, 'hospitalBed']),
   first_campus_1f: withExterior(clinicalFurniture),
@@ -32,8 +32,8 @@ export const zoneAssetManifest = Object.freeze({
 
 function preloadEntries(entries,optional=false) {
   return Promise.all([
-    preloadAssetNames(entries.models,{optional}),
-    preloadMaterialSurfaces(entries.surfaces,{optional})
+    preloadMaterialSurfaces(entries.surfaces,{optional}),
+    preloadAssetNames(entries.models,{optional})
   ]);
 }
 

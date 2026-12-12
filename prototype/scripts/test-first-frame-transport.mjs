@@ -1,17 +1,34 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdir, readFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import {basename,join} from 'node:path';
 import {preview} from 'vite';
+import {unzipSync} from 'three/addons/libs/fflate.module.js';
 
 // Exercise the timing tool with a real production opening after one reload.
 const [out='qa-results/first-frame-transport',dist='dist']=process.argv.slice(2);
 await mkdir(out,{recursive:true});
 const openingDocument=await readFile(join(dist,'index.html'));
+const packName=openingDocument.toString().match(/assets\/opening-[a-f0-9]+\.zip/)?.[0];
+assert(packName,'HTML must preload the opening archive');
+const pack=await readFile(join(dist,packName));
+const files=Object.keys(unzipSync(pack));
+assert(files.slice(0,12).every(file=>file.endsWith('.avif'))&&files[12]==='plant.glb');
+assert.equal(files.at(-1),'hospitalBed.glb','the ward-only model must be at the end of the stream');
+const bedStart=pack.indexOf(Buffer.from('hospitalBed.glb'))-30;
+assert.equal(pack.readUInt32LE(bedStart),0x04034b50,'the bed entry must begin at a ZIP file header');
 let scenario='503',documents=0,packRequests=0;
 const server=await preview({configFile:false,base:'./',build:{outDir:dist},preview:{host:'127.0.0.1',port:0},
   plugins:[{name:'first-document-fixture',configurePreviewServer(vite){
     vite.middlewares.use((request,response,next)=>{
+      if(scenario==='slow-bed-tail'&&request.url.endsWith(basename(packName))){
+        packRequests++;
+        response.writeHead(200,{'Content-Type':'application/zip','Content-Length':pack.length});
+        response.write(pack.subarray(0,bedStart));
+        const timer=setTimeout(()=>response.end(pack.subarray(bedStart)),9000);
+        response.on('close',()=>clearTimeout(timer));
+        return;
+      }
       if(scenario==='slow-html'){
         if(/^\/assets\/opening-[a-f0-9]+\.zip/.test(request.url))packRequests++;
         if(request.url.startsWith('/?qa=')){
@@ -71,5 +88,13 @@ try {
   const archive=streamedOpening.resources.find(({file})=>/^assets\/opening-[a-f0-9]+\.zip$/.test(file));
   assert.equal(packRequests,1,'streaming the HTML must still request just one archive');
   assert(archive&&archive.start<streamedOpening.nav.responseEnd-400,'discover the archive in the early HTML chunk');
-  console.log('PASS HTTP 503, retry timing, archive discovery during a slow HTML body, and a single shared archive during a delayed game module.');
+  scenario='slow-bed-tail';packRequests=0;
+  const slowBed=await measure('slow-bed-tail');
+  assert.equal(slowBed.code,0);
+  const [loaded]=await slowBed.read('');
+  assert.equal(packRequests,1);
+  assert(loaded.gameMarks.some(([name])=>name==='opening:assets-ready'));
+  assert(!loaded.gameMarks.some(([name])=>name==='opening:pack-ready'||name==='opening:pack-fallback'),
+    '316 can render with its complete art while the ward bed is still in flight');
+  console.log('PASS HTTP 503, retry timing, early archive discovery, single archive reuse, and 316 opening before a delayed ward bed.');
 } finally {await server.close();}

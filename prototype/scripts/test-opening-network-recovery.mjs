@@ -7,15 +7,15 @@ import {gunzipSync} from 'node:zlib';
 import {transposeTrainer} from '../src/art/TrainerTransport.js';
 import {verifyTrainerTransport} from './verify-trainer-transport.mjs';
 
-const out=process.argv[2]||'qa-results/opening-recovery';
+const [out='qa-results/opening-recovery',dist='dist']=process.argv.slice(2);
 await mkdir(out,{recursive:true});
-const trainerDir='dist/assets/characters/annie';
+const trainerDir=dist+'/assets/characters/annie';
 const trainerFiles=(await readdir(trainerDir)).filter(name=>name.endsWith('.gz.bin'));
 assert.equal(trainerFiles.length,1);
 verifyTrainerTransport(await readFile('public/assets/characters/annie/annie-trainer.glb'),Buffer.from(transposeTrainer(gunzipSync(await readFile(trainerDir+'/'+trainerFiles[0])),false)));
-const packs=(await readdir('dist/assets')).filter(f=>/^opening-.*\.zip$/.test(f));
+const packs=(await readdir(dist+'/assets')).filter(f=>/^opening-.*\.zip$/.test(f));
 assert.equal(packs.length,1);
-const zip=await readFile('dist/assets/'+packs[0]);
+const zip=await readFile(dist+'/assets/'+packs[0]);
 const entries=unzipSync(zip);
 const files=Object.keys(entries);
 assert.equal(files.length,19);
@@ -26,16 +26,18 @@ for(const name of files){
 }
 let scenario='',chairRequests=0,packRequests=0;
 const chair=entries['officeChair.glb'];
-const server=await preview({preview:{host:'127.0.0.1',port:4269,strictPort:true},plugins:[{
+const afterChair=zip.indexOf(Buffer.from(files[files.indexOf('officeChair.glb')+1]))-30;
+assert.equal(zip.readUInt32LE(afterChair),0x04034b50,'keep the complete office-chair entry in the truncated response');
+const server=await preview({build:{outDir:dist},preview:{host:'127.0.0.1',port:4269,strictPort:true},plugins:[{
   name:'simulate-slow-origin',
   configurePreviewServer(s){s.middlewares.use((req,res,next)=>{
     const path=req.url.split('?')[0];
     if(path.endsWith(packs[0])){
       packRequests++;
       if(scenario==='partial-pack'){
-        // A finished chair must remain usable if the later textures stop arriving.
+        // A finished chair must remain usable if later files stop arriving.
         res.writeHead(200,{'Content-Length':zip.length,'Content-Type':'application/zip'});
-        res.write(zip.subarray(0,Math.floor(zip.length/2)));
+        res.write(zip.subarray(0,afterChair));
         return;
       }
       if(scenario==='stalled-pack')return;
