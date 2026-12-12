@@ -513,7 +513,7 @@ export class WardFloorplan {
     // The treatment order sits on the second-campus nursing-station workstation, not in mid-air.
     const orderDesk=this.workstations.find(item=>item.id==='second_station_B').desk;
     const orderTop=new THREE.Box3().setFromObject(orderDesk).max.y;
-    const form=solid(this.zoneGroup,m.lightWarm,[o-1.87,orderTop+.009,-2.06],[.38,.018,.28]);
+    const form=solid(this.zoneGroup,m.lightWarm,[orderDesk.position.x-.65,(Number.isFinite(orderTop)?orderTop:.76)+.009,orderDesk.position.z+.16],[.38,.018,.28]);
     form.name='SecondCampus_ChestTreatmentOrder';
     form.userData={interactable:true,id:'SECOND_CHEST_TRANSFER',type:'second_chest_transfer',label:'查看醫囑單'};
     this.secondCampusTreatmentOrder=form;

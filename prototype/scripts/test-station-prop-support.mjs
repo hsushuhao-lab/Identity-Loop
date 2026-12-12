@@ -103,6 +103,10 @@ for(const [floor,station] of [['first_campus_4f','first_station'],['second_campu
       seated(item.children[index],shelf,id);
       if(!reachable(item))failures.push(`${id} cannot be selected from the aisle`);
     }
+  }else{
+    const order=find('SecondCampus_ChestTreatmentOrder');
+    seated(order,worktop('B'),'5F treatment order');
+    if(!reachable(order))failures.push('5F treatment order cannot be selected from the aisle');
   }
 }
 
