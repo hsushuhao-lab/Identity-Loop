@@ -151,7 +151,9 @@ try{
     }
     const visit=await page.evaluate(()=>({zone:window.worldRouter.activeZoneId,enabled:window.worldRouter.controller.enabled,position:window.worldRouter.controller.position.toArray(),resources:performance.getEntriesByType('resource').map(r=>r.name).filter(n=>n.includes('/assets/'))}));
     assert(visit.position.every(Number.isFinite));
-    await page.screenshot({path:`${out}/${mobile?'touch':'desktop'}-opening.png`});
+    // Capture evidence separately from the interaction and startup deadlines.
+    console.log('Ordinary controls verified',mobile?'touch':'desktop',visit.zone);
+    await page.screenshot({path:`${out}/${mobile?'touch':'desktop'}-opening.png`,timeout:90000});
     report.visits.push({mobile,mobileControls,...visit});await context.close();
   }
   assert.deepEqual(report.errors,[]);

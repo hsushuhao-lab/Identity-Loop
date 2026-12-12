@@ -16,7 +16,8 @@ try{
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(/Shader Error|GL_INVALID/.test(m.text()))errors.push(m.text());});
     await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.__storyQA?.controller.enabled&&!document.querySelector('#asset-loading-mask'),null,{timeout:120000});
+    // Chen starts with dialogue. Walking stays disabled until the player responds.
+    await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneInstance&&!document.querySelector('#asset-loading-mask'),null,{timeout:120000});
     // Advance opening speech using gameplay input. Use the authored bridge
     // entrances to compare identical standing positions on each crossing.
     const interact=()=>touch?page.locator('#touch-interact').tap():page.keyboard.press('e');
@@ -26,6 +27,7 @@ try{
       if(state.talk){if(touch)await page.locator('#touch-continue').tap();else await page.keyboard.press('e');}
       stable=state.ready&&!state.talk?stable+1:0;
     }
+    assert(await page.evaluate(()=>window.__storyQA.controller.enabled&&!window.__storyQA.uiManager.dialogueSequence),identity+' opening dialogue');
     await page.evaluate(async()=>{
       const q=window.__storyQA;await q.prefetch({zoneId:'skybridge'});q.load('skybridge','bridge_from_first');
     });

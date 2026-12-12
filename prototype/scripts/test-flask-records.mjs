@@ -58,7 +58,7 @@ try{
     });
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.__storyQA?.controller.enabled&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
+    await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneInstance&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
     for(let stable=0,i=0;stable<4&&i<75;i++){
       await page.waitForTimeout(330);
       const state=await page.evaluate(()=>{const q=window.__storyQA;return {dialogue:!!q.uiManager.dialogueSequence,ready:q.controller.enabled&&!q.identityRouteDirector.busy};});
@@ -67,6 +67,7 @@ try{
       }
       stable=state.ready&&!state.dialogue?stable+1:0;
     }
+    assert(await page.evaluate(()=>window.__storyQA.controller.enabled&&!window.__storyQA.uiManager.dialogueSequence),identity+' opening dialogue');
     const act=async selector=>touch?page.locator(selector).tap():page.locator(selector).click();
     const interact=async()=>touch?act('#touch-interact'):page.keyboard.press('e');
     async function readSelected(id,phase){
