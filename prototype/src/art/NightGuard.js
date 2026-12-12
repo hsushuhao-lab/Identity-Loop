@@ -1,8 +1,65 @@
 import * as THREE from 'three';
+import {attachRemaster} from './RemasterAsset.js';
+
+export function createNightGuard(isDeskPhoneRinging) {
+  const actor = new THREE.Group();
+  actor.visible = false;
+  attachRemaster(actor, 'guard', (root, clips) => {
+    const mesh = root.getObjectByName('NightGuard_OnDuty');
+    const mixer = new THREE.AnimationMixer(root);
+    const actions = Object.fromEntries(clips.map(clip => [clip.name,mixer.clipAction(clip).play()]));
+    const {Idle,Listen,Blink,Speak,LookLeft,LookRight,DeskCall} = actions;
+    DeskCall.setLoop(THREE.LoopOnce,1);
+    DeskCall.paused = true;
+    DeskCall.clampWhenFinished = true;
+    const duration = DeskCall.getClip().duration;
+    const visitor = new THREE.Vector3();
+    const speaker = document.getElementById('subtitle-speaker');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let last = performance.now(), attention = 0, turn = 0;
+    function update(camera) {
+      const now = performance.now();
+      const dt = reduced.matches ? 0 : Math.min(.14,(now-last)/1000);
+      last = now;
+      if (camera) actor.worldToLocal(camera.getWorldPosition(visitor));
+      const distance = Math.hypot(visitor.x,visitor.z);
+      const near = visitor.z > Math.abs(visitor.x)*.55 ? 1-THREE.MathUtils.smoothstep(distance,1.8,3.5) : 0;
+      attention = THREE.MathUtils.damp(attention,near,5,dt);
+      turn = THREE.MathUtils.damp(turn,near*THREE.MathUtils.clamp(visitor.x,-1,1),5,dt);
+      // The player answers. Wang reaches, hesitates, then withdraws when
+      // the line opens. Scrub the same clip back if the call ends early.
+      const ringing = isDeskPhoneRinging();
+      DeskCall.time = THREE.MathUtils.clamp(DeskCall.time+dt*(ringing?1:-1.35),0,duration);
+      const call = THREE.MathUtils.smoothstep(DeskCall.time,0,.22);
+      DeskCall.weight = call;
+      Idle.weight = 1-call;
+      Listen.weight = attention*(1-call);
+      LookLeft.weight = Math.max(0,-turn)*(1-call);
+      LookRight.weight = Math.max(0,turn)*(1-call);
+      Blink.weight = reduced.matches?0:1;
+      Speak.weight = !reduced.matches && speaker?.textContent==='警衛' && speaker.closest('.visible') ? 1-call : 0;
+      mixer.update(dt);
+      root.updateMatrixWorld(true);
+    }
+    // A raycast can precede the first render. Bind the skin in the post's
+    // world space before Three caches the character's bounding sphere.
+    actor.updateWorldMatrix(true,false);
+    update();
+    mesh.onBeforeRender = (_renderer,_scene,camera) => update(camera);
+    actor.visible = true;
+  }).then(root => {
+    if (!root && actor.parent) {
+      const fallback = createLegacyGuard(isDeskPhoneRinging);
+      actor.add(fallback);
+      actor.visible = true;
+    }
+  });
+  return actor;
+}
 
 // Ring measurements on the two 1024 × 1536 character reference views.
 // Each row gives height in the photo, left/right silhouette, depth and forward offset.
-const sections = [
+export const sections = [
   // Head, neck, shirt and pelvis
   [[15,463,480,7,0],[24,442,506,34,0],[41,419,525,58,0],[68,396,544,75,0],[100,391,555,86,2],[122,395,559,85,2],[138,399,562,84,3],[145,400,563,84,3],[150,400,562,83,4],[155,401,562,82,4],[163,401,562,81,6],[182,418,558,78,5],[195,427,554,77,4],[217,450,547,64,4],[232,480,532,35,3]],
   [[173,441,530,48,-4],[208,434,547,50,-6],[244,419,553,54,-8],[271,406,565,60,-9]],
@@ -20,14 +77,14 @@ const sections = [
 
 // Each strip wraps a complete volume. The three photographic views have
 // already been aligned and blended, including the ears and temples.
-const atlasRects = [
+export const atlasRects = [
   [4,4,384,156],[392,4,118,72],[4,168,584,340],[596,4,212,252],
   [812,4,208,224],[392,82,100,70],[4,516,240,344],[248,516,240,344],
   [500,516,200,52],[704,516,200,52]
 ];
 const noseDepth = {122:5,138:14,145:17,150:15,155:8,163:2,182:4,195:2};
 
-export function createNightGuard(isDeskPhoneRinging) {
+function createLegacyGuard(isDeskPhoneRinging) {
   const position=[], uv=[], color=[], index=[], breath=[], glance=[], nod=[];
   const scale=1.72/(1526-15), sides=12;
   for(const [part,profile] of sections.entries()){

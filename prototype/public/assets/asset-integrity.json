@@ -553,6 +553,26 @@
       "file": "characters/patients/ward-504b.webp",
       "bytes": 9244,
       "sha256": "30ce98d7256ec357390fa124c5bd279d9d8f01e352e3168b7dac5c64bf743afc"
+    },
+    {
+      "file": "remaster/room316.glb",
+      "bytes": 603696,
+      "sha256": "ab252adb64efe6e4d7742184450434178fd32172d867dbe63fbbecfd4a3563f0"
+    },
+    {
+      "file": "remaster/station4.glb",
+      "bytes": 733640,
+      "sha256": "dc5ae603d219fcc04b9ffa27f5f4bc973e5af3e8dcbac49eb9830e8621968074"
+    },
+    {
+      "file": "remaster/guardDesk.glb",
+      "bytes": 260808,
+      "sha256": "852c115d129769998ede8f4a5adffbad21a325ff80a617debef0d39fbc349516"
+    },
+    {
+      "file": "remaster/guard.glb",
+      "bytes": 626872,
+      "sha256": "8616dc3e677354c2f1ea0f9f0b2c2cf2f058e2e33f40fd20a872be0408f75edc"
     }
   ]
 }

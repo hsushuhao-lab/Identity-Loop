@@ -124,6 +124,7 @@ jobs:
           node scripts/write-build-info.mjs
           npm run build
           node scripts/verify-trainer-transport.mjs dist
+          node scripts/verify-remaster.mjs dist
       - name: Setup Pages
         if: steps.freshness.outputs.current == 'true'
         uses: actions/configure-pages@v5

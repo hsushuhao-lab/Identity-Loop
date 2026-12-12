@@ -172,7 +172,7 @@ export function applyFirstFloorArt(level) {
     for(let line=0;line<7;line++) box(x,2.17-line*.055,8.229,.29-(line%3)*.04,.006,.002,m.wallDark);
   }
   // Public administrative notices are distinct from the duty instructions inside 316.
-  [[5.1,'行政公告','ADMINISTRATION']].forEach(([x,title,subtitle]) => {
+  [[5.26,'行政公告','ADMINISTRATION']].forEach(([x,title,subtitle]) => {
     box(x,1.92,2.255,2.2,1.05,.045,m.floorWood);
     const canvas=document.createElement('canvas');
     canvas.width=1024; canvas.height=512;

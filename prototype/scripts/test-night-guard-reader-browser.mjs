@@ -22,7 +22,7 @@ async function verifyPromptView(page,model,label) {
     const box=q.uiManager.promptEl.getBoundingClientRect();
     const vertices=object.geometry.attributes.position,points=[];
     for(let i=0;i<vertices.count;i++){
-      const v=c.position.clone().fromBufferAttribute(vertices,i).applyMatrix4(object.matrixWorld).project(c.camera);
+      const v=object.getVertexPosition(i,c.position.clone()).applyMatrix4(object.matrixWorld).project(c.camera);
       points.push([(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]);
     }
     const subject={left:Math.min(...points.map(p=>p[0])),right:Math.max(...points.map(p=>p[0])),
@@ -47,7 +47,10 @@ try{
     page.setDefaultTimeout(15000);
     const requests=[];
     page.on('pageerror',err=>result.errors.push(err.message));
-    page.on('request',r=>{if(r.url().includes('/characters/security/'))requests.push(r.url().split('/').at(-1));});
+    page.on('request',r=>{
+      const url=r.url().replace(/\.[a-f0-9]{12}\.gz\.bin$/,'');
+      if(url.includes('/characters/security/')||url.endsWith('/guard.glb'))requests.push(url.split('/').at(-1));
+    });
     await page.addInitScript(loop=>{
       const raf=requestAnimationFrame.bind(window);
       window.requestAnimationFrame=fn=>fn.name===loop?0:raf(fn);
@@ -65,17 +68,19 @@ try{
     });
     await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance?.nightGuard?.children[0]?.visible);
     const pose=await page.evaluate(()=>{
-      const q=window.__storyQA,z=q.worldRouter.activeZoneInstance,c=q.controller,post=z.guardPostObject,actor=z.nightGuard.children[0];
+      const q=window.__storyQA,z=q.worldRouter.activeZoneInstance,c=q.controller,post=z.guardPostObject,actor=z.nightGuard.getObjectByName('NightGuard_OnDuty');
       post.updateWorldMatrix(true,true);
       const at=(x,y,z)=>post.localToWorld(c.position.clone().set(x,y,z));
       const eye=at(.10,1.65,2.15); c.teleport(...eye.toArray());
-      const target=at(.10,1.52,-.87);
-      const aim=q.lookAt(target.toArray());
+      // Use the actual centre line of the moving guard, including his neck.
+      const hits=[1.36,1.61,1.52].map(y=>q.lookAt(at(z.nightGuard.position.x,y,z.nightGuard.position.z).toArray()).current);
       q.qualitySettings.lastRender=0;q.qualitySettings.render(performance.now());
-      return {aim:aim.current,feet:actor.geometry.attributes.position.getY(actor.geometry.attributes.position.count-1),
+      actor.geometry.computeBoundingBox();
+      return {aim:hits.at(-1),hits,feet:actor.geometry.boundingBox.min.y,joints:actor.skeleton.bones.length,
         triangles:actor.geometry.index.count/3,supported:c.supportedHeight(eye.x,eye.z)!==null,blocked:c.checkCollision(eye.x,eye.z)};
     });
-    assert.equal(pose.feet,0);assert.equal(pose.supported,true);assert.equal(pose.blocked,false);assert.equal(pose.aim,'OLD_GUARD_POST');
+    assert.equal(pose.feet,0);assert.ok(pose.joints>=20);assert.equal(pose.supported,true);assert.equal(pose.blocked,false);assert.equal(pose.aim,'OLD_GUARD_POST');
+    assert.deepEqual(pose.hits,Array(3).fill('OLD_GUARD_POST'),label+' chest, face, neck');
     const views=[await verifyPromptView(page,'guard',label+'-guard')];
     if(mobile){await page.evaluate(()=>window.__storyQA.touchControls.refresh());await page.locator('#touch-interact').tap();}
     else await page.keyboard.press('KeyE');
@@ -97,8 +102,12 @@ try{
     await page.locator('#archive-modal.active').waitFor();
     assert.equal(await page.evaluate(()=>document.activeElement.id),'btn-close-archive');
     await page.screenshot({path:out+'/'+label+'-reader.png'});
-    if(mobile)await page.locator('#btn-archive-next').tap();else await page.keyboard.press('ArrowRight');
-    assert.equal(await page.locator('#archive-page-indicator').innerText(),'2 / 2');
+    assert.match(pages.at(-1),/七號寄物回電/);
+    for(let i=1;i<pages.length;i++){
+      if(mobile)await page.locator('#btn-archive-next').tap();else await page.keyboard.press('ArrowRight');
+      assert.equal(await page.locator('#archive-page-indicator').innerText(),(i+1)+' / '+pages.length);
+      assert.equal(await page.evaluate(()=>window.__archiveRead||0),Number(i===pages.length-1));
+    }
     if(mobile){await page.locator('#btn-archive-prev').tap();await page.locator('#btn-archive-next').tap();}
     else {await page.keyboard.press('ArrowLeft');await page.keyboard.press('ArrowRight');}
     assert.equal(await page.evaluate(()=>window.__archiveRead),1);

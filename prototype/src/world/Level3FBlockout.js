@@ -476,6 +476,7 @@ export class Level3FBlockout {
 
     // 316 desk phone: ordinary before handoff, uncanny afterwards.
     const phoneBase=new THREE.Group();phoneBase.name='DutyPhone_316_Base';phoneBase.position.set(5.45,.02,5.72);this.scene.add(phoneBase);
+    this.phoneBase=phoneBase;
     const phonePart=(material,position,size)=>{const part=new THREE.Mesh(new THREE.BoxGeometry(...size),material);part.position.set(...position);phoneBase.add(part);return part;};
     phonePart(this.materials.wallDark,[0,.84,0],[.28,.07,.20]);
     this.flaskLineLamp=phonePart(new THREE.MeshStandardMaterial({color:0x67411c,emissive:0xffac36,emissiveIntensity:0,roughness:.38}),[.116,.879,.035],[.034,.008,.052]);
@@ -559,8 +560,9 @@ export class Level3FBlockout {
     penGeo.rotateZ(Math.PI / 2);
     const penMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.6 });
     const pen = new THREE.Mesh(penGeo, penMat);
-    pen.position.set(6.7, 0.84, 6.0);
+    pen.position.set(6.72, 0.828, 6.0);
     this.scene.add(pen);
+    this.deskDetails=[logBook,page,pen,lampShade,lampBase];
 
     // Hitbox for Duty Log
     const logHitbox = new THREE.Mesh(
@@ -583,8 +585,11 @@ export class Level3FBlockout {
     // buried inside the solid desk body, reachable only through opaque geometry.
     const credentialFace=new THREE.Mesh(new THREE.BoxGeometry(.70,.58,.065),new THREE.MeshStandardMaterial({color:0x66503c,roughness:.76}));
     credentialFace.name='316_CredentialDrawer_Front';credentialFace.position.set(6.75,.39,5.465);this.scene.add(credentialFace);
+    const pedestal=new THREE.Mesh(new THREE.BoxGeometry(.688,.68,.258),this.materials.wood);
+    pedestal.position.set(6.75,.34,5.6265);this.scene.add(pedestal);this.deskDetails.push(pedestal);
     const credentialHandle=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,.045),this.materials.metal);
     credentialHandle.position.set(6.75,.57,5.415);this.scene.add(credentialHandle);
+    this.deskDetails.push(credentialFace,credentialHandle);
     const credentialDrawer=new THREE.Mesh(new THREE.BoxGeometry(.72,.62,.14),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     credentialDrawer.position.set(6.75,.39,5.37);
     credentialDrawer.userData={
@@ -779,6 +784,7 @@ export class Level3FBlockout {
     const jambTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.42), frameMat);
     jambTop.position.set(2.4, 2.37, 2.5);
     this.scene.add(jambTop);
+    this.doorFrame=[jambLeft,jambRight,jambTop];
 
     // 316 is locked after office hours. The spare key is hidden nearby.
     const doorMat = materialForSurface('doorWood', 1.08, 2.28);

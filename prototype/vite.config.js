@@ -9,6 +9,7 @@ import {zipSync} from 'three/addons/libs/fflate.module.js';
 
 function openingArtPack(){
   let fileName,source,trainerName,trainer;
+  const details=[];
   return {
     name:'opening-art-pack',apply:'build',
     config(){
@@ -25,11 +26,20 @@ function openingArtPack(){
       fileName='assets/opening-'+createHash('sha256').update(source).digest('hex').slice(0,12)+'.zip';
       trainer=gzipSync(transposeTrainer(buildTrainerGlb(readFileSync(new URL('characters/annie/annie-trainer.glb',assets))),true),{level:9});
       trainerName='assets/characters/annie/annie-trainer.glb.'+createHash('sha256').update(trainer).digest('hex').slice(0,12)+'.gz.bin';
-      return {define:{__OPENING_ART_PACK__:JSON.stringify(fileName),__OPENING_ART_COUNT__:paths.length,__PACKED_TRAINER__:JSON.stringify(trainerName)}};
+      const detailPaths={};
+      for(const file of readdirSync(new URL('remaster/',assets)).filter(name=>name.endsWith('.glb'))){
+        const source=gzipSync(readFileSync(new URL('remaster/'+file,assets)),{level:9});
+        const path='assets/remaster/'+file+'.'+createHash('sha256').update(source).digest('hex').slice(0,12)+'.gz.bin';
+        details.push({type:'asset',fileName:path,source});
+        detailPaths[file.slice(0,-4)]=path;
+      }
+      return {define:{__OPENING_ART_PACK__:JSON.stringify(fileName),__OPENING_ART_COUNT__:paths.length,__PACKED_TRAINER__:JSON.stringify(trainerName),
+        __REMASTER_PACKS__:JSON.stringify(detailPaths)}};
     },
     generateBundle(){
       this.emitFile({type:'asset',fileName,source});
       this.emitFile({type:'asset',fileName:trainerName,source:trainer});
+      for(const detail of details)this.emitFile(detail);
     },
     transformIndexHtml:{order:'post',handler(html,{bundle}){
       const decoder=Object.values(bundle).find(file=>file.type==='chunk'&&file.name==='opening-pack');

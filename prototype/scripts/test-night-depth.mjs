@@ -29,6 +29,7 @@ for (const [zoneId, panelCount, beamCount] of [
   const powers = panels().map(panel => panel.intensity);
   assert(Math.max(...powers) > Math.min(...powers), zoneId + ' has unequal pools');
   const daytimeFill = fill();
+  const reflection = scene.environmentIntensity;
   assert(daytimeFill > .15 && daytimeFill < VisualProfile.ACT1_DUSK_NORMAL.fill * .6);
   const sprite = group.getObjectByName('NightFixtureScatter');
   assert.equal(sprite.geometry.index.count, beamCount * 12, 'a pair of triangles in two sections per lamp');
@@ -64,6 +65,12 @@ for (const [zoneId, panelCount, beamCount] of [
   assert(Math.max(...panels().map(panel => panel.intensity)) < brightest / 2);
   assert(fill() < daytimeFill && fill() > 0);
   light('03:30');
+  if (['first_campus_1f','first_campus_3f','first_campus_4f'].includes(zoneId)) {
+    assert(scene.environmentIntensity > 0 && scene.environmentIntensity < reflection * .3);
+    applyZoneLighting({group,scene,zoneGroup,zoneId:'first_campus_8f',storyTime:'03:30'});
+    assert.equal(scene.environmentIntensity,.25,'do not carry the dim reflection into the gallery');
+    light('03:30');
+  }
   assert(fill() > .035 && fill() < daytimeFill, 'late navigation still gets base fill');
 }
 

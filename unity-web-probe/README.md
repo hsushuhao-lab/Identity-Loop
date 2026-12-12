@@ -23,3 +23,42 @@ $projectPath = (Resolve-Path '.\unity-web-probe').Path
 - 同機、同時段與現版 316 和四樓的首位元組後時間比較，連同全程、最慢值及下載量一起看。[完整決策門檻](../docs/UNITY_WEB_PRODUCTION_PLAN.md)
 
 目前完成原始碼與網頁介面測試。Unity 編輯器建置、實際 3D 互動與時間數據待啟用引擎後取得。
+
+## P2 共用美術
+
+三個樣段共用 [四份 GLB](../prototype/public/assets/remaster/)。每份以公尺建模，Y 軸朝上，內嵌 JPEG 或 PNG、金屬度與粗糙度材質。網頁版另產生有內容雜湊的壓縮檔，解壓後必須和原檔逐位元組相同。開場 ZIP 沿用原本的表面與家具。主模型在所在樓層繪出後才下載，警衛另外受劇情控制。
+
+| 來源 | 支點和組裝 | 遊戲端保留的行為 |
+|---|---|---|
+| [room316](../prototype/scripts/build-room316.mjs) | 固定門框與門扇分開。Door316 中心在 (2.4, 1.14, 2.46)，電話和簿冊放在高 0.82 公尺的檯面。 | 開關門、碰撞、21:17 玻璃背光及來電黃燈 |
+| [station4](../prototype/scripts/build-station4.mjs) | CallBay 是玻璃隔間，Call408C 是呼叫燈。Seal409 跟隨門扇。文件、藥車與治療車各自掛回所在的桌面或底盤。 | 表單、核對流程、車輪底盤、通行限制及互動判斷 |
+| [guardDesk](../prototype/scripts/bake-guard-desk.mjs) | Wang_NightDesk 原點是警衛台檯面中心，高 1.14 公尺。聽筒中心在警衛台局部座標 (0.72, 1.30, 0.145)。 | 桌面原有的燈光與電話接聽區 |
+| [guard](../prototype/scripts/night-guard-art/rig.js) | 角色腳底為原點。在警衛台局部座標 (0.16, 0.005, −0.87) 放置，繞 Y 軸 0.08 弧度。 | 出勤、玩家距離與方向、對話、響鈴、減少動態效果 |
+
+以上座標為來源座標。匯入後比對左右手、門的開啟方向與聽筒位置，避免重複轉換軸向。檯燈光源、開門邏輯及碰撞留在引擎端。共用的是這批美術與動作，其他樓層及遊戲系統仍在 Three.js。
+
+### 重建和驗證
+
+以儲存庫內原創幾何與材質製作。人物沿用[原有虛構警衛參考圖](../docs/quality/NIGHT_GUARD_ART.md)。在 `prototype` 目錄執行下列命令。重建貼圖需要 Playwright Chromium 和繁中字型。正式建置直接使用提交的 GLB，避免字型環境改變字形。
+
+```sh
+node scripts/build-room316.mjs
+node scripts/build-station4.mjs
+node scripts/bake-guard-desk.mjs
+node scripts/night-guard-art/build.mjs
+node scripts/verify-art-assets.mjs
+npm run build
+node scripts/verify-remaster.mjs dist
+node scripts/test-remaster-stream.mjs dist
+node scripts/test-remaster-316.mjs dist
+node scripts/test-remaster-station.mjs dist
+node scripts/test-night-guard-views.mjs dist
+```
+
+### Unity 恢復試作後
+
+1. 保留 P1 的啟動測量，先不把美術放入空場景。準備做 P2 時，依 [Unity glTFast 官方安裝說明](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.12/manual/installation.html) 在 Package Manager 加入 `com.unity.cloud.gltfast`，確認 Animation 和 Image Conversion 已啟用。
+2. 執行 **Night Shift → Import and check shared models**。[編輯器指令](Assets/Editor/NightShiftArt.cs) 會將同一批 GLB 複製到 `Assets/Generated/Remaster`，覆蓋此處的生成副本並檢查網格、材質、貼圖、骨架和動畫名稱。若發生匯入器衝突，請依 [Editor Import](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.12/manual/ImportEditor.html) 確認預設匯入器。
+3. 在獨立樣段開啟警衛模型，逐段預覽 Idle、Blink、Listen、Speak、LookLeft、LookRight 及 DeskCall。核對眨眼、下巴、手指和左手接觸點。讓來電演出停在話筒上，由玩家接聽後收手。用 [P2 同鏡位和載入條件](../docs/UNITY_WEB_PRODUCTION_PLAN.md) 覆核。
+
+這輪未安裝 Unity。網頁版、GLB 結構與壓縮一致性可以獨立驗證。Unity 匯入、材質色差、動畫播放和 Web 建置仍待實測。

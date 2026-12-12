@@ -4,6 +4,7 @@ import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { artRoot, asset, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
 import { dressFirstReception } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
+import { attachRemaster } from '../../art/RemasterAsset.js';
 import { buildRoomWing } from '../shared/RoomWing.js';
 import { Doorway } from '../shared/Doorway.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
@@ -303,7 +304,7 @@ export class FirstCampus1F {
     photoLamp.position.set(-10.72,2.75,6.95);
     this.zoneGroup.add(photoLamp);
     const cctv=monitor(guardPost,this.gf.materials,-.48,1.14,-.18,0);cctv.name='OldGuardPost_CCTVMonitor';
-    solid(guardPost,this.gf.materials.metal,[.50,1.15,-.1],[.30,.12,.22]);
+    solid(guardPost,this.gf.materials.metal,[.50,1.20,-.1],[.30,.12,.22]);
     solid(guardPost,this.gf.materials.lightWarm,[.06,1.149,.08],[.36,.018,.24]).name='OldGuardPost_NightLogbook';
     // Use the same visual language as the 316 / duty-room extension phones:
     // dark base, keypad, separate handset and coiled cord. The hitbox is normally
@@ -348,6 +349,14 @@ export class FirstCampus1F {
     const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,.30,12),this.gf.materials.metal);lampStem.position.y=.15;taskLamp.add(lampStem);
     const lampHead=new THREE.Mesh(new THREE.ConeGeometry(.09,.10,20,1,true),this.gf.materials.wallBumper);lampHead.position.set(0,.31,.03);lampHead.rotation.x=Math.PI;taskLamp.add(lampHead);
     const lampLight=new THREE.PointLight(0xe9dfc0,.18,1.8,2);lampLight.name='OldGuardPost_WarmTaskLight';lampLight.position.set(0,.28,.08);taskLamp.add(lampLight);
+    // Keep the story hit target and the exact centre of the receiver in both versions.
+    void attachRemaster(guardPost,'guardDesk',root=>{
+      root.position.y=1.14;
+      for(const part of deskPhone.children)if(part!==guardPhoneHit)part.visible=false;
+      guardPost.getObjectByName('OldGuardPost_NightLogbook').visible=false;
+      lampStem.visible=lampHead.visible=false;
+      lampLight.position.set(.134,.255,0);
+    });
     asset(guardPost,'storageCabinet',[-1.25,0,-.16],[.45,.9,.55]);
     CollisionFactory.addBox(this.colliders,-10.7,.55,3.2,2.3,1.1,1.9);
     SignAnchor.buildWallPlaque({scene:guardPost,x:0,y:.72,z:.43,rotationY:0,width:1.2,height:.34,code:'SECURITY',title:'警衛台',subtitle:'NIGHT SECURITY POST',header:''});

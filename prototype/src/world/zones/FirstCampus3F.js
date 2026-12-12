@@ -16,6 +16,7 @@ import { KeyedKnobDoor } from '../shared/KeyedKnobDoor.js';
 import { asset, solid } from '../../art/ArtDetails.js';
 import { getCorePersonnelProfiles } from '../../story/CharacterBible.js';
 import { buildArchiveGalleryTexture } from '../../art/ArtPass2Assets.js';
+import { attachRemaster } from '../../art/RemasterAsset.js';
 
 export class FirstCampus3F {
   constructor(scene, geometryFactory) {
@@ -447,8 +448,40 @@ export class FirstCampus3F {
       }
     });
     this.applyGamePhase(gameState.getGamePhase?.()||'Phase0_1700_FirstArrival');
+    void attachRemaster(this.zoneGroup,'room316',root=>this.install316Details(root));
 
     return this;
+  }
+
+  install316Details(root) {
+    const level=this.levelInstance, leaf=level.officeDoorLeaf;
+    // The GLB was authored with the door closed. It may already be open on
+    // restore or by the time the download completes. Keep the original hitbox.
+    leaf.material=new THREE.MeshBasicMaterial({visible:false});
+    for(const part of leaf.children)part.visible=false;
+    const panel=root.getObjectByName('Door316');
+    panel.position.set(0,0,0);
+    leaf.add(panel);
+    this.wiredPane=panel.getObjectByName('WiredPane316');
+    this.update316Glass();
+    for(const part of [...level.doorFrame,...level.deskDetails])part.visible=false;
+    level.phoneBase.getObjectByName('DutyPhone_316_Handset').name='FallbackHandset316';
+    level.phoneBase.visible=false;
+    const oldLamp=level.flaskLineLamp;
+    oldLamp.name='FallbackLineLamp316';
+    level.flaskLineLamp=root.getObjectByName('316_AmberLineLamp');
+    level.flaskLineLamp.material.emissive.copy(oldLamp.material.emissive);
+    level.flaskLineLamp.material.emissiveIntensity=oldLamp.material.emissiveIntensity;
+    root.updateWorldMatrix(true,true);
+    level.phoneMesh.attach(root.getObjectByName('Phone316'));
+    level.dutyLogMesh.attach(root.getObjectByName('Register316'));
+    this.zoneGroup.updateMatrixWorld(true);
+  }
+
+  update316Glass() {
+    if(!this.wiredPane)return;
+    const late=gameState.gameTime>='21:17'||gameState.gameTime<'12:00';
+    this.wiredPane.material.emissiveIntensity=late ? .16 : 1;
   }
 
   applyGamePhase(phase,state=gameState) {
@@ -531,6 +564,7 @@ export class FirstCampus3F {
 
   syncStoryState() {
     this.setGalleryTime?.(gameState.gameTime);
+    this.update316Glass();
     const liPatrol=gameState.getFlag('LI_2117_PATROL_ACTIVE')===true;
     const moved=liPatrol||gameState.getFlag('NIGHT_PATROL_RETURN_3F')||gameState.getFlag('B2_EXITED_PERMANENTLY');
     const finalOffice=gameState.getFlag('B2_EXITED_PERMANENTLY')&&(gameState.getFlag('M7_B2_RESOLVED')||gameState.getFlag('HISTORY_PERSONNEL_PROFILES_REVIEWED'));

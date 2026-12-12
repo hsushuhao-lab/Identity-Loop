@@ -1,5 +1,11 @@
 # Night guard art source
 
+## Shared rig
+
+The P2 version uses [guard.glb](../../prototype/public/assets/remaster/guard.glb) at Wang's post. [The rig builder](../../prototype/scripts/night-guard-art/rig.js) combines the existing fictional desk portrait and standing reference atlas into a 1024 × 1024 texture. The 23-joint skin has seven clips, including eyelids, a speaking jaw, attention turns and a left-handed reach to the receiver. The player still answers the call. The original standing mesh described below remains available when the GLB cannot load. [Assembly and import notes](../../unity-web-probe/README.md).
+
+## Reference views and fallback
+
 OpenAI ImageGen generated four reference images of the fictional guard on 2026-12-10. The character comes from the game's 1998 character bible. The desk portrait established his likeness. The standing front used the portrait, the rear used the front, and the profile used the packed standing front and rear as its reference.
 
 | View | Generated PNG filename | In-game use |

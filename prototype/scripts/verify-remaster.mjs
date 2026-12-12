@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {validateBytes} from 'gltf-validator';
+
+const dist=process.argv[2];
+const manifest=JSON.parse(await readFile('public/assets/asset-integrity.json','utf8'));
+for(const key of ['room316','station4','guardDesk','guard']){
+  const file=key+'.glb',path='remaster/'+file;
+  const bytes=await readFile('public/assets/'+path);
+  const report=await validateBytes(bytes,{uri:file});
+  const issues=report.issues;
+  assert.equal(issues.numErrors+issues.numWarnings,0,
+    file+' '+JSON.stringify(issues.messages.filter(m=>m.severity<2).slice(0,4)));
+  const gltf=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+  assert.equal(gltf.buffers.length,1);
+  assert(!gltf.buffers[0].uri && !gltf.extensionsRequired?.length,file+' must be standalone');
+  assert(gltf.images.length && gltf.images.every(i=>i.bufferView!=null && ['image/jpeg','image/png'].includes(i.mimeType)));
+  assert(gltf.materials.some(m=>m.pbrMetallicRoughness?.baseColorTexture),file+' should have a textured PBR surface');
+  if(key==='guard'){
+    assert(gltf.skins.some(s=>s.joints.length>1));
+    assert(gltf.nodes.some(n=>n.skin!=null && n.mesh!=null));
+    for(const name of ['Idle','Blink','Speak','Listen','LookLeft','LookRight','DeskCall']){
+      const clip=gltf.animations.find(c=>c.name===name);
+      assert(clip?.channels.length && clip.samplers.some(s=>gltf.accessors[s.input].count>1),name);
+    }
+  }
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.records.find(r=>r.file===path)?.sha256,path);
+  let transfer=bytes.length;
+  if(dist){
+    const dir=dist+'/assets/remaster/';
+    const packs=(await readdir(dir)).filter(name=>name.startsWith(file+'.') && name.endsWith('.gz.bin'));
+    assert.equal(packs.length,1,file);
+    const compressed=await readFile(dir+packs[0]);
+    assert(gunzipSync(compressed).equals(bytes) && (await readFile(dir+file)).equals(bytes),file+' must match the original GLB');
+    transfer=compressed.length;
+  }
+  console.log(file,bytes.length,'bytes, transfer',transfer,'meshes',gltf.meshes.length,'materials',gltf.materials.length,
+    'textures',gltf.images.length,'clips',gltf.animations?.length??0,'errors',issues.numErrors,'warnings',issues.numWarnings);
+}
