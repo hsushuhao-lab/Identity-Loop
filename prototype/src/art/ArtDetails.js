@@ -54,14 +54,9 @@ export function counterFront(parent, materials, x, z, width, top = 1.1) {
   solid(parent, materials.metal, [x, 0.055, z - 0.035], [width, 0.11, 0.02]);
 }
 
-export function monitor(parent, materials, x, y, z, yaw = 0) {
-  const root = new THREE.Group();
-  root.position.set(x, y, z);
-  root.rotation.y = yaw;
-  parent.add(root);
-  solid(root, materials.metal, [0, 0.018, 0], [0.28, 0.036, 0.18]);
-  solid(root, materials.metal, [0, 0.16, 0], [0.065, 0.28, 0.05]);
-  solid(root, materials.metal, [0, 0.36, 0], [0.54, 0.34, 0.055]);
+let sharedMonitorMap;
+function workstationScreen(shared) {
+  if (shared && sharedMonitorMap) return sharedMonitorMap;
   const canvas = document.createElement('canvas');
   canvas.width = 1024; canvas.height = 640;
   const ctx = canvas.getContext('2d');
@@ -74,8 +69,25 @@ export function monitor(parent, materials, x, y, z, yaw = 0) {
     ctx.fillStyle = '#41564c'; ctx.fillText(['交班確認', '常規照護', '值班聯絡'][row % 3], 38, 123 + row * 53);
     ctx.fillStyle = '#a5b7ad'; ctx.fillRect(310, 109 + row * 53, 560, 7);
   }
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.285), new THREE.MeshBasicMaterial({map}));
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  if (shared) {
+    // Ward workstations have fixed artwork. Story screens may repaint theirs.
+    map.userData.sharedAsset = true;
+    sharedMonitorMap = map;
+  }
+  return map;
+}
+
+export function monitor(parent, materials, x, y, z, yaw = 0, {sharedScreen = false} = {}) {
+  const root = new THREE.Group();
+  root.position.set(x, y, z);
+  root.rotation.y = yaw;
+  parent.add(root);
+  solid(root, materials.metal, [0, 0.018, 0], [0.28, 0.036, 0.18]);
+  solid(root, materials.metal, [0, 0.16, 0], [0.065, 0.28, 0.05]);
+  solid(root, materials.metal, [0, 0.36, 0], [0.54, 0.34, 0.055]);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.285), new THREE.MeshBasicMaterial({map: workstationScreen(sharedScreen)}));
   face.position.set(0, 0.36, 0.03); root.add(face);
   solid(root, materials.metal, [0, 0.015, 0.27], [0.43, 0.03, 0.15]);
   const keys = new THREE.InstancedMesh(solidGeometry(materials.wallDark, [0.029, 0.005, 0.026], 0.001), materials.wallDark, 48);

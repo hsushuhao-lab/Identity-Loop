@@ -1,6 +1,42 @@
 // SignAnchor.js - Physically anchored architectural signage with double-sided rendering
 import * as THREE from 'three';
 
+function drawPlaqueFace(code, title, subtitle, header) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#edf2ee';
+  ctx.fillRect(0, 0, 512, 192);
+
+  ctx.fillStyle = '#204d37';
+  ctx.fillRect(0, 0, 512, 40);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textBaseline = 'middle';
+  if (header) ctx.fillText(header, 24, 20, 464);
+
+  ctx.fillStyle = '#204d37';
+  ctx.fillRect(18, 54, 120, 120);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  if (code) ctx.fillText(code, 78, 114, 106);
+
+  ctx.fillStyle = '#1c2822';
+  ctx.font = 'bold 36px sans-serif';
+  ctx.textAlign = 'left';
+  if (title) ctx.fillText(title, 156, 95, 332);
+  ctx.fillStyle = '#556a5e';
+  ctx.font = '18px sans-serif';
+  if (subtitle) ctx.fillText(subtitle, 156, 140, 332);
+
+  ctx.strokeStyle = '#8faaa0';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 508, 188);
+  return canvas;
+}
+
 export class SignAnchor {
   /**
    * Builds a wall-mounted room plaque flush to a wall surface.
@@ -18,7 +54,8 @@ export class SignAnchor {
       code = '4F',
       title = '護理站',
       subtitle = 'NURSING STATION',
-      header = '青嶺醫療中心 ｜ 臨床醫療區'
+      header = '青嶺醫療中心 ｜ 臨床醫療區',
+      drawWhenVisible = false
     } = options;
 
     const group = new THREE.Group();
@@ -36,50 +73,7 @@ export class SignAnchor {
     );
     group.add(backplate);
 
-    // 2. High-res Canvas face
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 192;
-    const ctx = canvas.getContext('2d');
-
-    // Background
-    ctx.fillStyle = '#edf2ee';
-    ctx.fillRect(0, 0, 512, 192);
-
-    // Top hospital department header
-    ctx.fillStyle = '#204d37';
-    ctx.fillRect(0, 0, 512, 40);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(header, 24, 20, 464);
-
-    // Left room number / code badge
-    ctx.fillStyle = '#204d37';
-    ctx.fillRect(18, 54, 120, 120);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 44px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(code, 78, 114, 106);
-
-    // Right room designation
-    ctx.fillStyle = '#1c2822';
-    ctx.font = 'bold 36px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(title, 156, 95, 332);
-
-    ctx.fillStyle = '#556a5e';
-    ctx.font = '18px sans-serif';
-    ctx.fillText(subtitle, 156, 140, 332);
-
-    // Border
-    ctx.strokeStyle = '#8faaa0';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, 508, 188);
-
-    const texture = new THREE.CanvasTexture(canvas);
+    const texture = new THREE.CanvasTexture();
     texture.colorSpace = THREE.SRGBColorSpace;
 
     const faceMat = new THREE.MeshBasicMaterial({
@@ -90,6 +84,15 @@ export class SignAnchor {
       new THREE.PlaneGeometry(width - 0.02, height - 0.02),
       faceMat
     );
+    const paint = () => {
+      texture.image = drawPlaqueFace(code, title, subtitle, header);
+      texture.needsUpdate = true;
+      faceMesh.onBeforeRender = THREE.Object3D.prototype.onBeforeRender;
+    };
+    // Keep the plaque and its raycast in the scene. The first draw in view
+    // paints the original artwork before WebGL samples the texture.
+    if (drawWhenVisible) faceMesh.onBeforeRender = paint;
+    else paint();
     // Position 2mm in front of mount face
     faceMesh.position.set(0, 0, thickness / 2 + 0.003);
     group.add(faceMesh);

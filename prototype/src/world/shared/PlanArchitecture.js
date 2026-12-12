@@ -34,7 +34,7 @@ function mountBedWallPlaque(zone,{rect,bx,bz,roomId,bedInRoom}){
   const p=choices[0];
   const plaqueObject=SignAnchor.buildWallPlaque({
     scene:zone.zoneGroup,x:p.x,y:1.42,z:p.z,rotationY:p.rotationY,
-    width:.62,height:.23,code:bedInRoom,title:roomId,subtitle:`${roomId}${bedInRoom}`,header:'床位'
+    width:.62,height:.23,code:bedInRoom,title:roomId,subtitle:`${roomId}${bedInRoom}`,header:'床位',drawWhenVisible:true
   });
   if(roomId==='408'&&bedInRoom==='C'){
     plaqueObject.userData={interactable:true,id:'408C_BED_PLAQUE',type:'p1_action',action:'NORMAL_EVENT',label:'查看 408C 反映的敲牆聲'};
@@ -108,7 +108,7 @@ export function workstation(zone,{x,z,yaw=0,id}){
   // A pending model has an empty bounding box. Keep the workstation usable
   // while it loads, or when its asset request fails.
   const deskSurfaceY=Number.isFinite(deskTop)?deskTop:.76;
-  const face=monitor(zone.zoneGroup,zone.gf.materials,x,deskSurfaceY,z,yaw);
+  const face=monitor(zone.zoneGroup,zone.gf.materials,x,deskSurfaceY,z,yaw,{sharedScreen:true});
   const cx=x+Math.sin(yaw)*.95,cz=z+Math.cos(yaw)*.95;
   const chairObject=asset(zone.zoneGroup,'officeChair',[cx,0,cz],[1,1,1],yaw+Math.PI);
   if(chairObject)chairObject.name=`WorkstationChair_${id}`;

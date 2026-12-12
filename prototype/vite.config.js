@@ -4,6 +4,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {transposeTrainer} from './src/art/TrainerTransport.js';
 import {buildTrainerGlb} from './scripts/pack-trainer.mjs';
+import {packRectAreaLights} from './scripts/pack-rect-area-lights.mjs';
 import {zipSync} from 'three/addons/libs/fflate.module.js';
 
 function openingArtPack(){
@@ -41,6 +42,7 @@ function openingArtPack(){
 export default defineConfig({
   base: './',
   plugins: [
+    packRectAreaLights(),
     openingArtPack(),
     {
       name:'inline-opening-styles',apply:'build',
