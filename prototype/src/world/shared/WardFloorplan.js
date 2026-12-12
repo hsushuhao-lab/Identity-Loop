@@ -94,15 +94,16 @@ export class WardFloorplan {
       }
 
       const keyDesk=this.workstations.find(item=>item.id==='second_station_A')?.desk;
-      const keySurfaceY=keyDesk?new THREE.Box3().setFromObject(keyDesk).max.y:.82;
+      const keyTop=keyDesk?new THREE.Box3().setFromObject(keyDesk).max.y:NaN;
+      const keySurfaceY=Number.isFinite(keyTop)?keyTop:.76;
       const consultKey=new THREE.Group();
       consultKey.name='IdentitySecond5F_ConsultSpareKey';
-      consultKey.position.set(o-3.05,keySurfaceY+.035,-2.17);
+      consultKey.position.set(o-2.72,keySurfaceY+.008,-2.30);
       const consultRing=new THREE.Mesh(new THREE.TorusGeometry(.052,.008,8,22),this.gf.materials.stainless);
       consultRing.rotation.x=Math.PI/2;consultKey.add(consultRing);
       const consultBlade=new THREE.Mesh(new THREE.BoxGeometry(.028,.012,.16),this.gf.materials.stainless);
-      consultBlade.position.set(0,.004,-.09);consultKey.add(consultBlade);
-      const consultTag=solid(consultKey,this.gf.materials.wallBumper,[.075,.012,.018],[.15,.022,.085]);
+      consultBlade.position.set(0,-.002,-.09);consultKey.add(consultBlade);
+      const consultTag=solid(consultKey,this.gf.materials.wallBumper,[.075,.003,.018],[.15,.022,.085]);
       consultTag.name='IdentitySecond5F_ConsultSpareKey_Tag';
       this.zoneGroup.add(consultKey);
       this.identitySecondConsultKey=consultKey;
@@ -133,25 +134,26 @@ export class WardFloorplan {
       // 4F temporary access set: traditional room key + temporary ward access card.
       // This is intentionally separate from the formal 316 duty credentials.
       const keyDesk=this.workstations.find(item=>item.id==='first_station_A')?.desk;
-      const keySurfaceY=keyDesk?new THREE.Box3().setFromObject(keyDesk).max.y:.82;
+      const keyTop=keyDesk?new THREE.Box3().setFromObject(keyDesk).max.y:NaN;
+      const keySurfaceY=Number.isFinite(keyTop)?keyTop:.76;
       const spareKey=new THREE.Group();
       spareKey.name='Identity4F_WardSpareKey';
-      spareKey.position.set(-3.05,keySurfaceY+.035,-2.17);
+      spareKey.position.set(-2.72,keySurfaceY+.008,-2.33);
       const keyRing=new THREE.Mesh(new THREE.TorusGeometry(.052,.008,8,22),this.gf.materials.stainless);
       keyRing.rotation.x=Math.PI/2;spareKey.add(keyRing);
       for(let i=0;i<2;i++){
         const key=new THREE.Mesh(new THREE.BoxGeometry(.025,.012,.14),this.gf.materials.stainless);
-        key.position.set(-.025+i*.055,.004,-.085-i*.015);
+        key.position.set(-.025+i*.055,-.002,-.085-i*.015);
         key.rotation.y=(-.18+i*.32);
         spareKey.add(key);
       }
-      const tag=solid(spareKey,this.gf.materials.wallBumper,[.08,.012,.015],[.12,.022,.075]);
+      const tag=solid(spareKey,this.gf.materials.wallBumper,[.08,.003,.015],[.12,.022,.075]);
       tag.name='Identity4F_WardSpareKey_Tag';
       const tempCard=new THREE.Mesh(
         new THREE.BoxGeometry(.14,.012,.09),
         new THREE.MeshStandardMaterial({color:0x3e765f,roughness:.5})
       );
-      tempCard.position.set(-.10,.006,.06);
+      tempCard.position.set(.099,-.002,.122);
       tempCard.rotation.y=-.18;
       tempCard.name='Identity4F_TemporaryAccessCard';
       spareKey.add(tempCard);
@@ -293,14 +295,15 @@ export class WardFloorplan {
     const stationB=this.workstations.find(w=>w.id==='first_station_B');
     const deskSurfaceY=(station)=>{
       station?.desk?.updateWorldMatrix?.(true,true);
-      return station?.desk?new THREE.Box3().setFromObject(station.desk).max.y:.82;
+      const top=station?.desk?new THREE.Box3().setFromObject(station.desk).max.y:NaN;
+      return Number.isFinite(top)?top:.76;
     };
     const aY=deskSurfaceY(stationA),bY=deskSurfaceY(stationB);
     const aPos=stationA?.desk?.position||new THREE.Vector3(-3.35,0,-2.35);
     const bPos=stationB?.desk?.position||new THREE.Vector3(-1.35,0,-2.35);
 
-    const hisSheet=solid(this.zoneGroup,m.lightWarm,[bPos.x+.08,bY+.009,bPos.z+.18],[.38,.018,.28]);
-    hisSheet.rotation.y=-.12;hisSheet.name='Bed33_HIS409Sheet';
+    const hisSheet=solid(this.zoneGroup,m.lightWarm,[bPos.x+.63,bY+.009,bPos.z+.20],[.38,.018,.28]);
+    hisSheet.name='Bed33_HIS409Sheet';
     hisSheet.userData={
       interactable:true,id:'BED33_HIS_409',type:'bed33_his_status',label:'查看 409 系統狀態列印',
       documentTitle:'HIS 房室狀態查詢',
@@ -309,7 +312,7 @@ export class WardFloorplan {
     this.interactables.push(hisSheet);
 
     // Temporary assignment form is physically seated on workstation A.
-    const assignment=solid(this.zoneGroup,m.lightWarm,[aPos.x+.13,aY+.009,aPos.z+.17],[.40,.018,.30]);
+    const assignment=solid(this.zoneGroup,m.lightWarm,[aPos.x-.65,aY+.009,aPos.z+.16],[.40,.018,.30]);
     assignment.rotation.y=.08;assignment.name='Bed33_AssignmentForm';
     assignment.userData={interactable:true,id:'BED33_ASSIGNMENT',type:'bed33_assignment',label:'查看臨時床位分配單'};
     this.interactables.push(assignment);

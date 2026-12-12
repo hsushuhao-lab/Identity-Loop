@@ -117,13 +117,13 @@ function stationWork(zone,second){
   const y=new THREE.Box3().setFromObject(desk).max.y;
   const {mesh}=model(zone,second?'Ward5F_EnvelopeTray':'Ward4F_HandoffTray',[desk.position.x+.64,Number.isFinite(y)?y:.76,desk.position.z],s=>{
     s.rounded(0,.013,0,.335,.026,.238,.008,second?0x556f73:0x606955);
-    const fold=(x,z)=>.005+Math.max(z,0)*Math.max(z,0)*1.30+.003*Math.sin(x*44);
+    const fold=(x,z)=>.003+Math.max(z,0)*Math.max(z,0)*1.30+.003*Math.sin(x*44);
     for(let layer=0;layer<3;layer++){
-      s.sheet(-.022,.028+layer*.004,layer*.005,.228,.159,layer%2?0xc4b993:paper,.06-layer*.13,fold);
+      s.sheet(-.022,.026+layer*.004,layer*.005,.228,.159,layer%2?0xc4b993:paper,.06-layer*.13,fold);
     }
-    s.box(-.104,.049,-.026,.086,.024,.044,steel,0,-.24);
-    s.box(.101,.054,.052,.104,.013,.011,second?0x735551:0x354649,0,.63);
-    s.box(.143,.054,.019,.018,.013,.011,trim,0,.63);
+    s.box(-.104,.046,-.026,.086,.024,.044,steel,0,-.24);
+    s.box(.111,.0325,.052,.104,.013,.011,second?0x735551:0x354649,0,.63);
+    s.box(.153,.0325,.019,.018,.013,.011,trim,0,.63);
   });
   mesh.castShadow=false;
 }

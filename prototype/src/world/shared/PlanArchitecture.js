@@ -118,17 +118,19 @@ export function workstation(zone,{x,z,yaw=0,id}){
 
 export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
   const m=zone.gf.materials;zone.clinicalProps??=[];
-  const make=(suffix,type,position)=>{
+  const make=(suffix,type,position,parent=zone.zoneGroup)=>{
     const g=new THREE.Group();g.position.set(...position);g.name=`ClinicalProp_${id}_${suffix}`;
-    g.userData={clinicalProp:true,propId:`${id}_${suffix}`,type};zone.zoneGroup.add(g);
-    zone.clinicalProps.push({id:`${id}_${suffix}`,type,position});return g;
+    g.userData={clinicalProp:true,propId:`${id}_${suffix}`,type};parent.add(g);
+    const floorPosition=parent===zone.zoneGroup?position:g.position.clone().add(parent.position).toArray();
+    zone.clinicalProps.push({id:`${id}_${suffix}`,type,position:floorPosition});return g;
   };
+  const cartTop=1.055;
   const cart=(suffix,type,px,pz)=>{
     const g=make(suffix,type,[px,0,pz]);
-    solid(g,m.stainless,[0,.52,0],[.76,.92,.54]);solid(g,m.counterTop,[0,1.02,0],[.84,.07,.62]);
+    solid(g,m.stainless,[0,.525,0],[.76,.92,.54]);solid(g,m.counterTop,[0,cartTop-.035,0],[.84,.07,.62]);
     for(const yy of [.38,.61,.84])solid(g,m.wallDark,[0,yy,-.28],[.60,.02,.02],.002);
     for(const [wx,wz] of [[-.28,-.20],[.28,-.20],[-.28,.20],[.28,.20]]){
-      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.04,12),m.wallDark);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.07,wz);g.add(wheel);
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.04,12),m.wallDark);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.05,wz);g.add(wheel);
     }
     return g;
   };
@@ -136,20 +138,26 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
   const med=cart('medication_cart','medication_cart',x+1.45,z+2.15);
   for(let i=0;i<4;i++){
     const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,.12,12),i%2?m.bedSheet:m.wallBumper);
-    bottle.position.set(-.24+i*.16,1.13,.05);med.add(bottle);
+    bottle.position.set(-.24+i*.16,cartTop+.06,.05);med.add(bottle);
   }
-  const tray=make('syringe_tray','syringe_tray',[x+1.45,1.16,z+1.98]);solid(tray,m.stainless,[0,0,0],[.54,.025,.18]);
-  for(let i=0;i<3;i++){solid(tray,m.glass,[-.16+i*.16,.035,0],[.14,.025,.025]);solid(tray,m.metal,[-.04+i*.16,.035,0],[.10,.006,.006],.001);}
+  const tray=make('syringe_tray','syringe_tray',[0,cartTop,-.17],med);
+  solid(tray,m.stainless,[0,.0125,0],[.64,.025,.18]);
+  for(let i=0;i<3;i++){
+    solid(tray,m.glass,[-.16+i*.16,.0375,0],[.14,.025,.025]);
+    solid(tray,m.metal,[-.044+i*.16,.0375,0],[.10,.006,.006],.001);
+  }
 
-  cart('treatment_cart','treatment_cart',x+1.45,z+.15);
-  const bp=make('bp_device','bp_device',[x+1.30,1.10,z+.06]);solid(bp,m.metal,[0,.12,0],[.34,.24,.18]);solid(bp,m.glass,[0,.15,.095],[.24,.11,.02]);
-  const pulse=make('pulse_oximeter','pulse_oximeter',[x+1.68,1.08,z+.06]);solid(pulse,m.wallDark,[0,.04,0],[.18,.09,.12]);solid(pulse,m.glass,[0,.09,.01],[.12,.025,.08]);
+  const treatment=cart('treatment_cart','treatment_cart',x+1.45,z+.15);
+  const bp=make('bp_device','bp_device',[-.15,cartTop,-.09],treatment);solid(bp,m.metal,[0,.12,0],[.34,.24,.18]);solid(bp,m.glass,[0,.15,.095],[.24,.11,.02]);
+  const pulse=make('pulse_oximeter','pulse_oximeter',[.23,cartTop,-.09],treatment);solid(pulse,m.wallDark,[0,.045,0],[.18,.09,.12]);solid(pulse,m.glass,[0,.10,.01],[.12,.025,.08]);
 
   const iv=make('iv_pole','iv_pole',[x+1.55,0,z-1.80]);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.85,12),m.stainless);pole.position.y=.98;iv.add(pole);
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.035,20),m.metal);base.position.y=.035;iv.add(base);
-  solid(iv,m.stainless,[0,1.88,0],[.44,.025,.025]);solid(iv,m.stainless,[.20,1.77,0],[.025,.22,.025]);
-  const bag=make('iv_bag','iv_bag',[x+1.76,1.56,z-1.80]);solid(bag,m.glass,[0,0,0],[.20,.34,.08]);solid(bag,m.bedSheet,[0,.10,.045],[.11,.05,.01]);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.85,12),m.stainless);pole.position.y=.96;iv.add(pole);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.035,20),m.metal);base.position.y=.0175;iv.add(base);
+  solid(iv,m.stainless,[0,1.88,0],[.44,.025,.025]);solid(iv,m.stainless,[.20,1.815,0],[.025,.14,.025]);
+  const bag=make('iv_bag','iv_bag',[.20,1.56,0],iv);
+  solid(bag,m.glass,[0,0,0],[.20,.34,.08]);solid(bag,m.bedSheet,[0,.10,.045],[.11,.05,.01]);
+  solid(bag,m.bedSheet,[0,.188,0],[.020,.044,.018]);
 
   const cabinet=make('medication_cabinet','medication_cabinet',[x-4.28,0,z+.05]);
   solid(cabinet,m.metal,[0,.414,0],[.29,.828,1.00]);
@@ -166,7 +174,7 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
   if(!hasHandoverBoard){
   const sharps=make('sharps_container','sharps_container',[x-2.80,0,z-4.10]);solid(sharps,m.wallBumper,[0,1.42,0],[.48,.54,.24]);solid(sharps,m.wallDark,[0,1.70,0],[.40,.035,.18]);
   }
-  const supplies=make('supply_boxes','supply_boxes',[x-4.22,0,z+2.60]);for(let i=0;i<3;i++)solid(supplies,i===0?m.bedSheet:(i===1?m.wallBumper:m.stainless),[.05,.52+i*.27,0],[.28,.22,.62]);
+  const supplies=make('supply_boxes','supply_boxes',[x-4.22,0,z+2.60]);for(let i=0;i<3;i++)solid(supplies,i===0?m.bedSheet:(i===1?m.wallBumper:m.stainless),[.05,.11+i*.22,0],[.28,.22,.62]);
 
   return zone.clinicalProps.filter(p=>p.id.startsWith(id+'_')).map(p=>p.id);
 }
@@ -237,14 +245,15 @@ export function nursingStationV5(zone,{x,z=-4.3,id}){
     const boardBlockingChair=zone.workstations.find(item=>item.id===id+'_C')?.chairObject;
     boardBlockingChair?.removeFromParent();
   }
-  const printerDesk=referenceStation?zone.workstations.find(w=>w.id===id+'_D'):null;
+  const printerDesk=zone.workstations.find(w=>w.id===id+'_D');
   const printer=printerDesk?.desk
     ?asset(zone.zoneGroup,'printer',[printerDesk.desk.position.x+.61,0,printerDesk.desk.position.z],[.7,.7,.7],Math.PI)
     :asset(zone.zoneGroup,'printer',[x-1.35,.8,z+1.95],[.7,.7,.7]);
   if(printerDesk?.desk&&printer){
     printerDesk.desk.updateWorldMatrix(true,true);printer.updateWorldMatrix(true,true);
     const deskTop=new THREE.Box3().setFromObject(printerDesk.desk).max.y;
-    printer.position.y+=deskTop-new THREE.Box3().setFromObject(printer).min.y;
+    const printerBase=new THREE.Box3().setFromObject(printer).min.y;
+    printer.position.y=Number.isFinite(deskTop)&&Number.isFinite(printerBase)?deskTop-printerBase:.76;
   }
   const clinicalPropIds=buildNursingStationClinicalProps(zone,{x,z,id});
 
@@ -285,25 +294,26 @@ export function nursingStationV5(zone,{x,z=-4.3,id}){
 
     const deskSet=new THREE.Group();deskSet.name='FourF_StationDesktopSet';
     const stationDesk=zone.workstations.find(w=>w.id===id+'_A')?.desk;
-    const deskSurfaceY=stationDesk?new THREE.Box3().setFromObject(stationDesk).max.y:.76;
+    const deskTop=stationDesk?new THREE.Box3().setFromObject(stationDesk).max.y:NaN;
+    const deskSurfaceY=Number.isFinite(deskTop)?deskTop:.76;
     deskSet.position.set(x-3.35,deskSurfaceY,z+1.95);zone.zoneGroup.add(deskSet);
     const binder=(name,color,px)=>{
       const cover=new THREE.Mesh(new THREE.BoxGeometry(.23,.035,.30),new THREE.MeshStandardMaterial({color,roughness:.9}));
-      cover.name=name;cover.position.set(px,.0175,-.23);deskSet.add(cover);
+      cover.name=name;cover.position.set(px,.0175,-.16);deskSet.add(cover);
       const label=new THREE.Mesh(new THREE.PlaneGeometry(.16,.12),new THREE.MeshStandardMaterial({color:0xe5e0d0,roughness:.9}));
-      label.position.set(px,.032,-.23);label.rotation.x=-Math.PI/2;deskSet.add(label);
+      label.position.set(px,.0355,-.16);label.rotation.x=-Math.PI/2;deskSet.add(label);
     };
-    binder('FourF_StationGreenHandoverBinder',0x526b59,-.36);
-    binder('FourF_StationBlueHandoverBinder',0x536573,-.08);
+    binder('FourF_StationGreenHandoverBinder',0x526b59,-.73);
+    binder('FourF_StationBlueHandoverBinder',0x536573,-.46);
     const tissue=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,.17),new THREE.MeshStandardMaterial({color:0xe7e5dc,roughness:.94}));
-    tissue.name='FourF_StationTissueBox';tissue.position.set(.34,.0525,-.20);deskSet.add(tissue);
+    tissue.name='FourF_StationTissueBox';tissue.position.set(.68,.0525,-.25);deskSet.add(tissue);
     const cup=new THREE.Mesh(new THREE.CylinderGeometry(.042,.037,.105,20),new THREE.MeshStandardMaterial({color:0xd7d2c2,roughness:.88}));
-    cup.name='FourF_StationColdCoffee';cup.position.set(.47,.0525,.18);deskSet.add(cup);
+    cup.name='FourF_StationColdCoffee';cup.position.set(.84,.0525,-.07);deskSet.add(cup);
     const coffee=new THREE.Mesh(new THREE.CircleGeometry(.032,20),new THREE.MeshBasicMaterial({color:0x37271d}));
-    coffee.rotation.x=-Math.PI/2;coffee.position.set(.47,.106,.18);deskSet.add(coffee);
+    coffee.rotation.x=-Math.PI/2;coffee.position.set(.84,.1055,-.07);deskSet.add(coffee);
     for(let i=0;i<3;i++){
       const pen=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.20,8),new THREE.MeshStandardMaterial({color:[0x30455b,0x35533e,0x7b4e3b][i],roughness:.7}));
-      pen.name=`FourF_StationPen_${i+1}`;pen.position.set(.56,.005+i*.002,.23+i*.025);pen.rotation.z=Math.PI/2;deskSet.add(pen);
+      pen.name=`FourF_StationPen_${i+1}`;pen.position.set(.68,.005,.25+i*.027);pen.rotation.z=Math.PI/2;deskSet.add(pen);
     }
   }
   zone.gf.buildCeilingLight(zone.zoneGroup,x,3.15,z,.8,8);

@@ -95,27 +95,27 @@ export function monitor(parent, materials, x, y, z, yaw = 0, {sharedScreen = fal
   keys.castShadow = keys.receiveShadow = true;
   const matrix = new THREE.Matrix4();
   for (let row = 0; row < 4; row++) for (let col = 0; col < 12; col++)
-    keys.setMatrixAt(row * 12 + col, matrix.makeTranslation(-0.195 + col * 0.035, 0.033, 0.215 + row * 0.032));
+    keys.setMatrixAt(row * 12 + col, matrix.makeTranslation(-0.195 + col * 0.035, 0.0325, 0.215 + row * 0.032));
   root.add(keys);
   // Ordinary workstation items sit on the same existing desktop footprint.
   const mouse=new THREE.Mesh(new THREE.SphereGeometry(.035,16,10),materials.metal);
-  mouse.scale.set(1,.55,1.5);mouse.position.set(.29,.022,.27);root.add(mouse);
+  mouse.scale.set(1,.55,1.5);mouse.position.set(.29,.01925,.27);root.add(mouse);
   const cablePath=new THREE.CatmullRomCurve3([
     new THREE.Vector3(.29,.012,.22),new THREE.Vector3(.32,.008,.09),
     new THREE.Vector3(.19,.008,-.10),new THREE.Vector3(.06,.13,-.04)
   ]);
   root.add(new THREE.Mesh(new THREE.TubeGeometry(cablePath,20,.003,5,false),materials.wallDark));
   const cup=new THREE.Mesh(new THREE.CylinderGeometry(.04,.035,.105,24,1,true),materials.bedSheet);
-  cup.name='WorkstationCoffeeCup';cup.position.set(-.34,.053,.14);root.add(cup);
+  cup.name='WorkstationCoffeeCup';cup.position.set(-.34,.0525,.14);root.add(cup);
   const inside=new THREE.Mesh(new THREE.CircleGeometry(.033,24),materials.doorWood);
   inside.name='WorkstationCoffeeSurface';inside.rotation.x=-Math.PI/2;inside.position.set(-.34,.084,.14);root.add(inside);
   const handle=new THREE.Mesh(new THREE.TorusGeometry(.025,.007,8,18),materials.bedSheet);
   handle.name='WorkstationCoffeeHandle';handle.position.set(-.391,.055,.14);root.add(handle);
   for(let i=0;i<3;i++) {
-    const file=solid(root,i%2?materials.wallBumper:materials.wallDark,[.39+i*.055,.155,-.055],[.048,.30,.22]);
-    solid(root,materials.bedSheet,[file.position.x,.19,.058],[.025,.12,.004],.001);
+    const file=solid(root,i%2?materials.wallBumper:materials.wallDark,[.39+i*.055,.15,-.055],[.048,.30,.22]);
+    solid(root,materials.bedSheet,[file.position.x,.185,.057],[.025,.12,.004],.001);
     const hole=new THREE.Mesh(new THREE.CircleGeometry(.008,12),materials.metal);
-    hole.position.set(file.position.x,.079,.061);root.add(hole);
+    hole.position.set(file.position.x,.074,.060);root.add(hole);
   }
   return root;
 }

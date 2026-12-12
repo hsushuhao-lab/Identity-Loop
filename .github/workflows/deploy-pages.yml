@@ -93,6 +93,7 @@ jobs:
           node scripts/test-hospital-side-case.mjs
           node scripts/test-signal-ledger-quest.mjs
           node scripts/test-hospital-surface-kit.mjs
+          node scripts/test-station-prop-support.mjs
           node scripts/test-metric-surface.mjs
           node scripts/test-hospital-wallpaper.mjs
           node scripts/test-night-furnishings.mjs
