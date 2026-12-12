@@ -15,6 +15,11 @@ for(const [id,names]of Object.entries(expected)){
  const set=buildIdentityGoodEnding(id);assert.equal(set.shots.length,3);assert.equal(set.scene.name,'IdentityGoodEnding_'+id);
  const moving=set.scene.getObjectByName(names[0]);assert(moving);assert(set.scene.getObjectByName(names[1]));
  set.update(0);const first=moving.matrixWorld.elements.slice();set.update(20);assert.notDeepEqual(moving.matrixWorld.elements,first,'scene action must actually move');
+ if(id==='CHEN'){
+   const wheel=moving.getObjectByName('Wheelchair_RearLeft');
+   assert.ok(wheel && Math.abs(.30*wheel.rotation.x+.48)<.001,'the corridor chair must roll into its final stop');
+   assert.ok(Math.abs(new THREE.Box3().setFromObject(wheel,true).min.y+.01)<.001,'the rear tyre rests on the tile');
+ }
  for(const shot of set.shots){assert.notDeepEqual(shot.from,shot.to);assert(shot.line.length>10);}
  if(['LI','ZHOU'].includes(id)){
   const desk=new THREE.Box3().setFromObject(set.scene.getObjectByName('EndingDesk'));

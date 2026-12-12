@@ -6,7 +6,8 @@ import { disposeZoneArt } from '../../art/ArtResources.js';
 import { Doorway } from '../shared/Doorway.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
-import {buildDeskCluster,buildMonitorWall,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
+import {buildDeskCluster,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
+import {dressGuardBreakRoom,dressSecurityControlRoom} from '../../art/SecurityRooms.js';
 import { gameState } from '../../core/GameState.js';
 
 export class SecondCampus2F {
@@ -35,26 +36,30 @@ export class SecondCampus2F {
     this.gf.buildWall(this.zoneGroup,this.colliders,65.2,1.6,4.5,10.4,3.2,.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,76.8,1.6,4.5,6.4,3.2,.4);
     // South wall
-    for (const [x, width] of [[62.65,5.3],[70,6.6],[77.35,5.3]]) {
+    for (const [x, width] of [[62.65,5.3],[68.35,3.3],[71.65,3.3],[77.35,5.3]]) {
       this.gf.buildWall(this.zoneGroup, this.colliders, x, 1.6, -4.5, width, 3.2, .4);
     }
     for (const [index, x] of [66,74].entries()) {
       this.gf.buildFloor(this.zoneGroup, this.walkables, x, 0, -7.5, 8.04, 6.04);
       this.gf.buildCeiling(this.zoneGroup, x, 3.2, -7.5, 8, 6);
       this.gf.buildWall(this.zoneGroup, this.colliders, x, 1.6, -10.5, 8, 3.2, .4);
-      for(const side of [-1,1])this.gf.buildWall(this.zoneGroup, this.colliders, x+side*4, 1.6, -7.5, .4, 3.2, 6);
+      // The partition at x=70 serves both rooms.
+      for(const side of (index===0?[-1,1]:[1]))this.gf.buildWall(this.zoneGroup, this.colliders, x+side*4, 1.6, -7.5, .4, 3.2, 6);
       Doorway.build({scene:this.zoneGroup,colliders:this.colliders,x,z:-4.5,width:1.4,height:2.4,wallHeight:3.2,isAlongX:true,isOpen:true,doorMaterial:this.gf.materials.doorWood});
       const code = index === 0 ? '201' : '202';
       const label = index === 0 ? '警衛休息室' : '安檢監控支援室';
-      SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:x-1.25,y:1.9,z:-4.28,rotationY:0,code,title:label,subtitle:'',header:'第二院區 2F'});
+      SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:x+1.50,y:1.85,z:-4.28,width:1.34,height:.48,rotationY:0,code,title:label,subtitle:index===0?'輪休・茶水':'即時值守・調帶',header:'第二院區 2F'});
       if(index===0){
-        buildDeskCluster(this.art,this.gf.materials,{x:x-1,z:-8.7,chairs:2,name:'Second2F_GuardRestDesk'});
-        buildSupplyCabinet(this.art,this.gf.materials,{x:x+2.8,z:-9.65,name:'Second2F_GuardRestShelf'});
-        asset(this.art,'storageCabinet',[x-3,0,-9.6],[.72,.9,.72]);
-        const vhs=solid(this.art,this.gf.materials.wallDark,[x-.72,.86,-8.56],[.34,.055,.22]);
+        dressGuardBreakRoom(this);
+        const tapeShell=new THREE.MeshStandardMaterial({color:0x272b28,roughness:.65});
+        const vhs=solid(this.art,tapeShell,[x-.72,.86,-8.56],[.34,.055,.22]);
         vhs.name='LI_GuardLounge_CCTV_Tape';
-        const tapeLabel=solid(this.art,this.gf.materials.lightWarm,[x-.72,.892,-8.56],[.24,.008,.13]);
+        const tapeLabel=solid(this.art,this.gf.materials.bedSheet,[x-.72,.889,-8.49],[.24,.003,.035]);
         tapeLabel.name='LI_GuardLounge_CCTV_Tape_Label';
+        for(const dx of [-.089,.089]){
+          const reel=new THREE.Mesh(new THREE.RingGeometry(.020,.043,20),this.gf.materials.stainless);
+          reel.rotation.x=-Math.PI/2;reel.position.set(x-.72+dx,.888,-8.585);this.art.add(reel);
+        }
         const clueHit=new THREE.Mesh(
           new THREE.BoxGeometry(.78,.62,.72),
           new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
@@ -69,11 +74,7 @@ export class SecondCampus2F {
         this.zoneGroup.add(clueHit);this.interactables.push(clueHit);
         this.liGuardLoungeCctvClue=clueHit;
       }else{
-        const controlDesk=buildDeskCluster(this.art,this.gf.materials,{x:x-1,z:-8.7,chairs:2,name:'Second2F_SecurityControlDesk'});
-        const oldPhone=controlDesk.getObjectByName('Second2F_SecurityControlDesk_Phone');
-        oldPhone.traverse(object=>object.geometry?.dispose());oldPhone.removeFromParent();
-        buildMonitorWall(this.art,this.gf.materials,{x,z:-10.25,name:'Second2F_CCTVWall'});
-        buildSupplyCabinet(this.art,this.gf.materials,{x:x+2.8,z:-9.65,name:'Second2F_SecurityArchiveShelf'});
+        dressSecurityControlRoom(this);
         // Wall-mounted historical recordings are always optional exploration.
         const archiveWallHit=new THREE.Mesh(
           new THREE.BoxGeometry(3.2,2.0,1.2),
@@ -172,7 +173,7 @@ export class SecondCampus2F {
         this.interactables.push(cctvPhoneHit);
         this.identityCctvPhone=cctvPhoneHit;
       }
-      this.gf.buildCeilingLight(this.zoneGroup,x,3.15,-7.5);
+      this.gf.buildCeilingLight(this.zoneGroup,x,3.15,-7.5,.75,7,index===0?0xffdab2:0xc1dadc);
       this.roomAreas.push({id:code,label,point:[x,1.7,-7.5],door:[x,1.7,-4.5],corridor:[x,1.7,0]});
     }
     this.gf.buildFloor(this.zoneGroup,this.walkables,72,0,8.85,8,8.7,this.gf.materials.floor);

@@ -11,7 +11,7 @@ export class KeyedKnobDoor {
 
     for(const side of [-1,1]) solid(this.root,m.doorWood,[side*(width/2+.045),1.2,0],[.09,2.4,.18]);
     solid(this.root,m.doorWood,[0,2.42,0],[width+.18,.10,.18]);
-    solid(this.root,m.wall,[0,2.82,0],[width+.18,.70,.18]);
+    solid(this.root,m.wall,[0,2.82,0],[width+.18,.70,.18]).userData.wallpaper=true;
 
     this.hinge=new THREE.Group();this.hinge.position.set(-width/2,0,0);this.root.add(this.hinge);
     this.interactionData={interactable:true,id,doorId:id,type:'duty_door',label:`鑰匙開啟${title}`};

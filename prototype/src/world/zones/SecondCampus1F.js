@@ -196,7 +196,7 @@ export class SecondCampus1F {
     solid(art,this.gf.materials.metal,[72,2.7,-8.22],[.42,.18,.12]);
     solid(art,this.gf.materials.lightWarm,[72,2.68,-8.30],[.34,.11,.045]);
 
-    for(const x of [70.65,73.35])solid(art,this.gf.materials.wall,[x,1.6,-8],[.3,3.2,.4]);
+    for(const x of [70.65,73.35])solid(art,this.gf.materials.wall,[x,1.6,-8],[.3,3.2,.4]).userData.wallpaper=true;
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;
   }

@@ -85,7 +85,7 @@ export function applyFirstFloorArt(level) {
   // Low filing units sit inside the existing desk footprint.
   asset('storageCabinet',6.75,0,6.2,[.8,.39,1.8],Math.PI);
 
-  for(const z of [-3,3])box(-4,1.6,z,.4,3.2,1,m.wall);
+  for(const z of [-3,3])box(-4,1.6,z,.4,3.2,1,m.wall).userData.wallpaper=true;
   // Wall protection, baseboards and rail mounting brackets follow the validated shell.
   [[-1.1,5.8],[9.5,13]].forEach(([x,w]) => box(x,.09,2.275,w,.18,.045,m.wallBumper));
   box(6,.09,-2.18,20,.18,.045,m.wallBumper);
@@ -111,20 +111,20 @@ export function applyFirstFloorArt(level) {
       if (p.width === 20.4 && p.height === 3.2) child.visible = false;
       if (Math.abs(p.width-2.5)<.01) child.material=m.glass;
       else if (Math.abs(p.width-2.72)<.01) child.visible=false;
-      else child.material=m.wall;
+      else {child.material=m.wall;child.userData.wallpaper=child.visible;}
     });
-    box(6,.575,-2.42,20.4,1.15,.24,m.wall);
-    box(6,2.855,-2.42,20.4,.69,.24,m.wall);
+    box(6,.575,-2.42,20.4,1.15,.24,m.wall).userData.wallpaper=true;
+    box(6,2.855,-2.42,20.4,.69,.24,m.wall).userData.wallpaper=true;
     const centers = [-2.35,.95,4.25,7.55,10.85,14.15];
     let start = -4.2;
     for (const x of centers) {
       const end = x-1.25;
-      box((start+end)/2,1.83,-2.42,end-start,1.36,.24,m.wall);
+      box((start+end)/2,1.83,-2.42,end-start,1.36,.24,m.wall).userData.wallpaper=true;
       start=x+1.25;
       for(const dx of [-1.31,1.31])box(x+dx,1.83,-2.275,.12,1.58,.10,m.metal);
       for(const y of [1.10,2.56])box(x,y,-2.275,2.72,.12,.10,m.metal);
     }
-    box((start+16.2)/2,1.83,-2.42,16.2-start,1.36,.24,m.wall);
+    box((start+16.2)/2,1.83,-2.42,16.2-start,1.36,.24,m.wall).userData.wallpaper=true;
     for(const child of level.scene.children)if(child.geometry?.parameters.width===60 && child.geometry?.parameters.height===20)child.visible=false;
     buildCampusBackdrop(root);
     centers.forEach(x => {

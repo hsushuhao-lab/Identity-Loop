@@ -13,7 +13,7 @@ export class AccessDoor {
     for(const side of [-1,1]) solid(this.root,m.metal,[side*(width/2+.05),1.2,0],[.10,2.4,.25]);
     solid(this.root,m.metal,[0,2.43,0],[width+.2,.12,.25]);
     // Close the header to ceiling height; a valid doorway must not expose a void above its frame.
-    solid(this.root,m.wall,[0,2.845,0],[width+.2,.71,.22]);
+    solid(this.root,m.wall,[0,2.845,0],[width+.2,.71,.22]).userData.wallpaper=true;
     this.leaves=[-1,1].map(side=>{
       const leaf=solid(this.root,material||m.metal,[side*width/4,1.175,0],[width/2,2.35,.10]);
       if(!readers)solid(leaf,m.stainless,[-side*.14,-.12,-.07],[.035,.34,.05]);

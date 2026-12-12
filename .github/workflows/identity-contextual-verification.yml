@@ -48,6 +48,32 @@ jobs:
           name: public-opening-evidence
           path: prototype/qa-results/
 
+  public-interiors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: prototype
+    env:
+      SITE: https://hsushuhao-lab.github.io/Identity-Loop/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: node scripts/verify-live-build.mjs "$SITE"
+      - run: node scripts/test-wheelchair-browser.mjs "$SITE" qa-results/public-wheelchairs
+      - run: node scripts/test-ward-wallpaper-browser.mjs "$SITE" qa-results/public-rooms
+      - run: node scripts/test-ward-wallpaper-browser.mjs "$SITE" qa-results/public-furnishings survey
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-interior-evidence
+          path: prototype/qa-results/
+
   contextual-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 35

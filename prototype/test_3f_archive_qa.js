@@ -24,7 +24,11 @@ assert.equal(zone.guardPatrolPoint?.opposite,'3F_ARCHIVE_DOOR');
 assert(zone.levelInstance?.lockerMesh?.userData?.type==='locker_316','316 keypad locker interaction missing');
 assert(zone.levelInstance?.credentialDrawerMesh?.userData?.type==='credential_drawer_316','316 under-desk credential drawer missing');
 
-const docs=zone.interactables.filter(o=>o.userData?.type==='archive_document');
+const documents=zone.interactables.filter(o=>o.userData?.type==='archive_document');
+const teaNote=documents.find(o=>o.userData.id==='NIGHT_FURNISHING_first_campus_3f_0');
+assert.equal(teaNote?.userData.documentTitle,'辦公室茶櫃');
+assert(teaNote.userData.pages[0].includes('巡房'));
+const docs=documents.filter(o=>o!==teaNote);
 assert.equal(docs.length,11,'3F must expose five museum files, the interactive history-photo wall, two office secrets and three 1F hint files');
 assert.equal(zone.officeSecrets?.count,2,'316 must contain two optional secret clues');
 assert(zone.secretArchive?.documentIds.includes('ARCHIVE_PERSONNEL_1998'),'3F archive must include the 1998 4+3 personnel file');

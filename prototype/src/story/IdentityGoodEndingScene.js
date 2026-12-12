@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {asset,solid} from '../art/ArtDetails.js';
+import {buildHospitalWheelchair} from '../art/HospitalWheelchair.js';
 import {getMaterials,materialForSurface} from '../art/MaterialRegistry.js';
+import {paperWall} from '../art/HospitalWallpaper.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
 
 const ease=t=>{t=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t);};
@@ -20,15 +22,17 @@ export function buildIdentityGoodEnding(identity){
   const scene=new THREE.Scene();scene.name=`IdentityGoodEnding_${identity}`;scene.background=new THREE.Color(0x111915);
   scene.fog=new THREE.Fog(0x182019,9,20);
   solid(scene,materialForSurface('floorTile',8,7),[0,-.06,0],[8,.1,7]);
+  const zone={LI:'first_campus_3f',ZHANG:'first_campus_2f',ZHOU:'first_campus_8f',CHEN:'second_campus_5f'}[identity];
+  const wall=(position,size)=>paperWall(solid(scene,m.wall,position,size),zone);
   if(identity==='ZHANG'){
     // A real opening, not a door standing in front of an unbroken wall.
-    for(const [x,width]of [[-1.45,5.1],[3.15,1.7]])solid(scene,materialForSurface('wall',width,3.3),[x,1.65,-3.4],[width,3.3,.14]);
-    solid(scene,materialForSurface('wall',1.2,.7),[1.7,2.95,-3.4],[1.2,.7,.14]);
+    for(const [x,width]of [[-1.45,5.1],[3.15,1.7]])wall([x,1.65,-3.4],[width,3.3,.14]);
+    wall([1.7,2.95,-3.4],[1.2,.7,.14]);
     solid(scene,new THREE.MeshBasicMaterial({color:0xbecbbe}),[1.7,1.3,-3.52],[1.19,2.58,.02]);
     for(const x of [1.06,2.34])solid(scene,m.metal,[x,1.32,-3.32],[.08,2.64,.09]);
     solid(scene,m.metal,[1.7,2.64,-3.32],[1.36,.08,.09]);
-  }else solid(scene,materialForSurface('wall',8,3.3),[0,1.65,-3.4],[8,3.3,.14]);
-  for(const x of [-4,4])solid(scene,materialForSurface('wall',7,3.3),[x,1.65,0],[.14,3.3,7]);
+  }else wall([0,1.65,-3.4],[8,3.3,.14]);
+  for(const x of [-4,4])wall([x,1.65,0],[.14,3.3,7]);
   for(const x of [-3.9,3.9])solid(scene,m.wallBumper,[x,.18,0],[.05,.30,7]);
   scene.add(new THREE.HemisphereLight(0xced9d3,0x28231c,1.15));
   const key=new THREE.DirectionalLight(0xe1e5d8,2.2);key.position.set(-2.5,5,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-5;scene.add(key);
@@ -91,13 +95,8 @@ export function buildIdentityGoodEnding(identity){
     shots=[shot('放下相機','我看見了，也留下了證據。',[-1.7,1.5,1.65],[-1.3,1.36,1.35],[-.7,y+.12,.15]),shot('警告離開桌角','但留下影像，不等於已經有人收到警告。',[-.2,1.85,1.65],[.4,1.7,1.4],[.25,y,.4]),shot('THE WARNING','我是周啟文。這一次，警告不會再停在桌上。',[1.6,1.55,2.45],[1.2,1.5,2.2],[.15,y+.3,.1])];
     animate=t=>{camera.rotation.x=-.24*ease(t/7);camera.position.x=-.55-.20*ease(t/7);memo.position.x=-.1+.76*ease((t-8)/7);memo.position.y=y+.006+.068*ease((t-8)/7);};
   }else{
-    const chair=new THREE.Group();chair.name='CHEN_HaltedWheelchair';scene.add(chair);chair.position.set(-.75,0,.55);
-    solid(chair,m.wallBumper,[0,.59,0],[.55,.07,.53]);solid(chair,m.wallBumper,[0,.9,-.23],[.55,.57,.07]);
-    for(const x of [-.35,.35]){
-      const wheel=new THREE.Mesh(new THREE.TorusGeometry(.32,.035,12,40),m.stainless);wheel.rotation.y=Math.PI/2;wheel.position.set(x,.36,-.09);wheel.name='CHEN_Wheel';chair.add(wheel);
-      const caster=new THREE.Mesh(new THREE.TorusGeometry(.10,.023,10,24),m.metal);caster.rotation.y=Math.PI/2;caster.position.set(x,.13,.33);chair.add(caster);
-      solid(chair,m.stainless,[x,.72,0],[.03,.80,.03]);solid(chair,m.wallDark,[x,1.04,-.38],[.045,.045,.23]);
-    }
+    const chair=new THREE.Group();chair.name='CHEN_HaltedWheelchair';scene.add(chair);chair.position.set(-.75,-.01,.55);
+    const wheels=buildHospitalWheelchair(chair,{old:true});
     const barrier=solid(scene,m.metal,[-.7,.85,-1.7],[2.4,.055,.055]);barrier.name='CHEN_StopBarrier';
     for(const x of [-1.85,.45])solid(scene,m.metal,[x,.44,-1.7],[.055,.88,.055]);
     const stand=solid(scene,m.doorWood,[1.55,.43,.45],[1.05,.86,.60]);stand.name='CHEN_DispatchStand';
@@ -107,7 +106,12 @@ export function buildIdentityGoodEnding(identity){
     label(['陳柏勳','MED-890605','跨院支援 / 交班完成'],[1.55,1.35,.207],[.72,.45]);
     const badge=label(['MED-890605','陳柏勳'],[1.9,.88,.53],[.22,.15],true);badge.name='CHEN_GreyBadge';
     shots=[shot('停在門前','我一直知道怎麼走，卻沒有先確認那是不是能抵達的地方。',[-2.2,1.65,2.55],[-1.9,1.5,2.15],[-.7,.7,.1]),shot('撤銷目的地','錯誤的目的地，就應該停止流程。',[2.9,1.75,1.8],[2.35,1.55,1.55],[1.55,.95,.4]),shot('THE TRANSFER','我是陳柏勳。這一次，我把接收的責任也一起核對。',[1.75,1.7,3.0],[1.1,1.65,2.6],[.05,.8,-.4])];
-    animate=t=>{chair.position.z=.55-.48*ease(t/7);chair.rotation.y=.62*ease((t-8)/9);order.rotation.z=.035*ease((t-8)/7);};
+    animate=t=>{
+      const travel=-.48*ease(t/7);
+      chair.position.z=.55+travel;
+      wheels.roll(travel);
+      order.rotation.z=.035*ease((t-8)/7);
+    };
   }
   return {scene,shots,update(t){animate(t);dawn.intensity=1+2*ease(t/24);windowMat.color.setRGB(.35+.3*ease(t/24),.45+.25*ease(t/24),.4+.2*ease(t/24));scene.updateMatrixWorld(true);}};
 }

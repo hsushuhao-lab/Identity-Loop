@@ -7,6 +7,9 @@ export const QUALITY_PRESETS = Object.freeze({
 export class QualitySettings {
   constructor(renderer, composer) {
     Object.assign(this, { renderer, composer }); this.samples = []; this.lastRender = 0; this.lastSample = 0;
+    this.staticModals = document.querySelectorAll('#archive-modal, #story-choice-modal');
+    this.heldBackdrop = false;
+    window.addEventListener('resize', () => { this.lastRender = 0; });
     let stored; try { stored = localStorage.getItem('IdentityLoop_Quality_v1'); } catch {}
     this.apply(QUALITY_PRESETS[stored] ? stored : matchMedia('(pointer: coarse)').matches ? 'performance' : 'quality');
     const root = document.createElement('details'); root.id = 'quality-settings';
@@ -23,12 +26,20 @@ export class QualitySettings {
     this.mode = QUALITY_PRESETS[mode] ? mode : 'performance'; this.preset = QUALITY_PRESETS[this.mode];
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.preset.pixelRatio));
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.lastRender = 0;
     this.renderer.shadowMap.enabled = this.preset.shadows; this.renderer.shadowMap.needsUpdate = true;
     try { localStorage.setItem('IdentityLoop_Quality_v1', this.mode); } catch {}
   }
   render(now) {
     if (document.hidden || now - this.lastRender < 1000 / this.preset.targetFPS - 1) return false;
-    if (this.lastRender) this.samples.push(now - this.lastRender);
+    // Retain the existing blurred backdrop while players read or choose. The game loop keeps updating.
+    if (this.lastRender) {
+      for (const modal of this.staticModals) {
+        if (modal.classList.contains('active')) { this.heldBackdrop = true; return false; }
+      }
+      if (!this.heldBackdrop) this.samples.push(now - this.lastRender);
+    }
+    this.heldBackdrop = false;
     if (this.samples.length > 120) this.samples.shift();
     this.lastRender = now;
     this.renderer.info.autoReset = false; this.renderer.info.reset();

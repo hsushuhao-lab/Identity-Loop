@@ -20,9 +20,9 @@ export class HospitalPanel {
     this.show({ HOSPITAL_PHONE:'phone', HOSPITAL_BADGE:'badge', HOSPITAL_WHEELCHAIR:'wheelchair', HOSPITAL_STAFF:'patrol' }[id] || 'terminal');
     this.root.querySelector('[data-close]').focus();
   }
-  close() {
+  close(soundCaption) {
     this.root.classList.remove('active'); clearInterval(this.cctvTimer);
-    this.controller.enabled = this.previousEnabled; this.onClose?.();
+    this.controller.enabled = this.previousEnabled; this.onClose?.(soundCaption);
   }
   status(text) { this.root.querySelector('[data-status]').textContent = text; }
   show(tab) {
@@ -61,10 +61,9 @@ export class HospitalPanel {
         if (!systems) return;
         const p = this.controller.position, chair = systems.wheelchair.position;
         if (Math.hypot(p.x-chair.x,p.z-chair.z)>3) { this.status('請走近輪椅再推動。'); return; }
-        const [x,z] = systems.pads[1-this.simulation.data.wheelchairPad];
-        if (Math.hypot(p.x-x,p.z-z)<.9) { this.status('請先離開另一個停放位置。'); return; }
-        this.simulation.moveWheelchair(); systems.synchronize(); soundManager.playWheelchairRattle(.13);
-        this.show(tab); this.status('輪椅發出一聲短促的金屬摩擦聲。');
+        if(systems.wheelchairPathOccupied(p,this.controller.playerRadius)) { this.status('請站到輪椅側邊，讓開兩個停放位置之間的通道。'); return; }
+        this.simulation.moveWheelchair(); systems.synchronize(); soundManager.playWheelchairRattle(.13, 1);
+        this.close('輪椅發出一聲短促的金屬摩擦聲。');
       };
     }
   }

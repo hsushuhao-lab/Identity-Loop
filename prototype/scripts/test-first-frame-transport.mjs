@@ -6,10 +6,15 @@ import {preview} from 'vite';
 // Exercise the timing tool with a real production opening after one reload.
 const out=process.argv[2]||'qa-results/first-frame-transport';
 await mkdir(out,{recursive:true});
-let scenario='503',documents=0;
+let scenario='503',documents=0,packRequests=0;
 const server=await preview({configFile:false,base:'./',build:{outDir:'dist'},preview:{host:'127.0.0.1',port:0},
   plugins:[{name:'first-document-fixture',configurePreviewServer(vite){
     vite.middlewares.use((request,response,next)=>{
+      if(scenario==='slow-program'){
+        if(/^\/assets\/opening-[a-f0-9]+\.zip/.test(request.url))packRequests++;
+        if(/^\/assets\/index-[^/]+\.js/.test(request.url)){setTimeout(next,2500);return;}
+        return next();
+      }
       if(!request.url.startsWith('/?qa='))return next();
       documents++;
       if(scenario==='503'){response.writeHead(503,{'content-type':'text/html'});response.end('<title>Unavailable</title>');return;}
@@ -41,5 +46,11 @@ try {
   assert.equal(documents,2);
   assert(sample.marks.priorDocumentMs>=950);
   assert.equal(sample.firstFrameMs,sample.marks.frame+sample.marks.priorDocumentMs);
-  console.log('PASS unavailable document reported as HTTP 503; real opening includes both documents after retry.');
+  scenario='slow-program';
+  const slow=await measure('slow-program');
+  assert.equal(slow.code,0);
+  const [opening]=await slow.read(''),marks=Object.fromEntries(opening.gameMarks);
+  assert.equal(packRequests,1,'preload and scene must use the same archive');
+  assert(marks['opening:pack-ready']<marks['opening:renderer-start'],'unpack while the main program is still downloading');
+  console.log('PASS HTTP 503 and retry timing; independent decoder finishes the shared archive before a delayed game module.');
 } finally {await server.close();}

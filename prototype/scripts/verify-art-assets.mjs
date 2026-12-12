@@ -64,7 +64,7 @@ const pendingChair=instantiateAsset('officeChair');
 if(getMaterials()!==getMaterials()||materialForSurface('wall',3,2)!==materialForSurface('wall',3,2)||pendingChair?.userData.pendingAsset!=='officeChair')throw new Error('Offline registry/cache contract failed');
 for(const file of (await readdir(new URL('textures/opening/',assets))).sort()) await record('textures/opening/'+file);
 await record('artpass2/night-enamels.webp');
-for(const file of ['night-prints','heritage-portraits','enamel-boards','reservoir-dusk','reservoir-east'])await record('artpass2/'+file+'.webp');
+for(const file of ['night-prints','heritage-portraits','enamel-boards','reservoir-dusk','reservoir-east','guard-rest-reservoir'])await record('artpass2/'+file+'.webp');
 for(const file of ['night-guard','night-desk'])await record('characters/security/'+file+'.webp');
 for(const file of ['bay-01','ward-504b'])await record('characters/patients/'+file+'.webp');
 await writeFile(new URL('asset-integrity.json',assets),JSON.stringify({format:1,records},null,2)+'\n');

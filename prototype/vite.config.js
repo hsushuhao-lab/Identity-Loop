@@ -28,7 +28,13 @@ function openingArtPack(){
       this.emitFile({type:'asset',fileName,source});
       this.emitFile({type:'asset',fileName:trainerName,source:trainer});
     },
-    transformIndexHtml(){return [{tag:'link',attrs:{rel:'preload',as:'fetch',crossorigin:'anonymous',fetchpriority:'low',href:'./'+fileName},injectTo:'body-prepend'}];}
+    transformIndexHtml:{order:'post',handler(html,{bundle}){
+      const decoder=Object.values(bundle).find(file=>file.type==='chunk'&&file.name==='opening-pack');
+      return [
+        {tag:'link',attrs:{rel:'preload',as:'fetch',crossorigin:'anonymous',fetchpriority:'low',href:'./'+fileName},injectTo:'body-prepend'},
+        {tag:'script',attrs:{type:'module',async:true,crossorigin:'anonymous',src:'./'+decoder.fileName},injectTo:'body'}
+      ];
+    }}
   };
 }
 
@@ -51,6 +57,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     target: 'es2022',
+    rollupOptions:{output:{manualChunks:{'opening-pack':['./src/art/OpeningArtPack.js']}}},
     chunkSizeWarningLimit: 1000
   }
 });

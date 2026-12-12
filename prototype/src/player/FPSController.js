@@ -74,13 +74,24 @@ export class FPSController {
       this.handleDoubleClick(e);
     });
 
+    let cursorX=0,cursorY=0,enteringLock=false;
     document.addEventListener('pointerlockchange', () => {
       this.isLocked = document.pointerLockElement === this.domElement;
+      enteringLock=this.isLocked;
     });
 
     document.addEventListener('mousemove', (e) => {
-      if (!this.isLocked || !this.enabled) return;
-
+      if(!this.isLocked){
+        cursorX=e.clientX;cursorY=e.clientY;
+        return;
+      }
+      if (!this.enabled || (!e.movementX&&!e.movementY)) return;
+      if(enteringLock){
+        enteringLock=false;
+        // Chromium on Linux may report the unlocked cursor's return to (0,0)
+        // as the first relative movement after a reader gives the canvas focus.
+        if(e.movementX===-cursorX&&e.movementY===-cursorY)return;
+      }
       this.lookBy(e.movementX, e.movementY);
     });
 

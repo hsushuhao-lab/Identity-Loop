@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { solid } from '../art/ArtDetails.js';
 import { getMaterials, materialForSurface } from '../art/MaterialRegistry.js';
 import { disposeZoneArt } from '../art/ArtResources.js';
+import {paperWall} from '../art/HospitalWallpaper.js';
 import {createAnnieMannequin,ANNIE_STATES} from '../world/shared/AnnieMannequin.js';
 import {preloadAnnieArt} from '../art/AnnieArt.js';
 import {soundManager} from '../audio/SoundManager.js';
@@ -30,8 +31,8 @@ export async function playElevatorGlimpse(container) {
   for(const x of [-1.02,-.22])for(const z of [-5.9,-4.3])solid(scene,m.stainless,[x,.34,z],[.035,.65,.035]);
   void soundManager.ensureRunning().then(ready=>{if(ready)soundManager.playElevatorCableScrape();});
   solid(scene,materialForSurface('floorTile',4,12),[0,-.05,-5],[4,.1,12]);
-  for(const x of [-2,2])solid(scene,materialForSurface('wall',12,3),[x,1.5,-5],[.15,3,12]);
-  solid(scene,m.wallDark,[0,1.5,-10],[4,3,.15]);
+  for(const x of [-2,2])paperWall(solid(scene,m.wall,[x,1.5,-5],[.15,3,12]),'phantom_6f');
+  paperWall(solid(scene,m.wall,[0,1.5,-10],[4,3,.15]),'phantom_6f');
   const doors=[-1,1].map(side=>({side,mesh:solid(scene,m.stainless,[side*.55,1.4,.5],[1.1,2.8,.08])}));
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');
   ctx.fillStyle='#0a211a';ctx.fillRect(0,0,512,128);ctx.fillStyle='#c1d0ba';ctx.font='40px sans-serif';ctx.fillText('6F 臨床技能中心',30,82);

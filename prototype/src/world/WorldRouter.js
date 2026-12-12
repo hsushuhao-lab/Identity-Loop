@@ -12,12 +12,14 @@ import { CollisionFactory } from './shared/CollisionFactory.js';
 import { floorStateManager } from '../core/FloorStateManager.js';
 import { gameState } from '../core/GameState.js';
 import { installHospitalSystems } from './shared/HospitalSystems.js';
+import {furnishNightRooms} from '../art/NightFurnishings.js';
 import { batchStaticWardBeds } from '../art/StaticWardBeds.js';
 import {installHospitalSurfaceKit,finishHospitalLighting} from '../art/HospitalSurfaceKit.js';
 import {isMaterialSurfaceReady} from '../art/MaterialRegistry.js';
 import {installSignalLedgerProps} from '../art/SignalLedgerProps.js';
 import {installEchoSurveyProps} from '../art/EchoSurveyProps.js';
 import {installNightInteriors} from '../art/NightInteriors.js';
+import {dressHospitalWalls} from '../art/HospitalWallpaper.js';
 import {installFlaskKeepsakes} from '../art/FlaskKeepsakes.js';
 
 import { FirstCampus3F } from './zones/FirstCampus3F.js';
@@ -159,14 +161,16 @@ export class WorldRouter {
     if (zoneId === 'first_campus_4f') batchStaticWardBeds(this.activeZoneInstance);
     if(zoneId==='first_campus_4f'&&this.hospitalSimulation)installSignalLedgerProps(this.activeZoneInstance);
     installEchoSurveyProps(this.activeZoneInstance,this.echoSurvey,zoneId,this.camera);
-    this.installReadySurfaceKit(zoneId,this.activeZoneInstance);
     applyExteriorTime(this.activeZoneInstance.zoneGroup,gameState.gameTime);
     installEraPosters(this.activeZoneInstance, zoneId);
     installNightInteriors(this.activeZoneInstance,zoneId);
+    furnishNightRooms(this.activeZoneInstance,zoneId);
     installFlaskKeepsakes(this.activeZoneInstance,zoneId);
     installMemoryEvidence(this.activeZoneInstance, zoneId);
     installIdentityFloorPhoto(this.activeZoneInstance, zoneId);
     addTravelFixtures(this.activeZoneInstance, zoneId);
+    dressHospitalWalls(this.activeZoneInstance.zoneGroup,zoneId);
+    this.installReadySurfaceKit(zoneId,this.activeZoneInstance);
     floorStateManager.apply(zoneId,this.activeZoneInstance);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
 
