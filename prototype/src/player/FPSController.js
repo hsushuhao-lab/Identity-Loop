@@ -314,19 +314,23 @@ export class FPSController {
 
   moveWithCollision(deltaX, deltaZ) {
     const guardTapTravel=this.autoMoveOrigin==='touch';
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / .10));
+    const strideLimit=guardTapTravel ? .04 : .10;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / strideLimit));
+    const stepX=deltaX/steps,stepZ=deltaZ/steps;
+    // A planned tap follows the tested diagonal. An X-only step before Z
+    // can touch a nearby counter even where the direct path clears its corner.
+    const motions=guardTapTravel?[[stepX,stepZ]]:[[stepX,0],[0,stepZ]];
     for (let i = 0; i < steps; i++) {
-      for (const [axis, delta] of [['x',deltaX / steps],['z',deltaZ / steps]]) {
-        const x = this.position.x + (axis === 'x' ? delta : 0);
-        const z = this.position.z + (axis === 'z' ? delta : 0);
+      for (const [dx,dz] of motions) {
+        const x=this.position.x+dx,z=this.position.z+dz;
         const ground = this.supportedHeight(x, z);
         const blocker=this.collisionAt(x,z);
         const boundary=guardTapTravel&&tapBoundaryAt(this,x,z);
         if (ground !== null && !blocker&&!boundary) {
-          this.position[axis] += delta;
-          this.position.y = ground + this.eyeHeight;
+          this.position.set(x,ground+this.eyeHeight,z);
         } else {
-          this.velocity[axis] = 0;
+          if(dx)this.velocity.x=0;
+          if(dz)this.velocity.z=0;
           if(guardTapTravel&&this.autoMoveFocus&&!this.tabletopPath&&ground!==null&&!boundary){
             const path=tabletopApproach(this,blocker);
             if(path?.length){

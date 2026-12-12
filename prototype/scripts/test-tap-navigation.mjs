@@ -36,6 +36,21 @@ test('floor tap advances on supported ground, retargets and never interacts',()=
   const f=fixture();assert(f.c.handleTap(f.pointEvent([0,0,2])));f.tick(60);assert(f.c.position.z<7);
   assert(f.c.handleTap(f.pointEvent([2,0,3])));f.tick(250);assert(Math.hypot(f.c.position.x-2,f.c.position.z-3)<.5);assert.equal(f.c.autoMoveTarget,null);assert.equal(f.calls,0);
 });
+test('floor tap keeps its diagonal path past the 4F nursing counter corner',()=>{
+  const f=fixture();
+  const counter=new THREE.Mesh(new THREE.BoxGeometry(1.95,.83,.60),new THREE.MeshBasicMaterial());
+  counter.position.set(3.05,.415,-2.4);f.root.add(counter);
+  f.c.colliders.push(new THREE.Box3().setFromObject(counter));
+  f.c.teleport(1.6,1.7,-3,-1.3134);f.c.pitch=-.72;f.c.updateCameraRotation();
+  const target=[2.61889,0,-3.53083];
+  assert(f.c.handleTap(f.pointEvent(target)));
+  for(let i=0;i<35;i++){
+    f.c.update(.0804/f.c.autoMoveSpeed);
+    assert(!f.c.checkCollision(f.c.position.x,f.c.position.z));
+  }
+  assert(Math.hypot(f.c.position.x-target[0],f.c.position.z-target[2])<=.401);
+  assert.equal(f.c.autoMoveTarget,null);assert.equal(f.calls,0);
+});
 test('opaque walls occlude target selection and collision blocks a target after selection',()=>{
   const f=fixture(),wall=new THREE.Mesh(new THREE.BoxGeometry(6,3,.3),new THREE.MeshBasicMaterial());wall.position.set(0,1.5,5);f.root.add(wall);
   assert.equal(f.c.handleTap(f.pointEvent([0,0,1])),false);

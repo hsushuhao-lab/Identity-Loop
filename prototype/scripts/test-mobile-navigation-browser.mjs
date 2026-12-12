@@ -59,6 +59,24 @@ try{
     await setup();const before=await state();await tapWorld([3,0,.7]);assert.equal((await state()).origin,'touch');await step(45);const moving=await state();assert(moving.position[0]>before.position[0]+.5);
     await page.evaluate(()=>window.__storyQA.lookAt([4,0,.7]));await tapWorld([4,0,0]);const redirected=await state();assert(redirected.target);await step(240);const end=await state();assert.equal(end.target,null);assert(Math.hypot(end.position[0]-4,end.position[2])<.6);assert.deepEqual(end.run,before.run);await shot('tap-arrival');return{before:before.position,moving:moving.position,end:end.position};
   });
+  await check('portrait tap clears the 4F nursing counter corner',async()=>{
+    const target=[2.61889,0,-3.53083];
+    await setup('first_campus_4f',[1.6,1.7,-3],[3.1,.16,-3.45]);
+    const tap=await tapWorld(target);
+    assert.equal((await state()).origin,'touch');
+    const movement=await page.evaluate(target=>{
+      const c=window.__storyQA.controller,frames=[];
+      for(let i=0;i<35&&c.autoMoveTarget;i++){
+        c.update(.0804/c.autoMoveSpeed);
+        frames.push(c.position.toArray());
+        if(c.checkCollision(c.position.x,c.position.z))throw Error('Walked through the nursing counter');
+      }
+      const end=c.position.toArray();
+      return {end,remaining:Math.hypot(end[0]-target[0],end[2]-target[2]),frames:frames.length};
+    },target);
+    assert(movement.remaining<=.401,JSON.stringify(movement));
+    return {tap,target,...movement};
+  });
   await check('cancel button, manual movement and UI clicks stop navigation',async()=>{
     await setup();await tapWorld([3,0,.7]);await page.locator('#touch-cancel-move').tap();assert.equal((await state()).target,null);
     await tapWorld([3,0,.7]);await touch('touchStart',[[1,80,740]]);await touch('touchMove',[[1,80,690]]);assert.equal((await state()).target,null);await touch('touchEnd',[]);
