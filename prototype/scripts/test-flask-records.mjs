@@ -36,9 +36,16 @@ let browser;
 try{
   browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const results=[];
+  const softwareCI=process.env.CI==='true';
+  const rasterScale=softwareCI ? 0.5 : 1;
+  console.log(softwareCI?'Interaction QA: SwiftShader, Performance preset, 0.5 raster scale, continuous rendering.':'Interaction QA: SwiftShader, default preset, 1.0 raster scale, continuous rendering.');
   for(const touch of [false,true]){
     const identity=touch?'CHEN':'LI';
-    const page=await browser.newPage({hasTouch:touch,isMobile:touch,viewport:touch?{width:844,height:390}:{width:1080,height:640}});
+    const viewport=touch?{width:844,height:390}:{width:1080,height:640};
+    const page=await browser.newPage({hasTouch:touch,isMobile:touch,viewport,deviceScaleFactor:rasterScale});
+    if(softwareCI)await page.addInitScript(()=>localStorage.setItem('IdentityLoop_Quality_v1','performance'));
+    results.push({identity,action:'interaction test settings',renderer:'SwiftShader',rendering:'continuous',
+      preset:softwareCI?'performance':'game default',viewport,rasterScale});
     const errors=[],storyRequests=[];
     page.on('request',req=>{if(/\/FlaskRecords-[^/]+\.js(\?|$)/.test(req.url()))storyRequests.push(req.url());});
     let releaseDownload,started,abortFirst=!touch;
@@ -185,15 +192,20 @@ try{
           await page.evaluate(()=>{
             const text=document.getElementById('subtitle-text'),q=window.__storyQA;
             const messages=window.__flaskFeedback=[];
+            let shown;
+            window.__flaskRetryVisible=new Promise(resolve=>{shown=resolve;});
             const observer=new MutationObserver(()=>{
-              messages.push({text:text.textContent,enabled:q.controller.enabled,visible:q.uiManager.subtitleEl.classList.contains('visible')});
+              const message={text:text.textContent,at:performance.now(),enabled:q.controller.enabled,visible:q.uiManager.subtitleEl.classList.contains('visible')};
+              messages.push(message);
+              if(message.enabled&&message.visible&&message.text.includes('重試'))shown();
             });
             observer.observe(text,{childList:true,characterData:true,subtree:true});
             window.__stopFlaskFeedback=()=>observer.disconnect();
           });
+          let retryTimer;
           try{
-            await interact();
-            await page.waitForFunction(()=>window.__flaskFeedback.some(m=>m.enabled&&m.visible&&m.text.includes('重試')),null,{polling:100});
+            const deadline=new Promise((_,reject)=>{retryTimer=setTimeout(()=>reject(new Error('Retry subtitle did not appear within 30 seconds')),30000);});
+            await Promise.race([Promise.all([page.evaluate(()=>window.__flaskRetryVisible),interact()]),deadline]);
           }catch(error){
             const state=await page.evaluate(()=>{
               const q=window.__storyQA,c=q.controller;
@@ -206,7 +218,7 @@ try{
             await writeFile(out+'/retry-failure.json',JSON.stringify({state,abortIssued:!abortFirst,storyRequests,errors},null,2));
             console.error('FLASK_RETRY_FAILURE',JSON.stringify({state,abortIssued:!abortFirst,storyRequests,errors}));
             throw error;
-          }finally{await page.evaluate(()=>window.__stopFlaskFeedback());}
+          }finally{clearTimeout(retryTimer);await page.evaluate(()=>window.__stopFlaskFeedback());}
           assert.equal(await page.locator('#archive-modal.active').count(),0);
         }else{
           const wasRinging=await page.evaluate(()=>{const q=window.__storyQA,v=q.gameState.getFlag('PHONE_RING_ACTIVE');q.setFlag('PHONE_RING_ACTIVE',false);return v;});

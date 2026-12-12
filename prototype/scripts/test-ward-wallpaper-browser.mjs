@@ -9,7 +9,8 @@ await mkdir(output, {recursive:true});
 const remote = /^https?:\/\//.test(source);
 const server=remote ? null : await preview({build:{outDir:resolve(source)},preview:{host:'127.0.0.1',port:0}});
 const base=remote ? source.replace(/\/?$/,'/') : 'http://127.0.0.1:'+server.httpServer.address().port+'/';
-const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const launch=()=>chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+let browser=await launch();
 const result={build:source, shots:[], exposure:[], rooms:[], interactions:[], errors:[]};
 const reports=()=>writeFile(resolve(output,'report.json'),JSON.stringify(result,null,2));
 let page;
@@ -184,7 +185,42 @@ const furnishingViews={
   skybridge:{eye:[6.08,.15],aim:[6.95,.68,1.68]}
 };
 
-async function inspectFurnishing(id){
+async function observeSurveyControls(){
+  await page.evaluate(()=>{
+    const q=window.__storyQA,c=q.controller;
+    const element=e=>e?.id||e?.tagName||null;
+    const state=()=>({
+      at:Math.round(performance.now()),zone:q.worldRouter.activeZoneId,activeElement:element(document.activeElement),
+      focus:document.hasFocus(),visibility:document.visibilityState,lock:element(document.pointerLockElement),
+      enabled:c.enabled,locked:c.isLocked,pointerTarget:element(c.domElement),touchMode:c.touchMode,
+      eye:c.position.toArray(),yaw:c.yaw,pitch:c.pitch,target:c.currentInteractable?.id,
+      overlays:[...document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active,#identity-loop-panel.visible,#quality-settings[open],#asset-loading-mask')].map(element),
+      step:q.identityRouteDirector.step,beat:q.identityRouteDirector.beatIndex,busy:q.identityRouteDirector.busy,
+      dialogue:!!q.uiManager.dialogueSequence,cinematic:q.cinematicDirector.activeId,
+      subtitle:q.uiManager.subtitleEl?.classList.contains('visible')?document.querySelector('#subtitle-text')?.textContent:null
+    });
+    const events=[];
+    window.surveyControlTrace={state,events};
+    const record=(event,details)=>{events.push({event,...details,...state()});if(events.length>24)events.shift();};
+    document.addEventListener('pointerlockchange',()=>record('pointerlockchange'));
+    document.addEventListener('pointerlockerror',()=>record('pointerlockerror'));
+    document.addEventListener('click',e=>record('click',{clicked:element(e.target),x:e.clientX,y:e.clientY,trusted:e.isTrusted}),true);
+    const request=c.domElement.requestPointerLock;
+    c.domElement.requestPointerLock=function(...args){
+      const pending=request.apply(this,args);
+      pending?.catch(error=>record('requestPointerLock rejected',{reason:error.name+': '+error.message}));
+      return pending;
+    };
+  });
+}
+
+async function inspectFurnishing(id,diagnostic){
+  await page.evaluate(()=>{window.surveyControlTrace.events.length=0;});
+  const checkpoint=async label=>{
+    diagnostic.stage=label;
+    if(id==='NIGHT_FURNISHING_phantom_6f_0')diagnostic.steps.push({label,...await page.evaluate(()=>window.surveyControlTrace.state())});
+  };
+  await checkpoint('find and aim at furniture');
   const eye=await page.evaluate(id=>{
     const q=window.__storyQA,c=q.controller,item=c.interactables.find(o=>o.userData?.id===id);
     for(const [radius,offset] of [[1.55,0],[1.2,-.6],[1.8,.7],[2.1,0],[.95,.5],[.85,-.65]]){
@@ -198,30 +234,66 @@ async function inspectFurnishing(id){
     }
     throw Error('No visible selectable face '+id);
   },id);
+  await checkpoint('press E and open document');
   await use('desktop');
   await page.waitForSelector('#archive-modal.active',{timeout:7000});
   const title=await page.locator('#archive-document-title').innerText(),body=await page.locator('#archive-document-page').innerText();
   assert(body.length>=8,id);
+  await checkpoint('click close document');
   await use('desktop','#btn-close-archive');
+  await checkpoint('wait for document to close');
   await page.waitForSelector('#archive-modal.active',{state:'hidden'});
+  await checkpoint('wait for player input to resume');
   await page.waitForFunction(()=>window.__storyQA.controller.enabled);
   // A browser can require a fresh gesture to lock the pointer after closing
   // two readers in quick succession. Verify the ordinary click-to-look path.
   const relocked=await page.waitForFunction(()=>document.pointerLockElement===window.__storyQA.controller.domElement,
     null,{timeout:1500}).then(()=>true,()=>false);
   if(!relocked){
+    await checkpoint('click canvas to restore mouse look');
     await page.locator('#canvas-container canvas').click({position:{x:160,y:225}});
+    await checkpoint('wait for pointer lock after canvas click');
     await page.waitForFunction(()=>document.pointerLockElement===window.__storyQA.controller.domElement);
   }
-  return {id,eye,title,body,clickedCanvasToResume:!relocked};
+  let resumedInput;
+  if(id==='NIGHT_FURNISHING_phantom_6f_0'){
+    await checkpoint('walk away from the reader with S');
+    const origin=await page.evaluate(()=>window.__storyQA.controller.position.toArray());
+    await page.keyboard.down('s');
+    try{
+      await page.waitForFunction(([x,,z])=>{
+        const eye=window.__storyQA.controller.position;return Math.hypot(eye.x-x,eye.z-z)>.06;
+      },origin,{timeout:5000});
+    }finally{await page.keyboard.up('s');}
+    await checkpoint('turn with the mouse after walking');
+    await page.mouse.move(600,360);
+    const yaw=await page.evaluate(()=>window.__storyQA.controller.yaw);
+    await page.mouse.move(620,360);
+    await page.waitForFunction(before=>Math.abs(window.__storyQA.controller.yaw-before)>.005,yaw,{timeout:5000});
+    const state=await page.evaluate(()=>window.surveyControlTrace.state());
+    resumedInput={from:origin,to:state.eye,turn:state.yaw-yaw,locked:state.locked};
+  }
+  return {id,eye,title,body,clickedCanvasToResume:!relocked,resumedInput};
 }
 
 async function surveyZones(before) {
-  const context=await start(false,'LI');
+  let context=await start(false,'LI');
+  let sessionReads=0;
   try {
+    if(!before)await observeSurveyControls();
     const zones=await page.evaluate(()=>Object.keys(window.__storyQA.worldRouter.zones));
     result.zones={};
     for(const zone of zones){
+      // Fast survey jumps can close five papers before Chromium renews its
+      // pointer-lock allowance. Use a fresh session before reaching that cap.
+      if(!before&&sessionReads>=4){
+        await context.close();
+        await browser.close();
+        browser=await launch();
+        context=await start(false,'LI');
+        await observeSurveyControls();
+        sessionReads=0;
+      }
       const view=furnishingViews[zone];
       if(before&&!view)continue;
       const inspected=await page.evaluate(async({zone,view})=>{
@@ -298,8 +370,31 @@ async function surveyZones(before) {
           assert(inspected.clearSight?.length===9&&inspected.clearSight.every(s=>!s.blocked&&s.inView),zone+' sign not fully visible from the survey viewpoint');
         }
         for(const id of inspected.documents){
-          try{result.interactions.push(await inspectFurnishing(id));}
-          catch(error){result.errors.push(zone+': '+error.message);}
+          sessionReads++;
+          const diagnostic={id,zone,steps:[]};
+          try{result.interactions.push(await inspectFurnishing(id,diagnostic));}
+          catch(error){
+            result.errors.push(zone+' '+id+' ['+diagnostic.stage+']: '+error.message);
+            diagnostic.error=error.message;
+            diagnostic.browser=await page.evaluate(()=>({state:window.surveyControlTrace.state(),events:window.surveyControlTrace.events.slice()}));
+            const file=resolve(output,id+'-failure.json');
+            await writeFile(file,JSON.stringify(diagnostic,null,2));
+            await page.evaluate(()=>window.drawSurveyFrame());
+            await page.screenshot({path:resolve(output,id+'-failure.png')});
+            const failed=diagnostic.browser.state;
+            if(zone==='phantom_6f'&&failed.enabled&&!failed.overlays.length){
+              // Preserve the original failure, then check whether keyboard
+              // movement is independently available while mouse look is lost.
+              await page.keyboard.down('s');
+              try{
+                diagnostic.walkedAfterFailure=await page.waitForFunction(([x,,z])=>{
+                  const eye=window.__storyQA.controller.position;return Math.hypot(eye.x-x,eye.z-z)>.06;
+                },failed.eye,{timeout:1500}).then(()=>true,()=>false);
+              }finally{await page.keyboard.up('s');}
+              diagnostic.afterWalk=await page.evaluate(()=>window.surveyControlTrace.state());
+              await writeFile(file,JSON.stringify(diagnostic,null,2));
+            }
+          }
         }
       }
       await reports();

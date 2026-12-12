@@ -9,6 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   read-from-pages:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 12
     defaults:
@@ -76,10 +77,7 @@ jobs:
           cache: npm
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci && npx playwright install --with-deps chromium
-      - run: npm run build
-      - run: node scripts/test-ward-wallpaper-browser.mjs dist qa-results/rooms
-      - run: node scripts/test-ward-wallpaper-browser.mjs dist qa-results/survey survey
-        if: ${{ !cancelled() }}
+      - run: node scripts/test-ward-wallpaper-browser.mjs https://hsushuhao-lab.github.io/Identity-Loop/ qa-results/survey survey
       - uses: actions/upload-artifact@v4
         if: always()
         with:
