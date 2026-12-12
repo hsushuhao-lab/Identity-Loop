@@ -94,6 +94,9 @@ try{
       }
     }
     async function closeReader(){
+      // Allow a reading pause. Chromium denies repeated pointer locks when
+      // automation opens and closes several records in rapid succession.
+      if(!touch)await page.waitForTimeout(1200);
       const trace=await page.evaluateHandle(()=>{
         const events=[],title=document.querySelector('#archive-document-title').textContent;
         const snapshot=type=>{const q=window.__storyQA;events.push({type,at:Math.round(performance.now()),
