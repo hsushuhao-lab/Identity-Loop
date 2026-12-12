@@ -220,6 +220,15 @@ async function observeSurveyControls(){
     const events=[];
     window.surveyControlTrace={state,events};
     const record=(event,details)=>{events.push({event,...details,...state()});if(events.length>24)events.shift();};
+    document.addEventListener('keydown',e=>{
+      if(e.code==='KeyE'&&e.isTrusted)record('press E');
+    },true);
+    const reader=document.getElementById('archive-modal');
+    new MutationObserver(()=>{
+      if(reader.classList.contains('active')&&reader.checkVisibility({visibilityProperty:true})){
+        record('reader visible');
+      }
+    }).observe(reader,{attributeFilter:['class']});
     document.addEventListener('pointerlockchange',()=>record('pointerlockchange'));
     document.addEventListener('pointerlockerror',()=>record('pointerlockerror'));
     document.addEventListener('click',e=>record('click',{clicked:element(e.target),x:e.clientX,y:e.clientY,trusted:e.isTrusted}),true);
@@ -239,23 +248,36 @@ async function inspectFurnishing(id,diagnostic){
     if(id==='NIGHT_FURNISHING_phantom_6f_0')diagnostic.steps.push({label,...await page.evaluate(()=>window.surveyControlTrace.state())});
   };
   await checkpoint('find and aim at furniture');
-  const eye=await page.evaluate(id=>{
+  const {eye,expectedTitle,expectedBody}=await page.evaluate(id=>{
     const q=window.__storyQA,c=q.controller,item=c.interactables.find(o=>o.userData?.id===id);
+    if(document.querySelector('#archive-modal.active'))throw Error('Previous document still open before '+id);
     for(const [radius,offset] of [[1.55,0],[1.2,-.6],[1.8,.7],[2.1,0],[.95,.5],[.85,-.65]]){
       const eye=item.localToWorld(c.position.clone().set(offset,c.eyeHeight,radius));
       if(c.groundHeightAt(eye.x,eye.z,0)===null||c.checkCollision(eye.x,eye.z))continue;
       c.teleport(eye.x,c.eyeHeight,eye.z);
       for(const h of [1.36,.95,.50,.70,1.58]){
         const aim=item.localToWorld(c.position.clone().set(0,h,.16));
-        if(q.lookAt(aim.toArray()).current===id)return c.position.toArray();
+        if(q.lookAt(aim.toArray()).current===id){
+          return {eye:c.position.toArray(),expectedTitle:item.userData.documentTitle,expectedBody:item.userData.pages[0]};
+        }
       }
     }
     throw Error('No visible selectable face '+id);
   },id);
   await checkpoint('press E and open document');
   await use('desktop');
-  await page.waitForSelector('#archive-modal.active',{timeout:7000});
+  // This reader opens synchronously on E. Measure its visibility transition
+  // in the page so a delayed Playwright selector query cannot mask it.
+  const events=await page.evaluate(()=>window.surveyControlTrace.events);
+  const press=events.find(e=>e.event==='press E'),opened=events.find(e=>e.event==='reader visible');
+  assert.equal(press?.target,id);
+  assert.equal(opened?.target,id);
+  const openMs=opened.at-press.at;
+  assert(openMs>=0&&openMs<=7000,id+' reader took '+openMs+'ms');
+  assert(await page.locator('#archive-modal.active').isVisible(),id+' reader closed prematurely');
   const title=await page.locator('#archive-document-title').innerText(),body=await page.locator('#archive-document-page').innerText();
+  assert.equal(title,expectedTitle,id);
+  assert.equal(body,expectedBody,id);
   assert(body.length>=8,id);
   await checkpoint('click close document');
   await use('desktop','#btn-close-archive');
@@ -288,7 +310,7 @@ async function inspectFurnishing(id,diagnostic){
     assert(state.locked&&state.lock==='CANVAS','mouse capture must still belong to the canvas after walking');
     resumedInput={from:origin,to:state.eye,locked:state.locked};
   }
-  return {id,eye,title,body,clickedCanvasToResume:!relocked,resumedInput};
+  return {id,eye,title,body,openMs,clickedCanvasToResume:!relocked,resumedInput};
 }
 
 async function surveyZones(before) {
@@ -389,6 +411,8 @@ async function surveyZones(before) {
           const diagnostic={id,zone,steps:[]};
           try{result.interactions.push(await inspectFurnishing(id,diagnostic));}
           catch(error){
+            // Isolate the next zone from any reader left open by this failure.
+            sessionReads=4;
             result.errors.push(zone+' '+id+' ['+diagnostic.stage+']: '+error.message);
             diagnostic.error=error.message;
             diagnostic.browser=await page.evaluate(()=>({state:window.surveyControlTrace.state(),events:window.surveyControlTrace.events.slice()}));

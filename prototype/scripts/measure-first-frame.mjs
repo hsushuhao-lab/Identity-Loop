@@ -20,6 +20,24 @@ assert(cases.every(id=>Object.hasOwn(zones,id)),'unknown opening identity');
 const server=base?null:await preview({preview:{host:'127.0.0.1',port:4251,strictPort:true}});
 const url=base||'http://127.0.0.1:4251/';
 const samples=[];
+// Loading the renderer and opening assets overlaps. Use their common ready
+// boundary, so each millisecond (including a prior reload) is counted once.
+function openingPhases({marks,nav,gameMarks}) {
+  const times=Object.fromEntries(gameMarks);
+  const start=times['opening:renderer-start'];
+  const world=times['opening:world-start'];
+  const ready=times['opening:world-ready'];
+  const submitted=times['opening:render-submitted'];
+  return {
+    priorDocument:marks.priorDocumentMs,
+    firstByte:nav.responseStart,
+    program:start-nav.responseStart,
+    rendererAndAssets:world-start,
+    world:ready-world,
+    firstRender:submitted-ready,
+    presentation:marks.frame-submitted
+  };
+}
 try {
   for(const device of devices) {
     const mobile=device==='mobile';
@@ -123,9 +141,10 @@ try {
         assert.equal(sample.quality,mobile?'performance':'quality');
         assert.ok(sample.drawCalls>0&&sample.pbrMeshes>0&&sample.environment&&(sample.enabled||sample.dialogue),'lit, textured and interactive opening');
         assert.deepEqual(errors,[]);
-        samples.push({device,downloadMbps,processFirst:identity===cases[0],...sample,documentNetwork});
+        const phaseMs=openingPhases(sample);
+        samples.push({device,downloadMbps,processFirst:identity===cases[0],...sample,phaseMs,documentNetwork});
         await writeFile(output,JSON.stringify(samples,null,2));
-        console.log(device,identity,sample.firstFrameMs,sample.nav,sample.marks);
+        console.log(device,identity,sample.firstFrameMs,sample.nav,sample.marks,phaseMs);
         await page.close();
       }
     }finally{await browser.close();}

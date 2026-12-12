@@ -119,6 +119,12 @@ const openingAssetsReady=prepareOpeningAssets();
 // Dispatch the asset queue's microtasks before lighting and reflections take the main thread.
 await new Promise(resolve=>setTimeout(resolve,0));
 RectAreaLightUniformsLib.init();
+// Keep one WebGL2 loop over the light panels. Unrolling duplicates the full
+// diffuse and specular area-light integrals for every lamp in every shader.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+  /#pragma unroll_loop_start(\s+for \( int i = 0; i < NUM_RECT_AREA_LIGHTS;[^}]*})\s+#pragma unroll_loop_end/,
+  '$1'
+);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;

@@ -75,6 +75,10 @@ try {
   assert.equal(documents,2);
   assert(sample.marks.priorDocumentMs>=950);
   assert.equal(sample.firstFrameMs,sample.marks.frame+sample.marks.priorDocumentMs);
+  assert.equal(sample.phaseMs.priorDocument,sample.marks.priorDocumentMs);
+  assert.equal(sample.phaseMs.firstByte,sample.nav.responseStart);
+  assert(Object.values(sample.phaseMs).every(ms=>ms>=0));
+  assert.equal(Object.values(sample.phaseMs).reduce((sum,ms)=>sum+ms,0),sample.firstFrameMs);
   scenario='slow-program';
   const slow=await measure('slow-program');
   assert.equal(slow.code,0);
