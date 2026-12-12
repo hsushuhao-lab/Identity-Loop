@@ -31,9 +31,12 @@ function openingArtPack(){
     },
     transformIndexHtml:{order:'post',handler(html,{bundle}){
       const decoder=Object.values(bundle).find(file=>file.type==='chunk'&&file.name==='opening-pack');
+      const commit=process.env.DUTYNIGHT_SOURCE_SHA||process.env.GITHUB_SHA;
       return [
-        {tag:'link',attrs:{rel:'preload',as:'fetch',crossorigin:'anonymous',fetchpriority:'low',href:'./'+fileName},injectTo:'body-prepend'},
-        {tag:'script',attrs:{type:'module',async:true,crossorigin:'anonymous',src:'./'+decoder.fileName},injectTo:'body'}
+        // Advertise the pack before the inline styles and start decoding before the interface markup.
+        {tag:'link',attrs:{rel:'preload',as:'fetch',crossorigin:'anonymous',fetchpriority:'low',href:'./'+fileName},injectTo:'head-prepend'},
+        {tag:'script',attrs:{type:'module',async:true,crossorigin:'anonymous',src:'./'+decoder.fileName},injectTo:'body-prepend'},
+        ...(commit?[{tag:'meta',attrs:{name:'identity-loop-build',content:commit},injectTo:'head'}]:[])
       ];
     }}
   };

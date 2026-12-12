@@ -108,6 +108,7 @@ try{
     page.on('response',response=>{if(response.status()>=400)report.errors.push(response.status()+' '+response.url());});
     page.on('requestfailed',request=>report.errors.push(request.url()+': '+request.failure()?.errorText));
     await page.goto(base,{waitUntil:'load',timeout:120000});
+    assert.equal(await page.locator('meta[name="identity-loop-build"]').getAttribute('content'),expected);
     await page.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
     assert.equal(await page.evaluate(()=>typeof window.__storyQA),'undefined');
     assert.equal(await page.locator('#debug-zone-selector,[data-route-action]').count(),0);

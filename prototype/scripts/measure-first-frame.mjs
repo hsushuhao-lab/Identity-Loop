@@ -38,6 +38,18 @@ try {
         page.on('response',r=>{if(r.status()>=400)httpErrors.push([r.status(),r.request().resourceType(),r.url()]);});
         const cdp=await page.context().newCDPSession(page);
         await cdp.send('Network.enable');
+        let documentNetwork;
+        cdp.on('Network.responseReceived',({type,response})=>{
+          if(type!=='Document')return;
+          const {timing,headers,protocol,connectionReused,fromDiskCache,status}=response;
+          const fields=['proxyStart','proxyEnd','dnsStart','dnsEnd','connectStart','connectEnd','sslStart','sslEnd',
+            'sendStart','sendEnd','receiveHeadersStart','receiveHeadersEnd'];
+          const responseHeaders=['age','cache-control','server','server-timing','via','x-cache','x-cache-hits','x-served-by','x-timer'];
+          documentNetwork={status,protocol,connectionReused,fromDiskCache,
+            timing:timing?Object.fromEntries(fields.map(key=>[key,timing[key]])):null,
+            headers:Object.fromEntries(Object.entries(headers).map(([key,value])=>[key.toLowerCase(),value])
+              .filter(([key])=>responseHeaders.includes(key)))};
+        });
         await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
         await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:downloadMbps*125000,uploadThroughput:625000});
         if(mobile)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
@@ -84,7 +96,7 @@ try {
             marks:performance.getEntriesByType('mark').map(m=>[m.name,m.startTime]),
             completed:performance.getEntriesByType('resource').map(r=>[r.name,r.responseEnd])
           })).catch(()=>null);
-          await writeFile(output+'.failure.json',JSON.stringify({device,identity,order,error:String(error),state,errors,failed,httpErrors,pending:[...pending].map(r=>r.url())},null,2));
+          await writeFile(output+'.failure.json',JSON.stringify({device,identity,order,error:String(error),state,documentNetwork,errors,failed,httpErrors,pending:[...pending].map(r=>r.url())},null,2));
           throw error;
         }
         const sample=await page.evaluate(()=>{
@@ -96,7 +108,9 @@ try {
             zone:q.worldRouter.activeZoneId,identity:q.identityManager.currentIdentity,quality:q.qualitySettings.mode,
             firstFrameMs:m.priorDocumentMs+Math.round(m.frame),bytesCompleted:resources.filter(r=>r.responseEnd<=m.frame).reduce((n,r)=>n+r.encodedBodySize,0),
             nav:{dns:Math.round(nav.domainLookupEnd-nav.domainLookupStart),connect:Math.round(nav.connectEnd-nav.connectStart),
-              responseStart:Math.round(nav.responseStart),responseEnd:Math.round(nav.responseEnd),dom:Math.round(nav.domContentLoadedEventEnd)},
+              requestStart:Math.round(nav.requestStart),responseStart:Math.round(nav.responseStart),
+              responseEnd:Math.round(nav.responseEnd),dom:Math.round(nav.domContentLoadedEventEnd)},
+            navigation:nav.toJSON(),
             marks:Object.fromEntries(Object.entries(m).map(([k,v])=>[k,Math.round(v)])),
             gameMarks:performance.getEntriesByType('mark').filter(x=>x.name.startsWith('opening:')).map(x=>[x.name,Math.round(x.startTime)]),
             resources:resources.map(request),drawCalls:q.qualitySettings.renderer.info.render.calls,
@@ -109,7 +123,7 @@ try {
         assert.equal(sample.quality,mobile?'performance':'quality');
         assert.ok(sample.drawCalls>0&&sample.pbrMeshes>0&&sample.environment&&(sample.enabled||sample.dialogue),'lit, textured and interactive opening');
         assert.deepEqual(errors,[]);
-        samples.push({device,downloadMbps,processFirst:identity===cases[0],...sample});
+        samples.push({device,downloadMbps,processFirst:identity===cases[0],...sample,documentNetwork});
         await writeFile(output,JSON.stringify(samples,null,2));
         console.log(device,identity,sample.firstFrameMs,sample.nav,sample.marks);
         await page.close();
