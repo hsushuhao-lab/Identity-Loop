@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>夜班迴廊｜316 開門試作</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #131b19; color: #f6f0dc; font: 16px system-ui, sans-serif; }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+    header, footer { position: fixed; left: max(18px, env(safe-area-inset-left)); }
+    header {
+      top: max(18px, env(safe-area-inset-top)); padding: 10px 15px; border-left: 3px solid #d6b677;
+      background: #132724ed; pointer-events: none;
+    }
+    h1 { margin: 4px 0; font: bold 20px serif; }
+    small { letter-spacing: .1em; color: #d9cdad; }
+    footer {
+      bottom: max(22px, env(safe-area-inset-bottom)); display: flex; align-items: center;
+      gap: 12px; max-width: calc(100vw - 36px); padding: 10px 14px; background: #112622ed;
+    }
+    button { min-height: 46px; padding: 8px 17px; font: inherit; color: #162a26; background: #eadbb5; border: 0; white-space: nowrap; }
+    button:disabled { opacity: .65; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    @media (pointer: coarse) { kbd { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" width="960" height="600" aria-label="總醫師辦公室門"></canvas>
+  <header><small>青嶺醫療中心　第一院區 3F</small><h1>316　總醫師辦公室</h1></header>
+  <footer>
+    <span id="status" role="status">正在載入 316…</span>
+    <button id="action" disabled hidden><kbd>E　</kbd><span id="verb">開門</span></button>
+    <button id="retry" hidden>重新載入</button>
+  </footer>
+  <script src="door.js"></script>
+  <script>
+    const loader = document.createElement('script');
+    loader.src = 'Build/{{{ LOADER_FILENAME }}}';
+    loader.onerror = showLoadError;
+    loader.onload = () => {
+      createUnityInstance(document.getElementById('unity-canvas'), {
+        dataUrl: 'Build/{{{ DATA_FILENAME }}}',
+        frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+        codeUrl: 'Build/{{{ CODE_FILENAME }}}',
+        streamingAssetsUrl: 'StreamingAssets',
+        companyName: 'Identity Loop',
+        productName: 'Night Shift Web Trial',
+        productVersion: '1',
+        devicePixelRatio: Math.min(window.devicePixelRatio, 2)
+      }).then(connectPlayer).catch(showLoadError);
+    };
+    document.body.appendChild(loader);
+  </script>
+</body>
+</html>
