@@ -16,6 +16,7 @@ import { CollisionFactory } from '../shared/CollisionFactory.js';
 import { gameState } from '../../core/GameState.js';
 import {buildClinicalCart,buildDeskCluster,buildIvStand,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
 import {addBedsidePatient} from '../../art/BedsidePatient.js';
+import {dressEmergency} from '../../art/ReceptionEmergencyDecor.js';
 
 export class FirstCampus2FER {
   constructor(scene, geometryFactory) {
@@ -178,7 +179,6 @@ export class FirstCampus2FER {
     buildSupplyCabinet(this.art,this.gf.materials,{x:1.0,z:8.1,name:'ER_MedicationCabinet_A'});
     buildSupplyCabinet(this.art,this.gf.materials,{x:5.9,z:8.1,name:'ER_RecordCabinet_B'});
     buildClinicalCart(this.art,this.gf.materials,{x:6.15,z:7.2,yaw:Math.PI/2,name:'ER_MedicationCart'});
-    asset(this.art,'officeChair',[3.55,0,7.75],[.92,.92,.92],0);
     const slipCanvas=document.createElement('canvas');slipCanvas.width=512;slipCanvas.height=720;
     const slipContext=slipCanvas.getContext('2d');
     slipContext.fillStyle='#e7e2d3';slipContext.fillRect(0,0,512,720);
@@ -401,7 +401,8 @@ export class FirstCampus2FER {
     SignAnchor.buildHangingSign({
       scene: this.zoneGroup,
       x: 21.0,
-      y: 2.7,
+      y: 2.931,
+      height: .355,
       z: 0,
       ceilingY: 3.2,
       rotationY: Math.PI / 2,
@@ -422,6 +423,7 @@ export class FirstCampus2FER {
     this.erNoteInteraction={type:'p1_action',action:'ER_NOTE',label:'完成急診評估紀錄',position:new THREE.Vector3(13,1.2,-8.1),radius:2.5,interactable:!gameState.isTaskComplete('P1_ER_NOTE_DONE')};
     this.interactables.push(this.erNoteInteraction);
     this.buildArtDetails();
+    dressEmergency(this);
     installNightStation(this,'er',[-2.2,1.68,-3.26]);
     this.buildAcuteGate();
     const bedWalls=new PlanWalls(this);
@@ -429,7 +431,7 @@ export class FirstCampus2FER {
     this.gf.buildWall(this.zoneGroup,this.colliders,14.5,2.8,3.5,2.4,.8,.22);
     new AccessDoor(this,{id:'ER_BEDS',x:14.5,z:3.5,width:2.4,title:'急診留觀區'});
     // No generic fixed-open leaf is built at the ambulance entrance.
-    new AccessDoor(this,{id:'ER_HILLSIDE',x:22,z:0,yaw:Math.PI/2,width:1.8,title:'急診山側感應門'});
+    new AccessDoor(this,{id:'ER_HILLSIDE',x:22,z:0,yaw:Math.PI/2,width:1.8,title:'急診山側感應門',signSide:-1,signDepth:.209,signY:2.55});
     const exterior=buildCampusBackdrop(this.zoneGroup);
     exterior.position.y=11.5;
     // Only cached backdrop vegetation intersecting the newly occupied clinical wing is hidden.
@@ -540,9 +542,13 @@ export class FirstCampus2FER {
       });
       add(m.wallDark,[x,1.66,9.17],[.17,.1,.025]);
     }
-    // Treatment tools remain over the existing bed footprint or against the back wall.
-    add(m.stainless,[3.5,1.32,-9.265],[1.4,.16,.06]);
-    [3.1,3.5,3.9].forEach(x=>add(m.wallDark,[x,1.32,-9.226],[.07,.07,.018]));
+    // Keep the rail beside the wash bench, clear of the readable poster.
+    const treatmentRail=new THREE.Group();
+    treatmentRail.name='ER_TreatmentWallRail';
+    treatmentRail.position.set(4.79,1.32,-9.274);
+    this.art.add(treatmentRail);
+    solid(treatmentRail,m.stainless,[0,0,0],[1.4,.16,.06]);
+    [-.4,0,.4].forEach(x=>solid(treatmentRail,m.wallDark,[x,0,.039],[.07,.07,.018]));
     // Small wall-mounted charting shelf has support brackets and restrained binders.
     add(m.doorWood,[13,1.45,-9.24],[2.1,.045,.18]);
     [12.25,13.75].forEach(x=>add(m.stainless,[x,1.35,-9.26],[.03,.18,.15]));
@@ -561,7 +567,7 @@ export class FirstCampus2FER {
   }
 
   buildAcuteGate() {
-    this.acuteGateDoor=new AccessDoor(this,{id:'ER_MAIN',x:0,z:0,yaw:Math.PI/2,width:1.92,title:'2F 急診'});
+    this.acuteGateDoor=new AccessDoor(this,{id:'ER_MAIN',x:0,z:0,yaw:Math.PI/2,width:1.92,title:'2F 急診',signSide:-1,signDepth:.209});
     this.acuteGateCollider=this.acuteGateDoor.closedBox;
     this.acuteGateReaders=this.acuteGateDoor.readers;
     this.setAcuteGateClosed(true);

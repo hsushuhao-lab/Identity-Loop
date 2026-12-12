@@ -98,6 +98,8 @@ jobs:
           node scripts/test-night-furnishings.mjs
           node scripts/test-skybridge-hardware.mjs
           node scripts/test-modal-render.mjs
+          node scripts/test-night-depth.mjs
+          node scripts/test-reception-and-emergency.mjs
           node scripts/test-asset-recovery.mjs
           node scripts/test-opening-load-deadline.mjs
           node scripts/test-opening-materials.mjs

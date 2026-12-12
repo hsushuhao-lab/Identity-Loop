@@ -16,8 +16,8 @@ const rooms={
   ],
   first_campus_4f:[
     {x:-7.86,z:-6.25,yaw:pi/2,w:3.75,prints:[3,2],furniture:'bench'},
-    {x:6.86,z:-4.65,yaw:-pi/2,w:1.38,prints:[0]},
-    {x:6.86,z:-7.27,yaw:-pi/2,w:1.25,prints:[1]}
+    {x:6.875,z:-11.66,yaw:-pi/2,w:1.05,prints:[0]},
+    {x:6.875,z:-15.67,yaw:-pi/2,w:1.25,prints:[1]}
   ],
   first_campus_2f:[
     {x:-8.35,z:-3.28,yaw:0,w:4.9,prints:[1,3],furniture:'chairs'},
@@ -57,6 +57,7 @@ export function installNightInteriors(zone,id){
   const ink=new THREE.MeshStandardMaterial({color:0x374940,roughness:.74});
   const vinyl=new THREE.MeshStandardMaterial({color:0x743e38,roughness:.44});
   const printFace=new THREE.MeshStandardMaterial({map:prints,emissiveMap:prints,emissive:0xffefd6,emissiveIntensity:.18,roughness:.93});
+  printFace.name='hospital/framed-night-print';
   const lamp=new THREE.MeshBasicMaterial({color:0xffdda0});
   const wash=softPool(0xffcc84,.23),shadow=softPool(0x181713,.43);
   const groups=new Map();

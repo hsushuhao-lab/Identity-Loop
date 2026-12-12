@@ -79,7 +79,7 @@ export function buildDispatchRoomDetails(zone){
   for(const z of [-12.45,-9.05])solid(markings,yellow,[3.0,.009,z],[6.85,.012,.07],.001);
   for(const x of [-.42,6.42])solid(markings,yellow,[x,.01,-10.75],[.07,.012,3.4],.001);
   for(const x of [1.32,5.02])solid(markings,m.wallDark,[x,.085,-12.17],[.85,.15,.23],.025);
-  textPlate(parent,'車輛封存區｜請勿啟動',[3.1,1.98,-16.78],[2.5,.40]);
+  textPlate(parent,'車輛封存區｜請勿啟動',[2.30,1.98,-16.78],[2.5,.40]);
   const pipes=new THREE.Group();pipes.name='B1_CeilingPipes';parent.add(pipes);
   for(const x of [-7.2,5.9,6.16]){
     pipe(pipes,m.metal,[x,3.05,2.75],[x,3.05,-16.7],x<0?.105:.047);

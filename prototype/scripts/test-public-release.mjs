@@ -108,21 +108,24 @@ try{
     page.on('response',response=>{if(response.status()>=400)report.errors.push(response.status()+' '+response.url());});
     page.on('requestfailed',request=>report.errors.push(request.url()+': '+request.failure()?.errorText));
     await page.goto(base,{waitUntil:'load',timeout:120000});
-    await page.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&window.worldRouter.controller.enabled&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
+    await page.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
     assert.equal(await page.evaluate(()=>typeof window.__storyQA),'undefined');
     assert.equal(await page.locator('#debug-zone-selector,[data-route-action]').count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    // Any random ordinary opening may lead with dialogue before moving is enabled.
+    const continueButton=page.locator(mobile?'#touch-continue':'#subtitle-next');
+    let settled=0;
+    for(let tick=0;tick<180&&settled<3;tick++){
+      if(await continueButton.isVisible()){
+        if(mobile)await continueButton.tap();else await page.keyboard.press('e');
+      }
+      const ready=await page.evaluate(()=>window.worldRouter.controller.enabled&&!window.worldRouter.controller.tapNavigationBlocked?.());
+      settled=ready?settled+1:0;
+      await page.waitForTimeout(500);
+    }
+    assert.equal(settled,3,'ordinary opening must finish through native dialogue controls');
     let mobileControls;
     if(mobile){
-      // The ordinary opening starts asynchronously after globals become visible.
-      // Read its dialogue through the real button and wait for stable control in its randomly selected opening.
-      let settled=0;
-      for(let tick=0;tick<180&&settled<3;tick++){
-        if(await page.locator('#touch-continue').isVisible())await page.locator('#touch-continue').tap();
-        const ready=await page.evaluate(()=>window.worldRouter.controller.enabled&&!window.worldRouter.controller.tapNavigationBlocked?.());
-        settled=ready?settled+1:0;await page.waitForTimeout(500);
-      }
-      assert.equal(settled,3,'ordinary opening must finish through native dialogue controls');
       await page.locator('#touch-objective').tap();await page.locator('#touch-objective').tap();
       let movement;
       try{

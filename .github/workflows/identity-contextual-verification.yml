@@ -64,10 +64,15 @@ jobs:
           cache: npm
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci && npx playwright install --with-deps chromium
-      - run: node scripts/verify-live-build.mjs "$SITE"
+      - id: live-interior-build
+        run: node scripts/verify-live-build.mjs "$SITE"
       - run: node scripts/test-wheelchair-browser.mjs "$SITE" qa-results/public-wheelchairs
       - run: node scripts/test-ward-wallpaper-browser.mjs "$SITE" qa-results/public-rooms
+        if: ${{ !cancelled() && steps.live-interior-build.outcome == 'success' }}
       - run: node scripts/test-ward-wallpaper-browser.mjs "$SITE" qa-results/public-furnishings survey
+        if: ${{ !cancelled() && steps.live-interior-build.outcome == 'success' }}
+      - run: node scripts/test-night-reference-browser.mjs "$SITE" qa-results/public-art
+        if: ${{ !cancelled() && steps.live-interior-build.outcome == 'success' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

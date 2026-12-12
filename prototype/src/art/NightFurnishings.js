@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Anchors are on the room side of the masonry. Yaw is in quarter turns.
 const arrangements = {
@@ -61,17 +62,30 @@ finish.userData.sharedAsset=true;
 // Batch static parts once per finished piece. The text face remains independently pickable.
 function shapes() {
   const parts=[];
-  function put(g,color,x,y,z,rx=0,ry=0,rz=0){
+  function put(g,color,x,y,z,rx=0,ry=0,rz=0,wear){
+    const position=g.attributes.position;
+    const rgb=new THREE.Color(color),colors=new Float32Array(position.count*3);
+    for(let i=0;i<position.count;i++){
+      const light=wear?.(position.getX(i),position.getY(i),position.getZ(i))??1;
+      colors[i*3]=rgb.r*light;colors[i*3+1]=rgb.g*light;colors[i*3+2]=rgb.b*light;
+    }
     g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);
     if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
-    const rgb=new THREE.Color(color),colors=new Float32Array(g.attributes.position.count*3);
-    for(let i=0;i<colors.length;i+=3)rgb.toArray(colors,i);
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));parts.push(g);
   }
   return {
-    box:(x,y,z,w,h,d,c,rz=0)=>put(new THREE.BoxGeometry(w,h,d),c,x,y,z,0,0,rz),
+    box:(x,y,z,w,h,d,c,rz=0,ry=0)=>put(new THREE.BoxGeometry(w,h,d),c,x,y,z,0,ry,rz),
+    rounded:(x,y,z,w,h,d,r,c,rx=0,wear)=>put(new RoundedBoxGeometry(w,h,d,1,r),c,x,y,z,rx,0,0,wear),
     cylinder:(x,y,z,top,bottom,h,c)=>put(new THREE.CylinderGeometry(top,bottom,h,16),c,x,y,z),
     ring:(x,y,z,r,wire,c,rx=0)=>put(new THREE.TorusGeometry(r,wire,7,24),c,x,y,z,rx),
+    lathe:(x,y,z,profile,c,wear)=>put(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),24),c,x,y,z,0,0,0,wear),
+    sheet(x,y,z,width,depth,c,yaw,fold){
+      const g=new THREE.PlaneGeometry(width,depth,6,6).rotateX(-Math.PI/2);
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i++)p.setY(i,fold(p.getX(i),p.getZ(i)));
+      g.computeVertexNormals();
+      put(g,c,x,y,z,0,yaw,0,(u,h,v)=>.87+.08*Math.sin(u*65)*Math.cos(v*26)+Math.min(h*5,.16));
+    },
     cloth:(outline,z,c)=>{
       const shape=new THREE.Shape();
       outline.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));
@@ -86,13 +100,27 @@ function shapes() {
   };
 }
 
-function addModel(root,kind,build){
+function modelGeometry(kind,build){
   if(!geometries.has(kind)){
     const s=shapes();build(s);
     const geometry=s.merge();geometry.userData.sharedAsset=true;geometries.set(kind,geometry);
   }
-  const model=new THREE.Mesh(geometries.get(kind),finish);
+  return geometries.get(kind);
+}
+
+export function addModel(root,kind,build){
+  const model=new THREE.Mesh(modelGeometry(kind,build),finish);
   model.castShadow=model.receiveShadow=true;root.add(model);
+  return model;
+}
+
+export function addFurnitureInstances(root,kind,build,positions){
+  const mesh=new THREE.InstancedMesh(modelGeometry(kind,build),finish,positions.length);
+  const transform=new THREE.Matrix4();
+  positions.forEach(([x,y,z],index)=>mesh.setMatrixAt(index,transform.makeTranslation(x,y,z)));
+  mesh.name=kind;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+  mesh.receiveShadow=true;root.add(mesh);
+  return mesh;
 }
 
 function cabinet(s){
@@ -115,6 +143,21 @@ function foldedLinen(s){
   }
 }
 
+function wornWardLinen(s){
+  // A pulled corner and two pushed-back folds break the silhouette of the pile.
+  for(let stack=0;stack<2;stack++){
+    for(let layer=0;layer<3+stack;layer++){
+      const x=(stack?1:-1)*.275+layer*.008,y=.800+layer*.055;
+      const z=.293-.012*layer,shade=layer%2?0xb7b7a2:0xc8c4ac;
+      const fold=(u,v)=>.015*Math.cos(v*8)+.005*Math.cos(u*32+v*20)+Math.max(0,-u-.08)*.14;
+      s.box(x,y+.023,z,.417,.044,.32,shade,0,layer*.012);
+      s.sheet(x,y+.049,z,.418,.319,shade,layer*.012,fold);
+      s.sheet(x,y+.05,z+.14,.414,.020,stack?blue:enamel,layer*.012,(u,v)=>fold(u,v+.14));
+      s.sheet(x,y+.05,z+.109,.413,.004,0x8f8c72,layer*.012,(u,v)=>fold(u,v+.109));
+    }
+  }
+}
+
 function teaService(s){
   s.box(0,.81,.31,.94,.021,.34,enamel);
   s.cylinder(-.25,1.01,.29,.095,.099,.38,0x748579);
@@ -127,6 +170,36 @@ function teaService(s){
     s.cylinder(x,.941,.34,.050,.050,.003,dark);
     s.ring(x+.066,.892,.34,.023,.007,brass);
   }
+}
+
+function wornTeaService(s){
+  // Polished high spots on a chipped enamel bottle and its screw cap.
+  const bottle=[ [0,0],[.068,0],[.088,.016],[.092,.055],[.094,.23],[.089,.276],
+    [.065,.30],[.051,.308],[.049,.334],[.041,.339],[.041,.297],[0,.292] ];
+  s.box(0,.81,.31,.97,.02,.39,0x435751);
+  for(const x of [-.465,.465])s.box(x,.833,.31,.014,.028,.39,0x757b62);
+  for(const z of [.123,.497])s.box(0,.831,z,.94,.025,.014,0x747b63);
+  s.ring(-.257,.824,.285,.103,.007,0x594537,-Math.PI/2);
+  s.lathe(-.283,.82,.266,bottle,0x759079,(x,y,z)=>{
+    const chip=Math.sin(x*420+y*190+z*184)*Math.cos(y*163+z*83);
+    if(chip>.77&&(y<.051||y>.265))return .29;
+    return .89+.16*Math.sin(x*11+z*20)+.04*Math.sin(y*357);
+  });
+  s.lathe(-.283,1.146,.266,[[0,0],[.051,0],[.056,.008],[.057,.039],[.05,.048],[0,.048]],0x917d59,
+    (x,y,z)=>.83+.17*Math.cos(29*Math.atan2(x,z)));
+  s.ring(-.283,1.172,.266,.056,.004,0xa99a78,-Math.PI/2);
+  s.ring(-.181,1.016,.266,.057,.01,0x5d503b);
+  for(const [x,z,size] of [[.052,.318,1],[.275,.263,.88]]){
+    s.lathe(x,.82,z,[[0,0],[.039,0],[.057,.009],[.061,.016],[.047,.018],[0,.012]],0x9b9781);
+    s.lathe(x,.833,z,[[0,0],[.035*size,0],[.043*size,.019],[.051*size,.078],
+      [.049*size,.084],[.044*size,.083],[.041*size,.071],[.033*size,.015],[0,.015]],0xd8c7a5,
+      (u,y,v)=>.92+.09*Math.cos(v*17)+.05*Math.sin(u*90+y*87));
+    s.ring(x+.053*size,.881,z,.025,.009,0x9f8d6c);
+    s.cylinder(x,.898,z,.039*size,.036*size,.003,0x35291d);
+  }
+  s.sheet(.22,.823,.429,.38,.118,0x8e806d,-.07,(u,v)=>.009*Math.cos(u*27+v*31)+.012);
+  for(const offset of [-.042,.04])s.sheet(.22,.825,.429+offset,.375,.009,0x6e4f45,-.07,
+    (u,v)=>.009*Math.cos(u*27+(v+offset)*31)+.012);
 }
 
 function bindings(s,x,y,z,count){
@@ -145,6 +218,22 @@ function archiveTray(s){
   s.box(.29,.913,.31,.374,.018,.282,lip);
   s.box(.29,.925,.31,.026,.008,.28,cream);
   s.box(.29,.927,.31,.36,.008,.023,cream);
+}
+
+function galleryDeposit(s){
+  bindings(s,-.49,.8,.26,7);
+  for(const [offset,color] of [[0,0x6d5145],[.016,0x82755e],[.038,0x494f45]]){
+    s.box(.26,.809+offset,.322,.45,.018,.308,color,0,-.08);
+    s.box(.27,.815+offset,.463,.425,.006,.012,0x9c926f,0,-.08);
+  }
+  // Negative sleeves trail from the album instead of covering its caption.
+  for(const [x,z,turn] of [[.22,.332,-.19],[.35,.316,.18]]){
+    s.sheet(x,.862,z,.162,.230,0x958b6f,turn,(u,v)=>.003+Math.pow(Math.abs(v)*8,4)*.007);
+    for(const dz of [-.064,0,.064]){
+      s.box(x,.868,z+dz,.104,.003,.052,0x45463d,0,turn);
+      s.box(x-.017,.870,z+dz,.058,.002,.030,0x666852,0,turn);
+    }
+  }
 }
 
 function wallRack(s,kind){
@@ -248,11 +337,42 @@ function label(root,title,at,width){
   face.position.set(...at);root.add(face);
 }
 
+function addGuardDeskPacking(zone){
+  const table=zone.zoneGroup.getObjectByName('Second2F_GuardRestDesk');
+  const root=new THREE.Group();root.name='NightFurnishing_GuardDeskPacking';root.userData.furnishingKind='guardDesk';
+  root.position.set(.495,.8325,-.092);
+  // Rest the address book and carbon slips to the right of the active tape.
+  // Their creased edges remain inside the table footprint.
+  const built=addModel(root,'guardDesk',s=>{
+    const crease=(x,z)=>.003+.014*Math.pow(Math.max(0,x/.13),3)+.004*Math.sin(z*23);
+    s.box(0,.011,0,.277,.022,.235,0x5e422b,0,-.10);
+    s.box(-.001,.025,0,.252,.015,.218,0x9b8d6e,0,-.10);
+    s.sheet(.007,.032,-.003,.272,.229,0x745649,-.09,(x,z)=>.002+.016*Math.pow(Math.max(0,x/.13),3));
+    s.sheet(-.017,.040,.007,.211,.174,0xbfb293,.23,crease);
+    s.sheet(.018,.043,-.007,.199,.162,0xd9c7a4,-.14,crease);
+    for(let line=0;line<6;line++){
+      const z=-.052+line*.019;
+      s.sheet(.006,.044,z,.143-(line%3)*.015,.002,0x716c5b,-.14,(x,v)=>crease(x,v+z+.007));
+    }
+    s.box(.034,.052,.033,.17,.008,.008,0x43372a,0,.66);
+    s.box(.097,.052,-.015,.020,.009,.009,0x9c8f66,0,.66);
+  });
+  // These flats have grounded shading under the papers. Their small geometry
+  // is decorative and cannot divert the adjacent videotape interaction.
+  built.raycast=()=>{};
+  table.add(root);
+}
+
 function place(zone,id,index,[kind,x,z,turn,title,page]){
   const root=new THREE.Group();root.name='NightFurnishing_'+kind+'_'+index;
   root.position.set(x,0,z);root.rotation.y=turn*Math.PI/2;root.userData.furnishingKind=kind;
-  const countertop={tea:teaService,linen:foldedLinen,archive:archiveTray}[kind],standing=!!countertop;
-  addModel(root,kind,s=>{
+  const cabinetVariation={
+    first_campus_3f:{tea:'316Tea'},first_campus_4f:{linen:'4FLinen'},first_campus_8f:{archive:'galleryDeposit'}
+  }[id]?.[kind]??kind;
+  const countertop={
+    tea:teaService,linen:foldedLinen,archive:archiveTray,'316Tea':wornTeaService,'4FLinen':wornWardLinen,galleryDeposit
+  }[cabinetVariation],standing=!!countertop;
+  addModel(root,cabinetVariation,s=>{
     if(standing){cabinet(s);countertop(s);}
     else if(kind==='rain')rainStand(s);
     else if(kind==='gauge')gauge(s);
@@ -296,4 +416,5 @@ export function furnishNightRooms(zone,id){
     furnishBedWalls(zone);
   }
   list.forEach((entry,index)=>place(zone,id,index,entry));
+  if(id==='second_campus_2f')addGuardDeskPacking(zone);
 }

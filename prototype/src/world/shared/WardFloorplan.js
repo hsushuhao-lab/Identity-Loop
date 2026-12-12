@@ -10,6 +10,7 @@ import { solid, asset } from '../../art/ArtDetails.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import {addBedsidePatient} from '../../art/BedsidePatient.js';
 import {buildHospitalWheelchair} from '../../art/HospitalWheelchair.js';
+import {furnishWardNight} from '../../art/WardNightDecor.js';
 import { PlanWalls, ordinaryRoom, nursingStationV5, workstation } from './PlanArchitecture.js';
 import { AccessDoor } from './AccessDoor.js';
 import { KeyedKnobDoor } from './KeyedKnobDoor.js';
@@ -209,6 +210,7 @@ export class WardFloorplan {
     this.gf.buildFloor(this.zoneGroup,this.walkables,o,.002,2,2.4,.36,this.gf.materials.stainless);
     for(const [x,z] of [[o,1],[o,-12],[o-6,-4],[o+6,-4],[o,-18]]) this.gf.buildCeilingLight(this.zoneGroup,x,3.15,z,.7,8);
     SignAnchor.buildHangingSign({scene:this.zoneGroup,x:o,y:2.7,z:1.6,ceilingY:3.2,rotationY:0,text:second?`${this.floor}F 病房`:'4F 病房'});
+    furnishWardNight(this);
     this.zoneGroup.updateWorldMatrix(true,true);return this;
   }
   buildDutyRoom(){
@@ -352,7 +354,7 @@ export class WardFloorplan {
     door.root.traverse(object=>{if(object.userData?.doorId==='second_duty_room')object.userData.interactable=false;});
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:o+7.885,y:2.62,z:6,rotationY:-Math.PI/2,width:1.18,height:.34,code:'5F',title:'醫師值班室',subtitle:"DOCTORS' DUTY ROOM",header:''});
     const decor=new THREE.Group();decor.name='Second5F_DutyRoomDecor';this.zoneGroup.add(decor);
-    asset(decor,'bench',[o+10,0,9.25],[.62,.62,.62],Math.PI);
+    if(this.floor!==5)asset(decor,'bench',[o+10,0,9.25],[.62,.62,.62],Math.PI);
     asset(decor,'plant',[o+13.15,0,9.1],[.55,.55,.55]);
 
     buildSecondDutyBathroom(this,o);

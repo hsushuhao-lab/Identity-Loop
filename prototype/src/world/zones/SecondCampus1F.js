@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { applyAlbumCover } from '../../art/SharedMediaArt.js';
 import { buildHillsidePreview } from '../../art/LandscapeArt.js';
-import { artRoot, solid, asset, monitor, counterFront, wallTrim } from '../../art/ArtDetails.js';
+import { artRoot, solid, asset, monitor, wallTrim } from '../../art/ArtDetails.js';
+import { dressHillsideGuard } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
@@ -87,7 +88,7 @@ export class SecondCampus1F {
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
       x: 74.5,
-      y: 1.8,
+      y: 2.51,
       z: -7.78,
       rotationY: 0,
       code: 'EXIT',
@@ -100,17 +101,17 @@ export class SecondCampus1F {
 
     const art=artRoot(this.zoneGroup,'SecondCampus1F');
     buildHillsidePreview(art);
-    solid(art, this.gf.materials.wallDark, [74, .55, -4.5], [2.6, 1.1, .8]);
-    solid(art, this.gf.materials.counterTop, [74, 1.14, -4.5], [2.7, .08, .9]);
-    counterFront(art, this.gf.materials, 74, -4.04, 2.6, 1.1);
+    solid(art, this.gf.materials.doorWood, [74, .55, -4.5], [2.6, 1.1, .8]);
+    solid(art, this.gf.materials.floorWood, [74, 1.14, -4.5], [2.7, .08, .9]);
+    dressHillsideGuard(this,art);
     // Security CCTV multi-view monitor facing inward
-    monitor(art, this.gf.materials, 74, 1.18, -4.5, Math.PI);
+    monitor(art, this.gf.materials, 74, 1.18, -4.5, Math.PI).name='Second1F_DeskCCTV';
     buildDeskCluster(art,this.gf.materials,{x:74,z:-5.2,yaw:Math.PI,chairs:1,name:'Second1F_GuardWorkstation'});
     buildSupplyCabinet(art,this.gf.materials,{x:76.6,z:-6.6,yaw:-Math.PI/2,name:'Second1F_GuardStorage'});
     // Guard logbook and security transceiver.
     // These are real Identy Loop scene props so Zhang's clue is found by looking
     // at the guard desk, not by interacting with a floating route marker.
-    const guardLogbook=solid(art, this.gf.materials.doorWood, [75, 1.19, -4.5], [0.35, 0.04, 0.28]);
+    const guardLogbook=solid(art, this.gf.materials.doorWood, [75, 1.20, -4.5], [0.35, 0.04, 0.28]);
     guardLogbook.name='Second1F_IdentityGuardLogbook';
     guardLogbook.userData={
       interactable:true,
@@ -136,7 +137,7 @@ export class SecondCampus1F {
 
     // Zhang route: an old photo album must be inspected before the coffee/CCTV clue.
     // It is a real desk prop and opens through the archive-document UI.
-    const photoAlbum=solid(art,this.gf.materials.doorWood,[73.45,1.19,-4.48],[.46,.045,.34]);
+    const photoAlbum=solid(art,this.gf.materials.doorWood,[73.45,1.2025,-4.48],[.46,.045,.34]);
     photoAlbum.name='Second1F_GuardPhotoAlbum';
     photoAlbum.userData={
       interactable:true,
@@ -155,7 +156,7 @@ export class SecondCampus1F {
 
     const coffee=new THREE.Group();
     coffee.name='Second1F_IdentityBlackCoffee';
-    coffee.position.set(74.45,1.23,-4.42);
+    coffee.position.set(74.45,1.18,-4.42);
     const cup=new THREE.Mesh(
       new THREE.CylinderGeometry(.075,.065,.15,20),
       new THREE.MeshStandardMaterial({color:0xeee8dc,roughness:.72})

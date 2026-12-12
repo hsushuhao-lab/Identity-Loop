@@ -125,7 +125,7 @@ export function installNightStation(zone,kind,position,yaw=0) {
     label(ink,'取票後請至檢傷窗口　→',560,45,30);
     const print=new THREE.CanvasTexture(band);print.colorSpace=THREE.SRGBColorSpace;
     const fascia=new THREE.Mesh(new THREE.PlaneGeometry(2.14,.134),new THREE.MeshStandardMaterial({map:print,roughness:.56}));
-    fascia.position.set(.08,.52,.033);root.add(fascia);
+    fascia.position.set(.08,.534,.035);root.add(fascia);
     for(const x of [-.53,.53])box(x,-.59,.06,.045,.35,.20,trim);
     box(0,-.72,.16,1.22,.032,.34,zone.gf.materials.stainless);
     box(0,-.69,.316,1.22,.052,.021,trim);

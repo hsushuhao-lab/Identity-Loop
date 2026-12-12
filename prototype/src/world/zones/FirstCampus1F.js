@@ -1,7 +1,8 @@
 // FirstCampus1F.js - Milestone M5: First Campus 1F Public Lobby
 import * as THREE from 'three';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
-import { artRoot, asset, solid, monitor, counterFront, wallTrim } from '../../art/ArtDetails.js';
+import { artRoot, asset, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
+import { dressFirstReception } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { buildRoomWing } from '../shared/RoomWing.js';
 import { Doorway } from '../shared/Doorway.js';
@@ -83,8 +84,8 @@ export class FirstCampus1F {
 
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
-      x: 17.78,
-      y: 2.8,
+      x: 17.792,
+      y: 2.89,
       z: -4.0,
       rotationY: -Math.PI / 2,
       code: 'PHARM',
@@ -107,8 +108,8 @@ export class FirstCampus1F {
 
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
-      x: 17.78,
-      y: 2.8,
+      x: 17.792,
+      y: 2.89,
       z: 4.0,
       rotationY: -Math.PI / 2,
       code: 'OPD',
@@ -386,12 +387,6 @@ export class FirstCampus1F {
     // 3. PUBLIC WAITING LOUNGE (x: 8 to 16, z: -5 to 5)
     // ==========================================
     for (let row = -1; row <= 1; row++) {
-      const seatRow = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, 0.48, 0.7),
-        this.gf.materials.wallDark
-      );
-      seatRow.position.set(12.0, 0.24, row * 3.5);
-      this.zoneGroup.add(seatRow);
       CollisionFactory.addBox(this.colliders, 12.0, 0.35, row * 3.5, 5.5, 0.7, 0.7);
     }
 
@@ -403,16 +398,14 @@ export class FirstCampus1F {
 
     const art = artRoot(this.zoneGroup, 'Lobby');
     receptionBase.material = this.gf.materials.doorWood;
-    counterFront(art, this.gf.materials, 2, -1.72, 5, 1.1);
+    dressFirstReception(this,art);
     monitor(art, this.gf.materials, 1, 1.18, -.5, Math.PI);
     monitor(art, this.gf.materials, 3, 1.18, -.5, Math.PI);
     solid(art, this.gf.materials.doorWood, [2,2.2,-1.76], [5.2,.52,.13]);
     for (const x of [-.4,4.4]) solid(art,this.gf.materials.metal,[x,1.5,-1.7],[.045,3,.045]);
     for (const child of this.zoneGroup.children) {
-      if (child.geometry?.parameters.width === 5.5 && child.position.y === .24) child.visible = false;
       if (child.name.startsWith('Plaque_INFO')) { child.rotation.y = Math.PI; child.position.z = -1.85; }
     }
-    for (const z of [-3.5,0,3.5]) for(const x of [10.3,12.1,13.9]) asset(art,'bench',[x,0,z]);
     asset(art,'plant',[-10.5,0,6]);
     asset(art,'plant',[16.5,0,6]);
     for(const [x,z,scale] of [[-5.8,-6.8,.65],[6.8,-6.8,.7],[10.2,-6.8,.65],[14.2,-6.8,.7],[-5.8,6.8,.7],[7.8,6.8,.7]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
