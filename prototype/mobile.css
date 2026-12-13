@@ -1,4 +1,4 @@
-#canvas-container canvas { touch-action: none; }
+#canvas-container canvas { touch-action: none; max-width:100%; max-height:100%; }
 #quality-settings { position: fixed; z-index: 90; top: max(12px,env(safe-area-inset-top)); right: max(12px,env(safe-area-inset-right)); color: #e6e5d5; background: #13241eee; border: 1px solid #647a68; padding: 6px 12px; font: 14px/1.7 sans-serif; max-width: 260px; }
 #quality-settings summary { cursor: pointer; min-height: 28px; }
 #quality-settings label { display: block; margin: 10px 0; }
@@ -16,6 +16,10 @@
 #touch-run { right: max(24px,env(safe-area-inset-right)); bottom: 32px; }
 #touch-journal { right: max(24px,env(safe-area-inset-right)); bottom: 92px; }
 #touch-controls #touch-objective { right: max(12px,env(safe-area-inset-right)); top: max(65px,calc(env(safe-area-inset-top) + 60px)); border-radius: 4px; }
+#touch-controls #touch-torch { right:max(12px,env(safe-area-inset-right)); top:max(122px,calc(env(safe-area-inset-top) + 117px)); border-radius:4px; }
+#touch-controls #touch-torch[aria-pressed="true"] { background:#eed099; color:#201b12; }
+#touch-controls.input-blocked #touch-torch, body:has(#subtitle-box.visible) #touch-torch { visibility:hidden; }
+@media(max-height:320px){ #touch-controls #touch-torch { display:none; } }
 #touch-controls #touch-continue { right: max(24px,env(safe-area-inset-right)); bottom: 160px; z-index: 310; border-radius: 4px; }
 #touch-controls #touch-fullscreen { right: max(90px,calc(env(safe-area-inset-right) + 90px)); top: max(12px,env(safe-area-inset-top)); width: 84px; min-height:44px; border-radius:4px; font-size:12px; }
 #touch-controls #touch-cancel-move { right:max(24px,env(safe-area-inset-right)); bottom:152px; border-radius:4px; padding:8px; }
@@ -28,7 +32,11 @@
 .touch-mode #hospital-hud-bar { max-width: calc(100vw - 194px); box-sizing:border-box; padding: 8px; left: max(8px,env(safe-area-inset-left)); top: max(8px,env(safe-area-inset-top)); font-size: 12px; }
 .touch-mode .hud-tag { display: none; }
 .touch-mode #task-panel { display: none; }
-.touch-mode.touch-objective-open #task-panel { display: block; top: 110px; max-height: calc(100dvh - 290px); overflow: auto; z-index: 184; }
+.touch-mode.touch-objective-open #task-panel { display:block; top:calc(122px + env(safe-area-inset-top)); bottom:auto; right:max(12px,env(safe-area-inset-right)); width:min(288px,calc(100vw - 24px)); max-height:calc(100dvh - 286px - env(safe-area-inset-top)); overflow:auto; z-index:186; }
+.touch-mode #task-guide { min-width:64px; touch-action:manipulation; }
+@media (orientation:landscape) {
+  .touch-mode.touch-objective-open #task-panel { top:calc(68px + env(safe-area-inset-top)); right:calc(84px + env(safe-area-inset-right)); width:clamp(220px,calc(50vw - 116px),288px); max-height:calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
 .touch-mode .identity-loop-panel:not(.m9-open):not(.ending-open) { display: none; }
 .touch-mode.touch-objective-open .identity-loop-panel:not(.m9-open):not(.ending-open) { display: block; top: 110px; bottom: auto; max-height: calc(100dvh - 270px); overflow: auto; }
 .touch-mode #subtitle-box { bottom: max(160px,calc(env(safe-area-inset-bottom) + 130px)); max-width: calc(100vw - 32px); font-size: 14px; }

@@ -15,7 +15,7 @@ const old=['CHEN_OPEN_SKYBRIDGE','M4','M5','M1','M2','M3','M6','M7','B2','CHEN_M
 assert.deepEqual(expected.filter(s=>!extra.includes(s)),old,'retain all original checkpoints in order');
 const forbidden=/陳柏勳|李承禮|周啟文|張守恆|MED-|THE TRANSFER|B-Panel|車次 094|身分已|員編/;
 const storage=value=>({value,getItem(key){assert.equal(key,IDENTITY_STORAGE_KEY);return this.value;},setItem(_,value){this.value=value;}});
-const bindings=[['OLD_GUARD_POST','IDENTITY_GUARD_PHONE'],['ER_GHOST_REGISTRATION','ER_DOCTOR_CHARTING'],['BED33_409_SEALED','IDENTITY_4F_NURSE_STATION'],['GUARD_SIGN_2117','legacy_terminal_316']];
+const bindings=[['OLD_GUARD_POST','IDENTITY_GUARD_PHONE'],['ER_NURSE_COMPUTERS','ER_DOCTOR_CHARTING'],['BED33_409_SEALED','IDENTITY_4F_NURSE_STATION'],['GUARD_SIGN_2117','legacy_terminal_316']];
 for(const [k,step] of extra.entries()){
  assert.equal(WORLD_SPAWNS[ROUTE_STEPS[step].spawn].zoneId,ROUTE_STEPS[step].zoneId);
  const beats=getIdentityRouteScene(step,'CHEN');assert.equal(beats.length,2);

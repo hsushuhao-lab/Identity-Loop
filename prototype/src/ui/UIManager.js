@@ -907,7 +907,7 @@ export class UIManager {
     this.loopCutscene.classList.remove('active');
   }
 
-  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null}){
+  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null,conversation=false}){
     document.exitPointerLock?.();
     const primary=document.getElementById('btn-story-primary');
     const secondary=document.getElementById('btn-story-secondary');
@@ -924,6 +924,7 @@ export class UIManager {
     this.storyChoiceArmedSide=null;
     this.storyChoiceBaseLabels={primary:primaryText,secondary:secondaryText};
     this.storyChoiceModal?.classList.toggle('story-system-choice',!!systemTrap);
+    this.storyChoiceModal?.classList.toggle('story-conversation',conversation);
     for(const [side,button] of [['primary',primary],['secondary',secondary]]){
       if(!button)continue;
       button.classList.toggle('his-standard-action',side===systemTrap);
@@ -954,7 +955,7 @@ export class UIManager {
   }
 
   closeStoryChoice(resume=true){
-    this.storyChoiceModal?.classList.remove('active','story-system-choice');
+    this.storyChoiceModal?.classList.remove('active','story-system-choice','story-conversation');
     for(const side of ['primary','secondary']){
       const button=document.getElementById(`btn-story-${side}`);
       if(!button)continue;
@@ -1383,6 +1384,8 @@ export class UIManager {
   }
 
   renderTaskBoard(header, items) {
+    this.closeTaskGuide?.();
+    this.closeTaskGuide=null;
     const panel=document.getElementById('task-panel');
     panel?.classList.remove('no-guidance');
     const headerEl = document.querySelector('#task-panel .task-header');
@@ -1409,6 +1412,40 @@ export class UIManager {
       row.append(box, label);
       listEl.appendChild(row);
     }
+    const item=items.find(entry=>typeof entry.guide==='function');
+    if(!item)return;
+    const button=document.createElement('button');
+    button.id='task-guide';
+    button.type='button';
+    button.textContent='提示';
+    button.setAttribute('aria-controls','task-guide-text');
+    button.setAttribute('aria-expanded','false');
+    button.setAttribute('aria-keyshortcuts','H');
+    const guide=document.createElement('div');
+    guide.id='task-guide-text';
+    guide.hidden=true;
+    headerEl.append(button);
+    listEl.append(guide);
+    panel.scrollTop=0;
+    let timer;
+    const update=()=>{
+      if(document.hidden)return;
+      const text=item.guide();
+      if(guide.textContent!==text)guide.textContent=text;
+    };
+    this.closeTaskGuide=()=>{
+      clearInterval(timer);
+      guide.hidden=true;
+      guide.textContent='';
+      button.setAttribute('aria-expanded','false');
+    };
+    button.onclick=()=>{
+      if(!guide.hidden)return this.closeTaskGuide();
+      update();
+      guide.hidden=false;
+      button.setAttribute('aria-expanded','true');
+      timer=setInterval(update,300);
+    };
   }
 
   updateTasks() {

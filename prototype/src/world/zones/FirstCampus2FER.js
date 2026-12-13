@@ -457,6 +457,38 @@ export class FirstCampus2FER {
     return this;
   }
 
+  showHandoffReceipt(){
+    if(!this.handoffReceipt){
+      const paper=document.createElement('canvas');
+      paper.width=384;paper.height=512;
+      const ctx=paper.getContext('2d');
+      ctx.fillStyle='#ece3c6';ctx.fillRect(0,0,384,512);
+      ctx.fillStyle='#762f24';ctx.fillRect(0,0,384,100);
+      ctx.fillStyle='#fff4d4';ctx.font='bold 46px serif';ctx.fillText('急診原始存根',52,69);
+      ctx.fillStyle='#30291e';ctx.font='bold 44px monospace';ctx.fillText('1998-ER-0217',32,178);
+      ctx.font='30px serif';ctx.fillText('掛號時間　00:33',32,256);
+      ctx.fillText('接收人　＿＿＿＿',32,323);
+      ctx.translate(192,414);ctx.rotate(-.095);
+      ctx.lineWidth=6;ctx.strokeStyle=ctx.fillStyle='#9e3022';
+      ctx.strokeRect(-118,-48,236,96);ctx.font='bold 58px serif';ctx.fillText('待交接',-87,20);
+      const map=new THREE.CanvasTexture(paper);map.colorSpace=THREE.SRGBColorSpace;
+      const holder=new THREE.Group();holder.name='ER_HandoffReceipt';
+      holder.position.set(3.59,1.1425,3.205);
+      solid(holder,this.gf.materials.doorWood,[0,.013,0],[.38,.026,.15]);
+      solid(holder,this.gf.materials.wallDark,[0,.251,0],[.35,.45,.018]);
+      const ink=new THREE.MeshBasicMaterial({map});
+      for(const side of [-1,1]){
+        const sheet=new THREE.Mesh(new THREE.PlaneGeometry(.312,.416),ink);
+        sheet.position.set(0,.251,side*.01);
+        sheet.rotation.y=side<0?Math.PI:0;
+        holder.add(sheet);
+      }
+      this.zoneGroup.add(holder);this.handoffReceipt=holder;
+    }
+    this.handoffReceipt.visible=true;
+    return this.handoffReceipt;
+  }
+
   syncStoryState(){
     const ghostAvailable=gameState.getFlag('GHOST_REGISTRATION_AVAILABLE')===true;
     const registrationStage=this.registrationStage ?? (gameState.getFlag('CG_00_33_GHOST_REGISTRATION_PLAYED') ? 3 : 0);

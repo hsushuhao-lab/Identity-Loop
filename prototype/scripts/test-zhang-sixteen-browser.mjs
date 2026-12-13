@@ -56,6 +56,10 @@ try{
    result.interactions.push(await aim());console.log(step,index,result.interactions.at(-1).id);
    if(index===0)await shoot(step+'-world');
    await page.keyboard.press('KeyE');await dialogue();
+   if(step==='ZHANG_2F_PRESENCE_CHECK'&&index===0){
+    assert.match(await page.innerText('#story-choice-title'),/你怎麼回答/);
+    await page.locator('#btn-story-primary').click();await dialogue();
+   }
    if(await page.evaluate(()=>document.getElementById('story-choice-modal').classList.contains('active'))){
     const snapshot=()=>page.evaluate(()=>({index:window.__storyQA.identityRouteDirector.beatIndex,run:JSON.stringify(window.__storyQA.identityManager.snapshot()),journal:JSON.stringify(window.__storyQA.persistentMemory.data.journalNotes)}));
     const before=await snapshot();await noLeak();await shoot(step+'-choice');

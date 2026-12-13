@@ -29,6 +29,11 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   const profile = stage>=3?VisualProfile.NIGHT_HORROR:stage>=2?VisualProfile.NIGHT_LATE:stage>=1||zone.night?VisualProfile.NIGHT_NORMAL:VisualProfile.ACT1_DUSK_NORMAL;
   const practicalScale=stage===0?1:stage===1?.76:stage===2?.30:.12;
   const fixtureScale=stage===0?1:stage===1?.90:stage===2?.66:.42;
+  // Suppress the room's broad bounce, preserving task lights and the
+  // camera-mounted torch. The final black-out already has minimal fill.
+  const outdoors=zoneId==='hillside_route'||zoneId==='ecology_pond';
+  const bounce=outdoors ? 1 : [.56,.62,.78,1][stage];
+  const overhead=practicalScale * [.61,.66,.78,.9][stage];
   zoneGroup?.traverse(object=>{
     if(!object.userData.practicalEmitter)return;
     const tube=depth?.tubes?.get(object.position.x);
@@ -47,17 +52,18 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   // hours, leaving the clinical lights, desk lamps and emergency glow distinct.
   const nightShift = ['first_campus_1f','first_campus_3f','first_campus_4f'].includes(zoneId);
   const windowed = ['first_campus_2f','first_campus_8f','skybridge','second_campus_std'].includes(zoneId);
-  scene.environmentIntensity = nightShift ? [.145,.086,.049,.038][stage] : windowed ? [.15,.124,.093,.08][stage] : .25;
+  scene.environmentIntensity = outdoors ? .25 : nightShift ? [.085,.055,.033,.024][stage]
+    : windowed ? [.096,.078,.055,.043][stage] : [.112,.077,.049,.035][stage];
   // Long corridors recede into grey-green air. The bridge grades its own banks.
   scene.fog = (depth || zoneId==='second_campus_std') && zoneId!=='skybridge'
-    ? new THREE.FogExp2(stage ? 0x101d1b : 0x334640, stage ? .045 : .033) : null;
+    ? new THREE.FogExp2(stage ? 0x101d1b : 0x21332f, stage ? .045 : .033) : null;
   group.userData.profile = zone.night ? 'NIGHT_NORMAL' : 'ACT1_DUSK_NORMAL';
   group.add(new THREE.HemisphereLight(
     (stage===0 && depth?.sky) || profile.sky,
     (stage===0 && depth?.ground) || profile.ground,
-    profile.fill * (depth ? Math.min(1, depth.fill + .18*stage) : 1)
+    profile.fill * bounce * (depth ? Math.min(1, depth.fill + .18*stage) : 1)
   ));
-  if (zoneId === 'hillside_route' || zoneId === 'ecology_pond') {
+  if (outdoors) {
     const sun = new THREE.DirectionalLight(0xffedcf, 2.2);
     sun.position.set(20,35,-5);
     sun.target.position.set(50,0,-35);
@@ -68,7 +74,7 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
     group.add(sun,sun.target);
   }
   if (zoneId === 'first_campus_3f') {
-    const daylight = new THREE.SpotLight(stage ? 0x89adb9 : 0xb7d8e3, stage ? 18*practicalScale : 75, 16, .58, .65, 2);
+    const daylight = new THREE.SpotLight(stage ? 0x89adb9 : 0xb7d8e3, stage ? 18*practicalScale : 46, 16, .58, .65, 2);
     daylight.position.set(5.6,2.24,-3.55);
     daylight.target.position.set(7.8,.3,2.04);
     daylight.castShadow=true;
@@ -85,8 +91,8 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
     at:[x,zone.y||3.05,z], tone:zone.color||0xfff0d9, intensity:zone.intensity, size:[zone.width||3.6,1.2]
   }));
   let passingLight;
-  for (const {at, tone, intensity, size, passing, target=[at[0],0,at[2]]} of lamps) {
-    const panel = new THREE.RectAreaLight(tone, intensity*practicalScale, ...size);
+  for (const {at, tone, intensity, size, passing, guide, target=[at[0],0,at[2]]} of lamps) {
+    const panel = new THREE.RectAreaLight(tone, intensity*(guide || at[1]<2 ? practicalScale : overhead), ...size);
     panel.position.set(...at);
     panel.lookAt(...target);
     if(depth) panel.userData.authoredTone = true;
@@ -94,7 +100,7 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
     group.add(panel);
   }
   for (const [x,z] of roomLamps) {
-    const panel=new THREE.RectAreaLight(0xc8d8c0,1.55*practicalScale,2,1.2);
+    const panel=new THREE.RectAreaLight(0xc8d8c0,1.55*overhead,2,1.2);
     panel.position.set(x,3,z);
     panel.lookAt(x,0,z);
     group.add(panel);

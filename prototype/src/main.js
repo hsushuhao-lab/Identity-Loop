@@ -271,6 +271,20 @@ const touchControls = new TouchControls(controller, {
   notify:text=>uiManager.showSubtitle('操作',text,2600),
   continueDialogue: () => { if (uiManager.dialogueSequence) document.dispatchEvent(new KeyboardEvent('keydown', { code:'KeyE', key:'e', bubbles:true })); }
 });
+const touchTorch=document.getElementById('touch-torch');
+touchTorch.onclick=()=>torchSwitch.click();
+torchSwitch.addEventListener('change',()=>touchTorch.setAttribute('aria-pressed',String(torchSwitch.checked)));
+document.getElementById('touch-objective').addEventListener('click',()=>{
+  if(!document.body.classList.contains('touch-objective-open'))uiManager.closeTaskGuide?.();
+});
+document.addEventListener('keydown',event=>{
+  if(event.code!=='KeyH'||event.repeat||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+  if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||document.hidden||identityManager.runSave.runEnded||
+     event.target.isContentEditable||event.target.matches?.('input,select,textarea')||
+     document.querySelector('.modal-overlay.active,.cutscene-overlay.active,#asset-loading-mask,#identity-loop-panel.visible,#quality-settings[open],.identity-ending-playing'))return;
+  const button=document.getElementById('task-guide');
+  if(button?.getClientRects().length)button.click();
+});
 installEvidenceZoom();
 
 const identityLoopPanel=new IdentityLoopPanel(identityManager,{debug:new URLSearchParams(location.search).get('qa')==='story'||new URLSearchParams(location.search).get('debug')==='1',onNewRun:restartFreshExperience});
@@ -2124,10 +2138,11 @@ function checkElevatorReady() {
 
 // Window resize
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const {clientWidth:width,clientHeight:height}=document.getElementById('canvas-container');
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(width,height);
+  composer.setSize(width,height);
 });
 
 function triggerGhostRegistrationCinematic(){

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { playIdentityM6Memory } from './IdentityM6Memories.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
+import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { sharedAlbum, photoSequence } from './SharedMedia.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
@@ -254,6 +255,7 @@ export class IdentityRouteDirector {
     this.step = this.manager.currentRouteStep;
     const route = ROUTE_STEPS[this.step];
     this.beats = getIdentityRouteScene(this.step, this.manager.currentIdentity,this.manager.runSave.runSeed);
+    applyEmergencyReply(this.step,this.beats,this.manager.runSave.evidence);
     this.beatIndex = 0;
     this.revision += 1;
     this.awaitingZone = null;
@@ -478,6 +480,7 @@ export class IdentityRouteDirector {
   }
 
   bindingFor(step = this.step, index = this.beatIndex) {
+    if(step===this.step&&this.beats[index]?.erTarget)return this.beats[index].erTarget;
     const identity = this.manager.currentIdentity;
     if (step === 'ZHANG_OPEN_4F') return {
       id:'IDENTITY_4F_NURSE_STATION',
@@ -505,8 +508,8 @@ export class IdentityRouteDirector {
         ? {id:'OLD_GUARD_POST',prompt:'核對警衛台跨院出入簿'}
         : {id:'IDENTITY_GUARD_PHONE',prompt:'接聽警衛台急診來電'};
       if(step==='CHEN_2F_HANDOFF_RECEIPT') return index===0
-        ? {id:'ER_GHOST_REGISTRATION',prompt:'核對急診原始存根'}
-        : {id:'ER_DOCTOR_CHARTING',prompt:'補寫原始流水號的交接回執'};
+        ? {id:'ER_NURSE_COMPUTERS',prompt:'到急診檢傷櫃台核對原始存根',receipt:true}
+        : {id:'ER_DOCTOR_CHARTING',prompt:'到急診醫師診療研究室補寫交接回執'};
       if(step==='CHEN_4F_DESTINATION_CHECK') return index===0
         ? {id:'BED33_409_SEALED',prompt:'在 409 門外確認目的地'}
         : {id:'IDENTITY_4F_NURSE_STATION',prompt:'向護理站確認接收狀態'};
@@ -563,7 +566,7 @@ export class IdentityRouteDirector {
       if(index===0)return {dutyRoomEntry:true,prompt:'回 4F 值班室'};
       return {id:'4F_DUTY_PHONE',prompt:'接聽 00:30 急診來電'};
     }
-    if(step==='LI_ER_0033') return { id:'ER_GHOST_REGISTRATION', prompt:'查看 00:33 有紀錄但沒有人的掛號' };
+    if(step==='LI_ER_0033') return { id:'ER_DOCTOR_CHARTING', prompt:'查看 00:33 有紀錄但沒有人的掛號' };
     if(step==='LI_316_ARCHIVE'){
       if(index===0)return {type:'legacy_terminal_316',prompt:'在 316 舊終端查 1998-ER-0217',passthrough:true,completeFlag:'M3_316_DECODED'};
       return {id:'316_PHONE',prompt:'接聽 316 電話，前往第二院區'};
@@ -872,6 +875,7 @@ export class IdentityRouteDirector {
       const data = existing.userData || existing;
       this.boundTarget = {
         object: existing,
+        receipt: binding.receipt && this.worldRouter.activeZoneInstance.showHandoffReceipt(),
         originalInteractable: data.interactable,
         originalLabel: data.label
       };
@@ -944,6 +948,7 @@ export class IdentityRouteDirector {
 
   releaseBoundTarget() {
     if (!this.boundTarget) return;
+    if(this.boundTarget.receipt)this.boundTarget.receipt.visible=false;
     const { object, originalInteractable, originalLabel } = this.boundTarget;
     const data = object?.userData || object;
     if (data) {
@@ -1252,7 +1257,15 @@ export class IdentityRouteDirector {
     this.controller.enabled = false;
     if(beat.lightFlicker)this.playCurrentZoneLightFlicker();
 
-    this.uiManager.showDialogue(this.dialogueLines(beat), () => {
+    if(beat.erCue){
+      void soundManager.ensureRunning().then(ready=>{
+        if(!ready)return;
+        if(beat.erCue==='shutter')soundManager.playCameraShutter();
+        else if(beat.erCue==='line')soundManager.playIntercomBurst();
+        else soundManager.playSpatialCue(beat.erCue,this.controller.position.clone().add(new THREE.Vector3(1.2,0,.7)));
+      });
+    }
+    const finishDialogue=()=>{
       if(beat.photoAlbum||beat.inspectPhoto){
         let reviewed=false,closed=false;
         this.busy=true;
@@ -1639,7 +1652,28 @@ export class IdentityRouteDirector {
         return;
       }
       void this.completeBeat();
-    });
+    };
+    if(this.beatIndex===0&&askAtEmergency(this.step,this.manager,this.uiManager,()=>{
+      if(beat.annieFlag)this.uiManager.showDialogue(this.dialogueLines(beat).slice(1,3),finishDialogue);
+      else finishDialogue();
+    }))return;
+    this.uiManager.showDialogue(this.dialogueLines(beat),finishDialogue);
+  }
+
+  taskGuide(binding,beat){
+    if(this.awaitingZone)return beat.review||beat.label;
+    const target=this.boundTarget?.object||this.anchor;
+    const point=target?.getWorldPosition?.(new THREE.Vector3())||target?.position;
+    const note=binding.receipt?'找「急診檢傷與護理站」櫃台中央、印表機前的紅頭存根。對準紙張或櫃台互動。'
+      :binding.id==='ER_DOCTOR_CHARTING'?'沿留觀區對面的走廊找「急診醫師診療研究室」。進門後看最裡面的桌上螢幕。'
+      :binding.id==='ER_NURSE_COMPUTERS'?'在急診檢傷櫃台前即可操作，不用進玻璃門。'
+      :beat.review||beat.label;
+    if(!point)return note;
+    const {position,yaw}=this.controller;
+    const x=point.x-position.x,z=point.z-position.z;
+    const sector=Math.round((Math.atan2(x,-z)+yaw)*4/Math.PI);
+    const direction=['正前方','右前方','右側','右後方','身後','左後方','左側','左前方'][(sector+8)%8];
+    return note+'　'+direction+' · 直線約 '+Math.hypot(x,z).toFixed(1)+' 公尺';
   }
 
   renderObjective() {
@@ -1667,7 +1701,7 @@ export class IdentityRouteDirector {
     }else if(this.step==='LI_ER_2005'){
       objective=this.beatIndex===0?'到急診留觀區 01 床評估新病人':'到急診電腦書寫紀錄';
     }else if(this.step==='LI_ER_0033'){
-      objective='查看無名氏異常病歷';
+      objective='到急診醫師診療研究室查看無名氏異常病歷';
     }else if(this.step==='LI_316_ARCHIVE'){
       objective=this.beatIndex===0?'回 316 查舊終端':'接聽 316 電話';
     }else if(this.step==='LI_3F_EVIDENCE'){
@@ -1705,6 +1739,7 @@ export class IdentityRouteDirector {
         id: 'identity-route-objective',
         state: 'active',
         text: objective,
+        guide: !binding.auto&&!binding.proximityBridge?()=>this.taskGuide(binding,beat):null,
         hint
       }
     ]);

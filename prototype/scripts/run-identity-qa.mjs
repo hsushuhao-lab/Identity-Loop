@@ -14,6 +14,7 @@ const tests=[
   'test_first_duty_bathroom_qa.js',
   'test_identity_mission_brief_qa.js',
   'test_chen_fifteen_steps_qa.js',
+  'scripts/test-emergency-conversations.mjs',
   'test_zhang_sixteen_steps_qa.js',
   'test_zhou_sixteen_steps_qa.js',
   'test_identity_m6_cg_qa.js',

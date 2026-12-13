@@ -8,7 +8,7 @@ export const NIGHT_DEPTH = {
     fill: .40, sky: 0x99bac0, ground: 0x76654d,
     task: { name: 'OldGuardPost_WarmTaskLight', tone: 0xffc084, intensity: .74 },
     lamps: [
-      { at: [-7, 3.85, 0], target: [-9.6, 1.08, 2.8], tone: 0xffdaaa, intensity: 5.9, size: [3.3, 1.3] },
+      { guide: true, at: [-7, 3.85, 0], target: [-9.6, 1.08, 2.8], tone: 0xffdaaa, intensity: 5.9, size: [3.3, 1.3] },
       { at: [2, 3.85, -3], target: [2, 1.12, -.5], tone: 0xcde0e4, intensity: 4.15, size: [3.05, 1.30] },
       { at: [2, 3.85, 3], tone: 0xb6c9cc, intensity: 2.55, size: [2.7, 1.18] },
       { at: [12, 3.85, 0], tone: 0xe5dfcc, intensity: 3.85, size: [2.8, 1.12] }
@@ -47,7 +47,7 @@ export const NIGHT_DEPTH = {
       { at: [-11, 3.05, 6], tone: 0xf8d4af, intensity: 2.1, size: [1.45, .70] },
       { at: [-6, 3.05, -4], tone: 0xd5e1e2, intensity: 2.9, size: [1.8, .85] },
       { passing: true, at: [0, 3.05, -12], target: [-2.75, .72, -11.9], tone: 0xd5ddd4, intensity: 2.75, size: [1.7, .85] },
-      { at: [0, 3.05, -18], tone: 0xd4e9e9, intensity: 4.8, size: [1.7, .85] },
+      { guide: true, at: [0, 3.05, -18], tone: 0xd4e9e9, intensity: 4.8, size: [1.7, .85] },
       { at: [6, 3.05, -4], tone: 0xe5edeb, intensity: 5.2, size: [2.15, .95] }
     ],
     haze: [{ at: [0, 3.09, -18], color: 0xc6ebf1, drop: 2.55, width: 1.15, amount: .15 }]
@@ -56,7 +56,7 @@ export const NIGHT_DEPTH = {
     fill: .39, sky: 0xb7c4cd, ground: 0x9a8775,
     lamps: [
       { at: [-8, 3.05, 0], target: [-10.8, 1.46, 0], tone: 0xd9e2e4, intensity: 4.1, size: [2.2, .91] },
-      { passing: true, at: [-2, 3.05, 0], target: [-1.57, 1.34, 1.45], tone: 0xffcf92, intensity: 4.6, size: [1.65, .9] }
+      { guide: true, passing: true, at: [-2, 3.05, 0], target: [-1.57, 1.34, 1.45], tone: 0xffcf92, intensity: 4.6, size: [1.65, .9] }
     ],
     haze: [{ at: [-2, 3.08, 0], color: 0xffe0b0, drop: 1.65, width: 1.25, amount: .085 }]
   },
