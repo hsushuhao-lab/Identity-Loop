@@ -18,6 +18,7 @@ import { flaskProgress } from './story/FlaskProgress.js';
 import { withFlaskStory } from './story/LoadFlaskStory.js';
 import { FlaskPhone } from './story/FlaskPhone.js';
 import { ROUTE_STEPS } from './story/IdentityRoutes.js';
+import { relayZone } from './story/NightPromises.js';
 import { anonymousNarrative } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
 import { HospitalPanel } from './ui/HospitalPanel.js';
@@ -46,7 +47,7 @@ gameState.addListener((event,data)=>{
   if(event==='loop_reset')soundManager.stopPhoneRing();
 });
 const requestedOpeningZone = new URLSearchParams(location.search).get('zone');
-const openingZoneId = identityLoopMode ? (ROUTE_STEPS[identityManager.currentRouteStep]?.zoneId||'first_campus_3f') : (zoneAssetManifest[requestedOpeningZone] ? requestedOpeningZone : 'first_campus_3f');
+const openingZoneId = identityLoopMode ? (relayZone(identityManager.currentRouteStep,identityManager.runSave.evidence)||ROUTE_STEPS[identityManager.currentRouteStep]?.zoneId||'first_campus_3f') : (zoneAssetManifest[requestedOpeningZone] ? requestedOpeningZone : 'first_campus_3f');
 const loadingMask=document.getElementById('asset-loading-mask');
 const loadingMessage=document.getElementById('asset-loading-message');
 const loadingRetry=document.getElementById('asset-loading-retry');

@@ -985,6 +985,7 @@ body:not(.touch-mode) #task-panel { top:62px; }
 #task-panel .task-header { color:#d7caa6; border-bottom:1px solid #9ca78c4d; letter-spacing:.12em; }
 #task-panel .task-list { padding:9px 13px 12px; }
 #task-panel .task-text { line-height:1.65; }
+.night-letter { margin:16px 0; border-left:2px solid #b6a578; padding:10px 14px; color:#eee1c4; background:#151e1b; line-height:1.85; }
 #story-choice-modal.story-conversation {
   align-items:flex-end; padding-bottom:max(5dvh,env(safe-area-inset-bottom));
   background:linear-gradient(transparent 18%,#050908dc); backdrop-filter:none; z-index:320;

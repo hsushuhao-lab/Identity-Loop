@@ -3,6 +3,8 @@ import { playIdentityM6Memory } from './IdentityM6Memories.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
+import { offerPromise, preparePromises, relayZone } from './NightPromises.js';
+import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { sharedAlbum, photoSequence } from './SharedMedia.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
@@ -212,7 +214,7 @@ export class IdentityRouteDirector {
         return true;
       }
       const firstBeat = getIdentityRouteScene(this.manager.currentRouteStep, this.manager.currentIdentity,this.manager.runSave.runSeed)[0];
-      await this.prepareZone(firstBeat.zoneId || ROUTE_STEPS[this.manager.currentRouteStep].zoneId);
+      await this.prepareZone(relayZone(this.manager.currentRouteStep,this.manager.runSave.evidence) || firstBeat.zoneId || ROUTE_STEPS[this.manager.currentRouteStep].zoneId);
       await this.loadCurrentStep({ forceLoad: true });
       return true;
     } finally {
@@ -256,6 +258,7 @@ export class IdentityRouteDirector {
     const route = ROUTE_STEPS[this.step];
     this.beats = getIdentityRouteScene(this.step, this.manager.currentIdentity,this.manager.runSave.runSeed);
     applyEmergencyReply(this.step,this.beats,this.manager.runSave.evidence);
+    preparePromises(this.step,this.beats,this.manager.runSave.evidence);
     this.beatIndex = 0;
     this.revision += 1;
     this.awaitingZone = null;
@@ -370,6 +373,7 @@ export class IdentityRouteDirector {
   }
 
   update() {
+    this.signal?.update();
     this.syncAssessmentPresence();
     this.updateZhangArchivePressure();
     if(this.uiManager.journalModal?.classList.contains('active'))return;
@@ -480,6 +484,7 @@ export class IdentityRouteDirector {
   }
 
   bindingFor(step = this.step, index = this.beatIndex) {
+    if(step===this.step&&this.beats[index]?.promiseTarget)return this.beats[index].promiseTarget;
     if(step===this.step&&this.beats[index]?.erTarget)return this.beats[index].erTarget;
     const identity = this.manager.currentIdentity;
     if (step === 'ZHANG_OPEN_4F') return {
@@ -601,6 +606,7 @@ export class IdentityRouteDirector {
       if (index === 2) return { id: 'SECOND_CHEST_TRANSFER', prompt: '查看醫囑單' };
       if (index === 3) return {
         id: 'IDENTITY_SECOND_5F_NURSE_STATION',
+        auto:!!this.manager.runSave?.evidence?.['promise:voice'],
         prompt: (identity==='ZHOU'||identity==='CHEN')
           ? '回 5F 護理站電腦交班並歸還會診備用鑰匙'
           : '回 5F 護理站電腦回報 504B 處置'
@@ -682,6 +688,7 @@ export class IdentityRouteDirector {
     }
 
     if (step === 'M7') {
+      if(this.beats?.[index]?.puzzle&&this.manager.runSave?.evidence?.['route:M7:'+(index-1)])return {auto:true};
       if(identity==='ZHANG'){
         if(index===0) return { id:'IDENTITY_GUARD_REFLECTION_PHOTO', prompt:'查看警衛台後方牆上的舊照片' };
         if(index===1) return { id:'OLD_GUARD_POST', prompt:'檢查警衛台並取得 B-Panel 十字鑰匙' };
@@ -881,6 +888,7 @@ export class IdentityRouteDirector {
       };
       data.interactable = true;
       data.label = binding.prompt || beat.review || beat.label;
+      this.signal=nightSignal(this,existing);
     } else if (binding.contextual || binding.photo || binding.art) {
       await this.installContextTarget(binding);
     }
@@ -959,6 +967,8 @@ export class IdentityRouteDirector {
   }
 
   removeInteractionTarget() {
+    this.signal?.stop();
+    this.signal=null;
     clearTimeout(this.autoTimer);
     this.autoTimer = null;
     this.releaseBoundTarget();
@@ -1215,6 +1225,7 @@ export class IdentityRouteDirector {
 
   inspect() {
     if (this.busy || this.manager.runSave.runEnded) return;
+    clearTimeout(this.autoTimer);
     const beat = this.beats[this.beatIndex];
     if(
       (this.step==='CHEN_1F_TRANSIT_LOG'&&this.beatIndex===1) ||
@@ -1266,6 +1277,7 @@ export class IdentityRouteDirector {
       });
     }
     const finishDialogue=()=>{
+      if(offerPromise(beat,this.manager,this.uiManager,()=>void this.completeBeat()))return;
       if(beat.photoAlbum||beat.inspectPhoto){
         let reviewed=false,closed=false;
         this.busy=true;
@@ -1711,7 +1723,7 @@ export class IdentityRouteDirector {
         ? (this.worldRouter.activeZoneId==='b2_archive'?'離開 B2，返回 3F 行政辦公室與文史室':'前往第一院區 3F 行政辦公室與文史室')
         : admin&&archive?'回 316 辦公室':!admin?'打開行政辦公室':'打開文史室';
     }else if(this.step==='M6'&&this.awaitingZone==='phantom_6f'){
-      objective='回 4F 值班室；搭乘一般電梯';
+      objective=this.worldRouter.activeZoneId==='first_campus_4f'?'搭一般電梯回三樓 316':'搭一般電梯回四樓值班室';
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex>0&&this.beatIndex<6){
       const next=['','翻開值班簿，簽到並閱讀交班附註','從書桌下方活動櫃取得 HIS 登入卡','使用 HIS 工作站完成電子交班','依值班簿的附註解開電子櫃','從櫃中領取正式鑰匙與感應卡'][this.beatIndex];
       objective='完成 316 交班（可自由操作）｜'+next;
@@ -1728,6 +1740,8 @@ export class IdentityRouteDirector {
         ? `前往${zoneLabels[this.awaitingZone] || '下一個區域'}｜${beat.review || beat.label || ROUTE_STEPS[this.step].label}`
         : ((binding?.id||binding?.type) && binding.prompt || beat.review || beat.label);
       if(!this.awaitingZone){
+        if(beat.knock409)hint='想回應敲門聲，可以靠近門口，按 F 用手電筒照封條。也可直接查看。';
+        if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
         if(binding?.proximityBridge)hint='到天橋中段會聽見身後的動靜。繼續往前，直到走出天橋。';
         else if(this.step==='M9')hint='終端內可直接比對四人的開局地點與記憶物件。';
         else if(beat.chenLockbox)hint='私人保險箱在五樓值班室桌下，鎖面有四位數的提示。';

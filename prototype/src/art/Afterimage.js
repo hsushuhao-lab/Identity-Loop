@@ -74,7 +74,7 @@ function traceMap(photo, dragged) {
   return map;
 }
 
-function leaveMark(parent, position, yaw, stage, photo=false) {
+export function leaveMark(parent, position, yaw, stage, photo=false) {
   const material=new THREE.MeshBasicMaterial({map:traceMap(photo,stage===1),transparent:true,
     opacity:photo ? .8 : .76,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true});
   const mark=new THREE.Mesh(new THREE.PlaneGeometry(photo?.43:.198,photo?.645:.297),material);
@@ -85,6 +85,7 @@ function leaveMark(parent, position, yaw, stage, photo=false) {
   mark.renderOrder=4;
   mark.raycast=()=>{};
   parent.add(mark);
+  return mark;
 }
 
 // The patient side of the glass is empty on first inspection. Only change

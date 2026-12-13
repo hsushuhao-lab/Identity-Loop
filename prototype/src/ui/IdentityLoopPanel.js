@@ -2,6 +2,7 @@ import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFire
 import { getGoodEnding, getM9Candidates, WRONG_MEMORY_LINES } from '../story/IdentityLoopEndings.js';
 import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
+import { nightLetter } from '../story/NightPromises.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 export function resumeM9WorldInput(controller,manager,uiManager){
@@ -127,6 +128,11 @@ export class IdentityLoopPanel{
     const title=document.createElement('h3');title.textContent=result.type==='GOOD_END'?getGoodEnding(result.identity).title:'WRONG MEMORY';body.append(title);
     const lines=result.type==='GOOD_END'?getGoodEnding(result.identity).lines:WRONG_MEMORY_LINES;for(const line of lines){const p=document.createElement('p');p.textContent=line;body.append(p);}
     if(result.type==='GOOD_END'){
+      const letter=nightLetter(this.manager.runSave.evidence);
+      if(letter){
+        const message=document.createElement('blockquote');
+        message.className='night-letter';message.textContent='清晨留言　'+letter;body.append(message);
+      }
       const replay=document.createElement('button');replay.type='button';replay.className='identity-ending-replay';replay.textContent='重看本輪結局動畫';
       replay.addEventListener('click',()=>this.onReplayEnding?.(result));body.append(replay);
     }

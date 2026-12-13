@@ -89,7 +89,9 @@ try{
    }else{
     await seed('M2');await e('IDENTITY_4F_NURSE_STATION');
    }
-   await e('408C_BED_PLAQUE');await e('BED33_409_SEALED');
+   await e('408C_BED_PLAQUE');
+   await page.locator('.story-conversation #btn-story-secondary').click();await dialogue();
+   await e('BED33_409_SEALED');
    await e('BED33_ASSIGNMENT');await page.locator('#btn-bed33-reject').click();await page.evaluate(()=>window.__storyQA.identityRouteDirector.update());
    await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.currentBeat?.cartCheck);
    assert.match(await page.locator('#task-panel').innerText(),/協助確認工作車上的藥品與器材/);

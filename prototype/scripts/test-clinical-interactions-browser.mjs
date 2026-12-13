@@ -74,7 +74,9 @@ try{
  }
  await start('LI');await seed('M2');
  await check('Li actual 408C -> 409 -> order -> rest progression',async()=>{
-  const interactions=[];interactions.push(await e());interactions.push(await e());assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),2);
+  const interactions=[];interactions.push(await e());interactions.push(await e());
+  await page.locator('.story-conversation #btn-story-primary').click();await dialogue();
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),2);
   assert.match(await page.locator('#task-panel').innerText(),/409/);interactions.push(await e());assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),3);
   interactions.push(await e());await page.locator('#btn-bed33-reject').waitFor({state:'visible',timeout:15000});await page.locator('#btn-bed33-reject').click();
   await page.evaluate(()=>window.__storyQA.identityRouteDirector.update());

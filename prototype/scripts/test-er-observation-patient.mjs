@@ -108,6 +108,10 @@ try{
       lines.push(await page.locator('#subtitle-box').innerText());
       if(mobile)await page.locator('#touch-continue').tap();else await page.keyboard.press('KeyE');
     }
+    if(ward){
+      await page.locator('.story-conversation #btn-story-primary').click();
+      await page.keyboard.press('KeyE');
+    }
     const next=await page.evaluate(()=>window.__storyQA.identityRouteDirector.bindingFor().id);
     assert.equal(next,ward?'SECOND_CHEST_TRANSFER':'ER_DOCTOR_CHARTING');
     assert(lines.some(text=>text.includes(ward?'我胸口一直悶':'紫色')),'patient delivers the bedside line');assert.deepEqual(errors,[]);

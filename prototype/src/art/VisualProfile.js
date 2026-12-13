@@ -87,6 +87,11 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
     readingLight.position.set(-11.25,1.0,8.1);
     group.add(readingLight);
   }
+  if (zoneId === 'second_campus_std' && zoneGroup?.getObjectByName('NightFurnishing_Ward5F_DutyReadingTable')) {
+    const readingLight=new THREE.PointLight(0xffd4a2,1.4,2.6,2);
+    readingLight.position.set(82.356,.84,8.48);
+    group.add(readingLight);
+  }
   const lamps = depth?.lamps ?? zone.lamps.map(([x,z])=>({
     at:[x,zone.y||3.05,z], tone:zone.color||0xfff0d9, intensity:zone.intensity, size:[zone.width||3.6,1.2]
   }));

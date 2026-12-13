@@ -109,7 +109,7 @@ export function dressGuardBreakRoom(zone){
   mesh(lamp,new THREE.CylinderGeometry(.018,.024,1.39,12),brass,0,.765,0);
   const shade=finish(0xc3a278);shade.side=THREE.DoubleSide;shade.emissive.setHex(0xcda873);shade.emissiveIntensity=.42;
   mesh(lamp,new THREE.CylinderGeometry(.18,.35,.39,32,1,true),shade,0,1.59,0);
-  const glow=new THREE.PointLight(0xffbd7a,8.4,5.8,2);glow.position.set(0,1.46,0);lamp.add(glow);
+  const glow=new THREE.PointLight(0xffcb92,14,5.8,2);glow.position.set(0,1.46,0);lamp.add(glow);
   CollisionFactory.addBox(colliders,63.25,.73,-9.56,.38,1.46,.38);
 
   const frame=group(art,'GuardReservoirPainting',66.91,1.86,-10.258);
