@@ -176,8 +176,7 @@ export class SecondCampus2F {
       this.gf.buildCeilingLight(this.zoneGroup,x,3.15,-7.5,.75,7,index===0?0xffdab2:0xc1dadc);
       this.roomAreas.push({id:code,label,point:[x,1.7,-7.5],door:[x,1.7,-4.5],corridor:[x,1.7,0]});
     }
-    this.gf.buildFloor(this.zoneGroup,this.walkables,72,0,8.85,8,8.7,this.gf.materials.floor);
-    this.gf.buildCeiling(this.zoneGroup,72,3.2,8.85,8,8.7);
+    // The lift core already supplies the floor and ceiling up to z=12.5.
     this.gf.buildWall(this.zoneGroup,this.colliders,72,1.6,13.2,8,3.2,.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,76,1.6,8.85,.4,3.2,8.7);
     // The shared stair landing is west of room 203. Leave its door opening
@@ -188,14 +187,18 @@ export class SecondCampus2F {
     for(const [x,width] of [[69.5,3],[74.5,3]])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,4.5,width,3.2,.4);
     // Keep the elevator-side opening unobstructed: no door leaf/frame in front of this passage.
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:70.65,y:1.9,z:4.28,rotationY:0,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
-    buildDeskCluster(this.art,this.gf.materials,{x:70,z:8.8,chairs:1,name:'Second2F_DoctorDutyDesk'});
-    buildSupplyCabinet(this.art,this.gf.materials,{x:69,z:12.75,name:'Second2F_DoctorShelf'});
-    asset(this.art,'hospitalBed',[73.5,0,8.7],[1,1,.9],Math.PI/2);
+    buildDeskCluster(this.art,this.gf.materials,{x:69.62,z:7.95,chairs:1,name:'Second2F_DoctorDutyDesk'});
+    buildSupplyCabinet(this.art,this.gf.materials,{x:69.25,z:5.02,name:'Second2F_DoctorShelf'});
+    asset(this.art,'hospitalBed',[74.02,0,8.38],[1,1,.9]);
+    CollisionFactory.addBox(this.colliders,69.62,.39,7.95,1.65,.78,.8);
+    CollisionFactory.addBox(this.colliders,69.2,.55,8.87,.58,1.1,.58);
+    CollisionFactory.addBox(this.colliders,69.25,1,5.02,1.43,2,.45);
+    CollisionFactory.addBox(this.colliders,74.02,.48,8.38,1.14,.96,2.06);
     this.gf.buildWall(this.zoneGroup,this.colliders,74.4,1.3,6.7,3,2.6,.18);
     this.gf.buildWall(this.zoneGroup,this.colliders,74.9,1.3,8.1,.18,2.6,3);
     solid(this.art,this.gf.materials.bedSheet,[75.15,.28,7.5],[.42,.56,.48]);
-    solid(this.art,this.gf.materials.wall,[74.75,.65,6.86],[.55,.18,.36]);
-    solid(this.art,this.gf.materials.glass,[74.75,1.35,6.78],[.62,.55,.025]);
+    solid(this.art,this.gf.materials.wall,[75.39,.65,6.96],[.55,.18,.36]);
+    solid(this.art,this.gf.materials.glass,[75.39,1.35,6.81],[.62,.55,.025]);
     this.gf.buildCeilingLight(this.zoneGroup,72,3.15,7.5);
     this.roomAreas.push({id:'203',label:'醫師值班室',point:[72,1.7,7.5],door:[72,1.7,4.5],corridor:[72,1.7,0]});
 

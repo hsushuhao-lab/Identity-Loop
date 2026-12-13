@@ -22,6 +22,8 @@ function foley(ctx, kind) {
       if (kind === 'knock') {
         // Plywood flex plus the short, dull impact of a knuckle.
         sound = Math.exp(-7*x) * (.7*Math.sin(tau*hz*t) + .24*Math.sin(tau*hz*2.68*t) + low*Math.exp(-25*x));
+      } else if (kind === 'step') {
+        sound=Math.exp(-9*x)*Math.sin(tau*hz*t)+low*Math.exp(-4*x)+.07*noise*Math.sin(Math.PI*x);
       } else if (kind === 'wheel') {
         // Uneven caster bearing, slowing between turns.
         phase += tau * hz * (1 - .33*x + .045*Math.sin(46*t) + .025*low) / rate;
@@ -36,6 +38,9 @@ function foley(ctx, kind) {
   }
   if (kind === 'knock') {
     stroke(0,.24,.18,158); stroke(.34,.29,.13,142);
+  } else if (kind === 'step') {
+    stroke(0,.21,.21,101);stroke(.11,.14,.09,77);
+    stroke(.46,.22,.26,94);stroke(.56,.19,.12,72);
   } else if (kind === 'wheel') {
     stroke(0,.34,.12,695); stroke(.31,.41,.16,623); stroke(.76,.48,.11,572);
   } else {

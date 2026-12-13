@@ -107,6 +107,7 @@ export function watchedGlass(parent, centre, yaw, kind) {
       const p=centre.clone();
       if(isDoor)p.set(stage?-.089:.072,stage ? .413 : .523,-.006);
       else if(isPhoto)p.add(new THREE.Vector3(0,stage?-.62:-.14,stage?-1.01:1.00));
+      else if(kind==='window'&&stage)p.add(new THREE.Vector3(.24,-.43,0));
       else p.add(new THREE.Vector3(0,stage ? -.19 : 0,stage ? .32 : 0));
       leaveMark(parent,p,yaw,stage,isPhoto&&stage===0);
       if(isDoor && stage===1){

@@ -171,6 +171,9 @@ export class WorldRouter {
     this.activeZoneInstance.build();
     const root=this.activeZoneInstance.zoneGroup;
     this.afterimage=null;
+    this.windowTrace=null;
+    if(zoneId==='first_campus_3f')this.windowTrace=watchedGlass(root,new THREE.Vector3(7.06,1.978,-2.214),0,'window');
+    if(zoneId==='skybridge')this.windowTrace=watchedGlass(root,new THREE.Vector3(12.32,1.86,1.946),Math.PI,'window');
     if(zoneId==='first_campus_4f')this.afterimage=watchedGlass(root,new THREE.Vector3(4.568,1.93,-3.63),-Math.PI/2,'station');
     if(zoneId==='first_campus_8f')this.afterimage=watchedGlass(root,new THREE.Vector3(-11.735,1.62,0),Math.PI/2,'gallery');
     if(zoneId==='skybridge')this.afterimage=bridgeTraces(this.activeZoneInstance);
@@ -295,6 +298,8 @@ export class WorldRouter {
       this.updateShade?.(this.controller.position,delta);
       if(!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')){
         this.afterimage?.(this.camera,delta);
+        if(!zone.returnBridgeActive&&!zone.nightStation?.returningBank)this.windowTrace?.(this.camera,delta);
+        zone.updateLanding?.(this.camera,delta);
         if(zone.officeGlass && !zone.levelInstance.officeDoorOpen)zone.officeGlass(this.camera,delta);
       }
     }

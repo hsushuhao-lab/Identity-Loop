@@ -28,7 +28,7 @@ export function buildVerticalCore(zone,zoneId){
  const panel=new THREE.Group();panel.position.set(1.65,1.23,3.72);panel.rotation.y=Math.PI;root.add(panel);
  const hit=solid(panel,m.metal,[0,0,0],[.2,.42,.09]);
  hit.userData={interactable:true,id:`${zoneId}_elevator`,type:'elevator',kind:'elevator',label:'電梯：選擇樓層'};zone.interactables.push(hit);
- const button=new THREE.Mesh(new THREE.CircleGeometry(.047,20),new THREE.MeshBasicMaterial({color:0xffb326}));button.position.z=.051;panel.add(button);
+ const button=new THREE.Mesh(new THREE.CircleGeometry(.047,20),new THREE.MeshBasicMaterial({color:0xffb326}));button.position.z=.051;hit.add(button);
 
  // Identy Loop Zhang route: the 6F foreshadow is read from the real elevator
  // indicator, not from a contextual trigger spawned beside the player.
