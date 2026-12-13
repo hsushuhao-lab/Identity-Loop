@@ -307,8 +307,12 @@ export class FirstCampus2FER {
     this.gf.buildWall(this.zoneGroup, this.colliders, 12.5, 1.6, -9.5, 7, 3.2, 0.4); // South wall
     this.gf.buildWall(this.zoneGroup, this.colliders, 16.0, 1.6, -6.5, 0.4, 3.2, 6.0); // East wall
 
-    this.gf.buildWall(this.zoneGroup, this.colliders, 10.5, 1.6, -3.5, 3.0, 3.2, 0.4);
-    this.gf.buildWall(this.zoneGroup, this.colliders, 14.5, 1.6, -3.5, 3.0, 3.2, 0.4);
+    // Keep the wall collision edges flush with the 208 frame.
+    const officeDoorWidth = 1.6;
+    const sideWidth = (7 - officeDoorWidth) / 2;
+    for (const x of [9 + sideWidth / 2, 16 - sideWidth / 2]) {
+      this.gf.buildWall(this.zoneGroup, this.colliders, x, 1.6, -3.5, sideWidth, 3.2, 0.4);
+    }
 
     Doorway.build({
       scene: this.zoneGroup,
@@ -316,7 +320,7 @@ export class FirstCampus2FER {
       x: 12.5,
       y: 0,
       z: -3.5,
-      width: 1.2,
+      width: officeDoorWidth,
       height: 2.4,
       wallHeight: 3.2,
       wallThickness: 0.4,
@@ -327,9 +331,9 @@ export class FirstCampus2FER {
 
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
-      x: 11.2,
+      x: 11.1,
       y: 1.85,
-      z: -3.28,
+      z: -3.288,
       rotationY: 0,
       code: '208',
       title: '急診醫師診療研究室',

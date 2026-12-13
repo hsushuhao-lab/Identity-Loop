@@ -1122,20 +1122,19 @@ controller.onInteract = async (interactable) => {
       worldRouter.activeZoneId==='first_campus_4f' &&
       gameState.getFlag('ZHANG_4F_SPARE_KEY_BORROWED') &&
       /^room_40[1-8]$/.test(interactable.doorId||'');
-    const borrowedSecondConsultKey=
-      identityLoopMode &&
-      worldRouter.activeZoneId==='second_campus_5f' &&
-      gameState.getFlag('SECOND_5F_CONSULT_KEY_BORROWED') &&
-      interactable.doorId==='room_504';
+    const consultDoor=identityLoopMode&&worldRouter.activeZoneId==='second_campus_5f'&&interactable.doorId==='room_504'
+      ? worldRouter.activeZoneInstance.keyedDoors?.room_504 : null;
+    const borrowedSecondConsultKey=consultDoor&&gameState.getFlag('SECOND_5F_CONSULT_KEY_BORROWED');
+    const consultAccess=borrowedSecondConsultKey||consultDoor?.consultUnlocked;
     const sharedStorage=identityLoopMode&&worldRouter.activeZoneId==='second_campus_5f'&&interactable.doorId==='storage_STORE_ENTRY';
-    if (!gameState.isTaskComplete('KEY_PICKUP') && !borrowedWardSpareKey && !borrowedSecondConsultKey && !sharedStorage) {
+    if (!gameState.isTaskComplete('KEY_PICKUP') && !borrowedWardSpareKey && !consultAccess && !sharedStorage) {
       soundManager.playClick();
       let lockLine='「這是傳統喇叭鎖，先去 316 拿值班室鑰匙與感應卡。」';
       if(worldRouter.activeZoneId==='first_campus_4f'&&interactable.doorId==='duty_room'){
         lockLine='醫師值班室要用三樓 316 電子櫃裡的值班鑰匙。護理站的備用鑰匙只開病房。';
       }else if(identityLoopMode&&identityManager.currentIdentity==='ZHANG'&&worldRouter.activeZoneId==='first_campus_4f'&&/^room_40[1-8]$/.test(interactable.doorId||'')){
         lockLine='「病房門是傳統喇叭鎖。先回護理站借查房用的備用鑰匙。」';
-      }else if(identityLoopMode&&worldRouter.activeZoneId==='second_campus_5f'&&interactable.doorId==='room_504'){
+      }else if(consultDoor){
         lockLine='「504 病房門鎖著。先回護理站借這次會診用的備用鑰匙。」';
       }
       uiManager.showSubtitle('值班醫師',lockLine,5000);
@@ -1146,6 +1145,11 @@ controller.onInteract = async (interactable) => {
     if(!keyedDoor)return;
     const wasClosed=keyedDoor.closed;
     const changed=keyedDoor.toggle(controller.position);
+    // The nurse takes the key at the bedside. Closing this door does not relock it.
+    if(changed&&consultAccess){
+      consultDoor.consultUnlocked=true;
+      if(consultDoor.closed)consultDoor.interactionData.label='喇叭鎖：開門';
+    }
     if(changed)soundManager.playClick();
     else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
     if(keyedDoor===zone.dutyDoor)zone.dutyDoorClosed=keyedDoor.closed;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {IDENTITY_ROUTES,ROUTE_STEPS} from './src/story/IdentityRoutes.js';
+import {getIdentityRouteScene} from './src/story/IdentityRouteScenes.js';
 import {buildVictimMap} from './src/story/B2FireRecapDirector.js';
 
 assert.deepEqual(IDENTITY_ROUTES.CHEN,[
@@ -21,7 +22,10 @@ const main=readFileSync('./src/main.js','utf8');
 const endings=readFileSync('./src/story/IdentityLoopEndings.js','utf8');
 
 assert.match(scenes,/CHEN_OPEN_SKYBRIDGE:[\s\S]*504B 胸痛/);
-assert.match(scenes,/5F 值班室私人金屬保險箱[\s\S]*親手輸入 5042[\s\S]*chenLockbox:true/);
+const lockbox=getIdentityRouteScene('M4','CHEN').find(beat=>beat.chenLockbox);
+assert.match(lockbox.review,/值班室.*保險箱/);
+assert.doesNotMatch(lockbox.review,/5\D*0\D*4\D*2/);
+assert.ok(lockbox.lines.some(line=>line.text.includes('5－0－4－2')));
 assert.match(scenes,/灰滾邊跨院支援識別證[\s\S]*chenBadgeInspect:true/);
 assert.match(scenes,/MED-89••••/);
 assert.match(scenes,/第二院區急診室 專用通行憑證/);

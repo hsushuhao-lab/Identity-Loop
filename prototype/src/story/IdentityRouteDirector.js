@@ -557,7 +557,7 @@ export class IdentityRouteDirector {
       return {id:'ER_DOCTOR_CHARTING',prompt:'到急診醫師電腦書寫紀錄'};
     }
     if(step==='LI_RETURN_DUTY_2117')return {auto:true};
-    if(step==='LI_2117_PATROL') return { id:'GUARD_SIGN_2117', prompt:'查看 21:17 三樓查哨板' };
+    if(step==='LI_2117_PATROL'||step==='ZHOU_2117_RETURN')return {id:'GUARD_SIGN_2117',prompt:'核對 21:17 查哨紀錄｜聯絡板或查哨點'};
     if(step==='LI_RETURN_DUTY_0033'){
       if(index===0)return {dutyRoomEntry:true,prompt:'回 4F 值班室'};
       return {id:'4F_DUTY_PHONE',prompt:'接聽 00:30 急診來電'};
@@ -640,7 +640,6 @@ export class IdentityRouteDirector {
       return { id: 'IDENTITY_GUARD_PHONE', prompt: '接聽正在響的警衛台電話' };
     }
     if(step==='ZHOU_1F_WARNING_CALL'||step==='ZHOU_2F_WARNING_READBACK')return {auto:true};
-    if (step === 'ZHOU_2117_RETURN') return { id: 'GUARD_SIGN_2117', prompt: '查看 21:17 查哨板' };
 
     if (step === 'M6') {
       if(identity==='ZHANG'){
@@ -861,6 +860,13 @@ export class IdentityRouteDirector {
       };
       data.interactable = true;
       data.label = binding.prompt || beat.review || beat.label;
+      if(binding.id==='GUARD_SIGN_2117'){
+        const board=this.findExistingTarget({id:'302_CODE_BOARD'})?.userData;
+        if(board){
+          this.boundTarget.patrolCopy={board,label:board.label};
+          board.label='翻看聯絡板上的 21:17 查哨副聯';
+        }
+      }
       this.signal=nightSignal(this,existing);
     } else if (binding.contextual || binding.photo || binding.art) {
       await this.installContextTarget(binding);
@@ -930,6 +936,8 @@ export class IdentityRouteDirector {
   releaseBoundTarget() {
     if (!this.boundTarget) return;
     if(this.boundTarget.receipt)this.boundTarget.receipt.visible=false;
+    const copy=this.boundTarget.patrolCopy;
+    if(copy)copy.board.label=copy.label;
     const { object, originalInteractable, originalLabel } = this.boundTarget;
     const data = object?.userData || object;
     if (data) {
@@ -958,6 +966,7 @@ export class IdentityRouteDirector {
   matchesBinding(data) {
     const binding = this.bindingFor();
     if (binding.id && data?.id === binding.id) return true;
+    if(binding.id==='GUARD_SIGN_2117'&&data?.id==='302_CODE_BOARD')return true;
     if (binding.transfer && data?.id==='SECOND_CHEST_TRANSFER') return true;
     if (binding.id==='BED33_409_SEALED'&&data?.doorId==='room_409') return true;
     if (binding.type && data?.type === binding.type) return true;
@@ -976,6 +985,10 @@ export class IdentityRouteDirector {
     const data = interactable?.userData || interactable;
     if (!data) return false;
     if (!this.matchesBinding(data)) {
+      if(data.id==='IDENTITY_4F_NURSE_STATION'&&this.bindingFor().id==='BED33_ASSIGNMENT'){
+        this.uiManager.showSubtitle('護理師','「請看紙本醫囑單。靠雙扇門那排桌子最裡面，藍綠資料夾旁邊。」',3800);
+        return true;
+      }
       if(data.id==='IDENTITY_SECOND_2F_CCTV_PHONE'){
         this.uiManager.showSubtitle('電話','話筒裡傳來低低的撥號音。目前沒有新的通知。',2600);
         return true;
@@ -1287,7 +1300,7 @@ export class IdentityRouteDirector {
           mode:'CCTV',
           source:'LIVE CCTV / BUFFER REPLAY',
           frames:[
-            {stamp:'CAM 02 / 17:42:11',title:'天橋入口',caption:'一名白袍值班醫師從第二院區方向走入畫面。',narration:'時間戳正常，步速也正常。'},
+            {stamp:'CAM 02 / 17:42:11',title:'天橋入口',caption:'一名白袍值班醫師從第二院區方向走入畫面。',narration:'我的錶才五點。怎麼已經錄到五點四十二分了？'},
             {stamp:'CAM 02 / 17:42:14',title:'畫面失步',caption:'影像跳掉三格；同一個走廊位置同時出現兩個白袍輪廓。',narration:'其中一個人在往前走，另一個卻停在原地看著鏡頭。'},
             {stamp:'CAM 06 / 17:42:16',title:'無法對應人員',caption:'系統框選第二個白袍輪廓：STAFF MATCH = NONE。',narration:'這個人沒有門禁刷卡紀錄，也沒有被任何入口攝影機拍到。'},
             {stamp:'CAM 02 / 17:42:19',title:'回放終止',caption:'第二個輪廓突然轉向鏡頭；下一格只剩雪花。',narration:'監控主機自行停止回放。桌上的電話隨即開始響。'}
@@ -1309,7 +1322,7 @@ export class IdentityRouteDirector {
           mode:'CCTV',
           source:'LIVE CCTV / SKYBRIDGE BUFFER',
           frames:[
-            {stamp:'CAM BR-02 / 17:18:42',title:'天橋中央',caption:'一名灰滾邊白袍醫師推著老舊輪椅往第一院區方向前進。',narration:'輪椅左前輪每跨過一道金屬接縫，就固定抖三下。'},
+            {stamp:'CAM BR-02 / 17:18:42',title:'天橋中央',caption:'灰滾邊白袍推著舊輪椅。每過一道接縫，左前輪就抖三下。',narration:'我認得那個聲音。可是，錶上還沒到五點。'},
             {stamp:'CAM BR-02 / 17:18:46',title:'門禁矛盾',caption:'畫面人物沒有刷卡，天橋門禁卻已自行開啟。',narration:'同一時間，5F 分機仍顯示值班室通話中。'},
             {stamp:'CAM BR-03 / 17:18:50',title:'人物比對失敗',caption:'STAFF MATCH = PARTIAL｜ROLE: CROSS-CAMPUS SUPPORT｜ID PREFIX: MED-89••••',narration:'完整姓名與照片欄無法解析。'},
             {stamp:'CAM BR-03 / 17:18:53',title:'輪椅消失',caption:'畫面跳格後，只剩空輪椅停在天橋中央。',narration:'監控主機反覆播放三聲「喀啦、喀啦、喀啦」。'}
@@ -1649,7 +1662,7 @@ export class IdentityRouteDirector {
   }
 
   taskGuide(binding,beat){
-    if(this.worldRouter.activeZoneId==='b2_archive'&&this.awaitingZone)return '背對綠色螢幕，走回另一端的 EXIT 逃生門，對準門把按 E。離開後無法返回。';
+    if(this.worldRouter.activeZoneId==='b2_archive'&&this.awaitingZone)return '背對綠色螢幕，走回另一端的 EXIT 逃生門。退半步對準門把按 E 開門，再按 E 離開。離開後無法返回。';
     if(this.awaitingZone==='b2_archive')return '留在一樓警衛台後。關閉排煙面板後，再對同一扇紫色門按 E，從這裡進入 B2。';
     if(this.awaitingZone&&this.worldRouter.activeZoneId==='first_campus_2f')return '從 208 走向檢傷櫃台，從櫃台旁的出口離開。左轉進候診區，再左轉回電梯。另一端只進不出。';
     if(binding.dutyRoomEntry&&!this.awaitingZone)return '走出護理站，穿過兩道感應門。面對電梯右轉，盡頭的木門就是醫師值班室。';
@@ -1660,13 +1673,20 @@ export class IdentityRouteDirector {
     }
     if(this.awaitingZone){
       const from=this.worldRouter.activeZoneId;
+      if(this.awaitingZone==='phantom_6f'){
+        if(from==='first_campus_3f'||from==='first_campus_8f')return '回到電梯廳，搭一般電梯回四樓值班室。';
+        if(from==='first_campus_4f')return '值班室出門向左，搭一般電梯到一樓警衛台查門禁。';
+      }
+      if(from==='first_campus_4f'&&this.awaitingZone==='first_campus_2f')return '從值班室出門左轉，或從護理站穿過雙扇門。搭電梯到二樓急診。';
+      if(from==='first_campus_3f'&&this.awaitingZone==='first_campus_4f')return '電梯在白色「夜間聯絡」板對面。對準亮燈的按鈕按 E，選四樓。';
       if(from==='phantom_6f')return '回到入口電梯按 E。到一樓後，找警衛台上的十字鑰匙。';
-      if(from==='first_campus_4f'||from==='second_campus_5f')return '沿玻璃牆找藥車旁的玻璃門，刷卡回護理站。穿過櫃台後方的雙扇門，回到電梯。';
+      if(from==='first_campus_4f'||from==='second_campus_5f')return '從護理站穿過櫃台後方的雙扇門就到電梯。若還在病房外，先找藥車旁有黃鈕的玻璃門回站。';
       if(from==='skybridge')return '走向第一院區，穿過八樓院史長廊到電梯。';
       if(from==='first_campus_8f'&&this.awaitingZone==='first_campus_3f')return '沿院史長廊往電梯方向走，搭到三樓找 316。';
       if(this.awaitingZone==='first_campus_3f')return '搭電梯到第一院區三樓。若還沒有 316 鑰匙，先找夜間警衛查哨點。';
       return beat.review||beat.label;
     }
+    if(binding.id==='GUARD_SIGN_2117')return '從電梯直走，對準白色「夜間聯絡」板按 E，翻看查哨副聯。也可沿長廊到查哨點核對正本。';
     if(binding.evidenceSweep){
       if(!this.gameState.getFlag('ADMIN_OFFICE_ENTERED'))return '沿走廊往電梯走，在電梯廳找行政辦公室。對門按 E 即可核對名冊。';
       if(!this.gameState.getFlag('ARCHIVE_ROOM_ENTERED'))return '從電梯廳回走廊，經過 316 往查哨點走。對面靠近坐著的人偶處就是文史室，對門按 E。';
@@ -1678,14 +1698,23 @@ export class IdentityRouteDirector {
     }
     const target=this.boundTarget?.object||this.anchor;
     const point=target?.getWorldPosition?.(new THREE.Vector3())||target?.position;
-    const note=binding.id==='IDENTITY_4F_NURSE_STATION'||binding.id==='IDENTITY_SECOND_5F_NURSE_STATION'?'從電梯進入雙扇門，往左找靠窗的白色螢幕。對準螢幕按 E。'
+    const note=this.step==='M9'?'回到 316，從電話那側繞過前桌，走到最裡面。對右邊黑底綠字的舊終端按 E。'
+      :this.step==='ZHANG_4F_WITNESS_RETURN'&&binding.id==='IDENTITY_4F_NURSE_STATION'?'從 408 出門右轉，從左手邊第一道玻璃門刷卡回護理站，找靠窗的白色螢幕。'
+      :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='BED33_409_SEALED'?'找藥車旁有黃鈕的玻璃門，刷卡到 408 對面，沿玻璃牆外側走向輪椅與貼封條的 409。'
+      :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='IDENTITY_4F_NURSE_STATION'?'沿玻璃牆折返，從 408 對面的玻璃門刷卡回護理站，找靠窗的白色螢幕。'
+      :binding.id==='IDENTITY_4F_NURSE_STATION'||binding.id==='IDENTITY_SECOND_5F_NURSE_STATION'?'從電梯進入雙扇門，往左找靠窗的白色螢幕。對準螢幕按 E。'
       :binding.id==='408C_BED_PLAQUE'?'藥車旁刷卡出玻璃門，進 408 後往房內多走兩步，回頭對準門旁牆上的 C 牌按 E。'
       :binding.id==='BED33_409_SEALED'?'從 408 出門轉向輪椅，沿玻璃牆外側找貼滿黃封條的門，別隔著護理站玻璃按。'
-      :binding.id==='BED33_ASSIGNMENT'?'回護理站，找靠近雙扇門那排桌子最裡面的螢幕。醫囑單就在藍、綠資料夾後方。'
+      :binding.id==='316_PHONE'?'留在 316。找桌燈旁、靠桌沿的黑色電話，對準聽筒按 E。'
+      :binding.id==='4F_DUTY_PHONE'?'進入值班室，找電腦右側、緊靠牆角的黑色電話。'
+      :binding.id==='IDENTITY_GUARD_PHONE'?'繞到警衛台側面，對準警衛身後正在響的電話按 E。'
+      :binding.id==='FLOOR6_STETHOSCOPE_SEARCH'?'在半垂的燈管下，找病床左側地上的焦黑托盤。靠近後按 E。'
+      :binding.id==='B2_ARCHIVE_TERMINAL'?'沿中央通道走到底，對準黑底綠字的封存終端按 E。兩側白色螢幕是查閱席。'
+      :binding.id==='BED33_ASSIGNMENT'?'回護理站，在靠近雙扇門的那排桌子走到底。對準藍綠資料夾旁的白色醫囑單按 E。'
       :binding.id==='2F_JANE_DOE_ASSESSMENT'?'從電梯出來右轉，刷卡進急診，找 208 對面的 OBS 留觀區。進門右轉到底就是 01 床。'
       :binding.id==='SECOND_2F_CCTV_DESK'?'找監控室桌面「席位 01」的螢幕。牆上六個畫面只能看歷史錄影。'
       :binding.transfer?'留在 504B 床邊，再對準 B 床按 E，接過護理師帶來的醫囑單。'
-      :binding.id==='SECOND_CHEST_PATIENT'?'刷卡出護理站的玻璃門，繞到活動區。504 在紙船後方，找 B 床。'
+      :binding.id==='SECOND_CHEST_PATIENT'?'找 509 那端藥車旁有黃鈕的玻璃門，刷卡到活動區。504 在紙船後方，找 B 床。'
       :binding.receipt?'找「急診檢傷與護理站」櫃台中央、印表機前的紅頭存根。對準紙張或櫃台互動。'
       :binding.id==='ER_DOCTOR_CHARTING'?'找 OBS 留觀區正對面的 208 急診醫師診療研究室。進門後看最裡面的桌上螢幕。'
       :binding.id==='ER_NURSE_COMPUTERS'?'在急診檢傷櫃台前即可操作，不用進玻璃門。'

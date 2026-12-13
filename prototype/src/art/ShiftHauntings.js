@@ -37,8 +37,13 @@ export function drawHaunt(area,identity,time,evidence,last,roll){
 
 // Only use a wall when the entire apparition fits the same unbroken face.
 function wallAt(zone,eye,forward,width,height,y){
-  const walls=[];
-  zone.zoneGroup.traverseVisible(o=>{if(o.isMesh&&o.userData.wallpaper)walls.push(o);});
+  const walls=[],occupied=[];
+  // Signs stand proud of the wallpaper. Collect them once per event, not per ray.
+  zone.zoneGroup.traverseVisible(o=>{
+    if(o.isMesh&&o.userData.wallpaper)walls.push(o);
+    else if(o.userData.interactable||o.name.startsWith('Plaque_')||o.name.startsWith('EraPoster/'))
+      occupied.push(new THREE.Box3().setFromObject(o));
+  });
   // The ER treatment wall is 8.3 m beyond the triage counter.
   const ray=new THREE.Raycaster(undefined,undefined,.65,10.5);
   for(const angle of [.29,-.29,0,.51,-.51,.18,-.18]){
@@ -52,6 +57,8 @@ function wallAt(zone,eye,forward,width,height,y){
     const side=new THREE.Vector3(n.z,0,-n.x).multiplyScalar(width/2);
     if(box.min.y>y-height/2||box.max.y<y+height/2)continue;
     if(![1,-1].every(sign=>box.containsPoint(p.clone().addScaledVector(n,-.002).addScaledVector(side,sign))))continue;
+    const area=new THREE.Box3().setFromCenterAndSize(p,new THREE.Vector3(Math.abs(side.x)*2,height,Math.abs(side.z)*2)).expandByScalar(.1);
+    if(occupied.some(bounds=>area.intersectsBox(bounds)))continue;
     return {p:p.addScaledVector(n,.012),yaw:Math.atan2(n.x,n.z)};
   }
 }

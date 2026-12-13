@@ -17,7 +17,7 @@ assert.match(d.taskGuide({officeEntry:true},beat),/316.*門/);
 d.awaitingZone='second_campus_5f';d.worldRouter.activeZoneId='second_campus_2f';
 assert.match(d.taskGuide({},beat),/203.*電梯/);
 d.awaitingZone='first_campus_3f';d.worldRouter.activeZoneId='first_campus_4f';
-assert.match(d.taskGuide({},beat),/玻璃門.*電梯/);
+assert.match(d.taskGuide({},beat),/雙扇門.*電梯.*玻璃門/);
 d.awaitingZone=null;
 assert.match(d.taskGuide({id:'SECOND_2F_CCTV_DESK'},beat),/01/);
 d.step='M4';d.beatIndex=2;d.beats=[];d.manager={currentIdentity:'LI'};
@@ -35,4 +35,36 @@ for(const i of [0,1]){
   d.beatIndex=i;
   assert.equal(d.bindingFor().auto,true);
 }
-console.log('PASS direction, door order, cross-campus lift, bedside transfer and ER phone');
+d.step='B2';d.worldRouter.activeZoneId='b2_archive';
+assert.match(d.taskGuide({id:'B2_ARCHIVE_TERMINAL'},beat),/黑底綠字/);
+d.step='M6';d.worldRouter.activeZoneId='first_campus_3f';d.awaitingZone='phantom_6f';
+assert.match(d.taskGuide({},beat),/四樓值班室/);
+d.step='LI_ER_2005';d.worldRouter.activeZoneId='first_campus_4f';d.awaitingZone='first_campus_2f';
+assert.doesNotMatch(d.taskGuide({},beat),/刷卡回護理站/);
+d.step='M1';d.awaitingZone=null;d.worldRouter.activeZoneId='first_campus_3f';
+assert.match(d.taskGuide({id:'316_PHONE'},beat),/桌燈/);
+assert.equal(d.matchesBinding({id:'302_CODE_BOARD'}),false);
+for(const step of ['LI_2117_PATROL','ZHOU_2117_RETURN']){
+  d.step=step;
+  assert.equal(d.matchesBinding({id:'302_CODE_BOARD'}),true);
+  assert.equal(d.matchesBinding({id:'GUARD_SIGN_2117'}),true);
+  assert.match(d.taskGuide(d.bindingFor(),beat),/電梯.*聯絡/);
+}
+d.worldRouter.activeZoneId='first_campus_8f';d.awaitingZone='phantom_6f';
+assert.match(d.taskGuide({},beat),/四樓值班室/);
+d.worldRouter.activeZoneId='b2_archive';d.awaitingZone='first_campus_3f';
+assert.match(d.taskGuide({},beat),/開門.*再按/);
+d.awaitingZone=null;
+assert.match(d.taskGuide({id:'FLOOR6_STETHOSCOPE_SEARCH'},beat),/托盤/);
+d.step='CHEN_4F_DESTINATION_CHECK';
+assert.match(d.taskGuide({id:'BED33_409_SEALED'},beat),/藥車.*409/);
+d.step='ZHANG_4F_WITNESS_RETURN';
+assert.match(d.taskGuide({id:'IDENTITY_4F_NURSE_STATION'},beat),/408.*玻璃門/);
+d.step='M9';
+assert.match(d.taskGuide(d.bindingFor(),beat),/黑底綠字/);
+let redirect;
+d.uiManager={showSubtitle:(_,text)=>redirect=text};
+d.bindingFor=()=>({id:'BED33_ASSIGNMENT'});
+assert.equal(d.handleInteract({id:'IDENTITY_4F_NURSE_STATION'}),true);
+assert.match(redirect,/醫囑單/);
+console.log('PASS directions, door order, cross-campus lift, bedside transfer and ER phone');

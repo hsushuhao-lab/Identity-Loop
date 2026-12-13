@@ -185,6 +185,8 @@ function watchLanding(root,[cx,cz],id){
   let away=0,seen=0,shadow,trail;
   return (camera,dt)=>{
     const x=camera.position.x-cx,z=camera.position.z-cz;
+    // The duty-room doorway is outside the landing, but within the torch's reach.
+    if(shadow&&torchHits(camera,shadow)){shadow.visible=false;shadow=null;}
     if(Math.abs(x)>3.5||z< -4||z>3.68)return;
     camera.getWorldDirection(dir);
     if(!trail){
@@ -209,7 +211,6 @@ function watchLanding(root,[cx,cz],id){
       for(const foot of trail.children)if(foot.position.z>z+.28)foot.visible=true;
     }
     if(!shadow)return;
-    if(torchHits(camera,shadow)){shadow.visible=false;shadow=null;return;}
     const gaze=dir.dot(delta.subVectors(point,camera.position).normalize());
     if(gaze>.74||seen>0){
       seen+=dt;

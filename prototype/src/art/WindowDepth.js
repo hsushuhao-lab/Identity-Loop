@@ -114,9 +114,10 @@ function verge(which) {
     // The archive projects beyond the corridor windows. Keep its pine on the far bank.
     for(const [x,z,h] of [[-2,-8,3.3],[.6,-14,1.65],[9.25,-7.9,3.47],[14,-17,2.26],[18.3,-12.5,4]])pine(x,z,h,2.6);
   }else{
-    line([[-3,9,2.7],[16,8.5,2.85],[34.7,10,2.37],[51,9,2.8],[68,11,2.2]]);
+    // The 8F lift lobby projects beyond the gallery windows. Clear its outer wall with both wires.
+    line([[-3,which==='gallery'?14.5:9,2.7],[16,8.5,2.85],[34.7,10,2.37],[51,9,2.8],[68,11,2.2]]);
     line([[-8,-10,2.1],[8,-9,2.7],[26,-12,2.5],[40.8,-10,2.36],[53.7,-8.9,2.9]]);
-    for(const [x,z,h] of [[2.8,8,3.9],[10,15,1.9],[17.6,-8,3.6],[5.6,-11,2.42],[13,6.7,3.4],
+    for(const [x,z,h] of [[which==='gallery'?4.9:2.8,8,3.9],[10,15,1.9],[17.6,-8,3.6],[5.6,-11,2.42],[13,6.7,3.4],
       [23,9,4],[29,-7.9,3.4],[36,13,2.5],[43.7,-9,3.8],[47,7.6,2.6],[56,13,3.6],[51,-15,1.7]]){
       if(which==='bridge'||x<23)pine(x,z,h,2.9);
     }

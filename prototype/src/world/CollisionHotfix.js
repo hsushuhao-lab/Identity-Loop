@@ -176,7 +176,7 @@ function buildDutyNoticeInside316(level) {
     new THREE.BoxGeometry(2.72, 1.48, 0.05),
     new THREE.MeshStandardMaterial({ color: 0xc9c4b8, roughness: 0.88 })
   );
-  mount.position.set(3.89, 1.78, 8.27);
+  mount.position.set(3.89, 1.78, 8.3 - .025);
   group.add(mount);
 
   const canvas = document.createElement('canvas');
@@ -211,9 +211,11 @@ function buildDutyNoticeInside316(level) {
   texture.colorSpace = THREE.SRGBColorSpace;
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(2.64, 1.40),
-    new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ map: texture, roughness: .94 })
   );
-  face.position.set(3.89, 1.78, 8.235);
+  // Keep the paper 1 mm clear of the frame to avoid coplanar flicker.
+  face.position.copy(mount.position);
+  face.position.z -= .026;
   face.rotation.y = Math.PI;
   group.add(face);
 

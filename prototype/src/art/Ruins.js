@@ -134,7 +134,7 @@ const sites={
 const panes={
   first_campus_3f:[7.85,1.77,-2.207,0],
   first_campus_4f:[4.562,1.72,-4.52,-Math.PI/2],
-  first_campus_8f:[-11.73,1.72,1.14,Math.PI/2],
+  first_campus_8f:[2.5,1.77,1.975,Math.PI],
   skybridge:[17.37,1.77,1.939,Math.PI]
 };
 
