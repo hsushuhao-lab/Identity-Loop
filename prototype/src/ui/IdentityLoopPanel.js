@@ -3,6 +3,7 @@ import { getGoodEnding, getM9Candidates, WRONG_MEMORY_LINES } from '../story/Ide
 import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
 import { nightLetter } from '../story/NightPromises.js';
+import { ticketFace } from '../art/WindowSeat.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 export function resumeM9WorldInput(controller,manager,uiManager){
@@ -150,6 +151,14 @@ export class IdentityLoopPanel{
       if(letter){
         const message=document.createElement('blockquote');
         message.className='night-letter';message.textContent='清晨留言　'+letter;body.append(message);
+        const evidence=this.manager.runSave.evidence;
+        if(evidence['promise:lobby']&&(evidence['seat:keep']||evidence['seat:leave'])){
+          const pocket=!!evidence['seat:keep'];
+          const paper=ticketFace(pocket,'returned');
+          paper.setAttribute('aria-label',pocket?'口袋裡的短耳兔車票':'監控室留存的隔日車票');
+          message.append(paper);
+          if(!pocket)message.append(ticketFace(false));
+        }
       }
       const replay=document.createElement('button');replay.type='button';replay.className='identity-ending-replay';replay.textContent='重看本輪結局動畫';
       replay.addEventListener('click',()=>this.onReplayEnding?.(result));body.append(replay);

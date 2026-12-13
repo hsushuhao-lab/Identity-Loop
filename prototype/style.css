@@ -1005,6 +1005,8 @@ body:not(.touch-mode) #task-panel { top:62px; }
 #task-panel .task-list { padding:9px 13px 12px; }
 #task-panel .task-text { line-height:1.65; }
 .night-letter { margin:16px 0; border-left:2px solid #b6a578; padding:10px 14px; color:#eee1c4; background:#151e1b; line-height:1.85; }
+.night-letter canvas{width:68%;display:block;margin:12px auto 5px;transform:rotate(-3deg);filter:drop-shadow(0 4px 5px #000a)}
+.night-letter canvas+canvas{margin-top:-13%;transform:rotate(5deg) translateX(9%)}
 #story-choice-modal.story-conversation {
   align-items:flex-end; padding-bottom:max(5dvh,env(safe-area-inset-bottom));
   background:linear-gradient(transparent 18%,#050908dc); backdrop-filter:none; z-index:320;
@@ -1022,6 +1024,41 @@ body:not(.touch-mode) #task-panel { top:62px; }
 }
 .story-conversation .bed33-form-actions button:is(:hover,:focus-visible) { background:#35483f; border-color:#dfc18e; }
 @media(max-width:580px){ .story-conversation .bed33-form-actions { grid-template-columns:1fr; } }
+.seat-ticket{position:relative;display:block;width:min(88%,94dvh);max-width:480px;aspect-ratio:2.49;margin:0 auto 34px;border:0;background:none;cursor:pointer;perspective:1050px;transform:rotate(-2deg)}
+.seat-ticket canvas{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;transition:transform .6s cubic-bezier(.22,.7,.17,1);filter:drop-shadow(1px 7px 7px #0009)}
+.seat-ticket canvas:nth-child(2){transform:rotateY(-180deg)}
+.seat-ticket.turned canvas:first-child{transform:rotateY(180deg)}
+.seat-ticket.turned canvas:nth-child(2){transform:rotateY(0deg)}
+.seat-ticket span{position:absolute;top:100%;left:0;width:100%;padding:4px 0;color:#f0d8a1;letter-spacing:.08em;font:14px/1.4 serif;transform:rotate(2deg)}
+.seat-ticket:is(:hover,:focus-visible) span{color:white;text-decoration:underline}
+#story-choice-modal:has(.seat-ticket){align-items:center;padding:0;background:#07110e96}
+#story-choice-modal:has(.seat-ticket) .bed33-form{max-height:96dvh;background:linear-gradient(118deg,#332d22f5,#111d1cf7 60%);border-top:1px solid #94835e}
+#story-choice-modal:has(.seat-ticket) #story-choice-body{margin:0}
+#bed33-modal .bed33-form,#story-choice-modal.order-slip .bed33-form{
+  --ink:#43372c;position:relative;max-height:94dvh;overflow:auto;color:var(--ink);padding:6px 15px 10px;
+  background:linear-gradient(89deg,#65310c20,transparent 5%,transparent 47%,#6d442022 49.8%,#fffbde99 50%,transparent 51%),
+    linear-gradient(178deg,transparent 60%,#7042141a 63%,#fffbe770 63.4%,transparent 65%),
+    url('./src/art/fibre.svg'),radial-gradient(ellipse at 42% 33%,#fff6d9,#e6d5af 78%,#ceb68e);
+  border:1px solid #dfcda5;box-shadow:0 2px #a08e74,2px 4px #ede0c2,1px 6px #776850,0 24px 70px #000c;transform:rotate(-.45deg);
+  font:18px/1.55 'Noto Serif TC',PMingLiU,serif;
+}
+:is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-header{background:none;color:#45362c;border-bottom:3px double #73563e;font:700 23px/1.4 'Noto Serif TC',serif;letter-spacing:.12em;text-align:center;padding:11px 0}
+:is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-header:before{display:block;content:'青 嶺 醫 療 中 心　／　夜 間 覆 寫 紙';font:12px/2 serif;letter-spacing:.23em;color:#755a41}
+:is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-body{padding:10px 16px}
+#bed33-modal .bed33-form-row{border-color:#88684680;padding:6px 0}
+#bed33-modal .bed33-form-row strong{color:#273d5e;font:600 18px 'DFKai-SB',serif}
+#call-imprint,#bed33-warning-text{margin:10px 0 0;font:18px/1.45 'DFKai-SB',serif;color:#812f25}
+#call-imprint{color:#29436a;transform:rotate(-1deg)}
+#story-choice-modal.order-slip #story-choice-body{margin:4px 0 8px;font:18px/1.6 'Noto Serif TC',serif;color:#303546;background:repeating-linear-gradient(transparent 0 27.8px,#71513436 27.8px 28.8px)}
+#story-choice-modal.order-slip .puzzle-hint{background:#fcf1d4;color:#533821;border-color:#806542}
+#story-choice-modal.has-order-stamp .bed33-form-header::after{content:'完 成';position:absolute;right:6%;top:21%;padding:3px 8px;transform:rotate(-12deg);border:4px double;color:#9b3425b5;font:700 22px/1.2 'DFKai-SB',serif;pointer-events:none}
+#story-choice-modal.order-slip .puzzle-hint :is(p,summary){color:#533821}
+:is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-actions{background:none;border-color:#907658;padding:12px 6px 6px;display:flex;gap:12px}
+:is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-actions button{flex:1;padding:12px 6px;border:1px solid currentColor;color:#244c48;background:#fff8dc77;box-shadow:none;font-weight:bold;min-height:45px}
+#bed33-modal #btn-bed33-confirm,#story-choice-modal.order-slip .bed33-form-actions .his-standard-action{color:#913425;background:#9e3a1b0b;border:3px double}
+#story-choice-modal.order-slip .bed33-form-actions button::before{display:none}
+:is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-actions button:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.seat-ticket canvas{transition:none}}
 #task-panel .task-header:has(#task-guide) { display:flex; align-items:center; justify-content:space-between; padding-block:4px; }
 #task-guide { padding:4px 10px; border:1px solid #aa9b725e; border-radius:2px; background:#c8ac6310; color:#e6d5ab; font:inherit; letter-spacing:.06em; cursor:pointer; }
 #task-guide:hover, #task-guide:focus-visible, #task-guide[aria-expanded="true"] { background:#d4c191; color:#15251f; }
@@ -1081,7 +1118,7 @@ body:has(.modal-overlay.active) #touch-controls :is(#touch-fullscreen,#touch-obj
 .archive-document-page:not(.personnel-dossier) {
   color:#30352c; padding:clamp(20px,4vw,38px) clamp(23px,5vw,46px); min-height:0;
   flex:1 1 310px; line-height:1.85; font-size:clamp(17px,1.4vw,19px);
-  background:linear-gradient(90deg,#aa948446 0,transparent 8px,transparent 18px,#b76e552e 18px 19px,transparent 19px),#eee8d7;
+  background:linear-gradient(90deg,#aa948446 0,transparent 8px,transparent 18px,#b76e552e 18px 19px,transparent 19px),url('./src/art/fibre.svg'),linear-gradient(178deg,#eee8d7 48%,#d6cbb9 49.8%,#fef8e7 50%,#eee8d7 53%);
   overscroll-behavior:contain; scrollbar-color:#9d9f8a #e4ddc9;
 }
 .archive-reader-footer { flex:none; padding:10px 18px; border-color:#b5b49e; background:#dedac7; }

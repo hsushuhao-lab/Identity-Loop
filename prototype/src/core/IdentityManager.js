@@ -155,6 +155,7 @@ export class IdentityManager{
   recordEvidence(evidence){
     if(!evidence?.id)return false;
     this.runSave.evidence[evidence.id]={id:evidence.id,category:evidence.category,milestone:evidence.milestone,visibleText:evidence.visibleText};
+    if(evidence.id==='ward:bed'||evidence.id==='ward:desk')this.runSave.evidence[evidence.id].label=evidence.label;
     this.save();return true;
   }
 

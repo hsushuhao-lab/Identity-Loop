@@ -20,6 +20,7 @@ import { withFlaskStory } from './story/LoadFlaskStory.js';
 import { FlaskPhone } from './story/FlaskPhone.js';
 import { ROUTE_STEPS } from './story/IdentityRoutes.js';
 import { relayZone } from './story/NightPromises.js';
+import { wardReply, wardImprint } from './story/WardReply.js';
 import { anonymousNarrative } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
 import { HospitalPanel } from './ui/HospitalPanel.js';
@@ -940,6 +941,10 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
   const entryId=eastBank?(station.returningBank?'night-station:bridge-return':'night-station:bridge-bank'):station.face.userData.id;
   const prior=identityManager.runSave.evidence[entryId];
   const {title,sound,line}=eastBank?station.readEastBank(identityManager.currentIdentity):station.reveal(identityManager.currentIdentity);
+  if(station.kind==='ward'){
+    const e=identityManager.runSave.evidence;
+    if(e['ward:bed']||e['ward:desk'])station.readCall('409',e['ward:bed']?.label||'408C');
+  }
   if(!prior){
     soundManager[sound]();
     identityManager.recordEvidence({id:entryId,category:'route',milestone:identityManager.currentRouteStep,visibleText:title+'｜'+line});
@@ -980,6 +985,21 @@ controller.onInteract = async (interactable) => {
   if(interactable.type==='hospital_annex'){await hospitalExcursion.travel(interactable.action);return;}
   if(interactable.type==='hospital_case'){hospitalCasePanel.open(interactable.id);return;}
   if (interactable.type === 'hospital_system') { hospitalPanel.open(interactable.id); return; }
+  if(identityLoopMode&&worldRouter.activeZoneId==='first_campus_4f'){
+    const id=interactable.id;
+    if(id==='WARD_CALL_QL32'&&identityRouteDirector.matchesBinding(interactable)){
+      soundManager.playIntercomBurst();
+      identityRouteDirector.handleInteract(interactable);
+      return;
+    }
+    const revisit=id==='408C_BED_PLAQUE'&&!identityRouteDirector.matchesBinding(interactable)&&gameState.isTaskComplete('P1_NORMAL_EVENT_DONE');
+    if(interactable.type==='ward_call'||revisit||id==='night-station:ward'||(id==='BED33_BOARD'&&!identityManager.runSave.evidence['ward:desk'])){
+      if(id==='night-station:ward'&&!worldRouter.activeZoneInstance.nightStation.seen)noticeNightStation(worldRouter.activeZoneInstance.nightStation);
+      if(id==='BED33_BOARD')registerBed33Clue('BEDBOARD_33_409A');
+      wardReply(revisit?'408C':interactable.bed,identityManager,uiManager,worldRouter.activeZoneInstance.nightStation,controller,soundManager);
+      return;
+    }
+  }
   if(identityLoopMode){
     if(identityRouteDirector.handleInteract(interactable)) return;
     if(!identityRouteDirector.allowWorldInteraction(interactable)){
@@ -1530,6 +1550,7 @@ controller.onInteract = async (interactable) => {
     controller.enabled=false;
     const openAssignment=()=>uiManager.openBed33Assignment({
       canReject:true,
+      imprint:identityLoopMode?wardImprint(identityManager.runSave.evidence):'',
       rememberedRule:persistentMemory.data.survivalRules.neverSignBed33
     });
     void cinematicDirector.play({
@@ -1538,10 +1559,11 @@ controller.onInteract = async (interactable) => {
       keyframes:[{at:.48,yaw:.035,pitch:.025},{at:1,yaw:0,pitch:0}],
       cues:[
         {at:.08,run:()=>{
+          if(identityLoopMode){soundManager.playPaperSign();return;}
           document.body.classList.add('his-flicker');
           setTimeout(()=>document.body.classList.remove('his-flicker'),460);
         }},
-        {at:.4,run:()=>uiManager.showSubtitle('值班醫師','「今日滿床只有 32 床……為什麼這張寫著第 33 床，位置卻是 409A？」',3400)}
+        {at:.4,run:()=>uiManager.showSubtitle('值班醫師',gameState.getFlag('M4_409A_ORDER_REJECTED')?'「QL-0409-33……這是我在 504B 退回的那張。」':'「今晚只有 32 床。這張紙下面，怎麼還壓著一行字？」',1300)}
       ],
       onComplete:openAssignment
     }).catch(error=>console.error('[cinematic] first 409 anomaly failed',error));

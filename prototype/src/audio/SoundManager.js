@@ -184,6 +184,21 @@ export class SoundManager {
     } catch (e) {}
   }
 
+  playWindowSeat(late){
+    const ctx=this.ctx;
+    if(this.isMuted||ctx?.state!=='running')return;
+    for(const [i,hz] of [659.26,783.99,late?622.25:987.77].entries()){
+      const t=ctx.currentTime+[.12,.44,late?1.43:.9][i];
+      const note=ctx.createOscillator(),gain=ctx.createGain();
+      note.frequency.value=hz;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(.045,t+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+1.6);
+      note.connect(gain);gain.connect(ctx.destination);
+      note.start(t);note.stop(t+1.6);
+    }
+  }
+
   playPaperSign() {
     if (!this.ctx || this.isMuted) return;
     try {

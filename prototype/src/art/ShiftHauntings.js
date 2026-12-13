@@ -146,7 +146,7 @@ export function shiftHauntings(manager,controller,blocked){
     const kind=drawHaunt(area,manager.currentIdentity,time,manager.runSave.evidence,last,Math.random());
     active=project(zone,camera,controller,kind);
     if(!active){wait=2;return;}
-    last=kind;elapsed=0;quiet=6;
+    last=kind;elapsed=0;quiet=24;
     wait=(Number(time.slice(0,2))<7?16:29)+Math.random()*16;
   };
 }

@@ -102,9 +102,9 @@ async function bake() {
     paper.addColorStop(0,'#c7b799');paper.addColorStop(.17,'#fff8dd');paper.addColorStop(1,'#dfd5b6');
     rect(0,0,w,h,paper);
     text('青嶺醫療中心   │   第一院區   4F',30,52,17,ink);
-    text(index?'房室狀態查詢':'臨時床位分配單',30,110,41,ink);
+    text(index?'房室狀態查詢':'醫囑單　／　床位分配聯',30,110,36,ink);
     text(index?'HIS  /  04':'WARD  /  04',360,51,19,ink);
-    const rows=index?['房號       409','狀態       整修封閉','可用床數   0','住院床統計　不計入']:['床別       臨時','病室       __________','交班       __________','核對       __________'];
+    const rows=index?['房號       409','狀態       整修封閉','可用床數   0','住院床統計　不計入']:['聯號    QL-0409-33','床號    409-A ／ 33','收治    身分待確認','簽收    __________'];
     for(let i=0;i<4;i++){
       rect(29,133+i*45,462,1.7,'#647369');
       text(rows[i],43,164+i*45,22,ink);

@@ -1,18 +1,26 @@
 // Each answer is an ordinary piece of run evidence, never a cross-run unlock.
+const child={
+  title:'上樓前　／　一樓候車椅',
+  body:'小滿把書包挪到膝上，遞給我一張票。「幫我拿給媽媽好嗎？她坐車會暈，要坐靠窗的。」她指著玻璃門。「她可以回家的時候，你要怎麼偷偷告訴我？」',
+  choices:[
+    ['ears','「妳看玻璃，我會比兔耳朵。」','小滿','她對著玻璃豎起兩根手指，把一根彎了下來。「這樣才像我畫的。你試試看。」我跟著做，她笑到書包都掉了。'],
+    ['taps','「我在玻璃上輕輕敲兩下。」','小滿','她閉著眼睛，等我敲完第二下才笑。「有聽到。再試一次，這次我真的要睡了。」']
+  ]
+};
 const ward={
   title:'408C　／　留一盞燈',
-  body:'我轉身要走，衣角卻被扯了一下。床上仍然空著。那個聲音就在耳邊。「上回我說隔壁有人，他們把我的床推到走廊。今晚你走了，誰肯替我聽？」',
+  body:'床牌上的通話燈亮了。老人壓低聲音。「上回我說隔壁有人，他們把我的床推到走廊。今晚你走了，誰肯替我聽？」',
   choices:[
     ['watch','我請晚班護理師留下。以後用分機聯絡。','晚班護理師','「我把椅子搬過來。你不用每一層都跑，我有消息就轉給你。看見門縫的燈暗下來，就知道我也聽到了。」'],
     ['secret','我替你保密。敲兩下，我就知道是你。','408C 老先生','「那我只敲兩下。你記好，要是多了一下，千萬別應。別把這件事寫到床頭去。」']
   ]
 };
 const patient={
-  title:'504B　／　家屬聯絡欄',
-  body:'她把一張捏得發軟的車票塞給我。「我女兒在樓下。要是她看見空床，又要以為我丟下她了。」',
+  title:'504B　／　小滿的車票',
+  body:'「小滿在大廳等我。她每次都搶著上車，說要替我佔位子。」她笑著把票塞進我手裡。「別讓她上來看見空床。她會以為我又丟下她了。」',
   choices:[
     ['voice','借妳我的院內分機。妳親口留句話給她。','504B 病人','「小滿，末班車先走，媽明早回去。」她沒放下話筒。「剛才那一句，怎麼有人跟我一起講？」'],
-    ['ticket','我把車票交給警衛，請她在樓下等。','504B 病人','「票背面有個小兔子。她畫的，一邊耳朵短一截。」她鬆了手，掌心還留著兩個黑色的圓點。']
+    ['ticket','把票交給警衛，請他陪小滿等。','504B 病人','「她畫的兔子總有一邊耳朵短一截。她說這樣，媽媽才認得出來。」']
   ]
 };
 const relay={
@@ -39,7 +47,7 @@ const messages={
 };
 
 export function offerPromise(beat,manager,ui,done){
-  const item=beat.label==='408C 確認'?ward:beat.label==='504B 胸痛評估'?patient:beat.flag==='B_PANEL_KEY'?relay:null;
+  const item=beat.waitingChild?child:beat.label==='408C 確認'?ward:beat.label==='504B 胸痛評估'?patient:beat.flag==='B_PANEL_KEY'?relay:null;
   if(!item||answer(item,manager.runSave.evidence))return false;
   const [a,b]=item.choices;
   const choose=([key,ask,speaker,text])=>{
@@ -51,8 +59,28 @@ export function offerPromise(beat,manager,ui,done){
   const body=item===relay&&!answer(patient,manager.runSave.evidence)
     ? '「四樓有人敲牆。樓下有個女孩，說她媽媽在 504B。」警衛喘著氣。「我這邊只剩一格電。先去找誰？」'
     : item.body;
-  ui.openStoryChoice({title:item.title,body,conversation:true,primaryText:a[1],secondaryText:b[1],
+  const sign=answer(child,manager.runSave.evidence);
+  const greeting=item===patient&&sign?(sign==='ears'?'我彎起一根手指。她笑了。「兔子的耳朵。你見過我女兒了。」':'我在床欄敲兩下。「跟小滿約好的？」她笑了。')+'我把票交給她。她摸了摸兔子的耳朵，又把票塞回我手裡。「替我跟她說一聲，別讓她以為我又丟下她了。」':body;
+  ui.openStoryChoice({title:item.title,body:greeting,conversation:true,ticket:item===child?'child':item===patient?'first':null,primaryText:a[1],secondaryText:b[1],
     onPrimary:()=>choose(a),onSecondary:()=>choose(b)});
+  return true;
+}
+
+export function offerReturnTicket(beat,manager,ui,done){
+  const e=manager.runSave.evidence;
+  if(beat.label!=='監視器室回放'||!answer(patient,e)||e['seat:keep']||e['seat:leave'])return false;
+  const sent=!!e['promise:ticket'];
+  const decide=keep=>{
+    if(e['seat:keep']||e['seat:leave'])return;
+    const text=keep?'我把票折好，收進胸前口袋。':'我把票夾回螢幕邊，兔子朝外。';
+    manager.recordEvidence({id:keep?'seat:keep':'seat:leave',category:'route',milestone:manager.currentRouteStep,visibleText:'監控室｜'+text});
+    done();
+  };
+  const sign=answer(child,e);
+  const echo=sign==='ears'?'玻璃裡的我比了兔耳朵，彎下一根手指。我的手還在口袋裡。':sign==='taps'?'玻璃響了兩下。小滿醒了，對著我身後笑。':'';
+  ui.openStoryChoice({title:'席位 01　／　大廳回放',conversation:true,ticket:sent?'returned':'recording',sign,
+    body:(sent?'我交給警衛的票夾在螢幕上，連右下角的摺痕都一樣。':'沒有收音的監視器傳來她的留言。「小滿，末班車先走……」另一個聲音比她早了一拍。')+echo,
+    primaryText:'把票收好，親手交給小滿。',secondaryText:'留在螢幕上，請警衛來認。',onPrimary:()=>decide(true),onSecondary:()=>decide(false)});
   return true;
 }
 
@@ -85,12 +113,6 @@ export function preparePromises(step,beats,evidence){
   }
   const bedside=answer(ward,evidence),keepsake=answer(patient,evidence),rescue=answer(relay,evidence);
   const before=(beat,speaker,text)=>beat.lines.unshift({speaker,text});
-  if(step==='M5'&&keepsake){
-    const cctv=beats.find(b=>b.label==='監視器室回放');
-    before(cctv,'監控室',keepsake==='voice'
-      ?'監控沒有收音孔。喇叭卻傳來那句「末班車先走」。畫面裡，整排候車的人同時抬頭。'
-      :'我託人送下樓的車票，正夾在監視器邊框。短耳朵的兔子轉了個身，兩隻眼睛朝著我。');
-  }
   if(step==='M6'&&bedside){
     before(beats[0],'電梯內',evidence['signal:409']
       ?'門縫下亮起一道細光，跟我照過 409 的角度一模一樣。光從我的腳下越過去，停在空無一人的角落。'
@@ -98,9 +120,18 @@ export function preparePromises(step,beats,evidence){
   }
   if(step==='M7'&&keepsake){
     const key=beats.find(b=>b.flag==='B_PANEL_KEY');
-    before(key,'對講機',keepsake==='voice'?'「你替她錄的留言，每一台都在播。只有一台還能講話。」':'「小女孩把票還給我了。她說今晚畫的兔子，兩隻耳朵明明一樣長。」');
+    if(evidence['seat:keep'])before(key,'警衛','「你摸摸胸前口袋。小滿說，你拿的那張是她明天才要畫的。」');
+    else if(evidence['seat:leave'])before(key,'警衛','「我拿下螢幕上那張票了。醫師，底下還有一張。你留了幾張？」');
+    else before(key,'對講機',keepsake==='voice'?'「你替她錄的留言，每一台都在播。只有一台還能講話。」':'「小女孩把票還給我了。她說今晚畫的兔子，兩隻耳朵明明一樣長。」');
   }
   if(step==='M7'){
+    const call=evidence['ward:desk'];
+    if(call||evidence['ward:bed']){
+      const bed=evidence['ward:bed']?.label||'408C';
+      before(beats[0],'警衛',call?.label==='留線'
+        ?'「你留著的那條線還接著。剛才 '+bed+' 那位先生，跟我一起聽到你走進大廳。」'
+        :'「'+bed+' 請我轉告你，他聽到腳步聲了。可你一走，409 那頭還有一雙鞋在走。」');
+    }
     const source=Object.keys(messages).find(key=>evidence['er:'+key]);
     if(source)before(beats[0],'警衛的聲音',messages[source]);
   }
@@ -121,6 +152,8 @@ export function nightLetter(evidence){
   if(rescue==='upstairs')return answer(ward,evidence)==='watch'
     ?'「是我，晚班的。警衛沿著電話線找到我們了。老先生躲在床底下，手裡一直抓著我的袖口。天亮了，他說那把椅子還要留給你。」'
     :'「我是警衛。他只肯敲兩下，誰叫都不肯出來。我照著敲了兩下，他才伸出手。你們的暗號，今晚救了一個人。」';
+  if(evidence['seat:keep'])return '「媽媽跟我搭上第一班車了。謝謝你把票送來。」我摸了摸口袋。那張短耳兔的票還在，靠窗的座位多了一個人。';
+  if(evidence['seat:leave'])return '「警衛叔叔陪我等到媽媽了。」監控室的螢幕上貼著兩張短耳兔車票。兩張都打了孔，只有一張有下車的章。';
   return answer(patient,evidence)==='voice'
     ?'「媽媽說末班車先走，我沒走。警衛叔叔帶我去找她。她說明早一起搭第一班。」錄音末尾，是兩個人靠在一起的呼吸聲。'
     :'「謝謝你把票送回來。警衛叔叔帶我找到媽媽了。」留言簿裡夾著兩張票，一張畫著短耳兔，一張的日期是明天。';

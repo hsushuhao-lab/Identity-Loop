@@ -67,4 +67,12 @@ d.uiManager={showSubtitle:(_,text)=>redirect=text};
 d.bindingFor=()=>({id:'BED33_ASSIGNMENT'});
 assert.equal(d.handleInteract({id:'IDENTITY_4F_NURSE_STATION'}),true);
 assert.match(redirect,/醫囑單/);
+delete d.bindingFor;
+for(const role of ['LI','ZHOU','ZHANG','CHEN']){
+  d.manager.currentIdentity=role;
+  d.step=role==='ZHANG'?'ZHANG_OPEN_4F':'M2';d.beatIndex=0;
+  assert.ok(d.matchesBinding({id:'WARD_CALL_QL32'}));
+  d.step='M2';d.beatIndex=role==='ZHANG'?0:1;
+  assert.equal(d.matchesBinding({id:'WARD_CALL_QL32'}),false);
+}
 console.log('PASS directions, door order, cross-campus lift, bedside transfer and ER phone');

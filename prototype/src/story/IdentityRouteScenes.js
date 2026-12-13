@@ -1,3 +1,5 @@
+import { IDENTITY_ROUTES } from './IdentityRoutes.js';
+
 const event = (label, lines, review, extra = {}) => ({ label, lines, review, ...extra });
 
 export function getIdentityRouteScene(step, identity, runSeed=null) {
@@ -114,7 +116,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
           {speaker:'內心',text:'408C 的評估結束後，隔壁的聲音仍沒有停。409 明明封閉，門後卻傳來更急的亂敲。'}
         ], '408C 結束後，前往 409 確認聲音來源', { knock409:true }),
         event('回護理站核對醫囑單', [
-          {speaker:'晚班護理師',text:'「409 不能收治，先把這張醫囑單的來源核對清楚。」'},
+          {speaker:'晚班護理師',text:'「409 不能收治。這張是醫囑單的床位分配聯，跟轉出聯共用一個號碼。」'},
           {speaker:'內心',text:'目的地被先寫好了。欄位排得整齊，卻沒有任何一次評估能替它背書。'}
         ], '回護理站核對醫囑單')
       ] : [
@@ -127,9 +129,8 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
           })}
         ], '確認 409 封閉房與敲擊來源', { knock409:true }),
       event('核對臨時床位單', [
-          {speaker:'晚班護理師',text:'「值班醫師您好。剛才系統又印出一張臨時床位單，麻煩你確認一下。」'},
-          {speaker:'內心',text:'單張寫著「Bed 33／既定病區」，但 409 明明仍封閉整修。'},
-          {speaker:'內心',text:'如果直接覆核，等於把一間不存在的病房重新寫回正式流程。'},
+          {speaker:'晚班護理師',text:'「這是醫囑單的床位分配聯。轉出聯和這張的號碼應該一樣。」'},
+          {speaker:'內心',text:'第 33 床，409-A。封條上的灰塵都還在，我剛剛才碰過。'},
           ...(identity==='CHEN'?[{speaker:'內心',text:'把 504B 醫囑影本和這張床位單帶到一樓警衛台，先確認今晚有沒有真正的跨院交接。'}]:[]),
           ...(identity==='ZHOU'?[{speaker:'內心',text:'便條上那句「那張醫囑單先不要——」還沒寫完。先把眼前的查房工作做完，再到一樓透口氣。'}]:[])
         ], '回護理站確認醫囑單')
@@ -298,8 +299,8 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
         ]
       }), '完成 504B 床邊評估'),
       event('核對醫囑單', [
-        {speaker:'第二院區護理師',text:'「病人穩定一些了。我把剛印好的醫囑單帶來了，你看這一欄。」'},
-        {speaker:'內心',text:'病人尚未完成身分核對，醫囑單卻已先填好目的地。目的地早於評估出現。'},
+        {speaker:'第二院區護理師',text:'「這張是醫囑單的轉出聯。床位分配聯送去一院四樓了。你看收件欄。」'},
+        {speaker:'內心',text:'我還沒簽名，怎麼已經有完成章？'},
         ...(identity==='LI'?[{speaker:'內心',text:'手指先把醫囑單邊緣和桌面對齊，又把翹起的頁角壓平。未結案的文件讓人煩躁；也正因如此，更不能為了讓它看起來完整就簽下去。'}]:[]),
         {speaker:'值班醫師',text:reaction({
           ZHANG:'「先確認病人身分與目的地。這張如果簽下去，就會真的把人送進預填的病區。」',
@@ -768,6 +769,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
         ]
   };
   scenes[step].forEach((beat, index) => Object.assign(beat, locations[step]?.[index]));
+  if(step===IDENTITY_ROUTES[identity][0])scenes[step][0].waitingChild=true;
   return scenes[step];
 }
 

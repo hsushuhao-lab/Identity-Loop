@@ -3,7 +3,7 @@ import { playIdentityM6Memory } from './IdentityM6Memories.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
-import { offerPromise, preparePromises, relayZone } from './NightPromises.js';
+import { offerPromise, preparePromises, relayZone, offerReturnTicket } from './NightPromises.js';
 import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { sharedAlbum, photoSequence } from './SharedMedia.js';
@@ -489,7 +489,7 @@ export class IdentityRouteDirector {
     const identity = this.manager.currentIdentity;
     if (step === 'ZHANG_OPEN_4F') return {
       id:'IDENTITY_4F_NURSE_STATION',
-      prompt:'使用 4F 護理站電腦'
+      prompt:'接聽 408C 呼叫｜玻璃下方呼叫燈或 4F 護理站電腦'
     };
     if (step === 'ZHOU_OPEN_8F') return index === 0
       ? { id: 'IDENTITY_HISTORY_GROUP_PHOTO', prompt: '查看院史長廊大型合照' }
@@ -535,14 +535,14 @@ export class IdentityRouteDirector {
       const offset=identity==='ZHANG'?0:1;
       if(identity!=='ZHANG'&&index===0) return {
         id:'IDENTITY_4F_NURSE_STATION',
-        prompt:'使用 4F 護理站電腦，確認 408C 狀況'
+        prompt:'用護理站電腦或玻璃下方呼叫燈，確認 408C 狀況'
       };
       if(index===offset+3) return {id:'IDENTITY_4F_CLINICAL_CART',prompt:'協助確認工作車上的藥品與器材'};
       if(index===offset) return { id:'408C_BED_PLAQUE', prompt:'到 408C 確認敲牆聲' };
       if(index===offset+1) return { id:'BED33_409_SEALED', prompt:'確認 409 封閉房與敲擊來源' };
       if(index===offset+2) return {
         id:'BED33_ASSIGNMENT',
-        prompt:'回護理站確認醫囑單',
+        prompt:'回護理站核對醫囑單｜409-A 床位分配聯',
         passthrough:true,
         completeFlag:'BED33_RESOLVED'
       };
@@ -966,6 +966,7 @@ export class IdentityRouteDirector {
   matchesBinding(data) {
     const binding = this.bindingFor();
     if (binding.id && data?.id === binding.id) return true;
+    if(data?.id==='WARD_CALL_QL32')return binding.id==='IDENTITY_4F_NURSE_STATION'&&(this.step==='ZHANG_OPEN_4F'||this.step==='M2');
     if(binding.id==='GUARD_SIGN_2117'&&data?.id==='302_CODE_BOARD')return true;
     if (binding.transfer && data?.id==='SECOND_CHEST_TRANSFER') return true;
     if (binding.id==='BED33_409_SEALED'&&data?.doorId==='room_409') return true;
@@ -1442,7 +1443,7 @@ export class IdentityRouteDirector {
       }
       if(beat.chenTransportChoice){
         this.uiManager.openStoryChoice({
-          title:'第一院區 2F 急診｜醫囑單',
+          title:'第一院區 2F 急診｜醫囑單',paper:true,
           body:'傳真機吐出一張已經填好的「無名男性留觀個案 → 既定病區」醫囑單。\n\n要扣留這張來源可疑的單據，還是順著既有流程簽署？',
           hint:'單上的目的地早於床邊評估，也沒有接收人。留下原單，請急診連線查來源。',
           primaryText:'扣留單據，拒絕盲從',
@@ -1514,8 +1515,8 @@ export class IdentityRouteDirector {
       }
       if(beat.transferSignChoice){
         this.uiManager.openStoryChoice({
-          title:'第二院區｜醫囑單',
-          body:'504B 病況已穩定，但這張醫囑單在醫師重新查核前就已填好目的地。\n\n要簽名核准這張醫囑單，還是拒絕簽名並重新核對？',
+          title:'第二院區｜醫囑單',paper:'轉出聯',
+          body:'聯號　QL-0409-33\n轉出　第二院區　504B\n預填　第一院區　409-A　／　第 33 床\n接收人簽名　＿＿＿＿＿＿\n\n'+(this.gameState.getFlag('BED33_RESOLVED')?'這個聯號，我在四樓退回過。':'人還在床上。是誰先蓋了完成章？'),
           hint:'查到病人是誰，還要查目的地是否成立。這張單在查核前就填好病區，應先退回。',
           primaryText:'不簽名，退回重核',
           secondaryText:'簽名核准醫囑單',
@@ -1658,7 +1659,8 @@ export class IdentityRouteDirector {
       if(beat.annieFlag)this.uiManager.showDialogue(this.dialogueLines(beat).slice(1,3),finishDialogue);
       else finishDialogue();
     }))return;
-    this.uiManager.showDialogue(this.dialogueLines(beat),finishDialogue);
+    const speak=()=>this.uiManager.showDialogue(this.dialogueLines(beat),finishDialogue);
+    if(!offerReturnTicket(beat,this.manager,this.uiManager,speak))speak();
   }
 
   taskGuide(binding,beat){
@@ -1702,15 +1704,16 @@ export class IdentityRouteDirector {
       :this.step==='ZHANG_4F_WITNESS_RETURN'&&binding.id==='IDENTITY_4F_NURSE_STATION'?'從 408 出門右轉，從左手邊第一道玻璃門刷卡回護理站，找靠窗的白色螢幕。'
       :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='BED33_409_SEALED'?'找藥車旁有黃鈕的玻璃門，刷卡到 408 對面，沿玻璃牆外側走向輪椅與貼封條的 409。'
       :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='IDENTITY_4F_NURSE_STATION'?'沿玻璃牆折返，從 408 對面的玻璃門刷卡回護理站，找靠窗的白色螢幕。'
-      :binding.id==='IDENTITY_4F_NURSE_STATION'||binding.id==='IDENTITY_SECOND_5F_NURSE_STATION'?'從電梯進入雙扇門，往左找靠窗的白色螢幕。對準螢幕按 E。'
-      :binding.id==='408C_BED_PLAQUE'?'藥車旁刷卡出玻璃門，進 408 後往房內多走兩步，回頭對準門旁牆上的 C 牌按 E。'
+      :binding.id==='IDENTITY_4F_NURSE_STATION'?'看向 409 封條，玻璃下方亮橘燈的呼叫盤按 E。也可用靠窗的白色螢幕。'
+      :binding.id==='IDENTITY_SECOND_5F_NURSE_STATION'?'從電梯進入雙扇門，往左找靠窗的白色螢幕。對準螢幕按 E。'
+      :binding.id==='408C_BED_PLAQUE'?'藥車旁刷卡出玻璃門。進 408 回頭對門旁的 C 牌按 E。其他床牌可聽分機，護理站呼叫盤能回放。'
       :binding.id==='BED33_409_SEALED'?'從 408 出門轉向輪椅，沿玻璃牆外側找貼滿黃封條的門，別隔著護理站玻璃按。'
       :binding.id==='316_PHONE'?'留在 316。找桌燈旁、靠桌沿的黑色電話，對準聽筒按 E。'
       :binding.id==='4F_DUTY_PHONE'?'進入值班室，找電腦右側、緊靠牆角的黑色電話。'
       :binding.id==='IDENTITY_GUARD_PHONE'?'繞到警衛台側面，對準警衛身後正在響的電話按 E。'
       :binding.id==='FLOOR6_STETHOSCOPE_SEARCH'?'在半垂的燈管下，找病床左側地上的焦黑托盤。靠近後按 E。'
       :binding.id==='B2_ARCHIVE_TERMINAL'?'沿中央通道走到底，對準黑底綠字的封存終端按 E。兩側白色螢幕是查閱席。'
-      :binding.id==='BED33_ASSIGNMENT'?'回護理站，在靠近雙扇門的那排桌子走到底。對準藍綠資料夾旁的白色醫囑單按 E。'
+      :binding.id==='BED33_ASSIGNMENT'?'護理站雙扇門旁那排桌子走到底，藍綠資料夾旁是醫囑單的床位分配聯。也可先在床位板回放呼叫。'
       :binding.id==='2F_JANE_DOE_ASSESSMENT'?'從電梯出來右轉，刷卡進急診，找 208 對面的 OBS 留觀區。進門右轉到底就是 01 床。'
       :binding.id==='SECOND_2F_CCTV_DESK'?'找監控室桌面「席位 01」的螢幕。牆上六個畫面只能看歷史錄影。'
       :binding.transfer?'留在 504B 床邊，再對準 B 床按 E，接過護理師帶來的醫囑單。'

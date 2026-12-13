@@ -5,7 +5,7 @@ import {preloadArtPass2Image} from './ArtPass2Assets.js';
 // uses vitreous enamel, the ER a mechanical ticket drum, the bridge etched glass.
 const stations = {
   ward: {title:'床頭呼叫盤', english:'WARD 04   /   CALL REGISTER', width:1.65, height:.68, ink:'#163e3c', trim:'#bbab75',
-    ZHANG:['床邊復歸', 'playBed33KnockPattern','我等床邊的人按復歸。三下敲完，沒寫床號的那格亮了。我的手還按著玻璃。'],
+    ZHANG:['床邊復歸', 'playBed33KnockPattern','408 的燈亮了。它旁邊還有一格，玻璃上的號碼被刮掉了。'],
     LI:['已覆核', 'playTerminalKey','燈才亮，覆核欄就有了一道勾。我把手縮回來。這一班還有誰能替我簽？'],
     ZHOU:['空格留影', 'playCameraShutter','我用玻璃邊框對齊兩排床號。快門響了一次，燈的餘像落在框外。'],
     CHEN:['移送方向', 'playCartWheelRattle','床號燈排成朝病房去的箭頭。我下意識替推床讓路，輪聲卻停在我腳邊。']},
@@ -40,7 +40,7 @@ function wardFace(ctx,identity) {
     rule(ctx,x,y,109,62,'#0d2526');
     rule(ctx,x+3,y+3,103,54,lit?'#d9b475':'#42625a');
     rule(ctx,x+6,y+5,97,3,lit?'#ffdf99':'#769185');
-    label(ctx,i===7?'—':String(401+i),x+17,y+42,34,lit?dark:paper,'monospace');
+    label(ctx,String(401+i),x+17,y+42,34,lit?dark:paper,'monospace');
   }
   if(identity==='ZHOU') ctx.strokeRect(524,109,85,52);
   if(identity==='LI') label(ctx,'✓',560,176,58);
@@ -176,6 +176,16 @@ export function installNightStation(zone,kind,position,yaw=0) {
   zone.interactables.push(face);
   zone.nightStation={
     root,kind,face,seen:false,frontX:Math.sin(yaw),frontZ:Math.cos(yaw),
+    readCall(room,from){
+      this.seen=true;
+      rule(ctx,33,257,460,51,spec.ink);
+      label(ctx,'呼叫轉接　／　'+from,35,291,26);
+      rule(ctx,530,101,193,135,'#431e1b');
+      label(ctx,room+'-A',548,166,47,'#ffcb8a','monospace');
+      label(ctx,'接 通 中',564,209,22);
+      lens.emissiveIntensity=1.1;
+      map.needsUpdate=true;
+    },
     async loadPrint(){
       this.printRequested=true;
       const url=(import.meta.env?.BASE_URL||'/')+'assets/artpass2/night-enamels.webp';

@@ -39,6 +39,10 @@ function mountBedWallPlaque(zone,{rect,bx,bz,roomId,bedInRoom}){
   if(roomId==='408'&&bedInRoom==='C'){
     plaqueObject.userData={interactable:true,id:'408C_BED_PLAQUE',type:'p1_action',action:'NORMAL_EVENT',label:'查看 408C 反映的敲牆聲'};
     zone.interactables.push(plaqueObject);
+  }else if(zone.campus==='first'&&zone.floor===4){
+    const bed=roomId+bedInRoom;
+    plaqueObject.userData={interactable:true,id:bed+'_BED_PLAQUE',type:'ward_call',bed,label:'聽聽 '+bed+' 的床頭分機'};
+    zone.interactables.push(plaqueObject);
   }
   return {wall:p.wall,x:p.x,y:1.42,z:p.z,rotationY:p.rotationY};
 }

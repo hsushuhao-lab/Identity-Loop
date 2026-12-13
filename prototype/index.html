@@ -405,18 +405,19 @@
   <!-- Legend 01: Bed 33 decision -->
   <div id="bed33-modal" class="modal-overlay">
     <div class="bed33-form">
-      <div class="bed33-form-header">臨時床位分配單</div>
+      <div class="bed33-form-header">醫囑單　／　床位分配聯</div>
       <div class="bed33-form-body">
-        <div class="bed33-form-row"><span>床號</span><strong>33</strong></div>
-        <div class="bed33-form-row"><span>位置</span><strong>409A</strong></div>
+        <div class="bed33-form-row"><span>聯號</span><strong>QL-0409-33</strong></div>
+        <div class="bed33-form-row"><span>第一院區　四樓</span><strong>409-A　／　第 33 床</strong></div>
         <div class="bed33-form-row"><span>收治姓名</span><strong>身分待確認</strong></div>
-        <div class="bed33-form-row"><span>狀態</span><strong>待醫師確認</strong></div>
+        <div class="bed33-form-row"><span>接收人簽名</span><strong>＿＿＿＿＿＿</strong></div>
+        <p id="call-imprint"></p>
         <p id="bed33-warning-text">急診留置床系統卡住，請值班醫師確認過床。</p>
       </div>
       <div class="bed33-form-actions">
         <button id="btn-bed33-defer" class="btn-secondary" hidden>先關閉，核對資料</button>
         <button id="btn-bed33-reject" class="btn-secondary">409 封閉整修，先不過床</button>
-        <button id="btn-bed33-confirm" class="btn-primary">確認 409A 臨時床位分配</button>
+        <button id="btn-bed33-confirm" class="btn-primary">簽署 409-A 床位分配聯</button>
       </div>
     </div>
   </div>

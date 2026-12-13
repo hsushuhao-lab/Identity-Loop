@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {wardReply,wardImprint} from '../src/story/WardReply.js';
+import {IdentityManager} from '../src/core/IdentityManager.js';
+for(const [id,number] of [['401A',1],['408D',32],['408C',31]]){
+ const storage={getItem(){return this.data},setItem(_,value){this.data=value}};
+ let m=IdentityManager.createForTest('ZHANG',storage);
+ let panel,line;
+ const ui={openStoryChoice(p){panel=p},showSubtitle(_,text){line=text},onTerminalClose(){}};
+ const audio={playGlassTaps(){},playIntercomBurst(){}};
+ const station={readCall(l,from){this.last=l;this.from=from}};
+ const controller={enabled:true};
+ wardReply(id,m,ui,station,controller,audio);
+ assert.match(panel.title,new RegExp(id));assert.match(panel.body,new RegExp('第 '+number+' 床'));
+ panel.onPrimary();m=new IdentityManager(storage);
+ assert.match(wardImprint(m.runSave.evidence),new RegExp(id));
+ assert.match(line,/409/);
+ wardReply(null,m,ui,station,controller,audio);assert.match(panel.body,new RegExp(id));
+ panel.onSecondary();assert.match(wardImprint(new IdentityManager(storage).runSave.evidence),/留線/);
+ assert.equal(station.last,'409');
+ assert.equal(station.from,id);
+ const fresh=IdentityManager.createForTest('ZHANG',{getItem(){},setItem(){}});
+ wardReply(null,fresh,ui,station,controller,audio);
+ panel.onSecondary();
+ wardReply(id,fresh,ui,station,controller,audio);
+ assert.match(panel.body,/留著的線/);
+ panel.onPrimary();
+ wardReply('402D',fresh,ui,station,controller,audio);
+ assert.equal(station.from,id);
+ assert.match(wardImprint(fresh.runSave.evidence),new RegExp(id+' → 409-A　留線'));
+}
+assert.equal(wardImprint({}),'');
+console.log('PASS bedside call > ward playback > paper imprint');

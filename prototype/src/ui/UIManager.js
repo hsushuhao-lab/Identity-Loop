@@ -6,6 +6,7 @@ import { playElevatorGlimpse,shouldPreviewSixthFloor } from '../story/ElevatorGl
 import {isIdentityRouteMode,anonymousNarrative} from '../story/IdentityPrivacy.js';
 import { PatientizationScene } from '../story/PatientizationScene.js';
 import { soundManager } from '../audio/SoundManager.js';
+import { ticketFace } from '../art/WindowSeat.js';
 import { persistentMemory, TRUE_NAME_CANON } from '../core/PersistentMemory.js';
 import { drawCharacterStrip } from '../art/CharacterPortraitArt.js';
 import { getCharacterProfile } from '../story/CharacterBible.js';
@@ -846,15 +847,17 @@ export class UIManager {
     if(resume)this.onTerminalClose?.();
   }
 
-  openBed33Assignment({canReject=false,rememberedRule=false}={}){
+  openBed33Assignment({canReject=false,rememberedRule=false,imprint=''}={}){
     document.exitPointerLock?.();
     const reject=document.getElementById('btn-bed33-reject');
     if(reject)reject.hidden=false;
     const defer=document.getElementById('btn-bed33-defer');
     if(defer)defer.hidden=true;
+    document.getElementById('call-imprint').textContent=imprint;
+    soundManager.playPaperSign();
     const warning=document.getElementById('bed33-warning-text');
     if(warning)warning.textContent=isIdentityRouteMode()
-      ? '409 已封閉整修。按下「確認」會把 Bed 33／409-A 正式寫回收治流程；請先判斷這張單是否可信。'
+      ? '護理師鉛筆註記　今晚滿床 32 床。409 封條完整。'
       : '急診留置床系統卡住，請值班醫師確認過床。';
     this.bed33Modal?.classList.add('active');
   }
@@ -907,11 +910,11 @@ export class UIManager {
     this.loopCutscene.classList.remove('active');
   }
 
-  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null,conversation=false}){
+  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null,conversation=false,ticket=null,sign,paper=false}){
     document.exitPointerLock?.();
     const primary=document.getElementById('btn-story-primary');
     const secondary=document.getElementById('btn-story-secondary');
-    document.getElementById('story-choice-title').textContent=title;
+    document.getElementById('story-choice-title').textContent=typeof paper==='string'?title+'　／　'+paper:title;
     document.getElementById('story-choice-body').textContent=body;
     const help=document.getElementById('story-choice-hint');
     help.hidden=!hint;
@@ -925,6 +928,31 @@ export class UIManager {
     this.storyChoiceBaseLabels={primary:primaryText,secondary:secondaryText};
     this.storyChoiceModal?.classList.toggle('story-system-choice',!!systemTrap);
     this.storyChoiceModal?.classList.toggle('story-conversation',conversation);
+    this.storyChoiceModal.classList.toggle('order-slip',!!paper);
+    this.storyChoiceModal.classList.toggle('has-order-stamp',paper==='轉出聯');
+    this.storyChoiceModal.querySelector('.seat-ticket')?.remove();
+    if(paper)soundManager.playPaperSign();
+    if(ticket){
+      const stub=document.createElement('button');
+      stub.type='button';stub.className='seat-ticket';
+      const caption=document.createElement('span');
+      const late=ticket==='returned'||ticket==='recording';
+      if(sign==='taps')soundManager.playGlassTaps(-.2);
+      if(ticket==='child')stub.classList.add('turned');
+      const turn=()=>{
+        const back=stub.classList.contains('turned');
+        caption.textContent=back?'翻回正面　↶':late?'再看一次小滿的字　↷':'翻到背面，看看小滿畫了什麼　↷';
+        stub.setAttribute('aria-label',back?'媽媽，靠窗的位子我幫妳留著。'+(late?(ticket==='recording'?'媽明早回去。媽明早回去。':'409-A 已入座。'):'')+caption.textContent:(late?'明日 02:17。':'當日 22:10。')+caption.textContent);
+      };
+      stub.append(ticketFace(false,ticket),ticketFace(true,ticket),caption);
+      let played=false;
+      stub.onclick=()=>{
+        stub.classList.toggle('turned');turn();soundManager.playPaperSign();
+        if(!played){soundManager.playWindowSeat(late);played=true;}
+      };
+      turn();
+      document.getElementById('story-choice-body').before(stub);
+    }
     for(const [side,button] of [['primary',primary],['secondary',secondary]]){
       if(!button)continue;
       button.classList.toggle('his-standard-action',side===systemTrap);
@@ -955,7 +983,8 @@ export class UIManager {
   }
 
   closeStoryChoice(resume=true){
-    this.storyChoiceModal?.classList.remove('active','story-system-choice','story-conversation');
+    this.storyChoiceModal?.classList.remove('active','story-system-choice','story-conversation','order-slip','has-order-stamp');
+    this.storyChoiceModal?.querySelector('.seat-ticket')?.remove();
     for(const side of ['primary','secondary']){
       const button=document.getElementById(`btn-story-${side}`);
       if(!button)continue;
@@ -1623,7 +1652,7 @@ export class UIManager {
       {id:'task-4f-report',complete:done('P1_4F_REPORT'),text:'17:15 向護理站報到並確認交班重點'},
       {id:'task-408c-event',complete:done('P1_NORMAL_EVENT_DONE'),text:'19:30 前往 408C，評估敲牆聲是否可能為幻聽／知覺異常'},
       {id:'task-409-seal',complete:this.gameState.getFlag('FOURF_409_SEAL_CHECKED_AFTER_408C'),text:'確認 409 房門封條與整修狀態'},
-      {id:'task-bed33-form',complete:this.gameState.getFlag('BED33_RESOLVED'),text:'回護理站核對 409A 臨時床位分配單'}
+      {id:'task-bed33-form',complete:this.gameState.getFlag('BED33_RESOLVED'),text:'回護理站核對醫囑單｜409-A 床位分配聯'}
     ];
     const currentDutyStep=dutySteps.find(step=>!step.complete);
     const dutyItems=currentDutyStep?[{id:currentDutyStep.id,text:currentDutyStep.text,state:'ready'}]:[];
