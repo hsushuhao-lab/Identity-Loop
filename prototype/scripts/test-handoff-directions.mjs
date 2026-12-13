@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
+import {ROUTE_STEPS} from '../src/story/IdentityRoutes.js';
+const d=Object.create(IdentityRouteDirector.prototype);
+d.controller={position:{x:0,z:0},yaw:-Math.PI*8};
+d.anchor={position:{x:0,z:-2}};
+d.worldRouter={activeZoneId:'first_campus_3f'};
+d.gameState={getFlag:()=>false};
+const beat={review:'先查看並簽署值班本'};
+assert.match(d.taskGuide({},beat),/正前方/);
+d.controller.yaw+=.9;
+assert.match(d.taskGuide({},beat),/右前方/);
+d.step='M1';d.beatIndex=0;
+assert.match(d.taskGuide({officeEntry:true},beat),/查哨/);
+d.gameState.getFlag=k=>k==='FOUND_316_SPARE_KEY';
+assert.match(d.taskGuide({officeEntry:true},beat),/316.*門/);
+d.awaitingZone='second_campus_5f';d.worldRouter.activeZoneId='second_campus_2f';
+assert.match(d.taskGuide({},beat),/203.*電梯/);
+d.awaitingZone='first_campus_3f';d.worldRouter.activeZoneId='first_campus_4f';
+assert.match(d.taskGuide({},beat),/玻璃門.*電梯/);
+d.awaitingZone=null;
+assert.match(d.taskGuide({id:'SECOND_2F_CCTV_DESK'},beat),/01/);
+d.step='M4';d.beatIndex=2;d.beats=[];d.manager={currentIdentity:'LI'};
+assert.ok(d.matchesBinding({id:'SECOND_CHEST_PATIENT'}));
+assert.ok(d.matchesBinding({id:'SECOND_CHEST_TRANSFER'}));
+d.step='LI_3F_EVIDENCE';
+d.worldRouter.activeZoneId='first_campus_3f';
+d.gameState.getFlag=k=>k==='ADMIN_OFFICE_ENTERED';
+assert.match(d.taskGuide({evidenceSweep:true},beat),/查哨.*文史室/);
+d.gameState.getFlag=k=>k==='ARCHIVE_ROOM_ENTERED';
+assert.match(d.taskGuide({evidenceSweep:true},beat),/電梯.*行政辦公室/);
+assert.equal(ROUTE_STEPS.LI_RETURN_DUTY_2117.zoneId,ROUTE_STEPS.LI_ER_2005.zoneId);
+d.step='LI_RETURN_DUTY_2117';
+for(const i of [0,1]){
+  d.beatIndex=i;
+  assert.equal(d.bindingFor().auto,true);
+}
+console.log('PASS direction, door order, cross-campus lift, bedside transfer and ER phone');

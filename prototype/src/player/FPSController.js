@@ -60,9 +60,15 @@ export class FPSController {
   }
 
   initEvents() {
+    let dragging=false,dragged=false;
+    this.domElement.addEventListener('mousedown',event=>{
+      dragging=this.enabled&&!this.touchMode&&!this.isLocked&&event.button===0;
+      dragged=false;
+    });
+    document.addEventListener('mouseup',()=>{dragging=false;});
     this.domElement.addEventListener('click', () => {
       void soundManager.ensureRunning();
-      if (this.enabled && !this.isLocked) {
+      if (this.enabled && !this.isLocked && !dragged) {
         this.requestPointerLock();
       }
     });
@@ -70,7 +76,7 @@ export class FPSController {
     this.domElement.addEventListener('dblclick', (e) => {
       void soundManager.ensureRunning();
       if (!this.enabled) return;
-      if (this.touchMode) return;
+      if (this.touchMode || dragged) return;
       this.handleDoubleClick(e);
     });
 
@@ -78,10 +84,20 @@ export class FPSController {
     document.addEventListener('pointerlockchange', () => {
       this.isLocked = document.pointerLockElement === this.domElement;
       enteringLock=this.isLocked;
+      if(this.isLocked)document.body.classList.remove('mouse-look-fallback');
+    });
+    document.addEventListener('pointerlockerror',()=>{
+      if(!this.touchMode&&!this.isLocked)document.body.classList.add('mouse-look-fallback');
     });
 
     document.addEventListener('mousemove', (e) => {
       if(!this.isLocked){
+        // A browser may refuse pointer lock after Tab leaves the game.
+        // Only a drag that began on the canvas should rotate the view.
+        if(dragging && (e.buttons&1) && this.enabled && (e.movementX||e.movementY)){
+          dragged=true;
+          this.lookBy(e.movementX,e.movementY,0.004);
+        }
         cursorX=e.clientX;cursorY=e.clientY;
         return;
       }
@@ -136,7 +152,7 @@ export class FPSController {
         case 'ShiftLeft': case 'ShiftRight': this.keys.shift = false; break;
       }
     });
-    globalThis.window?.addEventListener?.('blur', () => this.resetInput());
+    globalThis.window?.addEventListener?.('blur', () => {dragging=false;this.resetInput();});
   }
 
   requestPointerLock() {

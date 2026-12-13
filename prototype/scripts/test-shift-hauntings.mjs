@@ -1,4 +1,18 @@
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {torchHits} from '../src/art/LiftLanding.js';
+const camera=new THREE.PerspectiveCamera(),figure=new THREE.Object3D();
+const beam=new THREE.SpotLight(0xffffff,12,11,.36);
+beam.name='RoundsTorch';beam.position.set(0,0,0);beam.target.position.z=-3;
+figure.position.z=-4;
+assert.equal(torchHits(camera,figure),false);
+camera.add(beam,beam.target);
+assert.equal(torchHits(camera,figure),true);
+camera.rotation.y=1;
+assert.equal(torchHits(camera,figure),false);
+camera.rotation.y=0;figure.position.z=-12;
+assert.equal(torchHits(camera,figure),false);
+assert.equal(drawHaunt('station','LI','18:00',{},'',.99),'shadow');
 import {areaAt,drawHaunt} from '../src/art/ShiftHauntings.js';
 const zone={planOrigin:72,roomAreas:[{id:'504',kind:'ward',rect:[64,-22,69,-16]}]};
 const area=(x,z)=>areaAt(zone,'second_campus_5f',{x,z});

@@ -614,18 +614,19 @@ export class Level3FBlockout {
     this.lockerDoor=lockerDoor;
     const lockerInset=new THREE.Mesh(
       new THREE.BoxGeometry(.035,.78,.30),
-      new THREE.MeshStandardMaterial({color:0x1d2421,roughness:.95})
+      new THREE.MeshStandardMaterial({color:0x1d2421,roughness:.95,emissive:0x183a2c})
     );
     lockerInset.position.set(2.335,1.00,7.55);
     lockerInset.visible=false;
     lockerInset.name='316_LockerOpenInset';
     this.scene.add(lockerInset);
     this.lockerInset=lockerInset;
-    const keypad=new THREE.Mesh(new THREE.BoxGeometry(.07,.30,.22),new THREE.MeshStandardMaterial({color:0x242826,roughness:.45}));
+    const keypad=new THREE.Mesh(new THREE.BoxGeometry(.07,.43,.32),new THREE.MeshStandardMaterial({color:0x242826,roughness:.45}));
     keypad.position.set(2.36,1.05,7.55);
     keypad.userData={interactable:true,id:'316_LOCKER',type:'locker_316',label:'輸入四位數密碼打開值班櫃'};
     this.scene.add(keypad);this.interactables.push(keypad);this.lockerMesh=keypad;
     const keypadLed=new THREE.Mesh(new THREE.CircleGeometry(.025,14),new THREE.MeshBasicMaterial({color:0xaa3a32}));
+    keypadLed.raycast=()=>{}; // The status lamp sits in front of the keypad target.
     keypadLed.rotation.y=Math.PI/2;keypadLed.position.set(2.405,1.12,7.55);this.scene.add(keypadLed);this.lockerLed=keypadLed;
   }
 
@@ -927,7 +928,7 @@ export class Level3FBlockout {
 
   markLockerOpen(showContents=true) {
     if(this.lockerLed)this.lockerLed.material.color.setHex(0x3ea75a);
-    if(this.lockerMesh)this.lockerMesh.userData.label='值班櫃｜已解鎖';
+    if(this.lockerMesh)this.lockerMesh.userData.label=showContents?'值班櫃｜已解鎖':'值班櫃｜鑰匙與感應卡已領取';
     if(this.lockerDoor){
       this.lockerDoor.rotation.z=-1.15;
       this.lockerDoor.position.set(2.48,.32,7.55);

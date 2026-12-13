@@ -960,6 +960,25 @@ body.his-flicker #canvas-container{animation:his-power-flicker .42s linear}
 .identity-entry-submit:disabled{cursor:not-allowed}
 .identity-ending-replay{width:100%;padding:10px;background:#1e3026;color:#f3f1e9;border:1px solid #889b8e;border-radius:3px;cursor:pointer;margin:6px 0}
 .identity-loop-panel.ending-open .identity-loop-evidence{display:none}
+.identity-references {display:grid;gap:8px;align-content:start}
+.identity-loop-panel:not(.visible) .archive-dismiss {display:none}
+.mouse-look-fallback #control-hint summary::after {content:"　按住滑鼠左鍵拖曳轉頭";color:#e6d5ab}
+.identity-loop-panel.archive-open .identity-loop-evidence {display:none}
+.identity-route-mode .identity-loop-detail .archive-dismiss {margin-bottom:0;text-align:center}
+body:has(.identity-loop-panel.visible.ending-open) :is(#interaction-prompt,#hospital-hud-bar) {visibility:hidden}
+.identity-loop-panel:is(.m9-open,.ending-open) .identity-loop-seed {display:none}
+@media (min-width: 840px) {
+  .identity-route-mode:not(.touch-mode) .identity-loop-panel:is(.archive-open,.m9-open,.ending-open) {
+    top:66px; max-height:calc(100dvh - 82px); width:min(470px,52vw);
+  }
+  .identity-route-mode:not(.touch-mode) .identity-loop-panel.m9-open {width:min(650px,68vw)}
+  .identity-selection-form {grid-template-columns: minmax(0,1fr) 230px; grid-template-rows:auto auto auto 1fr; column-gap:16px; align-items:start}
+  .identity-references {grid-row:1 / 5}
+  .identity-case-binder summary {padding:6px 10px;cursor:pointer}
+  .identity-case-binder ul {max-height:125px;overflow:auto;padding-left:20px}
+  .identity-entry-defer {background:transparent;color:var(--night-paper);border:1px solid #75877a;padding:8px;cursor:pointer}
+  .identity-route-mode:not(.touch-mode) .identity-loop-panel.archive-open {width:min(470px,calc(50vw - 44px))}
+}
 .identity-ending-playing .identity-loop-panel{visibility:hidden;pointer-events:none}
 @media(max-width:600px){.identity-route-mode .identity-loop-panel.m9-open{max-height:calc(100dvh - 90px);bottom:58px;top:auto}.identity-selection-form fieldset{grid-template-columns:1fr}.identity-selection-form{font-size:14px}}
 
@@ -1045,6 +1064,13 @@ body:has(.modal-overlay.active,.cutscene-overlay.active,#quality-settings[open],
 #subtitle-box.visible #subtitle-next { pointer-events:auto; }
 body:has(#subtitle-box.visible .subtitle-action:not([hidden]),.story-conversation.active) :is(#interaction-prompt,#crosshair) { visibility:hidden; }
 body:has(#archive-modal.active) #touch-controls { display:none; }
+/* Keep the running deadline visible above the archive, photos and final handoff. */
+body:has(#archive-modal.active,#memory-modal.active,.identity-loop-panel.visible) #zhang-archive-pressure {
+  top:5px; width:max-content; max-width:96vw; padding:5px 12px;
+}
+.zhang-archive-pressure-active :is(#archive-modal,#memory-modal) { padding-top:40px; }
+.zhang-archive-pressure-active .memory-viewer { max-height:calc(100dvh - 48px); }
+.zhang-archive-pressure-active .archive-document-page { min-height:0; }
 body:has(.modal-overlay.active) #touch-controls :is(#touch-fullscreen,#touch-objective,#touch-control-status,#touch-cancel-move) { display:none; }
 .archive-reader button { -webkit-tap-highlight-color:transparent; }
 .archive-reader { width:min(690px,94vw); max-height:min(86dvh,780px); border:1px solid #908c73; border-left:5px solid #294440; background:var(--night-paper); }

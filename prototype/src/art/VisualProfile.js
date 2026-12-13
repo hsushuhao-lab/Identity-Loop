@@ -32,8 +32,8 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   // Suppress the room's broad bounce, preserving task lights and the
   // camera-mounted torch. The final black-out already has minimal fill.
   const outdoors=zoneId==='hillside_route'||zoneId==='ecology_pond';
-  const bounce=outdoors ? 1 : [.56,.62,.78,1][stage];
-  const overhead=practicalScale * [.61,.66,.78,.9][stage];
+  const bounce=outdoors ? .72 : [.34,.39,.59,1][stage];
+  const overhead=practicalScale * (outdoors ? 1 : [.42,.47,.56,.72][stage]);
   zoneGroup?.traverse(object=>{
     if(!object.userData.practicalEmitter)return;
     const tube=depth?.tubes?.get(object.position.x);
@@ -52,8 +52,8 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   // hours, leaving the clinical lights, desk lamps and emergency glow distinct.
   const nightShift = ['first_campus_1f','first_campus_3f','first_campus_4f'].includes(zoneId);
   const windowed = ['first_campus_2f','first_campus_8f','skybridge','second_campus_std'].includes(zoneId);
-  scene.environmentIntensity = outdoors ? .25 : nightShift ? [.085,.055,.033,.024][stage]
-    : windowed ? [.096,.078,.055,.043][stage] : [.112,.077,.049,.035][stage];
+  scene.environmentIntensity = outdoors ? .16 : nightShift ? [.058,.039,.024,.016][stage]
+    : windowed ? [.067,.054,.047,.043][stage] : [.078,.054,.041,.035][stage];
   // Long corridors recede into grey-green air. The bridge grades its own banks.
   scene.fog = (depth || zoneId==='second_campus_std') && zoneId!=='skybridge'
     ? new THREE.FogExp2(stage ? 0x101d1b : 0x21332f, stage ? .045 : .033) : null;

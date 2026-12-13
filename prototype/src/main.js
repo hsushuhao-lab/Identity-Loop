@@ -164,7 +164,7 @@ output.material.fragmentShader = output.material.fragmentShader.replace('#ifdef 
 composer.addPass(output);
 const qualitySettings = new QualitySettings(renderer, composer);
 const torchSwitch=document.querySelector('#rounds-light');
-const torch=new THREE.SpotLight(0xffe3b8,7,9,.38,.83,1.65);
+const torch=new THREE.SpotLight(0xffe3b8,12,11,.36,.74,1.57);
 torch.name='RoundsTorch';
 torch.position.set(.16,-.17,-.05);
 torch.target.position.set(.02,-.12,-3);
@@ -172,7 +172,7 @@ torch.castShadow=true;
 torch.shadow.mapSize.set(512,512);
 torch.shadow.normalBias=.014;
 torch.shadow.camera.near=.16;
-torch.shadow.camera.far=9;
+torch.shadow.camera.far=torch.distance;
 scene.add(camera);
 torchSwitch.onchange=()=>{
   if(torchSwitch.checked)camera.add(torch,torch.target);
@@ -907,7 +907,7 @@ function completeFirstCampus4FWardReport(){
   }else{
     uiManager.showSubtitle(
       '晚班護理師',
-      '「張醫師，門禁有你的刷卡紀錄，算你報到了。今晚四樓滿床 32 床。408C 的老先生一直說隔壁有人敲牆；409 仍封閉整修。19:30 麻煩你去評估是否可能是幻聽或知覺異常。」',
+      '「醫師，門禁有你的刷卡紀錄，算你報到了。今晚四樓滿床。408C 又按鈴了，說隔壁有人敲牆。麻煩你現在去聽聽，409 的封條還在。」',
       5600
     );
   }
@@ -1083,7 +1083,10 @@ controller.onInteract = async (interactable) => {
         soundManager.playClick();
         if(wasClosed&&!gameState.getFlag('ADMIN_OFFICE_ENTERED')){
           gameState.setFlag('ADMIN_OFFICE_ENTERED',true);
-          uiManager.showSubtitle('值班醫師','「行政辦公室還沒鎖。順便核對一下今晚的值勤名冊。」',3000);
+          if(identityLoopMode&&identityRouteDirector.step==='LI_3F_EVIDENCE'){
+            identityRouteDirector.renderObjective();
+            uiManager.showSubtitle('值班醫師',gameState.getFlag('ARCHIVE_ROOM_ENTERED')?'「名冊和文史室的紀錄對上了。回 316。」':'「今晚的名冊上也有那個名字。還得去查哨點對面的文史室核對。」',3800);
+          }else uiManager.showSubtitle('值班醫師','「行政辦公室還沒鎖。順便核對一下今晚的值勤名冊。」',3000);
         }
       }else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
       controller.currentInteractable=null;uiManager.showPrompt(null);
@@ -1106,7 +1109,8 @@ controller.onInteract = async (interactable) => {
         if(wasClosed&&!keyedDoor.closed&&!gameState.getFlag('ARCHIVE_ROOM_ENTERED')){
           gameState.setFlag('ARCHIVE_ROOM_ENTERED',true);
           if(identityLoopMode&&identityManager?.currentIdentity==='LI'){
-            uiManager.showSubtitle('內心','「文史室也打開了。兩邊都確認過，就回 316。」',3200);
+            identityRouteDirector.renderObjective();
+            uiManager.showSubtitle('內心',gameState.getFlag('ADMIN_OFFICE_ENTERED')?'「兩邊都確認過了。回 316。」':'「還差一份名冊，在電梯旁的行政辦公室。」',3200);
           }
         }
       }else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
@@ -1213,6 +1217,10 @@ controller.onInteract = async (interactable) => {
       }
     }
   } else if (interactable.type === 'locker_316') {
+    if(gameState.isTaskComplete('KEY_PICKUP')){
+      uiManager.showSubtitle('值班醫師','「櫃子空了。鑰匙和感應卡都在我身上。」');
+      return;
+    }
     if(!identityLoopMode&&!gameState.isTaskComplete('DUTY_LOG')){
       soundManager.playClick();
       uiManager.showSubtitle('值班醫師','「四位數電子鎖……先看看桌上的值班手冊有沒有寫什麼。」',3000);
@@ -1224,6 +1232,8 @@ controller.onInteract = async (interactable) => {
     if (!gameState.isTaskComplete('KEY_PICKUP')) {
       soundManager.playKeyPickup();
       gameState.markTaskComplete('KEY_PICKUP');
+      const locker=worldRouter.activeZoneInstance?.lockerMesh;
+      if(locker)locker.userData.label='值班櫃｜鑰匙與感應卡已領取';
       uiManager.showSubtitle('值班醫師', '「拿到值班室鑰匙與感應卡了。」');
       if (interactable.targetGroup) {
         interactable.targetGroup.visible = false;

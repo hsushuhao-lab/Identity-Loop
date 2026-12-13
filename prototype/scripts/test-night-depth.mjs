@@ -49,8 +49,8 @@ for (const [zoneId, panelCount, beamCount] of [
   assert(Math.max(...powers) > Math.min(...powers), zoneId + ' has unequal pools');
   const daytimeFill = fill();
   const reflection = scene.environmentIntensity;
-  assert(daytimeFill > .085 && daytimeFill < .12, 'low dusk bounce keeps the torch distinct');
-  assert(reflection > .08 && reflection < .12);
+  assert(daytimeFill > .05 && daytimeFill < .074, 'low dusk bounce keeps the torch distinct');
+  assert(reflection > .05 && reflection < .08, 'dim reflections still describe worn surfaces');
   if(zoneId==='first_campus_1f')assert.equal(powers[0],5.9,'guard keeps his key light');
   if(zoneId==='first_campus_3f'){
     assert(powers[1]<2.2,'316 overhead spill is subdued');
@@ -104,12 +104,12 @@ for (const [zoneId, panelCount, beamCount] of [
 const normal = new THREE.Group(), scene = new THREE.Scene();
 applyZoneLighting({group:normal, scene, zoneId:'second_campus_2f'});
 assert.equal(normal.children.filter(o => o.isRectAreaLight).length, 2);
-assert.equal(normal.children.find(o => o.isHemisphereLight).intensity, VisualProfile.ACT1_DUSK_NORMAL.fill*.56);
+assert.equal(normal.children.find(o => o.isHemisphereLight).intensity, VisualProfile.ACT1_DUSK_NORMAL.fill*.34);
 assert(!normal.getObjectByName('NightFixtureScatter'));
 for(const zoneId of ['ecology_pond','hillside_route']){
   applyZoneLighting({group:normal,scene,zoneId});
-  assert.equal(normal.children.find(o=>o.isHemisphereLight).intensity,VisualProfile.ACT1_DUSK_NORMAL.fill);
-  assert.equal(scene.environmentIntensity,.25);
+  assert.equal(normal.children.find(o=>o.isHemisphereLight).intensity,VisualProfile.ACT1_DUSK_NORMAL.fill*.72);
+  assert.equal(scene.environmentIntensity,.16);
   assert.equal(scene.background.getHex(),VisualProfile.ACT1_DUSK_NORMAL.background);
 }
 console.log('PASS seven lighting profiles, dusk/night stages, single noninteractive scatter draw, and geometry cleanup');

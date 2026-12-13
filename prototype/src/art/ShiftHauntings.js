@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {face,printed,wetSole,wallVisitor,paperCharm} from './LiftLanding.js';
+import {face,printed,wetSole,wallVisitor,paperCharm,torchHits} from './LiftLanding.js';
 import {disposeZoneArt} from './ArtResources.js';
 import {leaveMark} from './Afterimage.js';
 import {soundManager} from '../audio/SoundManager.js';
@@ -31,7 +31,7 @@ export function drawHaunt(area,identity,time,evidence,last,roll){
   const recent=Object.keys(evidence).reverse().find(k=>echoes[k]);
   const motif=recent?echoes[recent]:personal[identity];
   const clock=hour<7?'shadow':hour>=21?'hands':'trail';
-  const bag=[motif,motif,clock,clock,personal[identity],localEcho[area]||'shadow','seal','exposure'].filter(k=>k!==last);
+  const bag=[motif,motif,clock,clock,personal[identity],localEcho[area]||'shadow','seal','exposure','shadow'].filter(k=>k!==last);
   return bag[Math.floor(roll*bag.length)];
 }
 
@@ -117,6 +117,7 @@ export function shiftHauntings(manager,controller,blocked){
     }
     if(active){
       elapsed+=dt;
+      if((last==='shadow'||last==='child')&&torchHits(camera,active.children[0]))elapsed=6;
       active.children.forEach((mark,i)=>{
         const age=elapsed-i*.36;
         if(age>=0&&age<dt)soundManager.playSpatialCue(({hands:'knock',trail:'step',shadow:'wheel',child:'step'})[last]||'paper',mark.position);

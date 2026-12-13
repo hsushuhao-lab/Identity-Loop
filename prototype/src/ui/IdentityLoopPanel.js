@@ -11,7 +11,15 @@ export function resumeM9WorldInput(controller,manager,uiManager){
 }
 
 export class IdentityLoopPanel{
-  constructor(manager,{debug=false,onNewRun=()=>{}}={}){this.manager=manager;this.debug=debug;this.onNewRun=onNewRun;this.root=document.getElementById('identity-loop-panel');this.onCommit=null;}
+  constructor(manager,{debug=false,onNewRun=()=>{}}={}){
+    this.manager=manager;this.debug=debug;this.onNewRun=onNewRun;this.root=document.getElementById('identity-loop-panel');this.onCommit=null;
+    if(this.root)document.addEventListener('keydown',event=>{
+      if(event.defaultPrevented||!['Tab','Escape'].includes(event.code)||!this.root.classList.contains('archive-open'))return;
+      if(document.querySelector('.modal-overlay.active,.cutscene-overlay.active,.b2-fire-recap.active'))return;
+      event.preventDefault();
+      this.closeB2Archive();
+    });
+  }
   start(){this.manager.restoreOrStartRun();this.root?.classList.remove('visible','archive-open','m9-open','ending-open');this.render();}
   render(){
     if(!this.root)return;
@@ -31,11 +39,19 @@ export class IdentityLoopPanel{
   }
   syncMilestone(milestone){this.manager.advanceMilestone(milestone);this.render();}
   recordEvidence(id){const evidence=getVisibleEvidence().find(item=>item.id===id);if(evidence)this.manager.recordEvidence(evidence);this.render();}
+  closeB2Archive(){
+    this.root.classList.remove('visible','archive-open');
+  }
   openB2Archive(){
     if(!this.root)return;
     this.root.classList.add('visible','archive-open');
     const body=this.root.querySelector('[data-identity-detail]');
     if(body){body.replaceChildren();const heading=document.createElement('h3');heading.textContent='B2 / IDENTITY ARCHIVE';body.append(heading);const p=document.createElement('p');p.textContent='CURRENT SELF = CORRUPTED｜客觀檔案已恢復，當前身分仍未判定。';body.append(p);const list=document.createElement('ul');for(const item of B2_ARCHIVE_IDENTITIES){const li=document.createElement('li');li.textContent=`封存人員｜${item.role}｜姓名待核`;list.append(li);}body.append(list);const fire=document.createElement('p');fire.className='identity-loop-fire-memory';fire.textContent=B2_FIRE_MEMORY.join(' · ');body.append(fire);}
+    const close=document.createElement('button');
+    close.type='button';close.className='archive-dismiss';close.textContent='收起檔案　Tab / Esc';
+    close.onclick=()=>this.closeB2Archive();
+    body?.append(close);
+    this.root.scrollTop=0;
     this.render();
   }
   deferM9(){
@@ -64,7 +80,7 @@ export class IdentityLoopPanel{
     for(const {name,role,clue} of candidates){
       const li=document.createElement('li');li.textContent=`${name}（${role}）｜${clue}`;rosterList.append(li);
     }
-    roster.append(rosterList);form.append(roster);
+    roster.append(rosterList);
 
     const binder=document.createElement('details');binder.className='identity-case-binder';
     const binderTitle=document.createElement('summary');binderTitle.textContent='翻閱今晚的值班紀錄（唯讀）';binder.append(binderTitle);
@@ -77,7 +93,7 @@ export class IdentityLoopPanel{
       binderList.append(li);
     }
     if(!binderList.children.length){const li=document.createElement('li');li.textContent='沒有已保存的值班紀錄。可以暫時離開終端閱讀場景原件。';binderList.append(li);}
-    binder.append(binderList);form.append(binder);
+    binder.append(binderList);
 
     const defer=document.createElement('button');
     defer.type='button';
@@ -87,7 +103,9 @@ export class IdentityLoopPanel{
       soundManager.playClick();
       this.deferM9();
     });
-    form.append(defer);
+    const references=document.createElement('div');references.className='identity-references';
+    roster.name=binder.name='m9-reference';
+    references.append(roster,binder,defer);form.append(references);
 
     const status=document.createElement('div');status.className='identity-entry-status';status.setAttribute('aria-live','polite');
     const summary=document.createElement('p');summary.className='identity-selection-summary';summary.setAttribute('aria-live','polite');

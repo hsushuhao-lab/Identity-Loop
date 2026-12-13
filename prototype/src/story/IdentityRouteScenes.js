@@ -89,6 +89,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
         }), '使用護理站電腦聯絡晚班護理師，確認 408C 狀況')
       ]),
       event('408C 確認', [
+        {speaker:'內心',text:'C 床的被子鋪得很平。床牌輕輕一震，枕頭那頭傳來一個老人的聲音。'},
         ...(identity==='ZHOU' ? [
           {speaker:'408C 老先生',text:'「醫師……你怎麼現在才來？」'},
           {speaker:'408C 老先生',text:'「他一直敲、一直敲……剛剛突然停了，我還以為裡面的人出事了。」'}
@@ -99,7 +100,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
         ...(identity==='LI' ? [
           {speaker:'408C 老先生',text:'「隔壁……剛才突然捶起來，像有人在砸牆！」'},
           {speaker:'聲音',text:'砰！砰砰——咚、砰！牆面猛地一震，接著又是一陣急促的亂響。'},
-          {speaker:'值班醫師',text:'「先待在床邊。我去 409 門外看看。」'}
+          {speaker:'值班醫師',text:'「我聽到了。我去 409 門外看看。」'}
         ] : [
           {speaker:'408C 老先生',text:'「隔壁。四下，停一下，再九下。」'},
           {speaker:'聲音',text:'咚。咚。咚。咚。'},
@@ -135,7 +136,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
       ])
     ],
     LI_DUTY_CALL_2000: [
-      event('回到四樓值班室', [
+      event('留在 208 整理交班紀錄', [
         {speaker:'內心',text:'408C 的敲擊先記下來。今晚才剛開始，先坐一下，把值班紀錄整理好。'}
       ], '回值班室休息片刻', { restDelayMs:3600 }),
       event('值班室電話', [
@@ -157,14 +158,14 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
       ], '到急診電腦書寫紀錄', { erRegistrationChoice:true })
     ],
     LI_RETURN_DUTY_2117: [
-      event('回到四樓值班室', [
+      event('急診交班筆記', [
         {speaker:'內心',text:'把今晚的時間與異常先寫在同一頁：17:00、突然爆發的敲響、20:05。紀錄還沒有答案，但能提醒我哪些事尚未核實。'}
-      ], '回值班室整理今晚的異常'),
-      event('21:15 值班電話', [
-        {speaker:'電話',text:'鈴——鈴——鈴——'},
+      ], '留在急診整理今晚的異常'),
+      event('21:15 值班電話｜急診轉接', [
+        {speaker:'急診護理師',text:'「警衛找你。我把電話轉到你身上的院內分機了。」'},
         {speaker:'院內警衛',text:'「值班醫師，三樓 21:17 的夜間查哨欄位有異常，麻煩你上來確認一下。」'},
         {speaker:'值班醫師',text:'「我現在去。」'}
-      ], '接聽值班室電話，前往 3F 查哨')
+      ], '接聽轉接來電，前往 3F 查哨')
     ],
     LI_2117_PATROL: [
       event('21:17 三樓查哨', [
@@ -180,8 +181,8 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
       ], '回到四樓值班室'),
       event('00:30 急診來電', [
         {speaker:'電話',text:'鈴——鈴——鈴——'},
-        {speaker:'急診護理師',text:'「值班醫師，00:33 系統自己出現一筆 1998-ER-0217。掛號紀錄完整，可是檢傷區、候診區、留觀床都沒有人。」'},
-        {speaker:'值班醫師',text:'「不要再動那筆資料。我下去看。」'}
+        {speaker:'急診護理師',text:'「值班醫師，系統自己登了一筆 1998-ER-0217，時間寫 00:33。檢傷區、候診區、留觀床都找不到人。」'},
+        {speaker:'值班醫師',text:'「我這裡才零點半。先別動那筆資料，我下去看。」'}
       ], '接聽電話，前往 2F 急診查看有紀錄但沒有人的掛號')
     ],
     LI_ER_0033: [
@@ -297,7 +298,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
         ]
       }), '完成 504B 床邊評估'),
       event('核對醫囑單', [
-        {speaker:'第二院區護理師',text:'「病人穩定一些了。這張醫囑單已經先印出來。」'},
+        {speaker:'第二院區護理師',text:'「病人穩定一些了。我把剛印好的醫囑單帶來了，你看這一欄。」'},
         {speaker:'內心',text:'病人尚未完成身分核對，醫囑單卻已先填好目的地。目的地早於評估出現。'},
         ...(identity==='LI'?[{speaker:'內心',text:'手指先把醫囑單邊緣和桌面對齊，又把翹起的頁角壓平。未結案的文件讓人煩躁；也正因如此，更不能為了讓它看起來完整就簽下去。'}]:[]),
         {speaker:'值班醫師',text:reaction({
@@ -307,7 +308,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
           CHEN:'「……這個目的地為什麼這麼熟？」'
         })}
       ], '決定是否簽署醫囑單', { transferSignChoice:true }),
-      event('護理師走到 504B 床邊', reaction({
+      event('在 504B 床邊交班', reaction({
         ZHANG:[
           {speaker:'值班醫師',text:'「504B 已評估，醫囑單先不要執行。」'},
           {speaker:'第二院區護理師',text:'「收到。」'}
@@ -363,7 +364,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
       ] : []),
       event(identity==='ZHANG'?'離開 5F 護理站':identity==='ZHOU'?'想再看一眼照片':'監視器室的閃爍', reaction({
         ZHANG:[
-          {speaker:'內心',text:'走出 504B，太陽穴忽然一陣一陣抽痛，視野邊緣微微發黑。'},
+          {speaker:'內心',text:'交班時，太陽穴忽然一陣一陣抽痛，視野邊緣微微發黑。'},
           {speaker:'內心',text:'「胃裡空得發慌，掌心也有點涼……我需要黑咖啡。濃到發苦的那種。」'},
           {speaker:'內心',text:'「奇怪，我怎麼會記得二院區一樓警衛台永遠有一壺煮過頭的咖啡？」'},
           {speaker:'內心',text:'先下去找警衛。'}
@@ -546,7 +547,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
             : identity==='CHEN'
               ? 'B2 位置圖只留下：MED-89••••／第二院區支援醫師／最後位置：空中天橋。常規逃生門封死，地下後勤線仍有一條路通往 B1 救護調度室。'
               : 'OVERWRITE IN PROGRESS。CURRENT SHIFT NEXT。STOP THE OVERWRITE。RETURN TO 316。'
-      ], identity==='ZHANG'?'離開 B2，前往 3F 文史館':identity==='LI'?'離開 B2，回 3F 打開行政辦公室與文史室':identity==='CHEN'?'離開 B2，進入 B1 地下救護調度室':'讀完回放，帶著證據返回 316')
+      ], identity==='ZHANG'?'離開 B2，前往 3F 文史館':identity==='LI'?'離開 B2，回 3F 打開行政辦公室與文史室':identity==='CHEN'?'離開 B2，進入 B1 地下救護調度室':'由逃生門離開 B2，先回四樓阻止身分覆寫')
     ],
     ZHANG_2F_PRESENCE_CHECK: [
       event('急診的兩次現場', [

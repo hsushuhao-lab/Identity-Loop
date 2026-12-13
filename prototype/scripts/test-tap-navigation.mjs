@@ -5,7 +5,7 @@ import {FPSController} from '../src/player/FPSController.js';
 
 test('restoring pointer lock preserves the reading angle and accepts deliberate mouse motion',()=>{
   const listeners=new Map(),canvas={addEventListener(){}};
-  globalThis.document={addEventListener:(type,fn)=>listeners.set(type,fn),pointerLockElement:null};
+  globalThis.document={addEventListener:(type,fn)=>listeners.set(type,fn),pointerLockElement:null,body:{classList:{remove(){},add(){}}}};
   globalThis.window={addEventListener(){}};
   const c=new FPSController(new THREE.PerspectiveCamera(),canvas,[],[]);
   const move=(clientX,clientY,movementX,movementY)=>listeners.get('mousemove')({clientX,clientY,movementX,movementY});

@@ -52,13 +52,15 @@ export function ordinaryRoom(zone,walls,{id,label=id+' 病房',rect,side,door,ki
   let accessDoorId=null,doorType='open';
   if(kind==='ward'){
     accessDoorId='room_'+id;doorType='knob';
-    new KeyedKnobDoor(zone,{
+    const roomDoor=new KeyedKnobDoor(zone,{
       id:accessDoorId,x,z,yaw:alongX?0:Math.PI/2,width:1.6,title:id+' 病房',
       // Occupied patient rooms open toward the corridor so the leaf never sweeps through a bed.
       // 409 is the sealed anomaly room and keeps its previous inward swing.
       openDirection:(bedLimit===32&&Number(id)%100===9)?-1:((side==='south'||side==='east')?-1:1),
       interactionSide:(side==='south'||side==='east')?1:-1
     });
+    // Keep the open leaf on the 407 side, clear of the route from 409 to the station.
+    if(id==='408'||id==='508')roomDoor.root.scale.x=-1;
   }else if(kind==='storage'){
     accessDoorId='storage_'+id;doorType=storageLock;
     if(storageLock==='knob')new KeyedKnobDoor(zone,{id:accessDoorId,x,z,yaw:alongX?0:Math.PI/2,width:1.6,title:'儲藏室'});

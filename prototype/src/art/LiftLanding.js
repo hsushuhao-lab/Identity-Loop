@@ -167,6 +167,16 @@ export function wallVisitor(c){
 
 // Leave a trail behind the camera only. A player coming to call the lift
 // sees the undisturbed wall until they turn their back on it.
+const origin=new THREE.Vector3(),axis=new THREE.Vector3(),offset=new THREE.Vector3();
+export function torchHits(camera,figure){
+  const light=camera.getObjectByName('RoundsTorch');
+  if(!light?.visible||!light.intensity)return false;
+  light.getWorldPosition(origin);
+  figure.getWorldPosition(offset).sub(origin);
+  light.target.getWorldPosition(axis).sub(origin).normalize();
+  return offset.length()<=light.distance && offset.normalize().dot(axis)>Math.cos(light.angle*.88);
+}
+
 function watchLanding(root,[cx,cz],id){
   const dir=new THREE.Vector3(),point=new THREE.Vector3(cx-2.38,1.48,cz+3.86);
   const delta=new THREE.Vector3();
@@ -190,7 +200,7 @@ function watchLanding(root,[cx,cz],id){
         foot.material.opacity=.96-i*.042;foot.visible=false;
       }
       soundManager.playSpatialCue('step',new THREE.Vector3(cx,.06,cz+2.6));
-      if(haunted){
+      if(haunted||Math.random()<.36){
         shadow=face(root,printed(256,512,wallVisitor),1.23,2.46,-2.38,1.23,3.86,Math.PI);
         shadow.name='LiftWallVisitor';shadow.raycast=()=>{};
       }
@@ -199,6 +209,7 @@ function watchLanding(root,[cx,cz],id){
       for(const foot of trail.children)if(foot.position.z>z+.28)foot.visible=true;
     }
     if(!shadow)return;
+    if(torchHits(camera,shadow)){shadow.visible=false;shadow=null;return;}
     const gaze=dir.dot(delta.subVectors(point,camera.position).normalize());
     if(gaze>.74||seen>0){
       seen+=dt;

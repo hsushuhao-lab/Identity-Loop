@@ -168,6 +168,9 @@ function buildModeledOppositeWall(level) {
 function buildDutyNoticeInside316(level) {
   const group = new THREE.Group();
   group.name = 'MODELING_316_DUTY_RULES_BOARD';
+  // Leave a gap before the cork board and keep the notice above the locker.
+  group.position.set(.03,.19,0);
+  group.scale.x=.92;
 
   const mount = new THREE.Mesh(
     new THREE.BoxGeometry(2.72, 1.48, 0.05),

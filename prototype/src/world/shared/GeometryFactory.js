@@ -105,6 +105,7 @@ export class GeometryFactory {
     emitter.material.color.setHex(color);
     emitter.userData.practicalEmitter = true;
     emitter.userData.baseColor = color;
+    fixture.name='CeilingLightHousing';
     return { fixture, emitter, light: null };
   }
 }

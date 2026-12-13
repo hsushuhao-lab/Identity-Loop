@@ -109,7 +109,7 @@ export class Phantom6F {
 
     const safe=new THREE.Mesh(new THREE.BoxGeometry(1.8,2.2,.8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     safe.position.set(0,1.1,1.25);
-    safe.userData={interactable:true,id:'FLOOR6_SAFE_RETURN',type:'floor6_safe_return',label:'留在電梯前，不往深處走'};
+    safe.userData={interactable:true,id:'FLOOR6_SAFE_RETURN',type:'floor6_safe_return',label:'電梯｜離開六樓'};
     this.zoneGroup.add(safe);this.interactables.push(safe);
 
     const burntBed=new THREE.Group();burntBed.name='Annie_CPR_BurntBed';burntBed.position.set(.6,0,-7.3);this.zoneGroup.add(burntBed);

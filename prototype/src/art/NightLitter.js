@@ -22,7 +22,10 @@ const scraps=[
   {outline:[[-.068,-.028],[-.026,-.054],[.044,-.042],[.068,.017],[.026,.043],[-.059,.029]],color:0xa48b62,rise:.006},
   {outline:[[-.038,.009],[.012,-.040],[.049,-.020],[.024,.023],[-.003,.027]],color:0x6c8c8b,rise:.012},
   {outline:[[-.074,.003],[-.048,-.035],[.056,-.024],[.039,.016],[-.040,.026]],color:0xbab299,rise:.008},
-  {outline:[[-.037,-.016],[.021,-.026],[.041,.012],[-.002,.034]],color:0x806754,rise:.008}
+  {outline:[[-.037,-.016],[.021,-.026],[.041,.012],[-.002,.034]],color:0x806754,rise:.008},
+  {outline:[[-.114,-.142],[.069,-.154],[.092,.099],[.034,.14],[-.104,.14]],color:0xbca586,rise:.043},
+  {outline:[[-.132,-.028],[.121,-.052],[.062,.063]],color:0x9bbabb,rise:.009},
+  {outline:[[-.036,-.131],[.035,-.131],[.027,.12],[-.033,.096]],color:0xa54a2e,rise:.023}
 ];
 const litterMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.77,side:THREE.DoubleSide});
 litterMaterial.userData.sharedAsset=true;
@@ -35,8 +38,8 @@ export function buildNightLitter(zone,zoneId){
   zone.zoneGroup.updateWorldMatrix(true,true);
   ray.far=.2;
   for(const [cluster,[x,z]] of placements.entries()){
-    for(let i=0;i<6;i++){
-      const angle=cluster*.72+i*2.39,dist=.065+i*.084;
+    for(let i=0;i<23;i++){
+      const angle=cluster*.72+i*2.39,dist=.065+i*.046;
       const px=x+Math.cos(angle)*dist,pz=z+Math.sin(angle)*dist;
       const {outline,color,rise}=scraps[(i+cluster)%scraps.length],tone=new THREE.Color(color);
       const points=outline.map(([sx,sz])=>[
