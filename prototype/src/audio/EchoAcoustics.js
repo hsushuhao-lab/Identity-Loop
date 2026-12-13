@@ -1,4 +1,5 @@
 import {soundManager} from './SoundManager.js';
+import {orientListener} from './SpatialFoley.js';
 // One short spatial burst, at most three oscillators; no background timer/audio file.
 export class EchoAcoustics {
   constructor({sound=soundManager}={}){this.sound=sound;this.nodes=new Set();this.bursts=0;}
@@ -6,9 +7,7 @@ export class EchoAcoustics {
   stop(){for(const node of this.nodes)try{node.stop();}catch{}this.nodes.clear();}
   play(position,camera,level=1,kind='relay'){
     const ctx=this.sound.ctx;if(!camera||!ctx||ctx.state!=='running'||!this.sound.userUnlocked||this.sound.isMuted||this.nodes.size)return false;
-    const direction=camera.getWorldDirection(camera.position.clone()),listener=ctx.listener;
-    if(listener.positionX){listener.positionX.value=camera.position.x;listener.positionY.value=camera.position.y;listener.positionZ.value=camera.position.z;listener.forwardX.value=direction.x;listener.forwardY.value=direction.y;listener.forwardZ.value=direction.z;listener.upX.value=0;listener.upY.value=1;listener.upZ.value=0;}
-    else{listener.setPosition(camera.position.x,camera.position.y,camera.position.z);listener.setOrientation(direction.x,direction.y,direction.z,0,1,0);}
+    orientListener(ctx,camera);
     const panner=ctx.createPanner();panner.panningModel='HRTF';panner.distanceModel='inverse';panner.refDistance=1.4;panner.rolloffFactor=.8;
     if(panner.positionX){panner.positionX.value=position.x;panner.positionY.value=position.y;panner.positionZ.value=position.z;}else panner.setPosition(position.x,position.y,position.z);
     const gain=ctx.createGain();gain.gain.value=.012;panner.connect(gain);gain.connect(ctx.destination);

@@ -61,7 +61,7 @@ export class QualitySettings {
 function installReleaseCheck(root, build) {
   const version = document.createElement('p');
   version.id = 'shift-version';
-  version.textContent = '舊院夜班 · ' + build.slice(0, 7);
+  version.textContent = '二次曝光 · ' + build.slice(0, 7);
   root.querySelector('summary').after(version);
   const update = document.createElement('a');
   update.hidden = true;

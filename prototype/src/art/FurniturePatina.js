@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {loadNightArt} from './ArtPass2Assets.js';
+import {reliefNormals} from './SurfaceRelief.js';
 
 // A single shared sheet of translucent finishes. The grain of the original
 // cabinets, the glass in the door and the lettering on the labels stay intact.
@@ -10,6 +11,17 @@ function finishMaterial(){
   map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.userData.sharedAsset=true;
   shared=new THREE.MeshStandardMaterial({map,transparent:true,visible:false,depthWrite:false,roughness:.48,
     polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  shared.onBeforeCompile=shader=>{
+    // Only the upper laminate/veneer row and lower-left steel quadrant
+    // have a physical profile. The contact shadows and tea stains stay flat.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      bool steel = vMapUv.y < .5 && vMapUv.x < .5;
+      float scar = (steel || vMapUv.y > .5) ? sampledDiffuseColor.a : 0.;
+      float wearHeight = -(steel ? .00035 : .00065) * scar;
+      roughnessFactor = mix(steel ? .29 : roughnessFactor, .82, scar);
+    `).replace('#include <normal_fragment_maps>',reliefNormals);
+  };
   if(typeof Image!=='undefined'){
     loadNightArt('furniture-patina').then(image=>{
       map.image=image;map.needsUpdate=true;shared.visible=true;

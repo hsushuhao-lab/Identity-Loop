@@ -1,45 +1,25 @@
 import * as THREE from 'three';
 import {attachRemaster} from './RemasterAsset.js';
+import {guardPerformance} from './GuardPerformance.js';
 
 export function createNightGuard(isDeskPhoneRinging) {
   const actor = new THREE.Group();
   actor.visible = false;
   attachRemaster(actor, 'guard', (root, clips) => {
     const mesh = root.getObjectByName('NightGuard_OnDuty');
-    const mixer = new THREE.AnimationMixer(root);
-    const actions = Object.fromEntries(clips.map(clip => [clip.name,mixer.clipAction(clip).play()]));
-    const {Idle,Listen,Blink,Speak,LookLeft,LookRight,DeskCall} = actions;
-    DeskCall.setLoop(THREE.LoopOnce,1);
-    DeskCall.paused = true;
-    DeskCall.clampWhenFinished = true;
-    const duration = DeskCall.getClip().duration;
+    const perform = guardPerformance(root,clips);
     const visitor = new THREE.Vector3();
     const speaker = document.getElementById('subtitle-speaker');
+    const subtitle = document.getElementById('subtitle-text');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let last = performance.now(), attention = 0, turn = 0;
+    let last = performance.now();
     function update(camera) {
       const now = performance.now();
       const dt = reduced.matches ? 0 : Math.min(.14,(now-last)/1000);
       last = now;
       if (camera) actor.worldToLocal(camera.getWorldPosition(visitor));
-      const distance = Math.hypot(visitor.x,visitor.z);
-      const near = visitor.z > Math.abs(visitor.x)*.55 ? 1-THREE.MathUtils.smoothstep(distance,1.8,3.5) : 0;
-      attention = THREE.MathUtils.damp(attention,near,5,dt);
-      turn = THREE.MathUtils.damp(turn,near*THREE.MathUtils.clamp(visitor.x,-1,1),5,dt);
-      // The player answers. Wang reaches, hesitates, then withdraws when
-      // the line opens. Scrub the same clip back if the call ends early.
-      const ringing = isDeskPhoneRinging();
-      DeskCall.time = THREE.MathUtils.clamp(DeskCall.time+dt*(ringing?1:-1.35),0,duration);
-      const call = THREE.MathUtils.smoothstep(DeskCall.time,0,.22);
-      DeskCall.weight = call;
-      Idle.weight = 1-call;
-      Listen.weight = attention*(1-call);
-      LookLeft.weight = Math.max(0,-turn)*(1-call);
-      LookRight.weight = Math.max(0,turn)*(1-call);
-      Blink.weight = reduced.matches?0:1;
-      Speak.weight = !reduced.matches && speaker?.textContent==='警衛' && speaker.closest('.visible') ? 1-call : 0;
-      mixer.update(dt);
-      root.updateMatrixWorld(true);
+      const talking = (speaker?.textContent==='警衛'||speaker?.textContent==='王世榮') && speaker.closest('.visible');
+      perform(dt,visitor,isDeskPhoneRinging(),talking?subtitle.textContent:'',reduced.matches);
     }
     // A raycast can precede the first render. Bind the skin in the post's
     // world space before Three caches the character's bounding sphere.

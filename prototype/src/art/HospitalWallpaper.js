@@ -19,8 +19,7 @@ const zoneStock={
 };
 const finishes=new Map();
 
-// A white roughness sample retains the paper's uniform .86 finish while using
-// the same Standard shader as the surrounding albedo/normal/roughness surfaces.
+// Neutral samples keep the first frame on the shared Standard program.
 function onePixel(r,g,b){
   const map=new THREE.DataTexture(new Uint8Array([r,g,b,255]),1,1);
   map.userData.sharedAsset=true;map.needsUpdate=true;
@@ -56,9 +55,11 @@ function embossedNormal(context,size){
 
 // Reuse the paper's existing colour sampler and world UVs. The pattern stays
 // on its original 64 cm repeat while a full damp bay spans ten adjacent rolls.
-function agePaper(map,print,stock,height){
+const dampFinish=new Map();
+function agePaper(material,print,stock,height){
   const age=new URL('./WallAge.webp',import.meta.url);
   preloadArtPass2Image(age.href).then(stains=>{
+    const map=material.map;
     const panel=document.createElement('canvas');
     const rows=height/strip,step=stains.width/10;
     panel.width=stains.width;panel.height=rows*step;
@@ -75,6 +76,20 @@ function agePaper(map,print,stock,height){
     map.repeat.set(.1,1/rows);
     map.wrapT=THREE.ClampToEdgeWrapping;
     map.needsUpdate=true;
+    // Share a low-frequency moisture map between stocks of the same height.
+    // White protects dry paper. Even the darkest wet marks stay satin.
+    if(!dampFinish.has(height)){
+      const wet=document.createElement('canvas');
+      wet.width=512;wet.height=256;
+      const w=wet.getContext('2d');
+      w.fillStyle='#fff';w.fillRect(0,0,wet.width,wet.height);
+      w.globalAlpha=.58;w.drawImage(stains,0,0,wet.width,wet.height);
+      const rough=new THREE.CanvasTexture(wet);
+      rough.wrapS=THREE.RepeatWrapping;rough.repeat.copy(map.repeat);
+      rough.userData.sharedAsset=true;
+      dampFinish.set(height,rough);
+    }
+    material.roughnessMap=dampFinish.get(height);
   }).catch(error=>console.warn('[art] wall ageing',error));
 }
 
@@ -149,11 +164,11 @@ function makeFinish(stock,height){
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;map.userData.sharedAsset=true;
   const material=new THREE.MeshStandardMaterial({map,normalMap:flatNormal,roughnessMap:paperRoughness,roughness:.86});
-  material.normalScale.setScalar(.065);
+  material.normalScale.setScalar(.39);
   // Keep both fine embossing and the shared macro stains off the first frame.
   const bake=()=>{
     material.normalMap=embossedNormal(c,canvas.width);
-    if(typeof Image==='function')agePaper(map,canvas,stock,height);
+    if(typeof Image==='function')agePaper(material,canvas,stock,height);
   };
   if(typeof requestAnimationFrame==='function'){
     requestAnimationFrame(()=>setTimeout(()=>{

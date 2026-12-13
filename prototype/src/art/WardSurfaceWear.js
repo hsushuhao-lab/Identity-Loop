@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {reliefNormals} from './SurfaceRelief.js';
 
 // A single late texture adds wear to the existing scanned surfaces. Only
 // architectural planes use it, never a cabinet or trim sharing their scans.
@@ -54,6 +55,7 @@ function applyWear(shader){
     vec3 wear = texture2D(wardMask, place / 9.6).rgb;
     vec3 fineWear = texture2D(wardMask, place.yx / vec2(3.9, -3.9)).rgb;
     float dirt = .65 * wear.r + .35 * fineWear.r;
+    float wearHeight;
     if(wardFinish > 2.5){
       // Ceiling dividers are modelled separately at 60 cm intervals.
       vec2 panel = vWardPlane.zw * wardSize / .6;
@@ -62,6 +64,8 @@ function applyWear(shader){
       float seep = smoothstep(.03,.77,wear.b + (fineWear.r - .5)*.26);
       vec3 stain = mix(vec3(1.),vec3(.47,.34,.18),seep);
       diffuseColor.rgb *= stain*(.95-.26*dirt-.20*groove-.22*edgeShade);
+      wearHeight = .0018*seep - .004*groove;
+      roughnessFactor = mix(roughnessFactor,.46,seep*.7);
     }else{
       bool plank = wardFinish > 1.5;
       vec2 span = plank ? vec2(.16,1.6) : vec2(wardFinish>.5 ? .6 : .35);
@@ -80,6 +84,7 @@ function applyWear(shader){
       diffuseColor.rgb *= (1.-.55*joint)*(1.-.93*wear.g)*(1.-.16*wax);
       roughnessFactor = mix(roughnessFactor,.15,wax*.86);
       roughnessFactor = mix(roughnessFactor,.81,max(joint,wear.g));
+      wearHeight = -(plank ? .0014 : .0022)*joint - .0006*wear.g - .0004*rubbed;
     }
-  `);
+  `).replace('#include <normal_fragment_maps>',reliefNormals);
 }

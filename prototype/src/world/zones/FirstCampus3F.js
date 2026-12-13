@@ -19,6 +19,7 @@ import { buildArchiveGalleryTexture } from '../../art/ArtPass2Assets.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
 import { dressOfficeThreshold } from '../../art/OfficeThreshold.js';
 import { wearDoor316 } from '../../art/NightWear.js';
+import { watchedGlass } from '../../art/Afterimage.js';
 
 export class FirstCampus3F {
   constructor(scene, geometryFactory) {
@@ -467,6 +468,7 @@ export class FirstCampus3F {
     this.wiredPane=panel.getObjectByName('WiredPane316');
     wearDoor316(panel);
     this.threshold=dressOfficeThreshold(panel);
+    this.officeGlass=watchedGlass(panel,new THREE.Vector3(2.4,1.63,2.46),Math.PI,'office');
     this.update316Glass();
     for(const part of [...level.doorFrame,...level.deskDetails])part.visible=false;
     level.phoneBase.getObjectByName('DutyPhone_316_Handset').name='FallbackHandset316';

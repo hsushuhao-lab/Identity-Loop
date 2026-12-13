@@ -1,4 +1,5 @@
 import {HospitalScore} from './HospitalScore.js';
+import {orientListener, startFoley} from './SpatialFoley.js';
 // SoundManager.js - Procedural Web Audio synthesizer for hospital ambience and interactions
 export class SoundManager {
   constructor() {
@@ -17,11 +18,31 @@ export class SoundManager {
 
   init() { return this.ensureRunning(); }
 
+  updateSpatialListener(camera) {
+    this.spatialCamera=camera;
+    if(!this.spatialVoice)return;
+    if(this.isMuted || this.ctx.state!=='running' || globalThis.document?.hidden) {
+      this.stopSpatialCue();
+      return;
+    }
+    orientListener(this.ctx,camera);
+  }
+
+  playSpatialCue(kind,position) {
+    if(!this.spatialCamera || !this.userUnlocked || this.ctx?.state!=='running' ||
+       this.isMuted || globalThis.document?.hidden || this.spatialVoice)return false;
+    this.spatialVoice=startFoley(this.ctx,kind,position,this.spatialCamera,()=>{this.spatialVoice=null;});
+    return true;
+  }
+
+  stopSpatialCue() { this.spatialVoice?.stop(); }
+
   async ensureRunning() {
     if(this.resumePromise)return this.resumePromise;
     this.resumePromise=(async()=>{
       try {
         if(!this.ctx||this.ctx.state==='closed'){
+          this.stopSpatialCue();
           this.routeTheme?.stop();this.routeTheme=null;
           const AudioCtx=window.AudioContext||window.webkitAudioContext;
           this.ctx=new AudioCtx();this.ambientPlaying=false;this.ambientGain=null;
@@ -42,6 +63,7 @@ export class SoundManager {
     this.unlockHandler=event=>{if(event.isTrusted)void this.ensureRunning();};
     for(const type of ['pointerdown','keydown','touchstart'])document.addEventListener(type,this.unlockHandler,true);
     document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)this.stopSpatialCue();
       if(document.visibilityState==='visible'&&this.userUnlocked)void this.ensureRunning();
     });
   }

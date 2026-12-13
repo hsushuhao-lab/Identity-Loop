@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { applyZoneLighting } from '../art/VisualProfile.js';
 import { passingShade } from '../art/NightDepth.js';
+import { watchedGlass, bridgeTraces } from '../art/Afterimage.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { applyExteriorTime } from '../art/CampusBackdrop.js';
 import { installEraPosters } from '../art/PosterFactory.js';
@@ -129,7 +130,11 @@ export class WorldRouter {
     const codeBlack=gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&!gameState.getFlag('GAME_COMPLETE');
     if(this.lightingZoneId==='first_campus_4f')finishHospitalLighting(this.lightingGroup);
     this.updateShade=passingLight && !codeBlack ? passingShade(passingLight,this.activeZoneInstance,()=>{
-      if(this.lightingZoneId==='first_campus_4f'||this.lightingZoneId==='first_campus_2f')soundManager.playWheelchairRattle(.065,2);
+      if(this.lightingZoneId==='first_campus_4f'||this.lightingZoneId==='first_campus_2f'){
+        const wheel=passingLight.position.clone();
+        wheel.y=.17;
+        soundManager.playSpatialCue('wheel',wheel);
+      }
     }) : undefined;
     if(this.identityAlarmLight){
       this.identityAlarmLight.intensity=codeBlack?.48:0;
@@ -141,6 +146,7 @@ export class WorldRouter {
    * Loads a specific zone by ID and teleports player to a designated spawn point.
    */
   loadZone(zoneId, spawnId = null) {
+    soundManager.stopSpatialCue();
     this.beforeZoneChange?.();
     if (!this.zones[zoneId]) {
       console.warn(`[WorldRouter] Unknown zone: ${zoneId}, defaulting to first_campus_3f`);
@@ -163,6 +169,11 @@ export class WorldRouter {
     const floorMatch = zoneId.match(/_([0-9])f(?:_|$)/);
     this.activeZoneInstance = new ZoneClass(this.scene, this.gf, { floor: Number(floorMatch?.[1] || 5),hospitalSimulation:this.hospitalSimulation });
     this.activeZoneInstance.build();
+    const root=this.activeZoneInstance.zoneGroup;
+    this.afterimage=null;
+    if(zoneId==='first_campus_4f')this.afterimage=watchedGlass(root,new THREE.Vector3(4.568,1.93,-3.63),-Math.PI/2,'station');
+    if(zoneId==='first_campus_8f')this.afterimage=watchedGlass(root,new THREE.Vector3(-11.735,1.62,0),Math.PI/2,'gallery');
+    if(zoneId==='skybridge')this.afterimage=bridgeTraces(this.activeZoneInstance);
     if (this.hospitalSimulation) installHospitalSystems(this.activeZoneInstance, zoneId, this.hospitalSimulation);
     if(zoneId==='first_campus_4f')annexDoor(this.activeZoneInstance,[-11.82,0,1],Math.PI/2,'HOSPITAL_ANNEX_ENTRY','enter');
     if (zoneId === 'first_campus_4f') batchStaticWardBeds(this.activeZoneInstance);
@@ -270,6 +281,7 @@ export class WorldRouter {
   }
 
   update(delta) {
+    soundManager.updateSpatialListener(this.camera);
     this.activeZoneInstance?.update?.(this.camera,delta);
     const zone=this.activeZoneInstance;
     zone?.echoSurveyVisual?.update(delta,this.camera,{blocked:!this.controller?.enabled||this.controller?.tapNavigationBlocked?.(),hidden:globalThis.document?.hidden});
@@ -279,7 +291,13 @@ export class WorldRouter {
     }
     this.installReadySurfaceKit(this.activeZoneId,zone);
     if (!this.controller?.enabled) return;
-    if(!document.hidden && !this.controller.tapNavigationBlocked?.())this.updateShade?.(this.controller.position,delta);
+    if(!document.hidden && !this.controller.tapNavigationBlocked?.()){
+      this.updateShade?.(this.controller.position,delta);
+      if(!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')){
+        this.afterimage?.(this.camera,delta);
+        if(zone.officeGlass && !zone.levelInstance.officeDoorOpen)zone.officeGlass(this.camera,delta);
+      }
+    }
     if (!document.hidden && this.hospitalSimulation) {
       const systems = this.activeZoneInstance?.hospitalSystems;
       this.hospitalSimulation.advance(delta, { time:gameState.gameTime,
