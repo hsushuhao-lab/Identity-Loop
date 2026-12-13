@@ -43,7 +43,7 @@ for(const id of ['second_campus_2f','first_campus_3f','first_campus_4f','second_
     await shot(id+'-empty');
   }
   const seal=await page.evaluate(()=>{const q=window.__storyQA;return q.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('LiftPaperSeal').getWorldPosition(q.controller.position.clone()).toArray()});
-  assert.equal(await view([x-.45,z+.22],seal),'LIFT_SEAL_'+id,id+' seal');
+  assert.equal(await view([x-1.63,z+2.32],seal),'LIFT_SEAL_'+id,id+' seal');
   if(id==='second_campus_2f'){
     await page.keyboard.press('KeyE');await page.waitForSelector('#archive-modal.active',{timeout:10000});
     assert.match(await page.locator('#archive-document-page').innerText(),/監視器/);

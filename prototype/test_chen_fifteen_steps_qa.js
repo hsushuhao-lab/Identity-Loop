@@ -15,15 +15,15 @@ const old=['CHEN_OPEN_SKYBRIDGE','M4','M5','M1','M2','M3','M6','M7','B2','CHEN_M
 assert.deepEqual(expected.filter(s=>!extra.includes(s)),old,'retain all original checkpoints in order');
 const forbidden=/陳柏勳|李承禮|周啟文|張守恆|MED-|THE TRANSFER|B-Panel|車次 094|身分已|員編/;
 const storage=value=>({value,getItem(key){assert.equal(key,IDENTITY_STORAGE_KEY);return this.value;},setItem(_,value){this.value=value;}});
-const bindings=[['OLD_GUARD_POST','IDENTITY_GUARD_PHONE'],['ER_NURSE_COMPUTERS','ER_DOCTOR_CHARTING'],['BED33_409_SEALED','IDENTITY_4F_NURSE_STATION'],['GUARD_SIGN_2117','legacy_terminal_316']];
+const bindings=[['OLD_GUARD_POST','IDENTITY_GUARD_PHONE'],['ER_NURSE_COMPUTERS','auto'],['BED33_409_SEALED','IDENTITY_4F_NURSE_STATION'],['auto','auto']];
 for(const [k,step] of extra.entries()){
  assert.equal(WORLD_SPAWNS[ROUTE_STEPS[step].spawn].zoneId,ROUTE_STEPS[step].zoneId);
  const beats=getIdentityRouteScene(step,'CHEN');assert.equal(beats.length,2);
  assert.equal(beats.filter(b=>b.chenCrosscheck).length,1);
  for(const [index,beat] of beats.entries()){
   const bind=IdentityRouteDirector.prototype.bindingFor.call({manager:{currentIdentity:'CHEN'}},step,index);
-  assert.equal(bind.id||bind.type,bindings[k][index]);
-  assert(!bind.auto&&!bind.contextual&&!bind.passthrough,'new beats require bound physical E-key actions');
+  assert.equal(bind.auto?'auto':bind.id||bind.type,bindings[k][index]);
+  assert(!bind.contextual&&!bind.passthrough,'reviews stay inside their original conversation');
   assert.doesNotMatch(JSON.stringify({label:beat.label,review:beat.review,lines:beat.lines,choice:beat.chenCrosscheck}),forbidden);
  }
  for(const id of ['LI','ZHOU','ZHANG'])assert(!IDENTITY_ROUTES[id].includes(step));
@@ -62,9 +62,13 @@ try{
   const before=JSON.stringify(persistentMemory.data.journalNotes);
   const d=Object.create(IdentityRouteDirector.prototype);
   Object.assign(d,{manager:{currentIdentity:'CHEN',runSave:{runEnded:false}},step,beats,beatIndex:index,busy:false,controller:{enabled:true},gameState:{setFlag(){throw Error('choice must not grant unrelated flags');}},uiManager:{showDialogue(_,done){done();},openStoryChoice(c){choice=c;},closeStoryChoice(){}},renderObjective(){},completeBeat(){completed++;}});
-  d.inspect();choice.onSecondary();choice.onSecondary();
-  assert.equal(completed,0);assert.equal(JSON.stringify(persistentMemory.data.journalNotes),before);assert.equal(d.controller.enabled,true);
-  d.inspect();choice.onPrimary();choice.onPrimary();assert.equal(completed,1);
+  d.inspect();const original=choice;choice.onSecondary();
+  assert.equal(completed,0);assert.equal(JSON.stringify(persistentMemory.data.journalNotes),before);if(d.bindingFor().auto){
+   assert.notEqual(choice,original);assert.equal(d.controller.enabled,false);
+  }else{
+   assert.equal(d.controller.enabled,true);d.inspect();
+  }
+  choice.onPrimary();choice.onPrimary();assert.equal(completed,1);
   assert(persistentMemory.data.journalNotes.some(n=>n.id===beat.flag&&n.text===beat.chenCrosscheck.note));
  }
 }finally{globalThis.document=oldDocument;soundManager.ensureRunning=oldAudio;}

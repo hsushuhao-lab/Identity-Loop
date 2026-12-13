@@ -40,18 +40,30 @@ await test('Zhou leaves 4F before guard chat, photo, phone and ER, without addin
  assert.match(JSON.stringify(getIdentityRouteScene('ZHOU_1F_PHOTO','ZHOU')[0].lines),/照片/);
  assert.equal(d.bindingFor('ZHOU_SECURITY_TALK',1).id,'IDENTITY_GUARD_PHONE');
 });
-await test('Zhou bedside handoff delivers receipt before directing to the real 316 terminal',async()=>{
+await test('Zhou bedside handoff delivers receipt and receives 316 readback inside ER',async()=>{
  const {d,ui,flags,router}=fixture();
  try{
   assert.equal(d.bindingFor('M3',1).auto,true,'receipt cannot depend on a second unannounced ER hotspot');
   d.inspect();ui.dialogue.done();await tick();assert.equal(d.beatIndex,1);
   await new Promise(r=>setTimeout(r,240));assert.ok(ui.dialogue.lines.some(l=>l.text.includes('1998-ER-0217')));
   const end=ui.dialogue.done;ui.dialogue=null;end();await tick();assert.equal(flags.ER0033_SLIP_COLLECTED,true);
-  assert.equal(d.beatIndex,2);assert.equal(d.awaitingZone,'first_campus_3f');assert.match(ui.objective,/316.*終端/);
-  const terminal={userData:{id:'316_LEGACY_TERMINAL',type:'legacy_terminal_316',interactable:true,label:'舊終端'}};
-  router.activeZoneId='first_campus_3f';router.activeZoneInstance.interactables=[terminal];await d.onArriveTargetZone();
-  assert.equal(d.boundTarget.object,terminal);assert.equal(d.bindingFor().id,'316_LEGACY_TERMINAL');assert.equal(d.handleInteract(terminal),false);assert.equal(d.allowWorldInteraction(terminal),true);assert.equal(d.bindingCompletionReady(),false);
+  assert.equal(d.beatIndex,2);assert.equal(d.awaitingZone,null);
+  assert.equal(d.bindingFor().auto,true);assert.equal(router.activeZoneId,'first_campus_2f');
+  await new Promise(r=>setTimeout(r,240));assert.ok(ui.dialogue.lines.some(l=>l.speaker==='316 連線回傳'&&l.text.includes('1998-ER-0217')));
  }finally{d.removeInteractionTarget();}
+});
+await test('A mistaken remote readback can be corrected in place without any world target',async()=>{
+ const {d,ui,router}=fixture('ZHOU','ZHOU_2F_WARNING_READBACK');
+ let choice;
+ ui.openStoryChoice=options=>{choice=options;};
+ ui.closeStoryChoice=()=>{choice=null;};
+ d.beatIndex=1;
+ assert.equal(d.bindingFor().auto,true);
+ d.inspect();ui.dialogue.done();await tick();
+ choice.onSecondary();ui.dialogue.done();await tick();
+ assert.equal(router.activeZoneId,'first_campus_2f');
+ assert.ok(choice?.onPrimary,'retry must reopen the readback choice');
+ assert.equal(d.beatIndex,1);d.removeInteractionTarget();
 });
 await test('Zhou receipt survives chapter recovery only when actually recorded in this run',async()=>{
  for(const proof of [false,true]){

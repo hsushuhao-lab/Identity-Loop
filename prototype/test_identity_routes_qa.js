@@ -82,7 +82,7 @@ const sceneSource=readFileSync(new URL('./src/story/IdentityRouteScenes.js',impo
 assert.match(sceneSource,/ZHOU_SECURITY_TALK:[\s\S]*接聽警衛台電話/);
 assert.match(sceneSource,/2F 急診有一名身分待確認的男性/);
 assert.match(sceneSource,/ARCHIVE LOOKUP／316 LEGACY CLIENT/);
-assert.match(sceneSource,/316 有舊資料終端。我把這張帶回三樓查/);
+assert.match(sceneSource,/在急診核對 316 回傳的索引/);
 
 assert.match(routeDirectorSource,/PHONE_CALL_KIND','IDENTITY_ZHOU_ER'/);
 assert.match(routeDirectorSource,/id: 'IDENTITY_GUARD_PHONE'/);

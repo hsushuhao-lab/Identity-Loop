@@ -50,48 +50,29 @@ async function state(){return page.evaluate(()=>{const q=window.__storyQA,d=q.id
 async function travel(from,to){await e(from);await page.locator(`[data-floor="${to}"]`).click();await page.waitForFunction(to=>window.__storyQA.worldRouter.activeZoneId===to,to,{timeout:120000});await page.waitForFunction(()=>document.getElementById('elevator-cutscene').dataset.travelling!=='true');await page.evaluate(()=>window.__storyQA.identityRouteDirector.update());}
 try{
  await start('ZHANG');await seed();
- await check('Safe bedside choice automatically hands over the slip and speaks the requested thought',async()=>{
-  const bedside=await e('2F_JANE_DOE_ASSESSMENT');await page.locator('#story-choice-modal.active').waitFor();
-  assert.match(await page.locator('#btn-story-primary').innerText(),/不新建病歷/);await page.locator('#btn-story-primary').click();
-  await page.waitForTimeout(300);
-  const pending=await page.evaluate(()=>window.__storyQA.uiManager.dialogueSequence?.lines||[]);
-  assert.ok(pending.some(l=>l.speaker==='內心'&&l.text.includes('那我帶回 316辦公室用終端機查查看吧')),'safe choice must deliver the monologue without another ER terminal interaction');
-  const lines=[];
-  for(let i=0;i<40&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);i++){
-   const text=await page.locator('#subtitle-text').innerText();lines.push(text);
-   if(text.includes('那我帶回'))await shot('zhang-bedside-return-316-thought');
-   await page.keyboard.press('KeyE');
-  }
-  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===2);
-  const s=await state();assert.equal(s.slip,true);assert.equal(s.decoded,false);assert.equal(s.awaiting,'first_campus_3f');assert.match(s.objective,/316.*終端/);
-  return {bedside,lines,...s};
- });
- await check('Real lift to 3F binds the existing green-screen terminal, not the HIS or an extra hitbox',async()=>{
-  await travel('first_campus_2f_elevator','first_campus_3f');
-  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.boundTarget?.object?.userData?.id==='316_LEGACY_TERMINAL');
-  const counts=await page.evaluate(()=>{const q=window.__storyQA;return {terminals:q.worldRouter.activeZoneInstance.interactables.filter(o=>o.userData?.id==='316_LEGACY_TERMINAL').length,synthetic:!!q.identityRouteDirector.anchor};});
-  assert.equal(counts.terminals,1);assert.equal(counts.synthetic,false);
-  const target=await aim('316_LEGACY_TERMINAL');assert.match(await page.locator('#interaction-prompt').innerText(),/316.*1998-ER-0217/);
-  await shot('zhang-316-green-terminal-E-target');const s=await state();assert.equal(s.decoded,false);assert.equal(s.beat,2);return {counts,target,...s};
- });
- await check('Pressing E actually queries 1998-ER-0217 and advances exactly once',async()=>{
-  await page.keyboard.press('KeyE');const resultText=await page.locator('#subtitle-text').innerText();
-  assert.match(resultText,/1998-ER-0217/);assert.equal((await state()).decoded,true);
-  await page.evaluate(()=>window.__storyQA.identityRouteDirector.update());
+ await check('Safe bedside choice delivers the slip and archived reply without leaving ER',async()=>{
+  const bedside=await e('2F_JANE_DOE_ASSESSMENT');
+  await page.locator('#story-choice-modal.active').waitFor();
+  assert.match(await page.locator('#btn-story-primary').innerText(),/不新建病歷/);
+  await page.locator('#btn-story-primary').click();
+  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===1&&!!window.__storyQA.uiManager.dialogueSequence);
+  const lines=await dialogue();assert.match(lines.join(' '),/封存索引/);
+  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===2&&!!window.__storyQA.uiManager.dialogueSequence);
+  const s=await state();assert.equal(s.slip,true);assert.equal(s.decoded,false);assert.equal(s.zone,'first_campus_2f');
+  await shot('zhang-316-reply-at-er');
+  const reply=await dialogue();assert.match(reply.join(' '),/1998-ER-0217/);
   await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.step==='ZHANG_2F_PRESENCE_CHECK');
-  await shot('zhang-316-query-complete-next-ER');const s=await state();assert.equal(s.awaiting,'first_campus_2f');
+  assert.equal((await state()).decoded,true);assert.equal((await state()).zone,s.zone);
   const evidence=await page.evaluate(()=>Object.keys(window.__storyQA.identityManager.runSave.evidence).filter(k=>k==='route:M3:2'));
-  assert.equal(evidence.length,1);await aim('316_LEGACY_TERMINAL');await page.keyboard.press('KeyE');await page.keyboard.press('KeyE');
-  assert.equal((await state()).step,'ZHANG_2F_PRESENCE_CHECK');assert.equal((await state()).beat,0);return {resultText,...s,evidence};
+  assert.equal(evidence.length,1);return {bedside,lines,reply,evidence};
  });
- await check('Revisit and refresh preserve the next chapter without another query or new identity',async()=>{
+ await check('Refresh preserves the next chapter without another query or new identity',async()=>{
   const seed=await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed);
-  await travel('first_campus_3f_elevator','first_campus_2f');await travel('first_campus_2f_elevator','first_campus_3f');
-  const hit=await aim('316_LEGACY_TERMINAL');await page.keyboard.press('KeyE');assert.equal((await state()).step,'ZHANG_2F_PRESENCE_CHECK');
   await page.evaluate(()=>history.replaceState(null,'',location.pathname+'?qa=story'));
   await page.reload({waitUntil:'load',timeout:120000});await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,{},{timeout:120000});
-  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity),'ZHANG');assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed),seed);
-  assert.equal((await state()).step,'ZHANG_2F_PRESENCE_CHECK');return {revisitHit:hit,seed,afterReload:await state()};
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity),'ZHANG');
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed),seed);
+  assert.equal((await state()).step,'ZHANG_2F_PRESENCE_CHECK');return {seed,afterReload:await state()};
  });
  await start('ZHANG');await seed();
  await check('Wrong new-record choice still triggers Patientization, not a 316 handoff',async()=>{

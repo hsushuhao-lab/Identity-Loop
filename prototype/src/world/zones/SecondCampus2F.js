@@ -194,11 +194,6 @@ export class SecondCampus2F {
     CollisionFactory.addBox(this.colliders,69.2,.55,8.87,.58,1.1,.58);
     CollisionFactory.addBox(this.colliders,69.25,1,5.02,1.43,2,.45);
     CollisionFactory.addBox(this.colliders,74.02,.48,8.38,1.14,.96,2.06);
-    this.gf.buildWall(this.zoneGroup,this.colliders,74.4,1.3,6.7,3,2.6,.18);
-    this.gf.buildWall(this.zoneGroup,this.colliders,74.9,1.3,8.1,.18,2.6,3);
-    solid(this.art,this.gf.materials.bedSheet,[75.15,.28,7.5],[.42,.56,.48]);
-    solid(this.art,this.gf.materials.wall,[75.39,.65,6.96],[.55,.18,.36]);
-    solid(this.art,this.gf.materials.glass,[75.39,1.35,6.81],[.62,.55,.025]);
     this.gf.buildCeilingLight(this.zoneGroup,72,3.15,7.5);
     this.roomAreas.push({id:'203',label:'醫師值班室',point:[72,1.7,7.5],door:[72,1.7,4.5],corridor:[72,1.7,0]});
 

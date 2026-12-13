@@ -8,7 +8,7 @@ import {CORE_ORIGINS} from '../src/world/shared/VerticalCore.js';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context})};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),r=new WorldRouter(scene,camera,c);
-let passed=0,failed=0;const results=[];
+let passed=0,failed=0,firstWard;const results=[];
 function check(name,fn){try{fn();passed++;results.push({name,pass:true});console.log('PASS',name);}catch(e){failed++;results.push({name,pass:false,error:e.message});console.error('FAIL',name,e.message);}}
 function walk(a,b){c.teleport(...a);const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),n=Math.ceil(from.distanceTo(to)/.04);for(let i=0;i<n;i++)c.moveWithCollision((b[0]-a[0])/n,(b[2]-a[2])/n);assert(Math.hypot(c.position.x-b[0],c.position.z-b[2])<.07,`blocked at ${c.position.toArray()} toward ${b}`);}
 check('First campus permitted floors',()=>assert.deepEqual(FIRST_FLOORS,[1,2,3,4,8]));check('Second campus permitted floors',()=>assert.deepEqual(SECOND_FLOORS,[1,2,5]));
@@ -17,10 +17,14 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
  check(id+' identical core layout',()=>assert.equal(z.verticalCore.layout,id.startsWith('first')?'FIRST_CORE_V1':'SECOND_CORE_V1'));
  const [x,z0]=z.verticalCore.origin;
  check(id+' lift button beside door',()=>assert.deepEqual(z.verticalCore.panel,[1.65,3.72]));
- check(id+' lift enclosure leaves a usable cross aisle',()=>{
-  const compact=id==='second_campus_2f';
+ check(id+' open lift landing and unobstructed cross aisle',()=>{
   const at=(u,v)=>[x+u,1.7,z0+v];
-  for(const side of [-1,1])assert(c.checkCollision(x+side*(compact?1.26:2),z0-(compact?.55:2)));
+  assert(!z.zoneGroup.getObjectByName('LandingScreen'));
+  if(id!=='second_campus_2f')walk(at(-3,-2),at(3,-2));
+  else{
+   walk(at(-1.18,1.4),at(3.2,1.4));
+   walk(at(-1.18,-1.9),at(3.2,-1.9));
+  }
   walk(at(0,1.5),at(1.65,2.6));
   if(id.startsWith('first'))walk(at(0,1.5),at(6.2,1));
   else walk(at(0,2.6),at(-5,2.6));
@@ -43,6 +47,16 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
   for(const d of Object.values(z.accessDoors||{})) if(d!==gate&&d!==inner&&!d.portal) d.setClosed(false);
   for(const d of Object.values(z.keyedDoors||{})) d.setClosed(false);
   const roomIds=z.roomAreas.filter(x=>x.kind==='ward').map(x=>x.id);
+  const local=([x,y,z1])=>[+(x-z.planOrigin).toFixed(4),+y.toFixed(4),+z1.toFixed(4)];
+  const layout={
+    rooms:z.roomAreas.filter(a=>a.kind==='ward').map(a=>[local(a.door),local(a.point),a.rect.map((v,i)=>i%2?v:v-z.planOrigin)]),
+    beds:z.bedAreas.slice(0,32).map(b=>local(b.position)),
+    desks:z.workstations.filter(w=>w.id.includes('_station_')).map(w=>[local(w.chair),local(w.screen.getWorldPosition(new THREE.Vector3()).toArray())]),
+    carts:['medication','treatment'].map(kind=>local(z.zoneGroup.getObjectByName('ClinicalProp_'+z.campus+'_station_'+kind+'_cart').getWorldPosition(new THREE.Vector3()).toArray())),
+    log:local(z.interactables.find(o=>o.userData.id==='WARD_'+(second?'5':'4')+'F_ACTIVITY_LOG').getWorldPosition(new THREE.Vector3()).toArray())
+  };
+  if(!second)firstWard=layout;
+  else check('Ward rooms, 32 beds, workstations, carts and activity log share local positions',()=>assert.deepEqual(layout,firstWard));
   check(id+' exact nine V5 perimeter rooms',()=>assert.deepEqual(roomIds,Array.from({length:9},(_,i)=>String((second?500:400)+i+1))));
   check(id+(second?' exactly 36 ward beds':' exactly 32 first-campus ward beds'),()=>{
    assert.equal(z.bedAreas.length,second?36:32);

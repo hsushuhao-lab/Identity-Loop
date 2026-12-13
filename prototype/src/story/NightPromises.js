@@ -59,27 +59,16 @@ export function offerPromise(beat,manager,ui,done){
 // The assisted route still requires the same evidence and decisions. Only their
 // source changes. The entry zone is also used before loading a saved game.
 const relays={
-  ZHANG_2F_PRESENCE_CHECK:[
-    ['316_PHONE','用 316 分機接通急診，核對兩次查床','晚班護理師','「我還坐在他床邊。你聽，急診已經接進來了。」'],
-    ['316_LEGACY_TERMINAL','在 316 舊終端分列兩次現場紀錄','內心','桌邊送來的查床傳真只有一頁。紙薄得能透出我的手指。兩次查床，只有一次看見了人。']
-  ],
   LI_RETURN_DUTY_0033:[
     ['DUTY_LOG','留在三樓，翻開 316 值班簿的轉接留言','晚班護理師留字','「你去查哨後，我一直坐在他旁邊。急診那條線我替你轉到這裡。別跑回四樓了。」'],
     ['316_PHONE','接聽轉到 316 的急診來電']
   ],
-  ZHOU_1F_WARNING_CALL:[
-    ['DUTY_LOG','在 316 值班簿旁攤開黃色便條','警衛的留言','「護理師叫我把照片傳給你。收到就從那裡打去急診，別再跑下來。照片裡的人一直往電梯走。」'],
-    ['316_PHONE','用 316 分機把警告直接送到急診']
-  ],
-  CHEN_3F_ROUTE_RECONCILE:[
-    ['room','留在四樓，進值班室取三樓傳來的收件聯','晚班護理師','「查哨板的收件聯傳過來了。你看清楚，簽收章的時間比送出還早。那時推床根本沒離開急診。」'],
-    ['4F_DUTY_PHONE','接通值班室電話，向 316 回報轉送次序','值班醫師','「我把一樓出入簿、急診存根、四樓門封跟收件聯逐一念給你。先別掛，你再把收件時間讀一次。」']
-  ]
+
 };
 
 export function relayZone(step,evidence){
   if(!relays[step]||!evidence?.['promise:watch'])return;
-  return step==='CHEN_3F_ROUTE_RECONCILE'?'first_campus_4f':'first_campus_3f';
+  return 'first_campus_3f';
 }
 
 export function preparePromises(step,beats,evidence){
@@ -92,7 +81,6 @@ export function preparePromises(step,beats,evidence){
       beat.promiseTarget=id==='room'?{dutyRoomEntry:true,prompt}:{id,prompt};
       beat.label=beat.review=prompt;
       if(text)beat.lines=[{speaker,text}];
-      else if(step==='ZHOU_1F_WARNING_CALL')beat.lines[0]={speaker:'現場',text:'我按下 316 分機上的轉接鍵。樓下警衛的呼吸聲退到線路另一頭。'};
     });
   }
   const bedside=answer(ward,evidence),keepsake=answer(patient,evidence),rescue=answer(relay,evidence);

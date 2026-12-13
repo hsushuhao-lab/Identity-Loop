@@ -37,7 +37,7 @@ function bedDetails(s,second,cloth){
 
 function seat(s,second,single=false){
   const width=single?.52:1.50,dy=second?.03:0;
-  const cloth=second?0x54676b:0x617464,light=second?0x758182:0x8d8d75,frame=second?0x594339:wood;
+  const cloth=second?0x146479:0x823331,light=second?0x4f96a1:0xb36444,frame=second?0x594339:wood;
   for(const x of [-width/2+.10,width/2-.10])for(const z of [-.20,.20])s.box(x,.11,z,.057,.22,.057,frame);
   s.rounded(0,.265+dy,.028,width,.115,.57,.023,frame);
   const cushions=single?[0]:[-.353,.353];
@@ -82,7 +82,7 @@ function printedNote(zone,id,title,pages,table,offset,size,rotation=0){
     ctx.fillStyle=row===3?'#ad8e69':'#bfb28f';ctx.fillRect(19,53+row*15,278-(row%3)*3,1);
   }
   ctx.fillStyle='#414238';ctx.font='bold 34px sans-serif';ctx.fillText(title,23,41,278);
-  ctx.fillStyle='#7e5c45';ctx.font='21px serif';ctx.fillText(id==='WARD_4F_ACTIVITY_LOG'?'最後一次清點　02:16':'毯子抖過，再摺兩道。',31,171,256);
+  ctx.fillStyle='#7e5c45';ctx.font='21px serif';ctx.fillText(id==='WARD_4F_ACTIVITY_LOG'?'最後一次清點　02:16':id==='WARD_5F_ACTIVITY_LOG'?'末班車已經過站。':'毯子抖過，再摺兩道。',31,171,256);
   const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
   const face=new THREE.Mesh(new THREE.PlaneGeometry(...size),new THREE.MeshStandardMaterial({map,roughness:.92}));
   face.rotation.x=-Math.PI/2;face.position.y=.033;card.add(face);
@@ -91,22 +91,47 @@ function printedNote(zone,id,title,pages,table,offset,size,rotation=0){
 }
 
 function activityCorner(zone,second){
-  const o=zone.planOrigin,x=o+(second?3.48:-3.85),z=second?-14.10:-12.1;
-  grounded(zone,second?'Ward5F_VisitorBench':'Ward4F_ActivityBench',[x-(second?.34:0),0,z-.44],s=>seat(s,second));
-  grounded(zone,second?'Ward5F_CompanionChair':'Ward4F_EmptyChair',[x+(second?-1.27:1.27),0,z+.49],s=>seat(s,second,true),second?.77:-.77);
+  const o=zone.planOrigin,x=o-3.85,z=-12.1;
+  // The families folded these from visiting slips. The last one hangs lower.
+  model(zone,second?'Ward5F_Ferry':'Ward4F_Cranes',[x,3.2,z+.53],s=>{
+    s.cylinder(0,-.15,0,.009,.009,.30,trim);
+    s.box(0,-.30,0,1.13,.024,.024,wood);
+    for(const [i,u] of [-.43,0,.43].entries()){
+      const y=-.58-i*.155;
+      s.cylinder(u,(y-.30)/2,0,.004,.004,-y-.30,0xa13526);
+      s.ring(u,y+.028,0,.026,.006,0xe2ae54);
+      const fold=(points,color,z)=>s.cloth(points.map(([a,b])=>[u+a,y+b]),z,color);
+      if(second){
+        fold([[-.2,0],[.18,0],[.10,-.09],[-.10,-.09]],0x197c88,-.012);
+        fold([[-.09,0],[0,.12],[.1,0]],0xe8bd78,-.012);
+        fold([[.18,0],[-.1,-.09],[.1,-.09]],0x173e60,.009);
+      }else{
+        fold([[-.19,.06],[0,-.025],[.14,.105],[.19,.054],[.14,.068],[.064,-.078],[-.055,-.083]],0xb02a23,-.012);
+        fold([[-.07,-.075],[-.14,.15],[.065,-.078]],0xf16a40,.009);
+        fold([[0,-.08],[.072,.1],[.07,-.078]],0x812021,-.033);
+      }
+      s.cylinder(u,y-.135,0,.004,.004,.12,trim);
+      s.lathe(u,y-.23,0,[[.032,0],[.023,.012],[.02,.04],[0,.044]],0xce9142);
+    }
+  });
+  grounded(zone,second?'Ward5F_VisitorBench':'Ward4F_ActivityBench',[x,0,z-.44],s=>seat(s,second));
+  grounded(zone,second?'Ward5F_CompanionChair':'Ward4F_EmptyChair',[x+1.27,0,z+.49],s=>seat(s,second,true),-.77);
   const table=grounded(zone,second?'Ward5F_FamilyTea':'Ward4F_ActivityTable',[x,0,z+.53],s=>{
     lowTable(s,second);
     s.box(.25,.544,-.043,.116,.025,.146,second?0x657c75:0x828271,0,-.10);
     if(second){
-      s.lathe(-.19,.532,.038,[[0,0],[.041,0],[.05,.006],[.048,.078],[.043,.08],[.041,.072],[.034,.013],[0,.013]],0xc2b59b);
-      s.ring(-.14,.576,.038,.023,.006,trim);
-      s.box(.104,.544,.075,.205,.023,.132,0xa28972,0,.1);
+      s.lathe(.235,.532,.145,[[0,0],[.041,0],[.05,.006],[.048,.078],[.043,.08],[.041,.072],[.034,.013],[0,.013]],0xc2b59b);
+      s.ring(.285,.576,.145,.023,.006,trim);
+      s.box(.11,.544,.088,.151,.023,.11,0xa28972,0,.1);
     }else{
       s.box(.25,.563,-.048,.092,.013,.124,0x7b624b,0,-.19);
       s.box(.28,.571,-.081,.041,.004,.038,0xc8b795,0,-.19);
     }
   });
-  if(!second)printedNote(zone,'WARD_4F_ACTIVITY_LOG','活動點名冊',[
+  printedNote(zone,second?'WARD_5F_ACTIVITY_LOG':'WARD_4F_ACTIVITY_LOG',second?'家屬留言簿':'活動點名冊',second?[
+    '小滿在紙角畫了一張車票，寫著「媽，妳坐靠窗。我們兩個人用一張票就好。」',
+    '下頁是同一幅畫，車窗裡貼著一隻手，指尖朝下。'
+  ]:[
     '拍球、摺報紙、喝水。最後一欄是收椅子，有人只圈了邊角那把。',
     '「結束後三十二把椅子都歸位。」背面有人補了一行：「第 33 把朝著電梯，先別搬。」'
   ],table,[-.13,.533,.032],[.269,.186],.12);
@@ -116,7 +141,7 @@ function stationWork(zone,second){
   const desk=zone.workstations.find(w=>w.id===(second?'second_station_C':'first_station_C'))?.desk;
   const y=new THREE.Box3().setFromObject(desk).max.y;
   const {mesh}=model(zone,second?'Ward5F_EnvelopeTray':'Ward4F_HandoffTray',[desk.position.x+.64,Number.isFinite(y)?y:.76,desk.position.z],s=>{
-    s.rounded(0,.013,0,.335,.026,.238,.008,second?0x556f73:0x606955);
+    s.rounded(0,.013,0,.335,.026,.238,.008,second?0x146476:0x8e2923);
     const fold=(x,z)=>.003+Math.max(z,0)*Math.max(z,0)*1.30+.003*Math.sin(x*44);
     for(let layer=0;layer<3;layer++){
       s.sheet(-.022,.026+layer*.004,layer*.005,.228,.159,layer%2?0xc4b993:paper,.06-layer*.13,fold);
@@ -135,7 +160,7 @@ function dutyCorner(zone,second){
       lowTable(s,true);
       s.cylinder(.226,.545,.130,.068,.075,.026,wood);
       s.cylinder(.226,.716,.130,.012,.012,.316,steel);
-      s.lathe(.226,.861,.130,[[.106,0],[.103,.012],[.057,.158],[.055,.161],[.054,.151],[.095,.011],[.106,0]],0xb59d78);
+      s.lathe(.226,.861,.130,[[.106,0],[.103,.012],[.057,.158],[.055,.161],[.054,.151],[.095,.011],[.106,0]],0xd88742);
     });
     printedNote(zone,'WARD_5F_DUTY_BLANKET','夜班借物簿',[
       '陶杯放在右邊，摺毯留給等到天亮的人。借出不寫姓名，只在早班來時把空欄劃掉。',

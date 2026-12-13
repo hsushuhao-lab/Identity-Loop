@@ -300,14 +300,12 @@ export class WorldRouter {
         this.afterimage?.(this.camera,delta);
         if(!zone.returnBridgeActive&&!zone.nightStation?.returningBank)this.windowTrace?.(this.camera,delta);
         zone.updateLanding?.(this.camera,delta);
+        if(!zone.returnBridgeActive&&!zone.nightStation?.returningBank)this.hauntings?.(zone,this.activeZoneId,this.camera,delta,gameState.gameTime);
         if(zone.officeGlass && !zone.levelInstance.officeDoorOpen)zone.officeGlass(this.camera,delta);
       }
     }
     if (!document.hidden && this.hospitalSimulation) {
-      const systems = this.activeZoneInstance?.hospitalSystems;
-      this.hospitalSimulation.advance(delta, { time:gameState.gameTime,
-        blocked: systems ? (x,z)=>systems.blockedStaff(x,z,this.controller.position) : undefined });
-      systems?.synchronizeStaff(delta,this.controller.position);
+      this.hospitalSimulation.advance(delta,{time:gameState.gameTime});
     }
     const portal = ROUTE_PORTALS.find(p => {
       const allowed=!p.gated||(p.requiresFlag&&gameState.getFlag(p.requiresFlag));

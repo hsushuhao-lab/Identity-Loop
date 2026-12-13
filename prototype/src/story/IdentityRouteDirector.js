@@ -267,7 +267,7 @@ export class IdentityRouteDirector {
       this.beatIndex = firstPendingM1Beat(this.gameState, this.manager.runSave, this.beats.length);
       this.m1EntryTriggered = this.beatIndex > 0;
     }
-    if(this.step==='M3'&&this.manager.currentIdentity==='ZHOU'&&this.manager.runSave.evidence['route:M3:1']){
+    if(this.step==='M3'&&this.manager.runSave.evidence['route:M3:1']){
       this.gameState.setFlag('ER0033_SLIP_COLLECTED',true);
       this.beatIndex=2;
     }
@@ -497,15 +497,11 @@ export class IdentityRouteDirector {
     if (step === 'CHEN_OPEN_SKYBRIDGE') return { auto: true };
 
     if(identity==='ZHANG'){
-      if(step==='ZHANG_2F_PRESENCE_CHECK') return index===0
-        ? {id:'ER_NURSE_COMPUTERS',prompt:'核對急診兩次現場紀錄'}
-        : {id:'ER_DOCTOR_CHARTING',prompt:'分列床邊評估與空床紀錄'};
+      if(step==='ZHANG_2F_PRESENCE_CHECK'||step==='ZHANG_3F_OBSERVATION_RECORD')return {auto:true};
       if(step==='ZHANG_4F_WITNESS_RETURN') return index===0
         ? {id:'408C_BED_PLAQUE',prompt:'回訪 408C，聽完原話'}
         : {id:'IDENTITY_4F_NURSE_STATION',prompt:'留下原話與查核狀態'};
-      if(step==='ZHANG_3F_OBSERVATION_RECORD') return index===0
-        ? {id:'DUTY_LOG',prompt:'整理值班簿中的親見與轉述'}
-        : {type:'legacy_terminal_316',prompt:'完成未確認事項交班'};
+
     }
 
     if(identity==='CHEN'){
@@ -514,13 +510,11 @@ export class IdentityRouteDirector {
         : {id:'IDENTITY_GUARD_PHONE',prompt:'接聽警衛台急診來電'};
       if(step==='CHEN_2F_HANDOFF_RECEIPT') return index===0
         ? {id:'ER_NURSE_COMPUTERS',prompt:'到急診檢傷櫃台核對原始存根',receipt:true}
-        : {id:'ER_DOCTOR_CHARTING',prompt:'到急診醫師診療研究室補寫交接回執'};
+        : {auto:true};
       if(step==='CHEN_4F_DESTINATION_CHECK') return index===0
         ? {id:'BED33_409_SEALED',prompt:'在 409 門外確認目的地'}
         : {id:'IDENTITY_4F_NURSE_STATION',prompt:'向護理站確認接收狀態'};
-      if(step==='CHEN_3F_ROUTE_RECONCILE') return index===0
-        ? {id:'GUARD_SIGN_2117',prompt:'核對三樓收件聯的時間'}
-        : {type:'legacy_terminal_316',prompt:'在 316 留下四份來源的轉送鏈對照'};
+      if(step==='CHEN_3F_ROUTE_RECONCILE')return {auto:true};
     }
 
     if (step === 'M1') {
@@ -572,27 +566,13 @@ export class IdentityRouteDirector {
       return {id:'4F_DUTY_PHONE',prompt:'接聽 00:30 急診來電'};
     }
     if(step==='LI_ER_0033') return { id:'ER_DOCTOR_CHARTING', prompt:'查看 00:33 有紀錄但沒有人的掛號' };
-    if(step==='LI_316_ARCHIVE'){
-      if(index===0)return {type:'legacy_terminal_316',prompt:'在 316 舊終端查 1998-ER-0217',passthrough:true,completeFlag:'M3_316_DECODED'};
-      return {id:'316_PHONE',prompt:'接聽 316 電話，前往第二院區'};
-    }
+    if(step==='LI_316_ARCHIVE')return {auto:true};
     if(step==='LI_OUTBOUND_8F')return {auto:true};
     if(step==='LI_3F_EVIDENCE')return {evidenceSweep:true};
 
     if (step === 'M3') {
       if (index === 0) return { id: '2F_JANE_DOE_ASSESSMENT', prompt: '評估急診身分待確認男性' };
-      // Zhang and Zhou receive the slip during the bedside handoff, before being
-      // sent to 316; do not leave a hidden second ER interaction pending.
-      if (index === 1) return ['ZHANG','ZHOU'].includes(identity)
-        ? {auto:true}
-        : { id: 'ER_GHOST_REGISTRATION', prompt: '查詢 00:33 異常掛號' };
-      if (index === 2) return {
-        ...(['ZHANG','ZHOU'].includes(identity)?{id:'316_LEGACY_TERMINAL'}:{}),
-        type:'legacy_terminal_316',
-        prompt:'在 316 舊終端查詢 1998-ER-0217',
-        passthrough:true,
-        completeFlag:'M3_316_DECODED'
-      };
+      return {auto:true};
     }
 
     if (step === 'M4') {
@@ -605,11 +585,10 @@ export class IdentityRouteDirector {
       if (index === 1) return { id: 'SECOND_CHEST_PATIENT', prompt: '評估 504B 胸痛病人' };
       if (index === 2) return { id: 'SECOND_CHEST_TRANSFER', prompt: '查看醫囑單' };
       if (index === 3) return {
-        id: 'IDENTITY_SECOND_5F_NURSE_STATION',
-        auto:!!this.manager.runSave?.evidence?.['promise:voice'],
+        auto:true,
         prompt: (identity==='ZHOU'||identity==='CHEN')
-          ? '回 5F 護理站電腦交班並歸還會診備用鑰匙'
-          : '回 5F 護理站電腦回報 504B 處置'
+          ? '在床邊交班並歸還會診備用鑰匙'
+          : '在床邊回報 504B 處置'
       };
       if(identity==='CHEN'){
         if(index===4) return { id:'CHEN_5042_LOCKBOX', prompt:'進入 5F 值班室，查看桌下私人金屬保險箱' };
@@ -663,14 +642,7 @@ export class IdentityRouteDirector {
       if(index===0) return {auto:true};
       return { id: 'IDENTITY_GUARD_PHONE', prompt: '接聽正在響的警衛台電話' };
     }
-    if(identity==='ZHOU'){
-      if(step==='ZHOU_1F_WARNING_CALL') return index===0
-        ? {id:'OLD_GUARD_POST',prompt:'攤開便條，說清需要提醒的事'}
-        : {id:'IDENTITY_GUARD_PHONE',prompt:'主動打給急診，不等下一張照片'};
-      if(step==='ZHOU_2F_WARNING_READBACK') return index===0
-        ? {id:'ER_NURSE_COMPUTERS',prompt:'請急診護理師回讀收到的警告'}
-        : {id:'ER_DOCTOR_CHARTING',prompt:'留下回讀內容與尚待處理的事'};
-    }
+    if(step==='ZHOU_1F_WARNING_CALL'||step==='ZHOU_2F_WARNING_READBACK')return {auto:true};
     if (step === 'ZHOU_2117_RETURN') return { id: 'GUARD_SIGN_2117', prompt: '查看 21:17 查哨板' };
 
     if (step === 'M6') {
@@ -1430,7 +1402,7 @@ export class IdentityRouteDirector {
       if(beat.chenCrosscheck||beat.zhangCareReview||beat.zhouWarningReview){
         const review=beat.chenCrosscheck||beat.zhangCareReview||beat.zhouWarningReview;
         let submitted=false;
-        this.uiManager.openStoryChoice({
+        const ask=()=>this.uiManager.openStoryChoice({
           title:review.title,body:review.body,hint:review.retry,primaryText:review.primary,secondaryText:review.secondary,
           onPrimary:()=>{
             if(submitted)return;
@@ -1444,18 +1416,20 @@ export class IdentityRouteDirector {
             submitted=true;
             this.uiManager.closeStoryChoice(false);
             this.uiManager.showDialogue([{speaker:'內心',text:review.retry}],()=>{
+              if(this.bindingFor().auto){submitted=false;ask();return;}
               this.controller.enabled=true;
               this.renderObjective();
             });
           }
         });
+        ask();
         return;
       }
       if(beat.chenTransportChoice){
         this.uiManager.openStoryChoice({
           title:'第一院區 2F 急診｜醫囑單',
           body:'傳真機吐出一張已經填好的「無名男性留觀個案 → 既定病區」醫囑單。\n\n要扣留這張來源可疑的單據，還是順著既有流程簽署？',
-          hint:'單上的目的地早於床邊評估，也沒有接收人。先保留原單，才能回 316 查它從哪裡來。',
+          hint:'單上的目的地早於床邊評估，也沒有接收人。留下原單，請急診連線查來源。',
           primaryText:'扣留單據，拒絕盲從',
           secondaryText:'簽署交接，送入既定病區',
           systemTrap:'secondary',
@@ -1463,10 +1437,10 @@ export class IdentityRouteDirector {
             this.uiManager.closeStoryChoice(false);
             this.gameState.setFlag('CHEN_ER_TRANSFER_REJECTED',true);
             this.gameState.setFlag('ER0033_SLIP_COLLECTED',true);
-            persistentMemory.addJournalNote('CHEN_ER_TRANSFER_REJECTED','急診拒絕把身分未核對的男性沿既有單據送入既定病區；保留 1998-ER-0217 存根回 316 查驗。');
+            persistentMemory.addJournalNote('CHEN_ER_TRANSFER_REJECTED','急診拒絕把身分未核對的男性沿既有單據送入既定病區；保留 1998-ER-0217 存根連線查驗。');
             this.uiManager.showDialogue([
               {speaker:'值班醫師',text:'「不行。第二院區怎麼可能事先替第一院區開好目的地未核對的醫囑單？」'},
-              {speaker:'值班醫師',text:'「把單據扣下。1998-ER-0217 存根給我，我帶回 316 查。」'}
+              {speaker:'值班醫師',text:'「把單據扣下。1998-ER-0217 存根給我，請連線 316。」'}
             ],()=>{void this.completeBeat();});
           },
           onSecondary:()=>{
@@ -1580,7 +1554,7 @@ export class IdentityRouteDirector {
         this.uiManager.openStoryChoice({
           title:'00:33｜有紀錄，但沒有病人',
           body:'系統已有 1998-ER-0217，建檔時間 00:33；檢傷區、候診區、留觀床卻完全找不到對應的人。\n\n要只查閱既有舊索引，還是把這筆異常直接建立成新的「無名病人」病歷？',
-          hint:'現場三處都找不到病人。只帶原本的流水號回 316 查舊索引。',
+          hint:'現場三處都找不到病人。用原本的流水號連線查舊索引。',
           primaryText:'只查既有紀錄，不新建',
           secondaryText:'建立無名新病歷',
           systemTrap:'secondary',
@@ -1589,7 +1563,7 @@ export class IdentityRouteDirector {
             this.gameState.setFlag('ER0033_SLIP_COLLECTED',true);
             this.gameState.setFlag('LI_0033_NO_DUPLICATE_RECORD',true);
             this.uiManager.showDialogue([
-              {speaker:'內心',text:'「現場沒有人。那我把這筆紀錄帶回 316 處理、查終端。」'}
+              {speaker:'內心',text:'「現場沒有人。請把 316 的查詢結果傳到急診。」'}
             ],()=>{void this.completeBeat();});
           },
           onSecondary:()=>{
@@ -1715,7 +1689,7 @@ export class IdentityRouteDirector {
     }else if(this.step==='LI_ER_0033'){
       objective='到急診醫師診療研究室查看無名氏異常病歷';
     }else if(this.step==='LI_316_ARCHIVE'){
-      objective=this.beatIndex===0?'回 316 查舊終端':'接聽 316 電話';
+      objective=this.beatIndex===0?'接收 316 索引':'接聽轉接來電';
     }else if(this.step==='LI_3F_EVIDENCE'){
       const admin=this.gameState.getFlag('ADMIN_OFFICE_ENTERED');
       const archive=this.gameState.getFlag('ARCHIVE_ROOM_ENTERED');
@@ -1723,7 +1697,7 @@ export class IdentityRouteDirector {
         ? (this.worldRouter.activeZoneId==='b2_archive'?'離開 B2，返回 3F 行政辦公室與文史室':'前往第一院區 3F 行政辦公室與文史室')
         : admin&&archive?'回 316 辦公室':!admin?'打開行政辦公室':'打開文史室';
     }else if(this.step==='M6'&&this.awaitingZone==='phantom_6f'){
-      objective=this.worldRouter.activeZoneId==='first_campus_4f'?'搭一般電梯回三樓 316':'搭一般電梯回四樓值班室';
+      objective=this.worldRouter.activeZoneId==='first_campus_4f'?'搭一般電梯到一樓找警衛查門禁':'搭一般電梯回四樓值班室';
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex>0&&this.beatIndex<6){
       const next=['','翻開值班簿，簽到並閱讀交班附註','從書桌下方活動櫃取得 HIS 登入卡','使用 HIS 工作站完成電子交班','依值班簿的附註解開電子櫃','從櫃中領取正式鑰匙與感應卡'][this.beatIndex];
       objective='完成 316 交班（可自由操作）｜'+next;
@@ -1776,6 +1750,12 @@ export class IdentityRouteDirector {
 
     try {
       if (beat.flag) this.gameState.setFlag(beat.flag, true);
+      if((this.step==='M3'&&this.beatIndex===2)||(this.step==='LI_316_ARCHIVE'&&this.beatIndex===0)){
+        for(const flag of ['ER0033_SLIP_COLLECTED','M3_316_DECODED','LEGEND_ER0033_RESOLVED','ER0033_INDEX_MATCH','B2_LEGACY_SOURCE'])this.gameState.setFlag(flag,true);
+        persistentMemory.rememberEvidence('M3_316_LEGACY_INDEX');
+        persistentMemory.addJournalNote('ER0033_DECODED_IDENTITY_LOOP','急診收到 316 回傳的 1998-ER-0217 索引。工務識別 ENG-860214，責任醫師 MED-87，完整姓名欄受損。');
+        soundManager.playComputerBeep();
+      }
       if (beat.annieFlag) this.gameState.setFlag(beat.annieFlag, true);
       if (beat.cartCheck) this.gameState.setFlag('M2_CART_CHECKED',true);
       if(this.step==='M2'&&this.beatIndex===0&&this.manager.currentIdentity==='ZHANG'){

@@ -29,6 +29,17 @@ export class WardFloorplan {
     this.layoutVersion='USER_PLAN_20260923_IMAGE_V5_2';this.activityHall=null;this.layoutPlan=null;
     this.zoneGroup=new THREE.Group();this.zoneGroup.name=`${campus}_${floor}F_PLAN_V5_2`;
   }
+  mountCartDetails(root){
+    for(const [name,id] of [['MedicineCart','medication'],['TreatmentCart','treatment']]){
+      const cart=this.zoneGroup.getObjectByName(`ClinicalProp_${this.campus}_station_${id}_cart`);
+      const detail=root.getObjectByName(name);
+      detail.position.set(0,0,0);detail.rotation.set(0,0,0);cart.add(detail);
+      if(id==='medication')for(const part of cart.children){
+        if(part.geometry?.type==='CylinderGeometry'&&part.geometry.parameters.height===.12)part.visible=false;
+      }
+    }
+  }
+
   build(){this.scene.add(this.zoneGroup);const second=this.campus==='second',o=second?72:0,walls=new PlanWalls(this);this.planOrigin=o;
     this.gf.buildFloor(this.zoneGroup,this.walkables,o,0,-10,24,24,this.gf.materials.floorTile);
     this.gf.buildCeiling(this.zoneGroup,o,3.2,-10,24,24);
@@ -54,7 +65,7 @@ export class WardFloorplan {
     room(6,[2,-22,7,-16],'south',4.5);
     room(7,[7,-22,12,-12],'west',-13);
     room(8,[7,-12,12,-6],'west',-9);
-    room(9,[7,-6,12,0],'west',-3,'ward','409 整修封閉');
+    room(9,[7,-6,12,0],'west',-3,'ward',second?undefined:'409 整修封閉');
 
     // Entrance vestibule storage room on the left, plant bay on the right.
     ordinaryRoom(this,walls,{id:'STORE_ENTRY',label:'儲藏室',rect:[o-12,0,o-7,2],side:'east',door:1,kind:'storage',protectedArea:false,storageLock:'knob'});
@@ -99,7 +110,7 @@ export class WardFloorplan {
       const keySurfaceY=Number.isFinite(keyTop)?keyTop:.76;
       const consultKey=new THREE.Group();
       consultKey.name='IdentitySecond5F_ConsultSpareKey';
-      consultKey.position.set(o-2.72,keySurfaceY+.008,-2.30);
+      consultKey.position.set(o-2.72,keySurfaceY+.008,-2.33);
       const consultRing=new THREE.Mesh(new THREE.TorusGeometry(.052,.008,8,22),this.gf.materials.stainless);
       consultRing.rotation.x=Math.PI/2;consultKey.add(consultRing);
       const consultBlade=new THREE.Mesh(new THREE.BoxGeometry(.028,.012,.16),this.gf.materials.stainless);

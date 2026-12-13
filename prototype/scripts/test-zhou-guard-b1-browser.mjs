@@ -83,27 +83,26 @@ try{
   await travel('first_campus_1f_elevator','first_campus_2f');await waitTarget('2F_JANE_DOE_ASSESSMENT');
   const hit=await aim('2F_JANE_DOE_ASSESSMENT');await shot('zhou-er-bedside-target');return {hit,lines,...await state()};
  });
- await check('Bedside assessment hands over 1998-ER-0217 automatically, before 316 becomes objective',async()=>{
+ await check('Bedside assessment hands over 1998-ER-0217 automatically, before remote readback',async()=>{
   await page.keyboard.press('KeyE');await dialogue();
   await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===1&&!!window.__storyQA.uiManager.dialogueSequence);
-  const lines=await dialogue();assert.match(lines.join(' '),/帶回 316/);
-  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===2);const s=await state();
-  assert.equal(s.slip,true);assert.equal(s.decoded,false);assert.equal(s.awaiting,'first_campus_3f');assert.match(s.objective,/綠字.*終端/);return {lines,...s};
+  const lines=await dialogue();assert.match(lines.join(' '),/封存索引/);
+  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===2);
+  const s=await state();assert.equal(s.slip,true);assert.equal(s.decoded,false);assert.equal(s.zone,'first_campus_2f');return {lines,...s};
  });
- await travel('first_campus_2f_elevator','first_campus_3f');await waitTarget('316_LEGACY_TERMINAL');
- await check('The existing green terminal is reachable with E, and refresh preserves the obtained receipt',async()=>{
-  const hit=await aim('316_LEGACY_TERMINAL');assert.match(await page.locator('#interaction-prompt').innerText(),/1998-ER-0217/);await shot('zhou-316-green-terminal-E-ready');
+ await check('Refresh resumes the readback at ER with the receipt intact',async()=>{
   const seed=await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed);
   await page.evaluate(()=>history.replaceState(null,'',location.pathname+'?qa=story'));
-  await page.reload({waitUntil:'load',timeout:120000});await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,{},{timeout:120000});
+  await page.reload({waitUntil:'load',timeout:120000});
+  await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector?.beatIndex===2&&!!window.__storyQA.uiManager.dialogueSequence);
   await page.evaluate(()=>{window.__zhouTick=setInterval(()=>window.__storyQA.identityRouteDirector.update(),16);});
-  const s=await state();assert.equal(s.zone,'first_campus_3f');assert.equal(s.beat,2);assert.equal(s.slip,true);assert.equal(s.decoded,false);assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed),seed);
-  await waitTarget('316_LEGACY_TERMINAL');return {hit,seed,restored:s};
- });
- await check('One E queries the old index, then goes to the pending warning, never replaying 4F',async()=>{
-  await aim('316_LEGACY_TERMINAL');await page.keyboard.press('KeyE');assert.match(await page.locator('#subtitle-text').innerText(),/1998-ER-0217/);
-  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.step==='ZHOU_1F_WARNING_CALL');assert.equal((await state()).decoded,true);
-  await shot('zhou-query-complete-next-warning');await page.keyboard.press('KeyE');await page.keyboard.press('KeyE');assert.equal((await state()).step,'ZHOU_1F_WARNING_CALL');return await state();
+  const s=await state();assert.equal(s.zone,'first_campus_2f');assert.equal(s.slip,true);assert.equal(s.decoded,false);
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed),seed);
+  await shot('zhou-index-at-er');
+  const reply=await dialogue();assert.match(reply.join(' '),/1998-ER-0217/);
+  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.step==='ZHOU_1F_WARNING_CALL');
+  assert.equal((await state()).decoded,true);assert.equal((await state()).zone,s.zone);
+  return {seed,restored:s,reply};
  });
  await seed('CHEN','CHEN_M8_DISPATCH');
  await check('B1 detailed room uses rendered geometry with clear central circulation',async()=>{
@@ -122,9 +121,9 @@ try{
   await shot('b1-locker-open-ledger-E');await page.keyboard.press('KeyE');await dialogue();await waitTarget('CHEN_DISPATCH_SERVICE_LIFT');
   return {board,reader,log,visibility};
  });
- await check('B1 service lift still returns to 316 final paired choices',async()=>{
+ await check('B1 service lift still returns to 316 with only the four final names',async()=>{
   const hit=await e('CHEN_DISPATCH_SERVICE_LIFT');await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneId==='first_campus_3f'&&window.__storyQA.identityRouteDirector.step==='M9');
-  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.canEnterB2()),false);await shot('chen-refined-b1-return-316');await e('316_LEGACY_TERMINAL');await page.locator('#identity-loop-panel.m9-open').waitFor();assert.equal(await page.locator('input[type=radio][name^=m9-]').count(),8);assert.equal(await page.locator('.identity-entry-submit').isDisabled(),true);return {hit,...await state()};
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.canEnterB2()),false);await shot('chen-refined-b1-return-316');await e('316_LEGACY_TERMINAL');await page.locator('#identity-loop-panel.m9-open').waitFor();assert.equal(await page.locator('input[type=radio][name^=m9-]').count(),4);assert.equal(await page.locator('input[name=m9-name]').count(),4);assert.equal(await page.locator('.identity-entry-submit').isDisabled(),true);return {hit,...await state()};
  });
  await seed('CHEN','CHEN_M8_DISPATCH');await page.setViewportSize({width:390,height:844});
  await pose([-.35,1.7,.3],[1.4,1.2,-10],'b1-refined-narrow-390');

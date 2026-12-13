@@ -20,20 +20,20 @@ const notes={
   second_campus_2f:'第二院區，凌晨二點十七分。監視器拍到我推著空床進了電梯。我當時就睡在簾子後面。醒來時，床輪上還滴著水。'
 };
 
-function printed(w,h,draw){
+export function printed(w,h,draw){
   const paper=document.createElement('canvas');paper.width=w;paper.height=h;
   draw(paper.getContext('2d'));
   const map=new THREE.CanvasTexture(paper);map.colorSpace=THREE.SRGBColorSpace;
   return map;
 }
 
-function face(parent,map,width,height,x,y,z,yaw=0){
+export function face(parent,map,width,height,x,y,z,yaw=0){
   const plane=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
   plane.position.set(x,y,z);plane.rotation.y=yaw;parent.add(plane);
   return plane;
 }
 
-function paperCharm(c){
+export function paperCharm(c){
   c.fillStyle='#c69946';c.fillRect(3,2,122,498);
   c.fillStyle='#e5bc60';c.fillRect(6,3,116,489);
   c.strokeStyle='#972e1c';c.lineWidth=3;c.strokeRect(11,13,106,467);
@@ -58,21 +58,7 @@ function paperCharm(c){
   }
 }
 
-function screen(s,seat,color){
-  for(const x of [-1.21,0,1.21]){
-    s.box(x,1.21,0,.075,2.42,.135,oak);
-    s.box(x,.1,0,.091,.2,.157,iron);
-    s.box(x,1.07,0,.083,.04,.144,brass);
-  }
-  for(const y of [.09,.96,2.34])s.box(0,y,0,2.46,.11,.13,oak);
-  for(const x of [-.605,.605]){
-    s.box(x,.5,0,1.14,.75,.088,iron);
-    s.box(x,.53,0,1.02,.61,.103,color);
-    s.box(x,1.65,0,1.13,1.29,.036,0x8d9d8b);
-    for(let i=-5;i<=5;i++)s.box(x+i*.097,1.65,0,.012,1.29,.05,0x61756b);
-    for(const y of [1.17,2.12])s.box(x,y,0,1.14,.027,.077,oak);
-  }
-  if(!seat)return;
+function bench(s,color){
   for(const x of [-.82,.82]){
     s.box(x,.225,.31,.065,.45,.07,iron);s.box(x,.03,.31,.085,.06,.46,iron);
   }
@@ -87,8 +73,6 @@ function screen(s,seat,color){
   }
 }
 
-// The partitions are in the same local frame as the lift. Collision follows
-// each screen including its bench, with the transverse aisle behind it.
 export function dressLanding(zone,id){
   const core=zone.verticalCore;
   const compact=id==='second_campus_2f',service=id==='b1_dispatch_hub';
@@ -98,27 +82,16 @@ export function dressLanding(zone,id){
     zone.zoneGroup.add(root);
     if(service){root.position.set(8.7,0,-4.2);root.rotation.y=Math.PI/2;}
   }else return;
-  const z=compact?-1.27:service?-1.55:core?-2:-2.96;
-  const half=compact?1.26:service?1.85:core?1.68:1.55;
   const second=id.startsWith('second');
-  const color=second?0x47615e:id.endsWith('4f')||id.endsWith('2f')?0x68504a:0x576553;
-  root.updateWorldMatrix(true,false);
-  const block=(x1,z1,x2,z2,h)=>zone.colliders.push(new THREE.Box3(
-    new THREE.Vector3(x1,0,z1),new THREE.Vector3(x2,h,z2)).applyMatrix4(root.matrixWorld));
   const wings=[];
-  for(const side of [-1,1]){
-    const wing=new THREE.Group();root.add(wing);wings.push(wing);
-    const along=compact||service;
-    if(along){
-      wing.position.set(side*half,0,compact?-.55:-1.4);
-      wing.rotation.y=-side*Math.PI/2;
-    }else wing.position.set(side*(half+1.25),0,z);
-    const seat=!!core&&!compact;
-    const panel=addModel(wing,'lift-screen-'+seat+'-'+color,s=>screen(s,seat,color));
-    panel.name='LandingScreen';
-    zone.colliders.push(new THREE.Box3().setFromObject(wing));
-  }
   if(core&&!compact){
+    const color=second?0x215f68:id.endsWith('4f')||id.endsWith('2f')?0x953d30:0x526a52;
+    for(const side of [-1,1]){
+      const seat=addModel(root,'waiting-bench-'+color,s=>bench(s,color));
+      seat.position.set(side*3.14,0,-3.65);seat.updateWorldMatrix(true,false);
+      zone.colliders.push(new THREE.Box3().setFromObject(seat));
+      wings.push(seat);
+    }
     const ward=!!zone.wardDoor;
     const keepsake=addModel(wings[second?0:1],ward?'landing-folded-blanket':'landing-effects',s=>{
       if(ward){
@@ -138,31 +111,13 @@ export function dressLanding(zone,id){
     });
     keepsake.position.set(second?.7:-.7,.522,.336);
   }
-  const arch=addModel(root,'lift-header-'+half,s=>{
-    for(const side of [-1,1]){
-      s.box(side*(half-.04),1.59,0,.126,3.18,.18,iron);
-      s.box(side*(half-.04),.12,0,.166,.24,.22,oak);
-      s.box(side*(half-.04),1.04,0,.157,.042,.205,brass);
-    }
-    s.box(0,2.89,0,half*2,.54,.18,iron);
-    s.box(0,2.635,0,half*2,.035,.235,brass);
-    s.box(0,2.592,0,1.62,.052,.12,0xdad3b8);
-  });
-  arch.position.z=z;
-  for(const side of [-1,1])block(side*(half-.04)-.07,z-.10,side*(half-.04)+.07,z+.10,3.18);
   const text=headings[id]||'護理站　／　病房區';
   if(core){
     const bulb=new THREE.PointLight(second?0xffce91:0xbddfcf,6.2,5.5,2);
     bulb.position.set(-.62,2.53,.62);root.add(bulb);
-    if(compact)zone.colliders.push(new THREE.Box3().setFromObject(bedCurtain(root)));
   }
-  const sign=printed(640,96,c=>{
-    c.fillStyle='#183630';c.fillRect(0,0,640,96);c.strokeStyle='#998968';c.lineWidth=3;c.strokeRect(4,4,632,88);
-    c.fillStyle='#dbd7b7';c.font='bold 44px serif';c.textAlign='center';c.fillText('↑　'+text,320,63);
-  });
-  face(root,sign,2.12,.318,0,2.87,z+(service?-.093:.093),service?Math.PI:0);
   const map=printed(128,512,paperCharm);
-  const seal=face(root,map,.123,.492,-half+.04,1.64,z+.098);
+  const seal=face(root,map,.132,.52,-1.65,1.61,core?3.874:service?.135:1.84,Math.PI);
   seal.name='LiftPaperSeal';seal.rotation.z=-.022;
   if(core){
     seal.userData={interactable:true,id:'LIFT_SEAL_'+id,type:'archive_document',label:'讀符紙背面的值夜手記',
@@ -170,31 +125,15 @@ export function dressLanding(zone,id){
         '紙角有兩行不同的字。\n「窗上的手印，擦裡面還是外面？」\n「兩面我都擦過了。」']};
     zone.interactables.push(seal);
   }
-  if(compact||!core){
-    for(const [x,y,r] of [[.52,1.87,.12],[.2,1.67,-.08],[-.38,1.82,.04]]){
-      const slip=face(wings[1],map,.115,.46,x,y,.044);slip.rotation.z=r;slip.raycast=()=>{};
+  if(compact){
+    for(const [x,y,r] of [[1.48,1.79,.09],[1.71,1.68,-.08],[1.94,1.62,.04]]){
+      const slip=face(root,map,.11,.44,x,y,-3.79);slip.rotation.z=r;slip.raycast=()=>{};
     }
   }
   if(core)zone.updateLanding=watchLanding(root,core.origin,id);
 }
 
-function bedCurtain(root){
-  const curtain=addModel(root,'203-curtain',s=>{
-    s.box(0,2.66,0,1.62,.044,.044,brass);
-    for(const x of [-.73,.73])s.cylinder(x,2.92,0,.012,.012,.52,iron);
-    for(let i=0;i<10;i++){
-      const x=i*.081-.047;
-      s.ring(x,2.618,0,.052,.008,brass);
-      const angle=i%2?.68:-.68;
-      s.box(x,1.43,0,.107,2.3,.012,i%2?0x546f64:0x879484,0,angle);
-      s.box(x,.44,0,.107,.052,.016,0xb8ad89,0,angle);
-    }
-  });
-  curtain.position.set(2.04,0,1.06);
-  return curtain;
-}
-
-function wetSole(c){
+export function wetSole(c){
   c.fillStyle='#170f0bf5';c.strokeStyle='#b4c8b8a8';c.lineWidth=2;
   c.beginPath();c.moveTo(46,96);
   c.bezierCurveTo(17,38,120,38,109,102);
@@ -211,7 +150,7 @@ function wetSole(c){
   for(let i=0;i<770;i++){c.fillStyle='#0008';c.fillRect(i*101%127,i*i*61%253,1+i%5,1+i%2);}
 }
 
-function wallVisitor(c){
+export function wallVisitor(c){
   c.filter='blur(6px)';c.fillStyle='#060807';
   c.beginPath();c.moveTo(36,512);c.lineTo(52,301);
   c.bezierCurveTo(57,206,27,137,99,124);
@@ -232,6 +171,7 @@ function watchLanding(root,[cx,cz],id){
   const dir=new THREE.Vector3(),point=new THREE.Vector3(cx-2.38,1.48,cz+3.86);
   const delta=new THREE.Vector3();
   const haunted=['first_campus_3f','first_campus_4f','second_campus_2f','second_campus_5f'].includes(id);
+  const drift=Math.random()*.46-.23;
   let away=0,seen=0,shadow,trail;
   return (camera,dt)=>{
     const x=camera.position.x-cx,z=camera.position.z-cz;
@@ -245,7 +185,7 @@ function watchLanding(root,[cx,cz],id){
       const map=printed(128,256,wetSole);
       for(let i=0;i<8;i++){
         const side=i%2?1:-1;
-        const foot=face(trail,map,.202,.372,side*.11+Math.sin(i*.66)*.09,.006,3.34-i*.51);
+        const foot=face(trail,map,.202,.372,side*.11+Math.sin(i*.66)*.09+drift*(1-i/8),.006,3.34-i*.51);
         foot.rotation.set(-Math.PI/2,0,side*.13);foot.scale.x=side;foot.raycast=()=>{};
         foot.material.opacity=.96-i*.042;foot.visible=false;
       }

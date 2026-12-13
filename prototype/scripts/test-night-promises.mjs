@@ -6,9 +6,9 @@ import {askAtEmergency} from '../src/story/EmergencyConversations.js';
 
 const routes={
   LI:['LI_RETURN_DUTY_0033','LI_ER_0033','316_PHONE'],
-  CHEN:['CHEN_3F_ROUTE_RECONCILE','CHEN_2F_HANDOFF_RECEIPT','4F_DUTY_PHONE'],
-  ZHANG:['ZHANG_2F_PRESENCE_CHECK','ZHANG_2F_PRESENCE_CHECK','316_LEGACY_TERMINAL'],
-  ZHOU:['ZHOU_1F_WARNING_CALL','ZHOU_2F_WARNING_READBACK','316_PHONE']
+  CHEN:['CHEN_3F_ROUTE_RECONCILE','CHEN_2F_HANDOFF_RECEIPT'],
+  ZHANG:['ZHANG_2F_PRESENCE_CHECK','ZHANG_2F_PRESENCE_CHECK'],
+  ZHOU:['ZHOU_1F_WARNING_CALL','ZHOU_2F_WARNING_READBACK']
 };
 const postscripts=new Set(),calls=new Set();
 for(const [role,[relay,er,receiver]] of Object.entries(routes)){
@@ -21,7 +21,7 @@ for(const [role,[relay,er,receiver]] of Object.entries(routes)){
       const evidence=m.runSave.evidence;
       preparePromises(step,scene,evidence);
       if(step===relay){
-        assert.equal(relayZone(step,evidence),mask&1?undefined:role==='CHEN'?'first_campus_4f':'first_campus_3f');
+        assert.equal(relayZone(step,evidence),role==='LI'&&!(mask&1)?'first_campus_3f':undefined);
         assert.equal(scene[1].promiseTarget?.id,mask&1?undefined:receiver);
       }
       if(step==='M7')calls.add(scene[0].lines[0].text);

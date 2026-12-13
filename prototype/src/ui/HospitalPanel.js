@@ -17,7 +17,7 @@ export class HospitalPanel {
   open(id) {
     this.previousEnabled = this.controller.enabled; this.controller.enabled = false; this.controller.resetInput();
     document.exitPointerLock?.(); this.root.classList.add('active');
-    this.show({ HOSPITAL_PHONE:'phone', HOSPITAL_BADGE:'badge', HOSPITAL_WHEELCHAIR:'wheelchair', HOSPITAL_STAFF:'patrol' }[id] || 'terminal');
+    this.show({ HOSPITAL_PHONE:'phone', HOSPITAL_BADGE:'badge', HOSPITAL_WHEELCHAIR:'wheelchair' }[id] || 'terminal');
     this.root.querySelector('[data-close]').focus();
   }
   close(soundCaption) {
@@ -47,11 +47,11 @@ export class HospitalPanel {
       content.innerHTML = `<h3>夜間門禁核對</h3><p>授權紀錄與現場通行需分別確認。此讀卡器只讀取值班紀錄。</p><button data-scan>刷卡核對</button>${status}`;
       content.querySelector('[data-scan]').onclick = () => { const {identity,time}=this.context(); this.status(this.simulation.scanBadge(identity,time)); };
     } else if (tab === 'patrol') {
-      content.innerHTML = `<h3>器材巡查</h3><p>巡查路線在護理站東側走廊。推動輪椅後，人員會到停放位置查看，然後繼續巡查。</p><p data-patrol></p><button data-ask>詢問巡查情況</button>${status}`;
+      content.innerHTML = `<h3>器材巡查</h3><p>巡查員透過 708 分機回報。這支分機的聲音，總比紀錄慢一拍。</p><p data-patrol></p><button data-ask>詢問巡查情況</button>${status}`;
       content.querySelector('[data-patrol]').textContent = this.simulation.staffStatus();
       content.querySelector('[data-ask]').onclick = () => this.status(this.simulation.staffReply(this.context()));
     } else if (tab === 'cctv') {
-      content.innerHTML = `<h3>4F 器材區位置監看</h3><p>● 值班醫師　□ 輪椅　▲ 巡查人員<br>平面位置示意，依目前現場更新。雙指縮放，雙點還原。</p><div class="hospital-map-frame"><canvas class="hospital-map" width="420" height="420" aria-label="4F 即時位置示意"></canvas></div>`;
+      content.innerHTML = `<h3>4F 器材區位置監看</h3><p>● 值班醫師　□ 輪椅　▲ 708 回報位置<br>平面位置示意，依目前現場更新。雙指縮放，雙點還原。</p><div class="hospital-map-frame"><canvas class="hospital-map" width="420" height="420" aria-label="4F 即時位置示意"></canvas></div>`;
       this.drawCCTV(); this.cctvTimer = setInterval(()=>this.drawCCTV(),250);
     } else {
       content.innerHTML = `<h3>輪椅收納</h3><p>椅背收納袋裡是一張無名器材盤點單。車輪有新擦痕。</p><p data-pad></p><button data-push>推到另一個停放位置</button>${status}`;

@@ -19,6 +19,11 @@ const rooms={
     {x:6.875,z:-11.66,yaw:-pi/2,w:1.05,prints:[0]},
     {x:6.875,z:-15.67,yaw:-pi/2,w:1.25,prints:[1]}
   ],
+  second_campus_5f:[
+    {x:64.14,z:-6.25,yaw:pi/2,w:3.75,prints:[0,1],furniture:'bench'},
+    {x:78.875,z:-11.66,yaw:-pi/2,w:1.05,prints:[3]},
+    {x:78.875,z:-15.67,yaw:-pi/2,w:1.25,prints:[2]}
+  ],
   first_campus_2f:[
     {x:-8.35,z:-3.28,yaw:0,w:4.9,prints:[1,3],furniture:'chairs'},
     {x:3.65,z:8.27,yaw:pi,w:4.1,sill:.86}
@@ -50,7 +55,8 @@ export function installNightInteriors(zone,id){
   const root=new THREE.Group();root.name='NightWardJoinery';zone.zoneGroup.add(root);
   const enamel=nightTexture('enamel-boards','#697762',true);
   const prints=nightTexture('night-prints','#817864');
-  const paint=new THREE.MeshStandardMaterial({map:enamel,color:0xe2e2d2,roughness:.67});
+  const tint={second_campus_5f:0x7bccdc,first_campus_2f:0xefad80,first_campus_8f:0xb59ac7,first_campus_3f:0xd3b172};
+  const paint=new THREE.MeshStandardMaterial({map:enamel,color:tint[id]??0xe2e2d2,roughness:.67});
   const timber=new THREE.MeshStandardMaterial({color:0x4b382f,roughness:.63});
   const brass=new THREE.MeshStandardMaterial({color:0xbda471,metalness:.47,roughness:.46});
   const paper=new THREE.MeshStandardMaterial({color:0xc5bba2,roughness:.92});

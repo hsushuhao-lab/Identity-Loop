@@ -19,12 +19,7 @@ export class FirstCampus4F extends WardFloorplan {
       mount('TemporaryBed',find('Bed33_AssignmentForm'));
       mount('RoomStatus',find('Bed33_HIS409Sheet'));
       mount('ShiftLedgers',find('FourF_StationDesktopSet'));
-      const cart=find('ClinicalProp_first_station_medication_cart');
-      mount('MedicineCart',cart);
-      mount('TreatmentCart',find('ClinicalProp_first_station_treatment_cart'));
-      for(const part of cart.children){
-        if(part.geometry?.type==='CylinderGeometry' && part.geometry.parameters.height===.12)part.visible=false;
-      }
+      this.mountCartDetails(root);
       this.keyedDoors.room_409.leaf.attach(root.getObjectByName('Seal409'));
       for(const part of this.zoneGroup.children){
         if(part.name==='Bed33_409_WarningTape')part.visible=false;

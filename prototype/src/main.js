@@ -1,4 +1,5 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
+import {shiftHauntings} from './art/ShiftHauntings.js';
 // main.js - Night Corridor Act 1
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -341,6 +342,8 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
     location.reload();
   });
 },onRouteStep:step=>soundManager.setRouteTheme(identityManager.currentIdentity,step)});
+if(identityLoopMode)worldRouter.hauntings=shiftHauntings(identityManager,controller,()=>
+  identityRouteDirector.busy||uiManager.dialogueSequence||cinematicDirector.activeId||identityManager.runSave.runEnded);
 const hospitalCasePanel=new HospitalCasePanel({simulation:hospitalSimulation,controller,worldRouter,
   context:()=>({identity:identityManager.currentIdentity,mainline:identityLoopMode?(identityRouteDirector.bindingFor()?.prompt||'依任務面板繼續目前章節'):'依任務面板繼續值班流程'})});
 const hospitalExcursion=new HospitalExcursion({simulation:hospitalSimulation,worldRouter,controller,

@@ -12,9 +12,9 @@ const errors=[];
 try{
   for(const [id,step,zone,receiver] of [
     ['LI','LI_RETURN_DUTY_0033','first_campus_3f','316_PHONE'],
-    ['ZHANG','ZHANG_2F_PRESENCE_CHECK','first_campus_3f','316_LEGACY_TERMINAL'],
-    ['ZHOU','ZHOU_1F_WARNING_CALL','first_campus_3f','316_PHONE'],
-    ['CHEN','CHEN_3F_ROUTE_RECONCILE','first_campus_4f','4F_DUTY_PHONE']
+    ['ZHANG','ZHANG_2F_PRESENCE_CHECK','first_campus_2f','ZHANG_4F_WITNESS_RETURN'],
+    ['ZHOU','ZHOU_1F_WARNING_CALL','first_campus_2f','ZHOU_2F_WARNING_READBACK'],
+    ['CHEN','CHEN_3F_ROUTE_RECONCILE','first_campus_4f','M6']
   ]){
     const page=await browser.newPage({viewport:{width:1280,height:760}});
     page.on('pageerror',e=>errors.push(String(e)));
@@ -73,14 +73,19 @@ try{
     await seed(step);
     await visit('');
     assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId),zone);
-    if(id==='CHEN'){
-      await page.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(-9.1,1.7,6);q.identityRouteDirector.update()});
-      await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);await read();
-    }else await use(id==='ZHANG'?'316_PHONE':'DUTY_LOG');
-    if(id==='ZHANG')await reply();
-    await use(receiver);
-    if(id!=='LI'){
-      await page.locator('#story-choice-modal.active #btn-story-primary').click();await read();
+    if(id==='LI'){
+      await use('DUTY_LOG');await use(receiver);
+    }else{
+      const waitDialogue=()=>page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);
+      if(id==='ZHANG')await reply();
+      else {await waitDialogue();await read();}
+      await waitDialogue();await read();
+      const choice=page.locator('#story-choice-modal.active');
+      await choice.locator('#btn-story-secondary').click();await read();
+      await choice.waitFor();
+      assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId),zone);
+      await choice.locator('#btn-story-primary').click();await read();
+      await page.waitForFunction(next=>window.__storyQA.identityRouteDirector.step===next,receiver);
     }
     await page.waitForFunction(s=>window.__storyQA.identityRouteDirector.step!==s,step);
     if(id==='LI'){

@@ -35,9 +35,9 @@ function approach(z,o){
  throw Error('No supported unobstructed approach: '+o.userData.id);
 }
 let z=router.loadZone('second_campus_5f');
-await test('All four routes report through the 5F computer',()=>{
+await test('All four routes check in at the 5F computer and report at bedside',()=>{
  const computer=z.workstations.find(w=>w.id==='second_station_A').screen;assert.equal(computer.userData.id,'IDENTITY_SECOND_5F_NURSE_STATION');assert(!z.zoneGroup.getObjectByName('IdentitySecond5F_Intercom'));
- for(const identity of ['LI','ZHOU','ZHANG','CHEN']){const d=Object.create(IdentityRouteDirector.prototype);d.manager={currentIdentity:identity};for(const index of [0,3]){const b=d.bindingFor('M4',index);assert.equal(b.id,computer.userData.id);assert.doesNotMatch(b.prompt,/對講機/);assert.match(b.prompt,/電腦/);}}
+ for(const identity of ['LI','ZHOU','ZHANG','CHEN']){const d=Object.create(IdentityRouteDirector.prototype);d.manager={currentIdentity:identity};assert.equal(d.bindingFor('M4',3).auto,true);const b=d.bindingFor('M4',0);assert.equal(b.id,computer.userData.id);assert.doesNotMatch(b.prompt,/對講機/);assert.match(b.prompt,/電腦/);}
  return approach(z,computer);
 });
 await test('Medical order is visible and independently pickable',()=>approach(z,z.secondCampusTreatmentOrder));
