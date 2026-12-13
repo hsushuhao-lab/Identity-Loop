@@ -129,7 +129,13 @@ try{
  await pose([-.35,1.7,.3],[1.4,1.2,-10],'b1-refined-narrow-390');
  await check('B2 visible door and prompt use neutral exit wording',async()=>{
   await page.setViewportSize({width:1280,height:860});
-  await page.evaluate(()=>window.__storyQA.load('b2_archive','b2_archive_entry'));
+  await page.evaluate(async()=>{
+   const q=window.__storyQA,u=q.uiManager;
+   await q.prefetch({zoneId:'b2_archive'});
+   q.load('b2_archive','b2_archive_entry');
+   u.closeAllTransientOverlays();u.dialogueSequence=null;u.subtitleEl.classList.remove('visible');
+   q.controller.enabled=true;
+  });
   await pose([0,1.7,-1.1],[0,1.45,1.6],'b2-neutral-exit-sign');const hit=await aim('B2_ONE_WAY_EXIT');
   const text=await page.locator('#interaction-prompt').innerText();assert.match(text,/經由逃生門離開/);assert.doesNotMatch(text,/3F/);await shot('b2-neutral-exit-E-prompt');return {hit,text};
  });
