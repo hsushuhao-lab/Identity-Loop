@@ -135,5 +135,62 @@ export function addFixtureScatter(group, shafts, level) {
   const scatter = new THREE.Mesh(geometry, fixtureScatterMaterial());
   scatter.name = 'NightFixtureScatter';
   scatter.raycast = () => {};
+  addDust(scatter, shafts, level);
   group.add(scatter);
+}
+
+// One point cloud for all shafts. The existing render loop supplies its clock,
+// so changing floors leaves no animation callback, listener or texture running.
+let dustMaterial;
+function addDust(scatter, shafts, level) {
+  const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (motion?.matches) return;
+  const positions = [], colors = [], phases = [];
+  for (const {at:[x,y,z], color, drop, width, amount} of shafts) {
+    const tint = new THREE.Color(color).multiplyScalar(amount * level * 3);
+    for (let i = 0; i < 26; i++) {
+      const phase = i * 2.39996;
+      const height = .12 + .76 * ((i * 17 % 26) / 26);
+      const radius = width * (.05 + .31 * ((i * 7 % 26) / 26)) * (1 - .4 * height);
+      positions.push(x + Math.cos(phase) * radius, y - drop * (1 - height), z + Math.sin(phase) * radius);
+      colors.push(tint.r, tint.g, tint.b);
+      phases.push(phase);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('phase', new THREE.Float32BufferAttribute(phases, 1));
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius += .15;
+  dustMaterial ??= new THREE.ShaderMaterial({
+    vertexColors:true, transparent:true, depthWrite:false, toneMapped:false,
+    blending:THREE.AdditiveBlending, uniforms:{seconds:{value:0}},
+    vertexShader:`
+      attribute float phase;
+      uniform float seconds;
+      varying vec3 tint;
+      void main() {
+        float t = phase + seconds * (.32 + .09 * sin(phase));
+        vec3 drift = vec3(.065*sin(t), .104*cos(.73*t), .051*cos(t));
+        vec4 view = modelViewMatrix * vec4(position + drift, 1.);
+        tint = color * (.65 + .35 * cos(t)) * smoothstep(.22, .7, -view.z);
+        gl_Position = projectionMatrix * view;
+        gl_PointSize = clamp(7. / max(1., -view.z), 1.2, 3.6);
+      }`,
+    fragmentShader:`
+      varying vec3 tint;
+      void main() {
+        vec2 d = gl_PointCoord - .5;
+        gl_FragColor = vec4(tint, .62 * (1. - smoothstep(.0, .25, dot(d,d))));
+      }`
+  });
+  const dust = new THREE.Points(geometry, dustMaterial);
+  dust.name = 'NightFixtureDust';
+  dust.raycast = () => {};
+  dust.onBeforeRender = () => {
+    if (!motion?.matches) dustMaterial.uniforms.seconds.value = performance.now() * .001;
+  };
+  scatter.geometry.addEventListener('dispose', () => geometry.dispose());
+  scatter.add(dust);
 }

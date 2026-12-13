@@ -1,5 +1,6 @@
 import { AccessDoor } from '../shared/AccessDoor.js';
 import { installNightStation } from '../../art/NightShiftStations.js';
+import { attachRemaster } from '../../art/RemasterAsset.js';
 // Skybridge.js - Milestone M7: Enclosed Long Structural Connector Bridge
 import * as THREE from 'three';
 import { worldNarrative, isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
@@ -281,6 +282,18 @@ export class Skybridge {
     for(const side of [-1,1])solid(sight,this.gf.materials.metal,[side*.045,.075,0],[.034,.12,.035]);
     sight.userData={interactable:true,id:'EAST_BANK_SIGHT',type:'east_bank_sight',label:'沿準星看東岸病房與水面'};
     this.interactables.push(sight);
+    void attachRemaster(art,'bridgeWatch',root=>{
+      const device=root.getObjectByName('Sight1992');
+      for(const part of sight.children)part.visible=false;
+      device.position.set(0,0,0);
+      device.rotation.set(0,0,0);
+      sight.add(device);
+      this.glassTrace=root.getObjectByName('GlassTrace');
+      this.glassTrace.visible=false;
+      this.glassTrace.raycast=()=>{};
+      this.glassTrace.material.depthWrite=false;
+      this.glassTrace.renderOrder=2;
+    });
     // Midpoint between the ward and its reflection on the panorama cylinder.
     const eastAngle=(464/1920-.5)*Math.PI;
     this.bankViewPoint=new THREE.Vector3(30-64.5*Math.sin(eastAngle),3,-30*Math.cos(eastAngle));
@@ -300,11 +313,25 @@ export class Skybridge {
 
   setReturningBank(returning){
     this.nightStation.returningBank=returning;
+    this.traceAt=null;
+    if(this.glassTrace)this.glassTrace.visible=false;
     if(this.eastBank)this.eastBank.material.uniforms.returnPass.value=returning?1:0;
+  }
+
+  inspectEastGlass(camera){
+    if(!this.nightStation.returningBank || this.traceAt!=null)return;
+    this.traceAt=this.horrorClock+.36;
+    const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+    const toGlass=new THREE.Vector3(53.78,1.81,-1.937).sub(camera.position).normalize();
+    soundManager.playGlassTaps(right.dot(toGlass));
   }
 
   update(camera,delta=0){
     this.horrorClock+=delta;
+    if(this.glassTrace && this.traceAt!=null && this.horrorClock>=this.traceAt){
+      this.glassTrace.visible=true;
+      this.glassTrace.material.opacity=THREE.MathUtils.smoothstep(this.horrorClock-this.traceAt,0,1.16);
+    }
     const phase = gameState.gameTime >= '03:30' && gameState.gameTime < '17:00' ? 'DAWN' : (gameState.gameTime >= '21:17' || gameState.gameTime < '03:30') ? 'DEEP_NIGHT' : 'DUSK';
     for (const landscape of this.distantLandscapes || []) landscape.userData.setExteriorPhase?.(phase);
     if(camera.position.x>=55&&gameState.getFlag('M4_CHEST_RESOLVED'))this.returnBridgeActive=true;

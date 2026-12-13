@@ -74,6 +74,22 @@ function openPack(){
 // still downloading. Later scene requests consume the same in-flight archive.
 const pack=typeof __OPENING_ART_PACK__==='undefined'?null:openPack();
 
+export async function readRoomReflection(){
+  const file='room-reflection.bin';
+  const blob=await pack?.get(file);
+  if(!blob||blob.size!==384*512*2)return null;
+  pack.release(file);
+  const delta=new Uint16Array(await blob.arrayBuffer());
+  const rgba=new Uint16Array(delta.length*4);
+  let level=0;
+  for(let i=0;i<delta.length;i++){
+    level=(level+delta[i])&65535;
+    rgba[i*4]=rgba[i*4+1]=rgba[i*4+2]=level;
+    rgba[i*4+3]=0x3c00; // half-float 1
+  }
+  return rgba;
+}
+
 // Only the production build has the pack. Both paths feed the original bytes to
 // the same Three.js decoder. A fresh fetch on retry owns a fresh abort signal.
 export async function loadOpeningFile(url,load,{packed=true}={}){

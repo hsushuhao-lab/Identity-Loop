@@ -7,7 +7,7 @@ export const IDENTITY_ROUTES=Object.freeze({
 
 export const ROUTE_STEPS=Object.freeze({
   ZHANG_OPEN_4F:{zoneId:'first_campus_4f',spawn:'m3_4f_nursing_station',label:'護理站報到',time:'16:50'},
-  ZHOU_OPEN_8F:{zoneId:'first_campus_8f',spawn:'m6_8f_bridge_entry',label:'院史長廊',time:'16:50'},
+  ZHOU_OPEN_8F:{zoneId:'first_campus_8f',spawn:'zhou_gallery_photo',label:'院史長廊',time:'16:50'},
   CHEN_OPEN_SKYBRIDGE:{zoneId:'skybridge',spawn:'m7_skybridge_mid',label:'天橋來電',time:'16:50'},
   M1:{zoneId:'first_campus_3f',spawn:'m0_316_entrance',label:'316 交班',time:'17:00'},
   ZHANG_OUTBOUND_8F:{zoneId:'first_campus_8f',spawn:'first_8f_lift',label:'八樓天橋前往第二院區',time:null},

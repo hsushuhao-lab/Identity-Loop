@@ -11,6 +11,7 @@ import { disposeZoneArt } from '../../art/ArtResources.js';
 import {addBedsidePatient} from '../../art/BedsidePatient.js';
 import {buildHospitalWheelchair} from '../../art/HospitalWheelchair.js';
 import {furnishWardNight} from '../../art/WardNightDecor.js';
+import {dressWardRooms} from '../../art/WardRooms.js';
 import { PlanWalls, ordinaryRoom, nursingStationV5, workstation } from './PlanArchitecture.js';
 import { AccessDoor } from './AccessDoor.js';
 import { KeyedKnobDoor } from './KeyedKnobDoor.js';
@@ -215,6 +216,15 @@ export class WardFloorplan {
     furnishWardNight(this);
     this.zoneGroup.updateWorldMatrix(true,true);return this;
   }
+  update(camera){
+    if(this.roomDetailRequested || this.floor!==(this.campus==='first'?4:5))return;
+    // Leave the central station's opening transfer alone. Approach a side
+    // corridor or north exit before requesting details behind bedroom doors.
+    const {x,z}=camera.position;
+    if(Math.abs(x-this.planOrigin)<4.5 && z>-7)return;
+    this.roomDetailRequested=true;
+    dressWardRooms(this);
+  }
   buildDutyRoom(){
     const w=new PlanWalls(this);w.rect(-14,2,-8,10);w.cut('z',-8,6,1.4);
     this.gf.buildFloor(this.zoneGroup,this.walkables,-11,0,6,6,8,this.gf.materials.floorWood);
@@ -225,7 +235,7 @@ export class WardFloorplan {
     asset(this.zoneGroup,'hospitalBed',[-12.5,0,7.8],[1.2,.95,.97]);CollisionFactory.addBox(this.colliders,-12.5,.45,7.8,1.4,.9,2.2);
     solid(this.zoneGroup,this.gf.materials.doorWood,[-11.25,.28,8.1],[.5,.56,.5]);
     solid(this.zoneGroup,this.gf.materials.metal,[-11.25,.60,8.1],[.07,.08,.07]).name='DutyBedsideLampStem';
-    solid(this.zoneGroup,this.gf.materials.lightWarm,[-11.25,.76,8.1],[.19,.24,.19]);
+    this.dutyLampShade=solid(this.zoneGroup,this.gf.materials.lightWarm,[-11.25,.76,8.1],[.19,.24,.19]);
     workstation(this,{x:-10.0,z:3.1,id:'duty_desk'});
     const dutyDesk=this.workstations.find(w=>w.id==='duty_desk');
       const deskTop=dutyDesk?.desk?new THREE.Box3().setFromObject(dutyDesk.desk).max.y:NaN;

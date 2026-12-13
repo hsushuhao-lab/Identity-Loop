@@ -8,6 +8,8 @@ import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { Doorway } from '../shared/Doorway.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
+import { attachRemaster } from '../../art/RemasterAsset.js';
+import { gameState } from '../../core/GameState.js';
 
 export class FirstCampus8FBridgeEntry {
   constructor(scene, geometryFactory) {
@@ -157,7 +159,13 @@ export class FirstCampus8FBridgeEntry {
     this.zoneGroup.add(vitrineBase);
     const vitrineGlass = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.5, 0.42), this.gf.materials.glass);
     vitrineGlass.position.set(-2.0, 1.05, 1.55);
+    vitrineGlass.userData={interactable:true,id:'HERITAGE_CAMERA_8F',type:'archive_document',
+      label:'閱讀院史攝影器材借用卡',documentTitle:'院史攝影室・器材借用卡',
+      pages:['三十五毫米相機一部，底片兩卷。用途寫著「夜班合照」。借用人那一格，紙面被橡皮擦磨得起了毛。',
+        '背面有一行鉛筆字。\n\n「最後一格留給拍照的人。」\n\n旁邊那條試印紙排著四格。前三格拍的都是同一群人。第四格，只有黑。']};
     this.zoneGroup.add(vitrineGlass);
+    this.interactables.push(vitrineGlass);
+    this.colliders.push(new THREE.Box3(new THREE.Vector3(-2.51,0,1.325),new THREE.Vector3(-1.49,1.3,1.775)));
 
     this.gf.buildCeilingLight(this.zoneGroup, -2, 3.15, 0);
 
@@ -211,9 +219,33 @@ export class FirstCampus8FBridgeEntry {
     this.interactables.push(historyPhoto);
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_0_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
-    new AccessDoor(this,{id:'BRIDGE_ACCESS',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'天橋感應門',portal:'bridge_from_first',portalFace:-1,signDepth:.209,signY:2.55});
+    const gate=new AccessDoor(this,{id:'BRIDGE_ACCESS',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'天橋感應門',portal:'bridge_from_first',portalFace:-1,signDepth:.209,signY:2.55});
     wallTrim(this.zoneGroup,this.gf.materials);
+    void attachRemaster(this.zoneGroup,'gallery8',root=>{
+      // The gate can open before the transfer ends. Mount each leaf locally.
+      for(const [i,name] of ['GateLeft8','GateRight8'].entries()){
+        const panel=root.getObjectByName(name);
+        panel.position.set(0,0,0);panel.rotation.y=Math.PI;
+        gate.leaves[i].add(panel);
+      }
+      vitrineBase.visible=false;
+      gate.root.getObjectByName('Plaque__天橋感應門').visible=false;
+      vitrineGlass.material=new THREE.MeshBasicMaterial({visible:false});
+      root.updateWorldMatrix(true,true);
+      this.lens=root.getObjectByName('Lens8');
+      vitrineGlass.attach(root.getObjectByName('Vitrine8'));
+      this.update();
+      this.zoneGroup.updateMatrixWorld(true);
+    });
     return this;
+  }
+
+  update(){
+    if(!this.lens||this.lensTime===gameState.gameTime)return;
+    this.lensTime=gameState.gameTime;
+    const afterHours=this.lensTime>='21:17'||this.lensTime<'12:00';
+    this.lens.material.emissive.setHex(afterHours?0xff2112:0x77998c);
+    this.lens.material.emissiveIntensity=afterHours?2.5:1;
   }
 
   cleanup() {

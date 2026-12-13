@@ -18,9 +18,11 @@ assert.equal(packs.length,1);
 const zip=await readFile(dist+'/assets/'+packs[0]);
 const entries=unzipSync(zip);
 const files=Object.keys(entries);
-assert.equal(files.length,19);
+assert.equal(files.length,20);
+assert.equal(files[0],'room-reflection.bin');
+assert.deepEqual(Buffer.from(entries[files[0]]),await readFile('src/art/room-reflection.bin'));
 assert(files.includes('hospitalBed.glb'),'the ward bed travels with the other opening models');
-for(const name of files){
+for(const name of files.slice(1)){
   const folder=name.endsWith('.glb')?'models':'textures/opening';
   assert.deepEqual(Buffer.from(entries[name]),await readFile('public/assets/'+folder+'/'+name),name);
 }

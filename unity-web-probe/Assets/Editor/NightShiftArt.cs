@@ -18,7 +18,7 @@ public static class NightShiftArt
         const string target = "Assets/Generated/Remaster";
         Directory.CreateDirectory(target);
         AssetDatabase.Refresh();
-        foreach (string key in new[] { "room316", "station4", "guardDesk", "guard" })
+        foreach (string key in new[] { "room316", "station4", "guardDesk", "guard", "emergency2", "gallery8", "wardRooms", "bridgeWatch" })
         {
             string path = target + "/" + key + ".glb";
             File.Copy(Path.Combine(source, key + ".glb"), path, true);

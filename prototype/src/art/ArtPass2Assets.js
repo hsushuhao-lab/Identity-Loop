@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import reservoirMips from './ReservoirMips.js';
 
 const base=import.meta.env?.BASE_URL||'/';
 export const ART_PASS2=Object.freeze({
@@ -11,6 +12,7 @@ export const ART_PASS2=Object.freeze({
 const imageCache=new Map();
 const imagePromises=new Map();
 const nightTextures=new Map();
+for(const url of Object.values(reservoirMips))void preloadArtPass2Image(url).catch(()=>{});
 
 export function loadNightArt(file){
   return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
@@ -32,7 +34,7 @@ export function nightTexture(file,fallback,repeat=false){
   if(nightTextures.has(file))return nightTextures.get(file);
   const pixel=document.createElement('canvas');pixel.width=pixel.height=1;
   const ctx=pixel.getContext('2d');ctx.fillStyle=fallback;ctx.fillRect(0,0,1,1);
-  const texture=new THREE.Texture(pixel);
+  const texture=new THREE.Texture(imageCache.get(reservoirMips[file])||pixel);
   texture.name=file;texture.colorSpace=THREE.SRGBColorSpace;texture.userData.sharedAsset=true;
   if(repeat)texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
   texture.needsUpdate=true;nightTextures.set(file,texture);

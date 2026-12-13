@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 
@@ -64,18 +65,48 @@ try{
     assert.deepEqual(errors,[]);
     await page.close();
   }
+  const original=await readFile(new URL('../public/assets/characters/annie/annie-trainer.glb',import.meta.url));
   for(const mode of ['no-gzip-api','lost-packed-trainer']){
     const page=await browser.newPage();
-    let raw=0,packed=0;
-    page.on('request',r=>{if(r.url().endsWith('/annie-trainer.glb'))raw++;});
+    const raw=[],packed=[];
+    page.on('request',r=>{
+      if(r.url().endsWith('/annie-trainer.glb'))raw.push(r);
+      if(r.url().includes('/annie-trainer.glb.'))packed.push(r);
+    });
     if(mode==='no-gzip-api')await page.addInitScript(()=>{window.DecompressionStream=undefined;});
-    await page.route('**/annie-trainer.glb.*.gz.bin',route=>{packed++;return route.abort();});
+    else {
+      // A Playwright route also pauses every unrelated request for interception.
+      // Block only the packed trainer in Chromium, leaving the raw HTTP path intact.
+      const cdp=await page.context().newCDPSession(page);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.setBlockedURLs',{urls:['*annie-trainer.glb.*.gz.bin']});
+    }
     await page.goto(url+'?qa=story&identity=LI');
     await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneId==='first_campus_3f'&&!document.querySelector('#asset-loading-mask'));
-    await page.waitForFunction(()=>window.worldRouter.activeZoneInstance.levelInstance.anneGroup.userData.assetVersion===1);
-    assert.equal(await page.evaluate(()=>Object.keys(window.worldRouter.activeZoneInstance.levelInstance.anneGroup.userData.rig.bones).length),53,mode);
-    assert.equal(raw,1,mode);
-    assert.equal(packed,mode==='no-gzip-api'?0:1,mode);
+    // Download and model adoption are separate asynchronous steps. Polling the
+    // next painted frame conflates both with software rendering of the room.
+    const timing=await (await page.waitForFunction(()=>{
+      const raw=performance.getEntriesByType('resource').find(r=>r.name.endsWith('/annie-trainer.glb'));
+      if(!raw?.responseEnd)return false;
+      return {frame:performance.getEntriesByName('opening:render-submitted')[0].startTime,
+        request:raw.startTime,firstByte:raw.responseStart,end:raw.responseEnd,bytes:raw.decodedBodySize};
+    },null,{polling:100})).jsonValue();
+    console.log(mode,'raw HTTP',timing);
+    assert.ok(timing.request>=timing.frame,mode+' raw trainer must follow the opening frame');
+    assert.equal(timing.bytes,original.length,mode);
+    const applied=await (await page.waitForFunction(()=>{
+      const zone=window.worldRouter.activeZoneInstance;
+      const actors=[zone.levelInstance.anneGroup,zone.patrolAnnie];
+      if(!actors.every(a=>a.userData.assetVersion===1))return false;
+      return {at:performance.now(),bones:actors.map(a=>Object.keys(a.userData.rig.bones).length)};
+    },null,{polling:100})).jsonValue();
+    console.log(mode,{downloadMs:timing.end-timing.request,observedApplyMs:applied.at-timing.end,bones:applied.bones});
+    assert.deepEqual(applied.bones,[53,53],mode);
+    assert.equal(raw.length,1,mode);
+    assert.equal(packed.length,mode==='no-gzip-api'?0:1,mode);
+    const response=await raw[0].response();
+    assert.equal(response.status(),200,mode);
+    assert.ok((await response.body()).equals(original),mode+' must use the original GLB bytes');
     await page.close();
   }
   console.log('PASS both prologues skip Annie, the saved bridge reveal and 8F elevator glimpse use the full model, and 316 keeps all 53 bones when compression is unsupported or the packed model fails');

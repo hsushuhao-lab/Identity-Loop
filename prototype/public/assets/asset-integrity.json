@@ -571,8 +571,28 @@
     },
     {
       "file": "remaster/guard.glb",
-      "bytes": 626872,
-      "sha256": "8616dc3e677354c2f1ea0f9f0b2c2cf2f058e2e33f40fd20a872be0408f75edc"
+      "bytes": 528080,
+      "sha256": "de2ce67334f366a9c8642357da90db732ac7687e8205aba36f3f242a83eb46ea"
+    },
+    {
+      "file": "remaster/emergency2.glb",
+      "bytes": 485372,
+      "sha256": "1013982a0ec973bf712260f4985a1df6091120be69833e8a7a961fb1cd1dbdbe"
+    },
+    {
+      "file": "remaster/gallery8.glb",
+      "bytes": 439076,
+      "sha256": "7492e9aba6f0034b46e798473f0aab0dba1113c1fdfb11c70ca3072b9d020a67"
+    },
+    {
+      "file": "remaster/wardRooms.glb",
+      "bytes": 480472,
+      "sha256": "89df8642396f6161d62a3c7f1be32150d9da485afaaea7fcc23bbe78baa7929c"
+    },
+    {
+      "file": "remaster/bridgeWatch.glb",
+      "bytes": 335488,
+      "sha256": "6882ccb5c73c9fb37125244dd9f31639fd35ce3e1b02d1908b9bcaad6346dea4"
     }
   ]
 }

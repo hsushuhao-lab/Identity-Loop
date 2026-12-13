@@ -32,6 +32,7 @@ try{
       const q=window.__storyQA;await q.prefetch({zoneId:'skybridge'});q.load('skybridge','bridge_from_first');
     });
     await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.eastBank?.material.uniforms.eastMap.value.image.width===1920,null,{timeout:60000});
+    await page.waitForFunction(()=>!!window.__storyQA.worldRouter.activeZoneInstance.glassTrace,null,{timeout:60000});
     let outbound;
     for(const returning of [false,true]){
       const before=await page.evaluate(returning=>{
@@ -43,9 +44,15 @@ try{
         return {picked,supported:q.controller.supportedHeight(52.15,-.15)!==null,obstructed:q.controller.checkCollision(52.15,-.15),lamp:z.eastBank.material.uniforms.returnPass.value};
       },returning);
       assert.deepEqual(before,{picked:'EAST_BANK_SIGHT',supported:true,obstructed:false,lamp:Number(returning)});
+      assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.glassTrace.visible),false);
       await interact();
       const key=returning?'night-station:bridge-return':'night-station:bridge-bank';
       await page.waitForFunction(key=>window.__storyQA.identityManager.runSave.evidence[key],key);
+      if(returning)await page.waitForFunction(()=>{
+        const trace=window.__storyQA.worldRouter.activeZoneInstance.glassTrace;
+        return trace.visible && trace.material.opacity>.9;
+      });
+      else assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.traceAt),null);
       const data=await page.evaluate(()=>{
         const q=window.__storyQA,z=q.worldRouter.activeZoneInstance,c=q.controller;
         c.camera.updateMatrixWorld(true);

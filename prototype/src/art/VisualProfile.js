@@ -46,7 +46,8 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   // The reflection capture is a bright room. Let it fall away after visiting
   // hours, leaving the clinical lights, desk lamps and emergency glow distinct.
   const nightShift = ['first_campus_1f','first_campus_3f','first_campus_4f'].includes(zoneId);
-  scene.environmentIntensity = nightShift ? [.20,.12,.063,.042][stage] : .25;
+  const windowed = ['first_campus_2f','first_campus_8f','skybridge','second_campus_std'].includes(zoneId);
+  scene.environmentIntensity = nightShift ? [.20,.12,.063,.042][stage] : windowed ? [.22,.155,.105,.08][stage] : .25;
   scene.fog = null;
   group.userData.profile = zone.night ? 'NIGHT_NORMAL' : 'ACT1_DUSK_NORMAL';
   group.add(new THREE.HemisphereLight(

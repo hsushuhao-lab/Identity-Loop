@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { readRoomReflection } from './art/OpeningArtPack.js';
 import { auditSceneMaterials, preloadMaterialSurfaces } from './art/MaterialRegistry.js';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
 import { zoneAssetManifest, preloadZoneEssential, preloadZoneOptional } from './art/ZoneAssetManifest.js';
@@ -132,16 +133,45 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 container.appendChild(renderer.domElement);
-const reflectionRoom = new RoomEnvironment();
-const reflectionGenerator = new THREE.PMREMGenerator(renderer);
-scene.environment = reflectionGenerator.fromScene(reflectionRoom, .04).texture;
+const reflection=await readRoomReflection();
+if(reflection){
+  scene.environment=new THREE.DataTexture(reflection,384,512,THREE.RGBAFormat,THREE.HalfFloatType,
+    THREE.CubeUVReflectionMapping,THREE.ClampToEdgeWrapping,THREE.ClampToEdgeWrapping,THREE.LinearFilter,THREE.LinearFilter);
+  scene.environment.needsUpdate=true;
+  performance.mark('opening:reflection-ready');
+}else{
+  const reflectionRoom = new RoomEnvironment();
+  const reflectionGenerator = new THREE.PMREMGenerator(renderer);
+  scene.environment = reflectionGenerator.fromScene(reflectionRoom, .04).texture;
+  reflectionRoom.dispose();
+  reflectionGenerator.dispose();
+}
 scene.environmentIntensity = .25;
-reflectionRoom.dispose();
-reflectionGenerator.dispose();
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new OutputPass());
 const qualitySettings = new QualitySettings(renderer, composer);
+const torchSwitch=document.querySelector('#rounds-light');
+const torch=new THREE.SpotLight(0xffe3b8,7,9,.38,.83,1.65);
+torch.name='RoundsTorch';
+torch.position.set(.16,-.17,-.05);
+torch.target.position.set(.02,-.12,-3);
+torch.castShadow=true;
+torch.shadow.mapSize.set(512,512);
+torch.shadow.normalBias=.014;
+torch.shadow.camera.near=.16;
+torch.shadow.camera.far=9;
+scene.add(camera);
+torchSwitch.onchange=()=>{
+  if(torchSwitch.checked)camera.add(torch,torch.target);
+  else camera.remove(torch,torch.target);
+};
+document.addEventListener('keydown',event=>{
+  if(event.code!=='KeyF'||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+  if(event.target.matches?.('input,select,textarea,[contenteditable]')||
+      document.querySelector('.modal-overlay.active,.cutscene-overlay.active,#asset-loading-mask,#identity-loop-panel.visible'))return;
+  torchSwitch.click();
+});
 performance.mark('opening:renderer-ready');
 // GPU setup and network requests are independent. World factories below
 // still receive their complete models, materials and reflection environment.
@@ -898,6 +928,7 @@ controller.onInteract = async (interactable) => {
     }
     const zone=worldRouter.activeZoneInstance,station=zone.nightStation;
     controller.facePoint(zone.bankViewPoint);
+    zone.inspectEastGlass(camera);
     if(identityLoopMode)noticeNightStation(station,true,true);
     else uiManager.showSubtitle('東岸病房',station.readEastBank('LI').line,6400);
     return;

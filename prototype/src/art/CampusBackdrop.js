@@ -97,8 +97,19 @@ function addReservoir(root,sky,bridge,officeView){
               photo=mix(photo,bank,bank.a*smoothstep(.24,.72,-azimuth.y));
             #endif
           #endif
-          if(photo.a<0.01)discard;
-          color=mix(sky,photo.rgb*tint/max(photo.a,0.01),(1.0-smoothstep(0.76,1.0,v))*photo.a);
+          // Continuous bearings keep the distant shore intact while the detailed plate streams.
+          if(photo.a<0.01){
+            float h=v-.45;
+            float swell=sin(dot(azimuth,vec2(21.,-14.)))+.45*sin(dot(azimuth,vec2(59.,26.)));
+            float ridge=.13+.034*swell+.05*sin(azimuth.x*7.);
+            float forest=.074+.03*sin(azimuth.y*14.)+.016*swell;
+            float y=abs(h);
+            color=mix(sky,sky*.52+vec3(.025,.061,.075)*tint,1.-smoothstep(ridge,ridge+.005,y));
+            color=mix(color,vec3(.027,.066,.063)*tint,1.-smoothstep(forest,forest+.004,y));
+            if(h<0.)color=mix(color,sky*.38,.28+.05*sin(h*930.+swell))*vec3(.67,.79,.89);
+          }else{
+            color=mix(sky,photo.rgb*tint/max(photo.a,0.01),(1.0-smoothstep(0.76,1.0,v))*photo.a);
+          }
         }
         gl_FragColor=vec4(color,1.0);
         #include <colorspace_fragment>

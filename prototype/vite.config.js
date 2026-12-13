@@ -21,7 +21,8 @@ function openingArtPack(){
         ...readdirSync(new URL('textures/opening/',assets)).filter(f=>f.endsWith('.avif')).sort().map(f=>'textures/opening/'+f),
         ...models.map(name=>'models/'+name+'.glb')
       ];
-      const entries=Object.fromEntries(paths.map(path=>[path.split('/').pop(),readFileSync(new URL(path,assets))]));
+      const entries={'room-reflection.bin':readFileSync(new URL('./src/art/room-reflection.bin',import.meta.url)),
+        ...Object.fromEntries(paths.map(path=>[path.split('/').pop(),readFileSync(new URL(path,assets))]))};
       source=zipSync(entries,{level:6,mtime:new Date(2000,0,1)});
       fileName='assets/opening-'+createHash('sha256').update(source).digest('hex').slice(0,12)+'.zip';
       trainer=gzipSync(transposeTrainer(buildTrainerGlb(readFileSync(new URL('characters/annie/annie-trainer.glb',assets))),true),{level:9});
@@ -33,7 +34,7 @@ function openingArtPack(){
         details.push({type:'asset',fileName:path,source});
         detailPaths[file.slice(0,-4)]=path;
       }
-      return {define:{__OPENING_ART_PACK__:JSON.stringify(fileName),__OPENING_ART_COUNT__:paths.length,__PACKED_TRAINER__:JSON.stringify(trainerName),
+      return {define:{__OPENING_ART_PACK__:JSON.stringify(fileName),__OPENING_ART_COUNT__:Object.keys(entries).length,__PACKED_TRAINER__:JSON.stringify(trainerName),
         __REMASTER_PACKS__:JSON.stringify(detailPaths)}};
     },
     generateBundle(){

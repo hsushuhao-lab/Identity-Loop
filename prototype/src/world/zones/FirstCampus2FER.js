@@ -17,6 +17,7 @@ import { gameState } from '../../core/GameState.js';
 import {buildClinicalCart,buildDeskCluster,buildIvStand,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
 import {addBedsidePatient} from '../../art/BedsidePatient.js';
 import {dressEmergency} from '../../art/ReceptionEmergencyDecor.js';
+import {attachRemaster} from '../../art/RemasterAsset.js';
 
 export class FirstCampus2FER {
   constructor(scene, geometryFactory) {
@@ -189,7 +190,9 @@ export class FirstCampus2FER {
     const slipTexture=new THREE.CanvasTexture(slipCanvas);slipTexture.colorSpace=THREE.SRGBColorSpace;
     this.ghostRegistrationSlip=new THREE.Mesh(new THREE.PlaneGeometry(.23,.32),new THREE.MeshBasicMaterial({map:slipTexture,side:THREE.DoubleSide}));
     this.ghostRegistrationSlip.name='ER_GhostRegistration_Printout';
-    this.ghostRegistrationSlip.position.set(3.55,.965,6.72);this.ghostRegistrationSlip.rotation.x=-Math.PI/2;
+    // The print belongs in the triage output tray, including on a slow link.
+    const printBed=solid(this.art,this.gf.materials.wallDark,[3.593,1.1885,3.568],[.323,.092,.423]);
+    this.ghostRegistrationSlip.position.set(3.593,1.235,3.602);this.ghostRegistrationSlip.rotation.x=-Math.PI/2;
     this.ghostRegistrationSlip.visible=false;this.art.add(this.ghostRegistrationSlip);
     asset(this.art,'plant',[.55,0,4.25],[.7,.7,.7]);
 
@@ -441,6 +444,16 @@ export class FirstCampus2FER {
       if(child.name.startsWith('ArtAsset/') && new THREE.Box3().setFromObject(child).intersectsBox(wingVolume)) child.visible=false;
     }
     this.syncStoryState();
+    void attachRemaster(this.zoneGroup,'emergency2',root=>{
+      printBed.visible=false;
+      const cabinet=root.getObjectByName('Treatment2');
+      cabinet.userData={interactable:true,id:'ER_TREATMENT_INVENTORY',type:'archive_document',
+        label:'查看處置室清點紀錄',documentTitle:'處置室・夜間交接',
+        pages:['上層少了一瓶。清點的人在空格旁畫了一個圈，底下寫著「送回空盤」。',
+          '洗手台上的沖洗表也留著一筆空盤紀錄。兩處的筆跡一樣，只有這裡的字，是從紙背透過來的。']};
+      this.interactables.push(cabinet);
+      root.updateWorldMatrix(true,true);
+    });
     return this;
   }
 

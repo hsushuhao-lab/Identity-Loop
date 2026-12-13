@@ -24,9 +24,9 @@ $projectPath = (Resolve-Path '.\unity-web-probe').Path
 
 目前完成原始碼與網頁介面測試。Unity 編輯器建置、實際 3D 互動與時間數據待啟用引擎後取得。
 
-## P2 共用美術
+## P2 與後續場景共用美術
 
-三個樣段共用 [四份 GLB](../prototype/public/assets/remaster/)。每份以公尺建模，Y 軸朝上，內嵌 JPEG 或 PNG、金屬度與粗糙度材質。網頁版另產生有內容雜湊的壓縮檔，解壓後必須和原檔逐位元組相同。開場 ZIP 沿用原本的表面與家具。主模型在所在樓層繪出後才下載，警衛另外受劇情控制。
+網站與 Unity 試作共用 [八份 GLB](../prototype/public/assets/remaster/)。每份以公尺建模，Y 軸朝上，內嵌 JPEG 或 PNG、金屬度與粗糙度材質。網頁會產生含內容雜湊的壓縮檔，解壓後必須和原檔逐位元組相同。首幀使用基本場景與預先算好的室內反光。場景細節在繪出後才下載，警衛受劇情控制，病床和休息區等玩家離開護理站再載入。
 
 | 來源 | 支點和組裝 | 遊戲端保留的行為 |
 |---|---|---|
@@ -34,6 +34,10 @@ $projectPath = (Resolve-Path '.\unity-web-probe').Path
 | [station4](../prototype/scripts/build-station4.mjs) | CallBay 是玻璃隔間，Call408C 是呼叫燈。Seal409 跟隨門扇。文件、藥車與治療車各自掛回所在的桌面或底盤。 | 表單、核對流程、車輪底盤、通行限制及互動判斷 |
 | [guardDesk](../prototype/scripts/bake-guard-desk.mjs) | Wang_NightDesk 原點是警衛台檯面中心，高 1.14 公尺。聽筒中心在警衛台局部座標 (0.72, 1.30, 0.145)。 | 桌面原有的燈光與電話接聽區 |
 | [guard](../prototype/scripts/night-guard-art/rig.js) | 角色腳底為原點。在警衛台局部座標 (0.16, 0.005, −0.87) 放置，繞 Y 軸 0.08 弧度。 | 出勤、玩家距離與方向、對話、響鈴、減少動態效果 |
+| [emergency2](../prototype/scripts/build-emergency-gallery.mjs) | 第一院區急診檢傷、診間與治療櫃。Treatment2 為整組治療區陳設。 | 檢傷與 00:33 出紙、治療室交接紀錄 |
+| [gallery8](../prototype/scripts/build-emergency-gallery.mjs) | 院史長廊相機與借用卡。天橋門左右門板跟隨原有門扇。 | 過門感應與 21:17 鏡頭紅光 |
+| [wardRooms](../prototype/scripts/build-ward-rooms.mjs) | 依各床位座標複製 BedFittings。408C 呼叫器放在該床，504B 保留原病人和床面。兩院分別使用暖燈和沙發組。 | 床邊事件、借物簿、呼叫聲與照明 |
+| [bridgeWatch](../prototype/scripts/build-bridge-watch.mjs) | Sight1992 在 (53.6, 1.10, −1.78)，繞 Y 軸轉 −0.86 弧度。GlassTrace 在東岸玻璃上，初始隱藏。 | 回程查看測向儀後顯示手印與敲擊聲。禁回頭期間不觸發。 |
 
 以上座標為來源座標。匯入後比對左右手、門的開啟方向與聽筒位置，避免重複轉換軸向。檯燈光源、開門邏輯及碰撞留在引擎端。共用的是這批美術與動作，其他樓層及遊戲系統仍在 Three.js。
 
@@ -46,6 +50,11 @@ node scripts/build-room316.mjs
 node scripts/build-station4.mjs
 node scripts/bake-guard-desk.mjs
 node scripts/night-guard-art/build.mjs
+node scripts/build-emergency-gallery.mjs
+node scripts/build-ward-rooms.mjs
+node scripts/build-bridge-watch.mjs
+node scripts/bake-room-reflection.mjs
+node scripts/bake-reservoir-mips.mjs
 node scripts/verify-art-assets.mjs
 npm run build
 node scripts/verify-remaster.mjs dist
@@ -53,6 +62,10 @@ node scripts/test-remaster-stream.mjs dist
 node scripts/test-remaster-316.mjs dist
 node scripts/test-remaster-station.mjs dist
 node scripts/test-night-guard-views.mjs dist
+node scripts/test-emergency-gallery.mjs dist
+node scripts/test-ward-rooms.mjs dist
+node scripts/test-east-bank-browser.mjs
+node scripts/test-night-rounds.mjs dist
 ```
 
 ### Unity 恢復試作後

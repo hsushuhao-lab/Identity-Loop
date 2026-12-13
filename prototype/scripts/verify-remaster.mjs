@@ -6,7 +6,7 @@ import {validateBytes} from 'gltf-validator';
 
 const dist=process.argv[2];
 const manifest=JSON.parse(await readFile('public/assets/asset-integrity.json','utf8'));
-for(const key of ['room316','station4','guardDesk','guard']){
+for(const key of ['room316','station4','guardDesk','guard','emergency2','gallery8','wardRooms','bridgeWatch']){
   const file=key+'.glb',path='remaster/'+file;
   const bytes=await readFile('public/assets/'+path);
   const report=await validateBytes(bytes,{uri:file});

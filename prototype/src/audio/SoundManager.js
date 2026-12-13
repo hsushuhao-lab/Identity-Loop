@@ -296,6 +296,25 @@ export class SoundManager {
     } catch (e) {}
   }
 
+  playGlassTaps(pan) {
+    const ctx=this.ctx;
+    if(this.isMuted||ctx?.state!=='running')return;
+    const side=ctx.createStereoPanner();
+    side.pan.value=Math.max(-1,Math.min(1,pan*2.8));
+    side.connect(ctx.destination);
+    for(const delay of [.36,.87]){
+      const t=ctx.currentTime+delay;
+      for(const [hz,level,decay] of [[192,.062,.09],[877,.029,.24],[1398,.013,.16]]){
+        const tone=ctx.createOscillator(),gain=ctx.createGain();
+        tone.frequency.value=hz;
+        gain.gain.setValueAtTime(level,t);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+decay);
+        tone.connect(gain).connect(side);
+        tone.start(t);tone.stop(t+decay);
+      }
+    }
+  }
+
   playBed33KnockPattern(volume=.13) {
     if(!this.ctx||this.isMuted)return;
     try{
