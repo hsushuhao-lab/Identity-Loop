@@ -156,7 +156,9 @@ export function applyFirstFloorArt(level) {
       box(x,1.83,-2.195,.04,1.38,.045);
       box(x,1.83,-2.19,2.5,.035,.045);
       box(x,1.095,-2.13,2.78,.06,.22,m.floorWood);
-      box(x+.57,1.62,-2.15,.14,.025,.045);
+      // The lock plate sits on the centre stile, with its lever on the room side.
+      box(x,1.62,-2.163,.046,.092,.021,m.wallDark);
+      box(x+.049,1.62,-2.14,.128,.021,.026);
     });
   }
   // Wall-mounted bulletin board frame and individually pinned administrative sheets.

@@ -429,7 +429,7 @@ export class FirstCampus1F {
     for(const [x,title] of [[-4,'夜間門診公告'],[1,'院區平面圖'],[6,'病人安全宣導'],[11,'探病與門禁須知']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle:'青嶺醫療中心',header:''});
     // The shared elevator-core opening is clear; no legacy directory board across it.
     wallTrim(this.zoneGroup,this.gf.materials);
-    const exterior=buildCampusBackdrop(this.zoneGroup);
+    const exterior=buildCampusBackdrop(this.zoneGroup,{groundView:true});
     exterior.position.y=11.5;
     this.syncStoryState();
     return this;

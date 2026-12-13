@@ -435,7 +435,7 @@ export class FirstCampus2FER {
     new AccessDoor(this,{id:'ER_BEDS',x:14.5,z:3.5,width:2.4,title:'急診留觀區'});
     // No generic fixed-open leaf is built at the ambulance entrance.
     new AccessDoor(this,{id:'ER_HILLSIDE',x:22,z:0,yaw:Math.PI/2,width:1.8,title:'急診山側感應門',signSide:-1,signDepth:.209,signY:2.55});
-    const exterior=buildCampusBackdrop(this.zoneGroup);
+    const exterior=buildCampusBackdrop(this.zoneGroup,{groundView:true});
     exterior.position.y=11.5;
     // Only cached backdrop vegetation intersecting the newly occupied clinical wing is hidden.
     exterior.updateMatrixWorld(true);

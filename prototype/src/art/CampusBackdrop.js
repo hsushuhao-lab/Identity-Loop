@@ -3,6 +3,7 @@ import { getMaterials, materialForSurface, preloadOutdoorMaterials } from './Mat
 import { instantiateAsset, preloadOutdoorAssets } from './AssetRegistry.js';
 import { gameState } from '../core/GameState.js';
 import { nightTexture } from './ArtPass2Assets.js';
+import {windowDepth,tintVerge} from './WindowDepth.js';
 
 export function getExteriorTimePhase(time=gameState.gameTime) {
   const value=String(time||'17:00');
@@ -128,6 +129,7 @@ function addReservoir(root,sky,bridge,officeView){
 export function applyExteriorTime(root,time=gameState.gameTime) {
   const phase=getExteriorTimePhase(time),palette=EXTERIOR_PALETTE[phase];
   root?.traverse?.(object=>{
+    if(object.name==='ArtRoot_ExteriorCampus')tintVerge(object,phase);
     if(object.name==='Campus atmospheric sky'){
       object.material.uniforms.zenith.value.setHex(palette.zenith);
       object.material.uniforms.horizon.value.setHex(palette.horizon);
@@ -148,7 +150,7 @@ export function preloadCampusBackdropAssets() {
   return Promise.all([preloadOutdoorAssets(), preloadOutdoorMaterials()]);
 }
 
-export function buildCampusBackdrop(parent, { landscapeView = false, officeView = false } = {}) {
+export function buildCampusBackdrop(parent, { landscapeView = false, officeView = false, groundView = false } = {}) {
   const root = new THREE.Group();
   root.name = 'ArtRoot_ExteriorCampus';
   const m = getMaterials();
@@ -253,6 +255,7 @@ export function buildCampusBackdrop(parent, { landscapeView = false, officeView 
   // Place each bank across the water from the bridge. The other campus windows
   // look past their existing buildings to a wider, distant horizon.
   addReservoir(root,sky,landscapeView,officeView);
+  windowDepth(root,landscapeView?'bridge':officeView?'office':groundView?'ground':'gallery');
   parent.add(root);
   applyExteriorTime(root);
   return root;
