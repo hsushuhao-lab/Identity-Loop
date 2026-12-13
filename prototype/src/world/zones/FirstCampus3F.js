@@ -17,6 +17,8 @@ import { asset, solid } from '../../art/ArtDetails.js';
 import { getCorePersonnelProfiles } from '../../story/CharacterBible.js';
 import { buildArchiveGalleryTexture } from '../../art/ArtPass2Assets.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
+import { dressOfficeThreshold } from '../../art/OfficeThreshold.js';
+import { wearDoor316 } from '../../art/NightWear.js';
 
 export class FirstCampus3F {
   constructor(scene, geometryFactory) {
@@ -463,6 +465,8 @@ export class FirstCampus3F {
     panel.position.set(0,0,0);
     leaf.add(panel);
     this.wiredPane=panel.getObjectByName('WiredPane316');
+    wearDoor316(panel);
+    this.threshold=dressOfficeThreshold(panel);
     this.update316Glass();
     for(const part of [...level.doorFrame,...level.deskDetails])part.visible=false;
     level.phoneBase.getObjectByName('DutyPhone_316_Handset').name='FallbackHandset316';
@@ -653,8 +657,9 @@ export class FirstCampus3F {
     return false;
   }
 
-  update(camera) {
+  update(camera,delta=0) {
     if(!camera||!this.levelInstance?.anneGroup)return;
+    this.threshold?.(camera,delta,this.levelInstance.officeDoorOpen);
     const p=camera.position;
     const insideStorage=p.x>11&&p.x<16&&p.z>2.5&&p.z<6.5;
     if(insideStorage&&!this.insideStorage){

@@ -21,6 +21,8 @@ export class QualitySettings {
     for (const [key,preset] of Object.entries(QUALITY_PRESETS)) { const option = new Option(preset.label,key); select.add(option); }
     select.value = this.mode; select.onchange = () => this.apply(select.value);
     root.querySelector('#haptic-enabled').disabled = typeof navigator.vibrate !== 'function';
+    const build = document.querySelector('meta[name="identity-loop-build"]')?.content;
+    if (build) installReleaseCheck(root, build);
     document.body.append(root);
   }
   apply(mode) {
@@ -53,4 +55,35 @@ export class QualitySettings {
       drawCalls: info.calls, triangles: info.triangles, budgets: { drawCalls: this.preset.drawCallBudget, triangles: this.preset.triangleBudget },
       withinSceneBudget: info.calls <= this.preset.drawCallBudget && info.triangles <= this.preset.triangleBudget };
   }
+}
+
+// Keep the current shift running until the player elects to load the new build.
+function installReleaseCheck(root, build) {
+  const version = document.createElement('p');
+  version.id = 'shift-version';
+  version.textContent = '舊院夜班 · ' + build.slice(0, 7);
+  root.querySelector('summary').after(version);
+  const update = document.createElement('a');
+  update.hidden = true;
+  version.after(update);
+  let lastCheck = 0;
+  async function check() {
+    if (document.hidden || !update.hidden || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    try {
+      const response = await fetch('./build-info.json', {cache:'no-store'});
+      if (!response.ok) return;
+      const {commit} = await response.json();
+      if (commit === build || !/^[a-f0-9]{40}$/.test(commit)) return;
+      const url = new URL(location.href);
+      url.searchParams.set('v', commit.slice(0, 7));
+      update.href = url.href;
+      update.textContent = '載入新版，從上次存檔繼續';
+      update.hidden = false;
+      root.querySelector('summary').textContent = '設定 · 有新版';
+    } catch { /* The downloaded shift also works while disconnected. */ }
+  }
+  root.addEventListener('toggle', () => { if (root.open) void check(); });
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('pageshow', event => { if (event.persisted) void check(); });
 }

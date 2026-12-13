@@ -1,6 +1,8 @@
 // WorldRouter.js - Milestone M13: Central Scene/Zone Router, Traversal Verification & Debug Spawns
 import * as THREE from 'three';
 import { applyZoneLighting } from '../art/VisualProfile.js';
+import { passingShade } from '../art/NightDepth.js';
+import { soundManager } from '../audio/SoundManager.js';
 import { applyExteriorTime } from '../art/CampusBackdrop.js';
 import { installEraPosters } from '../art/PosterFactory.js';
 import { installMemoryEvidence } from '../story/MemoryInstallations.js';
@@ -116,7 +118,7 @@ export class WorldRouter {
   }
 
   refreshLighting(){
-    applyZoneLighting({
+    const passingLight=applyZoneLighting({
       group:this.lightingGroup,
       scene:this.scene,
       zoneGroup:this.activeZoneInstance?.zoneGroup,
@@ -126,6 +128,9 @@ export class WorldRouter {
     });
     const codeBlack=gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&!gameState.getFlag('GAME_COMPLETE');
     if(this.lightingZoneId==='first_campus_4f')finishHospitalLighting(this.lightingGroup);
+    this.updateShade=passingLight && !codeBlack ? passingShade(passingLight,this.activeZoneInstance,()=>{
+      if(this.lightingZoneId==='first_campus_4f'||this.lightingZoneId==='first_campus_2f')soundManager.playWheelchairRattle(.065,2);
+    }) : undefined;
     if(this.identityAlarmLight){
       this.identityAlarmLight.intensity=codeBlack?.48:0;
       if(codeBlack&&!this.identityAlarmLight.parent)this.lightingGroup.add(this.identityAlarmLight);
@@ -274,6 +279,7 @@ export class WorldRouter {
     }
     this.installReadySurfaceKit(this.activeZoneId,zone);
     if (!this.controller?.enabled) return;
+    if(!document.hidden && !this.controller.tapNavigationBlocked?.())this.updateShade?.(this.controller.position,delta);
     if (!document.hidden && this.hospitalSimulation) {
       const systems = this.activeZoneInstance?.hospitalSystems;
       this.hospitalSimulation.advance(delta, { time:gameState.gameTime,

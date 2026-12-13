@@ -4,6 +4,9 @@
 #quality-settings label { display: block; margin: 10px 0; }
 #quality-settings select { max-width: 225px; min-height: 44px; }
 #quality-settings p { margin: 4px 0; font-size: 12px; }
+#quality-settings[open] { max-height: calc(100dvh - 48px); overflow-y: auto; }
+#quality-settings #shift-version { color: #e5c797; font-variant-numeric: tabular-nums; }
+#quality-settings a:not([hidden]) { display:block; color:#fff0c5; padding:8px 0; text-decoration:underline; }
 #touch-controls { display: none; }
 .touch-mode #touch-controls { display: block; }
 #touch-controls button { position: fixed; z-index: 185; min-width: 48px; min-height: 48px; border: 1px solid #849786; border-radius: 50%; color: #eef1df; background: #15281fb8; touch-action: none; font: 14px sans-serif; }

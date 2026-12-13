@@ -149,7 +149,17 @@ if(reflection){
 scene.environmentIntensity = .25;
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new OutputPass());
+const output = new OutputPass();
+// Grade the world within the existing output pass, leaving documents and HUD text intact.
+output.material.fragmentShader = output.material.fragmentShader.replace('#ifdef SRGB_TRANSFER', `
+  vec3 rgb = gl_FragColor.rgb;
+  float luma = dot(rgb, vec3(.2126, .7152, .0722));
+  vec2 edge = (vUv - .5) * 1.55;
+  float shade = 1. - .37 * smoothstep(.08, 1.18, dot(edge, edge));
+  vec3 balance = mix(vec3(.72,.91,.87), vec3(1.055,1.01,.938), smoothstep(.02,.56,luma));
+  gl_FragColor.rgb = rgb * balance * shade * (.79 + .21 * smoothstep(.004,.32,luma));
+  #ifdef SRGB_TRANSFER`);
+composer.addPass(output);
 const qualitySettings = new QualitySettings(renderer, composer);
 const torchSwitch=document.querySelector('#rounds-light');
 const torch=new THREE.SpotLight(0xffe3b8,7,9,.38,.83,1.65);

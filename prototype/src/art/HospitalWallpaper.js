@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {preloadArtPass2Image} from './ArtPass2Assets.js';
 
 // A print repeat is one 64 cm strip. The design and its fine textile ground
 // are generated once per stock, independently of the room's dimensions.
@@ -53,7 +54,31 @@ function embossedNormal(context,size){
   return map;
 }
 
-function makeFinish(stock){
+// Reuse the paper's existing colour sampler and world UVs. The pattern stays
+// on its original 64 cm repeat while a full damp bay spans ten adjacent rolls.
+function agePaper(map,print,stock,height){
+  const age=new URL('./WallAge.webp',import.meta.url);
+  preloadArtPass2Image(age.href).then(stains=>{
+    const panel=document.createElement('canvas');
+    const rows=height/strip,step=stains.width/10;
+    panel.width=stains.width;panel.height=rows*step;
+    const ctx=panel.getContext('2d');
+    // Anchor the print at floor level even in the four-metre entrance hall.
+    for(let y=panel.height-step;y>-step;y-=step){
+      for(let x=0;x<panel.width;x+=step)ctx.drawImage(print,x,y,step,step);
+    }
+    ctx.globalCompositeOperation='multiply';
+    ctx.globalAlpha=stock==='service'?.84:stock==='bridge'?.56:.71;
+    ctx.drawImage(stains,0,0,panel.width,panel.height);
+    map.dispose();
+    map.image=panel;
+    map.repeat.set(.1,1/rows);
+    map.wrapT=THREE.ClampToEdgeWrapping;
+    map.needsUpdate=true;
+  }).catch(error=>console.warn('[art] wall ageing',error));
+}
+
+function makeFinish(stock,height){
   const [ground,ink,silk]=stocks[stock];
   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
   const c=canvas.getContext('2d');c.fillStyle=ground;c.fillRect(0,0,256,256);
@@ -125,9 +150,11 @@ function makeFinish(stock){
   map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;map.userData.sharedAsset=true;
   const material=new THREE.MeshStandardMaterial({map,normalMap:flatNormal,roughnessMap:paperRoughness,roughness:.86});
   material.normalScale.setScalar(.065);
-  // The first frame already contains the complete print. Read pixels for the
-  // fine relief after paint, without changing the compiled material program.
-  const bake=()=>{material.normalMap=embossedNormal(c,canvas.width);};
+  // Keep both fine embossing and the shared macro stains off the first frame.
+  const bake=()=>{
+    material.normalMap=embossedNormal(c,canvas.width);
+    if(typeof Image==='function')agePaper(map,canvas,stock,height);
+  };
   if(typeof requestAnimationFrame==='function'){
     requestAnimationFrame(()=>setTimeout(()=>{
       if(typeof requestIdleCallback==='function')requestIdleCallback(bake,{timeout:1500});
@@ -138,9 +165,10 @@ function makeFinish(stock){
   material.userData={sharedAsset:true,wallpaperStyle:stock,physicalMetres:strip};
   return material;
 }
-function finish(stock){
-  if(!finishes.has(stock))finishes.set(stock,makeFinish(stock));
-  return finishes.get(stock);
+function finish(stock,height=3.2){
+  const key=stock+'-'+height;
+  if(!finishes.has(key))finishes.set(key,makeFinish(stock,height));
+  return finishes.get(key);
 }
 
 // Project in world metres so the cut above a doorway lines up with the next strip.
@@ -149,7 +177,7 @@ export function paperWall(mesh,zoneId){
   const p=new THREE.Vector3(),n=new THREE.Vector3();
   mesh.updateWorldMatrix(true,false);
   const centre=new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld);
-  const common=finish(zoneStock[zoneId]),base=mesh.material;
+  const common=finish(zoneStock[zoneId],zoneId==='first_campus_1f'?4:3.2),base=mesh.material;
   const faceNormals=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
   const bridgeWindow=(zoneId==='skybridge'||zoneId==='first_campus_8f')&&Math.abs(centre.z)===2;
   const officeWindow=zoneId==='first_campus_3f'&&Math.abs(centre.z+2.42)<.013;

@@ -2,6 +2,25 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { applyZoneLighting, VisualProfile } from '../src/art/VisualProfile.js';
 import { finishHospitalLighting } from '../src/art/HospitalSurfaceKit.js';
+import { passingShade } from '../src/art/NightDepth.js';
+
+for(const zoneId of ['first_campus_2f','first_campus_4f','first_campus_8f','skybridge']){
+  const zone={},light=applyZoneLighting({group:new THREE.Group(),scene:new THREE.Scene(),zoneId});
+  const normal=light.intensity,far=light.position.clone().addScalar(7);
+  let cues=0;
+  const advance=passingShade(light,zone,()=>cues++);
+  advance(light.position,1);
+  assert.equal(light.intensity,normal);
+  advance(far,.1);
+  advance(light.position,1.2);
+  assert(light.intensity>0 && light.intensity<normal*.25);
+  advance(light.position,2);
+  assert.equal(light.intensity,normal);
+  advance(far,.1);
+  advance(light.position,1.2);
+  assert.equal(cues,1);
+  assert.equal(passingShade(light,zone),undefined);
+}
 
 for (const [zoneId, panelCount, beamCount] of [
   ['first_campus_3f', 5, 1],

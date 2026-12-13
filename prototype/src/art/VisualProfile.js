@@ -47,8 +47,10 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   // hours, leaving the clinical lights, desk lamps and emergency glow distinct.
   const nightShift = ['first_campus_1f','first_campus_3f','first_campus_4f'].includes(zoneId);
   const windowed = ['first_campus_2f','first_campus_8f','skybridge','second_campus_std'].includes(zoneId);
-  scene.environmentIntensity = nightShift ? [.20,.12,.063,.042][stage] : windowed ? [.22,.155,.105,.08][stage] : .25;
-  scene.fog = null;
+  scene.environmentIntensity = nightShift ? [.145,.086,.049,.038][stage] : windowed ? [.15,.124,.093,.08][stage] : .25;
+  // Long corridors recede into grey-green air. The bridge grades its own banks.
+  scene.fog = (depth || zoneId==='second_campus_std') && zoneId!=='skybridge'
+    ? new THREE.FogExp2(stage ? 0x101d1b : 0x334640, stage ? .045 : .033) : null;
   group.userData.profile = zone.night ? 'NIGHT_NORMAL' : 'ACT1_DUSK_NORMAL';
   group.add(new THREE.HemisphereLight(
     (stage===0 && depth?.sky) || profile.sky,
@@ -82,15 +84,17 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   const lamps = depth?.lamps ?? zone.lamps.map(([x,z])=>({
     at:[x,zone.y||3.05,z], tone:zone.color||0xfff0d9, intensity:zone.intensity, size:[zone.width||3.6,1.2]
   }));
-  for (const {at, tone, intensity, size, target=[at[0],0,at[2]]} of lamps) {
+  let passingLight;
+  for (const {at, tone, intensity, size, passing, target=[at[0],0,at[2]]} of lamps) {
     const panel = new THREE.RectAreaLight(tone, intensity*practicalScale, ...size);
     panel.position.set(...at);
     panel.lookAt(...target);
     if(depth) panel.userData.authoredTone = true;
+    if(passing) passingLight = panel;
     group.add(panel);
   }
   for (const [x,z] of roomLamps) {
-    const panel=new THREE.RectAreaLight(0xfff0d9,3.5*practicalScale,2,1.2);
+    const panel=new THREE.RectAreaLight(0xc8d8c0,1.55*practicalScale,2,1.2);
     panel.position.set(x,3,z);
     panel.lookAt(x,0,z);
     group.add(panel);
@@ -101,4 +105,5 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
     emergency.name='LocalizedGreenEmergencySpill';group.add(emergency);
   }
   if(depth) addFixtureScatter(group,depth.haze,Math.sqrt(practicalScale));
+  return passingLight;
 }

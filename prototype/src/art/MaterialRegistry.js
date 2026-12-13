@@ -1,5 +1,6 @@
 import { assetLoadQueue } from './AssetLoadQueue.js';
 import {loadOpeningFile} from './OpeningArtPack.js';
+import {roomSurface} from './WardSurfaceWear.js';
 import * as THREE from 'three';
 
 const textureRoot = `${import.meta.env?.BASE_URL ?? '/'}assets/textures/`;
@@ -139,7 +140,7 @@ export function materialForSurface(name, width = 1, height = 1) {
   const key = `${name}:${width.toFixed(3)}:${height.toFixed(3)}`;
   if (surfaces.has(key)) return surfaces.get(key);
   const base = materials[name];
-  const material = base.clone();
+  const material = roomSurface(base,name);
   material.userData = { ...base.userData, repeatX: width / base.userData.physicalMetres, repeatY: height / base.userData.physicalMetresY };
   applySurfaceMaps(material, name);
   surfaces.set(key, material);

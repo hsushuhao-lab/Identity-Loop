@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {loadNightArt} from './ArtPass2Assets.js';
+import {wearFurniture} from './FurniturePatina.js';
+export {wearDoor316} from './FurniturePatina.js';
 
 // The first three numbers place the mark, followed by the wall direction, the
 // real-world dimensions, and one of four distinct wear patterns.
@@ -115,6 +117,7 @@ export function buildNightWear(zone,zoneId,material){
 
 export function installNightWear(zone,zoneId){
   if(!patches[pools[zoneId]||zoneId]||typeof Image==='undefined'||typeof requestAnimationFrame!=='function')return;
+  wearFurniture(zone,zoneId);
   if(!sharedWear){
     sharedWear=loadNightArt('night-wear-atlas').then(image=>{
       const alpha=new THREE.Texture(image);
