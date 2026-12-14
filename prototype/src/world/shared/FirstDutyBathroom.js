@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {bowl,washstand,wetTiles} from '../../art/WetRoom.js';
 import {solid} from '../../art/ArtDetails.js';
 import {CollisionFactory} from './CollisionFactory.js';
 
@@ -38,15 +39,9 @@ export function buildFirstDutyBathroom(zone){
   fixture('ScreenPost',m.stainless,[-12.64,1.12,3.27],[.035,2.24,.035]);
 
   // Toilet remains inside the same room, moved south to clear the shower approach.
-  const bowl=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),m.bedSheet);
-  bowl.name='FirstDutyBathroom_ToiletBowl';bowl.scale.set(.29,.18,.38);bowl.position.set(-13.2,.35,4.55);root.add(bowl);
-  fixture('ToiletPedestal',m.bedSheet,[-13.2,.17,4.60],[.36,.34,.46]);
+  bowl(root,'FirstDutyBathroom_',-13.2,4.51,true);
   fixture('ToiletCistern',m.bedSheet,[-13.2,.64,4.91],[.50,.70,.20]);
   fixture('FlushButton',m.stainless,[-13.2,.995,4.91],[.12,.014,.045]);
-  const seat=new THREE.Mesh(new THREE.TorusGeometry(.205,.033,12,36),m.bedSheet);
-  seat.name='FirstDutyBathroom_ToiletSeat';seat.rotation.x=Math.PI/2;seat.scale.y=1.38;seat.position.set(-13.2,.515,4.5);root.add(seat);
-  const opening=new THREE.Mesh(new THREE.CircleGeometry(.19,32),m.wallDark);
-  opening.rotation.x=-Math.PI/2;opening.scale.y=1.38;opening.position.set(-13.2,.494,4.5);root.add(opening);
   CollisionFactory.addBox(zone.colliders,-13.2,.51,4.62,.62,1.02,.94);
   fixture('PaperHolder',m.stainless,[-13.78,.89,4.33],[.13,.035,.26]);
   const paper=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.22,20),m.bedSheet);
@@ -54,13 +49,9 @@ export function buildFirstDutyBathroom(zone){
 
   // North-east sink; standing space is shared with the clear central aisle.
   fixture('Vanity',m.wall,[-12,.39,2.62],[.62,.78,.48],true);
-  fixture('Sink',m.bedSheet,[-12,.835,2.62],[.68,.11,.54]);
-  fixture('BasinInterior',m.wallBumper,[-12,.893,2.66],[.44,.008,.32]);
-  fixture('Faucet',m.stainless,[-12,1.02,2.40],[.035,.26,.035]);
-  fixture('FaucetSpout',m.stainless,[-12,1.145,2.49],[.035,.035,.20]);
+  washstand(root,'FirstDutyBathroom_',-12,2.62,0,m.stainless);
   fixture('MirrorFrame',m.stainless,[-12,1.65,2.165],[.76,.88,.035]);
   fixture('Mirror',m.glass,[-12,1.65,2.191],[.68,.80,.018]);
-  fixture('SoapDispenser',m.bedSheet,[-11.73,1.01,2.55],[.11,.22,.10]);
   fixture('TowelRail',m.stainless,[-13.78,1.18,3.65],[.14,.035,.40]);
   fixture('Towel',m.bedSheet,[-13.70,.99,3.65],[.025,.39,.31]);
   fixture('FloorDrain',m.stainless,[-12.65,.016,4.93],[.20,.025,.20]);
@@ -78,5 +69,6 @@ export function buildFirstDutyBathroom(zone){
     visualRefinement:'V5_3_4F_SHOWER_TOILET',
     walkingPath:[[-10.8,1.7,4],[-12.1,1.7,4],[-12.1,1.7,3.7],[-13.22,1.7,3.7],[-13.22,1.75,2.85]]
   };
+  wetTiles(root,'FirstDutyBathroom_',m.stainless);
   return root;
 }

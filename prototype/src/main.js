@@ -35,7 +35,19 @@ import { QualitySettings } from './art/QualitySettings.js';
 
 window.openingScreen.moduleReady();
 const identityLoopMode=new URLSearchParams(location.search).get('mode')!=='linear';
-const identityManager=new IdentityManager();
+import {zones as roundsZones,serviceFloors} from './story/OpenCase.js';
+import './ui/rounds.css';
+import {withLoadDeadline} from './art/LoadDeadline.js';
+const query=new URLSearchParams(location.search);
+const exploring=query.get('mode')==='explore'||(!query.has('mode')&&!query.has('qa')&&!query.has('debug'));
+import {OpenRounds} from './story/OpenRounds.js';
+document.body.classList.toggle('open-rounds',exploring);
+const roundsStorage={
+  getItem(key){try{return localStorage.getItem('Explore_'+key)}catch{return null}},
+  removeItem(key){try{localStorage.removeItem('Explore_'+key)}catch{}},
+  setItem(key,value){try{localStorage.setItem('Explore_'+key,value)}catch{document.body.classList.add('no-rounds-save')}}
+};
+const identityManager=new IdentityManager(exploring?roundsStorage:undefined);
 const forcedIdentity=new URLSearchParams(location.search).get('identity');
 if(identityLoopMode&&forcedIdentity&&new URLSearchParams(location.search).get('qa')==='story')identityManager.startNewRun({forceIdentity:forcedIdentity,restart:true});
 if(identityLoopMode)identityManager.restoreOrStartRun();
@@ -49,7 +61,8 @@ gameState.addListener((event,data)=>{
   if(event==='loop_reset')soundManager.stopPhoneRing();
 });
 const requestedOpeningZone = new URLSearchParams(location.search).get('zone');
-const openingZoneId = identityLoopMode ? (relayZone(identityManager.currentRouteStep,identityManager.runSave.evidence)||ROUTE_STEPS[identityManager.currentRouteStep]?.zoneId||'first_campus_3f') : (zoneAssetManifest[requestedOpeningZone] ? requestedOpeningZone : 'first_campus_3f');
+const savedFloor=exploring&&identityManager.runSave.rounds?.floor;
+const openingZoneId = roundsZones[savedFloor] || (identityLoopMode ? (relayZone(identityManager.currentRouteStep,identityManager.runSave.evidence)||ROUTE_STEPS[identityManager.currentRouteStep]?.zoneId||'first_campus_3f') : (zoneAssetManifest[requestedOpeningZone] ? requestedOpeningZone : 'first_campus_3f'));
 const loadingMask=document.getElementById('asset-loading-mask');
 const loadingMessage=document.getElementById('asset-loading-message');
 const loadingRetry=document.getElementById('asset-loading-retry');
@@ -58,7 +71,9 @@ async function prepareOpeningAssets(){
   loadingMessage.textContent='正在載入場景…';
   window.openingScreen.watch('場景資料仍在下載，完成後會自動進入。');
   try{
-    await preloadZoneEssential(openingZoneId,{routeStep:identityLoopMode?identityManager.currentRouteStep:null});
+    await withLoadDeadline(async()=>{
+      await preloadZoneEssential(openingZoneId,{routeStep:identityLoopMode?identityManager.currentRouteStep:null});
+    });
   }catch(error){
     window.openingScreen.failed('場景資料下載失敗，請重新載入。');
     throw error;
@@ -82,7 +97,8 @@ import { FPSController } from './player/FPSController.js';
 import { UIManager } from './ui/UIManager.js';
 import { soundManager } from './audio/SoundManager.js';
 import { floorStateManager, GamePhase } from './core/FloorStateManager.js';
-import { persistentMemory, TRUE_NAME_CANON } from './core/PersistentMemory.js';
+import { persistentMemory as classicMemory, PersistentMemory, TRUE_NAME_CANON } from './core/PersistentMemory.js';
+const persistentMemory=exploring?new PersistentMemory(roundsStorage):classicMemory;
 import { legendState, NodeState } from './core/LegendStateManager.js';
 import { LoopManager } from './core/LoopManager.js';
 import { canAccess } from './core/AccessGraph.js';
@@ -112,7 +128,7 @@ const camera = new THREE.PerspectiveCamera(
 );
 
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+try { renderer = new THREE.WebGLRenderer({ antialias: false }); }
 catch {
   window.openingScreen.done();
   loadingMessage.textContent='此瀏覽器目前無法啟動 3D 畫面。請啟用硬體加速，或改用支援 WebGL2 的瀏覽器。';
@@ -130,11 +146,10 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
   '$1'
 );
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.25;
 container.appendChild(renderer.domElement);
 const reflection=await readRoomReflection();
 if(reflection){
@@ -158,14 +173,37 @@ output.material.fragmentShader = output.material.fragmentShader.replace('#ifdef 
   vec3 rgb = gl_FragColor.rgb;
   float luma = dot(rgb, vec3(.2126, .7152, .0722));
   vec2 edge = (vUv - .5) * 1.55;
-  float shade = 1. - .37 * smoothstep(.08, 1.18, dot(edge, edge));
+  float shade = 1. - .16 * smoothstep(.08, 1.18, dot(edge, edge));
   vec3 balance = mix(vec3(.72,.91,.87), vec3(1.055,1.01,.938), smoothstep(.02,.56,luma));
-  gl_FragColor.rgb = rgb * balance * shade * (.79 + .21 * smoothstep(.004,.32,luma));
+  gl_FragColor.rgb = rgb * balance * shade + vec3(.007,.009,.008) * (1. - smoothstep(.0,.24,luma));
   #ifdef SRGB_TRANSFER`);
 composer.addPass(output);
 const qualitySettings = new QualitySettings(renderer, composer);
+const settingsRoot=document.getElementById('quality-settings');
+const switchMode=document.createElement('a');
+switchMode.href=exploring?'?mode=classic':'?mode=explore';
+switchMode.textContent=exploring?'舊版入口・繼續原章節':'進入自由探索版';
+settingsRoot.append(switchMode);
+let gpuLost=false;
+renderer.domElement.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  gpuLost=true;
+  document.exitPointerLock?.();
+  const recovery=document.createElement('div');recovery.id='context-recovery';
+  recovery.innerHTML='<p>3D 畫面中斷，遊戲已暫停。可從上次紀錄以流暢模式重開。</p><button>以流暢模式重開</button>';
+  recovery.querySelector('button').onclick=()=>{
+    try{localStorage.setItem('IdentityLoop_Quality_v1','performance')}catch{}
+    location.reload();
+  };
+  document.body.append(recovery);
+});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  qualitySettings.apply('performance');
+  document.getElementById('context-recovery')?.remove();
+  gpuLost=false;
+});
 const torchSwitch=document.querySelector('#rounds-light');
-const torch=new THREE.SpotLight(0xffe3b8,12,11,.36,.74,1.57);
+const torch=new THREE.SpotLight(0xffe3b8,8.2,11,.42,.82,1.45);
 torch.name='RoundsTorch';
 torch.position.set(.16,-.17,-.05);
 torch.target.position.set(.02,-.12,-3);
@@ -204,7 +242,7 @@ const cinematicDirector = new CinematicDirector({ camera, controller, gameState 
 
 // Instantiate World Router
 const worldRouter = new WorldRouter(scene, camera, controller);
-let hospitalStorage; try { hospitalStorage = localStorage; } catch {}
+let hospitalStorage; try { hospitalStorage = exploring?roundsStorage:localStorage; } catch {}
 const hospitalSimulation = new HospitalSimulation({ storage: hospitalStorage, runKey: identityLoopMode ? identityManager.runSave.runSeed : 'linear-session' });
 window.addEventListener('pagehide',()=>hospitalSimulation.save());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hospitalSimulation.save();});
@@ -250,6 +288,7 @@ uiManager = new UIManager(
 
 uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep}:null;
 uiManager.openFieldNotes = () => {
+  if(rounds){rounds.map.open();return true;}
   if (!controller.enabled || uiManager.dialogueSequence || identityManager.runSave.runEnded ||
       document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #identity-loop-panel.visible, #asset-loading-mask, #quality-settings[open]')) return false;
   controller.resetInput();
@@ -307,7 +346,8 @@ async function playIdentityGoodEnding(result){
   }
 }
 identityLoopPanel.onReplayEnding=playIdentityGoodEnding;
-if(identityLoopMode)identityLoopPanel.start();
+if(identityLoopMode&&!exploring)identityLoopPanel.start();
+let rounds;
 // The opening has already completed its model, PBR and mannequin readiness pass.
 // Reuse it while the prologue is placing the player, including on a restored save.
 const prepareIdentityZone=zoneId=>loadingMask.isConnected&&zoneId===openingZoneId?openingAssetsReady:prepareZoneWithRetry(zoneId);
@@ -953,6 +993,7 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(rounds?.interact(interactable))return;
   if(interactable.type==='east_bank_sight'){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||(identityLoopMode&&identityRouteDirector.busy))return;
     if(gameState.getFlag('BRIDGE_NO_LOOKBACK_RULE_ACTIVE')){
@@ -985,7 +1026,7 @@ controller.onInteract = async (interactable) => {
   if(interactable.type==='hospital_annex'){await hospitalExcursion.travel(interactable.action);return;}
   if(interactable.type==='hospital_case'){hospitalCasePanel.open(interactable.id);return;}
   if (interactable.type === 'hospital_system') { hospitalPanel.open(interactable.id); return; }
-  if(identityLoopMode&&worldRouter.activeZoneId==='first_campus_4f'){
+  if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
     const id=interactable.id;
     if(id==='WARD_CALL_QL32'&&identityRouteDirector.matchesBinding(interactable)){
       soundManager.playIntercomBurst();
@@ -1000,7 +1041,7 @@ controller.onInteract = async (interactable) => {
       return;
     }
   }
-  if(identityLoopMode){
+  if(identityLoopMode&&!exploring){
     if(identityRouteDirector.handleInteract(interactable)) return;
     if(!identityRouteDirector.allowWorldInteraction(interactable)){
       uiManager.showSubtitle('值班醫師','「先把眼前這件事處理完。」',1800);
@@ -1836,7 +1877,9 @@ controller.onInteract = async (interactable) => {
     }
     controller.enabled = false;
     const travelFrom=worldRouter.activeZoneId;
-    uiManager.openTravelSelector(worldRouter.floorDestinations(interactable.kind), travelFrom, async destination => {
+    const destinations=worldRouter.floorDestinations(interactable.kind);
+    if(exploring&&!travelFrom.startsWith('second_')&&interactable.kind==='elevator')destinations.push(...serviceFloors);
+    uiManager.openTravelSelector(destinations, travelFrom, async destination => {
       if(interactable.kind==='elevator'&&destination.zoneId.startsWith('first_campus_')&&gameState.getFlag('FLOOR6_AVAILABLE')&&!gameState.getFlag('M6_FLOOR6_RESOLVED')){
         const returnZone=destination.zoneId;
         return Promise.all([
@@ -1870,7 +1913,7 @@ controller.onInteract = async (interactable) => {
       }
       if (destination.zoneId === 'first_campus_4f') gameState.markTaskComplete('WARD_ENTRY');
       worldRouter.loadZone(destination.zoneId, destination.spawn);
-      const dutyLine=dutyEvents.onZoneEntered(destination.zoneId);
+      const dutyLine=!exploring&&dutyEvents.onZoneEntered(destination.zoneId);
       worldRouter.activeZoneInstance?.syncStoryState?.();
       if(dutyLine){
         uiManager.showSubtitle(dutyLine.speaker,dutyLine.text);
@@ -2179,8 +2222,10 @@ function checkElevatorReady() {
 // Window resize
 window.addEventListener('resize', () => {
   const {clientWidth:width,clientHeight:height}=document.getElementById('canvas-container');
+  if(!width||!height)return;
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+  qualitySettings.fit(width,height);
   renderer.setSize(width,height);
   composer.setSize(width,height);
 });
@@ -2213,6 +2258,7 @@ function triggerGhostRegistrationCinematic(){
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
+  if(gpuLost||document.hidden)return;
   const delta = Math.min(clock.getDelta(), 0.1);
 
   controller.update(delta);
@@ -2220,6 +2266,7 @@ function animate() {
   flaskPhone.update(performance.now());
   const station=worldRouter.activeZoneInstance?.nightStation;
   if(station && !station.printRequested && !loadingMask.isConnected) void station.loadPrint().catch(error=>console.warn('[art] night enamel unavailable',error));
+  if(rounds){rounds.update(delta);qualitySettings.render(performance.now());return;}
   if(identityLoopMode && station && !station.seen && controller.enabled && !identityRouteDirector.busy && !uiManager.dialogueSequence){
     const p=controller.position, s=station.root.position;
     const front=(p.x-s.x)*station.frontX+(p.z-s.z)*station.frontZ;
@@ -2285,7 +2332,11 @@ const spawnParam = urlParams.get('spawn');
 const camPreset = urlParams.get('cam');
 
 performance.mark('opening:world-start');
-if(identityLoopMode){
+if(exploring){
+  rounds=new OpenRounds({manager:identityManager,world:worldRouter,controller,ui:uiManager,audio:soundManager,state:gameState});
+  const entrance=serviceFloors.find(f=>f.key===savedFloor)?.spawn||(savedFloor==='B'?'m7_skybridge_mid':savedFloor?(openingZoneId.startsWith('first')?'first_':'second_')+savedFloor[1]+'f_lift':ROUTE_STEPS[identityManager.currentRouteStep].spawn);
+  rounds.start(openingZoneId,entrance);
+}else if(identityLoopMode){
   await identityRouteDirector.start();
 } else if (zoneParam || spawnParam) {
   worldRouter.loadZone(zoneParam || 'first_campus_3f', spawnParam);
@@ -2341,8 +2392,8 @@ window.openingScreen.done();
 loadingMask.remove();
 requestAnimationFrame(() => setTimeout(() => {
   void worldRouter.activeZoneInstance?.refineStorageTrainers?.();
-  void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));
-  void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
+  if(qualitySettings.mode!=='performance')void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));
+  if(!exploring)void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
   void preloadZoneOptional(worldRouter.activeZoneId).catch(error => console.warn('[art] optional opening zone assets failed', error));
 }, 1000));
 console.log('Night Corridor - Full World Modeling System Initialized.');

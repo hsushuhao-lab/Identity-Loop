@@ -9,6 +9,7 @@ export function medicalOrderText(text){
 }
 
 export function anonymousNarrative(text){
+  if(typeof document!=='undefined'&&document.body?.classList?.contains?.('open-rounds'))return String(text);
   return medicalOrderText(text)
     .replace(/[\u4e00-\u9fff]○+/g,'姓名隱去')
     .replace(/張守恆|李承禮|周啟文|陳柏勳|林婉真|王世榮|謝[\u4e00-\u9fff]{2}|劉志遠|陳怡君/g,'身分待核')

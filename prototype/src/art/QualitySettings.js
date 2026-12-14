@@ -1,6 +1,6 @@
 export const QUALITY_PRESETS = Object.freeze({
   performance: { label: 'Performance · 流暢', pixelRatio: 1, shadows: false, targetFPS: 30, drawCallBudget: 900, triangleBudget: 700000 },
-  quality: { label: 'Quality · 細緻', pixelRatio: 1.5, shadows: true, targetFPS: 30, drawCallBudget: 1200, triangleBudget: 900000 },
+  quality: { label: 'Quality · 細緻', pixelRatio: 1.25, shadows: true, targetFPS: 30, drawCallBudget: 1200, triangleBudget: 900000 },
   ultra: { label: 'Ultra · 高畫質', pixelRatio: 2, shadows: true, targetFPS: 60, drawCallBudget: 1200, triangleBudget: 900000 }
 });
 
@@ -15,9 +15,20 @@ export class QualitySettings {
     const root = document.createElement('details'); root.id = 'quality-settings';
     root.innerHTML = `<summary>設定</summary><label>畫質 <select aria-label="畫質模式"></select></label>
       <label><input type="checkbox" id="rounds-light">巡房手電筒 · F</label>
+      <label>亮度 <input type="range" id="rounds-exposure" min=".8" max="2.3" step=".05" value="1.25"></label>
+      <label><input type="checkbox" id="rounds-scares">突發驚嚇</label>
       <label><input type="checkbox" id="haptic-enabled">震動回饋</label><p>請戴耳機。手機建議橫向使用。</p>
       <p id="save-checkpoint-note">主線在章節切換時保存。316 交班的領匙、簽到、登入卡、HIS 送出與解鎖另會保存；其他未完成章節的互動可能需重做。對話從尚未完成的事件重新開始。</p>`;
     const select = root.querySelector('select');
+    const brightness=root.querySelector('#rounds-exposure'),scares=root.querySelector('#rounds-scares');
+    scares.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try{
+      brightness.value=localStorage.getItem('rounds-exposure')||'1.25';
+      if(localStorage.getItem('rounds-scares')!==null)scares.checked=localStorage.getItem('rounds-scares')==='true';
+    }catch{}
+    renderer.toneMappingExposure=Number(brightness.value);
+    brightness.oninput=()=>{renderer.toneMappingExposure=Number(brightness.value);try{localStorage.setItem(brightness.id,brightness.value)}catch{}};
+    scares.onchange=()=>{try{localStorage.setItem(scares.id,String(scares.checked))}catch{}};
     for (const [key,preset] of Object.entries(QUALITY_PRESETS)) { const option = new Option(preset.label,key); select.add(option); }
     select.value = this.mode; select.onchange = () => this.apply(select.value);
     root.querySelector('#haptic-enabled').disabled = typeof navigator.vibrate !== 'function';
@@ -25,10 +36,17 @@ export class QualitySettings {
     if (build) installReleaseCheck(root, build);
     document.body.append(root);
   }
+  fit(width,height){
+    const limit=this.mode==='ultra'?4200000:this.mode==='quality'?2100000:1200000;
+    const ratio=Math.min(devicePixelRatio||1,this.preset.pixelRatio,Math.sqrt(limit/(width*height)));
+    if(ratio!==this.renderer.getPixelRatio()){
+      this.renderer.setPixelRatio(ratio);
+      this.composer.setPixelRatio(ratio);
+    }
+  }
   apply(mode) {
     this.mode = QUALITY_PRESETS[mode] ? mode : 'performance'; this.preset = QUALITY_PRESETS[this.mode];
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, this.preset.pixelRatio));
-    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.fit(window.innerWidth,window.innerHeight);
     this.lastRender = 0;
     this.renderer.shadowMap.enabled = this.preset.shadows; this.renderer.shadowMap.needsUpdate = true;
     try { localStorage.setItem('IdentityLoop_Quality_v1', this.mode); } catch {}

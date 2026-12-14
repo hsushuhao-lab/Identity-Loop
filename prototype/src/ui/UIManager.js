@@ -1237,7 +1237,7 @@ export class UIManager {
 
     // Current floor number parsing
     const curFloorMatch = currentZone.match(/_([0-9])f/);
-    const curFloor = curFloorMatch ? Number(curFloorMatch[1]) : (currentZone === 'first_campus_3f' ? 3 : 0);
+    const curFloor = destinations.find(d=>d.zoneId===currentZone)?.floorNum??Number(curFloorMatch?.[1]||0);
 
     const locText = document.createElement('p');
     locText.style.color = '#a0b4aa';
@@ -1278,7 +1278,7 @@ export class UIManager {
 
       // Mission gating: 4F is special scene requiring 3F duty tasks
       let isLocked = false;
-      if (destination.zoneId === 'first_campus_4f' && !isCurrent) {
+      if (!document.body.classList.contains('open-rounds')&&destination.zoneId === 'first_campus_4f' && !isCurrent) {
         if (!this.gameState.areRequiredTasksComplete()) {
           isLocked = true;
         }
@@ -1322,7 +1322,8 @@ export class UIManager {
     this.elevatorCutscene.querySelector('.floor-arrow').textContent=up?'▲':'▼';
     this.elevatorCutscene.querySelector('.floor-digit').textContent=up?'上行':'下行';
     const statusEl=document.getElementById('elevator-status-text');
-    statusEl.textContent=`${kind==='stairs'?'安全梯':'電梯'} ${fromFloor}F → ${destination.floorNum}F`;
+    const floorLabel=n=>n<0?'B'+(-n):n+'F';
+    statusEl.textContent=`${kind==='stairs'?'安全梯':'電梯'} ${floorLabel(fromFloor)} → ${floorLabel(destination.floorNum)}`;
     if(kind==='stairs')soundManager.playClick();else soundManager.playElevatorMotor();
     const preloadPromise=Promise.resolve(onPrefetch?.(destination));
     preloadPromise.catch(()=>{});

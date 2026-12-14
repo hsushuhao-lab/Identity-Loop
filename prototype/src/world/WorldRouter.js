@@ -317,7 +317,7 @@ export class WorldRouter {
   }
 
   floorDestinations(kind = 'elevator') {
-    const campus = this.activeZoneId.startsWith('first') ? 'first' : 'second';
+    const campus = this.activeZoneId.startsWith('second') ? 'second' : 'first';
     const floors = campus === 'first' ? [...FIRST_FLOORS] : [...SECOND_FLOORS];
     const mapped=floors.map(f => {
       let zoneId = `${campus}_campus_${f}f`;

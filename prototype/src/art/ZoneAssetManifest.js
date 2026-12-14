@@ -56,5 +56,8 @@ export async function preloadZoneEssential(zoneId,{routeStep}={}) {
 export function preloadZoneOptional(zoneId) {
   const manifest = zoneAssetManifest[zoneId];
   if (!manifest) throw new Error(`Missing zone asset manifest: ${zoneId}`);
+  // Retain the installed low-poly canopy on constrained GPUs and metered links.
+  if (globalThis.navigator?.connection?.saveData || globalThis.document?.querySelector?.('#quality-settings select')?.value==='performance')
+    return Promise.resolve();
   return preloadEntries(manifest.optional,true);
 }

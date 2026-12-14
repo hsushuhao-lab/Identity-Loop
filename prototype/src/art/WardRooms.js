@@ -22,7 +22,7 @@ export function dressWardRooms(zone){
     // shared geometry ownership stay with the standard zone teardown.
     for(const mesh of root.children)mesh.visible=false;
     batch('BedFittings',zone.bedAreas);
-    batch(second?'WardBlue':'WardSage',unoccupied);
+    batch(second?'WardBlue':'WardSage',unoccupied.filter(b=>b.id!=='408C'||!zone.zoneGroup.getObjectByName('Ward408C_Witness')));
     batch('StripedPillow',unoccupied);
     find(second?'Ward5F_BedDressing':'Ward4F_BedDressing').visible=false;
     const duty=second?[84.3,0,7.15]:[-12.5,0,7.8];
