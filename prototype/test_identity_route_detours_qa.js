@@ -38,9 +38,9 @@ await test('Random Annie observations never create an additional route target or
  }
  return {seededScenes:checked};
 });
-await test('Li seeded patrol completion goes directly to 4F duty room, including restored checkpoint',async()=>{
+await test('Li seeded patrol completion keeps the incoming ER call on 3F, including restored checkpoint',async()=>{
  router.loadZone('first_campus_3f');const d=makeDirector('LI','LI_2117_PATROL',cameoSeed('LI','LI_2117_PATROL'));
- await d.completeBeat();assert.equal(d.step,'LI_RETURN_DUTY_0033');assert.equal(d.awaitingZone,'first_campus_4f');assert.match(d.uiManager.objective,/值班室/);
+ await d.completeBeat();assert.equal(d.step,'LI_RETURN_DUTY_0033');assert.equal(d.awaitingZone,null);assert.equal(router.activeZoneId,'first_campus_3f');assert.match(d.uiManager.objective,/三樓/);clearTimeout(d.autoTimer);
  assert.equal(gameState.getFlag('LI_2117_ENV_DRIFT'),true);assert.equal(gameState.getFlag('ANNIE_ROUTE_EVENT_LI'),true);
  const restored=new IdentityManager(d.manager.storage);assert.equal(restored.currentRouteStep,'LI_RETURN_DUTY_0033');assert.equal(restored.runSave.runSeed,d.manager.runSave.runSeed);
  return {next:d.step,objective:d.uiManager.objective};

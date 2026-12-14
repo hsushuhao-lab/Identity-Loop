@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import {IdentityManager} from '../src/core/IdentityManager.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
-import {offerPromise,preparePromises,relayZone,nightLetter} from '../src/story/NightPromises.js';
+import {offerPromise,preparePromises,nightLetter} from '../src/story/NightPromises.js';
 import {askAtEmergency} from '../src/story/EmergencyConversations.js';
 
+import {ROUTE_STEPS} from '../src/story/IdentityRoutes.js';
 const routes={
-  LI:['LI_RETURN_DUTY_0033','LI_ER_0033','316_PHONE'],
+  LI:['LI_RETURN_DUTY_0033','LI_ER_0033','first_campus_3f'],
   CHEN:['CHEN_3F_ROUTE_RECONCILE','CHEN_2F_HANDOFF_RECEIPT'],
   ZHANG:['ZHANG_2F_PRESENCE_CHECK','ZHANG_2F_PRESENCE_CHECK'],
   ZHOU:['ZHOU_1F_WARNING_CALL','ZHOU_2F_WARNING_READBACK']
@@ -20,21 +21,18 @@ for(const [role,[relay,er,receiver]] of Object.entries(routes)){
       const scene=getIdentityRouteScene(step,role,m.runSave.runSeed);
       const evidence=m.runSave.evidence;
       preparePromises(step,scene,evidence);
-      if(step===relay){
-        assert.equal(relayZone(step,evidence),role==='LI'&&!(mask&1)?'first_campus_3f':undefined);
-        assert.equal(scene[1].promiseTarget?.id,mask&1?undefined:receiver);
-      }
+      if(step===relay&&receiver)assert.equal(ROUTE_STEPS[step].zoneId,receiver);
       if(step==='M7')calls.add(scene[0].lines[0].text);
       if(step==='M9'){
         const letter=nightLetter(evidence);
         assert(letter);postscripts.add(letter);
-        assert.match(letter,mask&8?/末班車|短耳兔/:mask&1?/暗號/:/袖口/);
+        assert.match(letter,mask&8?/504B/:mask&1?/暗號/:/袖口/);
         assert.equal(m.commitM9(role).type,'GOOD_END');
         m=new IdentityManager(storage);
         assert.equal(nightLetter(m.runSave.evidence),letter);
         m.startNewRun({forceIdentity:role,restart:true});
         assert.equal(nightLetter(m.runSave.evidence),'');
-        assert.equal(relayZone(relay,m.runSave.evidence),undefined);
+        assert.equal(m.runSave.evidence['line:echo'],undefined);
         break;
       }
       const flag={M2:1,M4:2,[er]:4,M7:8}[step];
@@ -53,10 +51,10 @@ for(const [role,[relay,er,receiver]] of Object.entries(routes)){
     }
   }
 }
-assert.equal(calls.size,8);assert.equal(postscripts.size,4);
+assert.equal(calls.size,8);assert.equal(postscripts.size,3);
 for(const choice of ['upstairs','lobby']){
   const letter=nightLetter({['promise:'+choice]:{}});
   assert(letter);assert.doesNotMatch(letter,/暗號|手電筒|兔|車票|末班車/);
 }
 assert.equal(nightLetter({'promise:upstairs':{},'promise:watch':{},'signal:409':{}}).includes('手電筒'),true);
-console.log('PASS 64 route/answer combinations, 8 radio callbacks, 5 letters, checkpoint persistence and new-run isolation');
+console.log('PASS 64 route/answer combinations, 8 radio callbacks, 4 letters, checkpoint persistence and new-run isolation');

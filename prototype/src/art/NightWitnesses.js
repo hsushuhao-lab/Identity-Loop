@@ -99,15 +99,18 @@ function addStaff(zone,[id,name,job,x,z,yaw,color]){
  };
 }
 
-export function installWitnesses(zone,floor){
- const animate=roster[floor]?addStaff(zone,roster[floor]):null;
+export function installWitnesses(zone,floor,patientOnly=false){
+ const animate=!patientOnly&&roster[floor]?addStaff(zone,roster[floor]):null;
  let patient;
  if(floor==='14'){
    const [x,,z]=zone.bedAreas.find(b=>b.id==='408C').position;
    patient=new T.Group();patient.name='Ward408C_Witness';
    patient.position.set(x,.83,z);patient.rotation.y=Math.PI;zone.zoneGroup.add(patient);
    addBedsidePatient(patient,new T.MeshStandardMaterial({color:0xb98e76}),-1,zone.gf.materials.lightWarm);
-   identify(zone,patient,'bed','408C 病人');
+   if(patientOnly){
+     patient.userData={interactable:true,id:'408C_PATIENT',type:'ward_call',bed:'408C',label:'與 408C 病人說話'};
+     zone.interactables.push(patient);
+   }else identify(zone,patient,'bed','408C 病人');
    const chest=new T.Mesh(new T.BoxGeometry(.52,.23,.71),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
    chest.name='408C_Interaction';chest.position.set(0,.015,.13);patient.add(chest);
    const radio=mesh(patient,new T.BoxGeometry(.106,.055,.148),0x47342a,.23,.012,-.04);

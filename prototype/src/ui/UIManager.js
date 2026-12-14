@@ -6,7 +6,6 @@ import { playElevatorGlimpse,shouldPreviewSixthFloor } from '../story/ElevatorGl
 import {isIdentityRouteMode,anonymousNarrative} from '../story/IdentityPrivacy.js';
 import { PatientizationScene } from '../story/PatientizationScene.js';
 import { soundManager } from '../audio/SoundManager.js';
-import { ticketFace } from '../art/WindowSeat.js';
 import { persistentMemory, TRUE_NAME_CANON } from '../core/PersistentMemory.js';
 import { drawCharacterStrip } from '../art/CharacterPortraitArt.js';
 import { getCharacterProfile } from '../story/CharacterBible.js';
@@ -910,7 +909,7 @@ export class UIManager {
     this.loopCutscene.classList.remove('active');
   }
 
-  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null,conversation=false,ticket=null,sign,paper=false}){
+  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null,conversation=false,paper=false}){
     document.exitPointerLock?.();
     const primary=document.getElementById('btn-story-primary');
     const secondary=document.getElementById('btn-story-secondary');
@@ -930,29 +929,7 @@ export class UIManager {
     this.storyChoiceModal?.classList.toggle('story-conversation',conversation);
     this.storyChoiceModal.classList.toggle('order-slip',!!paper);
     this.storyChoiceModal.classList.toggle('has-order-stamp',paper==='轉出聯');
-    this.storyChoiceModal.querySelector('.seat-ticket')?.remove();
     if(paper)soundManager.playPaperSign();
-    if(ticket){
-      const stub=document.createElement('button');
-      stub.type='button';stub.className='seat-ticket';
-      const caption=document.createElement('span');
-      const late=ticket==='returned'||ticket==='recording';
-      if(sign==='taps')soundManager.playGlassTaps(-.2);
-      if(ticket==='child')stub.classList.add('turned');
-      const turn=()=>{
-        const back=stub.classList.contains('turned');
-        caption.textContent=back?'翻回正面　↶':late?'再看一次小滿的字　↷':'翻到背面，看看小滿畫了什麼　↷';
-        stub.setAttribute('aria-label',back?'媽媽，靠窗的位子我幫妳留著。'+(late?(ticket==='recording'?'媽明早回去。媽明早回去。':'409-A 已入座。'):'')+caption.textContent:(late?'明日 02:17。':'當日 22:10。')+caption.textContent);
-      };
-      stub.append(ticketFace(false,ticket),ticketFace(true,ticket),caption);
-      let played=false;
-      stub.onclick=()=>{
-        stub.classList.toggle('turned');turn();soundManager.playPaperSign();
-        if(!played){soundManager.playWindowSeat(late);played=true;}
-      };
-      turn();
-      document.getElementById('story-choice-body').before(stub);
-    }
     for(const [side,button] of [['primary',primary],['secondary',secondary]]){
       if(!button)continue;
       button.classList.toggle('his-standard-action',side===systemTrap);
@@ -984,7 +961,6 @@ export class UIManager {
 
   closeStoryChoice(resume=true){
     this.storyChoiceModal?.classList.remove('active','story-system-choice','story-conversation','order-slip','has-order-stamp');
-    this.storyChoiceModal?.querySelector('.seat-ticket')?.remove();
     for(const side of ['primary','secondary']){
       const button=document.getElementById(`btn-story-${side}`);
       if(!button)continue;

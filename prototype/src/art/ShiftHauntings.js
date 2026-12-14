@@ -19,7 +19,7 @@ export function areaAt(zone,id,{x,z}){
 }
 
 const echoes={
-  'promise:upstairs':'hands','promise:lobby':'child','promise:ticket':'child','promise:voice':'exposure',
+  'promise:upstairs':'hands','promise:lobby':'child','line:echo':'shadow','line:patient':'exposure',
   'promise:secret':'hands','promise:watch':'shadow','er:carbon':'hands','er:brake':'trail',
   'er:listen':'shadow','er:paper':'seal','er:negative':'exposure','er:hold':'child',
   'er:extension':'hands','er:cut':'seal'

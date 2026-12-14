@@ -19,7 +19,6 @@ import { flaskProgress } from './story/FlaskProgress.js';
 import { withFlaskStory } from './story/LoadFlaskStory.js';
 import { FlaskPhone } from './story/FlaskPhone.js';
 import { ROUTE_STEPS } from './story/IdentityRoutes.js';
-import { relayZone } from './story/NightPromises.js';
 import { wardReply, wardImprint } from './story/WardReply.js';
 import { anonymousNarrative } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
@@ -39,8 +38,10 @@ import {zones as roundsZones,serviceFloors} from './story/OpenCase.js';
 import './ui/rounds.css';
 import {withLoadDeadline} from './art/LoadDeadline.js';
 const query=new URLSearchParams(location.search);
-const exploring=query.get('mode')==='explore'||(!query.has('mode')&&!query.has('qa')&&!query.has('debug'));
+const exploring=query.get('mode')==='explore';
 import {OpenRounds} from './story/OpenRounds.js';
+import {nightEntries} from './story/NightPromises.js';
+import {installWitnesses} from './art/NightWitnesses.js';
 document.body.classList.toggle('open-rounds',exploring);
 const roundsStorage={
   getItem(key){try{return localStorage.getItem('Explore_'+key)}catch{return null}},
@@ -62,7 +63,7 @@ gameState.addListener((event,data)=>{
 });
 const requestedOpeningZone = new URLSearchParams(location.search).get('zone');
 const savedFloor=exploring&&identityManager.runSave.rounds?.floor;
-const openingZoneId = roundsZones[savedFloor] || (identityLoopMode ? (relayZone(identityManager.currentRouteStep,identityManager.runSave.evidence)||ROUTE_STEPS[identityManager.currentRouteStep]?.zoneId||'first_campus_3f') : (zoneAssetManifest[requestedOpeningZone] ? requestedOpeningZone : 'first_campus_3f'));
+const openingZoneId = roundsZones[savedFloor] || (identityLoopMode ? (ROUTE_STEPS[identityManager.currentRouteStep]?.zoneId||'first_campus_3f') : (zoneAssetManifest[requestedOpeningZone] ? requestedOpeningZone : 'first_campus_3f'));
 const loadingMask=document.getElementById('asset-loading-mask');
 const loadingMessage=document.getElementById('asset-loading-message');
 const loadingRetry=document.getElementById('asset-loading-retry');
@@ -182,7 +183,7 @@ const qualitySettings = new QualitySettings(renderer, composer);
 const settingsRoot=document.getElementById('quality-settings');
 const switchMode=document.createElement('a');
 switchMode.href=exploring?'?mode=classic':'?mode=explore';
-switchMode.textContent=exploring?'舊版入口・繼續原章節':'進入自由探索版';
+switchMode.textContent=exploring?'回到長篇夜班主線':'第 33 床・繼續三章調查';
 settingsRoot.append(switchMode);
 let gpuLost=false;
 renderer.domElement.addEventListener('webglcontextlost',event=>{
@@ -293,7 +294,7 @@ uiManager.openFieldNotes = () => {
       document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #identity-loop-panel.visible, #asset-loading-mask, #quality-settings[open]')) return false;
   controller.resetInput();
   controller.enabled = false;
-  const entries = Object.values(identityManager.runSave.evidence).map(item =>
+  const entries = nightEntries(identityManager.runSave.evidence).map(item =>
     anonymousNarrative(item.visibleText || item.summary || item.label || '舊版筆記字跡不清')
   );
   uiManager.openJournal(entries);
@@ -1028,8 +1029,8 @@ controller.onInteract = async (interactable) => {
   if (interactable.type === 'hospital_system') { hospitalPanel.open(interactable.id); return; }
   if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
     const id=interactable.id;
-    if(id==='WARD_CALL_QL32'&&identityRouteDirector.matchesBinding(interactable)){
-      soundManager.playIntercomBurst();
+    if((id==='WARD_CALL_QL32'||id==='408C_PATIENT')&&identityRouteDirector.matchesBinding(interactable)){
+      if(id==='WARD_CALL_QL32')soundManager.playIntercomBurst();
       identityRouteDirector.handleInteract(interactable);
       return;
     }
@@ -1212,7 +1213,9 @@ controller.onInteract = async (interactable) => {
       if(consultDoor.closed)consultDoor.interactionData.label='喇叭鎖：開門';
     }
     if(changed)soundManager.playClick();
-    else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
+    else if(identityLoopMode&&!exploring&&interactable.doorId==='room_408'&&identityRouteDirector.bindingFor().id==='408C_BED_PLAQUE'){
+      uiManager.showSubtitle('408C','再往房內走一步，避開門把，對著病人按 E。',3200);
+    }else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
     if(keyedDoor===zone.dutyDoor)zone.dutyDoorClosed=keyedDoor.closed;
     if(changed&&wasClosed&&keyedDoor===zone.dutyDoor&&gameState.isTaskComplete('P1_NORMAL_EVENT_DONE')&&gameState.getFlag('BED33_RESOLVED')&&!gameState.isTaskComplete('P1_ER_CALL_RECEIVED')){
       dutyEvents.complete('P1_ER_CALL_RECEIVED','20:00');
@@ -2262,6 +2265,11 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.1);
 
   controller.update(delta);
+  if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
+    const zone=worldRouter.activeZoneInstance;
+    zone.animateBedside??=installWitnesses(zone,'14',true);
+    zone.animateBedside(delta,controller.position,uiManager.dialogueSequence&&identityRouteDirector.bindingFor().id==='408C_BED_PLAQUE'?'bed':null);
+  }
   worldRouter.update(delta);
   flaskPhone.update(performance.now());
   const station=worldRouter.activeZoneInstance?.nightStation;

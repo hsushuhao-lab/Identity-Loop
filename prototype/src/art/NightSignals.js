@@ -1,5 +1,4 @@
-import {Vector3, Mesh, MeshBasicMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace} from 'three';
-import {ticketFace} from './WindowSeat.js';
+import {Vector3} from 'three';
 import {soundManager} from '../audio/SoundManager.js';
 import {leaveMark} from './Afterimage.js';
 
@@ -26,7 +25,7 @@ export function nightSignal(d,target){
   const evidence=manager.runSave.evidence;
   const id=target.userData?.id;
   const door=step==='M2'&&id==='BED33_409_SEALED'&&(evidence['promise:watch']||evidence['promise:secret']);
-  const cctv=step==='M5'&&id==='SECOND_2F_CCTV_DESK'&&(evidence['promise:ticket']||evidence['promise:voice']);
+  const cctv=step==='M5'&&id==='SECOND_2F_CCTV_DESK'&&(evidence['promise:sun']||evidence['promise:boat']);
   const archive=step==='B2'&&id==='B2_ARCHIVE_TERMINAL';
   const last=step==='M9'&&id==='316_LEGACY_TERMINAL';
   if(!door&&!cctv&&!((archive||last)&&(evidence['promise:upstairs']||evidence['promise:lobby'])))return;
@@ -36,20 +35,9 @@ export function nightSignal(d,target){
   const screen=(archive||last)&&root.getObjectByName(archive?'B2_ArchiveLegacyTerminal_Screen':'DutyTerminal_316_Legacy_Screen');
   const point=target.getWorldPosition(new Vector3()),dir=new Vector3(),delta=new Vector3();
   const upstairs=evidence['promise:upstairs'];
-  let phase=0,restore,print,stub;
-  const desk=cctv&&root.getObjectByName('Second2F_SecurityControlDesk');
-  if(desk){
-    const map=new CanvasTexture(ticketFace(true));
-    map.colorSpace=SRGBColorSpace;
-    stub=new Mesh(new PlaneGeometry(.31,.125),new MeshBasicMaterial({map,alphaTest:.5}));
-    stub.position.set(.38,1.235,-.054);
-    stub.rotation.z=-.13;
-    stub.raycast=()=>{};
-    desk.add(stub);
-  }
+  let phase=0,restore,print;
   return {
     update(){
-      if(stub&&evidence['seat:keep'])stub.visible=false;
       if(phase===2||!controller.enabled||d.busy||uiManager.dialogueSequence||zone!==worldRouter.activeZoneInstance)return;
       delta.subVectors(point,controller.camera.position);
       if(delta.lengthSq()>12.25)return;
@@ -61,13 +49,11 @@ export function nightSignal(d,target){
           soundManager.playGlassTaps(-.22);
           uiManager.showSubtitle('409','叩、叩。門底下有人把光截斷了。用手電筒照住封條。',3500);
         }else if(cctv){
-          const voice=evidence['promise:voice'];
-          if(voice)soundManager.playIntercomBurst();
-          else soundManager.playSpatialCue('paper',point);
-          uiManager.showSubtitle('監控室',voice?'「小滿，末班車先走……」':'螢幕右上角，露出一隻短耳兔。',3100);
+          soundManager.playIntercomBurst();
+          uiManager.showSubtitle('監控室','兩條分機同時亮起。來電顯示都是 504B。',3100);
         }else if(screen){
           restore=terminal(screen,archive?'B2   /   02:17   /   RX':'316   /   夜間分機',
-            archive?(upstairs?'四樓還有一個人':'大廳還有一個人'):(upstairs?'椅子留給你了':'第一班車快來了'),
+            archive?(upstairs?'四樓還有一個人':'504B 轉送暫停'):(upstairs?'409 來電':'外面下雨嗎'),
             archive?'訊號不穩   /   移開視線再看':'最後交班   /   姓名待核');
           soundManager.playSpatialCue('knock',point);
         }
@@ -85,21 +71,16 @@ export function nightSignal(d,target){
         if(screen){
           restore();
           restore=terminal(screen,archive?'B2   /   02:17   /   TX':'316   /   來電者',
-            archive?(upstairs?'別坐第二把椅子':'別跟穿制服的人走'):'這支分機打給自己',
+            archive?(upstairs?'別替我簽名':'別讓白袍進來'):'這支分機打給自己',
             archive?'錄音時間   /   明天 02:17':'來源 316    →    接收 316');
           soundManager.playSpatialCue('paper',point);
-        }else if(stub){
-          stub.material.map.image=ticketFace(false,'returned');
-          stub.material.map.needsUpdate=true;
-          stub.rotation.z=.06;
-          soundManager.playSpatialCue('paper',point);
+        }else if(cctv){
+          soundManager.playGlassTaps(.24);
+          uiManager.showSubtitle('背後','「醫師，外面下雨嗎？」',2500);
         }
       }
     },
     stop(){
-      if(stub){
-        stub.removeFromParent();stub.material.map.dispose();stub.material.dispose();stub.geometry.dispose();
-      }
       restore?.();
       if(light)light.intensity=base;
       if(print){

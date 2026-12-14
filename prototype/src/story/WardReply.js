@@ -37,7 +37,7 @@ export function wardReply(bed,manager,ui,station,controller,audio){
     onSecondary:()=>finish(from,from+' 的聽筒還躺在枕邊。409-A 的指示燈卻先亮了。')
   }:{
     title:'四樓　／　床頭呼叫盤',conversation:true,
-    body:count+'。回放最後一次呼叫。'+(e['ward:bed']?'我在床邊留下的聲音，從另一條線傳了回來。':'408C 的老人問：「今晚有沒有人肯聽？」')+'\n亮著的那格在第 32 床後面，沒有床號。',
+    body:count+'。回放最後一次呼叫。'+(e['ward:bed']?'我在床邊留下的聲音，從另一條線傳了回來。':'408C 的病人問：「隔壁怎麼也能按鈴？」')+'\n亮著的那格在第 32 床後面，沒有床號。',
     primaryText:'接通那一格，問他在哪裡。',secondaryText:'不要出聲，留著線路聽。',
     onPrimary:()=>finish('通話','409-A。有人答：「你剛才才來過。怎麼又問一次？」'),
     onSecondary:()=>finish('留線','409-A。布料擦過話筒，接著是我身後這台印表機的聲音。')

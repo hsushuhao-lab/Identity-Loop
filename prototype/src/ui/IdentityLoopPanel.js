@@ -2,8 +2,7 @@ import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFire
 import { getGoodEnding, getM9Candidates, WRONG_MEMORY_LINES } from '../story/IdentityLoopEndings.js';
 import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
-import { nightLetter } from '../story/NightPromises.js';
-import { ticketFace } from '../art/WindowSeat.js';
+import { nightLetter, nightEntries } from '../story/NightPromises.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 export function resumeM9WorldInput(controller,manager,uiManager){
@@ -32,7 +31,7 @@ export class IdentityLoopPanel{
     const progress=this.root.querySelector('[data-identity-progress]');
     if(progress)progress.textContent=`記憶 ${runSave.completedStoryModules?.length||0} · Good Ends ${metaSave.completedGoodEnds.length}/4`;
     const evidence=this.root.querySelector('[data-identity-evidence]');
-    if(evidence)evidence.replaceChildren(...Object.values(runSave.evidence).map(item=>{
+    if(evidence)evidence.replaceChildren(...nightEntries(runSave.evidence).map(item=>{
       const li=document.createElement('li');
       li.textContent=String(item.visibleText||item.summary||item.label||'未分類紀錄').replace(/\[object Object\]/g,'舊版敘事內容未保存');
       return li;
@@ -86,7 +85,7 @@ export class IdentityLoopPanel{
     const binder=document.createElement('details');binder.className='identity-case-binder';
     const binderTitle=document.createElement('summary');binderTitle.textContent='翻閱今晚的值班紀錄（唯讀）';binder.append(binderTitle);
     const binderList=document.createElement('ul');
-    for(const item of Object.values(this.manager.runSave.evidence||{})){
+    for(const item of nightEntries(this.manager.runSave.evidence||{})){
       const li=document.createElement('li');
       const label=String(item.label||item.milestone||'夜班紀錄');
       const body=String(item.summary||item.visibleText||'').replace(/\\[object Object\\]/g,'舊版文字遺失，請查看現場原件');
@@ -151,14 +150,6 @@ export class IdentityLoopPanel{
       if(letter){
         const message=document.createElement('blockquote');
         message.className='night-letter';message.textContent='清晨留言　'+letter;body.append(message);
-        const evidence=this.manager.runSave.evidence;
-        if(evidence['promise:lobby']&&(evidence['seat:keep']||evidence['seat:leave'])){
-          const pocket=!!evidence['seat:keep'];
-          const paper=ticketFace(pocket,'returned');
-          paper.setAttribute('aria-label',pocket?'口袋裡的短耳兔車票':'監控室留存的隔日車票');
-          message.append(paper);
-          if(!pocket)message.append(ticketFace(false));
-        }
       }
       const replay=document.createElement('button');replay.type='button';replay.className='identity-ending-replay';replay.textContent='重看本輪結局動畫';
       replay.addEventListener('click',()=>this.onReplayEnding?.(result));body.append(replay);

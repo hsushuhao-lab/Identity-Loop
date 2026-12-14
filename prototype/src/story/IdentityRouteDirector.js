@@ -3,7 +3,7 @@ import { playIdentityM6Memory } from './IdentityM6Memories.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
-import { offerPromise, preparePromises, relayZone, offerReturnTicket } from './NightPromises.js';
+import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
 import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { sharedAlbum, photoSequence } from './SharedMedia.js';
@@ -214,7 +214,7 @@ export class IdentityRouteDirector {
         return true;
       }
       const firstBeat = getIdentityRouteScene(this.manager.currentRouteStep, this.manager.currentIdentity,this.manager.runSave.runSeed)[0];
-      await this.prepareZone(relayZone(this.manager.currentRouteStep,this.manager.runSave.evidence) || firstBeat.zoneId || ROUTE_STEPS[this.manager.currentRouteStep].zoneId);
+      await this.prepareZone(firstBeat.zoneId || ROUTE_STEPS[this.manager.currentRouteStep].zoneId);
       await this.loadCurrentStep({ forceLoad: true });
       return true;
     } finally {
@@ -484,7 +484,6 @@ export class IdentityRouteDirector {
   }
 
   bindingFor(step = this.step, index = this.beatIndex) {
-    if(step===this.step&&this.beats[index]?.promiseTarget)return this.beats[index].promiseTarget;
     if(step===this.step&&this.beats[index]?.erTarget)return this.beats[index].erTarget;
     const identity = this.manager.currentIdentity;
     if (step === 'ZHANG_OPEN_4F') return {
@@ -496,13 +495,7 @@ export class IdentityRouteDirector {
       : { auto: true };
     if (step === 'CHEN_OPEN_SKYBRIDGE') return { auto: true };
 
-    if(identity==='ZHANG'){
-      if(step==='ZHANG_2F_PRESENCE_CHECK'||step==='ZHANG_3F_OBSERVATION_RECORD')return {auto:true};
-      if(step==='ZHANG_4F_WITNESS_RETURN') return index===0
-        ? {id:'408C_BED_PLAQUE',prompt:'回訪 408C，聽完原話'}
-        : {id:'IDENTITY_4F_NURSE_STATION',prompt:'留下原話與查核狀態'};
-
-    }
+    if(identity==='ZHANG'&&['ZHANG_2F_PRESENCE_CHECK','ZHANG_4F_WITNESS_RETURN','ZHANG_3F_OBSERVATION_RECORD'].includes(step))return {auto:true};
 
     if(identity==='CHEN'){
       if(step==='CHEN_1F_TRANSIT_LOG') return index===0
@@ -558,10 +551,7 @@ export class IdentityRouteDirector {
     }
     if(step==='LI_RETURN_DUTY_2117')return {auto:true};
     if(step==='LI_2117_PATROL'||step==='ZHOU_2117_RETURN')return {id:'GUARD_SIGN_2117',prompt:'核對 21:17 查哨紀錄｜聯絡板或查哨點'};
-    if(step==='LI_RETURN_DUTY_0033'){
-      if(index===0)return {dutyRoomEntry:true,prompt:'回 4F 值班室'};
-      return {id:'4F_DUTY_PHONE',prompt:'接聽 00:30 急診來電'};
-    }
+    if(step==='LI_RETURN_DUTY_0033')return {auto:true};
     if(step==='LI_ER_0033') return { id:'ER_DOCTOR_CHARTING', prompt:'查看 00:33 有紀錄但沒有人的掛號' };
     if(step==='LI_316_ARCHIVE')return {auto:true};
     if(step==='LI_OUTBOUND_8F')return {auto:true};
@@ -860,6 +850,7 @@ export class IdentityRouteDirector {
       };
       data.interactable = true;
       data.label = binding.prompt || beat.review || beat.label;
+      if(this.controller.currentInteractable===data)this.controller.onHoverChange?.(data);
       if(binding.id==='GUARD_SIGN_2117'){
         const board=this.findExistingTarget({id:'302_CODE_BOARD'})?.userData;
         if(board){
@@ -943,6 +934,7 @@ export class IdentityRouteDirector {
     if (data) {
       data.interactable = originalInteractable;
       data.label = originalLabel;
+      if(this.controller.currentInteractable===data)this.controller.onHoverChange?.(originalInteractable?data:null);
     }
     this.boundTarget = null;
   }
@@ -966,6 +958,7 @@ export class IdentityRouteDirector {
   matchesBinding(data) {
     const binding = this.bindingFor();
     if (binding.id && data?.id === binding.id) return true;
+    if(data?.id==='408C_PATIENT')return binding.id==='408C_BED_PLAQUE';
     if(data?.id==='WARD_CALL_QL32')return binding.id==='IDENTITY_4F_NURSE_STATION'&&(this.step==='ZHANG_OPEN_4F'||this.step==='M2');
     if(binding.id==='GUARD_SIGN_2117'&&data?.id==='302_CODE_BOARD')return true;
     if (binding.transfer && data?.id==='SECOND_CHEST_TRANSFER') return true;
@@ -1597,7 +1590,7 @@ export class IdentityRouteDirector {
       if(beat.forcedBridgeReveal){
         this.playForcedBridgeReveal(()=>{
           this.uiManager.showDialogue([
-            {speaker:'內心',text:'「不能回頭……可是我真的很想確認後面是不是有人。」'}
+            bridgeReply(this.manager.runSave.evidence)||{speaker:'內心',text:'「不能回頭……可是我真的很想確認後面是不是有人。」'}
           ],()=>this.openBridgeChoice());
         });
         return;
@@ -1660,7 +1653,7 @@ export class IdentityRouteDirector {
       else finishDialogue();
     }))return;
     const speak=()=>this.uiManager.showDialogue(this.dialogueLines(beat),finishDialogue);
-    if(!offerReturnTicket(beat,this.manager,this.uiManager,speak))speak();
+    if(!offerSwitchboard(beat,this.manager,this.uiManager,speak))speak();
   }
 
   taskGuide(binding,beat){
@@ -1677,7 +1670,7 @@ export class IdentityRouteDirector {
       const from=this.worldRouter.activeZoneId;
       if(this.awaitingZone==='phantom_6f'){
         if(from==='first_campus_3f'||from==='first_campus_8f')return '回到電梯廳，搭一般電梯回四樓值班室。';
-        if(from==='first_campus_4f')return '值班室出門向左，搭一般電梯到一樓警衛台查門禁。';
+        if(from==='first_campus_4f')return '從護理站穿過雙扇門，搭一般電梯到一樓警衛台查門禁。';
       }
       if(from==='first_campus_4f'&&this.awaitingZone==='first_campus_2f')return '從值班室出門左轉，或從護理站穿過雙扇門。搭電梯到二樓急診。';
       if(from==='first_campus_3f'&&this.awaitingZone==='first_campus_4f')return '電梯在白色「夜間聯絡」板對面。對準亮燈的按鈕按 E，選四樓。';
@@ -1701,13 +1694,12 @@ export class IdentityRouteDirector {
     const target=this.boundTarget?.object||this.anchor;
     const point=target?.getWorldPosition?.(new THREE.Vector3())||target?.position;
     const note=this.step==='M9'?'回到 316，從電話那側繞過前桌，走到最裡面。對右邊黑底綠字的舊終端按 E。'
-      :this.step==='ZHANG_4F_WITNESS_RETURN'&&binding.id==='IDENTITY_4F_NURSE_STATION'?'從 408 出門右轉，從左手邊第一道玻璃門刷卡回護理站，找靠窗的白色螢幕。'
       :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='BED33_409_SEALED'?'找藥車旁有黃鈕的玻璃門，刷卡到 408 對面，沿玻璃牆外側走向輪椅與貼封條的 409。'
       :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='IDENTITY_4F_NURSE_STATION'?'沿玻璃牆折返，從 408 對面的玻璃門刷卡回護理站，找靠窗的白色螢幕。'
       :binding.id==='IDENTITY_4F_NURSE_STATION'?'看向 409 封條，玻璃下方亮橘燈的呼叫盤按 E。也可用靠窗的白色螢幕。'
       :binding.id==='IDENTITY_SECOND_5F_NURSE_STATION'?'從電梯進入雙扇門，往左找靠窗的白色螢幕。對準螢幕按 E。'
-      :binding.id==='408C_BED_PLAQUE'?'藥車旁刷卡出玻璃門。進 408 回頭對門旁的 C 牌按 E。其他床牌可聽分機，護理站呼叫盤能回放。'
-      :binding.id==='BED33_409_SEALED'?'從 408 出門轉向輪椅，沿玻璃牆外側找貼滿黃封條的門，別隔著護理站玻璃按。'
+      :binding.id==='408C_BED_PLAQUE'?'從藥車旁的玻璃門出去，進 408。跨過門檻後看右手邊，對病人或 C 床牌按 E。'
+      :binding.id==='BED33_409_SEALED'?'出 408 左轉，繞過輪椅。靠走廊這側沿玻璃走，別進護理站。左手邊貼黃封條的門就是 409。'
       :binding.id==='316_PHONE'?'留在 316。找桌燈旁、靠桌沿的黑色電話，對準聽筒按 E。'
       :binding.id==='4F_DUTY_PHONE'?'進入值班室，找電腦右側、緊靠牆角的黑色電話。'
       :binding.id==='IDENTITY_GUARD_PHONE'?'繞到警衛台側面，對準警衛身後正在響的電話按 E。'
@@ -1771,7 +1763,7 @@ export class IdentityRouteDirector {
         ? (this.worldRouter.activeZoneId==='b2_archive'?'離開 B2，返回 3F 行政辦公室與文史室':'前往第一院區 3F 行政辦公室與文史室')
         : admin&&archive?'回 316 辦公室':!admin?'打開行政辦公室':'打開文史室';
     }else if(this.step==='M6'&&this.awaitingZone==='phantom_6f'){
-      objective=this.worldRouter.activeZoneId==='first_campus_4f'?'搭一般電梯到一樓找警衛查門禁':'搭一般電梯回四樓值班室';
+      objective=['ZHANG','CHEN'].includes(this.manager.currentIdentity)?'搭一般電梯到一樓找警衛查門禁':'搭一般電梯回四樓值班室';
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex>0&&this.beatIndex<6){
       const next=['','翻開值班簿，簽到並閱讀交班附註','從書桌下方活動櫃取得 HIS 登入卡','使用 HIS 工作站完成電子交班','依值班簿的附註解開電子櫃','從櫃中領取正式鑰匙與感應卡'][this.beatIndex];
       objective='完成 316 交班（可自由操作）｜'+next;
@@ -1796,7 +1788,7 @@ export class IdentityRouteDirector {
         else if(beat.cartCheck)hint='工作車就在護理站旁。靠近查看車上的藥盒、托盤、血壓計及血氧機。';
       }
     }
-    this.uiManager.renderTaskBoard('目前任務', [
+    this.uiManager.renderTaskBoard('夜班主線　'+(this.manager.runSave.currentRouteStep+1)+' / '+this.manager.route.length, [
       {
         id: 'identity-route-objective',
         state: 'active',

@@ -15,11 +15,13 @@ const old=['ZHANG_OPEN_4F','M2','M1','ZHANG_OUTBOUND_8F','M4','ZHANG_SECOND_CAMP
 assert.deepEqual(expected.filter(s=>!extra.includes(s)),old,'retain all original checkpoints in order');
 const forbidden=/陳柏勳|李承禮|周啟文|張守恆|MED-|THE NAME|B-Panel|車次 094|身分已|員編/;
 const storage=value=>({value,getItem(key){assert.equal(key,IDENTITY_STORAGE_KEY);return this.value;},setItem(_,value){this.value=value;}});
-const bindings=[['auto','auto'],['408C_BED_PLAQUE','IDENTITY_4F_NURSE_STATION'],['auto','auto']];
+const bindings=[['auto','auto'],['auto','auto'],['auto','auto']];
 for(const [k,step] of extra.entries()){
  assert.equal(WORLD_SPAWNS[ROUTE_STEPS[step].spawn].zoneId,ROUTE_STEPS[step].zoneId);
  const beats=getIdentityRouteScene(step,'ZHANG');assert.equal(beats.length,2);
- assert.equal(beats.filter(b=>b.zhangCareReview).length,1);
+ assert.equal(beats.filter(b=>b.zhangCareReview).length,k===2?1:0);
+ assert.equal(ROUTE_STEPS[step].zoneId,'first_campus_2f');
+ assert(beats.at(-1).flag);
  for(const [index,beat] of beats.entries()){
   const bind=IdentityRouteDirector.prototype.bindingFor.call({manager:{currentIdentity:'ZHANG'}},step,index);
   assert.equal(bind.auto?'auto':bind.id||bind.type,bindings[k][index]);
@@ -56,7 +58,7 @@ for(const correct of [true,false]){
 const oldAudio=soundManager.ensureRunning;soundManager.ensureRunning=async()=>false;
 const oldDocument=globalThis.document;globalThis.document={exitPointerLock(){}};
 try{
- for(const step of extra){
+ for(const step of ['ZHANG_3F_OBSERVATION_RECORD']){
   const beats=getIdentityRouteScene(step,'ZHANG');const index=beats.findIndex(b=>b.zhangCareReview);
   const beat=beats[index];let choice,completed=0;
   const before=JSON.stringify(persistentMemory.data.journalNotes);
@@ -72,7 +74,7 @@ try{
   assert(persistentMemory.data.journalNotes.some(n=>n.id===beat.flag&&n.text===beat.zhangCareReview.note));
  }
 }finally{globalThis.document=oldDocument;soundManager.ensureRunning=oldAudio;}
-console.log('PASS Zhang 16: three two-object care/witness tasks; exact route and bindings; 16 reload checkpoints; 13 legacy migrations; two preserved endings; three retry/idempotence/privacy checks');
+console.log('PASS Zhang 16: three linked bedside observations with one decision; exact route and bindings; 16 reload checkpoints; 13 legacy migrations; two preserved endings; retry/idempotence/privacy checks');
 
 assert.equal(IDENTITY_ROUTES.CHEN.length,15);
 assert.equal(IDENTITY_ROUTES.LI.length,17);

@@ -129,7 +129,7 @@ function activityCorner(zone,second){
     }
   });
   printedNote(zone,second?'WARD_5F_ACTIVITY_LOG':'WARD_4F_ACTIVITY_LOG',second?'家屬留言簿':'活動點名冊',second?[
-    '小滿在紙角畫了一張車票，寫著「媽，妳坐靠窗。我們兩個人用一張票就好。」',
+    '紙角摺出一道船尖。翻面有行小字「如果有人穿著白袍來接我，先問他外面下雨嗎。」',
     '下頁是同一幅畫，車窗裡貼著一隻手，指尖朝下。'
   ]:[
     '拍球、摺報紙、喝水。最後一欄是收椅子，有人只圈了邊角那把。',
