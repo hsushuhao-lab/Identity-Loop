@@ -1,0 +1,226 @@
+import * as THREE from 'three';
+import {addModel} from './NightFurnishings.js';
+import {face,printed} from './LiftLanding.js';
+
+const oak=0x714933,edge=0x9f774b,steel=0xa8aba0,ink=0x273735,teal=0x30675f,ivory=0xddd2b6;
+const pine='#143d38',paper='#e1d9b9',gold='#cbaa69';
+function type(c,text,x,y,size,color=paper){
+  c.fillStyle=color;c.font='bold '+size+'px sans-serif';c.textAlign='center';c.fillText(text,x,y);
+}
+
+function windows(s){
+  s.box(0,.60,.712,4.98,.94,.042,oak);
+  s.box(0,.13,.742,5.03,.18,.044,ink);
+  s.box(0,1.083,.783,5.15,.064,.04,edge);
+  for(let i=-1;i<=1;i++){
+    const x=1.65*i;
+    s.box(x,.626,.74,1.55,.718,.024,teal);
+    for(let k=-6;k<=6;k++)s.box(x+k*.111,.626,.755,.024,.686,.012,0x28534e);
+    s.box(x,.97,.77,1.56,.018,.017,edge);
+    s.box(x,1.192,.111,1.6,.024,.067,steel);
+    s.box(x,1.488,.111,1.6,.035,.055,steel);
+    s.box(x,2.139,.157,1.61,.477,.155,ink);
+    s.box(x,1.895,.175,1.56,.022,.195,ivory);
+    for(const dx of [-.639,.639])s.box(x+dx,1.338,.111,.025,.293,.039,steel);
+    if(i){
+      s.rounded(x,1.196,.492,.519,.032,.335,.012,ink);
+      for(const dx of [-.25,.25])s.box(x+dx,1.228,.492,.022,.044,.335,steel);
+      for(let k=0;k<4;k++)s.sheet(x,1.216+k*.004,.50,.325,.208,k===3?0xc1b195:ivory,.05*k,()=>0);
+      s.cylinder(x-.435,1.25,.368,.074,.061,.14,teal);
+      for(let k=0;k<4;k++)s.box(x-.46+k*.017,1.358,.37,.011,.18,.011,k===0?0x813725:ink,(k-2)*.137);
+    }
+  }
+  for(let k=0;k<4;k++)s.box((k-1.5)*1.65,1.813,.11,.05,1.264,.077,steel);
+  // A wrap-around light box makes the cashier legible when approaching from the west lift.
+  s.box(0,2.496,-.744,5.22,.135,2.08,oak);
+  s.box(0,2.569,-.744,5.27,.022,2.124,edge);
+  s.box(0,2.838,-.744,5.21,.52,2.059,teal);
+  s.box(0,3.128,-.744,5.285,.067,2.128,ink);
+  for(const x of [-2.39,2.39])for(const z of [-1.55,.097])s.box(x,3.58,z,.043,.84,.043,steel);
+}
+
+function makeBoard(parent){
+  const board=addModel(parent,'opd-board',s=>{
+    s.box(0,0,0,3.75,1.069,.193,ink);
+    for(const y of [-.548,.548])s.box(0,y,0,3.81,.038,.221,edge);
+    for(const x of [-1.48,1.48])s.box(x,.946,0,.038,.778,.036,steel);
+  });
+  board.name='WaitingBoard';board.position.set(12,2.665,-5.71);
+  const map=printed(1024,276,()=>{});
+  face(board,map,3.632,.977,0,0,.1);
+  return state=>{
+    const c=map.image.getContext('2d');
+    c.fillStyle='#101813';c.fillRect(0,0,1024,276);
+    c.fillStyle=pine;c.fillRect(0,0,1024,75);
+    type(c,'青 嶺 醫 療 中 心　｜　門 診 叫 號',512,54,41);
+    for(let i=0;i<3;i++){
+      const x=171+i*341;
+      if(i){c.fillStyle='#786c50';c.fillRect(x-171,89,2,169);}
+      type(c,['０１ 掛號','０２ 批價','０３ 住院'][i],x,128,34,gold);
+      const current=state==='answer'?'已回應':state==='echo'?'409':'017';
+      c.shadowColor='#ff6733';c.shadowBlur=13;
+      type(c,['016',current,'008'][i],x,234,current==='已回應'&&i===1?69:101,i===1&&state==='answer'?'#c4f1bf':'#ff824d');
+      c.shadowBlur=0;
+    }
+    for(let y=146;y<253;y+=4){c.fillStyle='#10181350';c.fillRect(0,y,1024,1);}
+    map.needsUpdate=true;
+  };
+}
+
+function register(zone,mesh,part,label){
+  mesh.userData={id:'call:'+part,interactable:true,type:'last_call',label};
+  zone.interactables.push(mesh);
+}
+
+export function furnishOutpatients(zone,art){
+  const directory=addModel(art,'opd-directory',s=>{
+    s.box(0,0,0,4.46,1.546,.099,ink);
+    for(const y of [-.775,.775])s.box(0,y,.018,4.53,.04,.134,edge);
+  });
+  directory.position.set(-9.57,1.998,-7.735);
+  face(directory,printed(1152,384,c=>{
+    c.fillStyle=pine;c.fillRect(0,0,1152,384);
+    type(c,'青 嶺 醫 療 中 心　　 門 診 流 程',576,70,47);
+    for(const [i,title] of ['取 號','掛 號','候 診','批 價'].entries()){
+      const x=28+268*i;
+      c.fillStyle='#bdb89d';c.fillRect(x,108,238,172);
+      type(c,'0'+(i+1),x+119,162,38,'#835733');
+      type(c,title,x+119,246,61,pine);
+    }
+    type(c,'夜間急診請至二樓　　　掛號批價及候診區　→',574,351,39,gold);
+  }),4.362,1.454,0,0,.052);
+  for(const [i,title] of ['夜 間 急 診','正 門 出 口','服 務 櫃 台','候 診 區','領 藥 窗 口'].entries()){
+    const stand=art.getObjectByName('Lobby_PublicInformationStand_'+(i+1));
+    face(stand,printed(320,190,c=>{
+      c.fillStyle=i?'#23453f':'#632f27';c.fillRect(0,0,320,190);
+      type(c,title,160,79,44);
+      type(c,['←　2 F','→','↖','↗','→'][i],160,157,56,gold);
+    }),.738,.454,0,1.02,.031);
+  }
+  const desk=addModel(art,'opd-windows',windows);
+  desk.name='BillingWindows';desk.position.x=2;
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(4.92,.4),
+    new THREE.MeshStandardMaterial({color:0x8bb8ae,roughness:.25,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false}));
+  glass.position.set(0,1.7,.111);desk.add(glass);
+  const header=printed(1536,144,c=>{
+    c.fillStyle=pine;c.fillRect(0,0,1536,144);
+    c.fillStyle=paper;c.fillRect(49,57,83,28);c.fillRect(76,30,28,82);
+    type(c,'掛 號　・　批 價　・　住 院',682,96,70);
+    c.fillStyle=gold;c.fillRect(1217,17,3,110);
+    type(c,'候 診 區　→',1373,88,39);
+  });
+  face(desk,header,5.128,.474,0,2.838,.292);
+  face(desk,printed(1536,144,c=>{
+    c.fillStyle=pine;c.fillRect(0,0,1536,144);
+    type(c,'←　候 診 區',222,91,51);
+    type(c,'門 診 服 務 中 心',788,100,81);
+    type(c,'電 梯　→',1336,91,51);
+  }),5.128,.474,0,2.838,-1.778,Math.PI);
+  face(desk,printed(592,144,c=>{
+    c.fillStyle=pine;c.fillRect(0,0,592,144);
+    type(c,'掛 號　批 價',296,98,72);
+  }),1.98,.474,-2.611,2.838,-.744,-Math.PI/2);
+  face(desk,printed(1536,142,c=>{
+    for(let i=0;i<3;i++){
+      const x=i*512;
+      c.fillStyle=paper;c.fillRect(x+8,5,496,132);
+      c.fillStyle=i===1?'#862f22':pine;c.fillRect(x+8,5,123,132);
+      type(c,'0'+(i+1),x+70,94,64);
+      type(c,['初診掛號','門診批價','住院服務'][i],x+318,71,52,pine);
+      type(c,['REGISTRATION','CASHIER','ADMISSIONS'][i],x+318,115,25,pine);
+    }
+  }),4.95,.455,0,2.139,.239);
+
+  face(desk,printed(576,144,c=>{
+    c.fillStyle=pine;c.fillRect(0,0,576,144);
+    type(c,'批 價　→',288,98,75);
+  }),1.98,.474,2.611,2.838,-.744,Math.PI/2);
+  const mic=addModel(desk,'opd-page',s=>{
+    s.rounded(0,.056,0,.495,.112,.295,.026,ink);
+    s.box(0,.113,0,.421,.012,.235,0xb0a98c);
+    for(const dx of [-.051,.078])s.rounded(dx,.134,.031,.1,.034,.091,.008,dx<0?0x9e3926:teal);
+    s.cylinder(-.173,.262,-.076,.011,.018,.307,steel);
+    s.rounded(-.173,.428,-.063,.072,.106,.089,.029,ink,.23);
+    for(let i=0;i<4;i++)s.box(-.173,.399+.014*i,-.018,.044,.006,.006,steel);
+  });
+  mic.position.set(0,1.18,.52);
+  face(mic,printed(440,70,c=>type(c,'過 號 重 播　／　017',220,52,42)),.399,.063,0,.056,.151);
+  const controls=new THREE.Mesh(new THREE.BoxGeometry(.51,.31,.319),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  controls.position.y=.155;mic.add(controls);
+  register(zone,mic,'desk','操作 02 窗口的過號廣播');
+  const drawBoard=makeBoard(art);
+  // The emergency circuit stays on after the ceiling lights dim at 02:17.
+  const counterLight=new THREE.PointLight(0xffe6ba,3.7,4.9,2);
+  counterLight.position.set(0,2.28,1.32);desk.add(counterLight);
+  const seatLight=new THREE.PointLight(0xcfe3d9,8.5,6,2);
+  seatLight.position.set(10.89,2.98,-1.28);art.add(seatLight);
+  const dispenser=addModel(art,'opd-dispenser',s=>{
+    s.rounded(0,.048,0,.544,.096,.53,.029,ink);
+    s.box(0,.59,0,.37,1.01,.34,teal);
+    s.box(0,.59,.171,.278,.851,.008,0x294a47);
+    s.rounded(0,1.25,0,.53,.566,.459,.045,ivory);
+    s.box(0,1.118,.232,.271,.05,.016,ink);
+    s.sheet(0,1.12,.287,.153,.137,ivory,0,(_,z)=>-.008-3*z*z-.31*z);
+    s.rounded(0,1.304,.235,.172,.114,.056,.027,0x963a29);
+    s.box(0,1.671,-.145,.524,.291,.066,ink);
+  });
+  dispenser.position.set(-1.032,0,.44);dispenser.rotation.y=-.6;
+  face(dispenser,printed(400,192,c=>{
+    type(c,'請先取號',200,92,76);type(c,'夜 間 停 發',200,155,37,gold);
+  }),.501,.246,0,1.67,-.108);
+  dispenser.updateWorldMatrix(true,false);
+  zone.colliders.push(new THREE.Box3().setFromObject(dispenser));
+  dispenser.userData={id:'OPD_NIGHT_DISPENSER',type:'archive_document',interactable:true,label:'查看取號機上的封條',
+    documentTitle:'門診夜間停發',pages:['末號 016。取號機裡的紙捲已經拆下。\n\n「今晚若又跳到 017，先去看看候診區中排的紅書包。上次有人按了廣播，整夜都關不掉。」']};
+  zone.interactables.push(dispenser);
+
+  const seats=addModel(art,'opd-priority',s=>{
+    for(const z of [-3.5,0,3.5]){
+      for(const x of [13.061,14.122]){
+        s.rounded(x,.462,z-.055,.916,.043,.498,.016,0xab703c,-.06);
+        s.rounded(x,.735,z+.222,.916,.392,.092,.039,0xb17a43,-.17);
+        s.box(x,.927,z+.257,.776,.018,.092,edge);
+      }
+    }
+    for(let i=0;i<5;i++)s.sheet(10.95,.496+i*.004,3.459,.249,.32,i%2?ivory:0x917c5a,.15*i,(x,z)=>.062*z);
+    // Two parallel queue marks and brass stops in front of the cashier.
+    for(const x of [.35,2,3.65]){
+      for(const side of [-.47,.47])s.box(x+side,.006,2.58,.041,.006,1.956,teal);
+      s.box(x,.007,1.593,.983,.006,.067,edge);
+    }
+  });
+  seats.name='ClinicPrioritySeats';
+  const priority=printed(512,70,c=>{
+    c.fillStyle='#7e422c';c.fillRect(0,0,512,70);type(c,'博 愛 座　　 優 先 入 座',256,52,41);
+  });
+  for(const z of [-3.5,0,3.5])face(seats,priority,.821,.113,14.122,.816,z+.292).rotation.x=-.17;
+
+  const bag=addModel(art,'opd-satchel',s=>{
+    const leather=0x943523;
+    s.rounded(0,.163,0,.421,.326,.22,.048,leather);
+    s.rounded(0,.143,-.105,.353,.2,.096,.029,0x68271d);
+    s.ring(0,.334,.021,.073,.014,0x55271e);
+    s.rounded(0,.241,-.119,.402,.127,.089,.023,0xaa422b);
+    for(const x of [-.111,.111]){
+      s.box(x,.145,-.165,.043,.193,.016,0x5c3428);
+      s.box(x,.137,-.176,.057,.044,.012,edge);
+      s.box(x,.139,-.183,.035,.023,.007,ink);
+    }
+    s.box(0,.249,-.164,.103,.058,.006,ivory);
+    s.sheet(.237,.007,-.022,.173,.22,ivory,-.19,(x,z)=>.06*z+.35*Math.max(0,x-.04));
+  });
+  bag.position.set(9.878,.481,-.075);
+  register(zone,bag,'bag','翻開候診椅上的紅書包');
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.019,10,8),new THREE.MeshBasicMaterial({color:0xff6638}));
+  lamp.position.set(.16,.129,-.069);mic.add(lamp);
+  let displayed;
+  zone.showLastCall=(state='')=>{
+    if(state===displayed)return;
+    displayed=state;
+    drawBoard(state);
+    lamp.material.color.setHex(state==='answer'?0xb6ff9f:0xff6638);
+    bag.visible=state!=='answer';
+  };
+  zone.showLastCall();
+}

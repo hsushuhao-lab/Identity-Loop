@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {landingFurniture,recorder} from './LandingServices.js';
 import {addModel} from './NightFurnishings.js';
 import {soundManager} from '../audio/SoundManager.js';
 
@@ -7,7 +8,7 @@ const headings={
   first_campus_1f:'掛號大廳　／　警衛台',first_campus_2f:'急診　／　檢傷站',
   first_campus_3f:'行政區　／　值班室 316',first_campus_4f:'護理站　／　401 – 409',
   first_campus_8f:'院史館　／　跨院天橋',second_campus_1f:'夜間出入口　／　警衛台',
-  second_campus_2f:'連通道　／　監控室 202',phantom_6f:'臨床技能中心',
+  second_campus_5f:'護理站　／　五樓病房',second_campus_2f:'連通道　／　監控室 202',phantom_6f:'臨床技能中心',
   b1_dispatch_hub:'後勤工務　／　電梯'
 };
 const notes={
@@ -112,9 +113,86 @@ export function dressLanding(zone,id){
     keepsake.position.set(second?.7:-.7,.522,.336);
   }
   const text=headings[id]||'護理站　／　病房區';
+  const bins=landingFurniture(zone,id,root);
+  face(bins,printed(512,66,c=>{
+    c.fillStyle='#ece6cd';c.textAlign='center';c.font='bold 38px sans-serif';
+    c.fillText('一般垃圾',119,47);c.fillText('資源回收',394,47);
+  }),.83,.11,0,.541,.214);
   if(core){
-    const bulb=new THREE.PointLight(second?0xffce91:0xbddfcf,6.2,5.5,2);
-    bulb.position.set(-.62,2.53,.62);root.add(bulb);
+    const trim=second?0x644039:0x285952;
+    const header=addModel(root,'landing-sign-'+trim,s=>{
+      for(const x of [-1.01,1.01])s.box(x,.301,0,.025,.41,.027,iron);
+      s.box(0,0,0,2.89,.45,.135,iron);
+      s.box(0,-.214,.033,2.83,.016,.088,brass);
+      s.box(0,0,.069,2.806,.383,.012,trim);
+    });
+    header.name='LandingHeader';header.position.set(0,2.694,-2.84);
+    face(header,printed(1024,136,c=>{
+      c.fillStyle=second?'#572f28':'#123b38';c.fillRect(0,0,1024,136);
+      c.fillStyle='#d8cc9e';c.fillRect(0,0,173,136);
+      c.textAlign='center';c.fillStyle='#263630';c.font='bold 79px serif';c.fillText(id.match(/_(\d)f/)?.[1]+'F',86,96);
+      c.fillStyle='#ede4c6';c.font='bold 59px sans-serif';c.fillText(text,557,89,690);
+      c.font='bold 80px sans-serif';c.fillText('↑',948,92);
+    }),2.78,.373,0,0,.077);
+    face(header,printed(768,104,c=>{
+      c.fillStyle=second?'#572f28':'#123b38';c.fillRect(0,0,768,104);
+      c.fillStyle='#eee2bf';c.font='bold 47px sans-serif';c.textAlign='center';
+      c.fillText(second?'↑　電 梯　　　 安 全 梯　→':'←　安 全 梯　　　 電 梯　↑',384,68);
+    }),2.78,.373,0,0,-.07,Math.PI);
+    const directory=addModel(root,'landing-directory',s=>{
+      s.box(0,0,0,1.018,1.27,.074,iron);
+      for(const y of [-.613,.613])s.box(0,y,.038,1.036,.026,.029,brass);
+    });
+    directory.position.set(compact?2.86:3.37,1.72,3.852);directory.rotation.y=Math.PI;
+    const floors=second?[[5,'病房・護理站'],[2,'天橋・監控室'],[1,'山側大廳']]:
+      [[8,'院史館・天橋'],[4,'病房・護理站'],[3,'行政・值班室'],[2,'急診・檢傷'],[1,'掛號・批價']];
+    face(directory,printed(400,492,c=>{
+      c.fillStyle=second?'#422d26':'#17332f';c.fillRect(0,0,400,492);
+      c.font='bold 36px serif';c.fillStyle='#dfce9e';c.fillText('青 嶺　樓 層 索 引',36,61);
+      floors.forEach(([floor,title],i)=>{
+        const y=93+i*(second?116:75),here=id.includes('_'+floor+'f');
+        c.fillStyle=here?'#cab88a':'#98896b';c.fillRect(13,y,374,here?67:1);
+        c.fillStyle=here?'#26332b':'#d4cbae';c.font='bold 38px serif';c.fillText(floor+'F',32,y+47);
+        c.font='30px sans-serif';c.fillText(title,119,y+45);
+      });
+    }),.954,1.175,0,0,.038);
+    if(!compact){
+      const board=addModel(root,'landing-bulletin',s=>{
+        s.box(0,0,-.057,1.77,.94,.18,oak);
+        s.box(0,0,.036,1.704,.87,.016,0x354d42);
+        s.box(0,-.462,.042,1.78,.045,.104,brass);
+      });
+      board.position.set(3.24,1.786,-3.746);
+      face(board,printed(768,386,c=>{
+        const heading=zone.wardDoor?'病房探視須知':id.endsWith('1f')?'夜間門診公告':id.endsWith('2f')?'急診陪病須知':'院內公佈欄';
+        c.font='bold 37px serif';c.fillStyle='#d7cdab';c.fillText(heading,38,48);
+        c.fillStyle='#afa477';c.fillRect(37,65,697,2);
+        for(const [i,title] of ['總務課通告','值夜輪班表','廣播維修'].entries()){
+          c.save();c.translate(47+i*235,93);c.rotate([.023,-.032,.016][i]);
+          c.fillStyle=['#b6b6a2','#c9ba96','#b4997c'][i];c.fillRect(0,0,198,252);
+          c.fillStyle='#682f28';c.fillRect(93,-2,13,13);
+          c.font='bold 24px serif';c.fillText(title,23,48);
+          for(let k=0;k<10;k++){
+            c.fillStyle='#70634f';c.fillRect(20,74+k*14,157-(k%4)*9,3);
+          }
+          if(i===1)for(let k=0;k<4;k++)c.fillRect(36+k*36,73,2,129);
+          c.strokeStyle='#813e33';c.lineWidth=3;c.strokeRect(132,196,42,42);c.restore();
+        }
+      }),1.66,.835,0,0,.046);
+    }
+    if(['first_campus_4f','first_campus_2f','second_campus_5f'].includes(id)){
+      const deck=recorder(wings[0]);
+      deck.position.set(0,.522,.335);
+      face(deck,printed(240,34,c=>{
+        c.font='bold 29px monospace';c.fillStyle='#661f12';c.fillText('017  ● REC',22,28);
+      }),.2,.028,.034,.04,.116);
+      deck.userData={id:'call:'+id,type:'last_call',interactable:true,label:'播放長椅上的紅色錄音機'};
+      zone.interactables.push(deck);
+    }
+  }
+  if(core){
+    const bulb=new THREE.PointLight(second?0xffce91:0xbddfcf,9.2,7.8,2);
+    bulb.position.set(-.62,2.53,-1.45);root.add(bulb);
   }
   const map=printed(128,512,paperCharm);
   const seal=face(root,map,.132,.52,-1.65,1.61,core?3.874:service?.135:1.84,Math.PI);

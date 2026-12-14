@@ -4,6 +4,7 @@ import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
+import { callLead, callState, callWitness, guardRecording } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { sharedAlbum, photoSequence } from './SharedMedia.js';
@@ -359,6 +360,8 @@ export class IdentityRouteDirector {
   async onArriveTargetZone() {
     this.awaitingZone = null;
     if (this.step === 'B2') {
+      const witness=callWitness(this.manager.runSave.evidence);
+      if(witness)this.beats[0].lines.unshift(witness);
       if (!this.manager.runSave.b2Entered) this.manager.enterB2();
       this.worldRouter.activeZoneInstance?.beginExitClosure?.();
     }
@@ -373,6 +376,9 @@ export class IdentityRouteDirector {
   }
 
   update() {
+    if(this.objectiveZone!==this.worldRouter.activeZoneId&&this.step&&!this.busy&&!this.manager.runSave.runEnded){
+      this.renderObjective();
+    }
     this.signal?.update();
     this.syncAssessmentPresence();
     this.updateZhangArchivePressure();
@@ -1015,7 +1021,9 @@ export class IdentityRouteDirector {
   }
 
   dialogueLines(beat) {
-    return beat.lines.map(raw => {
+    const reply=beat.flag==='B_PANEL_KEY'&&guardRecording(this.manager.runSave.evidence);
+    const lines=reply?[{speaker:'王世榮・值勤錄音',text:reply},...beat.lines]:beat.lines;
+    return lines.map(raw => {
       if (raw && typeof raw === 'object') return raw;
       const text = String(raw).trim();
       const match = text.match(/^([^：]{1,18})：「?(.+?)」?$/);
@@ -1726,6 +1734,10 @@ export class IdentityRouteDirector {
     this.panel.render();
     const beat = this.beats[this.beatIndex];
     if (!beat || !this.step) return;
+    this.objectiveZone=this.worldRouter.activeZoneId;
+    const evidence=this.manager.runSave.evidence;
+    this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
+    const lead=callLead(this.worldRouter.activeZoneId,evidence);
     const zoneLabels = {
       first_campus_1f: '第一院區 1F',
       first_campus_2f: '第一院區 2F 急診',
@@ -1788,14 +1800,20 @@ export class IdentityRouteDirector {
         else if(beat.cartCheck)hint='工作車就在護理站旁。靠近查看車上的藥盒、托盤、血壓計及血氧機。';
       }
     }
+    // Detours taken after reaching a task have no awaitingZone. Keep the original
+    // task and name its floor so the player can get back without a new waypoint.
+    const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId;
+    const detour=!this.awaitingZone&&home!==this.worldRouter.activeZoneId&&zoneLabels[home]&&home.includes('_campus_');
+    if(detour)objective='返回'+zoneLabels[home]+'｜'+objective;
     this.uiManager.renderTaskBoard('夜班主線　'+(this.manager.runSave.currentRouteStep+1)+' / '+this.manager.route.length, [
       {
         id: 'identity-route-objective',
         state: 'active',
         text: objective,
-        guide: this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
+        guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
-      }
+      },
+      ...(lead?[{id:'night-last-call',state:'optional',text:'支線 017　'+lead}]:[])
     ]);
   }
 

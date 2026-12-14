@@ -1,4 +1,5 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
+import {inspectCall} from './story/LastCall.js';
 import {shiftHauntings} from './art/ShiftHauntings.js';
 // main.js - Night Corridor Act 1
 import * as THREE from 'three';
@@ -994,6 +995,16 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(interactable.type==='last_call'){
+    if(!identityLoopMode||exploring){
+      uiManager.showSubtitle('過號廣播','「十七號的家屬，請到一樓批價窗口。」叫號聲裡夾著一長一短的哨音。',4700);
+      return;
+    }
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||identityManager.runSave.runEnded)return;
+    controller.enabled=false;
+    inspectCall(interactable.id,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
+    return;
+  }
   if(rounds?.interact(interactable))return;
   if(interactable.type==='east_bank_sight'){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||(identityLoopMode&&identityRouteDirector.busy))return;

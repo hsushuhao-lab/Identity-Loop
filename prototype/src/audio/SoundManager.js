@@ -290,6 +290,26 @@ export class SoundManager {
     } catch (e) {}
   }
 
+  playCallSignal(...tones) {
+    const ctx=this.ctx;
+    if(this.isMuted||ctx?.state!=='running')return;
+    let start=ctx.currentTime;
+    for(const tone of tones){
+      const end=start+(tone==='long'?.58:.17);
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.frequency.setValueAtTime(703,start);
+      osc.frequency.linearRampToValueAtTime(733,start+.064);
+      osc.frequency.linearRampToValueAtTime(698,end);
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(.055,start+.036);
+      gain.gain.linearRampToValueAtTime(.04,end-.05);
+      gain.gain.linearRampToValueAtTime(0,end);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(start);osc.stop(end);
+      start=end+.17;
+    }
+  }
+
   playComputerBeep() {
     if (!this.ctx || this.isMuted) return;
     try {

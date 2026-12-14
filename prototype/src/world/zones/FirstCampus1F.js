@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { artRoot, asset, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
+import { furnishOutpatients } from '../../art/OutpatientHall.js';
 import { dressFirstReception } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
@@ -427,6 +428,7 @@ export class FirstCampus1F {
       solid(stand,this.gf.materials.metal,[0,.03,0],[.72,.06,.42]);
     }
     for(const [x,title] of [[-4,'夜間門診公告'],[1,'院區平面圖'],[6,'病人安全宣導'],[11,'探病與門禁須知']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle:'青嶺醫療中心',header:''});
+    furnishOutpatients(this,art);
     // The shared elevator-core opening is clear; no legacy directory board across it.
     wallTrim(this.zoneGroup,this.gf.materials);
     const exterior=buildCampusBackdrop(this.zoneGroup,{groundView:true});

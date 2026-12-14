@@ -17,6 +17,7 @@ const tests=[
   'scripts/test-emergency-conversations.mjs',
   'scripts/test-night-promises.mjs',
   'scripts/test-night-calls.mjs',
+  'scripts/test-last-call.mjs',
   'scripts/test-shift-hauntings.mjs',
   'test_zhang_sixteen_steps_qa.js',
   'test_zhou_sixteen_steps_qa.js',
