@@ -67,7 +67,9 @@ export default defineConfig({
         // dependencies retains its external URL base.
         return html.replace(/<link rel="stylesheet" crossorigin href="\.\/(assets\/index-[^"]+\.css)">/g,(link,file)=>{
           const css=String(bundle[file].source);
-          return /url\(|image-set\(|@import/i.test(css)?link:`<style>${css}</style>`;
+          // Vite embeds the paper grain as a self-contained SVG, including its own url(#grain).
+          const external=css.replace(/url\("data:image\/[^"]*"\)/gi,'');
+          return /url\(|image-set\(|@import/i.test(external)?link:`<style>${css}</style>`;
         });
       }}
     }
