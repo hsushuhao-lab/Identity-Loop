@@ -173,9 +173,9 @@ output.material.fragmentShader = output.material.fragmentShader.replace('#ifdef 
   vec3 rgb = gl_FragColor.rgb;
   float luma = dot(rgb, vec3(.2126, .7152, .0722));
   vec2 edge = (vUv - .5) * 1.55;
-  float shade = 1. - .16 * smoothstep(.08, 1.18, dot(edge, edge));
+  float shade = 1. - .12 * smoothstep(.08, 1.18, dot(edge, edge));
   vec3 balance = mix(vec3(.72,.91,.87), vec3(1.055,1.01,.938), smoothstep(.02,.56,luma));
-  gl_FragColor.rgb = rgb * balance * shade + vec3(.007,.009,.008) * (1. - smoothstep(.0,.24,luma));
+  gl_FragColor.rgb = rgb * balance * shade + vec3(.011,.014,.012) * (1. - smoothstep(.0,.24,luma));
   #ifdef SRGB_TRANSFER`);
 composer.addPass(output);
 const qualitySettings = new QualitySettings(renderer, composer);

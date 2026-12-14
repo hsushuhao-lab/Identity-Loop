@@ -1,4 +1,9 @@
 .open-rounds #task-panel,.open-rounds #identity-loop-panel{display:none!important}
+.trace-print{float:right;width:78px;margin:0 0 6px 14px;transform:rotate(-8deg);opacity:.85}
+.trace-print svg{display:block;overflow:visible}
+.ink-copy{color:#922f27;opacity:.62}
+@media(prefers-reduced-motion:no-preference){.ink-copy{animation:trace-register 1.7s ease-out both}}
+@keyframes trace-register{from{transform:translate(-19px,6px)}to{transform:translate(1px,1px)}}
 #rounds-hud{position:fixed;right:18px;top:68px;z-index:20;width:258px;background:linear-gradient(105deg,#0c201ff5,#142522e8);border-left:2px solid #ceb17b;color:#f2eddb;padding:11px 15px;box-shadow:0 5px 16px #0003;font-size:15px;pointer-events:auto}
 #rounds-hud button,#rounds-map button,#quality-settings button,#context-recovery button{font:inherit;color:inherit;border:1px solid #aaaf9866;background:#26423d;padding:7px 11px;cursor:pointer}
 #rounds-hud button{padding:0 0 8px;background:none;color:#e2c891;letter-spacing:.055em;border:0;border-bottom:1px solid #afbea633;text-align:left;width:100%}
@@ -6,6 +11,10 @@
 #rounds-hud b{display:inline-block;color:#fada9c;font:26px/1 Arial}
 #rounds-hud b[hidden]{display:none}
 #rounds-hud small{color:#c6d3c9;font-size:14px}
+#rounds-hud p{font-size:15px;line-height:1.55;color:#f6e9ce;margin:8px 0}
+#rounds-hud em:not([hidden]){display:block;color:#f1cd86;margin-top:8px;font:14px sans-serif}
+#rounds-map nav p.mission-step{margin:0;padding:9px 0;color:#e0eae4;border-bottom:1px solid #a1bdab29}
+#rounds-map nav summary{cursor:pointer;padding:16px 0;color:#b9d0c8}
 #rounds-hud kbd{border:1px solid #c0af8d;border-radius:3px;padding:0 4px}
 body:has(.modal-overlay.active,.cutscene-overlay.active,#quality-settings[open]) #rounds-hud{visibility:hidden}
 #rounds-map{z-index:10040;background:#040d0dc9;overflow:auto;align-items:safe center}

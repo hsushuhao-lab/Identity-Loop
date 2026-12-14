@@ -1,5 +1,7 @@
 import {leads,kinds,register,chapter,zones,signals,serviceFloors} from './OpenCase.js';
 import {CaseMap} from '../ui/CaseMap.js';
+import {showTraceMark} from '../ui/TraceMark.js';
+import {accounts,nextTrace,outcome,endings} from './CarbonCopy.js';
 import {installWitnesses,revealAnnie,shoulderTap} from '../art/NightWitnesses.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
 
@@ -14,6 +16,8 @@ export class OpenRounds{
  constructor({manager,world,controller,ui,audio,state}){
    Object.assign(this,{manager,world,controller,ui,audio,state});
    this.data=manager.runSave.rounds??={log:{},scares:[]};
+   this.account=accounts[manager.currentIdentity];
+   this.data.traces??=[];
    this.map=new CaseMap(this);
    this.profile=IDENTITY_PROFILES[manager.currentIdentity];
    this.last=0;
@@ -135,6 +139,14 @@ export class OpenRounds{
    this.speaker=l.id;
    const close=()=>{this.speaker=null;ui.onTerminalClose()};
    const known=l.id in data.log;
+   if(known&&data.traces.length>=2&&l.id===(this.account.witness==='林婉真'?'lin':'bed')){
+     const [shared,recorded,owned]=data.traces;
+     if(recorded)audio.playIntercomBurst();
+     ui.showDialogue([{speaker:this.account.witness,text:recorded?
+       (owned===false?'「你剛才推給上一班了。我已經把錄音交給王世榮。」':shared?'「錄音我收著。只要你肯署名，我陪你一起去。」':'「我把帶子鎖起來了。你不能再剪一次。」'):
+       '「那晚的話，我不再說第二次。你得自己決定要不要寫上名字。」'}],close);
+     return true;
+   }
    const conclude=index=>{
      register(data.log,l.id,index);
      const ready=!this.chapter.id;
@@ -144,7 +156,7 @@ export class OpenRounds{
      const source=l.id==='lin'&&data.log.bed!==undefined?'「他說的沒錯，點的全是我們的名字。」':'';
      const next={bed:'去 408C 問問那晚醒著的人。',order:'對一下護理站的床位分配聯。',seal:'如果真的轉進 409，門口的封條應該拆過。'}[this.chapter.id];
      ui.showDialogue([{speaker:l.speaker,text:source+answer},{speaker:'筆記　／　'+kinds[l.kind],text:l.proof+(ready?'　按 M 可直接交班，也可以繼續查。':next||'')}],()=>{
-       close();this.arm(l.id);
+       this.review(()=>{close();this.arm(l.id)});
      });
    };
    const speaker=d.type==='witness'?d.label:l.speaker;
@@ -170,12 +182,18 @@ export class OpenRounds{
    const {world,controller}=this;
    if(this.zone!==world.activeZoneInstance)this.enter();
    if(!this.zone||document.hidden)return;
-   this.animate(dt,controller.position,this.speaker);
+   const [shared,,owned]=this.data.traces;
+   const avoids=(shared===false||owned===false)&&(this.account.witness==='林婉真'?'lin':'bed');
+   this.animate(dt,controller.position,this.speaker,avoids);
    const now=performance.now();
    if(this.scare){this.scare((now-this.since)/1000);if(now-this.since>800)this.scare=null;}
    if(now-this.last<110)return;
    this.last=now;
    if(!this.canAct())return;
+   if(!this.data.ending&&nextTrace(this.account,this.data)!==null){
+     this.review(()=>this.ui.onTerminalClose());
+     return;
+   }
    this.map.update();
    const p=this.pending;
    if(!p||p.zone!==this.zone||now-p.at<720||Math.cos(controller.yaw-p.yaw)>.42)return;
@@ -194,18 +212,49 @@ export class OpenRounds{
      this.audio.playFuriousWallKnockPattern(.10);
    }
  }
+ review(done){
+   const {data,account:a,ui,audio}=this,i=nextTrace(a,data);
+   if(i===null||data.ending){done();return}
+   this.controller.enabled=false;
+   const [shared,recorded]=data.traces;
+   const titles=[a.token,a.witness+'　／　辨認','第三十三筆更正'];
+   const body=[a.find,shared?a.tell:a.hide,a.last+'\n'+a.mark+'　　留守 → 轉院'][i];
+   const [yes,no]=[a.choices,['開啟錄音，保留證詞','關掉錄音，不留證詞'],['在更正欄留下我的名字','把更正推給上一班']][i];
+   const choose=value=>{
+     data.traces.push(value);this.save();
+     const response=[
+       value?'「我收到了。先別把原件交給院方。」':'「你不肯給我看。那我只信自己記得的事。」',
+       value?(shared?'「好，從頭錄。我會陪你去作證。」':'「可以錄。但我要自己留一份，免得又少了半截。」'):'「好。等他們來問，你得自己說。」',
+       value?(recorded?'「我聽見你報名字了。錄音還在，別再改了。」':'「你願意署名就好。這次只剩你能證明了。」'):(recorded?'「你說是上一班？我會把錄音送出去。」':'「你又把那一格留白了。」')
+     ][i];
+     this.speaker=a.witness==='林婉真'?'lin':'bed';
+     if(i===1&&value)audio.playIntercomBurst();else audio.playPaperSign();
+     ui.showDialogue([{speaker:a.witness+(i!==1?'・分機':''),text:response}],()=>this.review(done));
+   };
+   ui.openStoryChoice({title:titles[i],body,paper:i!==1,conversation:i===1,primaryText:yes,secondaryText:no,onPrimary:()=>choose(true),onSecondary:()=>choose(false)});
+   if(i!==1){
+     showTraceMark(this.manager.currentIdentity,i===2);
+     if(this.manager.currentIdentity==='CHEN')audio.playRelayCode();
+   }
+ }
  finish(){
    const {data,ui}=this;
    if(this.chapter.id)return;
    const show=()=>{
+     const result=endings[data.ending];
+     if(result){
+       ui.showDialogue([{speaker:'交班　／　'+result[0],text:result[1]},{speaker:'清晨',text:result[2]}],()=>ui.onTerminalClose());
+       return;
+     }
      const who=data.log.lin===0?'林婉真張開手，剪斷的那截銅線已經不見了。':data.log.guard===0?'王世榮守了一整夜。這次他答「到」的時候，椅子上只有一個人。':data.log.bed!==undefined?'408C 的收音機靜了下來。這次，牆的另一邊沒有再敲。':'走廊另一頭，有人終於叫對了你的名字。';
      ui.showDialogue(data.ending==='staff'?
        [{speaker:'交班　／　留名',text:'你劃掉「病人」，把名字寫回夜班人員欄。第三十三格呼叫燈熄了。'+who},{speaker:'清晨的錄音',text:'門口有人問：「這次，家屬能來領人了嗎？」王世榮把名冊攤開，從你的名字開始念。'}]:
        [{speaker:'交班　／　空床',text:'你在接收欄簽了名。印表機沒有停。新印出的腕帶上寫著「409-A　'+this.profile.name+'」。'},{speaker:'廣播',text:'「請下一班同仁重新點名。」名冊上少了一個人。'}],()=>ui.onTerminalClose());
    };
    if(data.ending){show();return}
-   const trace=data.log.archive!==undefined?'你在 B2 聽過這句話。錄音裡命令大家改填轉院的人，是你。':data.log.guard!==undefined?'警衛照片的背面有你的筆跡。「留守救人的，改列轉院，不列失蹤。」':'轉院單被你的手焐熱，底下透出一行字。「留守救人的，改列轉院，不列失蹤。」';
-   const commit=ending=>{data.ending=ending;this.save();show()};
+   if(nextTrace(this.account,data)!==null){this.review(()=>this.finish());return}
+   const trace=this.account.token+'　／　'+(data.traces[1]?'證人持有錄音':'沒有錄音')+'　／　'+(data.traces[2]?'本人署名':'上一班經手');
+   const commit=ending=>{data.ending=outcome(data.traces,ending==='staff');this.save();show()};
    ui.openStoryChoice({title:'夜班通訊　／　最後一欄',paper:true,body:trace+'\n收治人數　32　　　轉入　0\n第 33 行　'+this.profile.name+'　　　床號　409-A\n分機傳來你自己的聲音。「這一次，你要把我寫在哪裡？」',primaryText:'改回值班名冊，留存原件',secondaryText:'在 409-A 接收欄簽名',onPrimary:()=>commit('staff'),onSecondary:()=>commit('bed')});
  }
 }

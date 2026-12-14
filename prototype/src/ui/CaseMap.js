@@ -2,6 +2,15 @@ import {Vector3} from 'three';
 import {leads,kinds,floors,signals,verdict} from '../story/OpenCase.js';
 
 const directions=['前方','右前','右側','右後','回頭','左後','左側','左前'];
+const objectives={
+ office:'進 316 翻交班簿，查誰改了欄名。',
+ lin:'問林婉真，為何只點到 32 床。',
+ history:'翻看合照，找出名冊上消失的人。',
+ bridge:'查對景窗，確認推床是否過橋。',
+ bed:'問 408C 病人，誰在火警後改了名冊。',
+ order:'核對護理站桌上的轉床單，找經手人。',
+ seal:'檢查 409 封條，確認當晚有沒有人進去。'
+};
 const handles=(o,id)=>o.userData?.id===id||o.userData?.doorId===id;
 const point=o=>o.getWorldPosition(new Vector3());
 function nextStop(current,target,zone,p){
@@ -49,15 +58,18 @@ export class CaseMap{
  constructor(game){
    this.game=game;
    const hud=document.createElement('aside');hud.id='rounds-hud';
-   hud.innerHTML='<button id="open-rounds">第 33 床　<span></span>　<kbd>M</kbd> 院區圖</button><div><b>↑</b><strong></strong></div><small></small>';
+   hud.innerHTML='<button id="open-rounds">主線　<span></span>　<kbd>M</kbd> 院區圖</button><p></p><div><b>↑</b><strong></strong></div><small></small><em hidden>支線指引中　按 G 回主線</em>';
    document.body.append(hud);this.hud=hud;
    const modal=document.createElement('div');modal.className='modal-overlay';modal.id='rounds-map';
-   modal.innerHTML='<section><header>青嶺醫療中心　／　夜班調查 <button>返回現場　Esc</button></header><h2>第 33 床</h2><p>核對一份紀錄、一位證人的話和一處現場。順序自訂，每類任選一處。捲動右欄查看全部線索，選地點只改指引。</p><article><div><canvas width="700" height="510"></canvas><p></p><small>▲ 你的朝向　◆ 指引　▣ 電梯　▥ 門　● 線索</small></div><nav></nav></article><footer></footer></section>';
+   modal.innerHTML='<section><header>青嶺醫療中心　／　夜班調查 <button>返回現場　Esc</button></header><h2>第 33 床</h2><p></p><article><div><canvas width="700" height="510"></canvas><p></p><small>▲ 你的朝向　◆ 指引　▣ 電梯　▥ 門　● 線索</small></div><nav></nav></article><footer></footer></section>';
    document.body.append(modal);this.modal=modal;
    modal.querySelector('header button').onclick=()=>this.close();
    hud.querySelector('button').onclick=()=>this.open();
    document.addEventListener('keydown',ev=>{
      if(ev.repeat||ev.ctrlKey||ev.altKey||ev.metaKey||ev.target.matches('input,textarea,select'))return;
+     if(ev.code==='KeyG'&&game.canAct()){
+       game.data.target=null;game.save();this.update();return;
+     }
      if(['KeyM','KeyH','Escape'].includes(ev.code)&&this.active){ev.preventDefault();ev.stopImmediatePropagation();this.close();}
      else if(['KeyM','KeyH'].includes(ev.code)&&game.canAct()){ev.preventDefault();ev.stopImmediatePropagation();this.open();}
    },true);
@@ -74,30 +86,45 @@ export class CaseMap{
    const nav=this.modal.querySelector('nav');nav.replaceChildren();
    const {found}=verdict(g.data.log),ready=!g.chapter.id;
    this.modal.querySelector('h2').textContent=g.chapter.title;
-   this.modal.querySelector('section>p').textContent='追查誰把夜班名冊抄成病歷。可先查支線，已取得的證據會保留。';
+   this.modal.querySelector('section>p').textContent=ready?(g.data.ending?'本輪主線已完成。可自由探索或回看結局。':'三章完成。用隨身對講機做最後決定，不必返回原樓層。'):objectives[g.chapter.id];
+   const title=document.createElement('h3');title.textContent='主線進度';nav.append(title);
+   for(const [index,id] of g.account.ids.entries()){
+     const item=document.createElement('p'),lead=leads.find(l=>l.id===id);
+     item.className='mission-step';
+     item.textContent=(id in g.data.log?'✓':id===g.chapter.id?'▶':'○')+'　'+(index+1)+'　'+(id===g.chapter.id||id in g.data.log?floors[lead.floor]+' '+lead.label:'待調查');
+     nav.append(item);
+   }
    if(!ready){
      const b=document.createElement('button'),main=g.suggest();
-     b.textContent='回到主線　'+floors[main.floor]+' '+main.label;
+     b.textContent='跟隨主線　'+floors[main.floor]+' '+main.label;b.className='focus';
      b.onclick=()=>{g.data.target=null;g.save();this.close()};nav.append(b);
    }
-   nav.scrollTop=0;
+   const extra=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent='支線探索・查看其他地點';
+   extra.append(summary);nav.append(extra);nav.scrollTop=0;
    for(const [i,k] of kinds.entries()){
-     const h=document.createElement('h3');h.textContent=(found[i].length?'✓ ':'○ ')+k;nav.append(h);
+     const h=document.createElement('h3');h.textContent=k;extra.append(h);
      for(const l of leads.filter(l=>l.kind===i)){
        const b=document.createElement('button');b.textContent=floors[l.floor]+'　'+l.label;
        if(l.id in g.data.log)b.textContent+='　✓';
        if((!ready||g.data.target)&&l.id===g.target.id)b.className='focus';
-       b.onclick=()=>{g.data.target=l.id;g.save();this.close()};nav.append(b);
+       b.onclick=()=>{g.data.target=l.id;g.save();this.close()};extra.append(b);
      }
    }
    this.draw();
    const foot=this.modal.querySelector('footer');foot.replaceChildren();
+   if(g.data.traces.length){
+     const [shared,recorded,owned]=g.data.traces;
+     const note=document.createElement('span');
+     note.textContent=[g.account.token,shared?'交出證物':'隱瞞證物',recorded===undefined?'':recorded?'證人已錄音':'未錄音',owned===undefined?'':owned?'本人署名':'推給上一班'].filter(Boolean).join(' ・ ');
+     note.style.color='#fed591';foot.append(note);
+   }
    for(const l of found.flat()){
      const span=document.createElement('span');span.textContent=l.proof;foot.append(span);
    }
    if(ready){
      const finish=document.createElement('button');finish.textContent=g.data.ending?'回看交班結果':'用隨身對講機交班';
-     finish.onclick=()=>{this.close(false);g.finish()};foot.prepend(finish);
+     finish.className='focus';finish.onclick=()=>{this.close(false);g.finish()};nav.insertBefore(finish,extra);
    }
  }
  stop(){
@@ -108,7 +135,9 @@ export class CaseMap{
  update(){
    const g=this.game,{label,object}=this.stop(),ready=!g.chapter.id;
    const set=(sel,v)=>{const e=this.hud.querySelector(sel);if(e.textContent!==v)e.textContent=v};
-   set('span',g.data.target&&g.data.target!==g.chapter.id?'支線':g.chapter.title.slice(0,3));
+   set('span',g.chapter.title.split('　')[0]);
+   set('p',ready?(g.data.ending?'已完成，可繼續探索。':'按 M 交班，決定名冊的去向。'):floors[g.suggest().floor]+'　'+objectives[g.chapter.id]);
+   this.hud.querySelector('em').hidden=ready||!g.data.target||g.data.target===g.chapter.id;
    set('strong',label);
    let heading='';
    if(object){

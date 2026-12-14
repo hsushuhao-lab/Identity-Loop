@@ -333,6 +333,19 @@ export class SoundManager {
     } catch (e) {}
   }
 
+  playRelayCode(){
+    const ctx=this.ctx;
+    if(this.isMuted||ctx?.state!=='running')return;
+    for(const [delay,length] of [[0,.085],[.19,.085],[.44,.42]]){
+      const t=ctx.currentTime+delay,tone=ctx.createOscillator(),gain=ctx.createGain();
+      tone.frequency.value=480;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(.053,t+.008);
+      gain.gain.exponentialRampToValueAtTime(.001,t+length);
+      tone.connect(gain).connect(ctx.destination);tone.start(t);tone.stop(t+length);
+    }
+  }
+
   playGlassTaps(pan) {
     const ctx=this.ctx;
     if(this.isMuted||ctx?.state!=='running')return;

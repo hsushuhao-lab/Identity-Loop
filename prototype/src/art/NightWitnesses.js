@@ -78,7 +78,7 @@ function addStaff(zone,[id,name,job,x,z,yaw,color]){
  const mask=root.getObjectByName('Attendant_FittedMask');
  const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
  let time=0,attention=0,lastBlink=0;
- return (dt,p,speaking)=>{
+ return (dt,p,speaking,avoiding)=>{
    rig.update(dt,{z},p,{heading:yaw});
    time+=dt;
    attention=T.MathUtils.damp(attention,speaking?1:0,5,dt);
@@ -90,6 +90,10 @@ function addStaff(zone,[id,name,job,x,z,yaw,color]){
    mask.position.y=-attention*.004*Math.abs(Math.sin(time*11));
    rig.head.rotation.z=.045*Math.sin(time*.9)+attention*.085;
    rig.head.rotation.x+=attention*.32*Math.sin(time*5)*dt;
+   if(avoiding){
+     rig.head.rotation.y=T.MathUtils.damp(rig.head.rotation.y,-.76,10,dt);
+     rig.head.rotation.x=T.MathUtils.damp(rig.head.rotation.x,-.25,9,dt);
+   }
    rig.elbows[1].rotation.x+=attention*dt*(nurse?5.6:3.8);
    rig.arms[1].rotation.z-=attention*.14;
  };
@@ -104,6 +108,8 @@ export function installWitnesses(zone,floor){
    patient.position.set(x,.83,z);patient.rotation.y=Math.PI;zone.zoneGroup.add(patient);
    addBedsidePatient(patient,new T.MeshStandardMaterial({color:0xb98e76}),-1,zone.gf.materials.lightWarm);
    identify(zone,patient,'bed','408C 病人');
+   const chest=new T.Mesh(new T.BoxGeometry(.52,.23,.71),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+   chest.name='408C_Interaction';chest.position.set(0,.015,.13);patient.add(chest);
    const radio=mesh(patient,new T.BoxGeometry(.106,.055,.148),0x47342a,.23,.012,-.04);
    mesh(radio,new T.BoxGeometry(.086,.008,.035),0xe3d5a1,0,.03,.037);
    for(let i=0;i<5;i++)mesh(radio,new T.BoxGeometry(.078,.005,.005),0x17181b,0,.029,-.052+i*.012);
@@ -119,8 +125,8 @@ export function installWitnesses(zone,floor){
  const doors=patient&&zone.roomAreas.filter(r=>/^40[1-8]$/.test(r.id)).map(r=>zone.keyedDoors[r.accessDoorId]);
  let concealed=!!beds&&doors.length===8&&doors.every(d=>d?.closed);
  if(concealed)beds.visible=patient.visible=false;
- return (dt,p,speaker)=>{
-   animate?.(dt,p,speaker===roster[floor]?.[0]);
+ return (dt,p,speaker,avoids)=>{
+   animate?.(dt,p,speaker===roster[floor]?.[0],avoids===roster[floor]?.[0]&&!!avoids);
    if(patient){
      // All eight bedroom doors are opaque. Unhide before the first open-door frame.
      if(concealed){
@@ -129,7 +135,7 @@ export function installWitnesses(zone,floor){
      }
      time+=dt;
      const face=patient.getObjectByName('Ward408C_Witness_Face');
-     turn=T.MathUtils.damp(turn,speaker==='bed'?.35:p.distanceTo(patient.position)<2?.16:0,3,dt);
+     turn=T.MathUtils.damp(turn,avoids==='bed'?-.44:speaker==='bed'?.35:p.distanceTo(patient.position)<2?.16:0,3,dt);
      face.rotation.z=-.065+turn*Math.sign(p.x-patient.position.x);
      face.rotation.x=.025*Math.sin(time*1.5)+turn*.18;
      patient.position.y=.83+Math.sin(time*1.5)*.002;

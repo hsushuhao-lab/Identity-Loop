@@ -15,7 +15,7 @@ export class QualitySettings {
     const root = document.createElement('details'); root.id = 'quality-settings';
     root.innerHTML = `<summary>設定</summary><label>畫質 <select aria-label="畫質模式"></select></label>
       <label><input type="checkbox" id="rounds-light">巡房手電筒 · F</label>
-      <label>亮度 <input type="range" id="rounds-exposure" min=".8" max="2.3" step=".05" value="1.25"></label>
+      <label>亮度 <input type="range" id="rounds-exposure" min=".8" max="2.3" step=".05" value="1.4"></label>
       <label><input type="checkbox" id="rounds-scares">突發驚嚇</label>
       <label><input type="checkbox" id="haptic-enabled">震動回饋</label><p>請戴耳機。手機建議橫向使用。</p>
       <p id="save-checkpoint-note">主線在章節切換時保存。316 交班的領匙、簽到、登入卡、HIS 送出與解鎖另會保存；其他未完成章節的互動可能需重做。對話從尚未完成的事件重新開始。</p>`;
@@ -23,7 +23,7 @@ export class QualitySettings {
     const brightness=root.querySelector('#rounds-exposure'),scares=root.querySelector('#rounds-scares');
     scares.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     try{
-      brightness.value=localStorage.getItem('rounds-exposure')||'1.25';
+      brightness.value=localStorage.getItem('rounds-exposure')||'1.4';
       if(localStorage.getItem('rounds-scares')!==null)scares.checked=localStorage.getItem('rounds-scares')==='true';
     }catch{}
     renderer.toneMappingExposure=Number(brightness.value);
