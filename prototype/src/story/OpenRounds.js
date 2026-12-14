@@ -1,4 +1,4 @@
-import {leads,kinds,register,verdict,zones,signals,serviceFloors} from './OpenCase.js';
+import {leads,kinds,register,chapter,zones,signals,serviceFloors} from './OpenCase.js';
 import {CaseMap} from '../ui/CaseMap.js';
 import {installWitnesses,revealAnnie,shoulderTap} from '../art/NightWitnesses.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
@@ -18,7 +18,10 @@ export class OpenRounds{
    this.profile=IDENTITY_PROFILES[manager.currentIdentity];
    this.last=0;
    const settings=document.querySelector('#quality-settings');
-   settings.querySelector('#save-checkpoint-note').textContent='M 開院區圖。找齊三類證據即可交班。證詞和樓層自動保存，重開從該層入口繼續。';
+   settings.querySelector('#save-checkpoint-note').textContent='M 查看主線與支線。可先調查其他樓層，線索自動保留。地下層和六樓按 R 呼叫電梯。';
+   document.addEventListener('keydown',e=>{
+     if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&this.lift&&this.canAct())this.controller.onInteract(this.lift);
+   });
    const retry=document.createElement('button');retry.textContent='重新調查・換班';
    retry.onclick=()=>{
      settings.open=false;controller.enabled=false;
@@ -32,11 +35,8 @@ export class OpenRounds{
    const {log,target}=this.data;
    return leads.find(l=>l.id===target)||this.suggest();
  }
- suggest(){
-   const {found}=verdict(this.data.log);
-   const needed=leads.filter(l=>!found[l.kind].length);
-   return needed.find(l=>l.floor===this.floor)||needed.find(l=>l.floor==='14')||needed.find(l=>l.floor[0]===this.floor[0])||needed[0]||leads.find(l=>l.floor===this.floor)||leads[0];
- }
+ get chapter(){return this.data.ending?{title:'已交班'}:chapter(this.data.log,this.manager.currentIdentity)}
+ suggest(){return leads.find(l=>l.id===this.chapter.id)||leads[0]}
  canAct(){
    return this.controller.enabled&&!this.ui.dialogueSequence&&!document.hidden&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active,#quality-settings[open],#asset-loading-mask');
  }
@@ -48,15 +48,18 @@ export class OpenRounds{
    this.scare=null;
    this.animate=installWitnesses(this.zone,this.floor);
    const service=serviceFloors.find(f=>f.key===this.floor);
+   this.lift=null;
    if(service){
      const d=this.zone.interactables.find(o=>o.userData?.id===service.exit).userData;
      Object.assign(d,{interactable:true,kind:'elevator',type:'elevator',label:'離開此層・選擇樓層'});
+     this.lift=d;
    }
    this.zone.zoneGroup.updateMatrixWorld(true);
    for(const o of this.zone.interactables){
      const d=o.userData||o,l=this.lookup(d);
      if(l&&d.interactable!==false&&d.type!=='witness')d.label=l.label;
      if(d.type==='office_316_door')d.label='開啟 316 辦公室';
+     if(d.id==='302_CODE_BOARD')d.label='讀行政室公告';
    }
    this.save();
    this.map.update();
@@ -69,7 +72,7 @@ export class OpenRounds{
    this.state.setFlag('CHEN_DISPATCH_LOG_VERIFIED',true);
    this.world.loadZone(zones[this.data.floor]||openingZone,spawn);
    this.enter();this.controller.enabled=true;
-   this.ui.showSubtitle(this.profile.name,Object.keys(this.data.log).length?'記下的線索還在。按 M 查看院區圖與筆記。':intros[this.manager.currentIdentity]+'　按 M 自由選擇調查地點。',8200);
+   this.ui.showSubtitle(this.profile.name,this.lift?'按 R 呼叫電梯，選擇回程樓層。':Object.keys(this.data.log).length?'記下的線索還在。按 M 查看主線與筆記。':intros[this.manager.currentIdentity]+'　按 M 查看主線與支線。',8200);
  }
  lookup(d){
    const ids=[d.id,d.doorId];
@@ -77,7 +80,25 @@ export class OpenRounds{
  }
  interact(d){
    const {zone,controller,ui,audio}=this;
+   if(d.type==='archive_call'){
+     audio.playIntercomBurst();ui.showSubtitle('王世榮','「我在樓上替你留了電梯。按 R 選樓層。還有，別回答那卷錄音裡的點名。」',6000);return true;
+   }
    const l=this.lookup(d);
+   if(d.type==='witness'&&['office','bridge'].includes(l?.id)){
+     ui.showSubtitle(d.label,l.id==='office'?'「交班簿還在 316 裡。把兩聯疊起來，看看誰簽了兩次。」':'「玻璃裡有推床。去窗邊蹲下看看，地上有沒有輪印？」',4800);
+     return true;
+   }
+   const detail={
+     '302_CODE_BOARD':'公告下方貼了一張便條。「火警後的名冊更正，請用複寫紙。正本交 316，底聯送 B2。」',
+     BED33_BOARD:'登記板只排到 408。第 33 格背面，一條舊電線接到值班廣播。',
+     SIGNAL_LEDGER_FOLDER:'把複寫底板斜過來，讀出一行壓痕。「留守人員改列轉院，不列失蹤。」',
+     HOSPITAL_TERMINAL:'最後一筆列印工作來自 B2。檔名是「留守名冊」，紙匣卻裝著轉院單。',
+     IDENTITY_GUARD_REFLECTION_PHOTO:'王世榮坐在桌前。玻璃裡的他卻推著一張床，胸牌寫著 033。'
+   }[d.id];
+   if(detail){
+     controller.enabled=false;
+     ui.showDialogue([{speaker:'現場核對',text:detail}],()=>ui.onTerminalClose());return true;
+   }
    if(l){this.inspect(l,d);return true}
    if(d.id==='CHEN_DISPATCH_LOCKER_READER'){
      this.state.setFlag('CHEN_DISPATCH_LOCKER_OPENED',true);zone.syncStoryState();audio.playDoorLockClack();return true;
@@ -111,16 +132,18 @@ export class OpenRounds{
    if(l.id==='seal')audio.playBed33KnockPattern(.12);
    if(l.kind===1)audio.playPaperSign();
    controller.enabled=false;
-   const close=()=>ui.onTerminalClose();
+   this.speaker=l.id;
+   const close=()=>{this.speaker=null;ui.onTerminalClose()};
    const known=l.id in data.log;
    const conclude=index=>{
      register(data.log,l.id,index);
-     const ready=verdict(data.log).ready;
+     const ready=!this.chapter.id;
      data.target=ready?null:this.suggest().id;
      this.save();
      const answer=l.answers[index][1];
      const source=l.id==='lin'&&data.log.bed!==undefined?'「他說的沒錯，點的全是我們的名字。」':'';
-     ui.showDialogue([{speaker:l.speaker,text:source+answer},{speaker:'筆記　／　'+kinds[l.kind],text:l.proof+(ready?'　按 M 可直接交班，也可以繼續查。':'')}],()=>{
+     const next={bed:'去 408C 問問那晚醒著的人。',order:'對一下護理站的床位分配聯。',seal:'如果真的轉進 409，門口的封條應該拆過。'}[this.chapter.id];
+     ui.showDialogue([{speaker:l.speaker,text:source+answer},{speaker:'筆記　／　'+kinds[l.kind],text:l.proof+(ready?'　按 M 可直接交班，也可以繼續查。':next||'')}],()=>{
        close();this.arm(l.id);
      });
    };
@@ -140,14 +163,14 @@ export class OpenRounds{
      onSecondary:known?close:()=>conclude(1)});
  }
  arm(id){
-   if(this.data.scares.includes(id)||!['guard','seal','monitor','history','er','training','archive'].includes(id))return;
+   if(this.data.scares.includes(id)||!['guard','seal','monitor','history','er','training','archive','bridge'].includes(id))return;
    this.pending={id,zone:this.zone,yaw:this.controller.yaw,at:performance.now()};
  }
  update(dt){
    const {world,controller}=this;
    if(this.zone!==world.activeZoneInstance)this.enter();
    if(!this.zone||document.hidden)return;
-   this.animate(dt,controller.position);
+   this.animate(dt,controller.position,this.speaker);
    const now=performance.now();
    if(this.scare){this.scare((now-this.since)/1000);if(now-this.since>800)this.scare=null;}
    if(now-this.last<110)return;
@@ -163,6 +186,9 @@ export class OpenRounds{
      this.audio.playGlassTaps(-.32);
      this.ui.showSubtitle('王世榮','有人從背後拍了你兩下。「別回頭。幫我看看，椅子上還有誰？」',4200);
      this.since=now;this.scare=shoulderTap(this.zone,world.camera);
+   }else if(p.id==='history'||p.id==='bridge'){
+     this.audio.playIntercomBurst();
+     this.ui.showSubtitle('夜班點名','廣播喊了「'+this.profile.name+'」。身後那個聲音，搶先替你答了「到」。',4600);
    }else{
      this.since=now;this.scare=revealAnnie(this.zone,world.camera);
      this.audio.playFuriousWallKnockPattern(.10);
@@ -170,15 +196,16 @@ export class OpenRounds{
  }
  finish(){
    const {data,ui}=this;
-   if(!verdict(data.log).ready)return;
+   if(this.chapter.id)return;
    const show=()=>{
-     const who=data.log.lin===0?'林婉真張開手，剪斷的那截銅線已經不見了。':data.log.guard===0?'王世榮守了一整夜。這次他答「到」的時候，椅子上只有一個人。':data.log.bed!==undefined?'408C 的收音機靜了下來。病人終於把手從耳朵上放下。':'走廊另一頭，有人終於叫對了你的名字。';
+     const who=data.log.lin===0?'林婉真張開手，剪斷的那截銅線已經不見了。':data.log.guard===0?'王世榮守了一整夜。這次他答「到」的時候，椅子上只有一個人。':data.log.bed!==undefined?'408C 的收音機靜了下來。這次，牆的另一邊沒有再敲。':'走廊另一頭，有人終於叫對了你的名字。';
      ui.showDialogue(data.ending==='staff'?
-       [{speaker:'交班　／　留名',text:'你劃掉「病人」，把名字寫回夜班人員欄。第三十三格呼叫燈熄了。'+who},{speaker:'清晨的錄音',text:'火警之後，院方只留下三十二份病歷。這是第一次，有人把沒回家的夜班人員也念了一遍。'}]:
+       [{speaker:'交班　／　留名',text:'你劃掉「病人」，把名字寫回夜班人員欄。第三十三格呼叫燈熄了。'+who},{speaker:'清晨的錄音',text:'門口有人問：「這次，家屬能來領人了嗎？」王世榮把名冊攤開，從你的名字開始念。'}]:
        [{speaker:'交班　／　空床',text:'你在接收欄簽了名。印表機沒有停。新印出的腕帶上寫著「409-A　'+this.profile.name+'」。'},{speaker:'廣播',text:'「請下一班同仁重新點名。」名冊上少了一個人。'}],()=>ui.onTerminalClose());
    };
    if(data.ending){show();return}
+   const trace=data.log.archive!==undefined?'你在 B2 聽過這句話。錄音裡命令大家改填轉院的人，是你。':data.log.guard!==undefined?'警衛照片的背面有你的筆跡。「留守救人的，改列轉院，不列失蹤。」':'轉院單被你的手焐熱，底下透出一行字。「留守救人的，改列轉院，不列失蹤。」';
    const commit=ending=>{data.ending=ending;this.save();show()};
-   ui.openStoryChoice({title:'夜班通訊　／　最後一欄',paper:true,body:'收治人數　32　　　轉入　0\n第 33 行　'+this.profile.name+'　　　床號　409-A\n分機傳來你自己的聲音。「這一次，你要把我寫在哪裡？」',primaryText:'改回值班名冊，留存原件',secondaryText:'在 409-A 接收欄簽名',onPrimary:()=>commit('staff'),onSecondary:()=>commit('bed')});
+   ui.openStoryChoice({title:'夜班通訊　／　最後一欄',paper:true,body:trace+'\n收治人數　32　　　轉入　0\n第 33 行　'+this.profile.name+'　　　床號　409-A\n分機傳來你自己的聲音。「這一次，你要把我寫在哪裡？」',primaryText:'改回值班名冊，留存原件',secondaryText:'在 409-A 接收欄簽名',onPrimary:()=>commit('staff'),onSecondary:()=>commit('bed')});
  }
 }

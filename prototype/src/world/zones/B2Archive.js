@@ -68,6 +68,10 @@ export class B2Archive {
       label:'啟動封存驗證終端',screenTitle:'IDENTITY ARCHIVE VERIFICATION',name:'B2_ArchiveLegacyTerminal'
     });
     const phone=new THREE.Group();phone.name='B2_ArchiveDeskPhone';phone.position.set(.72,.84,-12.66);this.zoneGroup.add(phone);
+    if(document.body?.classList.contains('open-rounds')){
+      phone.userData={interactable:true,id:'B2_INTERCOM',type:'archive_call',label:'聽封存層分機'};
+      this.interactables.push(phone);
+    }
     solid(phone,m.wallDark,[0,.04,0],[.34,.08,.22]);
     solid(phone,m.metal,[0,.12,0],[.42,.08,.09],.025);
     const terminal=workstation.hitbox;this.interactables.push(terminal);

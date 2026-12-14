@@ -34,6 +34,24 @@ function addStaff(zone,[id,name,job,x,z,yaw,color]){
  rig.head.scale.x=woman?.92:id==='office'?1.08:1;
  root.getObjectByName('Attendant_ScrubTop').material.color.setHex(color);
  const hair=root.getObjectByName('Attendant_CroppedHair').material;
+ for(const s of [-1,1]){
+   const shoulder=mesh(rig.torso,new T.SphereGeometry(.068,16,10),color,s*.157,.432,0);
+   shoulder.scale.set(1.12,.83,1.13);
+   shoulder.rotation.z=-s*.33;
+   if(woman){
+     const lock=mesh(rig.head,new T.SphereGeometry(.049,14,10),0x28211e,s*.068,.012,.033);
+     lock.scale.set(.56,1.84,1.19);
+     lock.rotation.x=-.42;
+   }
+ }
+ if(nurse){
+   const face=root.getObjectByName('Attendant_AdultFace');
+   face.material.emissive.setHex(0x271812);
+   for(const s of [-1,1]){
+     const neck=mesh(rig.torso,new T.BoxGeometry(.017,.124,.012),0x547878,s*.039,.434,-.101);
+     neck.rotation.z=-s*.62;
+   }
+ }
  if(woman){
    mesh(rig.head,new T.SphereGeometry(.078,16,10),0x28211e,0,-.023,.093).scale.set(1,.87,1);
    if(nurse){
@@ -57,7 +75,24 @@ function addStaff(zone,[id,name,job,x,z,yaw,color]){
  rig.update(0,{z},null,{heading:yaw});
  zone.zoneGroup.add(root);identify(zone,root,id,name+'・'+job);
  CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
- return (dt,p)=>rig.update(dt,{z},p,{heading:yaw});
+ const mask=root.getObjectByName('Attendant_FittedMask');
+ const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
+ let time=0,attention=0,lastBlink=0;
+ return (dt,p,speaking)=>{
+   rig.update(dt,{z},p,{heading:yaw});
+   time+=dt;
+   attention=T.MathUtils.damp(attention,speaking?1:0,5,dt);
+   const blink=Math.max(0,1-Math.abs((time+Math.abs(z))%4.17-.13)/.12);
+   if(blink||lastBlink){
+     for(let i=1;i<rest.length;i+=3)lids.array[i]=rest[i]>.026?rest[i]-.002*blink:rest[i]+(.016-rest[i])*blink;
+     lids.needsUpdate=true;lastBlink=blink;
+   }
+   mask.position.y=-attention*.004*Math.abs(Math.sin(time*11));
+   rig.head.rotation.z=.045*Math.sin(time*.9)+attention*.085;
+   rig.head.rotation.x+=attention*.32*Math.sin(time*5)*dt;
+   rig.elbows[1].rotation.x+=attention*dt*(nurse?5.6:3.8);
+   rig.arms[1].rotation.z-=attention*.14;
+ };
 }
 
 export function installWitnesses(zone,floor){
@@ -79,10 +114,24 @@ export function installWitnesses(zone,floor){
    if(zone.nightGuard)identify(zone,zone.nightGuard,'guard','王世榮');
  }
  let time=0;
- return (dt,p)=>{
-   animate?.(dt,p);
+ let turn=0;
+ const beds=patient&&zone.zoneGroup.getObjectByName('StaticWardBedBatches');
+ const doors=patient&&zone.roomAreas.filter(r=>/^40[1-8]$/.test(r.id)).map(r=>zone.keyedDoors[r.accessDoorId]);
+ let concealed=!!beds&&doors.length===8&&doors.every(d=>d?.closed);
+ if(concealed)beds.visible=patient.visible=false;
+ return (dt,p,speaker)=>{
+   animate?.(dt,p,speaker===roster[floor]?.[0]);
    if(patient){
+     // All eight bedroom doors are opaque. Unhide before the first open-door frame.
+     if(concealed){
+       if(doors.every(d=>d.closed))return;
+       concealed=false;beds.visible=patient.visible=true;
+     }
      time+=dt;
+     const face=patient.getObjectByName('Ward408C_Witness_Face');
+     turn=T.MathUtils.damp(turn,speaker==='bed'?.35:p.distanceTo(patient.position)<2?.16:0,3,dt);
+     face.rotation.z=-.065+turn*Math.sign(p.x-patient.position.x);
+     face.rotation.x=.025*Math.sin(time*1.5)+turn*.18;
      patient.position.y=.83+Math.sin(time*1.5)*.002;
      const cloth=patient.getObjectByName('Ward408C_Witness_Blanket');
      if(cloth)cloth.scale.y=1+Math.sin(time*1.5)*.028;
@@ -121,7 +170,12 @@ export function revealAnnie(zone,camera){
  mannequin.userData.rig.head.rotation.z=-.24;
  return t=>{
    mannequin.scale.setScalar(1.035+Math.min(1,t*12)*.055);
-   mannequin.userData.rig.head.rotation.z=-.24+Math.min(1,t*4)*.29;
+   const {head,upperBody}=mannequin.userData.rig;
+   const snap=T.MathUtils.smoothstep(t,.17,.31);
+   head.rotation.z=-.34+snap*.42;
+   head.rotation.y=.42*(1-snap);
+   head.rotation.x=.2-.32*snap;
+   upperBody.rotation.x=-.13*T.MathUtils.smoothstep(t,.25,.6);
    mannequin.visible=t<.78;
  };
 }

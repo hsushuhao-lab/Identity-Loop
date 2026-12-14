@@ -17,7 +17,11 @@ function nextStop(current,target,zone,p){
    const second=current==='25',x=p.x-(second?72:0),prefix=second?'second':'first';
    const station=Math.abs(x)<4.6&&p.z<0&&p.z>-8.6;
    const desk=['lin','order'].includes(target.id);
-   if(station&&(!here||!desk))return here?stop('藥車旁・病房出口',prefix+'_station_ward'):stop('出護理站往電梯',prefix+'_ward_inner');
+   if(station&&(!here||!desk)){
+     if(here&&p.z<-7.45&&x>3&&!zone.accessDoors[prefix+'_station_ward']?.closed)
+       return {label:'穿過門框往病房',object:{getWorldPosition:v=>v.set(second?76:4,1.6,-9.6)}};
+     return here?stop('藥車旁・病房出口',prefix+'_station_ward'):stop('出護理站往電梯',prefix+'_ward_inner');
+   }
    if(p.z>=2&&here)return stop('進入病房區',prefix+'_ward');
    if(p.z>=0&&p.z<2)return here?stop('穿過第二道門',prefix+'_ward_inner'):stop('出門往電梯',prefix+'_ward');
    if(!here&&p.z<0&&x>4.6)return stop('穿過玻璃門往電梯',prefix+'_ward_glass');
@@ -25,11 +29,19 @@ function nextStop(current,target,zone,p){
    if(here&&roomId&&room?.id!==roomId)return stop(roomId+' 病房門','room_'+roomId);
  }
  if(!here){
+   if(current==='13'&&p.z>2.5&&p.x>1&&p.x<8){
+     const aligned=Math.abs(p.x-2.4)<.46;
+     return {label:'從 316 門口回走廊',object:{getWorldPosition:v=>v.set(2.4,1.55,aligned?1.8:3.25)}};
+   }
    if(current==='B'||(cross&&['18','22'].includes(current)))return stop(current==='B'?(target.floor[0]==='1'?'往第一院區':'往第二院區'):'進入天橋',gate);
    return {label:'電梯往 '+(cross?(current[0]==='1'?'8F 天橋':'2F 天橋'):floors[target.floor]),object:zone.interactables.find(o=>o.userData?.type==='elevator')};
  }
  if(target.id==='office'&&!zone.levelInstance?.officeDoorOpen)return stop('開啟 316 房門','316_OFFICE_DOOR');
  const ids=signals[target.id];
+ if(target.id==='order'){
+   const sheets=ids.slice(0,2).map(find).filter(Boolean);
+   if(sheets.length)return {label:target.label,object:sheets.sort((a,b)=>point(a).distanceToSquared(p)-point(b).distanceToSquared(p))[0]};
+ }
  return {label:target.label,object:ids.map(find).find(Boolean)};
 }
 
@@ -60,7 +72,15 @@ export class CaseMap{
    this.active=true;g.controller.enabled=false;g.controller.cancelAutoMove();document.exitPointerLock?.();
    this.modal.classList.add('active');
    const nav=this.modal.querySelector('nav');nav.replaceChildren();
-   const {found,ready}=verdict(g.data.log);
+   const {found}=verdict(g.data.log),ready=!g.chapter.id;
+   this.modal.querySelector('h2').textContent=g.chapter.title;
+   this.modal.querySelector('section>p').textContent='追查誰把夜班名冊抄成病歷。可先查支線，已取得的證據會保留。';
+   if(!ready){
+     const b=document.createElement('button'),main=g.suggest();
+     b.textContent='回到主線　'+floors[main.floor]+' '+main.label;
+     b.onclick=()=>{g.data.target=null;g.save();this.close()};nav.append(b);
+   }
+   nav.scrollTop=0;
    for(const [i,k] of kinds.entries()){
      const h=document.createElement('h3');h.textContent=(found[i].length?'✓ ':'○ ')+k;nav.append(h);
      for(const l of leads.filter(l=>l.kind===i)){
@@ -82,13 +102,13 @@ export class CaseMap{
  }
  stop(){
    const g=this.game;
-   if(!g.data.target&&verdict(g.data.log).ready)return {label:g.data.ending?'自由探索':'用對講機交班'};
+   if(!g.data.target&&!g.chapter.id)return {label:g.data.ending?'自由探索':'用對講機交班'};
    return nextStop(g.floor,g.target,g.zone,g.controller.position);
  }
  update(){
-   const g=this.game,{label,object}=this.stop(),{found,ready}=verdict(g.data.log);
+   const g=this.game,{label,object}=this.stop(),ready=!g.chapter.id;
    const set=(sel,v)=>{const e=this.hud.querySelector(sel);if(e.textContent!==v)e.textContent=v};
-   set('span',found.filter(f=>f.length).length+'/3');
+   set('span',g.data.target&&g.data.target!==g.chapter.id?'支線':g.chapter.title.slice(0,3));
    set('strong',label);
    let heading='';
    if(object){
@@ -98,7 +118,7 @@ export class CaseMap{
      heading=directions[(Math.round(angle*4/Math.PI)+8)%8]+'　'+Math.hypot(diff.x,diff.z).toFixed(1)+' m';
    }
    this.hud.querySelector('b').hidden=!object;
-   set('small',ready&&!g.data.target?(g.data.ending?'已交班　可繼續探索':'證據已齊　M 可交班'):(heading||floors[g.target.floor])+'　／　E 互動');
+   set('small',g.lift?'R 呼叫電梯離開　／　E 互動':ready&&!g.data.target?(g.data.ending?'已交班　可繼續探索':'證據已齊　M 可交班'):(heading||floors[g.target.floor])+'　／　E 互動');
  }
  draw(){
    const {floor,zone,controller,world}=this.game,p=controller.position,canvas=this.modal.querySelector('canvas'),ctx=canvas.getContext('2d');
