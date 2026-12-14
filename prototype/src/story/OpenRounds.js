@@ -155,7 +155,7 @@ export class OpenRounds{
      const answer=l.answers[index][1];
      const source=l.id==='lin'&&data.log.bed!==undefined?'「他說的沒錯，點的全是我們的名字。」':'';
      const next={bed:'去 408C 問問那晚醒著的人。',order:'對一下護理站的床位分配聯。',seal:'如果真的轉進 409，門口的封條應該拆過。'}[this.chapter.id];
-     ui.showDialogue([{speaker:l.speaker,text:source+answer},{speaker:'筆記　／　'+kinds[l.kind],text:l.proof+(ready?'　按 M 可直接交班，也可以繼續查。':next||'')}],()=>{
+     ui.showDialogue([{speaker:l.speaker,text:source+answer},{speaker:'筆記　／　'+kinds[l.kind],text:l.proof+(ready?(data.traces.length<3?'　先核對更正人，再按 M 交班。':'　按 M 查看交班紀錄。'):next||'')}],()=>{
        this.review(()=>{close();this.arm(l.id)});
      });
    };
