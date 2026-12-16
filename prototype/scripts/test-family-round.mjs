@@ -58,6 +58,12 @@ for(const floor of floors){
  const tick=addShiftCast(zone,floor);
  if(zone.keyedDoors?.room_404)zone.keyedDoors.room_404.setClosed(false);
  tick(.03,c.position,'',{evidence:{'4b:mother':{}}});
+ if(floor==='first_campus_4f'){
+   const cup=zone.zoneGroup.getObjectByName('Ward404A_Cup');
+   assert(cup.visible);
+   tick(.02,c.position,'',{evidence:{'4b:bed404':{}}});
+   assert(!cup.visible,'The blue cup leaves the bed once the patient hands it over');
+ }
  zone.zoneGroup.updateMatrixWorld(true);
  for(const o of zone.interactables.filter(o=>o.userData?.type==='round_staff'||o.userData?.type==='ward4b_file')){
    const id=o.userData.id;

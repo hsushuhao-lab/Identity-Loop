@@ -289,7 +289,8 @@ export async function talkToRoundStaff(id,manager,sound,binding){
  if(!family)card.tab.hidden=true;
  if(!scene?.choices.length)done(body);
  else{
-   playCue(sound,id==='mother'?'playPaperSign':'playGlassTaps',.1);
+   if(id==='mother')playCue(sound,'playPaperSign');
+   else playCue(sound,'playGlassTaps',.1,[[.12,.8],[.50,.8],[.88,2.8],[2.05,1.1]]);
    draw(body,[...scene.choices.map(c=>[c[0],c]),['先離開','leave']],choice=>{
      if(choice==='leave')return card.close(choice);
      violation=recordFamily(manager,scene,choice);

@@ -1975,14 +1975,23 @@ export class IdentityRouteDirector {
     // Keep route instructions, solutions and directions behind the player's hint request.
     const place=this.awaitingZone||home;
     const desk=['316 總醫師辦公室','316 值班簿','316 活動櫃','316 HIS 工作站','316 電子櫃','316 值班鑰匙'];
-    const note=this.step==='M1'&&desk[this.beatIndex]||({
+    const handoff={
+      M8:'身分覆核',ZHOU_1F_WARNING_CALL:'警衛台・折起的便條',ZHOU_2F_WARNING_READBACK:'檢傷櫃台・通話紀錄',
+      CHEN_2F_HANDOFF_RECEIPT:'急診交接單',CHEN_3F_ROUTE_RECONCILE:'316・轉送紀錄',
+      LI_3F_EVIDENCE:'行政辦公室與文史室',LI_OUTBOUND_8F:'天橋門禁',ZHANG_OUTBOUND_8F:'天橋門禁'
+    };
+    const note=this.step==='M1'&&desk[this.beatIndex]||binding.dutyRoomEntry&&'值班室・交班紀錄'||({
       IDENTITY_4F_NURSE_STATION:this.step==='M2'||this.step==='ZHANG_OPEN_4F'?'護理站・408C 呼叫':'護理站・接收紀錄', '408C_BED_PLAQUE':'408 C 床查房',
       BED33_409_SEALED:'409 病房封條',BED33_ASSIGNMENT:'護理站・床位分配聯',
       IDENTITY_SECOND_5F_NURSE_STATION:'護理站報到',SECOND_CHEST_PATIENT:binding.transfer?'504 B 床醫囑單':'504 B 床會診',
       '2F_JANE_DOE_ASSESSMENT':'留觀區 01 床',ER_NURSE_COMPUTERS:'檢傷櫃台存根',
       MEMORY_M5_GUARD_REST_LOG:'警衛休息室・值勤照片',SECOND_2F_CCTV_DESK:'隔壁監控室・回放機',
-      B2_FINAL_TERMINAL:'覆核室原件',B2_ARCHIVE_TERMINAL:'封存終端'
-    })[binding.id]||beat.label||ROUTE_STEPS[this.step].label;
+      B2_FINAL_TERMINAL:'覆核室原件',B2_ARCHIVE_TERMINAL:'封存終端',
+      IDENTITY_HISTORY_GROUP_PHOTO:'院史長廊・1998 團隊合照',IDENTITY_4F_CLINICAL_CART:'護理站工作車',
+      IDENTITY_GUARD_PHONE:'警衛台・來電',ER_DOCTOR_CHARTING:this.step==='LI_ER_0033'?'急診・00:33 掛號':'急診電腦・留觀紀錄',
+      OLD_GUARD_POST:this.step==='CHEN_1F_TRANSIT_LOG'?'警衛台・跨院出入簿':'警衛台・值勤交接',
+      '1F_HIDDEN_SERVICE_DOOR':beat.puzzle?'B-Panel 備援面板':'警衛台後方・工務紀錄'
+    })[binding.id]||handoff[this.step]||beat.label||ROUTE_STEPS[this.step].label;
     const entry=this.step==='M6'?'夜間電梯・樓層顯示':binding.proximityBridge?'天橋・回程':
       [this.awaitingZone&&this.objectiveZone==='b2_archive'?'離開 B2':null,detour?'返回'+zoneLabels[place]:zoneLabels[place],this.step==='M9'?'316 簽退':
       this.step==='M1'&&this.awaitingZone?'316 補交班':note].filter(Boolean).join('・');

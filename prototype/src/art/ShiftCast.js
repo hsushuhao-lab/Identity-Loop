@@ -18,14 +18,17 @@ function bedside404(zone){
  // The cup, the hand and the blanket all stay within the existing bed collision.
  const enamel=new T.MeshStandardMaterial({color:0x456e82,roughness:.29});
  const cup=new T.Mesh(new T.CylinderGeometry(.047,.039,.094,24),enamel);
- cup.position.set(-.21,.002,-.31);patient.add(cup);
+ cup.name='Ward404A_Cup';
+ cup.position.set(-.283,-.113,-.451);patient.add(cup);
+ const hand=patient.getObjectByName('Ward404A_Hand_-1');
  const handle=new T.Mesh(new T.TorusGeometry(.031,.006,8,24),enamel);
  handle.position.x=-.049;cup.add(handle);
  const rim=new T.Mesh(new T.TorusGeometry(.046,.003,8,28),zone.gf.materials.lightWarm);
  rim.rotation.x=Math.PI/2;rim.position.y=.047;cup.add(rim);
  const head=patient.getObjectByName('Ward404A_Face');
  let t=0;
- return (dt,p)=>{
+ return (dt,p,run)=>{
+   cup.visible=!run.evidence['4b:bed404'];
    patient.visible=!zone.keyedDoors.room_404.closed||p.z< -16&&p.x> -8&&p.x< -3;
    if(!patient.visible)return;
    t+=dt;
@@ -36,7 +39,10 @@ function bedside404(zone){
    if(sheet)sheet.scale.y=1+breath*.023;
    head.rotation.z=T.MathUtils.damp(head.rotation.z,near?.42:.09,3,dt);
    const beat=t%6;
-   cup.rotation.z=near?.088*Math.max(...[0,.38,.76].map((start,i)=>Math.max(0,1-Math.abs(beat-start-.1)/(i===2?.31:.1)))):0;
+   const tap=near&&cup.visible?Math.max(0,1-Math.abs(beat-.12)/.10,
+     1-Math.abs(beat-.5)/.10,1-Math.abs(beat-1.06)/.29):0;
+   hand.rotation.x=Math.PI/2-.105*tap;
+   cup.rotation.x=.066*tap;
  };
 }
 export function addShiftCast(zone,floor){
@@ -63,7 +69,7 @@ export function addShiftCast(zone,floor){
  return (dt,p,speaking,run)=>{
    tick(dt,p,speaking===post[0],false);
    if(!bed)return;
-   bed(dt,p);
+   bed(dt,p,run);
    if(!director&&run.evidence['4b:mother']&&!run.evidence['4b:order']&&
       !run.b2Entered&&Math.hypot(p.x-6.39,p.z+1.11)>1.1){
      director=place(['director','林主任','白袍上的簽名',6.39,-1.11,.62,0xddd7c9]);

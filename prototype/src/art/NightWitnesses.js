@@ -284,7 +284,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    }
    mergedCharacterMesh(rig.torso,cords,new T.MeshStandardMaterial({color:id==='admin'?0x2e655e:0xd79a39}),'Volunteer_Lanyard');
  }
- if(id==='watch'){
+ if(id==='watch'||id==='patrol'){
    mesh(rig.head,profileGeometry([[-.031,.102,.104],[-.009,.105,.107],[.015,.122,.117],[.029,.12,.115],[.041,.091,.094]],{
      segments:36,warp:p=>{p[1]-=.13*p[2];return p;}
    }),color,0,.101,.003);
@@ -408,9 +408,9 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
      rig.torso.rotation.x=-.055+.013*Math.sin(time*2.4);
      rig.head.rotation.z=-.07*settle+.014*Math.sin(2.2*time);
      rig.arms[0].rotation.x=.21+.12*settle;
-     rig.elbows[0].rotation.x=.99+.33*settle;
-     rig.elbows[0].rotation.y=-.36;
-     rig.elbows[1].rotation.x=.43+.14*phrase;
+     rig.elbows[0].rotation.x=.78+.75*settle;
+     rig.elbows[0].rotation.y=-.42;
+     rig.elbows[1].rotation.x=.18+.14*phrase;
      rig.arms[1].rotation.x=.11-.14*settle;
      expression[2]=.23+.51*settle;
    }

@@ -510,7 +510,7 @@ export class SoundManager {
     }
   }
 
-  playGlassTaps(pan = 0) {
+  playGlassTaps(pan = 0, beats = [[.36,1],[.87,1]]) {
     const ctx=this.ctx;
     if(this.isMuted||ctx?.state!=='running')return;
     const side=ctx.createStereoPanner?.();
@@ -518,15 +518,15 @@ export class SoundManager {
       side.pan.value=Number.isFinite(pan)?Math.max(-1,Math.min(1,pan*2.8)):0;
       side.connect(this.destinationNode);
     }
-    for(const delay of [.36,.87]){
+    for(const [delay,ring] of beats){
       const t=ctx.currentTime+delay;
       for(const [hz,level,decay] of [[192,.062,.09],[877,.029,.24],[1398,.013,.16]]){
         const tone=ctx.createOscillator(),gain=ctx.createGain();
         tone.frequency.value=hz;
         gain.gain.setValueAtTime(level,t);
-        gain.gain.exponentialRampToValueAtTime(.0001,t+decay);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+decay*ring);
         tone.connect(gain).connect(side||this.destinationNode);
-        tone.start(t);tone.stop(t+decay);
+        tone.start(t);tone.stop(t+decay*ring);
       }
     }
   }
