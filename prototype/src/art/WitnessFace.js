@@ -68,7 +68,7 @@ export function fitWitnessFace(head,id){
       // Retain the masked face until its replacement is ready. Keep the back of the skull.
       for(const name of ['EyesAndBrows','FittedMask','MaskLoops','NoseBridge'])head.getObjectByName('Attendant_'+name).visible=false;
       const skull=head.getObjectByName('Attendant_AdultFace');
-      skull.scale.set(.91,.94,.59);skull.position.z=.031;
+      skull.scale.set(.966,.94,.78);skull.position.z=.018;
       portrait.visible=true;
     });
   }

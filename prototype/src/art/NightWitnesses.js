@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {tailorWitness} from './WitnessTailoring.js';
 import {fitWitnessFace} from './WitnessFace.js';
 import {profileGeometry,mergedCharacterMesh} from './ClinicalCharacterGeometry.js';
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
@@ -69,7 +70,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    skin.color.setHex(({patient:0x996f5e,watch:0x906655,er:0xa87962,cleaner:0x996e57})[id]||0xb2846c);
    skin.roughness=.92;
    root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x99aaa3);
-   if(id==='patient'||id==='history')hair.color.setHex(0x726f65);
+   hair.color.setHex(id==='patient'?0x676660:id==='history'?0x494844:0x231f1e);
+   tailorWitness(root,rig,id);
    if(id==='watch'||id==='clerk')root.scale.x*=1.13;
    if(id==='patient')root.scale.y=.94;
    if(id==='clerk'){
@@ -79,7 +81,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  }
  if(nurse){
    const face=root.getObjectByName('Attendant_AdultFace');
-   face.material.emissive.setHex(0x271812);
+   if(!interview)face.material.emissive.setHex(0x271812);
    for(const s of [-1,1]){
      const neck=mesh(rig.torso,new T.BoxGeometry(.017,.124,.012),0x547878,s*.039,.434,-.101);
      neck.rotation.z=-s*.62;
@@ -106,15 +108,18 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    mesh(rig.head,new T.CircleGeometry(.017,8),0xc39b4f,0,.109,-.109).rotation.y=Math.PI;
  }
  if(id==='patient'){
-   badge.visible=false;hair.color.setHex(0x888883);
+   badge.visible=false;
    for(let i=-3;i<=3;i++)mesh(rig.torso,new T.BoxGeometry(.003,.32,.003),0x496773,i*.029,.25,-.112+i*i*.002).rotation.x=-.01;
  }
  if(id==='cleaner'){
-   mesh(rig.head,new T.SphereGeometry(.114,18,12),0xb9cdc4,0,.082,.021).scale.set(1,.72,1.12);
+   const bonnet=profileGeometry([[-.024,.099,.099],[-.016,.108,.105],[-.005,.111,.114],[.022,.108,.108],[.041,.091,.09],[.06,.043,.048],[.062,.018,.017]],{
+     segments:64,warp:(p,a)=>{const fold=1+.032*Math.sin(a*25);p[0]*=fold;p[2]*=fold;p[1]+=.021*Math.min(0,Math.cos(a))**2;return p;}
+   });
+   mesh(rig.head,bonnet,0x8ba59c,0,.079,.014);
    for(const s of [-1,1])mesh(rig.torso,new T.BoxGeometry(.027,.25,.012),0x435652,s*.083,.36,-.097).rotation.z=-s*.12;
  }
  if(id==='er'||id==='second'||id==='bridge'){
-   const cord=new T.CatmullRomCurve3([[-.06,.49,-.06],[-.09,.39,-.12],[-.025,.32,-.12],[.062,.47,-.08]].map(a=>new T.Vector3(...a)));
+   const cord=new T.CatmullRomCurve3([[-.061,.493,-.033],[-.10,.45,-.104],[-.091,.371,-.124],[-.025,.32,-.126],[.051,.401,-.13],[.081,.457,-.104],[.065,.503,-.047]].map(a=>new T.Vector3(...a)));
    mesh(rig.torso,new T.TubeGeometry(cord,20,.006,6),0x23332f,0,0,0);
    mesh(rig.torso,new T.CylinderGeometry(.019,.019,.012,14),0x99988a,-.025,.32,-.125).rotation.x=Math.PI/2;
  }

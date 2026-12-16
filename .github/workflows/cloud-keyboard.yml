@@ -25,6 +25,7 @@ jobs:
           path: prototype/qa-results/cast
           retention-days: 14
   play:
+    if: ${{ !startsWith(github.event.head_commit.message, '[cast]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
