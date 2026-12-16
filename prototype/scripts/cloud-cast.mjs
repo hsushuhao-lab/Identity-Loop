@@ -180,4 +180,14 @@ try{
     await click(/收好覆核聯/);
   }
   await p.getByText('覆核完成').waitFor();
+  // Isolated empty context. Never open the game or write any progress.
+  const saves = await browser.newPage({viewport:{width:1080,height:920}});
+  await saves.goto(new URL('/saves.html', p.url()).href);
+  await saves.getByText(/此處沒有存檔/).waitFor();
+  await saves.getByLabel('選擇存檔 JSON').setInputFiles({
+    name:'invalid.json', mimeType:'application/json', buffer:Buffer.from('{}')
+  });
+  await saves.getByText(/沒有寫入任何資料/).waitFor();
+  if (await saves.getByRole('button',{name:/確認覆寫/}).isEnabled()) throw Error('Invalid save accepted');
+  await saves.screenshot({path:'qa-results/cast/save-transfer.png'});
 }finally{await browser.close();await server.close();}

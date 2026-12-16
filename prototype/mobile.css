@@ -83,3 +83,7 @@
 .echo-shell [data-echo-status] { min-height: 1.6em; white-space: pre-wrap; color: #e5c28a; }
 .echo-shell [data-echo-notes] { padding: 10px 0; border-top: 1px solid #526654; }
 .echo-shell button:disabled { opacity: .45; }
+#quality-settings input[type="range"] { display: block; width: 100%; max-width: 220px; margin-top: 4px; }
+#quality-settings label:has(input[type="range"]) span { float: right; color: #e5c797; font-variant-numeric: tabular-nums; }
+.touch-mode .travel-key { display: none; }
+.touch-mode #evidence-toast { left: 16px; right: 16px; bottom: max(156px, calc(env(safe-area-inset-bottom) + 128px)); max-width: none; }

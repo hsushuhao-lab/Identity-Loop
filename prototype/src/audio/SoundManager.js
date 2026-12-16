@@ -1,12 +1,17 @@
 import {HospitalScore} from './HospitalScore.js';
 import {orientListener, startFoley} from './SpatialFoley.js';
+const AUDIO_PREFS_KEY = 'IdentityLoop_Audio_v1';
+
 // SoundManager.js - Procedural Web Audio synthesizer for hospital ambience and interactions
 export class SoundManager {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
     this.ambientGain = null;
     this.ambientPlaying = false;
     this.isMuted = false;
+    this.masterVolume = 0.85;
+    this.footstepNoiseBuffer = null;
     this.userUnlocked = false;
     this.phoneRingTimer = null;
     this.phoneOscillators = new Set();
@@ -14,6 +19,80 @@ export class SoundManager {
     this.debugCounters = {phoneBurst:0};
     this.pendingRouteTheme=null;
     this.routeTheme=null;
+    this.loadAudioPreferences();
+  }
+
+  get destinationNode() {
+    return this.masterGain || this.ctx?.destination || null;
+  }
+
+  isAudioReady() {
+    return Boolean(this.ctx && !this.isMuted && (!this.ctx.state || this.ctx.state === 'running'));
+  }
+
+  loadAudioPreferences() {
+    try {
+      const raw = globalThis.localStorage?.getItem(AUDIO_PREFS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed?.volume === 'number' && Number.isFinite(parsed.volume)) {
+        this.masterVolume = Math.max(0, Math.min(1, parsed.volume));
+      }
+      if (typeof parsed?.muted === 'boolean') {
+        this.isMuted = parsed.muted;
+      }
+    } catch {}
+  }
+
+  saveAudioPreferences() {
+    try {
+      globalThis.localStorage?.setItem(
+        AUDIO_PREFS_KEY,
+        JSON.stringify({ volume: this.masterVolume, muted: this.isMuted })
+      );
+    } catch {}
+  }
+
+  ensureMasterGain() {
+    if (!this.ctx || this.masterGain || typeof this.ctx.createGain !== 'function') return this.masterGain;
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.connect?.(this.ctx.destination);
+    this.applyMasterGain();
+    return this.masterGain;
+  }
+
+  applyMasterGain() {
+    if (!this.masterGain || !this.ctx) return;
+    const target = this.isMuted ? 0 : this.masterVolume;
+    const now = this.ctx.currentTime || 0;
+    if (typeof this.masterGain.gain?.setTargetAtTime === 'function') {
+      this.masterGain.gain.setTargetAtTime(target, now, 0.02);
+    } else if (this.masterGain.gain) {
+      this.masterGain.gain.value = target;
+    }
+  }
+
+  setMasterVolume(level) {
+    const next = Math.max(0, Math.min(1, Number(level)));
+    if (!Number.isFinite(next)) return this.masterVolume;
+    this.masterVolume = next;
+    this.applyMasterGain();
+    this.saveAudioPreferences();
+    return this.masterVolume;
+  }
+
+  setMuted(muted) {
+    this.isMuted = Boolean(muted);
+    this.applyMasterGain();
+    if (this.isMuted) {
+      this.stopSpatialCue();
+      this.routeTheme?.stop();
+      this.routeTheme = null;
+    } else {
+      this.applyPendingRouteTheme();
+    }
+    this.saveAudioPreferences();
+    return this.isMuted;
   }
 
   init() { return this.ensureRunning(); }
@@ -31,7 +110,7 @@ export class SoundManager {
   playSpatialCue(kind,position) {
     if(!this.spatialCamera || !this.userUnlocked || this.ctx?.state!=='running' ||
        this.isMuted || globalThis.document?.hidden || this.spatialVoice)return false;
-    this.spatialVoice=startFoley(this.ctx,kind,position,this.spatialCamera,()=>{this.spatialVoice=null;});
+    this.spatialVoice=startFoley(this.ctx,kind,position,this.spatialCamera,()=>{this.spatialVoice=null;},this.destinationNode);
     return true;
   }
 
@@ -45,11 +124,14 @@ export class SoundManager {
           this.stopSpatialCue();
           this.routeTheme?.stop();this.routeTheme=null;
           const AudioCtx=window.AudioContext||window.webkitAudioContext;
-          this.ctx=new AudioCtx();this.ambientPlaying=false;this.ambientGain=null;
+          this.ctx=new AudioCtx();this.masterGain=null;this.ambientPlaying=false;this.ambientGain=null;this.footstepNoiseBuffer=null;
+          this.ensureMasterGain();
         }
         const recovering=!this.userUnlocked||this.ctx.state!=='running';
         if(this.ctx.state!=='running')await this.ctx.resume();
         if(this.ctx.state!=='running')return false;
+        this.ensureMasterGain();
+        this.applyMasterGain();
         this.userUnlocked=true;this.startAmbient();this.applyPendingRouteTheme();
         if(recovering&&this.phoneRingActive)this.playPhoneRingPattern();
         return true;
@@ -108,7 +190,7 @@ export class SoundManager {
 
       whiteNoise.connect(filter);
       filter.connect(this.ambientGain);
-      this.ambientGain.connect(this.ctx.destination);
+      this.ambientGain.connect(this.destinationNode);
 
       whiteNoise.start();
       this.ambientPlaying = true;
@@ -128,7 +210,7 @@ export class SoundManager {
     if(this.routeTheme?.identity===identity&&this.routeTheme?.step===step&&!this.isMuted)return;
     this.routeTheme?.stop();this.routeTheme=null;
     if(!identity||step==='M9'||step==='ENDING'||this.isMuted)return;
-    const score=new HospitalScore(this.ctx,identity,step);
+    const score=new HospitalScore(this.ctx,identity,step,this.destinationNode);
     score.start(()=>({
       zone:typeof window!=='undefined'?window.worldRouter?.activeZoneId:'',
       position:typeof window!=='undefined'?window.worldRouter?.controller?.position:{},
@@ -139,30 +221,92 @@ export class SoundManager {
     this.routeTheme=score;
   }
 
-  playFootstep() {
-    if (!this.ctx || this.isMuted) return;
+  playFootstep(zoneId = '', sprinting = false) {
+    if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      const profile = zoneId === 'skybridge'
+        ? { f0: 175, f1: 72, noiseFreq: 1900, filterType: 'bandpass', q: 2.4, gain: 0.075 }
+        : ['b2_archive', 'b1_dispatch_hub', 'phantom_6f'].includes(zoneId)
+          ? { f0: 76, f1: 28, noiseFreq: 680, filterType: 'lowpass', q: 0.9, gain: 0.105 }
+          : ['hillside_route', 'ecology_pond'].includes(zoneId)
+            ? { f0: 66, f1: 32, noiseFreq: 1350, filterType: 'bandpass', q: 1.1, gain: 0.085 }
+            : { f0: 102, f1: 36, noiseFreq: 2100, filterType: 'bandpass', q: 2.0, gain: 0.085 };
+      const scale = sprinting ? 1.22 : 1.0;
+      const jitter = 0.94 + Math.random() * 0.12;
+
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(90 + Math.random() * 30, now);
-      osc.frequency.exponentialRampToValueAtTime(30, now + 0.08);
+      osc.frequency.setValueAtTime(profile.f0 * jitter, now);
+      osc.frequency.exponentialRampToValueAtTime(profile.f1, now + 0.075);
 
-      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.setValueAtTime(profile.gain * scale, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
-
+      gain.connect(dest);
+      osc.onended = () => { osc.disconnect?.(); gain.disconnect?.(); };
       osc.start(now);
-      osc.stop(now + 0.08);
+      osc.stop(now + 0.085);
+
+      if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function' && typeof this.ctx.createBiquadFilter === 'function') {
+        if (!this.footstepNoiseBuffer) {
+          const sr = this.ctx.sampleRate || 24000;
+          const len = Math.max(1, Math.floor(sr * 0.06));
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            ch[i] = (Math.random() * 2 - 1) * Math.exp(-6 * (i / len));
+          }
+          this.footstepNoiseBuffer = buf;
+        }
+        const noise = this.ctx.createBufferSource();
+        const filter = this.ctx.createBiquadFilter();
+        const nGain = this.ctx.createGain();
+        noise.buffer = this.footstepNoiseBuffer;
+        filter.type = profile.filterType;
+        filter.frequency.value = profile.noiseFreq * jitter;
+        filter.Q.value = profile.q;
+        nGain.gain.setValueAtTime(0.028 * scale, now);
+        nGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.055);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(dest);
+        noise.onended = () => { noise.disconnect?.(); filter.disconnect?.(); nGain.disconnect?.(); };
+        noise.start(now);
+        noise.stop(now + 0.06);
+      }
+    } catch (e) {}
+  }
+
+  playTorchToggle(on = true) {
+    if (!this.isAudioReady()) return;
+    try {
+      const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      const tones = on
+        ? [[0, 1720, 0.055, 0.018, 'square'], [0.016, 2480, 0.04, 0.024, 'sine']]
+        : [[0, 1320, 0.05, 0.018, 'square'], [0.016, 960, 0.035, 0.024, 'sine']];
+      for (const [offset, freq, level, dur, type] of tones) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + offset);
+        gain.gain.setValueAtTime(level, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + offset + dur);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.onended = () => { osc.disconnect?.(); gain.disconnect?.(); };
+        osc.start(now + offset);
+        osc.stop(now + offset + dur + 0.005);
+      }
     } catch (e) {}
   }
 
   playKeyPickup() {
-    if (!this.ctx || this.isMuted) return;
+    if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
       // Multiple metal resonance rings
@@ -177,7 +321,7 @@ export class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.3);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.destinationNode);
         osc.start(now + idx * 0.04);
         osc.stop(now + idx * 0.04 + 0.35);
       });
@@ -194,13 +338,13 @@ export class SoundManager {
       gain.gain.setValueAtTime(0,t);
       gain.gain.linearRampToValueAtTime(.045,t+.012);
       gain.gain.exponentialRampToValueAtTime(.0001,t+1.6);
-      note.connect(gain);gain.connect(ctx.destination);
+      note.connect(gain);gain.connect(this.destinationNode);
       note.start(t);note.stop(t+1.6);
     }
   }
 
   playPaperSign() {
-    if (!this.ctx || this.isMuted) return;
+    if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
       const bufferSize = this.ctx.sampleRate * 0.3;
@@ -224,7 +368,7 @@ export class SoundManager {
 
       noise.connect(filter);
       filter.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.destinationNode);
 
       noise.start(now);
       noise.stop(now + 0.3);
@@ -232,7 +376,7 @@ export class SoundManager {
   }
 
   playElevatorChime() {
-    if (!this.ctx || this.isMuted) return;
+    if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
       // First chime: 660 Hz (E5)
@@ -243,7 +387,7 @@ export class SoundManager {
       gain1.gain.setValueAtTime(0.2, now);
       gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
       osc1.connect(gain1);
-      gain1.connect(this.ctx.destination);
+      gain1.connect(this.destinationNode);
       osc1.start(now);
       osc1.stop(now + 0.8);
 
@@ -255,14 +399,14 @@ export class SoundManager {
       gain2.gain.setValueAtTime(0.25, now + 0.4);
       gain2.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
       osc2.connect(gain2);
-      gain2.connect(this.ctx.destination);
+      gain2.connect(this.destinationNode);
       osc2.start(now + 0.4);
       osc2.stop(now + 1.4);
     } catch (e) {}
   }
 
   playElevatorMotor() {
-    if (!this.ctx || this.isMuted) return;
+    if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -283,7 +427,7 @@ export class SoundManager {
 
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.destinationNode);
 
       osc.start(now);
       osc.stop(now + 3.2);
@@ -304,14 +448,14 @@ export class SoundManager {
       gain.gain.linearRampToValueAtTime(.055,start+.036);
       gain.gain.linearRampToValueAtTime(.04,end-.05);
       gain.gain.linearRampToValueAtTime(0,end);
-      osc.connect(gain);gain.connect(ctx.destination);
+      osc.connect(gain);gain.connect(this.destinationNode);
       osc.start(start);osc.stop(end);
       start=end+.17;
     }
   }
 
   playComputerBeep() {
-    if (!this.ctx || this.isMuted) return;
+    if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -324,7 +468,7 @@ export class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.destinationNode);
 
       osc.start(now);
       osc.stop(now + 0.2);
@@ -342,7 +486,7 @@ export class SoundManager {
           gain.gain.setValueAtTime(.001,t+offset);
           gain.gain.linearRampToValueAtTime(.13,t+offset+.012);
           gain.gain.exponentialRampToValueAtTime(.001,t+offset+.30);
-          osc.connect(gain);gain.connect(this.ctx.destination);
+          osc.connect(gain);gain.connect(this.destinationNode);
           osc.start(t+offset);osc.stop(t+offset+.32);
         }
       };
@@ -362,7 +506,7 @@ export class SoundManager {
       gain.gain.setValueAtTime(0,t);
       gain.gain.linearRampToValueAtTime(.053,t+.008);
       gain.gain.exponentialRampToValueAtTime(.001,t+length);
-      tone.connect(gain).connect(ctx.destination);tone.start(t);tone.stop(t+length);
+      tone.connect(gain).connect(this.destinationNode);tone.start(t);tone.stop(t+length);
     }
   }
 
@@ -371,7 +515,7 @@ export class SoundManager {
     if(this.isMuted||ctx?.state!=='running')return;
     const side=ctx.createStereoPanner();
     side.pan.value=Math.max(-1,Math.min(1,pan*2.8));
-    side.connect(ctx.destination);
+    side.connect(this.destinationNode);
     for(const delay of [.36,.87]){
       const t=ctx.currentTime+delay;
       for(const [hz,level,decay] of [[192,.062,.09],[877,.029,.24],[1398,.013,.16]]){
@@ -386,7 +530,7 @@ export class SoundManager {
   }
 
   playBed33KnockPattern(volume=.13) {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const knockAt=(t)=>{
@@ -394,7 +538,7 @@ export class SoundManager {
         osc.type='triangle';osc.frequency.setValueAtTime(92,t);osc.frequency.exponentialRampToValueAtTime(42,t+.08);
         filter.type='lowpass';filter.frequency.value=280;
         gain.gain.setValueAtTime(volume,t);gain.gain.exponentialRampToValueAtTime(.001,t+.11);
-        osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);osc.start(t);osc.stop(t+.13);
+        osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);osc.start(t);osc.stop(t+.13);
       };
       let t=now;
       for(let i=0;i<4;i++){knockAt(t);t+=.31;}
@@ -404,13 +548,13 @@ export class SoundManager {
   }
 
   playFuriousWallKnockPattern(volume=.16) {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     const now=this.ctx.currentTime;
     if(now<(this.knockBusyUntil||0))return;
     const offsets=[0,.42,.50,.67,.76,1.03,1.11,1.29,1.36,1.63,1.76,1.84,2.04,2.15,2.48,3.12];
     this.knockBusyUntil=now+3.6;this.knockDuckUntil=now+4.2;
     const bus=this.ctx.createGain(),limiter=this.ctx.createDynamicsCompressor();
-    bus.gain.value=.72;limiter.threshold.value=-12;limiter.ratio.value=5;bus.connect(limiter);limiter.connect(this.ctx.destination);
+    bus.gain.value=.72;limiter.threshold.value=-12;limiter.ratio.value=5;bus.connect(limiter);limiter.connect(this.destinationNode);
     const noise=this.ctx.createBuffer(1,Math.floor(this.ctx.sampleRate*.18),this.ctx.sampleRate);
     const samples=noise.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
     offsets.forEach((offset,index)=>{
@@ -430,28 +574,28 @@ export class SoundManager {
   }
 
   playCprCompression(){
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     const now=this.ctx.currentTime,osc=this.ctx.createOscillator(),gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
     osc.type='sine';osc.frequency.setValueAtTime(74,now);osc.frequency.exponentialRampToValueAtTime(38,now+.16);
     filter.type='lowpass';filter.frequency.value=150;
     gain.gain.setValueAtTime(.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.19);
-    osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);osc.start(now);osc.stop(now+.20);
+    osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);osc.start(now);osc.stop(now+.20);
   }
 
   playDoorLockClack() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const osc=this.ctx.createOscillator(),gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
       osc.type='triangle';osc.frequency.setValueAtTime(150,now);osc.frequency.exponentialRampToValueAtTime(58,now+.12);
       filter.type='lowpass';filter.frequency.value=620;
       gain.gain.setValueAtTime(.16,now);gain.gain.exponentialRampToValueAtTime(.001,now+.16);
-      osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);osc.start(now);osc.stop(now+.18);
+      osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);osc.start(now);osc.stop(now+.18);
     }catch(e){}
   }
 
   playWheelchairRattle(volume=.13, clicks=3) {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       for(let i=0;i<clicks;i++){
@@ -460,13 +604,13 @@ export class SoundManager {
         osc.type='sawtooth';osc.frequency.setValueAtTime(320+i*18,t);osc.frequency.exponentialRampToValueAtTime(92,t+.16);
         filter.type='bandpass';filter.frequency.value=540;filter.Q.value=1.4;
         gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(volume,t+.01);gain.gain.exponentialRampToValueAtTime(.001,t+.19);
-        osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);osc.start(t);osc.stop(t+.21);
+        osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);osc.start(t);osc.stop(t+.21);
       }
     }catch(e){}
   }
 
   playWheelchairApproach() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     this.playWheelchairRattle(.10);
     setTimeout(()=>this.playWheelchairRattle(.15),620);
     setTimeout(()=>this.playWheelchairRattle(.20),1180);
@@ -484,13 +628,13 @@ export class SoundManager {
   }
 
   playIntercomBurst() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const click=this.ctx.createOscillator(),clickGain=this.ctx.createGain();
       click.type='square';click.frequency.setValueAtTime(1450,now);
       clickGain.gain.setValueAtTime(.07,now);clickGain.gain.exponentialRampToValueAtTime(.001,now+.045);
-      click.connect(clickGain);clickGain.connect(this.ctx.destination);click.start(now);click.stop(now+.05);
+      click.connect(clickGain);clickGain.connect(this.destinationNode);click.start(now);click.stop(now+.05);
 
       const length=Math.floor(this.ctx.sampleRate*.42);
       const buffer=this.ctx.createBuffer(1,length,this.ctx.sampleRate);
@@ -499,12 +643,12 @@ export class SoundManager {
       const noise=this.ctx.createBufferSource();noise.buffer=buffer;
       const filter=this.ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=1650;filter.Q.value=.75;
       const gain=this.ctx.createGain();gain.gain.setValueAtTime(.001,now+.035);gain.gain.linearRampToValueAtTime(.065,now+.06);gain.gain.exponentialRampToValueAtTime(.001,now+.42);
-      noise.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);noise.start(now+.035);noise.stop(now+.45);
+      noise.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);noise.start(now+.035);noise.stop(now+.45);
     }catch(e){}
   }
 
   playTrolleyWheelPass() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const wheel=(t,freq,gainValue)=>{
@@ -514,7 +658,7 @@ export class SoundManager {
         gain.gain.setValueAtTime(.001,t);
         gain.gain.linearRampToValueAtTime(gainValue,t+.05);
         gain.gain.exponentialRampToValueAtTime(.001,t+.62);
-        osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);
+        osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);
         osc.start(t);osc.stop(t+.65);
       };
       wheel(now,58,.055);
@@ -524,26 +668,26 @@ export class SoundManager {
         const osc=this.ctx.createOscillator(),gain=this.ctx.createGain();
         osc.type='triangle';osc.frequency.setValueAtTime(170,t);osc.frequency.exponentialRampToValueAtTime(60,t+.08);
         gain.gain.setValueAtTime(.09,t);gain.gain.exponentialRampToValueAtTime(.001,t+.11);
-        osc.connect(gain);gain.connect(this.ctx.destination);osc.start(t);osc.stop(t+.12);
+        osc.connect(gain);gain.connect(this.destinationNode);osc.start(t);osc.stop(t+.12);
       };
       clack(now+.18);clack(now+.52);clack(now+.86);
     }catch(e){}
   }
 
   playElevatorCableScrape() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const osc=this.ctx.createOscillator(),gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
       osc.type='sawtooth';osc.frequency.setValueAtTime(118,now);osc.frequency.linearRampToValueAtTime(72,now+.7);
       filter.type='bandpass';filter.frequency.value=720;filter.Q.value=.55;
       gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(.12,now+.09);gain.gain.exponentialRampToValueAtTime(.001,now+.9);
-      osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);osc.start(now);osc.stop(now+.92);
+      osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);osc.start(now);osc.stop(now+.92);
     }catch(e){}
   }
 
   playAmbuBagBurst() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const puff=(t)=>{
@@ -554,14 +698,14 @@ export class SoundManager {
         const source=this.ctx.createBufferSource();source.buffer=buffer;
         const filter=this.ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=580;
         const gain=this.ctx.createGain();gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.065,t+.04);gain.gain.exponentialRampToValueAtTime(.001,t+.23);
-        source.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);source.start(t);source.stop(t+.25);
+        source.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);source.start(t);source.stop(t+.25);
       };
       puff(now);puff(now+.42);
     }catch(e){}
   }
 
   playVentilationCollapse() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const length=Math.floor(this.ctx.sampleRate*1.2);
@@ -571,12 +715,12 @@ export class SoundManager {
       const source=this.ctx.createBufferSource();source.buffer=buffer;
       const filter=this.ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.setValueAtTime(900,now);filter.frequency.exponentialRampToValueAtTime(120,now+1.0);
       const gain=this.ctx.createGain();gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(.22,now+.08);gain.gain.exponentialRampToValueAtTime(.001,now+1.15);
-      source.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);source.start(now);source.stop(now+1.2);
+      source.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);source.start(now);source.stop(now+1.2);
     }catch(e){}
   }
 
   playCartWheelRattle() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const pulse=(t,freq,gainValue)=>{
@@ -588,7 +732,7 @@ export class SoundManager {
         gain.gain.setValueAtTime(.001,t);
         gain.gain.linearRampToValueAtTime(gainValue,t+.025);
         gain.gain.exponentialRampToValueAtTime(.001,t+.22);
-        osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);
+        osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);
         osc.start(t);osc.stop(t+.24);
       };
       pulse(now,155,.055);
@@ -599,19 +743,19 @@ export class SoundManager {
   }
 
   playTerminalKey() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const osc=this.ctx.createOscillator(),gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
       osc.type='square';osc.frequency.setValueAtTime(1750+Math.random()*220,now);osc.frequency.exponentialRampToValueAtTime(620,now+.035);
       filter.type='bandpass';filter.frequency.value=1550;filter.Q.value=.9;
       gain.gain.setValueAtTime(.055,now);gain.gain.exponentialRampToValueAtTime(.001,now+.055);
-      osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);osc.start(now);osc.stop(now+.06);
+      osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);osc.start(now);osc.stop(now+.06);
     }catch(e){}
   }
 
   playTerminalFanHold(duration=1.2) {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime,d=Math.max(.25,Number(duration)||1.2);
       const osc=this.ctx.createOscillator(),gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
@@ -621,13 +765,13 @@ export class SoundManager {
       gain.gain.linearRampToValueAtTime(.035,now+.08);
       gain.gain.setValueAtTime(.035,now+Math.max(.1,d-.12));
       gain.gain.exponentialRampToValueAtTime(.001,now+d);
-      osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);
+      osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);
       osc.start(now);osc.stop(now+d+.03);
     }catch(e){}
   }
 
   playCameraShutter() {
-    if(!this.ctx||this.isMuted)return;
+    if(!this.isAudioReady())return;
     try{
       const now=this.ctx.currentTime;
       const snap=(at,freq,gainValue,duration,type='square')=>{
@@ -635,7 +779,7 @@ export class SoundManager {
         osc.type=type;osc.frequency.setValueAtTime(freq,at);osc.frequency.exponentialRampToValueAtTime(Math.max(90,freq*.38),at+duration);
         filter.type='bandpass';filter.frequency.value=Math.max(380,freq*.9);filter.Q.value=1.2;
         gain.gain.setValueAtTime(gainValue,at);gain.gain.exponentialRampToValueAtTime(.001,at+duration);
-        osc.connect(filter);filter.connect(gain);gain.connect(this.ctx.destination);osc.start(at);osc.stop(at+duration+.01);
+        osc.connect(filter);filter.connect(gain);gain.connect(this.destinationNode);osc.start(at);osc.stop(at+duration+.01);
       };
       snap(now,1850,.085,.028,'square');
       snap(now+.045,760,.065,.052,'triangle');
@@ -644,7 +788,7 @@ export class SoundManager {
   }
 
   playClick() {
-    if (!this.ctx || this.isMuted) return;
+    if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -654,7 +798,7 @@ export class SoundManager {
       gain.gain.setValueAtTime(0.05, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.destinationNode);
       osc.start(now);
       osc.stop(now + 0.03);
     } catch (e) {}

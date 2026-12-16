@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夜班迴廊 · 存檔保管室</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top left,#1d3532,#0b1717 68%);color:#eee9d7;font:16px/1.7 system-ui,sans-serif;min-height:100vh;padding:6vh 5vw}
+main{max-width:640px;margin:auto}
+header{display:flex;justify-content:space-between;border-bottom:1px solid #607166;padding-bottom:12px;letter-spacing:.12em}
+a,small{color:#e7cd99}
+h1,h2{font-family:serif;font-weight:500;letter-spacing:.09em;margin:20px 0 0}
+h2{font-size:1.35rem}
+p{color:#c5d2cd;margin:8px 0 16px}
+section{border-left:3px solid #b29968;background:#203230;padding:1px 24px 24px;margin-top:20px}
+button,input::file-selector-button{border:1px solid #dfc89e;background:#dfc89e;color:#162523;font:inherit;padding:8px 16px;cursor:pointer;border-radius:2px}
+input{color:inherit;font:inherit;width:100%}
+input::file-selector-button{color:#dfc89e;background:none;margin-right:12px}
+button:disabled{opacity:.5;cursor:default}
+#status{color:#ffdeac} :focus-visible{outline:3px solid white;outline-offset:4px}
+</style>
+<main>
+<header>夜班迴廊 <a href="./">返回值班</a></header>
+<h1>存檔保管室</h1>
+<p>先關閉其他遊戲分頁。這裡只讀取此瀏覽器在本站已儲存的章節、線索與結局。未完成的互動可能需要重做。</p>
+<section>
+<h2>備份這台裝置的進度</h2>
+<p id="current">正在讀取存檔…</p>
+<button id="download" disabled>下載存檔 JSON</button>
+<p>請將檔案另外存到自己的雲端硬碟或隨身碟。本站不會自動上傳你的進度。</p>
+</section>
+<section>
+<h2>從備份還原</h2>
+<p>先備份現有進度，再選擇你自己匯出的檔案。確認後會覆寫同名紀錄，保留其他資料。</p>
+<input type="file" id="file" accept=".json,application/json" aria-label="選擇存檔 JSON">
+<p id="preview"></p>
+<button id="apply" disabled>確認覆寫並還原</button>
+</section>
+<p role="status" id="status"></p>
+</main>
+<script type="module">
+import {collect, encode, decode, restore} from './save-transfer.js';
+const el = id => document.getElementById(id);
+const say = message => el('status').textContent = message;
+const describe = entries => {
+  const keys = Object.keys(entries);
+  if (!keys.length) return '此處沒有存檔。請使用當初遊玩的瀏覽器、使用者設定檔與網站。';
+  return '共 ' + keys.length + ' 筆資料，' +
+    (keys.some(key => key.endsWith('IdentityState_v1')) ? '包含身分與主線紀錄。' : '未找到身分主線紀錄。');
+};
+function refresh() {
+  const entries = collect(localStorage);
+  el('current').textContent = describe(entries);
+  el('download').disabled = !Object.keys(entries).length;
+}
+try { refresh(); } catch { say('無法讀取網站資料，請檢查瀏覽器儲存權限。'); }
+el('download').onclick = async () => {
+  try {
+    const json = await encode(collect(localStorage));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([json], {type:'application/json'}));
+    link.download = 'Identity-Loop-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    say('請確認下載已完成。可在下方選取剛下載的檔案檢查，無須按下還原。');
+  } catch { say('匯出失敗，請保留原本的網站資料。'); }
+};
+let pending;
+el('file').onchange = async () => {
+  const file = el('file').files[0];
+  el('apply').disabled = true;
+  pending = null;
+  el('preview').textContent = '';
+  say('');
+  if (!file) return;
+  try {
+    const entries = await decode(await file.text());
+    if (file !== el('file').files[0]) return;
+    pending = entries;
+    el('preview').textContent = '校驗通過，尚未寫入。' + describe(entries);
+    el('apply').disabled = false;
+  } catch { if (file === el('file').files[0]) say('存檔格式或校驗有誤，沒有寫入任何資料。'); }
+};
+el('apply').onclick = () => {
+  try {
+    restore(localStorage, pending);
+    el('apply').disabled = true;
+    el('preview').textContent = '';
+    el('file').value = '';
+    refresh();
+    say('已還原。請返回值班，舊版進度請從原來的連結繼續。');
+  } catch { say('還原失敗，請檢查儲存空間與網站權限，並保留備份。'); }
+};
+</script>
+</html>

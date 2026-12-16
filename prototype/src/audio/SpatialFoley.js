@@ -65,7 +65,7 @@ export function orientListener(ctx, camera) {
   }
 }
 
-export function startFoley(ctx, kind, position, camera, done) {
+export function startFoley(ctx, kind, position, camera, done, destination = ctx.destination) {
   orientListener(ctx,camera);
   const buffer = foley(ctx,kind);
   const start = ctx.currentTime;
@@ -92,7 +92,7 @@ export function startFoley(ctx, kind, position, camera, done) {
       nodes.splice(1,0,filter,gain);
     }
     for(let i=1;i<nodes.length;i++)nodes[i-1].connect(nodes[i]);
-    pan.connect(ctx.destination);
+    pan.connect(destination || ctx.destination);
     paths.push(nodes);
     src.start(start+(reflected ? .037 : 0));
   }

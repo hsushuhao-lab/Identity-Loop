@@ -1179,3 +1179,114 @@ body:has(.modal-overlay.active) #touch-controls :is(#touch-fullscreen,#touch-obj
   .archive-document-page.personnel-dossier { min-height:0; padding:9px; }
   .personnel-duty-photo { max-height:260px; }
 }
+
+#subtitle-box.visible.dialogue-clickable { pointer-events:auto; cursor:pointer; }
+
+.journal-tabs {
+  display:flex; gap:8px; margin:0 20px 10px;
+  padding-bottom:8px; border-bottom:1px solid #354742;
+}
+.journal-tab {
+  min-height:36px; padding:6px 14px; border-radius:3px;
+  border:1px solid #485e57; background:#142422; color:#c7d1c7;
+  font:500 13px/1.3 system-ui,sans-serif; cursor:pointer;
+}
+.journal-tab:hover { border-color:#8a9d8e; color:#f1ecdd; }
+.journal-tab.active {
+  background:#223b36; border-color:var(--night-brass); color:#f6eed9;
+}
+.journal-filters {
+  display:flex; flex-wrap:wrap; gap:6px; margin:0 20px 10px;
+}
+.journal-filters[hidden] { display:none; }
+.journal-filter-btn {
+  min-height:30px; padding:4px 11px; border-radius:999px;
+  border:1px solid #41564f; background:#132220; color:#b9c5bb;
+  font:12px/1.3 system-ui,sans-serif; cursor:pointer;
+}
+.journal-filter-btn:hover { border-color:#7f968a; color:#efe8d4; }
+.journal-filter-btn.active {
+  background:#27423c; border-color:var(--night-brass); color:#f6eed9;
+}
+.journal-tag {
+  display:inline-block; margin-right:8px; padding:1px 6px; border-radius:3px;
+  border:1px solid #597268; background:#243934; color:#cde0d5;
+  font:600 11px/1.5 ui-monospace,monospace; vertical-align:baseline;
+}
+.journal-tag[data-group="main"] {
+  background:#362e1e; border-color:#b79658; color:#f4dfae;
+}
+.journal-tag[data-group="witness"] {
+  background:#1e3534; border-color:#6ea99f; color:#c9efe6;
+}
+.journal-tag[data-group="field"] {
+  background:#26332c; border-color:#7c937f; color:#d6e2d4;
+}
+.journal-transcript-item {
+  padding:8px 10px; margin-bottom:8px; border-radius:2px;
+  border-left:2px solid #b5975c88; background:rgba(16,30,28,.72);
+}
+.journal-transcript-meta {
+  margin-bottom:3px; color:#d7ba83;
+  font:600 11px/1.4 ui-monospace,monospace; letter-spacing:.04em;
+}
+.journal-transcript-body {
+  color:#f1ecdd; font:14px/1.6 var(--night-serif); white-space:pre-line;
+}
+
+.evidence-toast {
+  position:fixed; right:20px; bottom:24px; z-index:260;
+  max-width:min(360px,calc(100vw - 32px)); padding:10px 14px;
+  background:#142323f2; border:1px solid #b1b19c70;
+  border-left:3px solid var(--night-brass); border-radius:2px;
+  color:#f1ecdd; font:13px/1.45 system-ui,sans-serif;
+  pointer-events:none; box-shadow:0 8px 24px #06100d66;
+}
+.evidence-toast[hidden] { display:none; }
+body:has(.modal-overlay.active,.cutscene-overlay.active,#identity-loop-panel.visible,dialog.ward-card[open]) #evidence-toast {
+  display:none;
+}
+
+.travel-floor-main {
+  display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap; text-align:left;
+}
+.travel-key {
+  display:inline-grid; place-items:center; min-width:20px; height:20px;
+  padding:0 5px; border-radius:3px; border:1px solid rgba(255,255,255,.28);
+  background:rgba(10,18,16,.55); color:#d8e3da;
+  font:700 11px/1 ui-monospace,monospace;
+}
+.travel-objective-badge {
+  font-size:11px; line-height:1.3; padding:2px 6px; border-radius:3px;
+  background:rgba(194,164,108,.22); border:1px solid rgba(215,186,131,.65);
+  color:#f4dfae;
+}
+button.travel-target {
+  border-color:#d7ba83; box-shadow:0 0 0 1px rgba(215,186,131,.35);
+}
+
+.identity-ending-ledger {
+  margin:14px 0; padding:12px 14px; border-radius:4px;
+  border:1px solid #485e54; background:rgba(16,30,26,.72);
+}
+.identity-ending-ledger-title {
+  margin-bottom:8px; color:#d7ba83;
+  font:600 12px/1.4 ui-monospace,monospace; letter-spacing:.08em;
+}
+.identity-ending-ledger-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+}
+.identity-ledger-slot {
+  padding:7px 9px; border-radius:3px;
+  border:1px solid #35473f; background:rgba(12,22,19,.7); color:#8d9d93;
+  font:12px/1.45 system-ui,sans-serif;
+}
+.identity-ledger-slot.cleared {
+  border-color:#5d8871; color:#e6efe5; background:rgba(28,53,43,.78);
+}
+.identity-ledger-slot.current {
+  border-color:#d7ba83; box-shadow:0 0 0 1px rgba(215,186,131,.28); color:#fff4d8;
+}
+@media(max-width:560px) {
+  .identity-ending-ledger-grid { grid-template-columns:1fr; }
+}

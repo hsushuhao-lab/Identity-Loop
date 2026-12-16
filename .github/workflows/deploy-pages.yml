@@ -78,6 +78,7 @@ jobs:
           node scripts/test-outpatient-hall.mjs
           node scripts/test-witness-posts.mjs
           node scripts/test-hospital-rules.mjs
+          node scripts/test-save-transfer.mjs
           node scripts/test-clinic-witnesses.mjs
           node scripts/test-lost-property.mjs
           node scripts/test-night-finds.mjs
@@ -125,6 +126,7 @@ jobs:
           node test_second_campus_environment_qa.js
           node test_travel_ui_contract_qa.js
           node test_m1_handoff_checkpoint_qa.js
+          node scripts/test-player-experience-upgrade.mjs
       - name: Report runtime asset budget
         if: steps.freshness.outputs.current == 'true'
         working-directory: prototype
