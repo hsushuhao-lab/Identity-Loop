@@ -1,3 +1,4 @@
+import {hospitalKey} from '../../art/HospitalKey.js';
 // FirstCampus1F.js - Milestone M5: First Campus 1F Public Lobby
 import * as THREE from 'three';
 import { addStaff } from '../../art/NightWitnesses.js';
@@ -273,12 +274,8 @@ export class FirstCampus1F {
     };
     deskPhone.add(guardPhoneHit);
     this.interactables.push(guardPhoneHit);
-    const keyRing=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,8,24),this.gf.materials.stainless);
-    keyRing.name='OldGuardPost_KeyRing';keyRing.rotation.x=Math.PI/2;keyRing.position.set(.76,1.149,-.22);guardPost.add(keyRing);
-    for(let i=0;i<3;i++){
-      const key=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.12,8),this.gf.materials.stainless);
-      key.name=`OldGuardPost_ServiceKey_${i+1}`;key.position.set(.70+i*.055,1.148,-.30);key.rotation.set(Math.PI/2,0,(i-1)*.16);guardPost.add(key);
-    }
+    const keyRing=hospitalKey('OldGuardPost_KeyRing','工務',{desk:true,panel:true});
+    keyRing.position.set(.76,1.14,-.32);guardPost.add(keyRing);this.panelKey=keyRing;
     const taskLamp=new THREE.Group();taskLamp.name='OldGuardPost_TaskLamp';taskLamp.position.set(-.92,1.14,.20);guardPost.add(taskLamp);
     const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,.30,12),this.gf.materials.metal);lampStem.position.y=.15;taskLamp.add(lampStem);
     const lampHead=new THREE.Mesh(new THREE.ConeGeometry(.09,.10,20,1,true),this.gf.materials.wallBumper);lampHead.position.set(0,.31,.03);lampHead.rotation.x=Math.PI;taskLamp.add(lampHead);
@@ -374,6 +371,7 @@ export class FirstCampus1F {
     const unlocked=gameState.getFlag('M6_FLOOR6_RESOLVED')===true&&!gameState.getFlag('B2_EXITED_PERMANENTLY');
     const discovered=unlocked&&gameState.getFlag('HIDDEN_SERVICE_DOOR_DISCOVERED')===true&&!gameState.getFlag('B2_EXITED_PERMANENTLY');
     if(this.guardPostObject)this.guardPostObject.userData.interactable=unlocked&&!discovered;
+    if(this.panelKey)this.panelKey.visible=!gameState.getFlag('FIRST_FLOOR_GUARD_KEY');
     if(this.hiddenServiceHit)this.hiddenServiceHit.userData.interactable=discovered;
     if(this.hiddenServiceFrame)this.hiddenServiceFrame.visible=discovered;
     if(this.hiddenServiceKeyhole)this.hiddenServiceKeyhole.visible=discovered;

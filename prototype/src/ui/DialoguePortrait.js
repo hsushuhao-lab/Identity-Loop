@@ -4,6 +4,7 @@ const base=(import.meta.env?.BASE_URL||'./')+'assets/characters/';
 // The contact sheet is arranged in three rows. The anonymous doctor is
 // deliberately the same for all four runs until the player commits a name.
 const speakers=[
+  [/林佩文|科秘書/,'witnesses/admin'],
   [/志工|楊阿姨/,'witnesses/volunteer'],
   [/李承禮/,'witnesses/office'],
   [/張守恆/,'witnesses/resident'],

@@ -4,7 +4,7 @@ import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const out=process.argv[2]||'../../qa-evidence/m9-defer-integration';await mkdir(out,{recursive:true});
 const server=await preview({preview:{host:'127.0.0.1',port:4240,strictPort:true}}),base='http://127.0.0.1:4240/';
-const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(n=>/^index-.*\.js$/.test(n)),'utf8'),loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(n=>/^index-.*\.js$/.test(n)),'utf8'),loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={method:'M9 chapter-arrival fixture, real E/touch and form controls, keyboard/native-CDP-touch walk through unchanged floor collision to archive and back. Main renderer clock stepped explicitly, no teleport during the excursion. Not continuous four-Seed story/ending acceptance or physical FPS.',runs:[],errors:[]};
 let page,cdp,mobile,touchPoint;
@@ -63,6 +63,9 @@ try{
   if(mobile)await page.waitForFunction(()=>!document.getElementById('touch-controls').classList.contains('input-blocked'));
   report.openAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,current:q.controller.currentInteractable?.userData??q.controller.currentInteractable,dialogue:!!q.uiManager.dialogueSequence};});
   await interact();await dialogue();report.afterOpenAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,dialogue:!!q.uiManager.dialogueSequence};});await page.locator('.identity-entry-defer').waitFor({timeout:5000});assert.equal(await page.evaluate(()=>window.__storyQA.controller.enabled),false);
+  const memories=page.locator('.identity-case-binder li');
+  assert.equal(await memories.count(),2);
+  for(const line of await memories.allTextContents())assert.match(line,/^身分線索/);
   if(mobile){
     await page.locator('.identity-entry-defer').tap();
   }else{

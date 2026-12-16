@@ -1,3 +1,5 @@
+import {furnishAdministration} from '../../art/AdministrativeOffice.js';
+import {hospitalKey} from '../../art/HospitalKey.js';
 import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
 import {archiveSlide} from '../../art/NightCabinets.js';
 import { buildSharedGalleryTexture } from '../../art/SharedMediaArt.js';
@@ -184,6 +186,7 @@ export class FirstCampus3F {
     const officeSignTex=new THREE.CanvasTexture(officeSignCanvas);officeSignTex.colorSpace=THREE.SRGBColorSpace;
     const officeSign=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.43),new THREE.MeshBasicMaterial({map:officeSignTex}));
     officeSign.position.set(-15.885,2.45,6.05);officeSign.rotation.y=Math.PI/2;this.zoneGroup.add(officeSign);
+    furnishAdministration(this);
     this.coreOffice3F={
       id:'3F_CORE_OFFICE',label:'3F 行政辦公室',
       bounds:[-22,3.5,-16,11.5],door:[-16,1.7,7.5],doorId:'3F_ADMIN_OFFICE_DOOR',
@@ -221,18 +224,16 @@ export class FirstCampus3F {
     this.drawPatrolRegister(false);
     const patrolFace=new THREE.Mesh(new THREE.PlaneGeometry(.42,.38),new THREE.MeshBasicMaterial({map:patrolTex}));
     patrolFace.position.set(19,1.38,1.625);patrolFace.rotation.y=Math.PI;this.zoneGroup.add(patrolFace);
-    const hiddenKey=new THREE.Mesh(new THREE.TorusGeometry(.042,.007,8,20),m.stainless);
-    hiddenKey.position.set(19,1.18,1.605);this.zoneGroup.add(hiddenKey);
-    const tagMaterial=new THREE.MeshStandardMaterial({color:0xc69a52,metalness:.56,roughness:.39});
-    solid(hiddenKey,tagMaterial,[.014,-.075,0],[.055,.094,.009]);
-    solid(hiddenKey,m.stainless,[-.024,-.078,0],[.015,.102,.009]);
-    solid(hiddenKey,m.stainless,[-.014,-.115,0],[.025,.012,.009]);
+    const hiddenKey=hospitalKey('PatrolKey','316');
+    hiddenKey.position.set(19,1.116,1.60);
+    hiddenKey.rotation.y=Math.PI;
+    this.zoneGroup.add(hiddenKey);
     // Interaction slab is physically aligned to the visible patrol board.
     // Keep a forgiving first-person hit area, but center it on the visible plaque so
     // the prompt no longer floats above/below the board.
     const patrolHit=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.30,.18),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     patrolHit.position.set(19,1.38,1.58);
-    patrolHit.userData={interactable:true,id:'316_SPARE_KEY',type:'spare_key_316',label:'檢查夜間警衛查哨點',targetGroup:hiddenKey};
+    patrolHit.userData={interactable:true,id:'316_SPARE_KEY',type:'spare_key_316',label:'取下查哨點的 316 備援鑰匙',targetGroup:hiddenKey};
     this.zoneGroup.add(patrolHit);this.interactables.push(patrolHit);this.spareKeyMesh=patrolHit;
 
     // 21:17 bootstrap is intentionally two-step: first notice the impossible wall record,

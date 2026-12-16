@@ -180,7 +180,7 @@ export function shiftHauntings(manager,controller,blocked,onMark){
   let previous,area,wait=0,last='',active,elapsed=0,quiet=0,follower;
   return (zone,id,camera,dt,time)=>{
     if(previous!==zone){
-      previous=zone;area=null;active=null;follower=null; // Zone disposal owns any remaining marks.
+      previous=zone;area=null;active=null;follower=null;quiet=Math.max(quiet,9+Math.random()*12); // Zone disposal owns any remaining marks.
     }
     if(follower&&!follower(dt,document.getElementById('rounds-scares')?.checked&&!blocked()))follower=null;
     // Keep consequences local to the floor and out of dialogue/cutscenes.
@@ -217,16 +217,16 @@ export function shiftHauntings(manager,controller,blocked,onMark){
       }
       return;
     }
-    if(blocked())return;
+    if(blocked()||!controller.enabled)return;
     quiet-=dt;
     const next=areaAt(zone,id,camera.position);
     if(area!==next){area=next;wait=2.1+Math.random()*2.6;}
     wait-=dt;
-    if(wait>0||quiet>0)return;
+    if(wait>0||quiet>0||controller.currentInteractable)return;
     const kind=drawHaunt(area,manager.currentIdentity,time,manager.runSave.evidence,last,Math.random());
     active=project(zone,camera,controller,kind,sealDesign(id));
     if(!active){wait=2;return;}
-    last=kind;elapsed=0;quiet=24;
+    last=kind;elapsed=0;quiet=42+Math.random()*34;
     // A trail can have an owner even on a shift with no broken rules.
     if(kind==='trail'&&!follower&&!zone.hadFollower&&controller.enabled&&
        document.getElementById('rounds-scares')?.checked&&Math.random()<.35){

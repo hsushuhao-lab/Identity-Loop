@@ -1,3 +1,4 @@
+import {interviewTopic,interviewLead} from '../story/NightInterviews.js';
 import {setPortrait} from './DialoguePortrait.js';
 import {annieStory,noteRule,galleryRules} from '../story/HospitalRules.js';
 import {settleCase} from '../story/NightFinds.js';
@@ -15,10 +16,10 @@ function openCard(){
  const d=document.createElement('dialog');
  d.className='ward-card';d.setAttribute('aria-labelledby','ward-title');
  d.innerHTML=`<aside><div class="ward-still"></div><span></span></aside><section>
- <header><span></span><button type="button">值班守則　R</button></header>
+ <header><span></span><button type="button">值班守則　E</button></header>
  <div class="dialogue-face"><img alt="" hidden></div><h2 id="ward-title"></h2><p aria-live="polite"></p><nav></nav></section>
  <article hidden><small>林婉真保管　／　葉小滿手寫</small><h2>四樓病房夜班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
- <button type="button">收起守則　R</button></article>`;
+ <button type="button">收起守則　E</button></article>`;
  const paper=d.querySelector('article'),tab=d.querySelector('header button'),nav=d.querySelector('nav');
  const toggle=()=>{
    paper.hidden=!paper.hidden;
@@ -26,14 +27,16 @@ function openCard(){
    d.scrollTop=0;
  };
  tab.onclick=toggle;paper.querySelector('button').onclick=toggle;
- d.oncancel=event=>{event.preventDefault();if(!paper.hidden)toggle();else if(tab.hidden)close('leave');else toggle();};
+ d.oncancel=event=>{event.preventDefault();if(!paper.hidden)toggle();else close('leave');};
  function key(event){
    if(event.ctrlKey||event.altKey||event.metaKey)return;
    event.stopImmediatePropagation();
    if(event.repeat)return;
-   if(event.code==='KeyR'&&!tab.hidden)toggle();
-   else if(!paper.hidden){if(event.code==='KeyE')toggle();}
-   else if(event.code==='KeyE'&&nav.children.length===1)nav.firstChild.click();
+   if(event.code==='KeyE'){
+     event.preventDefault();
+     if(paper.hidden&&nav.children.length===1)nav.firstChild.click();
+     else if(!tab.hidden)toggle();
+   }else if(!paper.hidden)return;
    else if(event.code==='Backspace'&&d.dataset.keypad)nav.children[2]?.click();
    else if(/^[1-6]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
  }
@@ -47,6 +50,7 @@ function openCard(){
    d.querySelector('p').textContent=body;
    d.querySelector('aside span').textContent=caption;
    d.querySelector('.ward-still').innerHTML=art;
+   tab.textContent=options.length===1?'值班守則':'值班守則　E';
    nav.replaceChildren();
    options.forEach(([label,value],i)=>{
      const b=document.createElement('button');
@@ -67,6 +71,13 @@ function openCard(){
 const portrait=id=>'<img alt="" src="'+(import.meta.env?.BASE_URL||'./')+'assets/characters/witnesses/'+id+'.webp">';
 export function talkToWitness(zone,manager,sound){
  const card=openCard(),p=conversation(zone,manager.runSave);
+ const e=manager.runSave.evidence;
+ const topic=interviewTopic(zone,manager.currentIdentity,e);
+ const follow=topic?[[topic,'case']]:[];
+ const choices=p.options.filter(([,v])=>v!=='case');
+ // A statement already on file becomes one short direction, not another interview.
+ const lead=!topic&&interviewLead(zone,manager.currentIdentity,e);
+ const opening=lead?'「這一頁我只能認出這麼多。」　'+lead:p.opening;
  card.d.dataset.witness=p.id;card.tab.hidden=true;
  const draw=(body,state,choices)=>card.render('夜班訪談　／　'+p.job,p.name,body,state,portrait(p.id),choices,pick);
  function pick(v){
@@ -74,30 +85,30 @@ export function talkToWitness(zone,manager,sound){
      playCue(sound,'playPaperSign');
      draw(p.found,'失物核對',[
        ...(p.canVouch?[['請'+p.name+'一起作證，留下聯絡方式','ally']]:[]),
-       ['繼續談今晚的名冊','case'],['結束交談','leave']
+       ...follow,['結束交談','leave']
      ]);
    }else if(v==='ask'){
      draw(p.detail,'舊病房　／　404',[
        ['請'+p.name+'一起作證，留下聯絡方式','ally'],
        ['答應保密，不把名字寫進舊案','silence'],
-       ['先談名冊，晚點再決定','case']
+       ...follow,['先回去值班','leave']
      ]);
    }else if(v==='call'){
      manager.runSave.wardTape.partner=p.id;
      manager.recordEvidence({id:'4b:partner',category:'route',milestone:manager.currentRouteStep,visibleText:p.call[0]});
      draw('「好。你到地下室的時候，別急著掛斷對講機。等我先開口。」','B2 接應人',[
-       ['繼續談今晚的名冊','case'],['結束交談','leave']
+       ...follow,['結束交談','leave']
      ]);
    }else if(v==='ally'||v==='silence'){
      playCue(sound,'playPaperSign');
      const answer=settleWitness(p,v,manager);
      draw(answer,v==='ally'?'同意作證　／　新線索':'保密　／　可攜原件再訪',[
        ...(v==='ally'&&p.canCall?[p.call]:[]),
-       ['繼續談今晚的名冊','case'],['結束交談','leave']
+       ...follow,['結束交談','leave']
      ]);
    }else card.close(v);
  }
- draw(p.opening,p.state,p.options);
+ draw(opening,p.state,[...follow,...choices]);
  return card.result;
 }
 
@@ -262,10 +273,11 @@ export async function reviewArchive(manager,sound){
  const {body,corroborated}=reviewDossier(run);
  card.tab.hidden=true;
  playCue(sound,'playPaperSign');
- card.render('封存層　／　出院原件覆核台',run.wardTape?.stage==='done'?'誰把他送出了醫院？':'我的筆跡怎麼會在離院名冊上？',body,corroborated?'旁證足以申請複查':'尚缺旁證　可查兩側紙本',still({stage:'file'}),[
+ card.render('封存層　／　出院原件覆核台',run.wardTape?.stage==='done'?'誰把他送出了醫院？':'我的筆跡怎麼會在離院名冊上？',
+   '主線｜送交或保管原件，都可以回 316 交班。旁證只影響複查結果。\n\n'+body,corroborated?'可申請複查':'旁證可略過',still({stage:'file'}),[
    [corroborated?'連同旁證送交家屬，申請重查':'只送交現有單據，院方可能拒絕重查','send'],
    [run.wardTape?.stage==='done'?'遮住小滿的名字，自己保管原件':'封存證人姓名，自己保管原件','keep'],
-   ['暫不結案，先找底聯與缺角的印章','leave']
+   ['選查｜先找底聯與缺角的印章','leave']
  ],v=>{
    if(v==='leave'){card.close(v);return;}
    const message=fileReview(manager,v==='send');

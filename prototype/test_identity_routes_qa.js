@@ -285,7 +285,7 @@ assert.match(identityPanelSource,/正式提交交班/);
 assert.match(identityPanelSource,/input.type='radio'/);
 assert.doesNotMatch(identityPanelSource,/name.type='text'|employeeId.type='text'/);
 const level3Source=readFileSync(new URL('./src/world/Level3FBlockout.js',import.meta.url),'utf8');
-assert.match(level3Source,/keyGroup\.position\.set\(2\.39, 1\.02, 7\.55\)/);
+assert.match(level3Source,/keyGroup\.position\.set\(2\.414,1\.062,7\.55\)/);
 assert.match(level3Source,/316_LockerDoor/);
 assert.match(level3Source,/markLockerOpen\(showContents=true\)/);
 assert.doesNotMatch(uiManagerSource,/markTaskComplete\('KEY_PICKUP'\);[\s\S]{0,120}markLockerOpen/);

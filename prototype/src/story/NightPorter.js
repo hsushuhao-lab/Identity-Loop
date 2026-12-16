@@ -30,8 +30,13 @@ export function porterAccount(e){
  const count=Object.keys(porterStops).filter(zone=>e['porter:'+zone]).length;
  return count>=2?'推床員的口供有一個共同點。每次有人把床寫成空的，總有一樣東西跟著他回來。':'';
 }
-export function talkToPorter(zone,manager,ui){
+export function talkToPorter(zone,manager,ui,next){
  const stop=porterStops[zone],id='porter:'+zone,e=manager.runSave.evidence;
+ if(e[id]&&next){
+   ui.onTerminalClose();
+   ui.showSubtitle('夜班推床員','「這趟我自己推，你去忙。」　'+next,4800);
+   return;
+ }
  ui.openStoryChoice({title:'夜班推床員　／　'+stop.name,conversation:true,
    body:stop.opening,primaryText:e[id]?'再聽一遍證詞':stop.ask,secondaryText:'先回去值班',
    onPrimary:()=>{

@@ -40,8 +40,7 @@ function seated(item,support,label){
   }
 }
 
-function reachable(object){
-  const aim=bounds(object).getCenter(new THREE.Vector3());
+function reachable(object,aim=bounds(object).getCenter(new THREE.Vector3())){
   for(const distance of [.75,1.10,1.45,1.8,2.15])for(let i=0;i<20;i++){
     const direction=i*Math.PI/10,x=aim.x+Math.cos(direction)*distance,z=aim.z+Math.sin(direction)*distance;
     if(player.checkCollision(x,z)||player.supportedHeight(x,z)===null)continue;
@@ -71,6 +70,11 @@ for(const [floor,station] of [['first_campus_4f','first_station'],['second_campu
   seated(find(floor==='first_campus_4f'?'NightFurnishing_Ward4F_HandoffTray':'NightFurnishing_Ward5F_EnvelopeTray'),worktop('C'),floor+' document tray');
   const key=find(floor==='first_campus_4f'?'Identity4F_WardSpareKey':'IdentitySecond5F_ConsultSpareKey');
   for(const [index,part] of key.children.entries())seated(part,worktop('A'),`${floor} key set part ${index}`);
+
+  assert.equal(key.userData.interactable,false,'inactive loan at '+floor);
+  key.userData.interactable=true;
+  assert(reachable(key,key.localToWorld(new THREE.Vector3(-.046,.015,.15))),'key blade out of reach at '+floor);
+  key.userData.interactable=false;
 
   const cart=prop('medication_cart'),tray=prop('syringe_tray'),treatment=prop('treatment_cart');
   for(const [label,item,parent] of [['syringe tray',tray,cart],['pressure monitor',prop('bp_device'),treatment],['pulse oximeter',prop('pulse_oximeter'),treatment]]){

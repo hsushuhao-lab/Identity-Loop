@@ -81,8 +81,8 @@ export class IdentityLoopPanel{
     this.root.classList.remove('archive-open','ending-open');
     const review=this.manager.runSave.evidence?.['archive:verdict'];
     this.root.querySelector('[data-identity-detail]').textContent=review
-      ? review.visibleText+'　調查已結束。選擇這一輪值夜班的姓名。可在這裡翻閱值班紀錄，比對最初醒來的地方。正式提交只有一次。'
-      : '選擇這一輪值夜班的姓名。先展開提示，比對開局地點與記得的物件。也可暫時離開，回文史館查閱「1998 夜班核心人員名錄」。正式提交只有一次。';
+      ? '選擇這一輪值夜班的姓名。只需比對自己最初醒來的地點和手上記得的動作。正式提交只有一次。'
+      : '選擇這一輪值夜班的姓名。展開提示，比對開局地點與記得的物件。也可回文史館查閱「1998 夜班核心人員名錄」。正式提交只有一次。';
     const choices=this.root.querySelector('[data-identity-choices]');choices.replaceChildren();
     const form=document.createElement('form');form.className='identity-entry-form identity-selection-form';
     const candidates=getM9Candidates();
@@ -95,21 +95,27 @@ export class IdentityLoopPanel{
     roster.append(rosterList);
 
     const binder=document.createElement('details');binder.className='identity-case-binder';
-    const binderTitle=document.createElement('summary');binderTitle.textContent='翻閱今晚的值班紀錄（唯讀）';binder.append(binderTitle);
+    const binderTitle=document.createElement('summary');binderTitle.textContent='回想自己的值班記憶（唯讀）';binder.append(binderTitle);
     const binderList=document.createElement('ul');
     for(const text of identityNotes(this.manager.runSave)){
       const li=document.createElement('li');
       li.textContent='身分線索　'+text;
       binderList.append(li);
     }
-    for(const item of nightEntries(this.manager.runSave.evidence||{})){
-      const li=document.createElement('li');
-      const label=/^(rule:|4b:)/.test(item.id)?'值班守則':ROUTE_STEPS[item.milestone]?.label||'夜班紀錄';
-      const body=String(item.summary||item.visibleText||'').replace(/\[object Object\]/g,'舊版文字遺失，請查看現場原件');
-      li.textContent=label+'　'+body;
-      binderList.append(li);
+    // Older runs can lack the chapter markers used to reconstruct the two memories.
+    if(!binderList.children.length){
+      const entries=nightEntries(this.manager.runSave.evidence||{}).filter(item=>!/^(rule:|4b:)/.test(item.id));
+      for(const item of entries){
+        const li=document.createElement('li');
+        li.textContent=String(item.summary||item.visibleText||'').replace(/\[object Object\]/g,'舊版文字遺失，請查看現場原件');
+        binderList.append(li);
+      }
+      if(!entries.length){
+        const li=document.createElement('li');
+        li.textContent='沒有已保存的值班紀錄。可以暫時離開終端閱讀場景原件。';
+        binderList.append(li);
+      }
     }
-    if(!binderList.children.length){const li=document.createElement('li');li.textContent='沒有已保存的值班紀錄。可以暫時離開終端閱讀場景原件。';binderList.append(li);}
     binder.append(binderList);
 
     const defer=document.createElement('button');

@@ -554,7 +554,7 @@ export class IdentityRouteDirector {
       const offset=identity==='ZHANG'?0:1;
       if(identity!=='ZHANG'&&index===0) return {
         id:'IDENTITY_4F_NURSE_STATION',
-        prompt:'用護理站電腦或玻璃下方呼叫燈，確認 408C 狀況'
+        prompt:'找護理師、護理站電腦或玻璃下方呼叫燈，確認 408C 狀況'
       };
       if(index===offset+3) return {id:'IDENTITY_4F_CLINICAL_CART',prompt:'協助確認工作車上的藥品與器材'};
       if(index===offset) return { id:'408C_BED_PLAQUE', prompt:'到 408C 確認敲牆聲' };
@@ -886,6 +886,14 @@ export class IdentityRouteDirector {
       };
       data.interactable = true;
       data.label = binding.prompt || beat.review || beat.label;
+      // Aiming at the key itself and speaking at the station share a single loan.
+      const zone=this.worldRouter.activeZoneInstance;
+      const key=beat.flag==='ZHANG_4F_SPARE_KEY_BORROWED'?zone?.identityWardSpareKey
+        :beat.flag==='SECOND_5F_CONSULT_KEY_BORROWED'?zone?.identitySecondConsultKey:null;
+      if(key?.visible){
+        this.boundTarget.loan=key.userData;
+        key.userData.interactable=true;
+      }
       if(this.controller.currentInteractable===data)this.controller.onHoverChange?.(data);
       if(binding.id==='GUARD_SIGN_2117'){
         const board=this.findExistingTarget({id:'302_CODE_BOARD'})?.userData;
@@ -963,6 +971,7 @@ export class IdentityRouteDirector {
   releaseBoundTarget() {
     if (!this.boundTarget) return;
     if(this.boundTarget.receipt)this.boundTarget.receipt.visible=false;
+    if(this.boundTarget.loan)this.boundTarget.loan.interactable=false;
     const copy=this.boundTarget.patrolCopy;
     if(copy)copy.board.label=copy.label;
     const { object, originalInteractable, originalLabel } = this.boundTarget;
@@ -1001,7 +1010,9 @@ export class IdentityRouteDirector {
   matchesBinding(data) {
     const binding = this.bindingFor();
     if (binding.id && data?.id === binding.id) return true;
+    if(data&&data===this.boundTarget?.loan)return true;
     if(data?.id==='408C_PATIENT')return binding.id==='408C_BED_PLAQUE';
+    if(data?.id==='staff:lin')return binding.id==='IDENTITY_4F_NURSE_STATION';
     if(data?.id==='WARD_CALL_QL32')return binding.id==='IDENTITY_4F_NURSE_STATION'&&(this.step==='ZHANG_OPEN_4F'||this.step==='M2');
     if(binding.id==='GUARD_SIGN_2117'&&data?.id==='302_CODE_BOARD')return true;
     if (binding.transfer && data?.id==='SECOND_CHEST_TRANSFER') return true;
@@ -1855,11 +1866,11 @@ export class IdentityRouteDirector {
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex>0&&this.beatIndex<6){
       const next=['','翻開值班簿，簽到並閱讀交班附註','從書桌下方活動櫃取得 HIS 登入卡','使用 HIS 工作站完成電子交班','依值班簿的附註解開電子櫃','從櫃中領取正式鑰匙與感應卡'][this.beatIndex];
       objective='完成 316 交班（可自由操作）｜'+next;
-      hint={2:'繞到書桌電話那一側，找桌下帶兩個把手的木抽屜。',3:'面對兩台電腦，使用左邊的白色螢幕。讀卡後按右下角「確認電子交班」。',4:'找牆角黑櫃正面的紅燈。輸入值班簿上的交班開始時間，格式為四位數。'}[this.beatIndex];
+      hint={1:'打開桌上的值班簿，選「快速交班」即可直接領匙。',5:'走到牆角的綠燈電子櫃，對準金色鑰匙按 E。',2:'繞到書桌電話那一側，找桌下帶兩個把手的木抽屜。',3:'面對兩台電腦，使用左邊的白色螢幕。讀卡後按右下角「確認電子交班」。',4:'找牆角黑櫃正面的紅燈。輸入值班簿上的交班開始時間，格式為四位數。'}[this.beatIndex];
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex===0){
       if(!this.gameState.getFlag('FOUND_316_SPARE_KEY')){
         objective='進入 316 總醫師辦公室';
-        hint='在門口按 E 敲門，或沿窗到山景畫前的查哨點取得 316 備援鑰匙。';
+        hint='對準門按 E 敲門借鑰匙。也可沿窗到山景畫旁的查哨點取得 316 備援鑰匙。';
       }
       else if(!this.gameState.getFlag('OPENED_316')) objective='回到 316 門口，用備援鑰匙開門';
       else objective='走進 316 辦公室，開始正式交班';
@@ -1871,7 +1882,7 @@ export class IdentityRouteDirector {
         if(beat.knock409)hint='想回應敲門聲，可以靠近門口，讓手電筒照住封條（F 切換開關）。也可直接查看。';
         if(binding.id==='408C_BED_PLAQUE')hint='對藥車旁的玻璃門按 E。出門右轉，沿右牆走過 409，隔壁是 408。';
         if(binding.id==='IDENTITY_SECOND_5F_NURSE_STATION')hint='進入第一道鐵門後，第二道仍要刷卡。也能用靠窗的白色螢幕。';
-        if(binding.id==='B2_FINAL_TERMINAL')hint='面對原終端向右轉。覆核室兩側可查名冊底聯和缺角印章。';
+        if(binding.id==='B2_FINAL_TERMINAL')hint='面對原終端右轉，沿黃線到正前方的覆核台。兩側文件可略過。';
         else if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
         if(binding?.proximityBridge)hint='到天橋中段會聽見身後的動靜。繼續往前，直到走出天橋。';
         else if(this.step==='M9')hint='找 316 右側的黑色舊終端。可比對開局地點與記憶物件，只需選姓名。';
@@ -1885,17 +1896,19 @@ export class IdentityRouteDirector {
     const detour=!this.awaitingZone&&home!==this.worldRouter.activeZoneId&&zoneLabels[home]&&home.includes('_campus_');
     if(detour)objective='返回'+zoneLabels[home]+'｜'+objective;
     const ward=this.objectiveZone==='first_campus_4f'&&wardLead(this.manager.runSave);
+    const gallery=evidence['stairs:'+this.objectiveZone]&&galleryReminder(this.objectiveZone,this.manager.runSave);
     const legend=legendLead(this.manager.runSave,this.objectiveZone,this.worldRouter.activeZoneInstance);
-    this.uiManager.renderTaskBoard('找回身分', [
+    this.currentObjective=objective;
+    this.uiManager.renderTaskBoard(this.step==='M9'?'最後交班':'當班任務', [
       {
         id: 'identity-route-objective',
         state: 'active',
         text: objective,
         progress:'主線　'+(this.beatIndex+1)+' / '+this.beats.length,
-        reminder:!ward&&!legend&&galleryReminder(this.objectiveZone,this.manager.runSave),
         guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
       },
+      ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
       ...(ward?[{id:'ward-mystery',state:'optional',text:ward.text}]:[]),
       ...(legend?[{id:'night-rule',state:'optional',text:legend}]:[]),
       ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'選查　找一名願意作證的人，委託對方接應 B2'}]:[]),

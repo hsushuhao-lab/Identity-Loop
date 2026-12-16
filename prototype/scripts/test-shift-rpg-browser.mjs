@@ -16,6 +16,15 @@ const errors=[];
 page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
 page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
 const press=key=>page.keyboard.press(key);
+const inspectSide=async()=>{
+ await page.waitForFunction(()=>{
+   const c=window.__storyQA.controller;
+   return c.enabled&&!c.mouseLookBlocked();
+ },null,{timeout:10000});
+ await page.keyboard.down('e');
+ await page.waitForTimeout(760);
+ await page.keyboard.up('e');
+};
 const angles=()=>page.evaluate(()=>{const c=window.__storyQA.controller;return [c.yaw,c.pitch]});
 const resumed=()=>page.waitForFunction(()=>{
  const c=window.__storyQA.controller;
@@ -72,7 +81,7 @@ try{
  await aim([13.48,1.7,3.69],[13.48,1,5.15],'CPR_ANNE');
  const facing=await angles();
  await page.keyboard.down('w');await page.keyboard.down('z');
- await press('r');await card.waitFor({timeout:5000});
+ await press('e');await card.waitFor({timeout:5000});
  await page.keyboard.up('w');await page.keyboard.up('z');
  await page.waitForFunction(()=>!document.pointerLockElement);
  assert(await page.evaluate(()=>{
@@ -93,7 +102,7 @@ try{
    s.playGlassTaps(NaN);
    s.playGlassTaps=()=>{delete s.playGlassTaps;throw Error('audio device disconnected');};
  });
- await press('r');await card.waitFor({timeout:5000});await press('1');
+ await press('e');await card.waitFor({timeout:5000});await press('1');
  assert.match(await card.innerText(),/左手/);
  await press('e');
  await resumed();
@@ -115,7 +124,8 @@ try{
  assert.deepEqual(state,[false,false,false,false,false]);
  console.log('PASS off-task duty room stays quiet');
  await aim([6.2,1.7,6],[7.78,1.49,6],'NIGHT_NOTE_first_campus_4f');
- await press('r');await card.waitFor({timeout:4000});
+ assert.equal(await page.locator('#task-panel .task-item.optional:visible').count(),0);
+ await inspectSide();await card.waitFor({timeout:4000});
  await press('2');await press('e');await page.locator('dialog.ward-card').waitFor({state:'detached'});
  const breach=await page.evaluate(()=>{
    const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;
@@ -127,12 +137,12 @@ try{
  console.log('PASS gallery violation and unchanged route');
  await page.evaluate(()=>{
    const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;
-   q.controller.currentInteractable=z.interactables.find(o=>o.userData.id==='IDENTITY_4F_NURSE_STATION').userData;
+   q.controller.currentInteractable=z.interactables.find(o=>o.userData.id==='night-station:ward').userData;
  });
- await press('r');await card.waitFor();await press('r');await press('1');await press('e');
+ await inspectSide();await card.waitFor({timeout:5000});await press('e');await press('1');await press('e');
  await page.locator('dialog.ward-card').waitFor({state:'detached'});
  await aim([9.28,1.7,-7.7],[7.16,1.42,-7.32],'408C_BED_PLAQUE');
- await press('r');await card.waitFor();await photo('.ward-card .dialogue-face img');
+ await inspectSide();await card.waitFor({timeout:5000});await photo('.ward-card .dialogue-face img');
  await press('2');await press('1');await press('1');
  assert.match(await card.innerText(),/再試一次/);
  await press('1');await press('Backspace');await press('1');await press('1');
@@ -157,7 +167,9 @@ try{
    });
    for(let i=0;i<count;i++)await press('e');
  };
- await press('e');await finishLines();await resumed();
+ await inspectSide(); // Even holding E on the current nurse must run the mission once.
+ assert.equal(await card.count(),0);
+ await finishLines();await resumed();
  await aim([9.28,1.7,-7.7],[7.16,1.42,-7.32],'408C_BED_PLAQUE');
  const bedside=await angles();
  await press('e');
@@ -212,6 +224,10 @@ try{
  await resumed();
  assert.deepEqual(await angles(),counter);
  console.log('PASS conversation choice returns mouse control without a turn');
+ await press('e');
+ assert.equal(await page.locator('#story-choice-modal.active').count(),0);
+ assert.match(await page.locator('#subtitle-text').innerText(),/我替你看表/);
+ await page.evaluate(()=>window.__storyQA.load('first_campus_1f'));
  await page.setViewportSize({width:390,height:844});
  await page.waitForFunction(()=>document.querySelector('#canvas-container canvas').clientWidth===390);
  await page.evaluate(()=>window.__storyQA.touchControls.setActive(true));

@@ -51,6 +51,7 @@ const brush=/* glsl */`
   uniform sampler2D pigment;
   uniform vec2 pixel;
   uniform float paintStrength;
+  uniform float lampLevel;
   const vec3 weights=vec3(.2126,.7152,.0722);
   vec4 stroke(vec3 center,vec2 at,float level){
     vec3 sampleColor=texture2D(tDiffuse,at).rgb;
@@ -86,7 +87,7 @@ const finish=/* glsl */`
   // Malachite shadows, amber pools of light and a broken dark outline.
   float lit=smoothstep(.065,.54,luma);
   float wax=marks.g+pastel*.74;
-  float pigmentLight=(.45*marks.r+.37*wax+.116*marks.b)*(1.-.38*contour);
+  float pigmentLight=(.53*marks.r+.42*wax+.123*marks.b)*(1.-.38*contour);
   float graphite=contour*(.22+.32*wax);
   float value=sqrt(max(luma,0.));
   float planes=.042*sin(61.*value+1.7*marks.r)*smoothstep(.05,.27,value);
@@ -95,7 +96,10 @@ const finish=/* glsl */`
   paint*=1.+pigmentLight-graphite+planes;
   paint+=vec3(.009,.016,.021)*(1.-lit)*(1.+pigmentLight);
   paint+=vec3(.045,.021,-.023)*marks.r*min(1.,value*3.);
-  gl_FragColor.rgb=max(vec3(0.),mix(base,paint,paintStrength));
+  // Lift dry pigment in the shadows as the paint builds, leave white paper alone.
+  paint+=vec3(.020,.023,.022)*(1.-smoothstep(.02,.43,luma));
+  paint*=1.+.19*(1.-smoothstep(.19,.69,luma));
+  gl_FragColor.rgb=max(vec3(0.),mix(base,paint,paintStrength))*lampLevel;
   #ifdef SRGB_TRANSFER
 `;
 
@@ -106,6 +110,7 @@ export function paintNight(output){
   output.uniforms.pixel={value:pixel};
   output.uniforms.pigment={value:pigmentTexture()};
   output.uniforms.paintStrength=strength;
+  output.uniforms.lampLevel={value:1};
   output.material.fragmentShader=output.material.fragmentShader
     .replace('void main()',brush+'\nvoid main()')
     .replace('// tone mapping',underpainting)

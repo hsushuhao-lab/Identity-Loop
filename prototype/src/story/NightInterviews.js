@@ -32,6 +32,12 @@ function target(role,e){
 }
 function source(e){return Object.keys(people).find(z=>e['interview:'+z]);}
 function result(e){return e['interview:signed']||e['interview:sealed'];}
+export function interviewTopic(zone,role,e){
+ if(!cases[role])return null;
+ if(!source(e))return '核對'+cases[role][0];
+ if(!result(e)&&target(role,e)===zone)return '請對方確認'+cases[role][0];
+ return null;
+}
 export function protectedWitness(zone,role,e){
  return !!e['interview:sealed']&&target(role,e)===zone;
 }
@@ -77,9 +83,9 @@ export function interview(zone,manager,ui,sound,refresh){
  }
  if(!source(e)){
    sound.playPaperSign();remember(zone,line+c[2]);
-   ui.showDialogue([{speaker:name,text:line},{speaker:'夾在名冊裡的證物・'+c[0],text:c[2]},{speaker:name,text:'「我只能給你這個。還有一個人當時也在。」\n'+interviewLead(zone,role,e)}],done);return;
+   say(c[2]+'\n「還有一個人當時也在。」　'+interviewLead(zone,role,e));return;
  }
- if(zone!==target(role,e)){say(line,result(e)?'「有人來收走了名冊。你還留著副本吧？」':interviewLead(zone,role,e));return;}
+ if(zone!==target(role,e)){say(result(e)?'「有人來收走了名冊。你還留著副本吧？」':interviewLead(zone,role,e));return;}
  if(result(e)){
    say(e['interview:signed']?'「別讓他們把我的名字塗掉。我好不容易才敢寫。」':e['copy:original']?'「副本在你手上。把信封留給我吧，我想親手把名字收回來。」':'「我聽見他們拿著空白名冊在問。有副本就不用拆開我的信了。」');
    return;

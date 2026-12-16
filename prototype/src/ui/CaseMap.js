@@ -147,7 +147,7 @@ export class CaseMap{
      heading=directions[(Math.round(angle*4/Math.PI)+8)%8]+'　'+Math.hypot(diff.x,diff.z).toFixed(1)+' m';
    }
    this.hud.querySelector('b').hidden=!object;
-   set('small',g.lift?'R 呼叫電梯離開　／　E 互動':ready&&!g.data.target?(g.data.ending?'已交班　可繼續探索':'證據已齊　M 可交班'):(heading||floors[g.target.floor])+'　／　E 互動');
+   set('small',g.lift?'對準物件按 E 互動，空處按 E 叫電梯':ready&&!g.data.target?(g.data.ending?'已交班　可繼續探索':'證據已齊　M 可交班'):(heading||floors[g.target.floor])+'　／　E 互動');
  }
  draw(){
    const {floor,zone,controller,world}=this.game,p=controller.position,canvas=this.modal.querySelector('canvas'),ctx=canvas.getContext('2d');

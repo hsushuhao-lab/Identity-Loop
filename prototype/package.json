@@ -21,6 +21,7 @@
     "test:shift-rpg": "node scripts/test-staff-patrols.mjs && node scripts/test-hospital-rules.mjs && node scripts/test-ward-tape.mjs && node scripts/test-note-bays.mjs && node scripts/test-witness-posts.mjs",
     "test:paint": "node scripts/test-painted-night.mjs",
     "test:paint:browser": "node scripts/test-painted-night-browser.mjs",
+    "test:shift-focus:browser": "node scripts/test-shift-focus-browser.mjs",
     "test:shift-rpg:browser": "node scripts/test-shift-rpg-browser.mjs",
     "test:night-shift:browser": "node scripts/test-night-journal-browser.mjs",
     "test:exploration:browser": "node scripts/test-hospital-annex-browser.mjs",

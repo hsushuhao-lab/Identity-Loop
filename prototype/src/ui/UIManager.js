@@ -170,6 +170,23 @@ export class UIManager {
       });
     }
 
+    document.getElementById('btn-batch-handoff')?.addEventListener('click',()=>{
+      if(!this.dutyLogModal.classList.contains('active')||!this.canBatchHandoff?.())return;
+      const state=this.gameState;
+      state.markTaskComplete('DUTY_LOG');
+      state.setFlag('HIS_CREDENTIALS',true);
+      state.markTaskComplete('HIS_CREDENTIALS_FOUND');
+      state.setFlag('HIS_AUTHENTICATED',true);
+      state.setFlag('M1_HANDOFF_CHOICE_RESOLVED',true);
+      state.markTaskComplete('E_HANDOFF');
+      state.setFlag('LOCKER_OPENED',true);
+      state.markTaskComplete('LOCKER_OPENED');
+      if(!state.isTaskComplete('KEY_PICKUP'))window.worldRouter.activeZoneInstance.markLockerOpen();
+      this.closeDutyLog();
+      soundManager.playComputerBeep();
+      this.showSubtitle('HIS','交班完成。姓名欄又變成空白。'+(state.isTaskComplete('KEY_PICKUP')?'':'請到綠燈亮起的電子櫃領金色鑰匙和感應卡。'),5200);
+    });
+
     const btnCloseLog = document.getElementById('btn-close-log');
     if (btnCloseLog) {
       btnCloseLog.addEventListener('click', () => {
@@ -178,6 +195,9 @@ export class UIManager {
       });
     }
 
+    document.getElementById('subtitle-skip')?.addEventListener('click',event=>{
+      event.stopPropagation();this.finishDialoguePage();
+    });
     document.getElementById('subtitle-next')?.addEventListener('click',()=>this.advanceDialogue());
     document.getElementById('btn-close-archive')?.addEventListener('click',event=>{
       event.stopPropagation();
@@ -284,7 +304,12 @@ export class UIManager {
       if (event.code === 'KeyE') {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (!event.repeat) this.advanceDialogue();
+        if (!event.repeat) {
+          this.skipSequence=this.dialogueSequence;
+          this.advanceDialogue();
+        }else if(this.skipSequence===this.dialogueSequence){
+          this.finishDialoguePage();
+        }
         return;
       }
       if ((event.code === 'Space' || event.code === 'Enter') &&
@@ -393,6 +418,12 @@ export class UIManager {
     this.advanceDialogue();
   }
 
+  finishDialoguePage() {
+    const current=this.dialogueSequence;
+    // Preserve the transcript and stop at the first choice or new conversation.
+    while(current&&this.dialogueSequence===current)this.advanceDialogue();
+  }
+
   advanceDialogue() {
     const sequence = this.dialogueSequence;
     if (!sequence) return;
@@ -430,6 +461,8 @@ export class UIManager {
     const action=this.subtitleEl.querySelector('.subtitle-action');
     action.hidden=!sequence;
     this.subtitleEl.classList?.toggle?.('dialogue-clickable',Boolean(sequence));
+    const skip=document.getElementById('subtitle-skip');
+    if(skip)skip.hidden=!sequence||sequence.index>=sequence.lines.length;
     if(sequence)document.getElementById('subtitle-progress').textContent=`${sequence.index} / ${sequence.lines.length}`;
     const shownSpeaker=witness?witness[2]+'・'+speaker:isIdentityRouteMode()?anonymousNarrative(speaker):speaker;
     const shownText=isIdentityRouteMode()?anonymousNarrative(text):text;
@@ -512,6 +545,8 @@ export class UIManager {
       signed: this.gameState.isTaskComplete('DUTY_LOG'),
       itemsCollected: this.gameState.isTaskComplete('KEY_PICKUP')
     });
+    const batch=this.dutyLogModal.querySelector('#btn-batch-handoff');
+    if(batch)batch.hidden=!this.canBatchHandoff?.();
     this.dutyLogModal.classList.add('active');
   }
 
@@ -1687,23 +1722,18 @@ export class UIManager {
         label.prepend(badge);
       }
       row.append(box, label);
-      if(item.reminder){
-        const slip=document.createElement('small');
-        slip.className='shift-reminder';slip.textContent='值班守則　'+item.reminder;
-        row.append(slip);
-      }
-      if(item.state==='optional'&&item.text.startsWith('選查')){
+      if(item.state==='optional'){
         if(!nearby){
           nearby=document.createElement('details');
           nearby.className='night-nearby';
           const toggle=document.createElement('summary');
-          toggle.textContent='附近的訪談與展品';
+          toggle.textContent='支線筆記（可略過）';
           nearby.append(toggle);
           nearby.open=!!this.nearbyOpen;
           nearby.ontoggle=()=>{if(nearby.isConnected)this.nearbyOpen=nearby.open;};
           listEl.append(nearby);
         }
-        label.textContent=item.text.slice(2).trim();
+        label.textContent=item.text.replace(/^選查\s*/,'');
         nearby.append(row);
       }else listEl.appendChild(row);
     }

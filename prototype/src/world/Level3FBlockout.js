@@ -1,3 +1,4 @@
+import {hospitalKey} from '../art/HospitalKey.js';
 // Level3FBlockout.js - 3F Administration Blockout with Sunset Warmth
 import * as THREE from 'three';
 import {createAnnieArt} from '../art/AnnieArt.js';
@@ -216,14 +217,12 @@ export class Level3FBlockout {
     const desk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.78),this.materials.wood);desk.position.set(-9.4,.78,-6.35);this.scene.add(desk);
     for(const x of [-10.15,-8.65]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.72,.08),this.materials.fixture);leg.position.set(x,.38,-6.35);this.scene.add(leg);}
     const drawer=new THREE.Mesh(new THREE.BoxGeometry(.62,.55,.62),this.materials.wall);drawer.position.set(-8.72,.30,-6.15);this.scene.add(drawer);
-    const keyGroup=new THREE.Group();keyGroup.name='MuseumBrassKey_302';
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.05,.009,12,24),this.materials.brass);keyGroup.add(ring);
-    const blade=new THREE.Mesh(new THREE.BoxGeometry(.016,.010,.16),this.materials.brass);blade.position.set(0,0,.11);keyGroup.add(blade);
-    const tag=new THREE.Mesh(new THREE.BoxGeometry(.12,.014,.16),this.materials.brass);tag.position.set(.085,0,-.02);keyGroup.add(tag);
-    keyGroup.position.set(-8.72,.58,-6.12);keyGroup.visible=false;this.scene.add(keyGroup);
-    const keyHit=new THREE.Mesh(new THREE.BoxGeometry(.68,.62,.68),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+    const keyGroup=hospitalKey('MuseumBrassKey_302','文史');
+    // Hang it on the exposed drawer face, clear of the desktop.
+    keyGroup.position.set(-8.72,.50,-5.824);keyGroup.visible=false;this.scene.add(keyGroup);
+    const keyHit=new THREE.Mesh(new THREE.BoxGeometry(.68,.62,.74),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     keyHit.position.set(-8.72,.32,-6.15);
-    keyHit.userData={interactable:false,id:'MUSEUM_KEY_302',type:'museum_key_302',label:'檢查 302 最下層抽屜',targetGroup:keyGroup};
+    keyHit.userData={interactable:false,id:'MUSEUM_KEY_302',type:'museum_key_302',label:'拿取 302 抽屜上的文史室鑰匙',targetGroup:keyGroup};
     this.scene.add(keyHit);this.interactables.push(keyHit);this.museumKey302=keyHit;
 
     // Real wall-mounted acrylic bulletin case on the solid south-wall segment.
@@ -490,45 +489,19 @@ export class Level3FBlockout {
     this.scene.add(phoneHit);this.interactables.push(phoneHit);this.phoneMesh=phoneHit;
 
     // INTERACTABLE 1: Duty-Room Key + Staff Access Card (值班室鑰匙／感應卡)
-    const keyGroup = new THREE.Group();
-    // Key ring
-    const ringGeo = new THREE.TorusGeometry(0.05, 0.008, 12, 24);
-    const ring = new THREE.Mesh(ringGeo, this.materials.brass);
-    keyGroup.add(ring);
-
-    // Key blade
-    const bladeGeo = new THREE.BoxGeometry(0.015, 0.006, 0.12);
-    const blade = new THREE.Mesh(bladeGeo, this.materials.brass);
-    blade.position.set(0, 0, 0.08);
-    keyGroup.add(blade);
-
-    // Key plastic tag for the independent 4F duty room
-    const tagGeo = new THREE.BoxGeometry(0.08, 0.01, 0.14);
-    const tagMat = new THREE.MeshStandardMaterial({ color: 0x1f5f8b, roughness: 0.5 });
-    const tag = new THREE.Mesh(tagGeo, tagMat);
-    tag.position.set(0.06, 0, -0.04);
-    keyGroup.add(tag);
-
-    const cardMat = new THREE.MeshStandardMaterial({ color: 0x2f745b, roughness: 0.45 });
-    const card = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.008, 0.14), cardMat);
-    card.position.set(-0.075, 0, -0.035);
-    keyGroup.add(card);
-    const cardStripe = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.004, 0.012), this.materials.brass);
-    cardStripe.position.set(-0.075, 0.007, -0.055);
-    keyGroup.add(cardStripe);
-
-    keyGroup.position.set(2.39, 1.02, 7.55);
-    keyGroup.rotation.z=-Math.PI/2;
+    const keyGroup=hospitalKey('DutyKey_316','值班',{cardName:'DutyAccessCard'});
+    keyGroup.position.set(2.414,1.062,7.55);
+    keyGroup.rotation.y=Math.PI/2;
     keyGroup.visible = false;
     this.scene.add(keyGroup);
     this.dutyItemsGroup=keyGroup;
 
     // Hitbox for key pickup
     const keyHitbox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 0.25, 0.35),
+      new THREE.BoxGeometry(0.35, 0.36, 0.35),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    keyHitbox.position.set(2.42,1.02,7.55);
+    keyHitbox.position.set(2.42,.98,7.55);
     keyHitbox.userData = {
       interactable: false,
       id: 'KEY_PICKUP',

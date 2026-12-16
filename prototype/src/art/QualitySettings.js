@@ -17,7 +17,7 @@ export class QualitySettings {
       <label><input type="checkbox" id="rounds-light">巡房手電筒 · F</label>
       <label>亮度 <input type="range" id="rounds-exposure" min=".8" max="2.3" step=".05" value="1.4"></label>
       <label>油畫與蠟筆 <input type="range" id="paint-strength" min="0" max="1" step=".05" value="1"></label>
-      <label><input type="checkbox" id="rounds-scares">突發驚嚇</label>
+      <label><input type="checkbox" id="rounds-scares" checked>突發驚嚇與閃燈</label>
       <label><input type="checkbox" id="haptic-enabled">震動回饋</label>
       <label>音量 <span id="audio-volume-value">85%</span><input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.85"></label>
       <label><input type="checkbox" id="audio-mute">全部靜音</label>
@@ -34,7 +34,6 @@ export class QualitySettings {
       try{localStorage.setItem(paint.id,paint.value);}catch{}
     };
     const brightness=root.querySelector('#rounds-exposure'),scares=root.querySelector('#rounds-scares');
-    scares.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     try{
       brightness.value=localStorage.getItem('rounds-exposure')||'1.4';
       if(localStorage.getItem('rounds-scares')!==null)scares.checked=localStorage.getItem('rounds-scares')==='true';

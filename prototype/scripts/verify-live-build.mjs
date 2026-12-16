@@ -5,7 +5,7 @@ import {mkdir,writeFile,readdir,readFile} from 'node:fs/promises';
 // propagated. Compare the published bytes to this checkout, four at a time.
 async function verifyPaintedAssets(base,commit){
  const assets=new URL('../public/assets/',import.meta.url);
- const files=['characters/night-shift.webp'];
+ const files=['characters/night-shift.webp','characters/xiaoman.webp'];
  for(const folder of ['gallery','characters/witnesses']){
   for(const name of await readdir(new URL(folder+'/',assets))){
    if(name.endsWith('.webp'))files.push(folder+'/'+name);

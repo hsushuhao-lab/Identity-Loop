@@ -62,6 +62,7 @@ function rushLane(zone,actor,body,home,player){
 // Local patrols keep the witness near the landmark named in the journal.
 // The counter staff move along their own side of the desk.
 const rounds={
+ admin:[[.37,1.32],[-.14,-.89]],
  clerk:[[-1.54,.21],[1.54,.21]],volunteer:[[-.81,.21],[.59,.47]],
  pharmacist:[[.21,-1.13],[.22,.85]],outpatient:[[.29,-1.45],[.11,.94]],
  er:[[1.05,.42],[-.68,.75],[.2,-.77]],cleaner:[[1.29,0],[.28,-.81]],
@@ -131,7 +132,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  const rig=buildEquipmentAttendant(root);
  const hit=new T.Mesh(new T.CapsuleGeometry(.178,.54,4,10),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
  hit.position.y=1.26;root.add(hit);
- const nurse=id==='lin',woman=nurse||['history','cleaner','clerk','pharmacist','volunteer'].includes(id);
+ const nurse=id==='lin',woman=nurse||['history','cleaner','clerk','admin','pharmacist','volunteer'].includes(id);
  root.scale.set(woman?.89:1,woman?.944:id==='office'?1.04:1,1);
  rig.head.scale.x=woman?1.035:id==='office'?1.08:1;
  root.getObjectByName('Attendant_ScrubTop').material.color.setHex(color);
@@ -217,7 +218,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  const badge=mesh(rig.torso,new T.BoxGeometry(.084,.066,.005),0xeee6d8,.055,.292,-.112);
  badge.position.set(.071,.279,-.114);badge.rotation.y=-.41;badge.scale.set(.79,.85,1);
  if(id!=='patient')printBadge(badge,job,name,id==='volunteer'?'#ac4623':nurse?'#23635d':'#793634');
- if(id==='volunteer'){
+ if(id==='volunteer'||id==='admin'){
    badge.position.set(0,.282,-.127);
    badge.rotation.set(.04,0,-.057);
    badge.scale.set(1.04,1,1);
@@ -226,7 +227,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
      cords.push(strokeGeometry([[side*.060,.522,-.025],[side*.081,.478,-.09],
        [side*.065,.425,-.122],[side*.013,.321,-.133],[0,.318,-.133]],.006));
    }
-   mergedCharacterMesh(rig.torso,cords,new T.MeshStandardMaterial({color:0xd79a39}),'Volunteer_Lanyard');
+   mergedCharacterMesh(rig.torso,cords,new T.MeshStandardMaterial({color:id==='admin'?0x2e655e:0xd79a39}),'Volunteer_Lanyard');
  }
  if(id==='watch'){
    mesh(rig.head,profileGeometry([[-.031,.102,.104],[-.009,.105,.107],[.015,.122,.117],[.029,.12,.115],[.041,.091,.094]],{

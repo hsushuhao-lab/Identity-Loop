@@ -24,6 +24,8 @@ for(const role of ['LI','ZHOU','ZHANG','CHEN']){
  assert(m.commitM9(role).ok);
 }
 console.log('Four identity-only cases reach the name decision without taking a 404 case.');
+import {secretaryReply} from '../src/story/Administration.js';
+import {violations,shiftWarning} from '../src/story/ShiftWarning.js';
 import {identityNotes} from '../src/story/NightPromises.js';
 import {conversation} from '../src/story/WardWitnesses.js';
 import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
@@ -137,6 +139,36 @@ for(let i=0;i<25;i++)runtime.tick(.1,true);
 assert(m.runSave.evidence['rule:glass']);
 assert.equal(runtime.action().stop,'annie');
 assert.equal(zone.zoneGroup.children.filter(o=>o.name==='Annie_BloodPrint').length,1);
+// A shared prompt fades. No marked prop takes precedence over an active mission.
+const ctrl={currentInteractable:{id:'NIGHT_NOTE_first_campus_3f'}};
+let mission=false;
+const shared=ruleSightings(m,world,camera,ctrl,{},()=>{},()=>mission);
+shared.tick(.8,true);assert(panel.hidden);
+shared.tick(.8,true);assert.match(panel.textContent,/長按 E/);
+shared.tick(6,true);assert(panel.hidden);
+mission=true;assert.equal(shared.action(),undefined);
+mission=false;ctrl.currentInteractable={id:'316_PHONE'};
+assert.equal(shared.action(),undefined);
+
+// Only distinct violations count. Re-loading and continuing the shift cannot repeat the visitor.
+const store={getItem(){return this.json},setItem(k,v){this.json=v}};
+const shift=IdentityManager.createForTest('LI',store),current=shift.currentRouteStep;
+noteRule(shift,'glass',bloodRule);
+resolveMark(shift,'shadow',false,false);
+assert.equal(violations(shift.runSave),0);
+resolveMark(shift,'trail',false,true);
+assert.equal(shiftWarning(shift),'lights');
+noteRule(shift,'gallery:first_campus_3f','答到');
+assert.equal(shiftWarning(shift),'visit');
+const saved=new IdentityManager(store);
+assert.equal(violations(saved.runSave),2);
+assert.equal(shiftWarning(saved),'lights');
+const staff=()=>secretaryReply(saved,{getFlag:()=>false},'前往 316');
+assert.match(staff(),/跳房子/);
+assert.match(staff(),/值班表/);
+assert.match(staff(),/前往 316/);
+assert.equal(saved.currentRouteStep,current);
+assert.equal(saved.runSave.completedStoryModules.length,0);
 const streets=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','skybridge','second_campus_5f'];
 for(const floor of streets){
  const room=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone(floor);

@@ -1,3 +1,4 @@
+import {hospitalKey} from '../../art/HospitalKey.js';
 import {buildWardArchive} from '../../art/WardArchive.js';
 import {wardrobe} from '../../art/NightCabinets.js';
 import { buildFirstDutyBathroom } from './FirstDutyBathroom.js';
@@ -110,16 +111,11 @@ export class WardFloorplan {
       const keyDesk=this.workstations.find(item=>item.id==='second_station_A')?.desk;
       const keyTop=keyDesk?new THREE.Box3().setFromObject(keyDesk).max.y:NaN;
       const keySurfaceY=Number.isFinite(keyTop)?keyTop:.76;
-      const consultKey=new THREE.Group();
-      consultKey.name='IdentitySecond5F_ConsultSpareKey';
-      consultKey.position.set(o-2.72,keySurfaceY+.008,-2.33);
-      const consultRing=new THREE.Mesh(new THREE.TorusGeometry(.052,.008,8,22),this.gf.materials.stainless);
-      consultRing.rotation.x=Math.PI/2;consultKey.add(consultRing);
-      const consultBlade=new THREE.Mesh(new THREE.BoxGeometry(.028,.012,.16),this.gf.materials.stainless);
-      consultBlade.position.set(0,-.002,-.09);consultKey.add(consultBlade);
-      const consultTag=solid(consultKey,this.gf.materials.wallBumper,[.075,.003,.018],[.15,.022,.085]);
-      consultTag.name='IdentitySecond5F_ConsultSpareKey_Tag';
+      const consultKey=hospitalKey('IdentitySecond5F_ConsultSpareKey','504',{desk:true});
+      consultKey.position.set(o-2.72,keySurfaceY,-2.4);
       this.zoneGroup.add(consultKey);
+      consultKey.userData={id:'SECOND_5F_CONSULT_KEY',type:'station_key',label:'向護理師借會診鑰匙',interactable:false};
+      this.interactables.push(consultKey);
       this.identitySecondConsultKey=consultKey;
     }
 
@@ -150,28 +146,11 @@ export class WardFloorplan {
       const keyDesk=this.workstations.find(item=>item.id==='first_station_A')?.desk;
       const keyTop=keyDesk?new THREE.Box3().setFromObject(keyDesk).max.y:NaN;
       const keySurfaceY=Number.isFinite(keyTop)?keyTop:.76;
-      const spareKey=new THREE.Group();
-      spareKey.name='Identity4F_WardSpareKey';
-      spareKey.position.set(-2.72,keySurfaceY+.008,-2.33);
-      const keyRing=new THREE.Mesh(new THREE.TorusGeometry(.052,.008,8,22),this.gf.materials.stainless);
-      keyRing.rotation.x=Math.PI/2;spareKey.add(keyRing);
-      for(let i=0;i<2;i++){
-        const key=new THREE.Mesh(new THREE.BoxGeometry(.025,.012,.14),this.gf.materials.stainless);
-        key.position.set(-.025+i*.055,-.002,-.085-i*.015);
-        key.rotation.y=(-.18+i*.32);
-        spareKey.add(key);
-      }
-      const tag=solid(spareKey,this.gf.materials.wallBumper,[.08,.003,.015],[.12,.022,.075]);
-      tag.name='Identity4F_WardSpareKey_Tag';
-      const tempCard=new THREE.Mesh(
-        new THREE.BoxGeometry(.14,.012,.09),
-        new THREE.MeshStandardMaterial({color:0x3e765f,roughness:.5})
-      );
-      tempCard.position.set(.099,-.002,.122);
-      tempCard.rotation.y=-.18;
-      tempCard.name='Identity4F_TemporaryAccessCard';
-      spareKey.add(tempCard);
+      const spareKey=hospitalKey('Identity4F_WardSpareKey','病房',{desk:true,cardName:'Identity4F_TemporaryAccessCard'});
+      spareKey.position.set(-2.72,keySurfaceY,-2.4);
       this.zoneGroup.add(spareKey);
+      spareKey.userData={id:'WARD_4F_SPARE_KEY',type:'station_key',label:'向護理師領病房鑰匙與感應卡',interactable:false};
+      this.interactables.push(spareKey);
       this.identityWardSpareKey=spareKey;
     }
 

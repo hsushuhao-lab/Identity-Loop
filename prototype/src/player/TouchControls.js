@@ -59,9 +59,10 @@ export class TouchControls {
       clearTimeout(this.pendingInteractionTimer); this.pendingInteractionTimer = null;
       const pending = this.pendingClick, gesture = this.releasedInteraction;
       this.pendingClick = false;
-      if (pending && gesture?.target && !this.blocked() && controller.enabled) {
+      if (pending && gesture && !this.blocked() && controller.enabled) {
         gesture.applied = true;
-        if (controller.onInteract) controller.onInteract(gesture.target);
+        if (!gesture.target) controller.onEmptyInteract?.();
+        else if (controller.onInteract) controller.onInteract(gesture.target);
         else controller.interact();
       }
     };

@@ -1347,3 +1347,37 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
   #subtitle-box { align-items:flex-start; gap:10px; }
   #subtitle-text { font-size:15px; line-height:1.5; }
 }
+
+/* Painted interruption in the world, below the HUD. */
+#glass-visitor {
+  position:fixed; inset:0; z-index:8; pointer-events:none; overflow:hidden;
+  background:#0b1413;
+}
+#glass-visitor img { width:100%; height:100%; object-fit:cover; object-position:49% 46%; }
+#glass-visitor p {
+  position:absolute; bottom:0; inset-inline:0; margin:0; padding:12vh 0 6vh;
+  text-align:center; color:#fff3cd; letter-spacing:.14em;
+  background:linear-gradient(transparent,#0d100eee); text-shadow:1px 2px 5px #130904;
+  font:600 clamp(21px,3vw,42px)/1.6 "Noto Serif TC",serif;
+}
+#glass-visitor small { display:block; font:500 15px/2 system-ui; letter-spacing:.38em; color:#edd2a9; }
+@media (prefers-reduced-motion:no-preference) {
+  #glass-visitor:not([hidden]) { animation:glass-fade 1.8s ease-out both; }
+  @keyframes glass-fade { 0%,75% {opacity:1} 100% {opacity:0} }
+}
+#rule-prompt { font-size:14px; border-color:#97849e; color:#f0deed; background:#23202cf2; }
+#rule-prompt::before { content:'支線　'; font:600 12px system-ui; color:#d8aed2; }
+#interaction-prompt.key-pickup {
+  border-color:#eac57a; background:#282115f5; color:#ffe399; box-shadow:0 0 16px #e7ad4238;
+}
+#interaction-prompt.key-pickup .prompt-label::before {
+  content:''; display:inline-block; width:1.65em; height:1em; margin-right:.4em;
+  vertical-align:-.14em; background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 18'%3E%3Cpath stroke='%23ffda85' stroke-width='4' fill='none' d='M15 9a6 6 0 1 1 -12 0 6 6 0 0 1 12 0H34M31 9v7m-6-7v5'/%3E%3C/svg%3E");
+}
+#subtitle-skip { pointer-events:auto; font-size:12px; border:0; background:none; cursor:pointer; color:#d9ccb2; padding:6px 2px; }
+#subtitle-skip:hover,#subtitle-skip:focus-visible {color:#fff; text-decoration:underline;}
+.touch-mode #subtitle-skip {margin-top:17px; min-height:44px;}
+.book-actions {flex-wrap:wrap;}
+.book-actions [hidden] {display:none;}
+#btn-batch-handoff {background:#225e50; color:#fff5d4; border-color:#20584e;}
+.dutylog-book {max-height:90dvh; overflow:auto; box-sizing:border-box;}

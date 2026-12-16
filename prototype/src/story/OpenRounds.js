@@ -22,10 +22,10 @@ export class OpenRounds{
    this.profile=IDENTITY_PROFILES[manager.currentIdentity];
    this.last=0;
    const settings=document.querySelector('#quality-settings');
-   settings.querySelector('#save-checkpoint-note').textContent='M 查看主線與支線。可先調查其他樓層，線索自動保留。地下層和六樓按 R 呼叫電梯。';
-   document.addEventListener('keydown',e=>{
-     if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&this.lift&&this.canAct())this.controller.onInteract(this.lift);
-   });
+   settings.querySelector('#save-checkpoint-note').textContent='M 查看主線與支線。可先調查其他樓層，線索自動保留。地下層和六樓看向空處按 E 呼叫電梯。';
+   controller.onEmptyInteract=()=>{
+     if(this.lift&&this.canAct())controller.onInteract(this.lift);
+   };
    const retry=document.createElement('button');retry.textContent='重新調查・換班';
    retry.onclick=()=>{
      settings.open=false;controller.enabled=false;
@@ -76,7 +76,7 @@ export class OpenRounds{
    this.state.setFlag('CHEN_DISPATCH_LOG_VERIFIED',true);
    this.world.loadZone(zones[this.data.floor]||openingZone,spawn);
    this.enter();this.controller.enabled=true;
-   this.ui.showSubtitle(this.profile.name,this.lift?'按 R 呼叫電梯，選擇回程樓層。':Object.keys(this.data.log).length?'記下的線索還在。按 M 查看主線與筆記。':intros[this.manager.currentIdentity]+'　按 M 查看主線與支線。',8200);
+   this.ui.showSubtitle(this.profile.name,this.lift?'看向空處按 E 呼叫電梯，選擇回程樓層。':Object.keys(this.data.log).length?'記下的線索還在。按 M 查看主線與筆記。':intros[this.manager.currentIdentity]+'　按 M 查看主線與支線。',8200);
  }
  lookup(d){
    const ids=[d.id,d.doorId];
@@ -85,7 +85,7 @@ export class OpenRounds{
  interact(d){
    const {zone,controller,ui,audio}=this;
    if(d.type==='archive_call'){
-     audio.playIntercomBurst();ui.showSubtitle('王世榮','「我在樓上替你留了電梯。按 R 選樓層。還有，別回答那卷錄音裡的點名。」',6000);return true;
+     audio.playIntercomBurst();ui.showSubtitle('王世榮','「我在樓上替你留了電梯。看向空處按 E 選樓層。還有，別回答那卷錄音裡的點名。」',6000);return true;
    }
    const l=this.lookup(d);
    if(d.type==='witness'&&['office','bridge'].includes(l?.id)){

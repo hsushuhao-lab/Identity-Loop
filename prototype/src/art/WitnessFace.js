@@ -3,6 +3,7 @@ import * as T from 'three';
 // Landmarks in the 414px source portraits. Pupil centres, base of the nose,
 // lip seam, chin, then the amount of visible skin on each side of the face.
 const portraits={
+  admin:     [176,153,245,153,209,205,211,235,212,280,85,80],
   lin:       [176,173,253,170,217,231,218,262,217,307,81,81],
   clerk:     [170,166,250,165,212,222,213,261,213,305,81,81],
   er:        [176,166,256,163,217,221,217,257,218,305,86,85],

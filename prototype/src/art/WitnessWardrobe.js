@@ -3,6 +3,7 @@ import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from '
 
 // Outer garment, trousers, trim, shoes, hem height and sweep. All lengths are in rig metres.
 const clothes={
+ admin:  [0x743b3b,0x3d3536,0xe0ca99,0x402b26,-.104,.178],
  volunteer:[0xb7512c,0x4a4140,0xf4b35e,0x362e29,-.101,.184],
  office:[0xece3c8,0x34343a,0x6d6c5a,0x342a26,-.295,.202],
  bridge:[0x8ca4a5,0x4a606a,0x264551,0x2c2a24,-.088,.173],
@@ -116,7 +117,7 @@ export function dressWitness(root,rig,id){
      welt([[side*.073,.323,-.108],[side*.088,.414,-.104],[side*.101,.472,-.078],[side*.115,.481,.021],[side*.078,.338,.107]],.013);
      hardware.push(button(side*.071,.303,-.113,.009));
    }
-   if(['er','history','clerk','pharmacist','office','second','volunteer'].includes(id)){
+   if(['er','history','clerk','admin','pharmacist','office','second','volunteer'].includes(id)){
      const lapel=new T.Shape();
      for(const [i,[x,h]] of [[.022,.263],[.116,.393],[.092,.404],[.125,.445],[.067,.493],[.021,.347]].entries()){
        if(i===0)lapel.moveTo(side*x,h);else lapel.lineTo(side*x,h);

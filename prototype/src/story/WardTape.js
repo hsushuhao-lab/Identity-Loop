@@ -32,7 +32,7 @@ export function wardLead(run){
  if(run.b2Entered||run.wardTape?.stage==='done'||e['4b:tape'])return;
  const step=stops.find(([id])=>!e['4b:'+id]);
  if(!step)return;
- return {stop:step[0],text:'值班守則　對準'+step[1]+'按 R，'+({
+ return {stop:step[0],text:'值班守則　對準'+step[1]+'長按 E，'+({
    ring:'聽那條被剪斷的線',mother:'用二短一長回敲杯沿',order:'接過白袍的底聯',board:'擦掉多出來的名字'
  })[step[0]],targets:step[2]};
 }
@@ -41,7 +41,7 @@ export function wardStop(run,item){
  if(lead&&(lead.targets.includes(item?.id)||(lead.stop==='order'&&item?.doorId==='room_409')))return lead.stop;
 }
 export function breaksWardRule(change){
- return !!(change.answered||change.signed||change.smear||change.wrong||change.bag);
+ return !!(change.answered||change.signed||change.smear||change.wrong||change.bag||change.mother==='denied');
 }
 
 // The cup is optional. It only changes testimony, never a task or an access flag.

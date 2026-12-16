@@ -14,16 +14,16 @@ export function legendLead(run,id,zone){
  const e=run.evidence;
  if(e['archive:verdict'])return;
  if(e['rule:glass']&&!e['rule:annie']){
-   if(id==='first_campus_3f')return '值班守則　安妮在'+annieRoom(zone)+'。對準她按 R，別念出自己的名字。';
-   if(id==='second_campus_5f'||id==='phantom_6f')return '值班守則　找'+(id==='phantom_6f'?'焦床旁':'儲藏室')+'的安妮，靠近按 R。';
+   if(id==='first_campus_3f')return '值班守則　安妮在'+annieRoom(zone)+'。對準她按 E，別念出自己的名字。';
+   if(id==='second_campus_5f'||id==='phantom_6f')return '值班守則　找'+(id==='phantom_6f'?'焦床旁':'儲藏室')+'的安妮，靠近按 E。';
    if(!run.b2Entered)return '值班守則　窗上有血，去找安妮。可順路查一院三樓或二院五樓的儲藏室。';
  }
 }
-export const bloodRule='窗上若有血，去找安妮。碰她的左手，別讓她知道你叫什麼。';
+export const bloodRule='玻璃上留著半個掌印，像安妮的左手。千萬別告訴她你的名字。';
 export const rulesByMark={
- trail:'鞋印是倒著走的。背對它按 R 聽腳步，別讓它看見你的臉。',
- shadow:'影子借光點名。按 F 關燈後，再按 R 聽它叫誰。',
- child:'小影子要找媽媽。關掉手電筒，按 R 聽她說話。'
+ trail:'鞋印倒著走。背對它，按 E 聽腳步。',
+ shadow:'有人在點名。按 F 關掉手電筒，按 E 聽聽看。',
+ child:'小影子要找媽媽。關掉手電筒，按 E 聽她說話。'
 };
 export function noteRule(manager,id,text,success=false){
  if(manager.runSave.evidence['rule:'+id]||manager.runSave.evidence['archive:verdict'])return;
@@ -101,5 +101,5 @@ export function galleryReminder(zone,run){
  if(!rule||run.evidence['archive:verdict']||run.runEnded)return '';
  const entry=run.evidence['rule:gallery:'+zone];
  if(entry)return entry.category==='witness'?'已核對　'+rule[0]:'已違反　'+rule[0];
- return rule[0]+'　電梯廳畫廊可查';
+ return rule[0]+'　對準畫作長按 E 選查';
 }

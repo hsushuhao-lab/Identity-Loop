@@ -91,7 +91,7 @@ async function chooseAtBedside(i){
   const card=page.locator('dialog.ward-card[open]');
   if(!await card.isVisible())return;
   if(await card.getByRole('button',{name:/收起守則/}).isVisible()){
-    await snapshot('rules-'+i);await tab.keyboard.press('KeyR');await wait(100);
+    await snapshot('rules-'+i);await tab.keyboard.press('KeyE');await wait(100);
   }
   const text=await card.innerText();
   log({dialog:text});
@@ -108,7 +108,7 @@ async function chooseAtBedside(i){
 async function snapshot(n){
   const screen=await page.locator('body').innerText();
   log({frame:n,screen});
-  console.log(n,screen.match(/找回身分[^\n]*[\s\S]{0,55}/)?.[0]||screen.slice(-80));
+  console.log(n,screen.match(/(?:當班任務|最後交班)[^\n]*[\s\S]{0,55}/)?.[0]||screen.slice(-80));
   await tab.screenshot({path:dir+'/'+n+'.jpg',quality:85,timeout:30000});
 }
 try{
@@ -168,12 +168,13 @@ try{
     if(!await visible('#identity-route-objective'))throw Error('No shift objective for '+role);
     if(role==='ZHANG'){
       const rule=page.locator('#rule-prompt');
-      if(!await rule.isVisible()||!/追查四樓/.test(await rule.innerText()))throw Error('No optional bedside action');
-      await press('r');await wait(500);
+      await rule.waitFor({state:'visible',timeout:14000});
+      if(!/長按 E/.test(await rule.innerText()))throw Error('No optional bedside action');
+      await tab.keyboard.press('KeyE',{delay:700});await wait(500);
       await chooseAtBedside('optional');
       await snapshot('separated');
       if(!/408C/.test(await page.locator('#identity-route-objective').innerText()))throw Error('Changed active round');
-      if(!/408C/.test(await page.locator('#ward-mystery').innerText()))throw Error('Missing next optional lead');
+      if(!/408C/.test(await page.locator('#ward-mystery').textContent()))throw Error('Missing next optional lead');
     }
     console.log('Opening checkpoint passed, not a completed playthrough.');
   }else if(!await visible('.identity-ending-replay'))throw Error('No visible ending for '+role);
