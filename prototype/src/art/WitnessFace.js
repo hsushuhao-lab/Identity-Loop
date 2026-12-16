@@ -3,6 +3,15 @@ import * as T from 'three';
 // Landmarks in the 414px source portraits. Pupil centres, base of the nose,
 // lip seam, chin, then the amount of visible skin on each side of the face.
 const portraits={
+  // The new cast is painted on 512px tiles. Convert the landmarks into
+  // the same coordinate space as the original set.
+  ...Object.fromEntries(Object.entries({
+    mother: [215,199,314,196,265,268,266,312,266,375,120,116],
+    director:[213,187,310,184,261,255,264,299,263,367,120,113],
+    triage:[211,196,305,194,260,261,260,302,259,364,109,108],
+    ward5:[220,210,313,208,269,276,270,321,271,378,110,109],
+    patrol:[208,186,307,184,258,256,260,305,260,370,119,115]
+  }).map(([key,row])=>[key,row.map(v=>v*414/512)])),
   admin:     [176,153,245,153,209,205,211,235,212,280,85,80],
   lin:       [176,173,253,170,217,231,218,262,217,307,81,81],
   clerk:     [170,166,250,165,212,222,213,261,213,305,81,81],

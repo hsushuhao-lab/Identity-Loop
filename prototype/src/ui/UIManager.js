@@ -1024,7 +1024,7 @@ export class UIManager {
     if (structured?.length) {
       if (filtersEl) {
         filtersEl.replaceChildren();
-        const groups = ['main', 'rumor', 'witness', 'field'].filter(g => structured.some(item => item.group === g));
+        const groups = ['todo','main', 'rumor', 'witness', 'field'].filter(g => structured.some(item => item.group === g));
         if (groups.length > 0) {
           filtersEl.hidden = false;
           const makeFilterBtn = (filterKey, label) => {
@@ -1111,19 +1111,6 @@ export class UIManager {
     this.evidenceToastTimer = setTimeout(() => {
       toast.hidden = true;
     }, 3000);
-  }
-
-  updateMainlineIdentityHud({ phaseText = '', stepIndex = 0, stepTotal = 0, clearedCount = 0 } = {}){
-    const bar = document.getElementById('hud-identity-status');
-    const textEl = document.getElementById('hud-identity-text');
-    if (!bar || !textEl) return;
-    const active = isIdentityRouteMode();
-    bar.hidden = !active;
-    if (!active) return;
-    const safePhase = anonymousNarrative(String(phaseText || '').trim());
-    const progress = stepTotal > 0 ? `（${stepIndex}/${stepTotal}）` : '';
-    const memory = clearedCount > 0 ? ` · 已歸檔 ${clearedCount}/4` : '';
-    textEl.textContent = `${safePhase ? `找回名字・脫離輪迴｜${safePhase}` : '找回自己的名字・逃離值班輪迴'}${progress}${memory}`;
   }
 
   showMainlinePulse(title, body = '', duration = 4200){
@@ -1730,7 +1717,7 @@ export class UIManager {
     if (this.timeEl) this.timeEl.textContent = `${this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?(this.currentShift?.().revealed?'夜班人員｜身分待核':'夜班醫師　值勤中'):'第一線值班：值班醫師｜姓名待核'}`;
   }
 
-  renderTaskBoard(header, items, options = {}) {
+  renderTaskBoard(header, items) {
     this.closeTaskGuide?.();
     this.closeTaskGuide=null;
     const panel=document.getElementById('task-panel');
@@ -1738,7 +1725,7 @@ export class UIManager {
     const headerEl = document.querySelector('#task-panel .task-header');
     const listEl = document.querySelector('#task-panel .task-list');
     if (!headerEl || !listEl) return;
-    headerEl.textContent = header;
+    headerEl.textContent = items.length?'待辦任務':header;
     listEl.replaceChildren();
     listEl.id='task-list';
     const fold=document.createElement('button');
@@ -1756,44 +1743,18 @@ export class UIManager {
     headerEl.append(fold);
     display(!panel.classList.contains('folded'));
 
-    const progress = options?.progress;
-    if (progress && Number(progress.total) > 0) {
-      const current = Math.max(0, Math.min(Number(progress.total), Number(progress.current) || 0));
-      const total = Number(progress.total);
-      const pct = Math.max(0, Math.min(100, Math.round((current / total) * 100)));
-      const progRow = document.createElement('div');
-      progRow.className = 'task-progress-row';
-      const progLabel = document.createElement('div');
-      progLabel.className = 'task-progress-label';
-      progLabel.textContent = `尋回記憶進度 ${current} / ${total}`;
-      const track = document.createElement('div');
-      track.className = 'task-progress-track';
-      const fill = document.createElement('div');
-      fill.className = 'task-progress-fill';
-      fill.style.width = `${pct}%`;
-      track.appendChild(fill);
-      progRow.append(progLabel, track);
-      listEl.appendChild(progRow);
-    }
-
-    this.fieldLeads=items.filter(item=>item.state==='optional');
-    const routeMode = isIdentityRouteMode();
-    let firstTaskRow = null;
-    for (const item of items) {
-      if(item.state==='optional')continue;
+    const shift=items.some(item=>item.id==='identity-route-objective');
+    panel.classList.toggle('shift-tasks',shift);
+    this.fieldLeads=shift?items:[];
+    // Keep the overlay compact. The notebook lists the complete set.
+    for (const item of shift?items.slice(0,3):items) {
       const row = document.createElement('div');
       row.id = item.id;
-      row.className = `task-item ${item.state}`;
+      row.className = shift?'task-item active':`task-item ${item.state}`;
       const box = document.createElement('span');
       box.className = 'status-box';
       const label = document.createElement('span');
       label.className = 'task-text';
-      if (routeMode) {
-        const badge = document.createElement('span');
-        badge.className = 'task-badge-main';
-        badge.textContent = '主線';
-        label.appendChild(badge);
-      }
       label.appendChild(document.createTextNode(item.text));
       if(item.hint){
         const help=document.createElement('small');
@@ -1808,13 +1769,12 @@ export class UIManager {
       }
       row.append(box, label);
       listEl.appendChild(row);
-      if (!firstTaskRow) firstTaskRow = row;
     }
-    if (routeMode && this.fieldLeads.length > 0) {
-      const sideHint = document.createElement('div');
-      sideHint.className = 'task-side-hint';
-      sideHint.textContent = `另有 ${this.fieldLeads.length} 項支線線索（醫院守則／小滿舊案），按 Tab 查閱`;
-      listEl.appendChild(sideHint);
+    if(shift&&items.length>3){
+      const more=document.createElement('div');
+      more.className='task-list-more';
+      more.textContent='共 '+items.length+' 項　·　夜班筆記可查看全部';
+      listEl.append(more);
     }
     const item=items.find(entry=>typeof entry.guide==='function');
     if(!item)return;
@@ -1829,7 +1789,7 @@ export class UIManager {
     guide.id='task-guide-text';
     guide.hidden=true;
     headerEl.append(button);
-    (firstTaskRow || listEl.firstElementChild).after(guide);
+    listEl.append(guide);
     panel.scrollTop=0;
     let timer;
     const update=()=>{

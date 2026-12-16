@@ -58,7 +58,7 @@ export class CaseMap{
  constructor(game){
    this.game=game;
    const hud=document.createElement('aside');hud.id='rounds-hud';
-   hud.innerHTML='<button id="open-rounds">值班待辦事項　<span></span>　<kbd>M</kbd> 院區圖</button><p></p><div><b>↑</b><strong></strong></div><small></small><em hidden>查看其他地點中　按 G 回到班表</em>';
+   hud.innerHTML='<button id="open-rounds">待辦任務　<span></span>　<kbd>M</kbd> 院區圖</button><p></p><div><b>↑</b><strong></strong></div><small></small><em hidden>查看其他地點中　按 G 回到班表</em>';
    document.body.append(hud);this.hud=hud;
    const modal=document.createElement('div');modal.className='modal-overlay';modal.id='rounds-map';
    modal.innerHTML='<section><header>青嶺醫療中心　／　夜班調查 <button>返回現場　Esc</button></header><h2>第 33 床</h2><p></p><article><div><canvas width="700" height="510"></canvas><p></p><small>▲ 你的朝向　◆ 指引　▣ 電梯　▥ 門　● 線索</small></div><nav></nav></article><footer></footer></section>';

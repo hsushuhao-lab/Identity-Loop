@@ -14,7 +14,7 @@ export function annexDoor(zone,position,yaw,id,action) {
   const leaf=solid(root,m.metal,[0,1.13,0],[1.42,2.24,.07]);
   leaf.userData={interactable:true,id,type:'hospital_annex',action,label:action==='enter'?'進入封存檢修廊（可隨時返回）':'返回 4F 儲藏室'};zone.interactables.push(leaf);
   solid(root,m.stainless,[.51,1.05,.08],[.035,.32,.045]);
-  attachLabel(root,[action==='enter'?'4F / 封存檢修廊':'返回 / 4F 儲藏室','SERVICE ACCESS','非必要調查 / 原件保留'],[0,1.73,.041],[1.1,.53]);
+  attachLabel(root,[action==='enter'?'4F / 封存檢修廊':'返回 / 4F 儲藏室','SERVICE ACCESS','風道驗收 / 原件保留'],[0,1.73,.041],[1.1,.53]);
   return leaf;
 }
 export class WardServiceAnnex {
@@ -55,7 +55,7 @@ export class WardServiceAnnex {
     this.outcomeLamp=new THREE.PointLight(0xe3ae6d,1.8,5.5,2);this.outcomeLamp.position.set(4,2.2,-.5);g.add(this.outcomeLamp);
     const task=new THREE.SpotLight(0xffd6aa,26,7,.58,.55,2);task.position.set(4,2.95,-2.5);task.target.position.set(4,.75,-3.5);task.castShadow=true;task.shadow.mapSize.set(512,512);task.shadow.bias=-.0002;g.add(task,task.target);
     for(const x of [-5.5,5.5])solid(g,m.stainless,[x,2.87,-.5],[.09,.09,15.7]);
-    attachLabel(g,['4F / 封存檢修廊','← 原件　　測試台 →','隨時可從入口返回'],[0,2.45,2.1],[1.8,.65]);
+    attachLabel(g,['4F / 封存檢修廊','← 驗收原件　　測試台 →','↑ 風口紙條　　回執在右牆'],[0,2.45,2.1],[1.8,.65]);
     this.syncStoryState();return this;
   }
   syncStoryState(){const data=this.simulation?.data.sideCase||freshSideCase();this.switchLever.rotation.x=data.power?-.6:.6;this.powerLED.visible=data.power;this.damperHandle.rotation.z=data.damper?Math.PI/2:0;this.outcomeLamp.color.set(data.outcome==='verify'?0x9abbb0:0xe3ae6d);}

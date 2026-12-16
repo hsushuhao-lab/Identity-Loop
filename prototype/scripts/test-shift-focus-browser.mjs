@@ -47,7 +47,7 @@ try{
  const q=fn=>page.evaluate(fn);
  assert(await page.locator('#rounds-scares').isChecked());
  const board=page.locator('#task-panel');
- assert.match(await board.innerText(),/值班待辦事項/);
+ assert.match(await board.innerText(),/待辦任務/);
  assert.doesNotMatch(await board.textContent(),/主線|支線|小滿|可略過/);
  await page.keyboard.press('Tab');
  await page.locator('#journal-sheet').click({timeout:5000});

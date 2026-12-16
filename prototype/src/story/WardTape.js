@@ -29,11 +29,11 @@ const stops=[
 ];
 export function wardLead(run){
  const e=run.evidence;
- if(run.b2Entered||run.wardTape?.stage==='done'||e['4b:tape'])return;
+ if(run.runEnded||run.b2Entered||e['archive:verdict']||run.wardTape?.stage==='done'||e['4b:tape'])return;
  const step=stops.find(([id])=>!e['4b:'+id]);
  if(!step)return;
- return {stop:step[0],text:'值班守則　對準'+step[1]+'長按 E，'+({
-   ring:'聽那條被剪斷的線',mother:'用二短一長回敲杯沿',order:'接過白袍的底聯',board:'擦掉多出來的名字'
+ return {stop:step[0],text:step[1]+'・'+({
+   ring:'舊線錄音',mother:'床邊的敲擊聲',order:'林主任的底聯',board:'多出來的名字'
  })[step[0]],targets:step[2]};
 }
 export function wardStop(run,item){
@@ -62,7 +62,7 @@ export function wardScene(stop,run){
  switch(stop){
  case 'ring':return scene('護理站','一盞拆掉的呼叫燈','林婉真從抽屜拿出一張泛黃的守則。「小滿也坐過這個位子。她把這張紙留給下一班，自己卻沒等到交班。」\n綠燈是 408C。旁邊一個沒有按鍵的孔也亮了，紅字顯示 404。裡面有人吸了一口氣。',[
    choice('按住錄音鍵，切斷舊線',{audio:true}),choice('「哪一床需要我？」',{answered:true})],'playIntercomBurst');
- case 'mother':return scene('408C 床邊','「他今天能喝水了嗎？」',(t.answered?'我剛才那句問話從床底下傳了出來。':t.audio?'錄音裡多了兩聲敲擊。':'')+'一個赤腳的婦人把搪瓷杯遞給我，碎花衫的袖口都是泥。\n408C 搖頭。「她找以前住 404 的孩子。他要水的時候，左手會敲兩下短音，再拖一聲長的。醫師，你再聽，隔壁敲牆的是另一個人。」',[
+ case 'mother':return scene('408C 床邊','「他今天能喝水了嗎？」',(t.answered?'我剛才那句問話從床底下傳了出來。':t.audio?'錄音裡多了兩聲敲擊。':'')+'玻璃上映出家屬室的長椅。一個赤腳的婦人從倒影裡遞出搪瓷杯，碎花衫的袖口都是泥。\n408C 搖頭。「她找以前住 404 的孩子。他要水的時候，左手會敲兩下短音，再拖一聲長的。醫師，你再聽，隔壁敲牆的是另一個人。」',[
    choice('把杯把轉向左邊，請她留下想說的話',{mother:'voice'}),
    choice('照院方的說法，告訴她昨天已出院',{mother:'denied'}),
    ...(e['4b:news']||e['linked:clinic']?.category==='witness'||e['ally:clerk']||e['ally:er']||e['ally:patient']?[choice('拿出家屬分機，讓她聽兩聲敲擊',{mother:'call',family:true})]:[])],'playGlassTaps');
@@ -77,7 +77,7 @@ export function wardScene(stop,run){
     choice('拓下紅字，保留原跡',{print:true}),
     choice('用板擦抹掉名字',{smear:true})]);
  }
- case 'lift':return scene('封存貨梯',blue?'玻璃映出一截藍袖':'有人穿著綠色手術服',files.lift[2]+'\n現在，門明明封著。倒影裡的人卻一步步朝我走來。',[
+ case 'lift':return scene('封存貨梯',blue?'玻璃映出一截藍袖':'有人穿著綠色手術服',files.lift[2]+'\n小滿寫在鏡框上：「綠衣遞溫水，藍衣扣閂、熄屏、低頭。」現在，門明明封著。倒影裡的人卻一步步朝我走來。',[
    choice('扣上門閂、熄屏、蹲低',{wrong:!blue,audio:blue||!!t.audio}),
    choice('把溫水放在門邊',{wrong:blue,water:!blue})],'playElevatorChime');
  case 'cooler':return scene('配藥室','冰箱忽然安靜了',files.cooler[2]+'\n玻璃裡多出了一袋沒有標籤的鹽水。',[
@@ -115,6 +115,7 @@ export function reviewDossier(run){
    comparison[run.currentIdentity][2],
    (ward||t.signed||t.trace||t.refused)&&'人事密件　林主任上月已死。所謂「休長假」只是一句交代給新人的話。',
    e['found:b2_archive']&&(e['found:phantom_6f']?'我把六樓手環扣在領回存根的空格上。安妮是示範人偶，代領人卻是我。領回時間，正是今晚我進這裡的那一刻。':'代領欄全是我的筆跡。最後一張的「本人」空格，等的是我的名字。'),
+   e['4b:home404']?.visibleText,
    e['4b:cup']&&'杯底的床號是 404。母親在離院時間旁畫了三筆，兩短一長。「那時他還在跟我要水。」',
    porterAccount(e),
    galleryCarbon(e),

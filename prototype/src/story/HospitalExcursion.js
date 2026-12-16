@@ -1,3 +1,4 @@
+import {caseLead} from '../core/HospitalSideCase.js';
 import {prepareZoneWithRetry} from '../art/ZoneReadiness.js';
 import {soundManager} from '../audio/SoundManager.js';
 
@@ -23,13 +24,14 @@ export class HospitalExcursion {
         this.savedDirector={beatIndex:d?.beatIndex,awaitingZone:d?.awaitingZone};d?.removeInteractionTarget();
         this.simulation.data.sideCase.visits++;this.simulation.save();this.active=true;
         mutated=true;this.worldRouter.loadZone('ward_service_annex','ward_service_entry');
+        this.casePanel.refreshTasks();
       }else{
         mutated=true;this.worldRouter.loadZone('first_campus_4f','ward_service_return');
         this.worldRouter.activeZoneInstance.keyedDoors.storage_STORE_ENTRY.setClosed(false);
         if(d){d.awaitingZone=this.savedDirector.awaitingZone;await d.placeBeat({forceLoad:false});d.renderObjective();}
         this.active=false;
       }
-      this.returnButton.hidden=!this.active;soundManager.playDoorLockClack();this.uiManager.showSubtitle('現場',entering?'封存檢修廊。原件、接點與風口都可以分別查看；隨時能返回。':'已返回4F。檢修廊調查保留在器材紀錄，待辦事項仍在班表上。',4000);return true;
+      this.returnButton.hidden=!this.active;soundManager.playDoorLockClack();this.uiManager.showSubtitle('現場',entering?'小滿的便條「燈亮了，也要親眼看過才可以簽。」　'+caseLead(this.simulation.data.sideCase):'已返回四樓。檢修紀錄已存入器材簿。',6200);return true;
     }catch(error){
       console.warn('[hospital excursion] transition failed',source,error.message);
       if(mutated){

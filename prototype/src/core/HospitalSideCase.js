@@ -19,3 +19,13 @@ export function caseReaction(identity,outcome) {
   };
   return (voices[identity]||voices.LI)[outcome==='verify'?2:outcome==='archive'?1:0];
 }
+
+export function caseLead(data){
+  if(data.outcome!=='pending')return '回執已存・從入口回四樓儲藏室';
+  if(!data.clues.includes('paper'))return '左側辦公桌・核對驗收底聯';
+  if(!data.clues.includes('relay'))return '右側測試台・查看燻黑接點';
+  if(!data.power)return '右側測試台・開啟低壓測試電源';
+  if(!data.damper)return '最裡面・開啟風口右側擋板';
+  if(!data.clues.includes('air_flow'))return '觀察風口紙條';
+  return '右牆・留下驗收回執';
+}

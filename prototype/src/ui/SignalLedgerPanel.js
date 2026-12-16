@@ -1,8 +1,8 @@
 import {soundManager} from '../audio/SoundManager.js';
 
 export class SignalLedgerPanel {
-  constructor({quest,controller,worldRouter,canOptIn,mainline,uiManager}) {
-    Object.assign(this,{quest,controller,worldRouter,canOptIn,mainline,uiManager});this.active=false;
+  constructor({quest,controller,worldRouter,canOptIn,uiManager}) {
+    Object.assign(this,{quest,controller,worldRouter,canOptIn,uiManager});this.active=false;
     this.root=document.createElement('section');this.root.id='signal-ledger-panel';this.root.className='modal-overlay';
     this.root.setAttribute('role','dialog');this.root.setAttribute('aria-modal','true');this.root.setAttribute('aria-label','交班訊號缺頁');document.body.append(this.root);
     document.addEventListener('keydown',e=>{if(this.active&&e.code==='Escape'){e.stopImmediatePropagation();this.close();}},true);
@@ -25,6 +25,6 @@ export class SignalLedgerPanel {
     addOptions('[data-ledger-method]',view.methods,r=>r.id);addOptions('[data-ledger-order]',view.orderChoices,r=>r.id);addOptions('[data-ledger-correction]',view.correctionChoices,r=>r.minutes);
     this.root.querySelector('[data-ledger-submit]').onclick=()=>{const method=this.root.querySelector('[data-ledger-method]').value,order=this.root.querySelector('[data-ledger-order]').value.split('-'),correctionMinutes=Number(this.root.querySelector('[data-ledger-correction]').value);const result=this.quest.submit({method,order,correctionMinutes});this.render(result.text);if(result.ok)soundManager.playPaperSign();};
     const preserve=this.root.querySelector('[data-ledger-preserve]');preserve.textContent=view.unresolvedLabel;preserve.onclick=()=>this.render(this.quest.preserveUncertainty().text);
-    this.root.querySelector('.case-mainline-hint').textContent='可隨時放回資料夾。值班待辦事項　'+this.mainline();this.root.querySelector('[data-ledger-close]').onclick=()=>this.close();
+    this.root.querySelector('.case-mainline-hint').textContent='合上資料夾，記錄會留在原處。';this.root.querySelector('[data-ledger-close]').onclick=()=>this.close();
   }
 }

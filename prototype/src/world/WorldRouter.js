@@ -1,3 +1,4 @@
+import {installGardens} from '../art/HospitalGardens.js';
 // WorldRouter.js - Milestone M13: Central Scene/Zone Router, Traversal Verification & Debug Spawns
 import * as THREE from 'three';
 import { applyZoneLighting } from '../art/VisualProfile.js';
@@ -195,6 +196,7 @@ export class WorldRouter {
     installNightWear(this.activeZoneInstance,zoneId);
     installRuins(this.activeZoneInstance,zoneId);
     installNightLitter(this.activeZoneInstance,zoneId);
+    installGardens(this.activeZoneInstance,zoneId);
     this.installReadySurfaceKit(zoneId,this.activeZoneInstance);
     floorStateManager.apply(zoneId,this.activeZoneInstance);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
@@ -289,6 +291,7 @@ export class WorldRouter {
     soundManager.updateSpatialListener(this.camera);
     this.activeZoneInstance?.update?.(this.camera,delta);
     const zone=this.activeZoneInstance;
+    zone?.swim?.(delta);
     zone?.echoSurveyVisual?.update(delta,this.camera,{blocked:!this.controller?.enabled||this.controller?.tapNavigationBlocked?.(),hidden:globalThis.document?.hidden});
     if(this.activeZoneId==='first_campus_4f' && !zone.staticBedBatchComplete){
       zone.bedBatchWait=(zone.bedBatchWait||0)+delta;

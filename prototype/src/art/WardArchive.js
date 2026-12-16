@@ -153,7 +153,7 @@ export function buildWardArchive(zone,walls){
  inlay.name='WardWingDirections';
  const lintel=addModel(g,'4b-lintel',s=>s.box(0,0,0,2,.73,.22,green));
  lintel.position.set(9.65,2.835,2);
- sign(g,'四樓病房・家屬區','← 家屬室・配藥室　↑ 停用貨梯',1.67,9.65,2.69,1.86,Math.PI);
+ sign(g,'四樓病房・家屬區','← 404 家屬等候　↑ 停用貨梯',1.67,9.65,2.69,1.86,Math.PI);
  const frame=addModel(g,'4b-dispensary-lintel',s=>s.box(0,0,0,.22,.93,1.88,green));
  frame.position.set(11.55,2.735,6.22);
  sign(g,'配藥室','退藥盤・停電處理單',1.12,11.416,2.62,6.22,-Math.PI/2);
@@ -165,7 +165,10 @@ export function buildWardArchive(zone,walls){
  familyFrame.position.set(11.55,2.735,3.395);
  sign(g,'家屬室','剪報・家屬電話',1.64,11.41,2.65,3.4,-Math.PI/2);
  sign(g,'電梯廳 →','右轉後經護理站前廳',1.45,11.69,2.62,6.22,Math.PI/2);
- sign(g,'家屬室　／　夜間等候','陪病登記請至護理站',1.9,13.76,1.84,2.14);
+ sign(g,'404　／　夜間等候','紅燈只錄音　請勿代答',1.9,13.76,1.84,2.14);
+ sign(g,'配藥室　／　交還窗','停電時關門　只取外盤',1.78,14.23,1.78,4.93);
+ sign(g,'← 404 A 床','呼叫燈亮時　請勿代答',1.96,-4.17,2.50,-15.85);
+
  const root=new Group();root.name='OldWard4B';g.add(root);
  for(const [id,build,x,z,yaw,w,d,h,sub] of [
    ['news',phone,15.82,3.47,-Math.PI/2,1.42,.66,2.24,'撤稿剪報　／　2018.10.14'],

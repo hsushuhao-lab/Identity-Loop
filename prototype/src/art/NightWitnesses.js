@@ -66,6 +66,8 @@ const rounds={
  pharmacist:[[.21,-1.13],[.22,.85]],outpatient:[[.29,-1.45],[.11,.94]],
  er:[[1.05,.42],[-.68,.75],[.2,-.77]],cleaner:[[1.29,0],[.28,-.81]],
  lin:[[.08,-1.34],[.68,-.47]],history:[[1.33,.16],[.51,-.83]],
+ triage:[[.48,.22],[-.5,.14]],ward5:[[.28,-1.18],[.48,.35]],
+ mother:[[.43,-.43],[-.36,-.23]],
  watch:[[-1.02,-.41],[-1.94,-.17]],patient:[[0,1.12],[.15,-.61]],
  office:[[1.25,-.24],[.15,-.63]],
  monitor:[[-1.42,0],[.52,.51]],log:[[1.12,0],[-.79,0]],second:[[.14,-1.33],[.68,.84]],
@@ -133,6 +135,18 @@ export function addRestingGuard(zone){
  return tick;
 }
 
+// The two guard encounters share a face and uniform, but own their timing and movement.
+export function makePatrolGuard(x=0,z=0,heading=0){
+ const pose={apparition:true,distance:0,heading};
+ const tick=addStaff(null,['patrol','','巡夜警衛',x,z,heading,0x24374a],false,0,pose);
+ const {root,head}=pose;
+ return {root,head,animate(dt,eye,yaw,distance=0){
+   pose.distance=distance;
+   pose.heading=yaw;
+   tick(dt,eye,false,false);
+ }};
+}
+
 export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=0,pose={}){
  const root=new T.Group();root.name='NightWitness_'+name;
  // Keep the actor clear of door swings and the central passage.
@@ -140,7 +154,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  const rig=buildEquipmentAttendant(root);
  const hit=new T.Mesh(new T.CapsuleGeometry(id==='admin'?.245:.178,.54,4,10),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
  hit.position.y=pose.seated?.96:1.26;root.add(hit);
- const nurse=id==='lin',woman=nurse||['history','cleaner','clerk','admin','pharmacist','volunteer'].includes(id);
+ const nurse=['lin','triage','ward5'].includes(id),woman=nurse||id==='mother'||['history','cleaner','clerk','admin','pharmacist','volunteer'].includes(id);
  root.scale.set(woman?.89:1,woman?.944:id==='office'?1.04:1,1);
  rig.head.scale.x=woman?1.035:id==='office'?1.08:1;
  root.getObjectByName('Attendant_ScrubTop').material.color.setHex(color);
@@ -178,9 +192,42 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  skin.roughness=.92;
  root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x99aaa3);
  hair.color.setHex(({patient:0x65615b,history:0x514e4a,log:0x403934,monitor:0x504e4a,volunteer:0x514941})[id]||0x272221);
- tailorWitness(root,rig,id);
- dressWitness(root,rig,id);
+ const outfit=({mother:'history',director:'office',ward5:'lin',triage:'lin',patrol:'watch'})[id]||id;
+ if(outfit==='history'||outfit==='office'||id==='patrol')hair.color.setHex(0x504943);
+ tailorWitness(root,rig,outfit);
+ dressWitness(root,rig,outfit);
+ if(outfit!==id)root.getObjectByName('Witness_Coat_'+outfit).material.color.setHex(color);
  if(id==='watch'||id==='clerk')root.scale.x*=1.13;
+ if(id==='mother'){
+   const scarf=root.getObjectByName('Witness_WoolScarf');
+   scarf.material.color.setHex(0x553549);
+   const fabric=root.getObjectByName('Witness_Coat_history').material;
+   const tile=document.createElement('canvas');tile.width=tile.height=128;
+   const brush=tile.getContext('2d');
+   brush.fillStyle='#a58486';brush.fillRect(0,0,128,128);
+   for(const [x,y] of [[29,34],[97,89]]){
+     for(let j=0;j<5;j++){
+       const a=j*1.257;
+       brush.fillStyle=j%2?'#ffdbb9':'#ffc6c1';brush.beginPath();
+       brush.ellipse(x+9*Math.sin(a),y+9*Math.cos(a),6,10,-a,0,Math.PI*2);brush.fill();
+     }
+     brush.fillStyle='#c6c08c';brush.beginPath();brush.ellipse(x-12,y+19,5,13,.85,0,Math.PI*2);brush.fill();
+   }
+   const map=new T.CanvasTexture(tile);map.wrapS=map.wrapT=T.RepeatWrapping;
+   map.repeat.set(7,5);map.colorSpace=T.SRGBColorSpace;fabric.map=map;
+   fabric.color.setHex(0xcd8893);
+   for(const side of [-1,1])root.getObjectByName('Attendant_Sleeve_'+side).material=fabric;
+ }
+ if(['director','mother','ward5','triage'].includes(id)){
+   // An actual hand-held carbon copy. The wrist carries it during turns.
+   const wrist=root.getObjectByName('Attendant_Hand_-1').parent;
+   const copy=mesh(wrist,new T.BoxGeometry(.18,.007,.246),0xdbcbaa,.063,-.057,-.135);
+   copy.name='Shift_Carbon';copy.rotation.set(-.22,.12,.07);
+   const lines=[];
+   for(let i=0;i<6;i++)lines.push(new T.BoxGeometry(.144,.001,.002).translate(0,.0045,.042-.018*i));
+   mergedCharacterMesh(copy,lines,new T.MeshStandardMaterial({color:0x766456}),'Shift_Rulings');
+   mesh(copy,new T.BoxGeometry(.041,.002,.014),0x93473d,-.041,.005,-.092);
+ }
  if(id==='patient')root.scale.y=.94;
  if(id==='pharmacist'){
    root.scale.y=.973;
@@ -225,7 +272,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  }
  const badge=mesh(rig.torso,new T.BoxGeometry(.084,.066,.005),0xeee6d8,.055,.292,-.112);
  badge.position.set(.071,.279,-.114);badge.rotation.y=-.41;badge.scale.set(.79,.85,1);
- if(id!=='patient')printBadge(badge,job,name,id==='volunteer'?'#ac4623':nurse?'#23635d':'#793634');
+ if(id!=='patient'&&id!=='mother'&&id!=='patrol')printBadge(badge,job,name,id==='volunteer'?'#ac4623':nurse?'#23635d':'#793634');
  if(id==='volunteer'||id==='admin'){
    badge.position.set(0,.282,-.127);
    badge.rotation.set(.04,0,-.057);
@@ -246,14 +293,14 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    mesh(rig.head,new T.TorusGeometry(.013,.0016,6,20),0x745736,0,.117,-.116);
    mesh(rig.head,new T.BoxGeometry(.004,.021,.003),0x745736,0,.117,-.117);
  }
- if(id==='watch'||id==='log'){
+ if(['watch','log','patrol'].includes(id)){
    for(const s of [-1,1]){
      const strap=mesh(rig.torso,new T.BoxGeometry(.084,.015,.058),0x263243,s*.137,.479,0);
      strap.rotation.z=-s*.23;
      mesh(strap,new T.CylinderGeometry(.008,.008,.005,12),0xb39152,-s*.027,.009,0);
    }
  }
- if(id==='patient'){
+ if(['patient','mother','patrol'].includes(id)){
    badge.visible=false;
  }
  if(id==='cleaner'){
@@ -268,9 +315,13 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    mesh(rig.torso,new T.CylinderGeometry(.019,.019,.012,14),0x99988a,-.025,.32,-.125).rotation.x=Math.PI/2;
  }
  rig.update(0,{z},null,{heading:yaw});
- zone.zoneGroup.add(root);identify(zone,root,id,name+'・'+job);
+ if(zone)zone.zoneGroup.add(root);
+ if(pose.apparition){
+   pose.root=root;pose.head=rig.head;
+   root.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});
+ }else identify(zone,root,id,name+'・'+job);
  // The sofa already blocks the seat. Only the shins protrude into the aisle.
- const body=pose.seated?CollisionFactory.addBox(zone.colliders,x,.38,z+.43,.48,.76,.36):
+ const body=pose.apparition?null:pose.seated?CollisionFactory.addBox(zone.colliders,x,.38,z+.43,.48,.76,.36):
    CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
  if(pose.pushing)Object.assign(pose,{root,body});
  const home=root.position.clone();
@@ -281,6 +332,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  const mask=root.getObjectByName('Attendant_FittedMask');
  const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
  const [incline,hand,tilt,tempo]=({
+   mother:[-.105,1.06,-.046,.86],director:[.011,.72,.048,.88],
+   triage:[-.027,.53,-.03,1.08],ward5:[-.041,.47,.02,.95],patrol:[-.043,.83,.036,.97],
    volunteer:[-.054,.66,.076,.91],rounds:[-.05,.21,-.032,1.03],
    office:[-.04,.5,.033,.86],bridge:[-.08,.36,.03,1.12],monitor:[-.07,.4,-.034,.91],
    second:[-.042,.28,.05,.93],log:[-.044,.33,-.04,.92],
@@ -292,7 +345,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  return (dt,p,speaking,avoiding,flinch=0)=>{
    let stride=0;
    const walk=stroll(dt,p,speaking||flinch>0||pose.seated||pose.pushing);
-   if(!pose.pushing)root.position.copy(home);
+   if(!pose.pushing&&!pose.apparition)root.position.copy(home);
    if(canRush){
      if(!flinch){lane=undefined;root.position.copy(home);}
      else{
@@ -306,7 +359,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
        }
      }
    }
-   rig.update(dt,{z:z+(pose.distance??walk.distance)+stride},p,{heading:stride?Math.atan2(-lane.direction.x,-lane.direction.z):walk.heading});
+   rig.update(dt,{z:z+(pose.distance??walk.distance)+stride},p,{heading:stride?Math.atan2(-lane.direction.x,-lane.direction.z):pose.heading??walk.heading});
    if(pose.seated||pose.pushing)root.rotation.y=pose.yaw??yaw;
    time+=dt*tempo;
    attention=T.MathUtils.damp(attention,speaking?1:0,5,dt);
@@ -336,6 +389,31 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    rig.head.rotation.z=tilt*(.45+attention*.55)+.016*Math.sin(time*.81);
    rig.head.rotation.x+=dt*(nod*.73-tension*.78-check*.82+reach*1.1);
    rig.head.rotation.y+=dt*(tension*-1.38+.18*Math.sin(time*1.47));
+   if(['director','mother','triage','ward5'].includes(id)){
+     const offer=id==='director'?.15:.03;
+     rig.arms[0].rotation.x=.14+offer+.042*phrase;
+     rig.elbows[0].rotation.set(1.08+.10*phrase+offer,-.28,.19);
+     rig.arms[1].rotation.x=.06+.12*attention;
+     rig.elbows[1].rotation.set(.53+.32*phrase,.3,-.16);
+   }
+   if(['watch','log','patrol'].includes(id)){
+     const scan=Math.sin(time*1.04);
+     rig.torso.rotation.z+=.019*scan;
+     rig.head.rotation.y+=dt*.46*scan*(1-attention);
+     rig.head.rotation.z+=.021*Math.sin(time*1.84);
+     expression[2]+=.13*(1+scan);
+   }
+   if(pose.apparition){
+     const settle=T.MathUtils.smoothstep(time,1.05,1.8);
+     rig.torso.rotation.x=-.055+.013*Math.sin(time*2.4);
+     rig.head.rotation.z=-.07*settle+.014*Math.sin(2.2*time);
+     rig.arms[0].rotation.x=.21+.12*settle;
+     rig.elbows[0].rotation.x=.99+.33*settle;
+     rig.elbows[0].rotation.y=-.36;
+     rig.elbows[1].rotation.x=.43+.14*phrase;
+     rig.arms[1].rotation.x=.11-.14*settle;
+     expression[2]=.23+.51*settle;
+   }
    if(pose.pushing){
      rig.torso.rotation.x=-.105+.014*Math.sin(time*3);
      for(let i=0;i<2;i++){

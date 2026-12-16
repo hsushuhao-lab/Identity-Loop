@@ -255,13 +255,13 @@ export class GoldenOpeningShock {
     const line = ZONE_OPENING_SUBTITLES[zoneId] || DEFAULT_OPENING_SUBTITLE;
     this.uiManager?.showSubtitle?.('值班醫師', line, 4600);
     this.uiManager?.showMainlinePulse?.(
-      '主線異常｜你的名字不見了',
-      '剛才的倒影與名牌都沒有你的姓名——先從眼前的交班紀錄追查自己是誰。',
+      '名牌背面',
+      '照片是我。姓名欄像被人用指甲刮過。',
       5600
     );
     this.persistentMemory?.addJournalNote?.(
       'OPENING_IDENTITY_GLITCH',
-      '開班異象：剛進入夜班就看見被塗黑的醫師名牌與 04:09 重複簽到印記——我必須先查清自己的真實姓名。'
+      '開班異象：剛進入夜班就看見被塗黑的醫師名牌與 04:09 重複簽到印記。墨痕還沾在指尖。'
     );
 
     if (!scaresOn || isReducedMotion()) {

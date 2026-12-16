@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import { buildEquipmentAttendant } from './EquipmentAttendant.js';
-import { profileGeometry } from './ClinicalCharacterGeometry.js';
 import { disposeZoneArt } from './ArtResources.js';
-import { revealAnnie, shoulderTap } from './NightWitnesses.js';
+import { makePatrolGuard, revealAnnie, shoulderTap } from './NightWitnesses.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const ELIGIBLE_SCARE_ZONES = new Set([
@@ -25,62 +23,10 @@ const _rayDir = new THREE.Vector3();
 const _ray = new THREE.Ray();
 const _rayHit = new THREE.Vector3();
 
-function partMesh(parent, geometry, color, x, y, z) {
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.68 }));
-  mesh.position.set(x, y, z);
-  parent.add(mesh);
-  return mesh;
-}
-
 export function buildBehindGuardRig() {
-  const root = new THREE.Group();
+  const rig = makePatrolGuard();
+  const { root } = rig;
   root.name = 'BehindGuardStalker';
-  const rig = buildEquipmentAttendant(root);
-
-  const uniformTop = root.getObjectByName('Attendant_ScrubTop');
-  if (uniformTop?.material) {
-    uniformTop.material.color.setHex(0x213148);
-    uniformTop.material.roughness = 0.78;
-  }
-  const trouserWaist = root.getObjectByName('Attendant_TrouserWaist');
-  if (trouserWaist?.material) {
-    trouserWaist.material.color.setHex(0x141b22);
-    trouserWaist.material.roughness = 0.85;
-  }
-  const face = root.getObjectByName('Attendant_AdultFace');
-  if (face?.material) {
-    face.material.color.setHex(0x9a8978);
-    face.material.roughness = 0.92;
-  }
-  const mask = root.getObjectByName('Attendant_FittedMask');
-  if (mask) mask.visible = false;
-  const maskLoops = root.getObjectByName('Attendant_MaskLoops');
-  if (maskLoops) maskLoops.visible = false;
-
-  // Peaked security cap & visor
-  const capCrown = profileGeometry([
-    [-0.031, 0.102, 0.104],
-    [-0.009, 0.105, 0.107],
-    [0.015, 0.122, 0.117],
-    [0.029, 0.12, 0.115],
-    [0.041, 0.091, 0.094]
-  ], {
-    segments: 24,
-    warp: p => { p[1] -= 0.13 * p[2]; return p; }
-  });
-  partMesh(rig.head, capCrown, 0x213148, 0, 0.101, 0.003);
-  partMesh(rig.head, new THREE.SphereGeometry(0.096, 16, 10), 0x161a22, 0, 0.074, -0.086).scale.set(1, 0.078, 0.81);
-  partMesh(rig.head, new THREE.CircleGeometry(0.017, 14), 0xc39b4f, 0, 0.117, -0.115).rotation.y = Math.PI;
-
-  // Shoulder epaulettes + chest security badge
-  for (const s of [-1, 1]) {
-    const strap = partMesh(rig.torso, new THREE.BoxGeometry(0.084, 0.015, 0.058), 0x263243, s * 0.137, 0.479, 0);
-    strap.rotation.z = -s * 0.23;
-    partMesh(strap, new THREE.CylinderGeometry(0.008, 0.008, 0.005, 10), 0xb39152, -s * 0.027, 0.009, 0);
-  }
-  const badge = partMesh(rig.torso, new THREE.BoxGeometry(0.082, 0.062, 0.005), 0xe6decb, 0.058, 0.285, -0.112);
-  partMesh(badge, new THREE.BoxGeometry(0.082, 0.014, 0.003), 0x2b4363, 0, 0.022, -0.004);
-
   // Subtle cold face-rim light activated when the player turns to stare
   const rimLight = new THREE.PointLight(0xb2d8d2, 0, 3.0, 2);
   rimLight.position.set(0, 1.66, -0.42);
@@ -203,7 +149,7 @@ export class BehindGuardStalker {
 
     this.root.position.set(spot.x, spot.y, spot.z);
     this.root.rotation.y = spot.yaw;
-    this.rig.update(0, { z: spot.z }, controller.position, { heading: spot.yaw });
+    this.rig.animate(0, controller.position, spot.yaw);
     this.root.updateMatrixWorld?.(true);
     zone.zoneGroup.add(this.root);
 
@@ -233,7 +179,7 @@ export class BehindGuardStalker {
     const gaze = dist > 1e-4 ? fwd.dot(_toGuard.divideScalar(dist)) : 1;
     const heading = Math.atan2(this.root.position.x - camPos.x, this.root.position.z - camPos.z);
 
-    this.rig.update(stepDt, { z: this.root.position.z }, camPos, { heading });
+    this.rig.animate(stepDt, camPos, heading);
 
     if (this.state === 'WAITING_BEHIND') {
       // Never auto-despawn while standing behind the player. Wait patiently until the player turns to look.

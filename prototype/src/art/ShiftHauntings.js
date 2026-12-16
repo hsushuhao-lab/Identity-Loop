@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {face,printed,wetSole,wallVisitor,sealDesign,torchHits} from './LiftLanding.js';
-import {buildEquipmentAttendant} from './EquipmentAttendant.js';
-import {tailorWitness} from './WitnessTailoring.js';
+import {makePatrolGuard} from './NightWitnesses.js';
 import {disposeZoneArt} from './ArtResources.js';
 import {leaveMark} from './Afterimage.js';
 import {soundManager} from '../audio/SoundManager.js';
@@ -149,18 +148,10 @@ export function behindPlayer(zone,camera,controller){
     const ground=controller.supportedHeight(p.x,p.z);
     if(ground===null||Math.abs(ground)>.05||controller.checkCollision(p.x,p.z))return;
   }
-  const root=new THREE.Group();
-  root.name='NightShift_Double';
-  root.position.copy(p);root.position.y=0;
-  const rig=buildEquipmentAttendant(root);
-  // The double is never identified. Preserve the mask and the stare.
-  tailorWitness(root,rig,'bridge');
-  root.getObjectByName('Attendant_ScrubTop').material.color.setHex(0x9aada1);
-  root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x80968d);
-  root.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});
   const heading=Math.atan2(back.x,back.z);
-  rig.update(0,{z:0},camera.position,{heading});
+  const {root,animate,head}=makePatrolGuard(p.x,p.z,heading);
   zone.zoneGroup.add(root);
+  root.name='NightShift_Double';
   soundManager.playSpatialCue('step',root.position);
   let age=0,seen=false,seenElapsed=0;
   const viewDir=new THREE.Vector3(),toDouble=new THREE.Vector3();
@@ -175,9 +166,7 @@ export function behindPlayer(zone,camera,controller){
     const distance=.83*THREE.MathUtils.smoothstep(age,0,1.45);
     root.position.copy(p).addScaledVector(back,-distance);root.position.y=0;
     const faceHeading=age>=1.45?Math.atan2(root.position.x-camera.position.x,root.position.z-camera.position.z):heading;
-    rig.update(stepDt,{z:distance},camera.position,{heading:faceHeading});
-    rig.head.rotation.z=-.33*THREE.MathUtils.smoothstep(age,1.2,1.65);
-
+    animate(stepDt,camera.position,faceHeading,distance);
     if(typeof camera.getWorldDirection==='function'){
       camera.getWorldDirection(viewDir);
       viewDir.y=0;
@@ -199,7 +188,7 @@ export function behindPlayer(zone,camera,controller){
 
     seenElapsed+=stepDt;
     if(gaze>=.15){
-      rig.head.rotation.z=-.33+Math.sin(seenElapsed*3.1)*.03;
+      head.rotation.z-=.08*THREE.MathUtils.smoothstep(seenElapsed,0,.4);
       return true;
     }
     if(seenElapsed>=.45&&gaze<.12){

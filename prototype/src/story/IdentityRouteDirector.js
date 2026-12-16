@@ -7,6 +7,7 @@ import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
 import {legendLead,galleryReminder} from './HospitalRules.js';
 import {leadForRoom} from './NightFinds.js';
+import {familyLead,familyDirection} from './FamilyRound.js';
 import {wardOutcome,wardLead} from './WardTape.js';
 import {interviewLead,testimony} from './NightInterviews.js';
 import { callLead, callState, callWitness, guardRecording } from './LastCall.js';
@@ -358,24 +359,24 @@ export class IdentityRouteDirector {
     const isOpening = this.manager?.route?.[0] === step && ['ZHANG_OPEN_4F', 'ZHOU_OPEN_8F', 'CHEN_OPEN_SKYBRIDGE', 'M1'].includes(step);
     const pulses = {
       OPEN: {
-        title: '主線開啟｜找回你的名字',
-        body: '有人替你簽了這一班的值班表，先確認自己到底是誰，才能打破 04:09 輪迴。'
+        title: '值班簿有一處塗改',
+        body: '墨水還沒乾。今天這一欄，已經有人簽過了。'
       },
       M2: {
-        title: '主線推進｜病房交叉查核',
-        body: '病房流言與院內守則可當線索參照，真正的關鍵仍是核對你自己的交班去向。'
+        title: '四樓護理站',
+        body: '「家屬室那位太太又來了。她說杯子在響。」'
       },
       M6: {
-        title: '主線關鍵｜錯停的六樓',
-        body: '每一條線索都指向這班不該存在的紀錄——找回遺失的名字，別讓系統替你結案。'
+        title: '電梯停了',
+        body: '樓層燈亮著六。按鈕上沒有這個數字。'
       },
       B2: {
-        title: '主線核心｜封存隔離層',
-        body: '所有冒名、轉送與值班輪迴的原件都在這裡；親手寫回你真正的姓名與員工編號。'
+        title: '封存隔離層',
+        body: '紙張一頁頁滑出來，每一張都留著同一處空白。'
       },
       M9: {
-        title: '主線終局｜最後交班',
-        body: '完成真正屬於自己的交班，正式結束這場值班輪迴。'
+        title: '最後一次交班',
+        body: '遠處傳來早班推車的聲音。這次，鐘會繼續走嗎？'
       }
     };
     const key = isOpening ? 'OPEN' : step;
@@ -1078,6 +1079,8 @@ export class IdentityRouteDirector {
     const binding = this.bindingFor();
     if (binding.id && data?.id === binding.id) return true;
     if(data&&data===this.boundTarget?.loan)return true;
+    if(data?.id==='staff:triage')return binding.id==='ER_NURSE_COMPUTERS';
+    if(data?.id==='staff:ward5')return binding.id==='IDENTITY_SECOND_5F_NURSE_STATION';
     if(data?.id==='408C_PATIENT')return binding.id==='408C_BED_PLAQUE';
     if(data?.id==='staff:watch')return binding.id==='IDENTITY_SECOND_GUARD_COFFEE';
     if(data?.id==='staff:lin')return binding.id==='IDENTITY_4F_NURSE_STATION';
@@ -1146,7 +1149,7 @@ export class IdentityRouteDirector {
         :'「別敲了。你剛才跟那個人偶說的姓，隔壁已經拿去掛號了。」'});
     }
     if(beat.knock409&&evidence['4b:cup']){
-      lines.unshift({speaker:'408C 病人',text:'「你敲杯子的時候，隔壁也在敲。媽聽見的是我要水，你聽見的是有人要出來。」'});
+      lines.unshift({speaker:'408C 病人',text:'「你敲杯子的時候，隔壁也在敲。他媽媽聽見的是他要水，你聽見的是有人要出來。」'});
     }
     if(beat.cartCheck&&evidence['4b:order']){
       lines.unshift({speaker:'晚班護理師',text:this.manager.runSave.wardTape?.signed
@@ -1960,44 +1963,49 @@ export class IdentityRouteDirector {
     }
     // Detours taken after reaching a task have no awaitingZone. Keep the original
     // task and name its floor so the player can get back without a new waypoint.
-    const routeList = this.manager.route || [];
-    const stepPos = routeList.indexOf(this.step);
-    const stepTotal = routeList.length || 16;
-    const stepIdx = stepPos >= 0 ? stepPos + 1 : 1;
-    const phaseText = ROUTE_STEPS[this.step]?.label || '夜班追查';
-    this.uiManager.updateMainlineIdentityHud?.({
-      phaseText,
-      stepIndex: stepIdx,
-      stepTotal,
-      clearedCount: this.manager.metaSave?.completedGoodEnds?.length || 0
-    });
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId;
     const detour=!this.awaitingZone&&home!==this.worldRouter.activeZoneId&&zoneLabels[home]&&home.includes('_campus_');
     if(detour)objective='返回'+zoneLabels[home]+'｜'+objective;
     const ward=this.objectiveZone==='first_campus_4f'&&wardLead(this.manager.runSave);
-    const gallery=evidence['stairs:'+this.objectiveZone]&&galleryReminder(this.objectiveZone,this.manager.runSave);
+    const gallery=evidence['stairs:'+this.objectiveZone]&&!evidence['rule:gallery:'+this.objectiveZone]&&galleryReminder(this.objectiveZone,this.manager.runSave);
     const legend=legendLead(this.manager.runSave,this.objectiveZone,this.worldRouter.activeZoneInstance);
     const chalkKey=this.worldRouter.activeZoneInstance?.chalkPage?.userData.key;
     const chalk=chalkKey&&evidence['rule:secretary']&&!evidence['archive:verdict']&&!evidence['rule:chalk:'+chalkKey]&&chalkScenes[chalkKey];
-    this.currentObjective=objective;
+    const family=this.objectiveZone==='first_campus_4f'&&familyLead(this.manager.runSave);
+    // Keep route instructions, solutions and directions behind the player's hint request.
+    const place=this.awaitingZone||home;
+    const desk=['316 總醫師辦公室','316 值班簿','316 活動櫃','316 HIS 工作站','316 電子櫃','316 值班鑰匙'];
+    const note=this.step==='M1'&&desk[this.beatIndex]||({
+      IDENTITY_4F_NURSE_STATION:this.step==='M2'||this.step==='ZHANG_OPEN_4F'?'護理站・408C 呼叫':'護理站・接收紀錄', '408C_BED_PLAQUE':'408 C 床查房',
+      BED33_409_SEALED:'409 病房封條',BED33_ASSIGNMENT:'護理站・床位分配聯',
+      IDENTITY_SECOND_5F_NURSE_STATION:'護理站報到',SECOND_CHEST_PATIENT:binding.transfer?'504 B 床醫囑單':'504 B 床會診',
+      '2F_JANE_DOE_ASSESSMENT':'留觀區 01 床',ER_NURSE_COMPUTERS:'檢傷櫃台存根',
+      MEMORY_M5_GUARD_REST_LOG:'警衛休息室・值勤照片',SECOND_2F_CCTV_DESK:'隔壁監控室・回放機',
+      B2_FINAL_TERMINAL:'覆核室原件',B2_ARCHIVE_TERMINAL:'封存終端'
+    })[binding.id]||beat.label||ROUTE_STEPS[this.step].label;
+    const entry=this.step==='M6'?'夜間電梯・樓層顯示':binding.proximityBridge?'天橋・回程':
+      [this.awaitingZone&&this.objectiveZone==='b2_archive'?'離開 B2':null,detour?'返回'+zoneLabels[place]:zoneLabels[place],this.step==='M9'?'316 簽退':
+      this.step==='M1'&&this.awaitingZone?'316 補交班':note].filter(Boolean).join('・');
+    this.currentObjective=entry;
     this.uiManager.updateTime?.();
-    this.uiManager.renderTaskBoard('主線｜找回名字・脫離輪迴', [
+    this.uiManager.renderTaskBoard('待辦任務', [
+      ...(family?[{id:'ward-family',state:'optional',text:family}]:[]),
       {
         id: 'identity-route-objective',
         state: 'active',
-        text: objective,
-        guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
-        hint
+        text:entry,
+        guide:()=>[family&&familyDirection(this.manager.runSave),hint,detour?'天橋連接一院八樓和二院二樓。':
+          !hint&&((this.awaitingZone||(!binding.auto&&!binding.proximityBridge))&&this.taskGuide(binding,beat)||objective)].filter(Boolean).join('\n')
       },
-      ...(chalk?[{id:'chalk-story',state:'optional',text:'小滿的畫　'+chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
+      ...(chalk?[{id:'chalk-story',state:'optional',text:chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
       ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
       ...(ward?[{id:'ward-mystery',state:'optional',text:ward.text}]:[]),
       ...(legend?[{id:'night-rule',state:'optional',text:legend}]:[]),
-      ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'選查　找一名願意作證的人，委託對方接應 B2'}]:[]),
-      ...(search?[{id:'room-investigation',state:'optional',text:'選查　'+search}]:[]),
-      ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
-      ...(lead?[{id:'night-last-call',state:'optional',text:'選查　'+lead}]:[])
-    ], { progress: { current: stepIdx, total: stepTotal } });
+      ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'找一名願意作證的人，委託對方接應 B2'}]:[]),
+      ...(search?[{id:'room-investigation',state:'optional',text:search}]:[]),
+      ...(person?[{id:'night-interview',state:'optional',text:person}]:[]),
+      ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])
+    ]);
   }
 
   async finishWard(){

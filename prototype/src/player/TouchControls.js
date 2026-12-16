@@ -10,7 +10,7 @@ export class TouchControls {
     this.root.innerHTML = `<div id="touch-move" aria-label="左側拖曳移動"><span></span></div>
       <button id="touch-interact" aria-label="互動；長按觀察">●</button>
       <button id="touch-run">快走</button><button id="touch-journal">紀錄</button>
-      <button id="touch-continue">繼續</button><button id="touch-objective">任務</button>
+      <button id="touch-continue">繼續</button><button id="touch-objective">待辦任務</button>
       <button id="touch-torch" aria-label="巡房手電筒" aria-pressed="false">照明</button>
       <button id="touch-fullscreen">全螢幕</button><button id="touch-cancel-move" hidden>停止前進</button>
       <div id="touch-control-status" role="status" hidden></div>`;

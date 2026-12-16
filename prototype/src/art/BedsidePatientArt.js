@@ -101,7 +101,7 @@ const headSections=[
   [.74,.085,.104,.084],[.84,.081,.091,.078],[.92,.065,.069,.065],
   [.975,.041,.038,.041],[1,.011,.011,.010]
 ];
-function fittedHead(bandSide){
+function fittedHead(bandSide,frontal){
   const points=[],uv=[],colors=[],index=[];
   const columns=40,rows=44;
   for(let row=0;row<=rows;row++){
@@ -122,7 +122,16 @@ function fittedHead(bandSide){
       const anterior=cosine>0?nose+brow+orbit+cheek+lips:0;
       const y=cosine*(cosine>0?at(2):at(3))+anterior;
       const shade=.90+.10*Math.max(0,cosine);
-      points.push(x,y,(t-.5)*.269);uv.push(u,t);colors.push(shade,shade,shade);
+      points.push(x,y,(t-.5)*.269);
+      if(frontal){
+        // Project the portrait across the cheekbones. Beyond the temples
+        // use only hair and skin from the edge, never a second set of eyes.
+        const across=cosine>0?sine:Math.sign(sine);
+        const hair=cosine<0&&t>.34;
+        const span=THREE.MathUtils.lerp(60,119,smooth(t,0,.38));
+        uv.push((264-across*span)/512,hair?.91:1-(370-376*t)/512);
+      }else uv.push(u,t);
+      colors.push(shade,shade,shade);
       if(row<rows&&c<columns){const i=row*(columns+1)+c,k=i+columns+1;index.push(i,k,i+1,i+1,k,k+1);}
     }
   }
@@ -140,14 +149,15 @@ function fittedHead(bandSide){
 }
 
 export function fitPatientHead(patient,face,hair,bandSide){
-  const file=bandSide<0?'bay-01':'ward-504b';
-  const url=`${import.meta.env?.BASE_URL||'./'}assets/characters/patients/${file}.webp`;
+  const frontal=patient.name==='Ward404A';
+  const file=frontal?'witnesses/bed-404':bandSide<0?'patients/bay-01':'patients/ward-504b';
+  const url=`${import.meta.env?.BASE_URL||'./'}assets/characters/${file}.webp`;
   let released=false;
   face.geometry.addEventListener('dispose',()=>{released=true;});
   new THREE.TextureLoader().load(url,map=>{
     if(released||!patient.parent){map.dispose();return;}
     map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
-    face.geometry.dispose();face.geometry=fittedHead(bandSide);
+    face.geometry.dispose();face.geometry=fittedHead(bandSide,frontal);
     face.material=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.76,
       emissiveMap:map,emissive:0xffffff,emissiveIntensity:.12});
     face.position.set(0,.005,.648);face.scale.setScalar(1);face.rotation.z=bandSide*.065;

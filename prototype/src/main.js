@@ -56,7 +56,10 @@ import {identityNotes,nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import './ui/ward-dialogue.css';
-import {talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
+import {addShiftCast} from './art/ShiftCast.js';
+import {familyLead} from './story/FamilyRound.js';
+import {wardLead} from './story/WardTape.js';
+import {talkToRoundStaff,talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
 import {roomCase} from './story/NightFinds.js';
 import {arrivalMode,files as wardFiles} from './story/WardWitnesses.js';
 import {people,interview,protectedWitness} from './story/NightInterviews.js';
@@ -431,15 +434,12 @@ uiManager.openFieldNotes = () => {
     if(identityManager.runSave.completedStoryModules.includes('M6'))recent.push(returnTicket);
     structuredEntries.unshift(...recent.map(text=>({text,group:'main',groupLabel:'身分線索'})));
   }
-  for(const lead of uiManager.fieldLeads||[]){
-    if(['gallery-rule','night-rule','chalk-story','4b-contact'].includes(lead.id)||
-        (lead.id==='ward-mystery'&&rawEntries.some(item=>item.id.startsWith('4b:')))){
-      structuredEntries.push({text:lead.text.replace(/^選查\s*/,''),group:'rumor',groupLabel:'值班守則'});
-    }
-  }
+  structuredEntries.unshift(...(uiManager.fieldLeads||[]).map(item=>({
+    text:item.text,group:'todo',groupLabel:'待辦任務'
+  })));
   const entries = structuredEntries.map(item => item.text);
   uiManager.openJournal(entries, {
-    metaText: stage.revealed?'　·　'+stage.goal:'',
+    metaText:'',
     structuredEntries
   });
   return true;
@@ -551,7 +551,7 @@ if (identityLoopMode && !exploring) {
     }
     if (!targetZoneId || targetZoneId === currentZone) return null;
     if (destinations.some(dest => dest.zoneId === targetZoneId)) {
-      return { zoneId: targetZoneId, badge: '目前目標' };
+      return { zoneId: targetZoneId, badge: '待辦任務' };
     }
     if ((targetZoneId.startsWith('second_campus_') || targetZoneId === 'skybridge' || targetZoneId === 'b1_dispatch_hub') &&
         destinations.some(dest => dest.zoneId === 'first_campus_8f')) {
@@ -568,18 +568,17 @@ if(identityLoopMode)worldRouter.hauntings=shiftHauntings(identityManager,control
   identityRouteDirector.busy||uiManager.dialogueSequence||cinematicDirector.activeId||identityManager.runSave.runEnded||
   controller.mouseLookBlocked()||gameState.getFlag('PHONE_RING_ACTIVE')||!!identityRouteDirector.bindingFor()?.auto,sightings?.observe);
 const hospitalCasePanel=new HospitalCasePanel({simulation:hospitalSimulation,controller,worldRouter,
-  context:()=>({identity:identityManager.currentIdentity,mainline:identityLoopMode?(identityRouteDirector.bindingFor()?.prompt||'依任務面板繼續目前章節'):'依任務面板繼續值班流程'})});
+  context:()=>({identity:identityManager.currentIdentity})});
+hospitalCasePanel.onTasks=text=>uiManager.renderTaskBoard('待辦任務',[{id:'service-check',state:'active',text}]);
 const hospitalExcursion=new HospitalExcursion({simulation:hospitalSimulation,worldRouter,controller,
   director:identityLoopMode?identityRouteDirector:null,gameState,uiManager,casePanel:hospitalCasePanel});
 const signalLedgerQuest=new SignalLedgerQuest({storage:hospitalStorage,runKey:identityLoopMode?identityManager.runSave.runSeed:'linear-session',identity:identityManager.currentIdentity||'LI'});
 const signalLedgerPanel=new SignalLedgerPanel({quest:signalLedgerQuest,controller,worldRouter,uiManager,
-  mainline:()=>identityLoopMode?(identityRouteDirector.bindingFor()?.prompt||'依任務面板繼續目前章節'):'依任務面板繼續值班流程',
   canOptIn:()=>controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!document.querySelector('.modal-overlay.active, .cutscene-overlay.active')&&!hospitalExcursion.transitioning&&(!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'))&&!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')});
 const echoSurvey=new EchoSurvey({storage:hospitalStorage,runKey:identityLoopMode?identityManager.runSave.runSeed:'linear-session'});
 worldRouter.echoSurvey=echoSurvey;
 const echoSurveyPanel=new EchoSurveyPanel({quest:echoSurvey,controller,worldRouter,uiManager,
   returnToMainline:()=>hospitalExcursion.travel('return'),
-  mainline:()=>identityLoopMode?(identityRouteDirector.bindingFor()?.prompt||'依任務面板繼續目前章節'):'依任務面板繼續值班流程',
   canOptIn:()=>controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active')&&!hospitalExcursion.transitioning&&!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&(!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'))});
 const isBaseScareBlocked = () =>
   !controller.enabled ||
@@ -1182,7 +1181,7 @@ controller.onHoverChange = (interactable) => {
     uiManager.promptEl.classList.toggle('key-pickup',key);
     const action=sightings?.action();
     const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
-    const hint=action?.stop==='gallery'?'翻看題記，聽敲擊聲':interactable.type==='keepsake'?'紅線下有字':action?.shared?(controller.touchMode?'點提示細看':'長按 E 細看'):
+    const hint=action?.stop==='gallery'?'翻看題記，聽敲擊聲':interactable.type==='keepsake'?'紅線下有字':action?.direct?'查看守則線索':action?.shared?(controller.touchMode?'點提示細看':'長按 E 細看'):
       key?'金色鑰匙':controller.touchMode?'長按觀察':'雙擊走近';
     uiManager.showPrompt(`${controller.touchMode ? '●' : '[E]'} ${identityLoopMode?anonymousNarrative(label):label} · ${hint}`);
   } else {
@@ -1323,13 +1322,29 @@ controller.onInteract = async (interactable) => {
     });
     identityRouteDirector.renderObjective();
   }
+  if(sightings&&interactable.type==='round_staff'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||identityManager.runSave.runEnded)return;
+    if(!identityRouteDirector.awaitingZone&&identityRouteDirector.handleInteract(interactable))return;
+    const id=interactable.id==='404A_PATIENT'?'bed-404':interactable.id.slice(6);
+    controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
+    try{
+      const order=id==='director'&&wardLead(identityManager.runSave)?.stop==='order';
+      const violation=order?await onWardFloor(identityManager,'order',soundManager):
+        await talkToRoundStaff(id,identityManager,soundManager,identityRouteDirector.bindingFor().id);
+      if(violation)sightings.breach();
+    }finally{
+      controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
+      identityRouteDirector.renderObjective();
+    }
+    return;
+  }
   if(interactable.type==='ward4b_file'){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
     const stop=interactable.id.slice(3);
     const [,title,body]=wardFiles[stop];
     controller.enabled=false;
     controller.resetInput();
-    if(identityLoopMode&&!exploring&&!identityManager.runSave.runEnded&&!identityManager.runSave.evidence[interactable.id]&&!identityManager.runSave.evidence['4b:tape']){
+    if(identityLoopMode&&!exploring&&!identityManager.runSave.runEnded&&!identityManager.runSave.evidence[interactable.id]&&!identityManager.runSave.evidence['archive:verdict']){
       if(await onWardFloor(identityManager,stop,soundManager))sightings.breach();
       identityRouteDirector.renderObjective();
       controller.enabled=true;
@@ -1439,6 +1454,7 @@ controller.onInteract = async (interactable) => {
     controller.resetInput();
     const zone=worldRouter.activeZoneId;
     const choice=await talkToWitness(zone,identityManager,soundManager);
+    if(choice?.startsWith('round:')&&await onWardFloor(identityManager,choice.slice(6),soundManager))sightings.breach();
     if(choice==='xiaoman')sightings.visit();
     identityRouteDirector.renderObjective();
     if(choice==='case')interview(zone,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
@@ -1495,6 +1511,10 @@ controller.onInteract = async (interactable) => {
       if(id==='WARD_CALL_QL32')soundManager.playIntercomBurst();
       identityRouteDirector.handleInteract(interactable);
       return;
+    }
+    const stop=sightings.action()?.stop;
+    if((id==='408C_PATIENT'&&stop==='mother')||(id==='BED33_BOARD'&&stop==='board')){
+      return handleRule(interactable,stop);
     }
     const revisit=id==='408C_BED_PLAQUE'&&!identityRouteDirector.matchesBinding(interactable)&&gameState.isTaskComplete('P1_NORMAL_EVENT_DONE');
     if(interactable.type==='ward_call'||revisit||id==='night-station:ward'||(id==='BED33_BOARD'&&!identityManager.runSave.evidence['ward:desk'])){
@@ -2770,6 +2790,21 @@ function animate() {
     const zone=worldRouter.activeZoneInstance;
     installChalkPage(zone,worldRouter.activeZoneId);
     setKeepsakes(zone,worldRouter.activeZoneId,identityManager.runSave);
+    if(zone.shiftCast===undefined)zone.shiftCast=addShiftCast(zone,worldRouter.activeZoneId)||null;
+    if(zone.shiftCast){
+      const card=document.querySelector('.ward-card[open]');
+      const voice=uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent;
+      const actor=card?.dataset.witness||(card?.dataset.cut==='order'?'director':
+        voice&&/急診/.test(voice)?'triage':voice&&/第二院區/.test(voice)?'ward5':'');
+      zone.shiftCast(delta,controller.position,actor,identityManager.runSave);
+      const p=controller.position;
+      if(worldRouter.activeZoneId==='first_campus_4f'&&!zone.familyWelcome&&p.x>8.3&&p.z>2.2&&
+          controller.enabled&&!voice&&!identityRouteDirector.busy&&!gameState.getFlag('PHONE_RING_ACTIVE')){
+        zone.familyWelcome=true;
+        const lead=familyLead(identityManager.runSave);
+        if(lead)uiManager.showSubtitle('404・母親','「請別替他接那通電話。」　'+lead,5200);
+      }
+    }
   }
   if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_3f'){
     const office=worldRouter.activeZoneInstance;
@@ -3002,6 +3037,10 @@ if(introduction){
 requestAnimationFrame(() => setTimeout(() => {
   void worldRouter.activeZoneInstance?.refineStorageTrainers?.();
   if(qualitySettings.mode!=='performance')void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));
+  // The player can turn around as soon as the first footsteps sound.
+  const patrolFace=new Image();
+  patrolFace.crossOrigin='anonymous';
+  patrolFace.src=import.meta.env.BASE_URL+'assets/characters/witnesses/patrol.webp';
   if(!exploring)void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
   void preloadZoneOptional(worldRouter.activeZoneId).catch(error => console.warn('[art] optional opening zone assets failed', error));
 }, 1000));

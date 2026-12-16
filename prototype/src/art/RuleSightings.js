@@ -86,7 +86,10 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
      return {stop:'gallery',shared:true,hint:'按 E 翻看題記，或長按 E 直接聽畫框背後的敲擊聲。'};
    if(id==='first_campus_4f'&&item){
      const stop=wardStop(run,item);
-     if(stop)return {stop,shared:true,hint:whispers[stop]+'長按 E 查看。'};
+     if(stop){
+       const direct=item.id==='408C_PATIENT'||item.id==='BED33_BOARD'&&stop==='board';
+       return {stop,shared:true,direct,hint:whispers[stop]+(direct?'按 E 查看。':'長按 E 查看。')};
+     }
    }
    // An ambient sound must never take a keypress from an unrelated object.
    if(item&&!['CPR_ANNE','SECOND_5F_STORAGE_ANNIE'].includes(item.id))return;

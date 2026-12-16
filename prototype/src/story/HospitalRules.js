@@ -101,5 +101,5 @@ export function galleryReminder(zone,run){
  if(!rule||run.evidence['archive:verdict']||run.runEnded)return '';
  const entry=run.evidence['rule:gallery:'+zone];
  if(entry)return entry.category==='witness'?'已核對　'+rule[0]:'已違反　'+rule[0];
- return rule[0]+'　對準畫作長按 E 選查';
+ return rule[0]+'　查看畫框背面的題記';
 }

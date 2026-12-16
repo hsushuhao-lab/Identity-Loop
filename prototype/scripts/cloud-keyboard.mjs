@@ -108,7 +108,7 @@ async function chooseAtBedside(i){
 async function snapshot(n){
   const screen=await page.locator('body').innerText();
   log({frame:n,screen});
-  console.log(n,screen.match(/值班待辦事項[^\n]*[\s\S]{0,55}/)?.[0]||screen.slice(-80));
+  console.log(n,screen.match(/待辦任務[^\n]*[\s\S]{0,55}/)?.[0]||screen.slice(-80));
   await tab.screenshot({path:dir+'/'+n+'.jpg',quality:85,timeout:30000});
 }
 try{

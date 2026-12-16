@@ -380,6 +380,7 @@ test('BehindGuardStalker persists indefinitely behind player and while watched, 
 
   assert.equal(stalker.spawn(zone, camera, controller), true);
   assert.equal(stalker.state, 'WAITING_BEHIND');
+  assert.ok(stalker.root.getObjectByName('WitnessFace_patrol'));
   assert.equal(stalker.active, true);
   assert.equal(stalker.root.parent, zone.zoneGroup);
   assert.ok(stalker.root.position.z > camera.position.z, 'guard must spawn behind camera');
@@ -604,7 +605,7 @@ test('NightScareDirector honors scare toggle, cycles scare varieties without rep
   assert.equal(overlay.classList.contains('active'), false);
 });
 
-test('Mainline prominence UI, spoiler scrubbing, WardDialogue de-escalation, and CSS/shader contracts', async () => {
+test('Neutral shift tasks, spoiler scrubbing, WardDialogue de-escalation, and CSS/shader contracts', async () => {
   const { doc } = installDomEnv('?mode=identity');
 
   // Minimal DOM elements consumed by UIManager mainline methods + renderTaskBoard
@@ -612,13 +613,7 @@ test('Mainline prominence UI, spoiler scrubbing, WardDialogue de-escalation, and
   hudBar.id = 'hospital-hud-bar';
   const timeEl = doc.createElement('div');
   timeEl.className = 'hud-time';
-  const hudStatus = doc.createElement('div');
-  hudStatus.id = 'hud-identity-status';
-  hudStatus.hidden = true;
-  const hudText = doc.createElement('span');
-  hudText.id = 'hud-identity-text';
-  hudStatus.appendChild(hudText);
-  hudBar.append(timeEl, hudStatus);
+  hudBar.append(timeEl);
 
   const pulse = doc.createElement('div');
   pulse.id = 'mainline-pulse';
@@ -657,34 +652,27 @@ test('Mainline prominence UI, spoiler scrubbing, WardDialogue de-escalation, and
   const { UIManager } = await import('../src/ui/UIManager.js');
   const ui = new UIManager(fakeGameState, () => {}, () => {});
 
-  ui.updateMainlineIdentityHud({
-    phaseText: '張守恆交班',
-    stepIndex: 4,
-    stepTotal: 16,
-    clearedCount: 1
-  });
-  assert.equal(hudStatus.hidden, false);
-  assert.doesNotMatch(hudText.textContent, /張守恆|李承禮|周啟文|陳柏勳|MED-\d/);
-  assert.match(hudText.textContent, /找回名字・脫離輪迴｜.*（4\/16） · 已歸檔 1\/4/);
-
-  ui.showMainlinePulse('主線開啟｜陳柏勳 MED-890409', '找出李承禮與周啟文名字', 2500);
+  ui.showMainlinePulse('值班簿｜陳柏勳 MED-890409', '找出李承禮與周啟文名字', 2500);
   assert.equal(pulse.hidden, false);
   assert.ok(pulse.classList.contains('visible'));
   assert.doesNotMatch(pulseTitle.textContent + pulseBody.textContent, /張守恆|李承禮|周啟文|陳柏勳|MED-\d/);
   assert.match(pulseTitle.textContent, /MED-••••••/);
 
-  ui.renderTaskBoard('主線｜找回名字・脫離輪迴', [
-    { id: 'main-1', state: 'active', text: '前往 316 辦公室', guide: () => '往 3F 走。' },
-    { id: 'opt-1', state: 'optional', text: '選查　四樓病房留件處搜證' }
-  ], { progress: { current: 4, total: 16 } });
+  ui.renderTaskBoard('待辦任務', [
+    { id: 'identity-route-objective', state: 'active', text: '316 辦公室', guide: () => '往 3F 走。' },
+    { id: 'opt-1', state: 'optional', text: '四樓家屬室' },
+    { id: 'opt-2', state: 'optional', text: '小滿的畫' },
+    { id: 'opt-3', state: 'optional', text: '護理站' }
+  ]);
 
-  assert.match(taskHeader.textContent, /主線｜找回名字・脫離輪迴/);
-  assert.match(taskList.querySelector('.task-progress-label').textContent, /尋回記憶進度 4 \/ 16/);
-  assert.equal(taskList.querySelector('.task-progress-fill').style.width, '25%');
-  assert.equal(taskList.querySelector('.task-badge-main').textContent, '主線');
-  assert.equal(ui.fieldLeads.length, 1);
-  assert.match(taskList.querySelector('.task-side-hint').textContent, /另有 1 項支線線索/);
-  assert.ok(taskList.querySelector('#task-guide-text'), 'task guide must sit after active task item');
+  assert.match(taskHeader.textContent, /待辦任務/);
+  assert.equal(taskList.querySelectorAll('.task-item').length,3);
+  assert.equal(taskList.querySelector('#opt-1').className,taskList.querySelector('#identity-route-objective').className);
+  assert.equal(taskList.querySelector('.task-progress-label'),null);
+  assert.equal(taskList.querySelector('.task-badge-main'),null);
+  assert.equal(ui.fieldLeads.length, 4);
+  assert.match(taskList.querySelector('.task-list-more').textContent, /共 4 項/);
+  assert.ok(taskList.querySelector('#task-guide-text'));
 
   // loop_reset clears mainline pulse cleanly
   listeners.forEach(fn => fn('loop_reset'));
@@ -694,18 +682,16 @@ test('Mainline prominence UI, spoiler scrubbing, WardDialogue de-escalation, and
   // Source contract checks
   const indexHtml = fs.readFileSync(path.join(PROTOTYPE_DIR, 'index.html'), 'utf8');
   assert.match(indexHtml, /class="opening-premise"/);
-  assert.match(indexHtml, /id="hud-identity-status"/);
+  assert.doesNotMatch(indexHtml, /id="hud-identity-status"/);
   assert.match(indexHtml, /id="mainline-pulse"/);
   assert.match(indexHtml, /id="scare-overlay"/);
 
   const shiftSheetSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/ui/ShiftSheet.js'), 'utf8');
-  assert.match(shiftSheetSrc, /支線異常守則/);
-  assert.match(shiftSheetSrc, /sheet-mainline-note/);
+  assert.match(shiftSheetSrc, /夜間值班守則/);
 
   const wardSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/ui/WardDialogue.js'), 'utf8');
   assert.doesNotMatch(wardSrc, /if\(stop==='ring'\)card\.toggle\(\)/, '4F rules modal must not hijack player automatically on arrival');
-  assert.match(wardSrc, /支線｜醫院守則/);
-  assert.match(wardSrc, /ward-side-note/);
+  assert.match(wardSrc, /醫院守則/);
   for (const required of ['四樓病房', '原件覆核台', '調查完成', '繼續查房', '收好覆核聯', '收起守則']) {
     assert.ok(wardSrc.includes(required), `WardDialogue.js must preserve ${required}`);
   }
@@ -713,7 +699,10 @@ test('Mainline prominence UI, spoiler scrubbing, WardDialogue de-escalation, and
   const directorSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/story/IdentityRouteDirector.js'), 'utf8');
   assert.doesNotMatch(directorSrc, /對講機/, 'IdentityRouteDirector.js must never contain 對講機');
   assert.doesNotMatch(directorSrc, /await onWardFloor\(/);
-  assert.match(directorSrc, /主線｜找回名字・脫離輪迴/);
+  assert.match(directorSrc, /待辦任務/);
+  const opening = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/art/GoldenOpeningShock.js'), 'utf8');
+  const uiSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/ui/UIManager.js'), 'utf8');
+  assert.doesNotMatch([indexHtml, shiftSheetSrc, wardSrc, directorSrc, opening, uiSrc].join(' '), /主線|支線|選查|找回名字・脫離輪迴/);
 
   const mainSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/main.js'), 'utf8');
   assert.match(mainSrc, /function animate\(\)\s*\{\s*requestAnimationFrame\(animate\);/);

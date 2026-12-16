@@ -1,8 +1,8 @@
 import {ECHO_STATIONS} from '../optional/EchoSurvey.js';
 
 export class EchoSurveyPanel {
-  constructor({quest,controller,worldRouter,canOptIn,uiManager,mainline,returnToMainline}){
-    Object.assign(this,{quest,controller,worldRouter,canOptIn,uiManager,mainline,returnToMainline});this.active=false;
+  constructor({quest,controller,worldRouter,canOptIn,uiManager,returnToMainline}){
+    Object.assign(this,{quest,controller,worldRouter,canOptIn,uiManager,returnToMainline});this.active=false;
     this.root=document.createElement('section');this.root.id='echo-survey-panel';this.root.className='modal-overlay';
     this.root.setAttribute('role','dialog');this.root.setAttribute('aria-modal','true');this.root.setAttribute('aria-label','回聲巡檢');document.body.append(this.root);
     document.addEventListener('keydown',e=>{if(this.active&&e.code==='Escape'){e.stopImmediatePropagation();this.close();}},true);
@@ -47,6 +47,6 @@ export class EchoSurveyPanel {
     if(this.worldRouter.activeZoneId==='ward_service_annex')button('收起並返回4F病房','return',()=>this.returnToMainline());
     get('[data-echo-status]').textContent=message;
     for(const p of v.stations){const note=document.createElement('p');note.textContent=p.title+'：'+(p.recorded?p.record:'尚未錄取')+(p.broadcast?'　'+p.echo:'')+(p.isolated?'　隔離插片已接上。':'');get('[data-echo-notes]').append(note);}
-    get('.case-mainline-hint').textContent='可隨時收起器材、返回4F。值班待辦事項　'+this.mainline();get('[data-echo-close]').onclick=()=>this.close();
+    get('.case-mainline-hint').textContent='收起器材後，可從入口返回四樓。';get('[data-echo-close]').onclick=()=>this.close();
   }
 }
