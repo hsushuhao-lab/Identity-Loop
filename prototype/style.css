@@ -1062,7 +1062,16 @@ body:not(.touch-mode) #task-panel { top:62px; }
 #story-choice-modal.order-slip .bed33-form-actions button::before{display:none}
 :is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-actions button:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.seat-ticket canvas{transition:none}}
-#task-panel .task-header:has(#task-guide) { display:flex; align-items:center; justify-content:space-between; padding-block:4px; }
+#task-panel .task-header:has(#task-fold) { display:flex; align-items:center; gap:7px; padding-block:6px; }
+#task-panel #task-fold { order:2; background:none; border:0; color:#c8d1c3; cursor:pointer; font:inherit; padding:4px; margin-left:auto; }
+#task-panel #task-guide { margin-left:auto; }
+#task-panel #task-fold:has(+ #task-guide) { margin-left:0; }
+#task-panel #task-fold:hover,#task-panel #task-fold:focus-visible { color:white; text-decoration:underline; }
+body:not(.touch-mode) #task-panel #task-fold::after { content:"J"; padding:0 3px; margin-left:6px; border:1px solid #889083; border-radius:2px; font:11px monospace; }
+#task-panel.folded { width:max-content; }
+#task-panel.folded .task-list,#task-panel.folded #task-guide { display:none; }
+#task-panel.folded .task-header { border:0; }
+#task-panel .task-item.optional .task-text { color:#b8c7bc; font-size:13px; }
 #task-guide { padding:4px 10px; border:1px solid #aa9b725e; border-radius:2px; background:#c8ac6310; color:#e6d5ab; font:inherit; letter-spacing:.06em; cursor:pointer; }
 #task-guide:hover, #task-guide:focus-visible, #task-guide[aria-expanded="true"] { background:#d4c191; color:#15251f; }
 body:not(.touch-mode) #task-guide::after { content:"H"; margin-left:8px; padding:0 3px; border:1px solid currentColor; border-radius:2px; font:11px monospace; }

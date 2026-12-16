@@ -82,7 +82,7 @@ export class WorldRouter {
     };
 
     this.zoneLabels = {
-      'first_campus_3f': '第一院區 3F 行政與總醫師室',
+      'first_campus_3f': '第一院區 3F 行政辦公室與文史室',
       'first_campus_4f': '第一院區 4F 病房',
       'first_campus_2f': '第一院區 2F 急診',
       'first_campus_1f': '第一院區 1F 公共服務大廳',

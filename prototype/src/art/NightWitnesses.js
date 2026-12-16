@@ -33,7 +33,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  const rig=buildEquipmentAttendant(root);
  const hit=new T.Mesh(new T.CapsuleGeometry(.178,.54,4,10),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
  hit.position.y=1.26;root.add(hit);
- const nurse=id==='lin',woman=nurse||['history','cleaner','clerk'].includes(id);
+ const nurse=id==='lin',woman=nurse||['history','cleaner','clerk','pharmacist'].includes(id);
  root.scale.set(woman?.89:1,woman?.944:id==='office'?1.04:1,1);
  rig.head.scale.x=woman?.92:id==='office'?1.08:1;
  root.getObjectByName('Attendant_ScrubTop').material.color.setHex(color);
@@ -42,8 +42,13 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    if(interview){
      const sleeve=root.getObjectByName('Attendant_Sleeve_'+s);
      sleeve.geometry.dispose();
-     sleeve.geometry=profileGeometry([[-.25,.046,.046],[-.235,.051,.051],[-.225,.046,.046],[-.2,.054,.053],[-.17,.051,.052],[-.085,.063,.064],[-.039,.068,.075],[.001,.059,.064],[.023,.035,.042],[.031,.012,.018]],{
-       segments:20,warp:(p,a)=>{p[0]-=s*Math.max(0,p[1]+.044)*.45;p[2]+=.002*Math.cos(a*6+p[1]*47);return p;}
+     sleeve.geometry=profileGeometry([[-.25,.046,.046],[-.235,.051,.051],[-.225,.046,.046],[-.2,.054,.053],[-.17,.051,.052],[-.085,.06,.064],[-.039,.062,.075],[.001,.057,.064],[.023,.042,.042],[.035,.021,.018]],{
+       segments:24,warp:(p,a)=>{
+         const roll=Math.max(0,p[1]+.07);
+         p[0]-=s*roll*roll*5;
+         p[2]+=.003*Math.cos(a*6+p[1]*47);
+         return p;
+       }
      });
      // Four individually tapered fingers join the existing palm and angled thumb.
      const hand=root.getObjectByName('Attendant_Hand_'+s);
@@ -60,7 +65,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
      shoulder.scale.set(1.12,.83,1.13);
      shoulder.rotation.z=-s*.33;
    }
-   if(woman&&(!interview||id==='clerk')){
+   if(woman&&!interview){
      const lock=mesh(rig.head,new T.SphereGeometry(.049,14,10),0x28211e,s*.068,.012,.033);
      lock.scale.set(.56,1.84,1.19);
      lock.rotation.x=-.42;
@@ -76,25 +81,50 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    dressWitness(root,rig,id);
    if(id==='watch'||id==='clerk')root.scale.x*=1.13;
    if(id==='patient')root.scale.y=.94;
+   if(id==='pharmacist'){
+     root.scale.y=.973;
+     rig.head.scale.set(.95,1.04,1);
+     hair.color.setHex(0x422d24);
+   }
+   if(id==='outpatient'){
+     root.scale.set(1.065,.963,1);
+     rig.head.scale.set(1.04,.97,1);
+     hair.color.setHex(0x535150);
+     const frames=[];
+     for(const s of [-1,1]){
+       frames.push(new T.TorusGeometry(.029,.0024,6,24).scale(1,.65,1).translate(s*.034,.014,-.092));
+       frames.push(new T.BoxGeometry(.003,.004,.112).rotateY(s*.24).translate(s*.077,.018,-.038));
+     }
+     frames.push(new T.BoxGeometry(.019,.004,.004).translate(0,.018,-.095));
+     mergedCharacterMesh(rig.head,frames,new T.MeshStandardMaterial({color:0x303738,metalness:.42}),'Witness_ReadingGlasses');
+   }
    if(id==='clerk'){
      for(const s of [-1,1])mesh(rig.head,new T.TorusGeometry(.028,.002,6,22),0xb89760,s*.034,.017,-.093).scale.y=.82;
      mesh(rig.head,new T.BoxGeometry(.018,.003,.004),0x705b40,0,.019,-.094);
    }
  }
- if(nurse){
+ if(nurse&&!interview){
    const face=root.getObjectByName('Attendant_AdultFace');
-   if(!interview)face.material.emissive.setHex(0x271812);
+   face.material.emissive.setHex(0x271812);
    for(const s of [-1,1]){
      const neck=mesh(rig.torso,new T.BoxGeometry(.017,.124,.012),0x547878,s*.039,.434,-.101);
      neck.rotation.z=-s*.62;
    }
  }
  if(woman){
-   mesh(rig.head,new T.SphereGeometry(.067,22,14),id==='history'?0x3a3532:0x211e1a,0,-.019,.082).scale.set(1,.94,1);
+   const bun=mesh(rig.head,new T.SphereGeometry(.067,22,14),id==='history'?0x3a3532:0x211e1a,0,-.019,.082);
+   if(id==='pharmacist'){
+     bun.material.color.copy(hair.color);
+     bun.position.set(0,.047,.096);
+     bun.scale.set(.82,.78,.83);
+   }else bun.scale.set(1,.94,1);
    if(nurse){
-    const cap=mesh(rig.head,new T.CylinderGeometry(.119,.086,.072,12),0xe6e6d8,0,.113,.016);
-    cap.rotation.x=.18;
-    mesh(cap,new T.CylinderGeometry(.116,.113,.009,12),0x2d5b60,0,.023,0);
+    const cap=mesh(rig.head,profileGeometry([[-.032,.085,.072],[.016,.115,.078],[.017,.116,.079],[.024,.119,.08],[.025,.12,.08],[.034,.122,.08]],{
+      segments:36,warp:p=>{p[1]-=1.7*p[0]**2;return p;},
+      color:(p,a,i)=>i===2||i===3?[.03,.17,.19]:[1,1,1]
+    }),0xe6e6d8,0,.113,.009);
+    cap.rotation.x=.24;
+    cap.material.vertexColors=true;
    }
  }else if(id==='office'||id==='monitor'){
    hair.color.setHex(0x66615c);
@@ -106,11 +136,13 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  mesh(badge,new T.BoxGeometry(.084,.014,.003),nurse?0x366a6c:0x803f31,0,.024,-.004);
  for(let i=0;i<3;i++)mesh(badge,new T.BoxGeometry(.05-i*.009,.003,.002),0x454644,0,.005-i*.01,-.004);
  if(id==='watch'){
-   mesh(rig.head,new T.CylinderGeometry(.109,.102,.071,20),color,0,.105,0);
+   mesh(rig.head,profileGeometry([[-.031,.102,.104],[-.009,.105,.107],[.015,.122,.117],[.029,.12,.115],[.041,.091,.094]],{
+     segments:36,warp:p=>{p[1]-=.13*p[2];return p;}
+   }),color,0,.101,.003);
    mesh(rig.head,new T.SphereGeometry(.096,18,10),0x252731,0,.074,-.086).scale.set(1,.078,.81);
-   mesh(rig.head,new T.CircleGeometry(.017,16),0xc39b4f,0,.109,-.109).rotation.y=Math.PI;
-   mesh(rig.head,new T.TorusGeometry(.013,.0016,6,20),0x745736,0,.109,-.110);
-   mesh(rig.head,new T.BoxGeometry(.004,.021,.003),0x745736,0,.109,-.111);
+   mesh(rig.head,new T.CircleGeometry(.017,16),0xc39b4f,0,.117,-.115).rotation.y=Math.PI;
+   mesh(rig.head,new T.TorusGeometry(.013,.0016,6,20),0x745736,0,.117,-.116);
+   mesh(rig.head,new T.BoxGeometry(.004,.021,.003),0x745736,0,.117,-.117);
    for(const s of [-1,1]){
      const strap=mesh(rig.torso,new T.BoxGeometry(.084,.015,.058),0x263243,s*.137,.479,0);
      strap.rotation.z=-s*.23;
@@ -123,9 +155,9 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  }
  if(id==='cleaner'){
    const bonnet=profileGeometry([[-.024,.099,.099],[-.016,.108,.105],[-.005,.111,.114],[.022,.108,.108],[.041,.091,.09],[.06,.043,.048],[.062,.018,.017]],{
-     segments:64,warp:(p,a)=>{const fold=1+.032*Math.sin(a*25);p[0]*=fold;p[2]*=fold;p[1]+=.021*Math.min(0,Math.cos(a))**2;return p;}
+     segments:64,warp:(p,a,i)=>{const fold=1+.032*Math.sin(a*25);p[0]*=fold;p[2]*=fold;p[1]+=.021*Math.min(0,Math.cos(a))**2*(1-i/6);return p;}
    });
-   mesh(rig.head,bonnet,0x8ba59c,0,.068,.005).scale.set(1,1.08,1.09);
+   mesh(rig.head,bonnet,0x8ba59c,0,.072,.005).scale.set(1,1.08,1.09);
    if(!interview)for(const s of [-1,1])mesh(rig.torso,new T.BoxGeometry(.027,.25,.012),0x435652,s*.083,.36,-.097).rotation.z=-s*.12;
  }
  if(id==='er'||id==='second'||id==='bridge'){
@@ -141,6 +173,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
  const [incline,hand,tilt,tempo]=({
    lin:[-.032,.72,.09,1.06],er:[-.061,.31,-.06,1.15],patient:[-.146,.93,-.11,.77],
+   pharmacist:[-.046,.81,.034,1.12],outpatient:[-.087,.55,-.032,.88],
    clerk:[-.024,.48,.04,.94],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
  let time=0,attention=0,lastBlink=0,tension=0;
@@ -156,20 +189,23 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    mask.position.y=-attention*.004*Math.abs(Math.sin(time*11));
    if(interview){
      tension=T.MathUtils.damp(tension,avoiding?1:0,3,dt);
-     const phrase=.5+.5*Math.sin(time*2.8);
+     const phrase=.5+.32*Math.sin(time*2.8)+.18*Math.sin(time*4.13);
+     const nod=attention*Math.sin(time*5.2)*phrase;
      expression[0]=blink;
      expression[1]=attention*phrase*Math.abs(Math.sin(time*12)+.22*Math.sin(time*19))*.8;
      expression[2]=.14+.54*tension+.3*attention*phrase;
      const reach=Math.sin(Math.PI*flinch/.8)**3;
      rig.torso.rotation.x=incline-.032*attention+.006*Math.sin(time*2.14)-.27*reach;
-     rig.torso.rotation.y=.03*Math.sin(time*.85)+tension*.16;
+     rig.torso.rotation.y=.03*Math.sin(time*.85)+tension*.16+attention*.055*phrase;
      rig.elbows[0].rotation.x=hand+.13*phrase-.09*tension;
      rig.elbows[1].rotation.x=.18+attention*(.36+.46*phrase)+.35*tension;
      rig.arms[1].rotation.x=-.05+attention*(.17+.12*phrase)+reach*1.07;
-     rig.arms[1].rotation.z=.065+.09*attention;
-     rig.arms[0].rotation.z=-.075;
+     rig.arms[1].rotation.z=.065+attention*(.06+.1*phrase);
+     rig.arms[0].rotation.z=-.075-.022*Math.sin(time*1.4);
+     rig.elbows[1].rotation.y=-.08-attention*(.14+.42*phrase);
+     rig.elbows[0].rotation.y=.34*hand+.13*tension;
      rig.head.rotation.z=tilt*(.45+attention*.55)+.016*Math.sin(time*.81);
-     rig.head.rotation.x+=dt*(attention*.51*Math.sin(time*5)-tension*.78);
+     rig.head.rotation.x+=dt*(nod*.73-tension*.78);
      rig.head.rotation.y+=dt*(tension*-1.38+.18*Math.sin(time*1.47));
      return;
    }

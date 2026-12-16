@@ -1042,6 +1042,7 @@ export class IdentityRouteDirector {
     const lines=reply?[{speaker:'王世榮・值勤錄音',text:reply},...beat.lines]:[...beat.lines];
     if(beat.flag==='B_PANEL_KEY'){
       const ward=wardOutcome(this.manager.runSave);
+      if(this.manager.runSave.evidence['office:inside'])lines.unshift({speaker:'王世榮',text:'「有人把鑰匙從 316 塞給你？這把昨晚跟出院單一起封進地下室了。你看，領用人簽的是你。」'});
       if(ward)lines.unshift({speaker:'王世榮',text:'「'+ward.guard+'」'});
       const e=this.manager.runSave.evidence;
       if(e['interview:signed'])lines.unshift({speaker:'王世榮',text:'「剛才那位證人打來了。我把錄音轉到地下室，讓他們想刪也得當著你的面刪。」'});
@@ -1697,7 +1698,7 @@ export class IdentityRouteDirector {
     if(binding.dutyRoomEntry&&!this.awaitingZone)return '走出護理站，穿過兩道感應門。面對電梯右轉，盡頭的木門就是醫師值班室。';
     if(this.awaitingZone==='second_campus_5f'){
       if(this.worldRouter.activeZoneId==='first_campus_8f')return '沿院史長廊走到天橋入口，過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
-      if(this.worldRouter.activeZoneId==='second_campus_2f')return '從天橋入口往右手邊櫃台旁的通道走，左轉搭電梯上五樓。';
+      if(this.worldRouter.activeZoneId==='second_campus_2f')return '從天橋入口沿走廊到 203 值班室，走旁邊的通道到電梯，搭到五樓。';
       if(this.worldRouter.activeZoneId==='skybridge')return '沿天橋走向第二院區。過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
     }
     if(this.awaitingZone){
@@ -1722,7 +1723,7 @@ export class IdentityRouteDirector {
       return '回到 316，找黑底綠字的終端機。';
     }
     if(binding.officeEntry){
-      if(!this.gameState.getFlag('FOUND_316_SPARE_KEY'))return '出電梯直走後左轉，經過 316。面對 316 向左走，朝山景壁畫前進，鑰匙掛在右牆白色表格下緣。';
+      if(!this.gameState.getFlag('FOUND_316_SPARE_KEY'))return '在 316 門前敲門借鑰匙，或面對門向左，沿窗走到山景壁畫。右牆查哨點白色表格下有警衛的備鑰。';
       return this.gameState.getFlag('OPENED_316')?'穿過門口，走到桌燈旁邊。':'沿走廊回到掛有「316 總醫師辦公室」門牌的木門，對準門把按 E。';
     }
     if(this.step==='ZHANG_OPEN_4F'&&binding.id==='IDENTITY_4F_NURSE_STATION'){
@@ -1815,8 +1816,8 @@ export class IdentityRouteDirector {
       hint={2:'繞到書桌電話那一側，找桌下帶兩個把手的木抽屜。',3:'面對兩台電腦，使用左邊的白色螢幕。讀卡後按右下角「確認電子交班」。',4:'找牆角黑櫃正面的紅燈。輸入值班簿上的交班開始時間，格式為四位數。'}[this.beatIndex];
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex===0){
       if(!this.gameState.getFlag('FOUND_316_SPARE_KEY')){
-        objective='前往三樓警衛查哨點，取得 316 備援鑰匙';
-        hint='從 316 沿窗往山景壁畫走，在右牆「夜間警衛查哨點」白色表格下方拿鑰匙。';
+        objective='進入 316 總醫師辦公室';
+        hint='在門口按 E 敲門，或沿窗到山景畫前的查哨點取得 316 備援鑰匙。';
       }
       else if(!this.gameState.getFlag('OPENED_316')) objective='回到 316 門口，用備援鑰匙開門';
       else objective='走進 316 辦公室，開始正式交班';
@@ -1838,7 +1839,7 @@ export class IdentityRouteDirector {
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId;
     const detour=!this.awaitingZone&&home!==this.worldRouter.activeZoneId&&zoneLabels[home]&&home.includes('_campus_');
     if(detour)objective='返回'+zoneLabels[home]+'｜'+objective;
-    this.uiManager.renderTaskBoard('夜班主線　'+(this.manager.runSave.currentRouteStep+1)+' / '+this.manager.route.length, [
+    this.uiManager.renderTaskBoard('目前任務', [
       {
         id: 'identity-route-objective',
         state: 'active',
@@ -1849,7 +1850,7 @@ export class IdentityRouteDirector {
       ...(this.step==='M2'&&this.worldRouter.activeZoneId==='first_campus_4f'&&!evidence['4b:cooler']?[{id:'old-4b',state:'optional',text:'選查　鐵門間的前廳，沿玻璃門旁走到盆栽前，向舊 4B 留件處搜證'}]:[]),
       ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'選查　找一名願意作證的人，委託對方接應 B2'}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
-      ...(lead?[{id:'night-last-call',state:'optional',text:'支線 017　'+lead}]:[])
+      ...(lead?[{id:'night-last-call',state:'optional',text:'選查　'+lead}]:[])
     ]);
   }
 

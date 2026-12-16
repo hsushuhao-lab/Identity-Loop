@@ -131,7 +131,7 @@ function add4FVisualCorrections(scene) {
     width: 2.7, height: 0.42,
     rotationY: Math.PI,
     lines: [
-      { text: '4A / 4B 病房', font: 'bold 46px sans-serif', color: '#f8fbf8' },
+      { text: '四樓病房', font: 'bold 46px sans-serif', color: '#f8fbf8' },
       { text: '門禁區域 · 請刷卡進入', font: '27px sans-serif', color: '#d9eadf' }
     ],
     background: '#355c49',
@@ -169,7 +169,7 @@ function add4FVisualCorrections(scene) {
     width: 1.62, height: 0.82,
     rotationY: Math.PI,
     lines: [
-      { text: '4A 今日交班', font: 'bold 42px sans-serif' },
+      { text: '四樓病房 今日交班', font: 'bold 42px sans-serif' },
       { text: '小夜班交接進行中 · 第一線值班：李醫師', font: '23px sans-serif', color: '#3e4c46' },
       { text: '18:30 晚餐送達護理站 · 重要事項依交班系統確認', font: '21px sans-serif', color: '#56655e' }
     ],

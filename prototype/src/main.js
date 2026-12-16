@@ -331,11 +331,11 @@ document.getElementById('touch-objective').addEventListener('click',()=>{
   if(!document.body.classList.contains('touch-objective-open'))uiManager.closeTaskGuide?.();
 });
 document.addEventListener('keydown',event=>{
-  if(event.code!=='KeyH'||event.repeat||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+  if(!['KeyH','KeyJ'].includes(event.code)||event.repeat||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
   if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||document.hidden||identityManager.runSave.runEnded||
      event.target.isContentEditable||event.target.matches?.('input,select,textarea')||
      document.querySelector('.modal-overlay.active,.cutscene-overlay.active,#asset-loading-mask,#identity-loop-panel.visible,#quality-settings[open],.identity-ending-playing'))return;
-  const button=document.getElementById('task-guide');
+  const button=document.getElementById(event.code==='KeyJ'?'task-fold':'task-guide');
   if(button?.getClientRects().length)button.click();
 });
 installEvidenceZoom();
@@ -1004,6 +1004,15 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(interactable.id?.startsWith('FOUND_ITEM_')&&identityLoopMode&&!exploring){
+    if(!controller.enabled||uiManager.dialogueSequence||identityRouteDirector.busy||cinematicDirector.activeId)return;
+    const id='found:'+interactable.id.slice('FOUND_ITEM_'.length);
+    if(!identityManager.runSave.evidence[id]){
+      identityManager.recordEvidence({id,category:'route',milestone:identityManager.currentRouteStep,
+        visibleText:interactable.documentTitle+'　'+interactable.pages.join(' ')});
+      identityRouteDirector.renderObjective();
+    }
+  }
   if(interactable.type==='ward4b_file'){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
     const [label,title,body]=wardFiles[interactable.id.slice(3)];
@@ -1321,7 +1330,31 @@ controller.onInteract = async (interactable) => {
   } else if (interactable.type === 'office_316_door') {
     if(!gameState.getFlag('FOUND_316_SPARE_KEY')){
       soundManager.playDoorLockClack();
-      uiManager.showSubtitle('316 總醫師辦公室','門把只轉了半圈。門牌下的小箭頭指向走廊盡頭的山景壁畫；備援鑰匙在那裡的查哨箱。',4800);
+      if(identityLoopMode&&!exploring&&identityRouteDirector.step==='M1'){
+        controller.enabled=false;
+        controller.resetInput();
+        uiManager.openStoryChoice({
+          title:'316　／　門裡的人',conversation:true,
+          body:'我敲了兩下。裡頭有人把椅子拖到門邊。\n「又忘了帶鑰匙？我這裡還有一把。別讓他們看見你拿著它。」',
+          primaryText:'接過門縫下的鑰匙',secondaryText:'不接，去查哨點拿備鑰',
+          onPrimary:()=>{
+            gameState.setFlag('FOUND_316_SPARE_KEY',true);
+            gameState.markTaskComplete('FOUND_316_SPARE_KEY');
+            const spare=worldRouter.activeZoneInstance.spareKeyMesh;
+            spare.userData.interactable=false;
+            spare.userData.targetGroup.visible=false;
+            identityManager.recordEvidence({id:'office:inside',category:'route',milestone:'M1',visibleText:'門縫下遞出一把繫著舊封條的鑰匙。金屬還是溫的。'});
+            soundManager.playKeyPickup();
+            uiManager.showSubtitle('門內的聲音','「開門吧。簽到簿幫你翻好了。」',3900);
+            identityRouteDirector.renderObjective();
+            controller.enabled=true;
+          },
+          onSecondary:()=>{
+            uiManager.showSubtitle('門牌下的箭頭','面對木門向左，沿窗走到山景畫。鑰匙掛在右牆查哨表下。',5700);
+            controller.enabled=true;
+          }
+        });
+      }else uiManager.showSubtitle('316 總醫師辦公室','門把只轉了半圈。門牌下的小箭頭指向走廊盡頭的山景壁畫；備援鑰匙在那裡的查哨箱。',4800);
       return;
     }
     if(!gameState.getFlag('OPENED_316')){

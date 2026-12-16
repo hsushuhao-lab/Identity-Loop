@@ -14,6 +14,7 @@ import { applyFirstFloorArt } from '../../art/FirstFloorArt.js';
 import { installPatrolGallery } from '../../art/PatrolGallery.js';
 import { applyAct1CollisionHotfix } from '../CollisionHotfix.js';
 import { KeyedKnobDoor } from '../shared/KeyedKnobDoor.js';
+import { SignAnchor } from '../shared/SignAnchor.js';
 import { asset, solid } from '../../art/ArtDetails.js';
 import { getCorePersonnelProfiles } from '../../story/CharacterBible.js';
 import { buildArchiveGalleryTexture } from '../../art/ArtPass2Assets.js';
@@ -209,6 +210,8 @@ export class FirstCampus3F {
 
     // Night guard patrol checkpoint opposite the museum wall. The 316 spare key is hidden here.
     this.setGalleryTime = installPatrolGallery(this.zoneGroup, m);
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:2.4,y:2.77,z:2.28,rotationY:Math.PI,
+      width:1.35,height:.43,code:'316',title:'總醫師辦公室',header:'醫療行政區　｜　夜班交接',subtitle:'備鑰請洽東廊盡頭查哨點 ←'});
     const patrolBox=solid(this.zoneGroup,m.metal,[19,1.34,1.69],[.48,.62,.12]);
     patrolBox.name='GuardPatrolCheckpoint_3F';
     const patrolCanvas=document.createElement('canvas');patrolCanvas.width=560;patrolCanvas.height=480;
@@ -357,6 +360,8 @@ export class FirstCampus3F {
     // photo wall. The generated source image is used only for photographic crops;
     // all facility names and labels are redrawn from current game canon.
     const galleryRoot=new THREE.Group();galleryRoot.name='Archive_RefinedPhotoWall';galleryRoot.position.set(20,1.66,-7.06);this.zoneGroup.add(galleryRoot);
+    SignAnchor.buildWallPlaque({scene:galleryRoot,x:0,y:1.22,z:-.018,width:1.88,height:.39,
+      code:'3F',title:'文史館・封存資料室',header:'病歷管理室　｜　限授權調閱',subtitle:'八樓院史展原件　／　夜班名錄見右側書架'});
     solid(galleryRoot,m.floorWood,[0,0,-.035],[4.05,1.92,.10]);
     const galleryMaterial=new THREE.MeshStandardMaterial({color:0x3d3126,roughness:.74,metalness:0,emissive:0x100b07,emissiveIntensity:.18});
     const galleryFace=new THREE.Mesh(new THREE.PlaneGeometry(3.85,1.74),galleryMaterial);

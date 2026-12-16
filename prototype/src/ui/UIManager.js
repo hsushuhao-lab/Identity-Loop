@@ -1403,6 +1403,21 @@ export class UIManager {
     if (!headerEl || !listEl) return;
     headerEl.textContent = header;
     listEl.replaceChildren();
+    listEl.id='task-list';
+    const fold=document.createElement('button');
+    fold.type='button';fold.id='task-fold';
+    fold.setAttribute('aria-controls',listEl.id);
+    fold.setAttribute('aria-keyshortcuts','J');
+    const display=open=>{
+      panel.classList.toggle('folded',!open);
+      listEl.hidden=!open;
+      fold.setAttribute('aria-expanded',String(open));
+      fold.textContent=open?'收合':'展開';
+      if(!open)this.closeTaskGuide?.();
+    };
+    fold.onclick=()=>display(listEl.hidden);
+    headerEl.append(fold);
+    display(!panel.classList.contains('folded'));
 
     for (const item of items) {
       const row = document.createElement('div');
@@ -1450,6 +1465,7 @@ export class UIManager {
       button.setAttribute('aria-expanded','false');
     };
     button.onclick=()=>{
+      if(listEl.hidden)display(true);
       if(!guide.hidden)return this.closeTaskGuide();
       update();
       guide.hidden=false;

@@ -3,25 +3,29 @@ import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from '
 
 // A swept hairline, fitted to the forehead and ears of the portrait mesh.
 function comb(id){
-  const curl=id==='clerk',grey=id==='history'||id==='patient';
-  const fullness=curl?1.105:id==='er'?1.016:.986;
-  const fringe=({patient:.086,history:.082,clerk:.065,er:.061,watch:.077,lin:.074,cleaner:.078})[id];
+  const curl=id==='clerk',grey=['history','patient','outpatient'].includes(id);
+  const fullness=curl?1.085:id==='watch'?.94:.984;
+  const part=id==='er'?-.37:id==='lin'?.19:.38;
+  const fringe=({patient:.086,history:.082,clerk:.065,er:.061,watch:.077,lin:.074,cleaner:.078,pharmacist:.053,outpatient:.083})[id];
   return profileGeometry([[0,.091,.097],[.012,.095,.102],[.038,.097,.103],[.058,.094,.10],[.076,.083,.092],
     [.095,.068,.079],[.108,.047,.057],[.116,.022,.032],[.118,.004,.009]],{
     segments:96,
     warp:([x,y,z],angle,i)=>{
       const front=Math.max(0,-Math.cos(angle));
-      const wave=Math.sin(angle*(curl?14:37)+y*(curl?95:14));
-      const temple=curl?-.035:.017;
+      const wave=Math.sin(angle*(curl?14:33)+y*(curl?95:68));
+      const temple=curl?-.035:id==='er'?-.002:.011;
+      const sweep=Math.sin(angle)-part;
+      const fall=front**2*(id==='er'?.024:id==='pharmacist'?.019:id==='lin'?.014:.006);
       const ear=T.MathUtils.smoothstep(-Math.cos(angle),-.66,-.02);
       const line=T.MathUtils.lerp(-.068,temple,ear)+(fringe-temple)*front**.93+
-        .005*Math.sin(angle*(curl?7:4)+(grey?1:0))+.001*wave;
+        .005*Math.sin(angle*(curl?7:4)+(grey?1:0))+.002*wave+
+        fall*(Math.exp(-80*sweep*sweep)-.86*Math.exp(-8*(sweep-.38)**2));
       const radius=fullness*(1+wave*(curl?.035:.006))*(i===0?.946:1);
       const depth=z<0&&i<4?-.092*front**.51*(1-i*.012):z;
-      return [x*radius,line+(.125-line)*y/.118,(depth-.001)*radius];
+      return [x*radius+.008*Math.sin(y*24)*front,line+(.125-line)*y/.118,(depth-.001)*radius];
     },
     color:([x,y],a)=>{
-      const grain=.77+.15*Math.cos(a*47+y*11)+.13*Math.sin(a*31+y*6);
+      const grain=.82+.18*Math.cos(a*37+y*83)+.15*Math.sin(a*27+y*59);
       const shade=grain*(grey?.81+.33*Math.abs(x)*10:1);
       return [shade,shade,shade*.95];
     }
@@ -44,7 +48,7 @@ export function tailorWitness(root,rig,id){
   mergedCharacterMesh(rig.head,ears,ear.material,'Witness_Ears');
   replace('CroppedHair',comb(id));
   const skin=find('AdultFace').material;
-  skin.color.multiplyScalar(.43);
+  skin.color.multiplyScalar(.52);
   replace('Neck',profileGeometry([[.448,.068,.044],[.475,.067,.049],[.50,.057,.051],[.538,.05,.049],
     [.582,.049,.049],[.617,.057,.057]],{segments:24,color:([,y],a)=>{
       const k=.68+.24*Math.cos(a*2)+.14*Math.cos(a*5)+(.58-y);

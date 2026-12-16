@@ -3,6 +3,11 @@ on:
   push:
     branches: [codex/night-shift-field-notes]
   workflow_dispatch:
+    inputs:
+      clock:
+        type: choice
+        options: [realtime, fixed]
+        default: realtime
 permissions:
   contents: read
 jobs:
@@ -43,10 +48,10 @@ jobs:
           cache: npm
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci && npm run build && npx playwright install --with-deps chromium
-      - run: node scripts/cloud-keyboard.mjs ${{ matrix.role }}
+      - run: node scripts/cloud-keyboard.mjs ${{ matrix.role }} ${{ inputs.clock || 'fixed' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: keyboard-${{ matrix.role }}
+          name: keyboard-${{ matrix.role }}-${{ inputs.clock || 'fixed' }}
           path: prototype/qa-results/keyboard
           retention-days: 14

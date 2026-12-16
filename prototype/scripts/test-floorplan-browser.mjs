@@ -258,7 +258,11 @@ await log('key / log / HIS via real UI');
  await go(6,-1.2);await shot('first-glass-bypass',Math.PI);await card('first_ward_glass');await go(6,1);await shot('first-glass-vestibule',Math.PI);await card('first_ward_glass',true);await card('first_ward_glass');await go(6,-1.2);
  await roomTour();await go(0,3.2);
  await travel('first_campus_3f','stairs');await travel('first_campus_1f');await go(1,-6.8);await use('1F_MAIN_DOOR');assert((await page.locator('#subtitle-text').innerText()).includes('出不去'));await shot('1f-locked-glass',Math.PI);
- for(const [z,id] of [[-4,'1F_PHARM_GATE'],[4,'1F_OPD_GATE']]){await go(16.5,z);await use(id);await shot(`locked-${id}`,-Math.PI/2);assert.equal(await page.evaluate(id=>window.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.id===id).userData.locked,id),true);}
+ for(const [z,id] of [[-4,'1F_PHARM_GATE'],[4,'1F_OPD_GATE']]){
+  await go(16.5,z);await straight(21,z);await shot(`open-${id}`,-Math.PI/2);
+  assert.equal(await page.evaluate(id=>window.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.id===id).userData.type,id),'archive_document');
+  await straight(16.5,z);
+ }
  await go(-8,6.3);await shot('1f-clear-lift-opening',Math.PI);await travel('first_campus_2f');
  await go(-1.2,0);await card('ER_MAIN');await go(6.4,2.3);await shot('er-staff-entry',Math.PI);await card('ER_NURSE_ENTRY');await go(6.4,6);await shot('er-staff-bed-glass',-Math.PI/2);await card('ER_NURSE_BEDS');await go(9.6,6);await log('Staff-to-beds glass passage via two real card readers');await go(14.5,4.6);await card('ER_BEDS');await log('Entered controlled ER bed area');await go(20.5,0);await card('ER_HILLSIDE');await go(24,0);await shot('er-hillside',Math.PI/2);await go(20.5,0);await card('ER_HILLSIDE',true);await travel('first_campus_8f');
  await go(-1.6,0);await shot('8f-card-gate',-Math.PI/2);await portal('BRIDGE_ACCESS','skybridge');await straight(30,0);await shot('bridge-middle',-Math.PI/2);await straight(58.4,0);await portal('BRIDGE_SECOND','second_campus_2f');await shot('second2-gate',Math.PI/2);await travel('second_campus_5f');await shot('second5-core',Math.PI);await go(72,3.2);await shot('second5-direct-entry',0);await card('second_ward');await go(72,1);await shot('second5-vestibule',0);

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { artRoot, asset, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
-import { furnishOutpatients } from '../../art/OutpatientHall.js';
+import { furnishOutpatients, waitingRowPitch } from '../../art/OutpatientHall.js';
 import { dressFirstReception } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
@@ -34,9 +34,7 @@ export class FirstCampus1F {
     this.gf.buildFloor(this.zoneGroup, this.walkables, 2, 0, 0, 32, 16, this.gf.materials.floorTile);
     this.gf.buildCeiling(this.zoneGroup, 2, lobbyHeight, 0, 32, 16);
 
-    // Outer perimeter walls. The east wall is segmented so the closed glass-fronted
-    // pharmacy/drug-storage and outpatient areas read as real locked rooms rather than
-    // decorative panels placed on a solid wall.
+    // Two open 3.2 m bays lead to the outpatient wing.
     this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, -6.8, 0.4, lobbyHeight, 2.4);
     this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, 0.0, 0.4, lobbyHeight, 4.8);
     this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, 6.8, 0.4, lobbyHeight, 2.4);
@@ -44,81 +42,14 @@ export class FirstCampus1F {
     this.gf.buildWall(this.zoneGroup,this.colliders,5.8,lobbyHeight/2,8,24.4,lobbyHeight,.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,-8,3.6,8,3.2,.8,.4);  // North wall
 
-    const buildClosedSteelBay = (z, title) => {
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.6, 3.2), this.gf.materials.metal);
-      glass.position.set(17.85, 1.3, z);
-      this.zoneGroup.add(glass);
-      CollisionFactory.addBox(this.colliders, 17.88, 1.3, z, 0.16, 2.6, 3.2);
-
-      // Stainless perimeter and center mullion make the locked glass door legible.
-      for (const zOff of [-1.56, 0, 1.56]) {
-        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.7, 0.07), this.gf.materials.stainless);
-        mullion.position.set(17.80, 1.35, z + zOff);
-        this.zoneGroup.add(mullion);
-      }
-      for (const y of [0.08, 2.62]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 3.2), this.gf.materials.stainless);
-        rail.position.set(17.80, y, z);
-        this.zoneGroup.add(rail);
-      }
-
-      // A shallow sealed room behind the glass prevents exterior/void views while
-      // remaining non-walkable during night duty.
-      this.gf.buildFloor(this.zoneGroup, null, 19.0, 0.02, z, 2.0, 3.2, this.gf.materials.floorTile);
-      this.gf.buildCeiling(this.zoneGroup, 19.0, lobbyHeight, z, 2.0, 3.2);
-      this.gf.buildWall(this.zoneGroup, this.colliders, 20.0, lobbyHeight / 2, z, 0.4, lobbyHeight, 3.2);
-      this.gf.buildWall(this.zoneGroup, this.colliders, 19.0, lobbyHeight / 2, z - 1.6, 2.0, lobbyHeight, 0.2);
-      this.gf.buildWall(this.zoneGroup, this.colliders, 19.0, lobbyHeight / 2, z + 1.6, 2.0, lobbyHeight, 0.2);
-      this.gf.buildWall(this.zoneGroup,this.colliders,18,3.3,z,.4,1.4,3.2);
-      return glass;
-    };
-
-    // 1. Pharmacy / drug-storage facade (z = -4.0), closed behind glass at night.
-    const pharmShutter = buildClosedSteelBay(-4.0, '門診藥局／藥庫');
-    pharmShutter.userData = {
-      interactable: true,
-      id: '1F_PHARM_GATE',
-      type: 'closed_door',
-      locked: true,
-      label: '檢視夜間鎖閉的門診藥局／藥庫'
-    };
-    this.interactables.push(pharmShutter);
-
-    SignAnchor.buildWallPlaque({
-      scene: this.zoneGroup,
-      x: 17.792,
-      y: 2.89,
-      z: -4.0,
-      rotationY: -Math.PI / 2,
-      code: 'PHARM',
-      title: '【夜間未開放】門診藥局／藥庫',
-      subtitle: 'PHARMACY / DRUG STORAGE CLOSED AT NIGHT',
-      header: '青嶺醫療中心 ｜ 藥劑科'
-    });
-
-    // 2. Outpatient clinic facade (z = 4.0), also a visibly locked glass frontage.
-    const opdShutter = buildClosedSteelBay(4.0, '門診診間區');
-    opdShutter.userData = {
-      interactable: true,
-      id: '1F_OPD_GATE',
-      type: 'closed_door',
-      locked: true,
-      label: '檢視夜間閉館的門診區',
-      subtitle: '「門診區日間營業結束，夜間暫停開放。」'
-    };
-    this.interactables.push(opdShutter);
-
-    SignAnchor.buildWallPlaque({
-      scene: this.zoneGroup,
-      x: 17.792,
-      y: 2.89,
-      z: 4.0,
-      rotationY: -Math.PI / 2,
-      code: 'OPD',
-      title: '【夜間未開放】門診診間區',
-      subtitle: 'OUTPATIENT CLINICS CLOSED',
-      header: '青嶺醫療中心 ｜ 門診部'
-    });
+    for(const z of [-4,4]){
+      this.gf.buildFloor(this.zoneGroup,this.walkables,22,0,z,8,7.8,this.gf.materials.floorTile);
+      this.gf.buildCeiling(this.zoneGroup,22,lobbyHeight,z,8,7.8);
+      this.gf.buildWall(this.zoneGroup,this.colliders,18,3.4,z,.4,1.2,3.2);
+      this.gf.buildWall(this.zoneGroup,this.colliders,26,2,z,.4,4,8);
+      this.gf.buildCeilingLight(this.zoneGroup,21.5,3.95,z,1.35,7,z<0?0xd4efe8:0xffdfb7);
+    }
+    for(const z of [-7.9,0,7.9])this.gf.buildWall(this.zoneGroup,this.colliders,22,2,z,8,4,.25);
 
     // West wall with elevator / stairs core
     this.gf.buildWall(this.zoneGroup, this.colliders, -14, lobbyHeight / 2, 0, 0.4, lobbyHeight, 16);
@@ -398,7 +329,7 @@ export class FirstCampus1F {
     // 3. PUBLIC WAITING LOUNGE (x: 8 to 16, z: -5 to 5)
     // ==========================================
     for (let row = -1; row <= 1; row++) {
-      CollisionFactory.addBox(this.colliders, 12.0, 0.35, row * 3.5, 5.5, 0.7, 0.7);
+      CollisionFactory.addBox(this.colliders, 12.0, 0.35, row * waitingRowPitch, 5.5, 0.7, 0.7);
     }
 
     // Lobby grand chandelier / ceiling fixtures

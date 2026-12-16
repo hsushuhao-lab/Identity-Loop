@@ -72,7 +72,98 @@ function register(zone,mesh,part,label){
   zone.interactables.push(mesh);
 }
 
+export const waitingRowPitch=2.25;
+
+function serviceRoom(zone,art,z){
+  const pharmacy=z<0;
+  const room=new THREE.Group();
+  room.name=pharmacy?'NightPharmacy':'OutpatientClinic';
+  room.position.z=z;
+  art.add(room);
+  const paint=pharmacy?teal:oak;
+  const sign=(x,y,title,small)=>{
+    face(room,printed(768,160,c=>{
+      c.fillStyle=pharmacy?pine:'#582e23';c.fillRect(0,0,768,160);
+      type(c,title,384,84,68);type(c,small,384,134,29,gold);
+    }),2.9,.604,x,y,0,-Math.PI/2);
+  };
+  sign(17.78,3.19,pharmacy?'門 診 藥 局':'門 診 診 間',pharmacy?'PHARMACY   /   夜間領藥':'OUTPATIENT   /   夜間複診');
+  sign(25.78,2.76,pharmacy?'處 方 調 劑':'０１　內 科',pharmacy?'領藥請出示本人證件':'看診中　請輕聲');
+  sign(21.963,.63,pharmacy?'領 藥　０１':'報 到　０１',pharmacy?'核對藥袋姓名、數量':'請備妥健保卡及轉診單');
+  const service=addModel(room,room.name+'Desk',s=>{
+    s.box(22.4,.493,0,.82,.986,3.18,paint);
+    s.box(22.4,1.023,0,.93,.074,3.33,ivory);
+    s.box(21.971,.113,0,.043,.165,3.19,ink);
+    for(const dz of [-1.51,1.51])s.box(21.978,.557,dz,.032,.826,.039,edge);
+    for(const side of [-1,1]){
+      s.box(17.765,1.4,side*1.605,.09,2.8,.079,steel);
+      s.box(19.85,.006,side*1.06,3.6,.008,.049,paint);
+    }
+    s.box(17.765,2.8,0,.1,.072,3.27,edge);
+    s.box(20.78,.006,0,.088,.008,2.12,edge);
+    // Dispensing drawers, amber medicine bottles and stacked prescription boxes.
+    if(pharmacy){
+      s.box(25.414,1.15,0,.553,2.3,5.49,ink);
+      for(let i=-4;i<=4;i++){
+        for(let k=0;k<3;k++){
+          s.box(25.115,.215+.34*k,i*.59,.108,.326,.566,teal);
+          s.box(25.052,.235+.34*k,i*.59,.022,.069,.162,ivory);
+        }
+        for(let j=0;j<2;j++){
+          const h=1.1+j*.57;
+          s.box(25.06,h,i*.59,.516,.044,.59,edge);
+          if((i+j)%2){
+            for(const d of [-.133,.133]){
+              s.cylinder(24.97,h+.158,i*.59+d,.094,.094,.272,0x7c3720);
+              s.cylinder(24.97,h+.317,i*.59+d,.071,.071,.046,ivory);
+              s.cylinder(24.97,h+.156,i*.59+d,.096,.096,.13,ivory);
+            }
+          }else for(let n=0;n<3;n++)s.box(25,h+.073+n*.103,i*.59,.283,.102,.451,n===1?teal:ivory);
+        }
+      }
+      for(let i=0;i<3;i++)s.rounded(22.39,1.109+.098*i,1,.51,.098,.288,.018,i===1?teal:ivory);
+    }else{
+      // Padded examination couch, headrest, steel frame and folding privacy curtain.
+      for(const x of [22.68,24.38])for(const dz of [2.43,3.15])s.box(x,.342,dz,.055,.684,.055,steel);
+      s.box(23.53,.627,2.79,2.22,.099,.916,ink);
+      s.rounded(23.53,.755,2.79,2.22,.157,.91,.065,teal);
+      s.rounded(24.28,.907,2.79,.424,.149,.724,.072,ivory);
+      s.box(24.86,2.61,2.058,1.74,.036,.053,steel);
+      for(let i=0;i<17;i++)s.box(24.07+i*.095,1.433,2.06,.096,2.31,i%2?.15:.094,i%2?0x91978b:0xadb4a5);
+      for(let i=0;i<6;i++)s.box(22.48,1.218,.813+i*.1,.335,.316,.095,i%2?ink:edge);
+    }
+    s.box(22.52,1.084,-1.06,.28,.048,.433,ink);
+    s.box(22.52,1.22,-1.06,.059,.24,.066,steel);
+    s.rounded(22.5,1.44,-1.06,.093,.416,.625,.027,ink);
+    s.box(22.553,1.44,-1.06,.015,.376,.591,0x567b76);
+  });
+  service.name=room.name+'Counter';
+  const obstacle=(x,dz,w,d,h)=>zone.colliders.push(new THREE.Box3(
+    new THREE.Vector3(x-w/2,0,z+dz-d/2),new THREE.Vector3(x+w/2,h,z+dz+d/2)));
+  obstacle(22.4,0,.93,3.33,1.06);
+  if(pharmacy)obstacle(25.25,0,.94,5.49,2.3);
+  else{
+    obstacle(23.53,2.79,2.22,.916,1);
+    obstacle(24.86,2.058,1.74,.15,2.61);
+  }
+  const record=addModel(room,'opd-docket',s=>{
+    s.box(0,.016,0,.413,.032,.537,oak);
+    s.box(0,.042,0,.37,.02,.492,ivory);
+    for(let i=0;i<7;i++)s.box(-.102+i*.038,.054,0,.009,.004,.376,ink);
+    s.box(.174,.058,0,.049,.025,.181,steel);
+    s.box(-.111,.058,.148,.073,.006,.076,0x9c3924);
+  });
+  record.position.set(22.18,1.06,-.58);
+  record.userData={interactable:true,type:'archive_document',id:pharmacy?'1F_PHARM_GATE':'1F_OPD_GATE',
+    label:pharmacy?'查看未領藥袋的退回單':'翻閱最後一本門診病歷',
+    documentTitle:pharmacy?'退藥登記簿　／　未領':'內科第一診　／　家屬代述',
+    pages:[pharmacy?'藥袋上的姓名被水暈開，只剩病床欄「409-A」。\n\n我把它放回架上，妹妹踮著腳說：「媽媽還在看診。她說不可以讓別人代領。」\n\n那孩子一走，袋底又多出一行字。\n領藥人：本人。':'「我沒有看病。我只是陪媽媽來的。」\n\n孩子說，媽媽進診間前，交代她聽見名字才可以起來。她說得很小聲，怕蓋過廣播。\n\n診間紀錄最後一筆只有四個字：\n隨母離院。']};
+  zone.interactables.push(record);
+}
+
 export function furnishOutpatients(zone,art){
+  for(const z of [-4,4])serviceRoom(zone,art,z);
+  for(const row of art.children)if(row.name==='First1F_WaitingSeatRow')row.position.z=Math.sign(row.position.z)*waitingRowPitch;
   const directory=addModel(art,'opd-directory',s=>{
     s.box(0,0,0,4.46,1.546,.099,ink);
     for(const y of [-.775,.775])s.box(0,y,.018,4.53,.04,.134,edge);
@@ -81,13 +172,13 @@ export function furnishOutpatients(zone,art){
   face(directory,printed(1152,384,c=>{
     c.fillStyle=pine;c.fillRect(0,0,1152,384);
     type(c,'青 嶺 醫 療 中 心　　 門 診 流 程',576,70,47);
-    for(const [i,title] of ['取 號','掛 號','候 診','批 價'].entries()){
+    for(const [i,title] of ['掛 號','診 間','批 價','領 藥'].entries()){
       const x=28+268*i;
       c.fillStyle='#bdb89d';c.fillRect(x,108,238,172);
       type(c,'0'+(i+1),x+119,162,38,'#835733');
       type(c,title,x+119,246,61,pine);
     }
-    type(c,'夜間急診請至二樓　　　掛號批價及候診區　→',574,351,39,gold);
+    type(c,'急診請至二樓　　　門診、藥局請沿候診區兩側直行　→',574,351,39,gold);
   }),4.362,1.454,0,0,.052);
   for(const [i,title] of ['夜 間 急 診','正 門 出 口','服 務 櫃 台','候 診 區','領 藥 窗 口'].entries()){
     const stand=art.getObjectByName('Lobby_PublicInformationStand_'+(i+1));
@@ -176,14 +267,14 @@ export function furnishOutpatients(zone,art){
   zone.interactables.push(dispenser);
 
   const seats=addModel(art,'opd-priority',s=>{
-    for(const z of [-3.5,0,3.5]){
+    for(const z of [-waitingRowPitch,0,waitingRowPitch]){
       for(const x of [13.061,14.122]){
         s.rounded(x,.462,z-.055,.916,.043,.498,.016,0xab703c,-.06);
         s.rounded(x,.735,z+.222,.916,.392,.092,.039,0xb17a43,-.17);
         s.box(x,.927,z+.257,.776,.018,.092,edge);
       }
     }
-    for(let i=0;i<5;i++)s.sheet(10.95,.496+i*.004,3.459,.249,.32,i%2?ivory:0x917c5a,.15*i,(x,z)=>.062*z);
+    for(let i=0;i<5;i++)s.sheet(10.95,.496+i*.004,waitingRowPitch-.041,.249,.32,i%2?ivory:0x917c5a,.15*i,(x,z)=>.062*z);
     // Two parallel queue marks and brass stops in front of the cashier.
     for(const x of [.35,2,3.65]){
       for(const side of [-.47,.47])s.box(x+side,.006,2.58,.041,.006,1.956,teal);
@@ -194,7 +285,7 @@ export function furnishOutpatients(zone,art){
   const priority=printed(512,70,c=>{
     c.fillStyle='#7e422c';c.fillRect(0,0,512,70);type(c,'博 愛 座　　 優 先 入 座',256,52,41);
   });
-  for(const z of [-3.5,0,3.5])face(seats,priority,.821,.113,14.122,.816,z+.292).rotation.x=-.17;
+  for(const z of [-waitingRowPitch,0,waitingRowPitch])face(seats,priority,.821,.113,14.122,.816,z+.292).rotation.x=-.17;
 
   const bag=addModel(art,'opd-satchel',s=>{
     const leather=0x943523;

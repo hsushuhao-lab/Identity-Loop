@@ -9,8 +9,8 @@ function sign(parent,title,sub,w,x,y,z,yaw=0){
  const map=printed(512,124,c=>{
    c.fillStyle='#203b36';c.fillRect(0,0,512,124);
    c.strokeStyle='#b2a37c';c.lineWidth=3;c.strokeRect(6,6,500,112);
-   c.fillStyle='#f0eacb';c.textAlign='center';c.font='bold 46px serif';c.fillText(title,256,60);
-   c.fillStyle='#ddc088';c.font='22px monospace';c.fillText(sub,256,99);
+   c.fillStyle='#f0eacb';c.textAlign='center';c.font='bold 46px serif';c.fillText(title,256,60,482);
+   c.fillStyle='#ffe0a3';c.font='bold 27px sans-serif';c.fillText(sub,256,101,478);
  });
  return face(parent,map,w,w*124/512,x,y,z,yaw);
 }
@@ -86,8 +86,8 @@ function evidenceArt(prop,id){
      c.fillStyle='#d1b98c';c.fillRect(0,0,280,224);
      c.strokeStyle='#883e2a';c.lineWidth=3;c.strokeRect(9,9,262,206);
      c.textAlign='center';c.fillStyle='#853627';c.font='bold 44px serif';c.fillText('封 存',140,62);
-     c.fillStyle='#433429';c.font='19px serif';c.fillText('舊病棟　運送專用',140,104);
-     c.font='17px monospace';c.fillText('MH – 2018 – 4B – 09',140,135);
+     c.fillStyle='#433429';c.font='bold 22px serif';c.fillText('四樓病房　運送專用',140,104);
+     c.font='bold 20px monospace';c.fillText('MH-2018-09',140,135);
      c.fillText('2018 . 10 . 13',140,181);
      c.beginPath();c.arc(206,164,37,0,Math.PI*2);c.stroke();
    });
@@ -95,16 +95,19 @@ function evidenceArt(prop,id){
  }else if(id==='news'){
    const clipping=printed(260,347,c=>{
      c.fillStyle='#cebd96';c.fillRect(0,0,260,347);
-     c.fillStyle='#392e21';c.font='bold 29px serif';c.fillText('市立醫院跳電',21,52);
-     c.font='bold 19px serif';c.fillText('家屬控訴病人憑空消失',18,83);
+     c.fillStyle='#392e21';c.font='bold 18px serif';c.fillText('地方晚報　2018.10.14',18,26);
+     c.font='bold 28px serif';c.fillText('昏迷病人自行出院？',17,70,228);
      c.fillRect(17,96,221,3);c.fillRect(18,114,110,82);
      c.fillStyle='#988a72';
      for(let i=0;i<4;i++)for(let j=0;j<3;j++)c.fillRect(24+i*26,120+j*25,15,15);
      c.fillStyle='#54483a';
      for(let i=0;i<24;i++)for(const x of [18,135])if(i>8||x>18)c.fillRect(x,115+i*9,81+i*17%19,4);
-     c.strokeStyle='#943e2c';c.lineWidth=4;c.beginPath();c.ellipse(123,73,116,25,-.09,0,Math.PI*2);c.stroke();
+     c.save();c.translate(127,199);c.rotate(-.19);
+     c.fillStyle='#e6d2a9';c.fillRect(-90,-37,180,74);
+     c.strokeStyle='#8a251c';c.lineWidth=5;c.strokeRect(-87,-34,174,68);
+     c.fillStyle='#8a251c';c.font='bold 48px serif';c.textAlign='center';c.fillText('撤 稿',0,16);c.restore();
    });
-   face(prop,clipping,.274,.367,0,1.64,-.161).rotation.z=-.044;
+   face(prop,clipping,.366,.489,0,1.61,-.161).rotation.z=-.044;
  }else{
    const frost=printed(240,240,c=>{
      const gradient=c.createRadialGradient(118,97,66,120,117,156);
@@ -132,17 +135,17 @@ export function buildWardArchive(zone,walls){
  gf.buildCeilingLight(g,13,3.15,7.5,.42,4);
  const lintel=addModel(g,'4b-lintel',s=>s.box(0,0,0,1.76,.73,.22,green));
  lintel.position.set(9.65,2.835,2);
- sign(g,'舊 4B　配藥室','NIGHT SERVICE   /   404',1.67,9.65,2.65,1.86,Math.PI);
+ sign(g,'四樓病房・留件處','← 家屬留言與剪報　↑ 封存貨梯',1.67,9.65,2.69,1.86,Math.PI);
  const frame=addModel(g,'4b-dispensary-lintel',s=>s.box(0,0,0,.22,.93,1.59,green));
  frame.position.set(11.55,2.735,6.22);
- sign(g,'配藥室','DISPENSARY',1.12,11.416,2.62,6.22,-Math.PI/2);
- sign(g,'←  舊 4B 留件處','4B   /   FAMILY DESK',1.48,7.02,2.18,1.86,Math.PI);
- sign(g,'舊 4B 留件處  →','FAMILY DESK   /   4B',1.56,4.91,2.13,.142);
+ sign(g,'配藥室','退藥盤・停電處理單',1.12,11.416,2.62,6.22,-Math.PI/2);
+ sign(g,'← 四樓病房留件處','選查　剪報・配藥室・封存貨梯',1.48,7.02,2.18,1.86,Math.PI);
+ sign(g,'四樓病房留件處 →','選查　剪報・配藥室・封存貨梯',1.56,4.91,2.13,.142);
  const root=new Group();root.name='OldWard4B';g.add(root);
  for(const [id,build,x,z,yaw,w,d,h,sub] of [
-   ['news',phone,13.04,4.36,Math.PI,1.42,.66,2.24,'404    /    2018 . 10 . 14'],
+   ['news',phone,13.04,4.36,Math.PI,1.42,.66,2.24,'撤稿剪報　／　2018.10.14'],
    ['lift',elevator,9.91,9.55,Math.PI,2.84,.48,2.47,'B2    /    02 : 15'],
-   ['cooler',fridge,14.13,7.33,-Math.PI/2,1.21,1,2.28,'4B    /    02 : 30']
+   ['cooler',fridge,14.13,7.33,-Math.PI/2,1.21,1,2.28,'四樓病房　／　02 : 30']
  ]){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;
