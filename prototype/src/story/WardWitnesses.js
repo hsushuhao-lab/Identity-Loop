@@ -71,6 +71,11 @@ export function backupVoice(t){
 export function conversation(zone,run){
  const [id,name,job,,opening]=people[zone],e=run.evidence;
  const [file,detail,trust,closed]=accounts[id];
+ const annie=e['rule:annie'],trail=e['rule:trail'];
+ const sighting=id==='cleaner'&&trail?(trail.category==='witness'?'「剛才背對著走的那雙鞋？我把鞋底擦乾了，裡面還在下雨。」':'「我擦了三次，你那張臉還印在地上。別再順著腳印走了。」')
+   :id==='lin'&&annie?(annie.category==='witness'?'「把掌印收好。別讓人替你送到樓下。我接過兩次，每次打開都只剩白紙。」':'「安妮學會了你的姓。剛才我叫你，儲藏室裡先答了一聲。」')
+   :id==='history'&&e['rule:glass']&&!annie?'「別用手擦。當年我們把三樓那具教學人偶的手攤開，玻璃上的印子才消失。」':'';
+
  const ally=e['ally:'+id],refused=e['silence:'+id],item=files[file][0];
  const hasFile=e['4b:'+file],done=run.wardTape?.stage==='done';
  const options=[['談今晚的名冊與證物','case']];
@@ -84,7 +89,7 @@ export function conversation(zone,run){
  if(ally&&canCall)options.push(call);
  options.push(['先讓對方休息','leave']);
  const state=run.wardTape?.partner===id?'B2 接應人':ally?'願意作證':refused?'有所保留':'夜班訪談';
- return {id,name,job,opening:ally?(done?'「那一晚的事，我會親口說給調查員聽。」':trust):refused?closed:opening,options,state,detail,trust,closed,item,canCall,call,found,canVouch:!ally&&(id!=='clerk'||checked)};
+ return {id,name,job,opening:sighting||(ally?(done?'「那一晚的事，我會親口說給調查員聽。」':trust):refused?closed:opening),options,state,detail,trust,closed,item,canCall,call,found,canVouch:!ally&&(id!=='clerk'||checked)};
 }
 export function settleWitness(person,answer,manager){
  const ally=answer==='ally';

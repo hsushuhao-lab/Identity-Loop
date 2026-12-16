@@ -136,6 +136,22 @@ function still(t){
   <path d="M115 222L153 263L178 216M153 263V451" fill="none" stroke="#b5a788" opacity=".48" stroke-width="2"/>
   ${flower?'<path d="M126 321Q68 295 98 350L125 351" fill="none" stroke="#d1c6a8" stroke-width="8"/><path d="M112 315H187L183 370H119Z" fill="#cec4aa"/><path d="M112 315H187" stroke="#612721" stroke-width="6"/>':''}</g>`;
  const art={
+   annie:`<defs>
+    <linearGradient id="vinyl" x2=".93" y2=".28"><stop stop-color="#544237"/><stop offset=".41" stop-color="#cdac8b"/><stop offset=".78" stop-color="#a48468"/><stop offset="1" stop-color="#574338"/></linearGradient>
+    <pattern id="tiles" width="74" height="61" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="72" height="59" rx="2" fill="#2e514c"/></pattern>
+    </defs><path fill="url(#tiles)" opacity=".51" d="M0 0H300V450H0Z"/>
+    <g transform="rotate(-13 150 270)">
+      <path d="M88 456L103 301Q105 278 77 235L38 166Q27 143 41 139Q56 133 69 155L94 191L79 90Q76 70 92 69Q106 67 109 87L123 164L123 52Q123 30 141 32Q155 33 154 53L154 161L167 68Q171 51 184 55Q197 59 195 77L183 175L207 112Q213 98 225 104Q236 110 230 129L211 211Q204 258 181 294L177 451Z" fill="url(#vinyl)" stroke="#3e382b" stroke-width="2"/>
+      <path d="M89 193Q136 179 153 246M116 248Q171 245 201 210M106 277Q154 286 184 270M87 121L110 117M124 95H152M162 116L187 119M200 149L221 157" stroke="#543e2e" fill="none" opacity=".63" stroke-width="2"/>
+      <g fill="#82180f" opacity=".76">
+        <ellipse cx="136" cy="65" rx="10" ry="23"/><ellipse cx="178" cy="92" rx="10" ry="22"/><ellipse cx="96" cy="94" rx="10" ry="17"/>
+        <path d="M126 182Q151 165 194 192L185 230L176 218L165 247L162 217L144 238L135 209L118 201Z M135 58l4 98 3-95 M163 208l6 75 1-87"/>
+      </g>
+      <path d="M79 462L93 338L191 329L200 454" fill="#244254"/>
+      <g transform="rotate(-6 142 310)"><rect x="87" y="290" width="107" height="43" rx="4" fill="#decfac" stroke="#857865"/>
+      <text x="106" y="306" font-size="10" fill="#414135" font-family="monospace">CPR・教學用</text>
+      <path d="M105 324H176" stroke="#81332a"/><circle cx="95" cy="310" r="4" fill="#605643"/></g>
+    </g>`,
    evidence:'<g transform="rotate(9 150 230)"><rect x="33" y="74" width="218" height="296" rx="4" fill="#5e4832"/><rect x="47" y="87" width="195" height="272" fill="#d6c7a2"/><path d="M64 140H224M64 178H224M64 216H224M64 254H224M64 292H224M64 330H224M100 140V330M180 140V330" stroke="#766f58"/><text x="61" y="123" font-size="20" fill="#293c36">物 品 交 接 簿</text><path d="M145 70v52a7 7 0 0 1-14 0V66a11 11 0 0 1 22 0v42" stroke="#888" fill="none" stroke-width="4"/></g><g transform="rotate(-16 120 324)"><path d="M38 261h203v121H38Z" fill="#c1b698"/><text x="55" y="294" font-size="18" fill="#374a40">夜間領回聯</text><path d="M54 307H225 M54 332H225 M54 359H225" stroke="#675940"/><circle cx="190" cy="336" r="31" stroke="#893322" stroke-width="3" fill="none"/><text x="168" y="342" font-size="19" fill="#892c1a">代領</text></g>',
    mother:figure('url(#flowers)',true),order:figure('#b3b3a3'),
    lift:figure(t.blue?'#225c91':'#37735a'),dark:figure(t.blue?'#225c91':'#37735a'),
@@ -153,7 +169,7 @@ function still(t){
 export function askAnnie(manager,sound){
  const card=openCard(),memory=annieStory(manager.currentIdentity);
  card.tab.hidden=true;
- const image=still({stage:'evidence'});
+ const image=still({stage:'annie'});
  sound.playGlassTaps();
  card.render('院內怪談　／　窗上的血手印','「值班的人也要戴手環。」',memory.body,'訓練人偶　／　安妮',image,[
    ['不回答。用複寫紙拓下她的左掌','print'],
@@ -190,7 +206,7 @@ export async function reviewArchive(manager,sound){
  const {body,corroborated}=reviewDossier(run);
  card.tab.hidden=true;
  sound.playPaperSign();
- card.render('封存層　／　出院原件覆核台','誰把他送出了醫院？',body,corroborated?'旁證足以申請複查':'尚缺旁證　可查兩側紙本',still({stage:'file'}),[
+ card.render('封存層　／　出院原件覆核台',run.wardTape?.stage==='done'?'誰把他送出了醫院？':'我的筆跡怎麼會在離院名冊上？',body,corroborated?'旁證足以申請複查':'尚缺旁證　可查兩側紙本',still({stage:'file'}),[
    [corroborated?'連同旁證送交家屬，申請重查':'只送交現有單據，院方可能拒絕重查','send'],
    [run.wardTape?.stage==='done'?'遮住小滿的名字，自己保管原件':'封存證人姓名，自己保管原件','keep'],
    ['暫不結案，先找底聯與缺角的印章','leave']

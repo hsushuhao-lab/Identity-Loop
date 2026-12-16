@@ -209,7 +209,7 @@ function serviceRoom(zone,art,z){
     }),2.9,.604,x,y,0,-Math.PI/2);
   };
   sign(17.78,3.19,pharmacy?'門 診 藥 局':'門 診 診 間',pharmacy?'PHARMACY   /   夜間領藥':'OUTPATIENT   /   夜間複診');
-  sign(25.78,2.76,pharmacy?'處 方 調 劑':'０１　內 科',pharmacy?'領藥請出示本人證件':'看診中　請輕聲');
+  if(!pharmacy)sign(25.78,2.76,'０１　內 科','看診中　請輕聲');
   if(pharmacy){
     sign(21.963,.63,'領 藥　０１','核對藥袋姓名、數量');
     face(room,printed(640,144,c=>{

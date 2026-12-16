@@ -427,6 +427,7 @@ export class IdentityRouteDirector {
 
     if(this.gameState.getFlag('BRIDGE_OVERRIDE_PENDING')&&!this.manager.runSave.runEnded){
       this.gameState.setFlag('BRIDGE_OVERRIDE_PENDING',false);
+      if(!this.gameState.getFlag('BRIDGE_NO_LOOKBACK_RULE_ACTIVE'))return;
       this.gameState.setFlag('BRIDGE_NO_LOOKBACK_RULE_ACTIVE',false);
       this.gameState.setFlag('BRIDGE_MANUAL_LOOKBACK_AFTER_SAFE_CHOICE',false);
       this.gameState.setFlag('BRIDGE_LOOKBACK_FAILURE',true);
@@ -1190,7 +1191,7 @@ export class IdentityRouteDirector {
     this.uiManager.openStoryChoice({
       title:'空中天橋',
       body:'剛才那個白袍人影就在身後。\n\n理智告訴你不能回頭，但你非常想確認她到底是誰。',
-      hint:'選擇忍住後，繼續朝第一院區前進。直到離開天橋前，鏡頭也要朝前。',
+      hint:'忍住，繼續回第一院區值班。回頭確認會追查白袍的怪談，有人再也沒有走出天橋。',
       primaryText:'忍住，不回頭',
       secondaryText:'回頭確認',
       onPrimary:()=>{
@@ -1198,10 +1199,9 @@ export class IdentityRouteDirector {
         this.gameState.setFlag('M5_BRIDGE_RESOLVED',true);
         this.gameState.setFlag('M5_BRIDGE_COMMITTED',true);
         this.gameState.setFlag('M5_ROUTE_CHOICE_RESOLVED',true);
-        this.gameState.setFlag('BRIDGE_NO_LOOKBACK_RULE_ACTIVE',true);
-        this.worldRouter.activeZoneInstance?.armManualNoLookbackRule?.();
+        this.gameState.setFlag('BRIDGE_NO_LOOKBACK_RULE_ACTIVE',false);
         this.uiManager.showDialogue([
-          {speaker:'內心',text:'「不能回頭。先走出去。」'}
+          {speaker:'內心',text:'「玻璃裡的人沒跟上來。前面就是第一院區了。」'}
         ],()=>{ void this.completeBeat(); });
       },
       onSecondary:()=>{
@@ -1852,7 +1852,7 @@ export class IdentityRouteDirector {
     if(detour)objective='返回'+zoneLabels[home]+'｜'+objective;
     const ward=this.objectiveZone==='first_campus_4f'&&wardLead(this.manager.runSave);
     const legend=legendLead(this.manager.runSave,this.objectiveZone,this.worldRouter.activeZoneInstance);
-    this.uiManager.renderTaskBoard('找回身分　／　夜班', [
+    this.uiManager.renderTaskBoard('找回身分', [
       {
         id: 'identity-route-objective',
         state: 'active',

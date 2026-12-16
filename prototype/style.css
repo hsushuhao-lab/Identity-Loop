@@ -862,6 +862,8 @@ body.his-flicker #canvas-container{animation:his-power-flicker .42s linear}
 }
 .identity-route-mode .journal-note {color:#2d3530; border-color:#b6b29c; line-height:1.65}
 .identity-route-mode .journal-note::before {content:none}
+.identity-route-mode .journal-note.identity-note {font-weight:600; color:#173c34; background:#536d5015; border-left:3px solid #37544c; padding-left:14px}
+.identity-route-mode .journal-note.rumor-note {color:#703429}
 .identity-route-mode .journal-empty {padding-top:16px; color:#58594e}
 
 /* Legend 01 assignment form */
@@ -1075,12 +1077,19 @@ body:not(.touch-mode) #task-panel #task-fold::after { content:"J"; padding:0 3px
 #task-panel :is(#ward-mystery,#night-rule) .task-text { color:#edc7ad; }
 #task-panel :is(#ward-mystery,#night-rule) .status-box { border-color:#ce9371; transform:rotate(45deg) scale(.68); }
 #rule-prompt {
-  position:absolute; left:50%; bottom:24%; transform:translateX(-50%); pointer-events:none;
+  position:fixed; z-index:18; left:50%; bottom:32%; transform:translateX(-50%); pointer-events:none;
+  width:max-content; box-sizing:border-box;
   max-width:min(36em,75vw); padding:9px 16px; border-left:2px solid #c38d69;
   background:linear-gradient(90deg,#141913f5,#14201eed); color:#f4dabc;
   font:500 15px/1.65 serif; letter-spacing:.08em; text-shadow:0 1px 3px #000;
 }
 body:has(dialog[open],.modal-overlay.active,.cutscene-overlay.active,#identity-loop-panel.visible) #rule-prompt { display:none; }
+.night-nearby summary { cursor:pointer; color:#c8d1c3; font:13px/1.7 system-ui,sans-serif; padding-block:3px; }
+.night-nearby summary:hover,.night-nearby[open] summary { color:#ecd9ac; }
+.night-nearby[open] { max-height:25vh; overflow-y:auto; }
+#task-panel .night-nearby .task-item { margin-top:4px; padding-left:6px; }
+#task-panel .night-nearby .status-box { display:none; }
+#task-panel .task-header { white-space:nowrap; }
 #task-guide { padding:4px 10px; border:1px solid #aa9b725e; border-radius:2px; background:#c8ac6310; color:#e6d5ab; font:inherit; letter-spacing:.06em; cursor:pointer; }
 #task-guide:hover, #task-guide:focus-visible, #task-guide[aria-expanded="true"] { background:#d4c191; color:#15251f; }
 body:not(.touch-mode) #task-guide::after { content:"H"; margin-left:8px; padding:0 3px; border:1px solid currentColor; border-radius:2px; font:11px monospace; }

@@ -2,6 +2,22 @@
 export function nightEntries(evidence){
   return Object.values(evidence).filter(item=>/^(4b:|ally:|silence:|found:|intake:|stairs:|linked:|clinic:|CLINIC_|archive:)/.test(item.id)||!(/^(seat:|promise:(ears|taps|voice|ticket)$)/.test(item.id)||/小滿|車票|回到 408C 聽完證詞|回訪 408C/.test(item.visibleText)));
 }
+// Derive this page from earned shift evidence so it also works for earlier saves.
+const firstMemory={
+ LI:['M1','316 那張複寫紙，底聯比正本早一步有了我的簽名。','我的右手記得排煙面板的操作順序。當年下令的人也信過那本手冊。'],
+ ZHANG:['ZHANG_OPEN_4F','我提早到四樓。有人已經用我的口氣要了黑咖啡，還指定那只缺角的杯子。','我在門外聽了整晚的敲擊。名冊卻把我的位置寫在門內。'],
+ ZHOU:['ZHOU_OPEN_8F','八樓合照缺了一個人。第一次看見它，我就知道相機該往後挪半步。','拍照的人沒有入鏡。那隻戴著 Casio 的手，和我按快門的手勢一樣。'],
+ CHEN:['CHEN_OPEN_SKYBRIDGE','天橋上，我抬起空空的手。左前輪還沒卡住，我就知道要扶哪裡。','我記得灰滾邊識別證。車次 094 明明寫著空車，我卻記得推床上那個人的重量。']
+};
+export function identityNotes(run){
+ const line=firstMemory[run.currentIdentity];
+ if(!line)return [];
+ const [opening,first,late]=line,e=run.evidence;
+ const notes=[];
+ if(e['route:'+opening+':0']||run.completedStoryModules?.includes(opening))notes.push(first);
+ if(run.completedStoryModules?.includes('M7'))notes.push(late);
+ return notes;
+}
 const ward={
   title:'408C　／　牆的另一邊',
   body:'病人把呼叫鈴遞給我。「你去隔壁的時候，我怎麼知道牆那邊是你？」',

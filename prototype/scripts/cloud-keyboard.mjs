@@ -13,6 +13,7 @@ const checkpoints={
   ZHOU:{2:/前往第二院區 5F/,11:/跨院區封閉連通道/,17:/電梯：選擇樓層|選擇樓層|5F 病房/,25:/評估 504B|504B 胸痛/},
   CHEN:{2:/前往第二院區 5F/,8:/電梯：選擇樓層|選擇樓層|5F 病房/,16:/評估 504B|504B 胸痛/}
 };
+const opening=process.argv[4]==='opening';
 const lines=fs.readFileSync('scripts/walks/'+role+'.txt','utf8').trim().split(/\r?\n/);
 fs.mkdirSync(dir,{recursive:true});
 const server=await preview({configFile:false,base:'./',preview:{host:'127.0.0.1',port:0}});
@@ -28,7 +29,7 @@ let stepping=false;
 const wait=ms=>stepping?tab.clock.fastForward(Math.max(1,Math.round(ms))):tab.waitForTimeout(ms);
 const visible=sel=>page.locator(sel).first().isVisible();
 const log=value=>fs.appendFileSync(dir+'/keys.jsonl',JSON.stringify([Date.now(),value])+'\n');
-log({role,clock:fixed?'fixed':'realtime'});
+log({role,clock:fixed?'fixed':'realtime',scope:opening?'opening':'walkthrough'});
 tab.on('pageerror',e=>log(String(e)));
 tab.setDefaultTimeout(35000);
 let lastClick=0;
@@ -124,7 +125,8 @@ try{
     stepping=true;
   }
   await snapshot(0);
-  for(const [i,line] of lines.entries()){
+  const inputs=opening?lines.slice(0,role==='LI'?3:2):lines;
+  for(const [i,line] of inputs.entries()){
     for(const key of line.trim().split(/\s+/)){
       if(/^[wasdWASD]+\d+$|^r:/.test(key)){
         for(const panel of ['archive','memory']){
@@ -162,7 +164,19 @@ try{
       throw Error('Review visible checkpoint '+(i+1)+' for '+role+': '+expected);
     }
   }
-  if(!await visible('.identity-ending-replay'))throw Error('No visible ending for '+role);
+  if(opening){
+    if(!await visible('#identity-route-objective'))throw Error('No shift objective for '+role);
+    if(role==='ZHANG'){
+      const rule=page.locator('#rule-prompt');
+      if(!await rule.isVisible()||!/追查四樓/.test(await rule.innerText()))throw Error('No optional bedside action');
+      await press('r');await wait(500);
+      await chooseAtBedside('optional');
+      await snapshot('separated');
+      if(!/408C/.test(await page.locator('#identity-route-objective').innerText()))throw Error('Changed active round');
+      if(!/408C/.test(await page.locator('#ward-mystery').innerText()))throw Error('Missing next optional lead');
+    }
+    console.log('Opening checkpoint passed, not a completed playthrough.');
+  }else if(!await visible('.identity-ending-replay'))throw Error('No visible ending for '+role);
 }finally{
   await snapshot('last').catch(()=>{});
   await browser.close();server.httpServer.close();

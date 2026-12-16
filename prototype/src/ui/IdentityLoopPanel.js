@@ -5,7 +5,7 @@ import {interviewEnding} from '../story/NightInterviews.js';
 import { getGoodEnding, getM9Candidates, WRONG_MEMORY_LINES } from '../story/IdentityLoopEndings.js';
 import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
-import { nightLetter, nightEntries } from '../story/NightPromises.js';
+import { nightLetter, nightEntries, identityNotes } from '../story/NightPromises.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 export function resumeM9WorldInput(controller,manager,uiManager){
@@ -91,11 +91,16 @@ export class IdentityLoopPanel{
     const binder=document.createElement('details');binder.className='identity-case-binder';
     const binderTitle=document.createElement('summary');binderTitle.textContent='翻閱今晚的值班紀錄（唯讀）';binder.append(binderTitle);
     const binderList=document.createElement('ul');
+    for(const text of identityNotes(this.manager.runSave)){
+      const li=document.createElement('li');
+      li.textContent='身分線索　'+text;
+      binderList.append(li);
+    }
     for(const item of nightEntries(this.manager.runSave.evidence||{})){
       const li=document.createElement('li');
-      const label=String(item.label||item.milestone||'夜班紀錄');
+      const label=/^(rule:|4b:)/.test(item.id)?'怪談':ROUTE_STEPS[item.milestone]?.label||'夜班紀錄';
       const body=String(item.summary||item.visibleText||'').replace(/\\[object Object\\]/g,'舊版文字遺失，請查看現場原件');
-      li.textContent=`${label}：${body}`;
+      li.textContent=label+'　'+body;
       binderList.append(li);
     }
     if(!binderList.children.length){const li=document.createElement('li');li.textContent='沒有已保存的值班紀錄。可以暫時離開終端閱讀場景原件。';binderList.append(li);}

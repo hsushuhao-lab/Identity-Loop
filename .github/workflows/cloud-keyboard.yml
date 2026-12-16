@@ -32,6 +32,7 @@ jobs:
           retention-days: 14
   play:
     if: ${{ !startsWith(github.event.head_commit.message, '[cast]') }}
+    name: ${{ startsWith(github.event.head_commit.message, '[opening]') && 'Opening' || 'Walkthrough' }} (${{ matrix.role }})
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
@@ -49,7 +50,7 @@ jobs:
           cache: npm
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci && npm run build && npx playwright install --with-deps chromium
-      - run: node scripts/cloud-keyboard.mjs ${{ matrix.role }} ${{ inputs.clock || 'fixed' }}
+      - run: node scripts/cloud-keyboard.mjs ${{ matrix.role }} ${{ inputs.clock || 'fixed' }} ${{ startsWith(github.event.head_commit.message, '[opening]') && 'opening' || 'walkthrough' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

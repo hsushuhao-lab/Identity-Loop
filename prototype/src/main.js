@@ -42,7 +42,7 @@ import {withLoadDeadline} from './art/LoadDeadline.js';
 const query=new URLSearchParams(location.search);
 const exploring=query.get('mode')==='explore';
 import {OpenRounds} from './story/OpenRounds.js';
-import {nightEntries} from './story/NightPromises.js';
+import {identityNotes,nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import './ui/ward-dialogue.css';
@@ -308,8 +308,9 @@ uiManager.openFieldNotes = () => {
   controller.resetInput();
   controller.enabled = false;
   const entries = nightEntries(identityManager.runSave.evidence).map(item =>
-    anonymousNarrative(item.visibleText || item.summary || item.label || '舊版筆記字跡不清')
+    (/^(rule:|4b:)/.test(item.id)?'怪談　':'')+anonymousNarrative(item.visibleText || item.summary || item.label || '舊版筆記字跡不清')
   );
+  if(identityLoopMode)entries.unshift(...identityNotes(identityManager.runSave).map(text=>'身分線索　'+text));
   uiManager.openJournal(entries);
   return true;
 };
@@ -1843,7 +1844,7 @@ controller.onInteract = async (interactable) => {
     }
 
     if(identityLoopMode){
-      const lead=identityManager.currentIdentity==='ZHANG'?'CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••。':'';
+      const lead=identityManager.currentIdentity==='ZHANG'?'409-A 的姓名被人塗掉了。腕帶裡還有我的指印。':'';
       uiManager.showSubtitle('封存終端',identityManager.runSave.evidence['archive:verdict']?'調查已完成。請由 EXIT 離開，回 316 交班。':lead+'面對螢幕右轉。沿黃線進原始卷宗覆核室，核對章印和底聯。',6000);
       return;
     }
@@ -2452,7 +2453,7 @@ function animate() {
     const front=(p.x-s.x)*station.frontX+(p.z-s.z)*station.frontZ;
     if(front>=0 && p.distanceToSquared(s)<14.44) noticeNightStation(station);
   }
-  if(identityLoopMode){if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!signalLedgerPanel.active&&!echoSurveyPanel.active)identityRouteDirector.update();if(!identityGoodEndingDirector?.active)qualitySettings.render(performance.now());return;}
+  if(identityLoopMode){if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!signalLedgerPanel.active&&!echoSurveyPanel.active&&!document.querySelector('dialog.ward-card[open]'))identityRouteDirector.update();if(!identityGoodEndingDirector?.active)qualitySettings.render(performance.now());return;}
   if(worldRouter.activeZoneId==='first_campus_2f' && controller.enabled && !cinematicDirector.activeId &&
     gameState.getFlag('GHOST_REGISTRATION_AVAILABLE') && !gameState.getFlag('LEGEND_ER0033_RESOLVED') && !gameState.getFlag('CG_00_33_GHOST_REGISTRATION_PLAYED') &&
     controller.position.x>10.5 && controller.position.x<15.5 && controller.position.z>-9.7 && controller.position.z<-4.5){

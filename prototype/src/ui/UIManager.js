@@ -837,11 +837,15 @@ export class UIManager {
         empty.textContent=entries?'今晚還沒有留下筆記。':'除了印好的醫療換算表，沒有其他筆記。';notes.appendChild(empty);
       }else{
         for(const line of lines){
-          const row=document.createElement('div');row.className='journal-note';row.textContent=line;notes.appendChild(row);
+          const row=document.createElement('div');row.className='journal-note';row.textContent=line;
+          if(line.startsWith('身分線索　'))row.classList.add('identity-note');
+          if(line.startsWith('怪談　'))row.classList.add('rumor-note');
+          notes.appendChild(row);
         }
       }
     }
     this.journalModal?.classList.add('active');
+    if(notes)notes.scrollTop=0;
     document.getElementById('btn-close-journal')?.focus();
   }
 
@@ -1418,6 +1422,7 @@ export class UIManager {
     headerEl.append(fold);
     display(!panel.classList.contains('folded'));
 
+    let nearby;
     for (const item of items) {
       const row = document.createElement('div');
       row.id = item.id;
@@ -1434,7 +1439,20 @@ export class UIManager {
         label.append(help);
       }
       row.append(box, label);
-      listEl.appendChild(row);
+      if(item.state==='optional'&&item.text.startsWith('選查')){
+        if(!nearby){
+          nearby=document.createElement('details');
+          nearby.className='night-nearby';
+          const toggle=document.createElement('summary');
+          toggle.textContent='附近的訪談與留件';
+          nearby.append(toggle);
+          nearby.open=!!this.nearbyOpen;
+          nearby.ontoggle=()=>{if(nearby.isConnected)this.nearbyOpen=nearby.open;};
+          listEl.append(nearby);
+        }
+        label.textContent=item.text.slice(2).trim();
+        nearby.append(row);
+      }else listEl.appendChild(row);
     }
     const item=items.find(entry=>typeof entry.guide==='function');
     if(!item)return;
