@@ -30,7 +30,7 @@ assert(floor.includes("bookshelfCount:4")&&floor.includes("type:'archive_documen
 assert(floor.includes("ARCHIVE_UNINDEXED_HANDOFF"),'Unindexed handoff clue missing');
 assert(!floor.includes('buildRoomWing'),'Generic archive wing must not reintroduce the stray partition');
 assert(floor.includes("officeSecrets={count:officeSecrets.length"),'316 secret exploration metadata missing');
-assert(level.includes("◀ 電梯・逃生梯"),'Elevator and escape stair must point to the same side');
+assert(level.includes("◀ 電梯・留件區"),'Elevator and night note bay must point to the same side');
 assert(level.includes("id:'3F_ELEVATOR_LOBBY'"),'Actual elevator-front exploration area missing');
 assert(floor.includes("type:'spare_key_316'")&&floor.includes('夜間警衛查哨點'),'316 spare key must be hidden at the guard patrol checkpoint opposite the museum');
 assert(level.includes("type:'locker_316'"),'316 keypad locker missing');

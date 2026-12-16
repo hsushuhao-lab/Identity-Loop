@@ -3,7 +3,7 @@ import {soundManager} from '../audio/SoundManager.js';
 
 // Paint only when the first trace is actually made. The same grain is used
 // for both sides of a print, with a pale rim against the darker windows.
-function traceMap(photo, dragged) {
+function traceMap(photo, dragged, blood) {
   const canvas=document.createElement('canvas');
   canvas.width=256; canvas.height=384;
   const c=canvas.getContext('2d');
@@ -38,7 +38,7 @@ function traceMap(photo, dragged) {
     const pad=(x,y,rx,ry,angle)=>{
       c.save();c.translate(x,y);c.rotate(angle);
       const ink=c.createRadialGradient(0,0,0,0,0,ry);
-      ink.addColorStop(0,'#241f16');ink.addColorStop(.68,'#382e22e6');ink.addColorStop(1,'#55463100');
+      ink.addColorStop(0,blood?'#a2160c':'#241f16');ink.addColorStop(.68,blood?'#610b09ef':'#382e22e6');ink.addColorStop(1,blood?'#34060000':'#55463100');
       c.scale(rx/ry,1);c.fillStyle=ink;c.beginPath();c.arc(0,0,ry,0,Math.PI*2);c.fill();
       c.restore();
     };
@@ -60,6 +60,13 @@ function traceMap(photo, dragged) {
     }
     c.globalCompositeOperation='destination-over';
     if(dragged){
+      if(blood){
+        for(const [x,y,len] of [[74,250,101],[115,233,63],[156,256,122],[198,171,74]]){
+          c.fillStyle='#7a0b08d9';c.beginPath();c.moveTo(x-5,y);
+          c.lineTo(x+3,y);c.lineTo(x+2,y+len);c.fill();
+          c.beginPath();c.ellipse(x+2,y+len,3,6,0,0,Math.PI*2);c.fill();
+        }
+      }
       for(let i=0;i<160;i++){
         const x=60+random()*105,y=227+random()*40;
         c.strokeStyle='rgba(40,32,23,'+(.02+random()*.16)+')';
@@ -74,8 +81,8 @@ function traceMap(photo, dragged) {
   return map;
 }
 
-export function leaveMark(parent, position, yaw, stage, photo=false) {
-  const material=new THREE.MeshBasicMaterial({map:traceMap(photo,stage===1),transparent:true,
+export function leaveMark(parent, position, yaw, stage, photo=false, blood=false) {
+  const material=new THREE.MeshBasicMaterial({map:traceMap(photo,stage===1,blood),transparent:true,
     opacity:photo ? .8 : .76,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true});
   const mark=new THREE.Mesh(new THREE.PlaneGeometry(photo?.43:.198,photo?.645:.297),material);
   mark.name=photo?'SecondExposure':'CondensationPrint';

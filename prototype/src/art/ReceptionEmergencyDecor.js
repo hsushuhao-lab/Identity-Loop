@@ -143,32 +143,25 @@ export function dressEmergency(zone){
 }
 
 export function dressFirstReception(zone,art){
-  build(art,'First1F_RegistrationWoodwork',[2,0,-.5],g=>{
-    // Stone toe strip and brass-edged counters give three readable horizontal
-    // bands, even under the low lamps in the empty lobby.
-    g.box([0,.10,-1.197],[5.00,.20,.036],ink);
-    g.box([0,1.096,-1.307],[5.19,.085,.037],woodLip);
-    g.box([0,1.154,-1.324],[5.05,.016,.016],brass);
-    for(let bay=0;bay<5;bay++){
-      const x=-1.965+bay*.982;
-      g.round([x,.61,-1.219],[.91,.73,.047],bay===0||bay===4?timber:enamel);
-      g.box([x,.288,-1.247],[.884,.023,.013],woodLip);
-      g.box([x,.92,-1.247],[.884,.020,.011],woodLip);
+  // The public ledge is shallow. Separate lowered desks leave room behind them for staff.
+  build(art,'First1F_RegistrationWoodwork',[2,0,0],g=>{
+    g.box([0,.55,.43],[5,1.1,.53],timber);
+    g.box([0,1.14,.45],[5.2,.08,.70],linen);
+    g.box([0,1.129,.804],[5.19,.059,.024],woodLip);
+    g.box([0,1.16,.818],[5.09,.013,.012],brass);
+    g.box([0,.81,-.20],[5.06,.065,.69],timber);
+    for(const x of [-2.48,-.825,.825,2.48]){
+      g.box([x,.39,-.20],[.07,.78,.68],timber);
     }
-    for(const x of [-2.505,2.505]){
-      g.box([x,.106,0],[.041,.20,2.4],ink);
-      g.box([x,.766,0],[.035,.055,2.4],woodLip);
+    for(const x of [-1.65,0,1.65]){
+      g.box([x+.57,.46,-.17],[.41,.63,.614],enamel);
+      for(let i=0;i<3;i++){
+        g.box([x+.57,.25+i*.207,-.49],[.387,.189,.032],timber);
+        g.box([x+.57,.28+i*.207,-.513],[.17,.022,.024],brass);
+      }
     }
-    // Card reader and small receipt channel face the waiting patient.
-    g.round([-1.74,1.23,-.888],[.29,.10,.27],ink,[.13,0,0]);
-    g.box([-1.75,1.285,-.92],[.19,.018,.035],0x819f88,[.13,0,0]);
-    g.box([-1.74,1.234,-1.022],[.174,.016,.01],brass);
-    for(let i=0;i<6;i++)g.box([-1.805+(i%3)*.061,1.292,-.933+Math.floor(i/3)*.031],[.04,.012,.02],i?enamel:rust);
-    g.round([1.70,1.20,-.84],[.53,.04,.43],timber);
-    for(const x of [1.444,1.956])g.box([x,1.233,-.84],[.021,.077,.425],woodLip);
-    for(let i=0;i<4;i++)g.box([1.69-i*.009,1.227+i*.008,-.846+i*.007],[.42,.008,.33],i%2?linen:paper,[0,(i-1)*.06,0]);
   });
-  const log=clipboard(art,[2.13,1.18,-1.35],Math.PI,'FIRST_1F_REGISTRATION_SLIP','末班掛號夾單',
+  const log=clipboard(art,[.86,1.18,.49],0,'FIRST_1F_REGISTRATION_SLIP','末班掛號夾單',
     '最後一班掛號結束，椅排會按號碼清點。\n\n拾得的號牌先放右側。如果印不出姓名，先問當班，請勿自行補寫。');
   zone.interactables.push(log);
   const waitingRow=build(art,'First1F_WaitingSeatRow',[12,0,0],g=>{

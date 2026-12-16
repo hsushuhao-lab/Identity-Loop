@@ -296,36 +296,6 @@ export class FirstCampus1F {
     this.guardPost={id:'OLD_GUARD_POST',position:[-10.7,0,3.2],cctv:'OldGuardPost_CCTVMonitor',logbook:'OldGuardPost_NightLogbook',phone:'OldGuardPost_DeskPhone',keys:'OldGuardPost_KeyRing',lamp:'OldGuardPost_TaskLamp',serviceDoor:'1F_HIDDEN_SERVICE_DOOR'};
 
     // ==========================================
-    // 2. CENTRAL INFORMATION & REGISTRATION RECEPTION (x: -1 to 5, z: -2 to 1)
-    // ==========================================
-    const receptionBase = new THREE.Mesh(
-      new THREE.BoxGeometry(5.0, 1.1, 2.4),
-      this.gf.materials.wallDark
-    );
-    receptionBase.position.set(2.0, 0.55, -0.5);
-    this.zoneGroup.add(receptionBase);
-
-    const receptionTop = new THREE.Mesh(
-      new THREE.BoxGeometry(5.2, 0.08, 2.6),
-      this.gf.materials.counterTop
-    );
-    receptionTop.position.set(2.0, 1.14, -0.5);
-    this.zoneGroup.add(receptionTop);
-    CollisionFactory.addBox(this.colliders, 2.0, 0.6, -0.5, 5.2, 1.2, 2.6);
-
-    SignAnchor.buildWallPlaque({
-      scene: this.zoneGroup,
-      x: 2.0,
-      y: 2.2,
-      z: -1.8,
-      rotationY: 0,
-      code: 'INFO',
-      title: '大廳服務台 ｜ 掛號批價',
-      subtitle: 'INFORMATION & REGISTRATION',
-      header: '青嶺醫療中心 ｜ 1F 公共服務大廳'
-    });
-
-    // ==========================================
     // 3. PUBLIC WAITING LOUNGE (x: 8 to 16, z: -5 to 5)
     // ==========================================
     for (let row = -1; row <= 1; row++) {
@@ -339,15 +309,7 @@ export class FirstCampus1F {
     this.gf.buildCeilingLight(this.zoneGroup, -7.0, lobbyHeight - 0.05, 0.0, 0.9, 9.0, 0xfff6ea);
 
     const art = artRoot(this.zoneGroup, 'Lobby');
-    receptionBase.material = this.gf.materials.doorWood;
     dressFirstReception(this,art);
-    monitor(art, this.gf.materials, 1, 1.18, -.5, Math.PI);
-    monitor(art, this.gf.materials, 3, 1.18, -.5, Math.PI);
-    solid(art, this.gf.materials.doorWood, [2,2.2,-1.76], [5.2,.52,.13]);
-    for (const x of [-.4,4.4]) solid(art,this.gf.materials.metal,[x,1.5,-1.7],[.045,3,.045]);
-    for (const child of this.zoneGroup.children) {
-      if (child.name.startsWith('Plaque_INFO')) { child.rotation.y = Math.PI; child.position.z = -1.85; }
-    }
     asset(art,'plant',[-10.5,0,6]);
     asset(art,'plant',[16.5,0,6]);
     for(const [x,z,scale] of [[-5.8,-6.8,.65],[6.8,-6.8,.7],[10.2,-6.8,.65],[14.2,-6.8,.7],[-5.8,6.8,.7],[7.8,6.8,.7]])asset(art,'plant',[x,0,z],[scale,scale,scale]);

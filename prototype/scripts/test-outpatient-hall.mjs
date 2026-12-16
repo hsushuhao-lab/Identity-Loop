@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {WorldRouter} from '../src/world/WorldRouter.js';
+import {CollisionFactory} from '../src/world/shared/CollisionFactory.js';
+import {firstWorldSurface} from '../src/player/TapDestination.js';
+
+// Build the complete dressed floor without a player or movement controller.
+const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
+global.document={querySelector:()=>null,createElement:()=>({getContext:()=>context})};
+const zone=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),null).loadZone('first_campus_1f');
+const root=zone.zoneGroup;
+const clear=(label,x,z,x2=x,z2=z)=>{
+  assert(CollisionFactory.testTraversal(zone.colliders,[x,1.4,z],[x2,1.4,z2],.32,48).passable,label);
+};
+clear('Cashier access behind all three stations',-1.65,-1,5.55,-1);
+clear('Pass between the service counters',-1.65,-2.7,5.55,-2.7);
+clear('Information staff side access',-5.55,-2.8,-1.65,-2.8);
+clear('Entry to registration',1,-7.1,1,-1.1);
+clear('Access to pharmacy dispensing bench',24,-6.45,24,-3.95);
+clear('Clinic desk to examination bay',23.26,4.82,23.26,5.96);
+for(const z of [-4,4]){
+  const aisle=new THREE.Box3(new THREE.Vector3(15,.12,z-.6),new THREE.Vector3(21.7,1.9,z+.6));
+  assert(!zone.colliders.some(box=>box.intersectsBox(aisle)),'Service entrance needs 1.2 m of clear width');
+}
+const info=root.getObjectByName('LobbyInformationDesk'),billing=root.getObjectByName('BillingWindows');
+assert(info&&billing);
+assert(new THREE.Box3().setFromObject(info).max.x<new THREE.Box3().setFromObject(billing).min.x-1.2);
+for(const [name,n] of [['LobbyInformationDesk',1],['BillingWindows',3]]){
+  let keys=0;
+  root.getObjectByName(name).traverse(o=>{if(o.name==='WorkstationKeyboardKeys')keys++;});
+  assert.equal(keys,n,name+' workstations');
+}
+const surface=(origin,target)=>{
+  const eye=new THREE.Vector3(...origin);
+  return firstWorldSurface({navigationRoot:root,interactables:zone.interactables},new THREE.Raycaster(eye,target.clone().sub(eye).normalize(),0,2.5));
+};
+const checked=new Set();
+for(const [prefix,x,z] of [
+  ['1F_MAIN_DOOR',1,-6.5],['FIRST_1F_REGISTRATION_SLIP',.86,2],['call:desk',2,2],
+  ['call:bag',9.9,-1.42],['OPD_NIGHT_DISPENSER',-1.69,1.69],['1F_INFO_MAP',-3.06,-5.54],
+  ['1F_PHARM_GATE',21,-4.58],['1F_OPD_GATE',21,3.42],['CLINIC_RX',20,-5.35],['CLINIC_CHART',20,2.65],
+  ['IDENTITY_GUARD_REFLECTION_PHOTO',-11.54,6.5],['OLD_GUARD_POST',-9.06,2.12],
+  ['ERA_POSTER_poster_04_',6.65,-5.86],['ERA_POSTER_poster_06_',-12.23,1.55],
+  ['NIGHT_FURNISHING_first_campus_1f_0',16.4,-1.49],['MEMORY_M7_GUARD_0217',-12.45,2.65],
+  ['NIGHT_NOTE_first_campus_1f',-1.8,12],['first_campus_1f_elevator',-6.35,14.3],
+  ['FOUND_ITEM_first_campus_1f',-11.25,10.1],['LIFT_SEAL_first_campus_1f',-9.65,14.19]
+]){
+  const o=zone.interactables.find(item=>item.userData.id.startsWith(prefix));
+  assert(o,prefix);
+  const id=o.userData.id;
+  checked.add(id);
+  clear(id+' viewing area',x,z);
+  const hit=surface([x,1.7,z],new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()));
+  if(id==='OLD_GUARD_POST'){
+    // It is inactive until M7. Verify the geometry without enabling the quest.
+    assert(o.getObjectById(hit.hit.object.id),'guard counter obscured');
+  }else assert.equal(hit?.object?.userData.id,id,id+' obstructed by '+hit?.hit?.object.name);
+}
+// Inactive story hit boxes must be in front of the door/phone, without triggering the story.
+for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_PHONE',-10.26,1.64]]){
+  clear(id,x,z);
+  const target=zone.interactables.find(item=>item.userData.id===id);
+  const eye=new THREE.Vector3(x,1.7,z);
+  const aim=new THREE.Box3().setFromObject(target).getCenter(new THREE.Vector3());
+  const hits=new THREE.Raycaster(eye,aim.sub(eye).normalize(),0,2.5).intersectObject(root,true);
+  assert.equal(hits.find(h=>h.object===target||h.object.visible&&h.object.material.visible&&h.object.material.opacity>.5)?.object.name,target.name);
+  checked.add(id);
+}
+assert.deepEqual(zone.interactables.filter(o=>!checked.has(o.userData.id)).map(o=>o.userData.id),[]);
+const ray=new THREE.Raycaster();
+function between(from,to){
+  const eye=new THREE.Vector3(...from),target=new THREE.Vector3(...to);
+  ray.far=eye.distanceTo(target)-.02;
+  ray.set(eye,target.sub(eye).normalize());
+  return ray.intersectObject(root,true).filter(h=>h.object.material.visible&&h.object.material.opacity>.4);
+}
+for(const x of [10,12,14])for(const z of [-2.25,0,2.25])
+  assert(!between([x,1.22,z],[12,2.66,-5.62]).length,'Waiting room board hidden');
+for(const x of [19.29,20.14])
+  assert(!between([x,1.22,-.65],[22.16,2.48,-4]).length,'Pharmacy display hidden from bench');
+for(const side of [-1,0,1]){
+  const occlusion=between([17.65,1.65,4+side],[23.5,.95,6.8]);
+  assert(occlusion.some(h=>h.object.name==='ConsultationCurtain'),'Exam couch visible from public lobby');
+}
+console.log('PASS lobby staff access, service stations, public documents, queue board and exam privacy');

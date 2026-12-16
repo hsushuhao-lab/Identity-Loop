@@ -28,23 +28,17 @@ export class B2Archive {
     this.colliders.push(new THREE.Box3(new THREE.Vector3(-5,0,1.85),new THREE.Vector3(5,3.2,2.15)));
     for(const side of [-1,1])this.gf.buildWall(this.zoneGroup,null,side*2.93,1.6,2,4.14,3.2,.3);
     this.gf.buildWall(this.zoneGroup,null,0,2.75,2,1.72,.9,.3);
-    const stairs=new THREE.Group();stairs.name='B2_ExitStairwell';this.zoneGroup.add(stairs);
+    const passage=new THREE.Group();passage.name='B2_ServicePassage';this.zoneGroup.add(passage);
     for(const side of [-1,1]){
-      this.gf.buildWall(stairs,null,side*.92,1.8,3.8,.12,3.6,3.6,m.wallDark);
-      solid(stairs,m.metal,[side*.84,1.55,4],[.058,.058,3.05]).rotation.x=-.51;
+      this.gf.buildWall(passage,null,side*.92,1.55,3.8,.12,3.1,3.6,m.wallDark);
+      solid(passage,m.metal,[side*.84,1,3.8],[.058,.058,3.55]);
+      solid(passage,m.stainless,[side*.415,1.23,5.54],[.81,2.46,.045]);
     }
-    solid(stairs,m.wallDark,[0,3.6,3.8],[1.72,.12,3.6]);
-    solid(stairs,m.wallDark,[0,1.8,5.6],[1.72,3.6,.12]);
-    solid(stairs,m.floorTile,[0,-.05,2.3],[1.72,.1,.8]);
-    const steps=new THREE.InstancedMesh(new THREE.BoxGeometry(1.72,.18,.32),m.wallDark,9);
-    const edges=new THREE.InstancedMesh(new THREE.BoxGeometry(1.62,.026,.012),
-      new THREE.MeshStandardMaterial({color:0x8c9c8d,emissive:0x293d34}),9);
-    const offset=new THREE.Matrix4();
-    for(let i=0;i<steps.count;i++){
-      steps.setMatrixAt(i,offset.makeTranslation(0,.09+i*.18,2.86+i*.32));
-      edges.setMatrixAt(i,offset.makeTranslation(0,.159+i*.18,2.699+i*.32));
-    }
-    stairs.add(steps,edges);
+    solid(passage,m.wallDark,[0,3.1,3.8],[1.72,.12,3.6]);
+    solid(passage,m.wallDark,[0,1.55,5.6],[1.72,3.1,.12]);
+    solid(passage,m.floorTile,[0,-.05,3.8],[1.72,.1,3.6]);
+    this.gf.buildCeilingLight(passage,0,3,4.25,.4,1.1,0x90a98e);
+    SignAnchor.buildWallPlaque({scene:passage,x:0,y:2.73,z:5.49,rotationY:Math.PI,width:1.1,height:.28,code:'↑',title:'員工電梯',subtitle:'STAFF LIFT'});
 
     for(const z of [-1,-6,-11])this.gf.buildCeilingLight(this.zoneGroup,0,3.15,z,.55,2.6,0x6b5146);
 

@@ -23,7 +23,8 @@ assert.match(scenes,/LI_316_ARCHIVE:[\s\S]*316 舊終端查詢[\s\S]*第二院�
 assert.match(scenes,/LI_OUTBOUND_8F:[\s\S]*六樓開門後/);
 assert.match(director,/SECOND_CAMPUS_ACCESS/);
 assert.match(ui,/playElevatorGlimpse/);
-assert.match(main,/currentRouteStep==='LI_OUTBOUND_8F'[\s\S]*interactable\.kind==='stairs'/);
+assert.match(director,/step==='LI_OUTBOUND_8F'&&this.awaitingZone[\s\S]*搭電梯到一院 8F 院史長廊/);
+assert.doesNotMatch(main,/interactable\.kind==='stairs'/);
 assert.match(scenes,/LI_3F_EVIDENCE:[\s\S]*行政辦公室[\s\S]*文史室[\s\S]*evidenceSweep:true/);
 
 assert.match(scenes,/回護理站核對醫囑單/);

@@ -316,13 +316,13 @@ export class WorldRouter {
     if (portal) this.teleportToSpawn(portal.spawn);
   }
 
-  floorDestinations(kind = 'elevator') {
+  floorDestinations() {
     const campus = this.activeZoneId.startsWith('second') ? 'second' : 'first';
     const floors = campus === 'first' ? [...FIRST_FLOORS] : [...SECOND_FLOORS];
     const mapped=floors.map(f => {
       let zoneId = `${campus}_campus_${f}f`;
       if (campus === 'second' && f === 5) zoneId = 'second_campus_5f';
-      const spawn = kind === 'stairs' ? `${campus}_${f}f_stairs` : `${campus}_${f}f_lift`;
+      const spawn = `${campus}_${f}f_lift`;
       let label = `${f}F`;
       if (campus === 'first') {
         if (f === 1) label = '1F 公共服務大廳';

@@ -9,7 +9,7 @@ import {gameState} from './src/core/GameState.js';
 import {IdentityRouteDirector} from './src/story/IdentityRouteDirector.js';
 import {IdentityManager} from './src/core/IdentityManager.js';
 import {getIdentityRouteScene,shouldShowAnnie} from './src/story/IdentityRouteScenes.js';
-import {WORLD_SPAWNS,STAIR_DOORS} from './src/world/shared/WorldRoutes.js';
+import {WORLD_SPAWNS,LIFT_PANELS} from './src/world/shared/WorldRoutes.js';
 import * as glimpse from './src/story/ElevatorGlimpseScene.js';
 const ctx=new Proxy({measureText:s=>({width:s.length*18})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 const events={};global.document={querySelector:()=>null,addEventListener(n,f){(events[n]??=[]).push(f);},createElement:()=>({width:0,height:0,dataset:{},getContext:()=>ctx})};
@@ -67,11 +67,17 @@ await test('All four route assessments enable the patient parent and a real E ta
  }
 });
 delete global.window;
-await test('First 2F stairs are on the opposite east wall and agree with travel metadata',()=>{
- const z=r.loadZone('first_campus_2f'),leaf=z.interactables.find(o=>o.userData?.id==='first_campus_2f_stairs');const p=leaf.parent.getWorldPosition(new THREE.Vector3());
- assert(Math.abs(p.x-STAIR_DOORS.first_campus_2f.position[0])<.001,'stair on wrong side');assert(Math.abs(p.z-STAIR_DOORS.first_campus_2f.position[2])<.001);
- const sp=WORLD_SPAWNS.first_2f_stairs.pos;assert.equal(aim(leaf,sp),'first_campus_2f_stairs');assert(!c.checkCollision(sp[0],sp[2]));
- assert(Math.abs(p.x+.22)<.01,'door must sit in front of east wall inner face');return {door:p.toArray(),spawn:sp};
+await test('First 2F triage note is readable on the east wall and travel metadata only leads to the lift',()=>{
+ const z=r.loadZone('first_campus_2f'),note=z.interactables.find(o=>o.userData?.id==='NIGHT_NOTE_first_campus_2f');
+ const bay=note.parent;
+ assert.equal(bay.name,'NightNoteBay');assert(bay.getObjectByName('急診分流'));
+ const sp=bay.localToWorld(new THREE.Vector3(0,1.7,1.58)).toArray();
+ assert.equal(aim(note,sp),'NIGHT_NOTE_first_campus_2f');assert(!c.checkCollision(sp[0],sp[2]));
+ assert(Math.abs(bay.getWorldPosition(new THREE.Vector3()).x+.22)<.01,'triage note must sit on the east wall');
+ const lift=z.interactables.find(o=>o.userData?.id==='first_campus_2f_elevator');
+ assert(lift.getWorldPosition(new THREE.Vector3()).distanceTo(new THREE.Vector3(...LIFT_PANELS.first_campus_2f.position))<.001);
+ assert.equal(WORLD_SPAWNS.first_2f_lift.zoneId,'first_campus_2f');
+ assert(!WORLD_SPAWNS.first_2f_stairs);
 });
 await test('ER approach has an existing photographic source and plant clear of the walkway',()=>{
  const z=r.loadZone('first_campus_2f'),photo=z.zoneGroup.getObjectByName('ER_ArrivalPhoto'),plant=z.zoneGroup.getObjectByName('ER_ArrivalPlant');assert(photo);assert(plant);

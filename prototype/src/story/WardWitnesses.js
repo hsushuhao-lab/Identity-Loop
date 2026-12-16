@@ -26,7 +26,7 @@ export function clinicConversation(id,e){
  const options=e['clinic:'+id]?[]:[['問最後一次看見孩子的時間','ask']];
  if(e['found:first_campus_1f']&&!e['clinic:'+id])options.push(['出示幼童保溫瓶，核對時間','found']);
  options.push(['結束交談','leave']);
- const next=both(e)?'兩份時間都已核對。去電梯旁找批價員方秀蘭更正領回單。':
+ const next=both(e)?'兩份時間都已核對。去批價櫃台 02 窗口找方秀蘭更正領回單。':
    id==='pharmacist'?'另一側的門診診間還有一本病歷。':'另一側的門診藥局還有退藥單。';
  return {...staff,options,opening:e['clinic:'+id]?staff.found+'\n'+next:staff.opening};
 }

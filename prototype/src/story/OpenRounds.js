@@ -71,7 +71,7 @@ export class OpenRounds{
  }
  start(openingZone,spawn){
    this.state.setFlag('STAFF_ACCESS_CARD',true);
-   this.state.setFlag('STAIR_SHORTCUT_3F_4F',true);
+
    this.state.setFlag('ARCHIVE_ACCESS_KEY',true);
    this.state.setFlag('CHEN_DISPATCH_LOG_VERIFIED',true);
    this.world.loadZone(zones[this.data.floor]||openingZone,spawn);

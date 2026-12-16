@@ -27,7 +27,7 @@ const B2_FIRE_BEATS=Object.freeze([
   Object.freeze({
     stamp:'火災封存底稿',
     title:'八個人被困在不同位置',
-    body:'第一線住院醫師：4F 409-A 鐵床（約束中）；夜間總醫師：1F B-Panel；第二線住院醫師：1F–3F 逃生梯；第二院區支援醫師：空中天橋；夜間警衛：1F 警衛台；夜班護理師：4F 護理站；行政／文史人員：3F 文史室；工務機電技師：B2 排煙道。',
+    body:'第一線住院醫師：4F 409-A 鐵床（約束中）；夜間總醫師：1F B-Panel；第二線住院醫師：1F–3F 舊梯井（已拆除）；第二院區支援醫師：空中天橋；夜間警衛：1F 警衛台；夜班護理師：4F 護理站；行政／文史人員：3F 文史室；工務機電技師：B2 排煙道。',
     evidence:'八個位置屬於同一場事故。四名醫師的完整姓名與完整員編未在 B2 恢復；這裡只能作為事故位置與職務的交叉核對。',
     mode:'map',cue:'paper'
   }),
@@ -50,7 +50,7 @@ const B2_FIRE_BEATS=Object.freeze([
 const B2_VICTIM_MAP=Object.freeze([
   Object.freeze({identity:'ZHANG',name:'張守恆',employeeId:'MED-870409',maskedId:'MED-87••••',role:'第一線住院醫師',position:'4F 409-A 鐵床（約束中）'}),
   Object.freeze({identity:'LI',name:'李承禮',employeeId:'MED-820316',maskedId:'MED-82••••',role:'夜間總醫師',position:'1F B-Panel'}),
-  Object.freeze({identity:'ZHOU',name:'周啟文',employeeId:'MED-880217',maskedId:'MED-88••••',role:'第二線住院醫師',position:'1F–3F 逃生梯'}),
+  Object.freeze({identity:'ZHOU',name:'周啟文',employeeId:'MED-880217',maskedId:'MED-88••••',role:'第二線住院醫師',position:'1F–3F 舊梯井（已拆除）'}),
   Object.freeze({identity:'CHEN',name:'陳柏勳',employeeId:'MED-890605',maskedId:'MED-89••••',role:'第二院區支援醫師',position:'空中天橋'}),
   Object.freeze({identity:null,name:'王世榮',employeeId:'SEC-760117',role:'夜間警衛',position:'1F 警衛台'}),
   Object.freeze({identity:null,name:'林婉真',employeeId:'NUR-900033',role:'夜班護理師',position:'4F 護理站'}),

@@ -1,3 +1,4 @@
+import {ruleTestimony} from './HospitalRules.js';
 import {submittedFinds} from './NightFinds.js';
 import {files,backupVoice} from './WardWitnesses.js';
 
@@ -18,10 +19,24 @@ const comparison={
  CHEN:['把車次聯和心跳紙帶疊在一起','那張寫著「空車」的返程聯，背面壓著一段心跳。','B1 送來車次 094 的原簿。回程欄寫著空車，灰邊證件卻刷了兩次。擔架上還有人，是我替他開的門。']
 };
 
-export function wardStop(step,binding){
- if(step==='ZHANG_OPEN_4F'||(step==='M2'&&binding.id==='IDENTITY_4F_NURSE_STATION'))return 'ring';
- if(step!=='M2')return null;
- return ({'408C_BED_PLAQUE':'mother','BED33_409_SEALED':'order','IDENTITY_4F_CLINICAL_CART':'board'})[binding.id];
+const stops=[
+ ['ring','護理站的呼叫燈',['IDENTITY_4F_NURSE_STATION','WARD_CALL_QL32','night-station:ward']],
+ ['mother','408C 病人或床牌',['408C_BED_PLAQUE','408C_PATIENT']],
+ ['order','409 門上的封條',['BED33_409_SEALED']],
+ ['board','護理站的床位板或工作車',['BED33_BOARD','IDENTITY_4F_CLINICAL_CART']]
+];
+export function wardLead(run){
+ const e=run.evidence;
+ if(run.b2Entered||run.wardTape?.stage==='done'||e['4b:tape'])return;
+ const step=stops.find(([id])=>!e['4b:'+id]);
+ if(!step)return;
+ return {stop:step[0],text:'怪談　對準'+step[1]+'按 R，'+({
+   ring:'聽那條被剪斷的線',mother:'問誰在等水',order:'接過白袍的底聯',board:'擦掉多出來的名字'
+ })[step[0]],targets:step[2]};
+}
+export function wardStop(run,item){
+ const lead=wardLead(run);
+ if(lead&&(lead.targets.includes(item?.id)||(lead.stop==='order'&&item?.doorId==='room_409')))return lead.stop;
 }
 export function wardScene(stop,run){
  const t=run.wardTape||{},e=run.evidence,role=run.currentIdentity;
@@ -77,30 +92,39 @@ export function reviewDossier(run){
  const carbon=e['archive:copy'],stamp=e['archive:stamp'];
  const testimony=backupVoice(t);
  const discoveries=submittedFinds(e);
+ const ward=t.stage==='done';
  const facts=[
-   '1998 年的火災名冊，和 2018 年四樓 404 的出院單，相隔二十年。兩次都是先蓋「離院」，再抹掉還在裡面的人。',
-   '火災罹難名冊上有林婉真。二十年後，小滿在交班簿寫：「每天早上，林學姊都從同一段錄音裡來接班。今晚她問我累不累。錄音裡沒有這句。」',
+   ward?'1998 年的火災名冊，和 2018 年四樓 404 的出院單，相隔二十年。兩次都是先蓋「離院」，再抹掉還在裡面的人。':'1998 年火災當晚，離院名冊上有一排相同的時間。門禁卻在那之後，才讀到我的證件。',
+   ward&&'火災罹難名冊上有林婉真。二十年後，小滿在交班簿寫：「每天早上，林學姊都從同一段錄音裡來接班。今晚她問我累不累。錄音裡沒有這句。」',
    comparison[run.currentIdentity][2],
-   '人事密件　林主任上月已死。所謂「休長假」只是一句交代給新人的話。',
+   (ward||t.signed||t.trace||t.refused)&&'人事密件　林主任上月已死。所謂「休長假」只是一句交代給新人的話。',
    e['found:b2_archive']&&(e['found:phantom_6f']?'我把六樓手環扣在領回存根的空格上。安妮是示範人偶，代領人卻是我。領回時間，正是今晚我進這裡的那一刻。':'代領欄全是我的筆跡。最後一張的「本人」空格，等的是我的名字。'),
+   ruleTestimony(e),
    ...discoveries.map(line=>'院內送達　'+line),
    carbon&&'底聯證明，火災那晚被劃掉的人還在院內。',
-   stamp&&'兩份文件的出院章，右下角缺了同一小塊。',
+   stamp&&'移交簿上的出院章，和離院名冊右下角缺了同一小塊。',
    t.signed&&'副署是我的筆跡。今晚我也替空白單背過書。',
    testimony&&testimony.speaker+'已送達。',
    t.family&&'家屬還守在分機另一端。'
  ];
- const corroborated=Boolean(discoveries.length||(carbon&&stamp)||testimony||t.family||(t.audio&&t.trace&&!t.signed));
+ const corroborated=Boolean(e['rule:annie']?.category==='witness'||discoveries.length||(carbon&&stamp)||testimony||t.family||(t.audio&&t.trace&&!t.signed));
  return {body:facts.filter(Boolean).join('\n'),corroborated};
 }
 export function fileReview(manager,send){
- const t=manager.runSave.wardTape??={stage:'done'};
+ const t=manager.runSave.wardTape??={};
  t.send=send;
  t.reopened=send&&reviewDossier(manager.runSave).corroborated;
  const family=manager.runSave.evidence['linked:clinic']?.category==='witness'?'母親在藥局和診間兩張副本上圈出同一個缺口。「這是我兒子的杯子。」':'';
- const message=t.reopened?family+'兩案併查。家屬收到蓋有收件時間的副本。':send?'家屬收到單據。旁證不足，院方仍以自動出院結案。':'小滿的真名已遮去。底聯由你保管，院方尚未重啟調查。';
+ const linked=t.stage==='done'||family;
+ const message=t.reopened?family+(linked?'兩案併查。':'名冊已送交複查。')+'家屬收到蓋有收件時間的副本。':send?'家屬收到單據。旁證不足，院方仍以自動出院結案。':(t.stage==='done'?'小滿的真名已遮去。':'證人的姓名已封存。')+'底聯由你保管，院方尚未重啟調查。';
  manager.recordEvidence({id:'archive:verdict',category:'route',milestone:'B2',visibleText:message});
  return message;
+}
+function wristband(run){
+ return run.evidence['found:phantom_6f']&&run.evidence['found:b2_archive']?'早班的人在安妮手腕上發現了一只新手環。上面寫著我剛選的名字。':'';
+}
+export function archiveEnding(run){
+ return wardOutcome(run)?.ending||wristband(run)+(run.evidence['archive:verdict']?.visibleText||'');
 }
 export function wardOutcome(run){
  const t=run.wardTape;
@@ -112,6 +136,6 @@ export function wardOutcome(run){
  return {
    speaker:t.mother?'家屬留言・404':'林婉真',reply,backup,
    guard:danger?'樓下多了一個人，用你的聲音報床號。別回話。':'四樓的家屬來過。她說這一次，別讓電梯空著回去。',
-   ending:(run.evidence['found:phantom_6f']&&run.evidence['found:b2_archive']?'早班的人在安妮手腕上發現了一只新手環。上面寫著我剛選的名字。':'')+(backup?backup.speaker+'已歸檔。':'')+verdict+(t.erased?(danger?'住院欄空了。打卡鐘卻印了兩張小滿的卡。':'林婉真擦乾白板，終於聽見小滿打下班卡的聲音。'):t.smear?'紅字擦不乾淨。換班的人說，空床上有人呼吸。':'天亮了，葉小滿仍是住院欄裡唯一沒有床號的人。')
+   ending:wristband(run)+(backup?backup.speaker+'已歸檔。':'')+verdict+(t.erased?(danger?'住院欄空了。打卡鐘卻印了兩張小滿的卡。':'林婉真擦乾白板，終於聽見小滿打下班卡的聲音。'):t.smear?'紅字擦不乾淨。換班的人說，空床上有人呼吸。':'天亮了，葉小滿仍是住院欄裡唯一沒有床號的人。')
  };
 }

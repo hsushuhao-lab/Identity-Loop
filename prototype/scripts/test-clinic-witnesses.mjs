@@ -53,8 +53,8 @@ for(const {clinicId,tick} of actors){
  assert(actor.getObjectByName('WitnessFace_'+clinicId));
  for(let i=0;i<90;i++)tick(.016,null,i>20,false);
  zone.zoneGroup.updateMatrixWorld(true);
- for(const [id,aim] of [['staff:'+clinicId,new Vector3(23.22,1.42,z+.22)],
-   [z<0?'1F_PHARM_GATE':'1F_OPD_GATE',new Vector3(22.18,1.11,z-.58)]]){
+ for(const [id,aim] of [['staff:'+clinicId,new Vector3(23.4,1.42,z+.22)],
+   [z<0?'1F_PHARM_GATE':'1F_OPD_GATE',new Vector3(22.18,z<0?1.11:.874,z-.58)]]){
    const origin=new Vector3(21.3,1.7,z);
    const ray=new Raycaster(origin,aim.sub(origin).normalize(),0,2.5);
    const hit=firstWorldSurface({navigationRoot:zone.zoneGroup,interactables:zone.interactables},ray);

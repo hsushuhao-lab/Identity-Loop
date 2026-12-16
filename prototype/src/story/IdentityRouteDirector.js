@@ -4,9 +4,9 @@ import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
-import {onWardFloor} from '../ui/WardDialogue.js';
+import {legendLead} from './HospitalRules.js';
 import {leadForRoom} from './NightFinds.js';
-import {wardOutcome,wardStop} from './WardTape.js';
+import {wardOutcome,wardLead} from './WardTape.js';
 import {interviewLead,testimony} from './NightInterviews.js';
 import { callLead, callState, callWitness, guardRecording } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
@@ -337,12 +337,6 @@ export class IdentityRouteDirector {
       this.worldRouter.loadZone(targetZone, firstBeat.spawn || route.spawn);
     }
 
-    if(this.step==='M2'&&this.manager.runSave.wardTape?.stage){
-      // Pre-integration saves reached the recording only after the cart check.
-      if(this.manager.runSave.wardTape.stage!=='done')await onWardFloor(this.manager,'board',soundManager);
-      await this.finishWard();
-      return;
-    }
     if (this.worldRouter.activeZoneId === targetZone) {
       await this.onArriveTargetZone();
     } else {
@@ -1856,7 +1850,9 @@ export class IdentityRouteDirector {
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId;
     const detour=!this.awaitingZone&&home!==this.worldRouter.activeZoneId&&zoneLabels[home]&&home.includes('_campus_');
     if(detour)objective='返回'+zoneLabels[home]+'｜'+objective;
-    this.uiManager.renderTaskBoard('目前任務', [
+    const ward=this.objectiveZone==='first_campus_4f'&&wardLead(this.manager.runSave);
+    const legend=legendLead(this.manager.runSave,this.objectiveZone,this.worldRouter.activeZoneInstance);
+    this.uiManager.renderTaskBoard('找回身分　／　夜班', [
       {
         id: 'identity-route-objective',
         state: 'active',
@@ -1864,7 +1860,8 @@ export class IdentityRouteDirector {
         guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
       },
-      ...(this.step==='M2'&&this.worldRouter.activeZoneId==='first_campus_4f'&&!evidence['4b:cooler']?[{id:'old-4b',state:'optional',text:'選查　鐵門間的前廳，沿玻璃門旁走到盆栽前，到四樓病房留件處搜證'}]:[]),
+      ...(ward?[{id:'ward-mystery',state:'optional',text:ward.text}]:[]),
+      ...(legend?[{id:'night-rule',state:'optional',text:legend}]:[]),
       ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'選查　找一名願意作證的人，委託對方接應 B2'}]:[]),
       ...(search?[{id:'room-investigation',state:'optional',text:'選查　'+search}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
@@ -1893,13 +1890,6 @@ export class IdentityRouteDirector {
     this.removeInteractionTarget();
 
     try {
-      if(this.step==='M2'||this.step==='ZHANG_OPEN_4F'){
-        const stop=wardStop(this.step,this.bindingFor());
-        if(stop){
-          this.controller.resetInput();
-          await onWardFloor(this.manager,stop,soundManager);
-        }
-      }
       if (beat.flag) this.gameState.setFlag(beat.flag, true);
       if((this.step==='M3'&&this.beatIndex===2)||(this.step==='LI_316_ARCHIVE'&&this.beatIndex===0)){
         for(const flag of ['ER0033_SLIP_COLLECTED','M3_316_DECODED','LEGEND_ER0033_RESOLVED','ER0033_INDEX_MATCH','B2_LEGACY_SOURCE'])this.gameState.setFlag(flag,true);
@@ -1996,9 +1986,7 @@ export class IdentityRouteDirector {
         visibleText: `${beat.label}：${beat.review || (typeof beat.lines.at(-1)==='string' ? beat.lines.at(-1) : beat.lines.at(-1)?.text || '')}`
       });
 
-      if (this.step === 'B2' && this.beatIndex === 0 && this.manager.currentIdentity!=='ZHANG') {
-        this.panel.openB2Archive();
-      }
+      if(this.step==='B2'&&this.beatIndex===0)this.uiManager.showSubtitle('夜班筆記','四份檔案都缺了姓名。先到主廳盡頭讀綠色終端，再沿黃線進覆核室。',5300);
 
       if(this.step==='M3'&&this.manager.currentIdentity==='CHEN'&&this.beatIndex===0&&this.beats.length>2){
         this.beatIndex=2;

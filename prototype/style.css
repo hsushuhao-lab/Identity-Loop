@@ -1072,6 +1072,15 @@ body:not(.touch-mode) #task-panel #task-fold::after { content:"J"; padding:0 3px
 #task-panel.folded .task-list,#task-panel.folded #task-guide { display:none; }
 #task-panel.folded .task-header { border:0; }
 #task-panel .task-item.optional .task-text { color:#b8c7bc; font-size:13px; }
+#task-panel :is(#ward-mystery,#night-rule) .task-text { color:#edc7ad; }
+#task-panel :is(#ward-mystery,#night-rule) .status-box { border-color:#ce9371; transform:rotate(45deg) scale(.68); }
+#rule-prompt {
+  position:absolute; left:50%; bottom:24%; transform:translateX(-50%); pointer-events:none;
+  max-width:min(36em,75vw); padding:9px 16px; border-left:2px solid #c38d69;
+  background:linear-gradient(90deg,#141913f5,#14201eed); color:#f4dabc;
+  font:500 15px/1.65 serif; letter-spacing:.08em; text-shadow:0 1px 3px #000;
+}
+body:has(dialog[open],.modal-overlay.active,.cutscene-overlay.active,#identity-loop-panel.visible) #rule-prompt { display:none; }
 #task-guide { padding:4px 10px; border:1px solid #aa9b725e; border-radius:2px; background:#c8ac6310; color:#e6d5ab; font:inherit; letter-spacing:.06em; cursor:pointer; }
 #task-guide:hover, #task-guide:focus-visible, #task-guide[aria-expanded="true"] { background:#d4c191; color:#15251f; }
 body:not(.touch-mode) #task-guide::after { content:"H"; margin-left:8px; padding:0 3px; border:1px solid currentColor; border-radius:2px; font:11px monospace; }

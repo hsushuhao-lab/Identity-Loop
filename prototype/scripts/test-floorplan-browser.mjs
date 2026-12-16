@@ -78,8 +78,8 @@ async function portal(id,dest){const rid=await page.evaluate(id=>{const r=window
 let cancelled=false;
 async function travel(dest,kind='elevator'){
  const current=(await state()).zone,core=await page.evaluate(()=>{const c=window.worldRouter.activeZoneInstance.verticalCore;return {origin:c.origin,layout:c.layout};}),[x,z]=core.origin;
- if(kind==='elevator')await go(x+1.65,z+2.6);else if(core.layout==='FIRST_CORE_V1')await go(x+6.7,z+1);else await go(x-5,z+2.5);
- const id=current+'_'+(kind==='elevator'?'elevator':'stairs');await use(id);await page.waitForSelector('#elevator-cutscene.active');
+ await go(x+1.65,z+2.6);
+ const id=current+'_elevator';await use(id);await page.waitForSelector('#elevator-cutscene.active');
  const buttons=await page.locator('[data-floor]').evaluateAll(nodes=>nodes.map(n=>n.dataset.floor));assert.equal(buttons.length,current.startsWith('first')?5:3);assert(!buttons.includes('second_campus_4f_story'));assert.deepEqual(buttons.map(s=>Number(s.match(/_(\d)f/)[1])),current.startsWith('first')?[8,4,3,2,1]:[5,2,1]);await shot(`menu-${current}-${kind}`);assert(await page.locator(`[data-floor="${current}"]`).isDisabled());
  if(!cancelled){await page.locator('#btn-cancel-travel').click();await page.waitForFunction(()=>window.worldRouter.controller.enabled);assert.equal((await state()).zone,current);await use(id);await page.keyboard.press('Escape');await page.waitForFunction(()=>window.worldRouter.controller.enabled);await use(id);cancelled=true;}
  // Read-only event-time observation AFTER the real button handler, BEFORE its timer.
@@ -257,7 +257,7 @@ await log('key / log / HIS via real UI');
  await card('first_ward_inner');await go(0,-3.2);await shot('first-station-inside',Math.PI);await go(4,-7.3);await shot('first-station-ward-door',0);await card('first_station_ward');await go(4,-9.8);await shot('first-ward-hall',0);
  await go(6,-1.2);await shot('first-glass-bypass',Math.PI);await card('first_ward_glass');await go(6,1);await shot('first-glass-vestibule',Math.PI);await card('first_ward_glass',true);await card('first_ward_glass');await go(6,-1.2);
  await roomTour();await go(0,3.2);
- await travel('first_campus_3f','stairs');await travel('first_campus_1f');await go(1,-6.8);await use('1F_MAIN_DOOR');assert((await page.locator('#subtitle-text').innerText()).includes('出不去'));await shot('1f-locked-glass',Math.PI);
+ await travel('first_campus_3f');await travel('first_campus_1f');await go(1,-6.8);await use('1F_MAIN_DOOR');assert((await page.locator('#subtitle-text').innerText()).includes('出不去'));await shot('1f-locked-glass',Math.PI);
  for(const [z,id] of [[-4,'1F_PHARM_GATE'],[4,'1F_OPD_GATE']]){
   await go(16.5,z);await straight(21,z);await shot(`open-${id}`,-Math.PI/2);
   assert.equal(await page.evaluate(id=>window.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.id===id).userData.type,id),'archive_document');
@@ -272,7 +272,7 @@ await log('key / log / HIS via real UI');
  await travel('second_campus_1f');await shot('second1-guard',0);await go(72,-3);await straight(72,-10);await straight(72,-15.5);await straight(72,-16.4,'hillside_route');await log('Hillside via guard exit');
  for(const [x,z] of [[65,-20],[55,-22],[42,-25],[46,-30]])await straight(x,z);await straight(49.6,-34.5,'ecology_pond');await log('Pond reached');
  for(const [x,z] of [[53,-41.5],[56,-41.5],[62,-42],[62,-46],[62,-47.7],[62,-50.8],[62,-51.8]])await straight(x,z);await shot('pond-waterfront',0);assert((await state()).pos[2]<-51.5);await log('Close waterfront deck reached with ground support');
- for(const [x,z] of [[62,-50.8],[62,-47.7],[62,-46],[62,-42],[56,-41.5],[53,-41.5]])await straight(x,z);await straight(53,-35.85,'hillside_route');for(const [x,z] of [[46,-30],[42,-25],[55,-22],[65,-20]])await straight(x,z);await straight(71.3,-18.2,'second_campus_1f');await straight(72,-10);await go(72,-3);await travel('second_campus_2f','stairs');await go(61.6,0);await portal('BRIDGE_ACCESS','skybridge');await straight(1.6,0);await portal('BRIDGE_FIRST','first_campus_8f');await travel('first_campus_3f');await log('Full circuit returned to 3F');
+ for(const [x,z] of [[62,-50.8],[62,-47.7],[62,-46],[62,-42],[56,-41.5],[53,-41.5]])await straight(x,z);await straight(53,-35.85,'hillside_route');for(const [x,z] of [[46,-30],[42,-25],[55,-22],[65,-20]])await straight(x,z);await straight(71.3,-18.2,'second_campus_1f');await straight(72,-10);await go(72,-3);await travel('second_campus_2f');await go(61.6,0);await portal('BRIDGE_ACCESS','skybridge');await straight(1.6,0);await portal('BRIDGE_FIRST','first_campus_8f');await travel('first_campus_3f');await log('Full circuit returned to 3F');
  const key=await page.evaluate(()=>window.worldRouter.activeZoneInstance.keyMesh.userData.interactable);assert.equal(key,false,'Key remains collected');assert.equal(report.zones.length,11);assert(report.rooms.includes('402'));assert.equal(report.errors.length,0,JSON.stringify(report.errors));report.verdict='PASS';
 }catch(e){report.verdict='FAIL';report.failure=e.stack;report.last=await state().catch(()=>null);await page.screenshot({path:`${out}/failure.jpg`,timeout:15000}).catch(()=>{});process.exitCode=1;console.error(e.stack);
 }finally{await writeFile(`${out}/result.json`,JSON.stringify(report,null,2));await browser.close();if(server)await new Promise(r=>server.httpServer.close(r));}

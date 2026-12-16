@@ -116,7 +116,7 @@ function project(zone,camera,controller,kind,design){
   return root;
 }
 
-export function shiftHauntings(manager,controller,blocked){
+export function shiftHauntings(manager,controller,blocked,onMark){
   let previous,area,wait=0,last='',active,elapsed=0,quiet=0;
   return (zone,id,camera,dt,time)=>{
     if(previous!==zone){
@@ -147,6 +147,7 @@ export function shiftHauntings(manager,controller,blocked){
     active=project(zone,camera,controller,kind,sealDesign(id));
     if(!active){wait=2;return;}
     last=kind;elapsed=0;quiet=24;
+    onMark?.(zone,kind,active.children[0]);
     wait=(Number(time.slice(0,2))<7?16:29)+Math.random()*16;
   };
 }

@@ -34,8 +34,13 @@ for(const role of roles){
    return beats.map((_,beatIndex)=>IdentityRouteDirector.prototype.bindingFor.call({manager:m,step,beatIndex,beats}));
  };
  const ward=bindings('M2');
- const stops=ward.map(b=>wardStop('M2',b));
- if(role==='ZHANG')stops.unshift(wardStop('ZHANG_OPEN_4F',bindings('ZHANG_OPEN_4F')[0]));
+ if(role==='ZHANG')ward.unshift(bindings('ZHANG_OPEN_4F')[0]);
+ const field=IdentityManager.createForTest(role);
+ const stops=ward.map(b=>{
+   const stop=wardStop(field.runSave,b);
+   if(stop)choose(field,stop,0);
+   return stop;
+ });
  assert.deepEqual(stops,['ring','mother','order',undefined,'board']);
  assert.equal(ward.at(-2).completeFlag,'BED33_RESOLVED');
  assert.equal(ward.at(-1).id,'IDENTITY_4F_CLINICAL_CART');
@@ -44,7 +49,7 @@ for(const role of roles){
  assert.equal(b2[2].id,'B2_FINAL_TERMINAL');
  assert(b2[2].passthrough);
 
- // Exercise each choice on the required ward stops without optional witnesses.
+ // Exercise each choice on the optional ward stops without optional witnesses.
  for(const ring of [0,1])for(const mother of [0,1])for(const order of [0,1,2])
  for(const board of [0,1])for(const send of [true,false]){
    const db=storage(),game=IdentityManager.createForTest(role,db);

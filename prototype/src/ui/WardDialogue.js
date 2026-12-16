@@ -1,3 +1,4 @@
+import {annieStory,noteRule} from '../story/HospitalRules.js';
 import {settleCase} from '../story/NightFinds.js';
 import {rules,wardScene,recordStop,reviewDossier,fileReview} from '../story/WardTape.js';
 import {conversation,settleWitness,clinicConversation,showBottle} from '../story/WardWitnesses.js';
@@ -149,6 +150,25 @@ function still(t){
  <radialGradient id="hall"><stop stop-color="#819583"/><stop offset="1" stop-color="#182422"/></radialGradient></defs>
  <path fill="url(#hall)" d="M0 0h300v450H0Z"/><path d="M12 0V450M286 0V450M35 64H264" stroke="#182422" stroke-width="17"/><path d="M86 44H220" stroke="#c8dacf" stroke-width="6"/>${art[time]||(['cold','tray','cooler'].includes(time)?bottles:paper)}</svg>`;
 }
+export function askAnnie(manager,sound){
+ const card=openCard(),memory=annieStory(manager.currentIdentity);
+ card.tab.hidden=true;
+ const image=still({stage:'evidence'});
+ sound.playGlassTaps();
+ card.render('院內怪談　／　窗上的血手印','「值班的人也要戴手環。」',memory.body,'訓練人偶　／　安妮',image,[
+   ['不回答。用複寫紙拓下她的左掌','print'],
+   ['握住她的手，輕聲回答自己的姓','tell'],
+   ['先鬆手，稍後再來','leave']
+ ],answer=>{
+   if(answer==='leave'){card.close(answer);return;}
+   const keep=answer==='print';
+   const text=noteRule(manager,'annie',keep?memory.clue:memory.tell,keep);
+   sound[keep?'playPaperSign':'playIntercomBurst']();
+   card.render('院內怪談　／　窗上的血手印',keep?memory.object:'兩條一樣的手環',text,keep?'封存層可採用的旁證':'安妮記住了你的姓',image,[['鬆開安妮的手','done']],card.close);
+ });
+ return card.result;
+}
+
 export async function onWardFloor(manager,stop,sound){
  const run=manager.runSave;
  if(run.evidence['4b:'+stop]||run.evidence['4b:tape'])return;
@@ -157,7 +177,8 @@ export async function onWardFloor(manager,stop,sound){
  const art=still({stage:stop,blue:!!(run.runSeed&128)});
  card.d.dataset.cut=stop;
  sound[beat.sound](.22);
- card.render('四樓病房　／　'+beat.place,beat.title,beat.body,'現場　／　'+beat.place,art,beat.options.map(c=>[c[0],c]),choice=>{
+ card.render('四樓病房　／　'+beat.place,beat.title,beat.body,'現場　／　'+beat.place,art,[...beat.options.map(c=>[c[0],c]),['先回去值班','leave']],choice=>{
+   if(choice==='leave'){card.close(choice);return;}
    const text=recordStop(manager,stop,choice);
    card.render('四樓病房　／　'+beat.place,choice[0],text,'已記入值班簿',art,[['繼續查房','done']],card.close);
  });
@@ -171,7 +192,7 @@ export async function reviewArchive(manager,sound){
  sound.playPaperSign();
  card.render('封存層　／　出院原件覆核台','誰把他送出了醫院？',body,corroborated?'旁證足以申請複查':'尚缺旁證　可查兩側紙本',still({stage:'file'}),[
    [corroborated?'連同旁證送交家屬，申請重查':'只送交現有單據，院方可能拒絕重查','send'],
-   ['遮住小滿的名字，自己保管原件','keep'],
+   [run.wardTape?.stage==='done'?'遮住小滿的名字，自己保管原件':'封存證人姓名，自己保管原件','keep'],
    ['暫不結案，先找底聯與缺角的印章','leave']
  ],v=>{
    if(v==='leave'){card.close(v);return;}

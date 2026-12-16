@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {IdentityManager} from '../src/core/IdentityManager.js';
+import {fileReview,reviewDossier,wardOutcome,recordStop,wardScene,wardLead,wardStop} from '../src/story/WardTape.js';
+const director=readFileSync('src/story/IdentityRouteDirector.js','utf8');
+assert.doesNotMatch(director,/await onWardFloor\(/,'A routine round must never open the optional 404 story.');
+assert.doesNotMatch(director,/step==='M2'&&this.manager.runSave.wardTape/,'Optional findings cannot complete a shift.');
+const main=readFileSync('src/main.js','utf8');
+assert.doesNotMatch(main,/\?mode=explore/);
+assert.match(main,/get\('mode'\)==='explore'/);
+assert.match(main,/get\('mode'\)!=='linear'/);
+for(const role of ['LI','ZHOU','ZHANG','CHEN']){
+ const m=IdentityManager.createForTest(role),run=m.runSave;
+ for(const step of m.route){
+   if(step==='B2')break;
+   assert(m.completeRouteStep(step));
+ }
+ assert(m.enterB2());
+ assert.doesNotMatch(reviewDossier(run).body,/小滿|2018|404|林主任/);
+ assert.doesNotMatch(fileReview(m,false),/小滿|2018|404|林主任/);
+ assert.equal(wardOutcome(run),null);
+ assert(m.completeRouteStep('B2'));
+ assert.equal(m.currentRouteStep,'M9');
+ assert(m.commitM9(role).ok);
+}
+console.log('Four identity-only cases reach the name decision without taking a 404 case.');
+import {legendLead,noteRule,resolveMark,ruleEnding,annieStory,bloodRule} from '../src/story/HospitalRules.js';
+import {glassInSight,wardWindows,facingAnnie,ruleSightings} from '../src/art/RuleSightings.js';
+import {WorldRouter} from '../src/world/WorldRouter.js';
+import {Scene,Group,Box3,Vector3,PerspectiveCamera,Mesh,MeshBasicMaterial,PlaneGeometry} from 'three';
+const clues=new Set();
+for(const role of ['LI','ZHOU','ZHANG','CHEN']){
+ const m=IdentityManager.createForTest(role),start=m.currentRouteStep;
+ const run=m.runSave;
+ for(const [id,key] of [['WARD_CALL_QL32','ring'],['408C_PATIENT','mother'],['BED33_409_SEALED','order'],['BED33_BOARD','board']]){
+   assert.equal(wardLead(run).stop,key);
+   assert.equal(wardStop(run,{id:'316_PHONE'}),undefined);
+   assert.equal(wardStop(run,{id}),key);
+   recordStop(m,key,wardScene(key,run).options[0]);
+   assert.equal(wardStop(run,{id}),undefined);
+   assert.equal(m.currentRouteStep,start);
+ }
+ assert(!wardLead(run));
+ for(const keep of [true,false]){
+   const db={getItem(){return this.json},setItem(k,v){this.json=v}};
+   const game=IdentityManager.createForTest(role,db);
+   noteRule(game,'glass',bloodRule);
+   const resumed=new IdentityManager(db),e=resumed.runSave.evidence;
+   assert.match(legendLead(resumed.runSave,'first_campus_3f',{patrolAnnie:{visible:true,userData:{storyLocation:'HISTORY_ENTRANCE'}}}),/文史館門口/);
+   assert.match(legendLead(resumed.runSave,'second_campus_5f'),/儲藏室/);
+   const {clue,tell}=annieStory(role);
+   clues.add(clue);
+   noteRule(resumed,'annie',keep?clue:tell,keep);
+   assert(!noteRule(resumed,'annie','duplicate',!keep));
+   assert(!legendLead(resumed.runSave,'skybridge'));
+   assert.equal(reviewDossier(resumed.runSave).corroborated,keep);
+   assert.equal(reviewDossier(resumed.runSave).body.includes(clue),keep);
+   fileReview(resumed,true);
+   assert.equal(resumed.runSave.wardTape.reopened,keep);
+   assert(!noteRule(resumed,'trail','too late'));
+   assert.match(ruleEnding(e),keep?/血漬/:/我的姓/);
+ }
+}
+assert.equal(clues.size,4);
+for(const kind of ['child','shadow','trail'])for(const ok of [false,true]){
+ const m=IdentityManager.createForTest('ZHANG');
+ assert(resolveMark(m,kind,ok,!ok));
+ assert.equal(m.runSave.evidence['rule:'+kind].category,ok?'witness':'route');
+ assert(ruleEnding(m.runSave.evidence));
+ assert(!resolveMark(m,kind,!ok,ok));
+}
+// Scene fixtures only. No player, browser, travel input or running game.
+const glass=new MeshBasicMaterial(),camera=new PerspectiveCamera();
+const zone={gf:{materials:{glass}},zoneGroup:new Group(),colliders:[]};
+const pane=new Mesh(new PlaneGeometry(4,2),glass);
+pane.position.z=-3;zone.zoneGroup.add(pane);zone.zoneGroup.updateMatrixWorld();
+const windows=wardWindows(zone);
+assert.equal(glassInSight(zone,camera,windows).object,pane);
+camera.position.x=1.98;
+assert(!glassInSight(zone,camera,windows),'partial print at the edge');
+camera.position.x=0;
+const doll=zone.patrolAnnie=new Group(),head=new Group();
+head.name='Annie_Head';doll.add(head);doll.position.z=-2;
+assert(facingAnnie(zone,'first_campus_3f',camera));
+zone.colliders.push(new Box3(new Vector3(-1,-1,-1),new Vector3(1,1,-.95)));
+assert(!glassInSight(zone,camera,windows),'print through a wall');
+assert(!facingAnnie(zone,'first_campus_3f',camera),'head behind a closed door');
+const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
+const panel={};
+global.document={getElementById:()=>panel,querySelector:()=>null,createElement:()=>({getContext:()=>context})};
+const m=IdentityManager.createForTest('LI'),world={activeZoneId:'first_campus_3f',activeZoneInstance:zone};
+const runtime=ruleSightings(m,world,camera,{}, {showSubtitle(){}},()=>{});
+for(let i=0;i<25;i++)runtime.tick(.1,true);
+assert(!m.runSave.evidence['rule:glass']);
+zone.colliders=[];
+for(let i=0;i<25;i++)runtime.tick(.1,true);
+assert(m.runSave.evidence['rule:glass']);
+assert.equal(runtime.action().stop,'annie');
+assert.equal(zone.zoneGroup.children.filter(o=>o.name==='Annie_BloodPrint').length,1);
+const streets=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','skybridge','second_campus_5f'];
+for(const floor of streets){
+ const room=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone(floor);
+ const panes=wardWindows(room);
+ assert(panes.length,floor+' has no eligible glass');
+}
+console.log('PASS physical ward leads, 4 distinct Annie clues, saved choices, light, visibility, 7 glazed areas, B2 and epilogues');

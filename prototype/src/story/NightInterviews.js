@@ -10,6 +10,16 @@ export const people={
  second_campus_5f:['patient','許阿福','住院病人',0x96a9b6,'「他們替我綁了兩條手環。睡醒，剪走了有我名字的那條。」']
 };
 export const witnessesByName=new Map(Object.values(people).map(p=>[p[1],p]));
+// Each pair of shift positions stays within the same named landmark.
+export const posts={
+ clerk:['批價櫃台 02 窗口', [2,-.92,Math.PI]],
+ er:['208 急診醫師診療研究室內', [11.45,-7.65,-2.7],[11.1,-6.4,-2.4]],
+ cleaner:['316 外東廊，查哨箱旁', [17.45,1.03,.94],[16.55,1.03,.94]],
+ lin:['護理站內，推車旁', [2.35,-4.15,1.6],[2.35,-2.15,1.6]],
+ history:['院史長廊大合照旁', [-10.85,-1.42,-2.05],[-10.85,1.42,-1.1]],
+ watch:['警衛台內，訪客簿後方', [75.28,-5.35,Math.PI]],
+ patient:['504 病房內，A 床旁', [66.4,-20.75,2.85],[66.4,-19.85,2.85]]
+};
 const cases={
  ZHANG:['滲藍的腕帶','first_campus_4f','我把腕帶舉到燈下。藍印泥底下浮出半個「許」字。我的指腹也藍了。','「你叫我遮掉他的姓，好讓他先住進來。可到早上，你根本沒來換回去。」','許阿福的女兒帶著兩條腕帶來認人。她喊爸，床上的人應了一聲。','許先生還是借床住院。女兒打電話來，總機說查無此人。'],
  LI:['先響的電話','first_campus_3f','我按下錄音筆。有人用我的聲音下令清空病房。錄音時間是 02:16，比我簽字早一分鐘。','「你講完才問我，電話另一頭有沒有人。我說有，你就叫我別掛，讓他聽完。」','調查員重播那一分鐘。第一次，有人聽見命令底下那聲「我還在」。','錄音被退成匿名投訴。明晚兩點十六分，電話又會自己撥出去。'],
@@ -31,9 +41,9 @@ export function interviewLead(zone,role,e){
    return ({first_campus_2f:'急診醫師桌旁的備品櫃',first_campus_4f:'四樓值班室的衣櫃',second_campus_5f:'五樓值班室的衣櫃'})[zone]?.concat('有副本，可保護證人')||'';
  }
  if(result(e))return '';
- if(!source(e))return people[zone]?'電梯旁長椅前，問問'+people[zone][2]:'';
+ if(!source(e))return people[zone]?posts[people[zone][0]][0]+'，問問'+people[zone][2]:'';
  const dest=target(role,e);
- return (dest.startsWith('second')?'二院':'一院')+dest.slice(-2).toUpperCase()+' 電梯旁，找'+people[dest][2]+'核對「'+cases[role][0]+'」';
+ return (dest.startsWith('second')?'二院':'一院')+dest.slice(-2).toUpperCase()+' '+posts[people[dest][0]][0]+'，找'+people[dest][2]+'核對「'+cases[role][0]+'」';
 }
 export function interviewEnding(role,e){
  if(!source(e))return '';

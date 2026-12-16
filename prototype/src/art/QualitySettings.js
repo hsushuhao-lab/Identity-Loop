@@ -17,7 +17,7 @@ export class QualitySettings {
       <label><input type="checkbox" id="rounds-light">巡房手電筒 · F</label>
       <label>亮度 <input type="range" id="rounds-exposure" min=".8" max="2.3" step=".05" value="1.4"></label>
       <label><input type="checkbox" id="rounds-scares">突發驚嚇</label>
-      <label><input type="checkbox" id="haptic-enabled">震動回饋</label><p>請戴耳機。手機建議橫向使用。</p>
+      <label><input type="checkbox" id="haptic-enabled">震動回饋</label><p>建議戴耳機。關閉突發驚嚇仍可追查怪談。</p>
       <p id="save-checkpoint-note">主線在章節切換時保存。316 交班的領匙、簽到、登入卡、HIS 送出與解鎖另會保存；其他未完成章節的互動可能需重做。對話從尚未完成的事件重新開始。</p>`;
     const select = root.querySelector('select');
     const brightness=root.querySelector('#rounds-exposure'),scares=root.querySelector('#rounds-scares');

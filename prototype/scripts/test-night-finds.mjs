@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {IdentityManager} from '../src/core/IdentityManager.js';
 import {leadForRoom,roomCase,settleCase,submittedFinds} from '../src/story/NightFinds.js';
-import {wardScene,reviewDossier,fileReview,wardOutcome} from '../src/story/WardTape.js';
+import {wardScene,reviewDossier,fileReview,archiveEnding} from '../src/story/WardTape.js';
 import {lostProperty} from '../src/art/LostProperty.js';
 import {nightEntries} from '../src/story/NightPromises.js';
 
@@ -28,8 +28,9 @@ for(const zone of [...floors,'clinic'])for(const reverse of [false,true])for(con
  assert(nightEntries(e).find(item=>item.id==='linked:'+zone).visibleText.includes(pair.fact));
  if(zone==='clinic')assert.equal(wardScene('mother',run).options.length,share?3:2);
  fileReview(m,true);
- assert.equal(wardOutcome(run).ending.includes('兩案併查'),share);
- assert.equal(wardOutcome(run).ending.includes('這是我兒子的杯子'),zone==='clinic'&&share);
+ assert.equal(archiveEnding(run).includes(zone==='clinic'?'兩案併查':'名冊已送交複查'),share);
+ assert.doesNotMatch(archiveEnding(run),/小滿/);
+ assert.equal(archiveEnding(run).includes('這是我兒子的杯子'),zone==='clinic'&&share);
  paths++;
 }
 const annie=IdentityManager.createForTest('ZHOU');
@@ -38,5 +39,5 @@ assert(!reviewDossier(annie.runSave).body.includes('安妮'));
 annie.recordEvidence({id:'found:b2_archive'});
 assert.match(reviewDossier(annie.runSave).body,/安妮是示範人偶/);
 fileReview(annie,false);
-assert.match(wardOutcome(annie.runSave).ending,/新手環/);
+assert.match(archiveEnding(annie.runSave),/新手環/);
 console.log('PASS',paths,'local investigation choices, both discovery orders, family and B2 outcomes');

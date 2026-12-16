@@ -179,11 +179,8 @@ export class SecondCampus2F {
     // The lift core already supplies the floor and ceiling up to z=12.5.
     this.gf.buildWall(this.zoneGroup,this.colliders,72,1.6,13.2,8,3.2,.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,76,1.6,8.85,.4,3.2,8.7);
-    // The shared stair landing is west of room 203. Leave its door opening
-    // clear through the room shell as well as the vertical-core shell.
+    // Room 203 opens onto the full-width duty equipment bay.
     this.gf.buildWall(this.zoneGroup,this.colliders,68,1.6,7.45,.4,3.2,5.9);
-    this.gf.buildWall(this.zoneGroup,this.colliders,68,1.6,12.6,.4,3.2,1.2);
-    this.gf.buildWall(this.zoneGroup,this.colliders,68,2.8,11.2,.4,.8,1.6);
     for(const [x,width] of [[69.5,3],[74.5,3]])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,4.5,width,3.2,.4);
     // Keep the elevator-side opening unobstructed: no door leaf/frame in front of this passage.
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:70.65,y:1.9,z:4.28,rotationY:0,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
@@ -263,7 +260,7 @@ export class SecondCampus2F {
     });
 
     // ==========================================
-    // 3. ELEVATOR & STAIR CORE (at East wall x = 80)
+    // 3. ELEVATOR CORE (at East wall x = 80)
     // ==========================================
     this.gf.buildWall(this.zoneGroup,this.colliders,80,1.6,0,.4,3.2,9);
 

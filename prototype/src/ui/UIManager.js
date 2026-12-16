@@ -1200,8 +1200,7 @@ export class UIManager {
     this.elevatorCutscene.querySelector('.floor-arrow').textContent = '↕';
     this.elevatorCutscene.classList.add('active');
 
-    const isStairs = kind === 'stairs';
-    this.elevatorCutscene.querySelector('.floor-digit').textContent = isStairs ? '樓梯' : '電梯';
+    this.elevatorCutscene.querySelector('.floor-digit').textContent = '電梯';
 
     const info = document.getElementById('elevator-status-text');
     info.replaceChildren();
@@ -1212,7 +1211,7 @@ export class UIManager {
     const header = document.createElement('h2');
     header.style.color = '#79d2a6';
     header.style.margin = '0 0 6px 0';
-    header.textContent = isStairs ? '安全梯' : '電梯';
+    header.textContent = '電梯';
     titleBox.appendChild(header);
 
     // Current floor number parsing
@@ -1303,11 +1302,11 @@ export class UIManager {
     this.elevatorCutscene.querySelector('.floor-digit').textContent=up?'上行':'下行';
     const statusEl=document.getElementById('elevator-status-text');
     const floorLabel=n=>n<0?'B'+(-n):n+'F';
-    statusEl.textContent=`${kind==='stairs'?'安全梯':'電梯'} ${floorLabel(fromFloor)} → ${floorLabel(destination.floorNum)}`;
-    if(kind==='stairs')soundManager.playClick();else soundManager.playElevatorMotor();
+    statusEl.textContent=`電梯 ${floorLabel(fromFloor)} → ${floorLabel(destination.floorNum)}`;
+    soundManager.playElevatorMotor();
     const preloadPromise=Promise.resolve(onPrefetch?.(destination));
     preloadPromise.catch(()=>{});
-    const glitch=kind!=='stairs'&&fromFloor===3&&destination.floorNum===4&&this.gameState.isTaskComplete('ARCHIVE_CLUE_FOUND');
+    const glitch=fromFloor===3&&destination.floorNum===4&&this.gameState.isTaskComplete('ARCHIVE_CLUE_FOUND');
     if(glitch){
       const digit=this.elevatorCutscene.querySelector('.floor-digit');
       const seq=['3','2','1','B1','B2','4'];
@@ -1331,7 +1330,7 @@ export class UIManager {
         this.elevatorCutscene.dataset.travelling='false';
         this.closeTravelSelector();
       }
-    },kind==='stairs'?1100:(glitch?2100:1700));
+    },glitch?2100:1700);
   }
 
   runDoorTransition(onArrival) {

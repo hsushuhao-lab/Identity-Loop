@@ -74,7 +74,10 @@ jobs:
           node scripts/test-408c-clinical-audio.mjs
           node scripts/test-ward-tape.mjs
           node scripts/test-b2-review.mjs
-          node scripts/test-open-stairs.mjs
+          node scripts/test-note-bays.mjs
+          node scripts/test-outpatient-hall.mjs
+          node scripts/test-witness-posts.mjs
+          node scripts/test-hospital-rules.mjs
           node scripts/test-clinic-witnesses.mjs
           node scripts/test-lost-property.mjs
           node scripts/test-night-finds.mjs

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { solid } from '../../art/ArtDetails.js';
 import { SignAnchor } from './SignAnchor.js';
 import { PlanWalls } from './PlanArchitecture.js';
-import {buildStairLanding} from './StairLanding.js';
+import {buildNightNoteBay} from './NightNoteBay.js';
 
 // Per-campus local layout is identical on every floor; offsets attach it to existing lobbies.
 export const CORE_ORIGINS={
@@ -18,7 +18,7 @@ export function buildVerticalCore(zone,zoneId){
  const walls=new PlanWalls(local);walls.rect(-8,-4,8,4);walls.cut('x',-4,0,zone.wardDoor?2.4:3.2);
  if(zoneId==='first_campus_4f'||zoneId==='first_campus_3f')walls.cut('z',-8,0,1.4);
  if(zoneId==='second_campus_5f'||zoneId==='second_campus_4f_story'||zoneId==='second_campus_std')walls.cut('z',8,0,1.4);
- const stairs=buildStairLanding(zone,zoneId,local,walls);
+ buildNightNoteBay(zone,zoneId,local);
  walls.build();zone.gf.buildFloor(root,local.walkables,0,0,0,16,8,m.floorTile);zone.gf.buildCeiling(root,0,3.2,0,16,8);
  for(const x of [-4,4])zone.gf.buildCeilingLight(root,x,3.15,0,.8,9);
  // One shared two-leaf lift model; call panel stays on the right wall, never on a leaf.
@@ -54,6 +54,6 @@ export function buildVerticalCore(zone,zoneId){
  SignAnchor.buildWallPlaque({scene:root,x:0,y:2.75,z:3.879,rotationY:Math.PI,width:1.2,height:.3,code:'',title:`${zone.floor||Number(zoneId.match(/_(\d)f/)?.[1])}F 電梯`,subtitle:'',header:''});
  root.updateWorldMatrix(true,true);for(const c of local.colliders)zone.colliders.push(c.applyMatrix4(root.matrixWorld));
  zone.walkables.push(...local.walkables);
- zone.verticalCore={origin,layout:first?'FIRST_CORE_V1':'SECOND_CORE_V1',lift:[0,3.81],panel:[1.65,3.72],stairs,root};
+ zone.verticalCore={origin,layout:first?'FIRST_CORE_V1':'SECOND_CORE_V1',lift:[0,3.81],panel:[1.65,3.72],root};
  if(zone.levelInstance){zone.elevatorLight=button;zone.levelInstance.elevatorLight=button;}
 }

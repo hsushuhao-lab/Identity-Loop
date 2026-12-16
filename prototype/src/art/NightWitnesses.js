@@ -7,6 +7,8 @@ import {buildEquipmentAttendant} from './EquipmentAttendant.js';
 import {addBedsidePatient} from './BedsidePatient.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {createAnnieCharacter} from './AnnieCharacter.js';
+import {people,posts} from '../story/NightInterviews.js';
+import {firstWorldSurface} from '../player/TapDestination.js';
 
 const roster={
  '14':['lin','林婉真','夜班護理師',3.22,-4.13,2.18,0x92bab3],
@@ -26,7 +28,38 @@ function identify(zone,root,id,name){
  root.userData={...root.userData,interactable:true,id:'staff:'+id,type:'witness',label:'交談　'+name};
  zone.interactables.push(root);
 }
-export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
+// Check the whole approach once, including low furniture outside the player's collision map.
+function rushLane(zone,actor,body,home,player){
+ const direction=new T.Vector3(player.x-home.x,0,player.z-home.z);
+ const length=direction.length()-.56;
+ if(length<.52||length>2.3)return null;
+ direction.normalize();
+ const origin=home.clone().setY(.9),ray=new T.Ray(origin,direction);
+ const bounds=new T.Box3(),margin=new T.Vector3(.31,.86,.31),hit=new T.Vector3();
+ const blocks=box=>{
+   bounds.copy(box).expandByVector(margin);
+   return bounds.containsPoint(origin)||(ray.intersectBox(bounds,hit)&&hit.distanceTo(origin)<=length);
+ };
+ if(zone.colliders.some(box=>box!==body&&blocks(box)))return null;
+ const worldBox=new T.Box3(),vertex=new T.Vector3();
+ let blocked=false;
+ zone.zoneGroup.traverseVisible(o=>{
+   if(blocked||!o.isMesh||o.material.opacity===0)return;
+   for(let parent=o;parent;parent=parent.parent)if(parent===actor)return;
+   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+   if(!blocks(worldBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)))return;
+   // Some floors merge desks along opposite walls into a single mesh.
+   const {index,attributes:{position}}=o.geometry;
+   for(let i=0;i<(index||position).count;i+=3){
+     worldBox.makeEmpty();
+     for(let j=i;j<i+3;j++)worldBox.expandByPoint(vertex.fromBufferAttribute(position,index?index.getX(j):j).applyMatrix4(o.matrixWorld));
+     if(blocks(worldBox)){blocked=true;break;}
+   }
+ });
+ if(blocked)return null;
+ return {direction,length};
+}
+export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=0){
  const root=new T.Group();root.name='NightWitness_'+name;
  // Keep the actor clear of door swings and the central passage.
  root.position.set(x,0,z);
@@ -171,7 +204,9 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  }
  rig.update(0,{z},null,{heading:yaw});
  zone.zoneGroup.add(root);identify(zone,root,id,name+'・'+job);
- CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
+ const body=CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
+ const home=root.position.clone(),canRush=interview&&['cleaner','history','er'].includes(id);
+ let lane;
  const expression=interview&&fitWitnessFace(rig.head,id);
  const mask=root.getObjectByName('Attendant_FittedMask');
  const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
@@ -180,9 +215,23 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    pharmacist:[-.046,.81,.034,1.12],outpatient:[-.087,.55,-.032,.88],
    clerk:[-.024,.48,.04,.94],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
- let time=0,attention=0,lastBlink=0,tension=0;
+ let time=shift,attention=0,lastBlink=0,tension=0;
  return (dt,p,speaking,avoiding,flinch=0)=>{
-   rig.update(dt,{z},p,{heading:yaw});
+   let stride=0;
+   if(canRush){
+     if(!flinch){lane=undefined;root.position.copy(home);}
+     else{
+       if(lane===undefined)lane=rushLane(zone,root,body,home,p);
+       if(lane){
+         const {direction,length}=lane;
+         const space=(p.x-x)*direction.x+(p.z-z)*direction.z-.56;
+         const surge=T.MathUtils.smoothstep(.8-flinch,0,.26)*T.MathUtils.smoothstep(flinch,0,.36);
+         stride=Math.max(0,Math.min(space,length*surge));
+         root.position.copy(home).addScaledVector(direction,stride);
+       }
+     }
+   }
+   rig.update(dt,{z:z+stride},p,{heading:stride?Math.atan2(-lane.direction.x,-lane.direction.z):yaw});
    time+=dt*tempo;
    attention=T.MathUtils.damp(attention,speaking?1:0,5,dt);
    const blink=Math.max(0,1-Math.abs((time+Math.abs(z))%4.17-.13)/.12);
@@ -199,17 +248,18 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
      expression[1]=attention*phrase*Math.abs(Math.sin(time*12)+.22*Math.sin(time*19))*.8;
      expression[2]=.14+.54*tension+.3*attention*phrase;
      const reach=Math.sin(Math.PI*flinch/.8)**3;
-     rig.torso.rotation.x=incline-.032*attention+.006*Math.sin(time*2.14)-.27*reach;
+     const check=(1-attention)*Math.max(0,Math.sin(time*.55))**4;
+     rig.torso.rotation.x=incline-.032*attention+.006*Math.sin(time*2.14)-.08*reach-.04*check;
      rig.torso.rotation.y=.03*Math.sin(time*.85)+tension*.16+attention*.055*phrase;
-     rig.elbows[0].rotation.x=hand+.13*phrase-.09*tension;
+     rig.elbows[0].rotation.x=hand+.13*phrase-.09*tension+.35*check;
      rig.elbows[1].rotation.x=.18+attention*(.36+.46*phrase)+.35*tension;
-     rig.arms[1].rotation.x=-.05+attention*(.17+.12*phrase)+reach*1.07;
+     rig.arms[1].rotation.x=-.05+attention*(.17+.12*phrase)+reach*.46;
      rig.arms[1].rotation.z=.065+attention*(.06+.1*phrase);
      rig.arms[0].rotation.z=-.075-.022*Math.sin(time*1.4);
      rig.elbows[1].rotation.y=-.08-attention*(.14+.42*phrase);
      rig.elbows[0].rotation.y=.34*hand+.13*tension;
      rig.head.rotation.z=tilt*(.45+attention*.55)+.016*Math.sin(time*.81);
-     rig.head.rotation.x+=dt*(nod*.73-tension*.78);
+     rig.head.rotation.x+=dt*(nod*.73-tension*.78-check*.82+reach*1.1);
      rig.head.rotation.y+=dt*(tension*-1.38+.18*Math.sin(time*1.47));
      return;
    }
@@ -224,10 +274,30 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  };
 }
 
+export function postWitness(zone,key,seed){
+ const [id,name,job,color]=people[key];
+ const [,first,second]=posts[id];
+ const shift=(seed>>>Object.keys(people).indexOf(key))&1;
+ const spot=shift&&second?second:first;
+ const tick=addStaff(zone,[id,name,job,...spot,color],true,shift*4);
+ return {tick,actor:zone.interactables.at(-1)};
+}
+
+export function witnessInView(zone,actor,camera){
+ const aim=actor.position.clone();
+ aim.y=1.42;
+ const direction=aim.sub(camera.position),distance=direction.length();
+ if(distance<1.1||distance>2.85)return false;
+ direction.normalize();
+ if(camera.getWorldDirection(new T.Vector3()).dot(direction)<.92)return false;
+ const ray=new T.Raycaster(camera.position,direction,0,distance+.1);
+ return firstWorldSurface({navigationRoot:zone.zoneGroup,interactables:zone.interactables},ray)?.object===actor;
+}
+
 export function addClinicStaff(zone,staff){
  return Object.entries(staff).map(([clinicId,person])=>{
    // Behind the 1F counter, clear of the monitor and the ledger on its left.
-   const tick=addStaff(zone,[clinicId,person.name,person.job,23.22,person.z+.22,Math.PI/2,person.color],true);
+   const tick=addStaff(zone,[clinicId,person.name,person.job,23.4,person.z+.22,Math.PI/2,person.color],true);
    const actor=zone.interactables.at(-1);
    Object.assign(actor.userData,{type:'clinic_staff',clinicId});
    return {clinicId,tick};

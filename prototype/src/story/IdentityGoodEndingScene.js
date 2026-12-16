@@ -124,7 +124,7 @@ export function buildIdentityGoodEnding(identity,review=null){
     ink.font='bold 55px "Microsoft JhengHei",sans-serif';
     ink.fillText(stamp,454,449);
     paper.material.map.needsUpdate=true;
-    shots[1].line+=review.reopened?'　家屬那一聯，終於有了收件章。':review.send?'　退件理由只有四個字。「旁證不足」。':'　我把她的名字折進封口，沒交出去。';
+    shots[1].line+=review.reopened?'　家屬那一聯，終於有了收件章。':review.send?'　退件理由只有四個字。「旁證不足」。':'　我把證人的名字折進封口，沒交出去。';
     if(review.erased)shots[2].line+='　門外，響起了小滿的下班卡聲。';
     else if(review.smear)shots[2].line+='　白板上的紅字已經透到牆的另一面。';
   }

@@ -5,7 +5,7 @@ export const SECOND_FLOORS=[1,2,5];
 export const WORLD_SPAWNS=Object.fromEntries(Object.entries(DEBUG_SPAWN_POINTS).filter(([,spawn])=>!['hillside_route','ecology_pond'].includes(spawn.zoneId)));
 const add=(id,zoneId,pos,yaw,name)=>{WORLD_SPAWNS[id]={zoneId,pos,yaw,name,milestone:'BASELINE'};};
 // Story-only 4F exists for scripted scenes but is deliberately absent from
-// SECOND_FLOORS, LIFT_PANELS and STAIR_DOORS, so players never see a 4F button.
+// SECOND_FLOORS and LIFT_PANELS, so players never see a 4F button.
 add('second_4f_story','second_campus_4f_story',corePoint('second_campus_4f_story',0,1.5),0,'第二院區 4F 劇情專用場景');
 add('first_bridge_return','first_campus_8f',[-1.6,1.7,0],Math.PI/2,'返回第一院區 8F');
 add('zhou_gallery_photo','first_campus_8f',[-8,1.7,0],Math.PI/2,'院史長廊合照前');
@@ -26,14 +26,10 @@ export const ROUTE_PORTALS=[
  {id:'second_to_bridge',gated:true,from:'second_campus_2f',spawn:'bridge_from_second',bounds:[[59.8,-1,-1],[60.8,3,1]]},
 ];
 
-// Lift and stair destinations share the actual visual core attachment.
-export const LIFT_PANELS={}, STAIR_DOORS={};
+// Destinations and panel positions follow the lift core.
+export const LIFT_PANELS={};
 for(const campus of ['first','second'])for(const f of campus==='first'?FIRST_FLOORS:SECOND_FLOORS){
  const zoneId=`${campus}_campus_${f}f`,o=CORE_ORIGINS[zoneId];
  add(`${campus}_${f}f_lift`,zoneId,corePoint(zoneId,0,1.5),0,`${campus==='first'?'第一':'第二'}院區 ${f}F 電梯`);
- const stairZ=zoneId==='first_campus_2f'?1:0;
- const stair=campus==='first'?[6.2,stairZ]:[-5,2.2];
- add(`${campus}_${f}f_stairs`,zoneId,corePoint(zoneId,...stair),campus==='first'?-Math.PI/2:Math.PI,`${f}F 安全梯平台`);
  LIFT_PANELS[zoneId]={position:[o[0]+1.65,1.23,o[1]+3.72],yaw:Math.PI};
- STAIR_DOORS[zoneId]={position:[o[0]+(campus==='first'?7.78:-5),0,o[1]+(campus==='first'?stairZ:3.78)],yaw:campus==='first'?-Math.PI/2:Math.PI};
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {face,printed} from './LiftLanding.js';
+import {monitor} from './ArtDetails.js';
 
 const oak=0x714933,edge=0x9f774b,steel=0xa8aba0,ink=0x273735,teal=0x30675f,ivory=0xddd2b6;
 const pine='#143d38',paper='#e1d9b9',gold='#cbaa69';
@@ -18,11 +19,11 @@ function windows(s){
     for(let k=-6;k<=6;k++)s.box(x+k*.111,.626,.755,.024,.686,.012,0x28534e);
     s.box(x,.97,.77,1.56,.018,.017,edge);
     s.box(x,1.192,.111,1.6,.024,.067,steel);
-    s.box(x,1.488,.111,1.6,.035,.055,steel);
     s.box(x,2.139,.157,1.61,.477,.155,ink);
     s.box(x,1.895,.175,1.56,.022,.195,ivory);
-    for(const dx of [-.639,.639])s.box(x+dx,1.338,.111,.025,.293,.039,steel);
     if(i){
+      s.box(x,1.488,.111,1.6,.035,.055,steel);
+      for(const dx of [-.639,.639])s.box(x+dx,1.338,.111,.025,.293,.039,steel);
       s.rounded(x,1.196,.492,.519,.032,.335,.012,ink);
       for(const dx of [-.25,.25])s.box(x+dx,1.228,.492,.022,.044,.335,steel);
       for(let k=0;k<4;k++)s.sheet(x,1.216+k*.004,.50,.325,.208,k===3?0xc1b195:ivory,.05*k,()=>0);
@@ -73,6 +74,43 @@ function register(zone,mesh,part,label){
 }
 
 export const waitingRowPitch=2.25;
+
+function informationDesk(zone,art){
+  const desk=addModel(art,'opd-information',s=>{
+    s.rounded(0,.535,-.26,2.36,1.07,.43,.04,oak);
+    s.rounded(0,1.11,-.28,2.57,.08,.537,.028,ivory);
+    s.box(0,.085,-.475,2.36,.13,.042,ink);
+    s.box(0,.853,-.478,2.22,.026,.033,edge);
+    for(let k=-13;k<=13;k++)s.box(k*.081,.29,-.49,.034,.23,.042,edge);
+    s.box(0,.783,.214,2.28,.06,.542,oak);
+    for(const x of [-1.077,1.077])s.box(x,.377,.217,.086,.754,.5,oak);
+    for(let i=0;i<5;i++){
+      s.box(-.903+i*.12,1.31,-.288,.105,.32,.215,i===2?teal:edge);
+      s.box(-.903+i*.12,1.398,-.4,.08,.076,.011,ivory);
+    }
+    for(const dx of [-.84,.84])s.box(dx,3.412,0,.026,1.175,.026,steel);
+    s.box(0,2.601,0,2.23,.482,.154,teal);
+  });
+  desk.name='LobbyInformationDesk';desk.position.set(-3.65,0,-3.8);
+  zone.colliders.push(new THREE.Box3(new THREE.Vector3(-4.94,0,-4.35),new THREE.Vector3(-2.36,1.15,-3.31)));
+  monitor(desk,zone.gf.materials,-.36,.813,.108,0);
+  const sign=printed(704,148,c=>{
+    c.fillStyle=pine;c.fillRect(0,0,704,148);
+    type(c,'ⓘ　資 訊 服 務',352,80,68);
+    type(c,'INFORMATION　／　樓層諮詢',352,127,29,gold);
+  });
+  for(const side of [-1,1])face(desk,sign,2.19,.459,0,2.601,.08*side,side===1?0:Math.PI);
+  const map=addModel(desk,'opd-map',s=>{
+    s.box(0,.02,0,.605,.04,.382,teal);
+    s.box(0,.052,0,.552,.024,.339,ivory);
+    for(let i=0;i<4;i++)s.box(-.195+i*.13,.065,0,.113,.002,.277,i===1?0xa96a4a:teal);
+    s.box(.12,.069,0,.03,.005,.264,ivory);
+  });
+  map.position.set(.59,1.15,-.302);
+  map.userData={type:'archive_document',interactable:true,id:'1F_INFO_MAP',label:'查看櫃檯上的門診指南',
+    documentTitle:'一樓大廳　／　門診指南',pages:['面對中央掛號櫃檯，先到取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是內科。\n\n鉛筆字　「如果叫到十七號，請先去看看中排的孩子。她說她不是來看病的。」']};
+  zone.interactables.push(map);
+}
 
 function evidenceBay(zone,room,pharmacy){
   const bay=new THREE.Group();
@@ -172,20 +210,50 @@ function serviceRoom(zone,art,z){
   };
   sign(17.78,3.19,pharmacy?'門 診 藥 局':'門 診 診 間',pharmacy?'PHARMACY   /   夜間領藥':'OUTPATIENT   /   夜間複診');
   sign(25.78,2.76,pharmacy?'處 方 調 劑':'０１　內 科',pharmacy?'領藥請出示本人證件':'看診中　請輕聲');
-  sign(21.963,.63,pharmacy?'領 藥　０１':'報 到　０１',pharmacy?'核對藥袋姓名、數量':'請備妥健保卡及轉診單');
+  if(pharmacy){
+    sign(21.963,.63,'領 藥　０１','核對藥袋姓名、數量');
+    face(room,printed(640,144,c=>{
+      c.fillStyle='#142421';c.fillRect(0,0,640,144);
+      type(c,'請 領 藥',151,87,49);type(c,'016',438,109,108,'#ec9452');
+    }),2.26,.505,22.166,2.478,0,-Math.PI/2);
+  }
+  const surface=pharmacy?1.06:.824;
+  const chairZ=.95; // Clear both the 1.2 m public aisle and the privacy curtain.
   const service=addModel(room,room.name+'Desk',s=>{
-    s.box(22.4,.493,0,.82,.986,3.18,paint);
-    s.box(22.4,1.023,0,.93,.074,3.33,ivory);
-    s.box(21.971,.113,0,.043,.165,3.19,ink);
-    for(const dz of [-1.51,1.51])s.box(21.978,.557,dz,.032,.826,.039,edge);
     for(const side of [-1,1]){
       s.box(17.765,1.4,side*1.605,.09,2.8,.079,steel);
-      s.box(19.85,.006,side*1.06,3.6,.008,.049,paint);
+      if(pharmacy)s.box(19.85,.006,side*1.06,3.6,.008,.049,paint);
     }
     s.box(17.765,2.8,0,.1,.072,3.27,edge);
-    s.box(20.78,.006,0,.088,.008,2.12,edge);
     // Dispensing drawers, amber medicine bottles and stacked prescription boxes.
     if(pharmacy){
+      s.box(22.4,.493,0,.82,.986,3.18,paint);
+      s.box(22.4,1.023,0,.93,.074,3.33,ivory);
+      s.box(21.971,.113,0,.043,.165,3.19,ink);
+      for(const dz of [-1.51,1.51])s.box(21.978,.557,dz,.032,.826,.039,edge);
+      s.box(20.78,.006,0,.088,.008,2.12,edge);
+      s.box(22.25,2.478,0,.16,.571,2.33,ink);
+      for(const dz of [-.83,.83])s.box(22.25,3.38,dz,.035,1.24,.035,steel);
+      // Keep a short wait bench to the side, with the numbered prescriptions in view.
+      s.box(19.715,.376,3.419,1.77,.069,.104,steel);
+      for(const x of [19.29,20.14]){
+        s.rounded(x,.454,3.349,.809,.091,.516,.041,teal);
+        s.rounded(x,.723,3.581,.809,.472,.087,.033,teal,-.11);
+        for(const dx of [-.312,.312])s.box(x+dx,.205,3.35,.056,.41,.415,steel);
+      }
+      for(const x of [18.865,19.715,20.565]){
+        s.box(x,.504,3.456,.033,.298,.066,steel);
+        s.rounded(x,.653,3.339,.065,.054,.4,.023,oak);
+      }
+      for(let i=0;i<3;i++){
+        const dz=1.953+i*.582;
+        s.box(22.406,.464,dz,.77,.928,.574,paint);
+        s.box(22.406,.951,dz,.833,.046,.575,ivory);
+        s.box(22.406,.994,dz,.593,.04,.487,ink);
+        for(const dx of [-.285,.285])s.box(22.406+dx,1.066,dz,.022,.181,.496,teal);
+        for(const d of [-.236,.236])s.box(22.406,1.066,dz+d,.57,.181,.021,teal);
+        for(let j=0;j<=i;j++)s.box(22.247+j*.126,1.151,dz,.094,.273,.3,ivory);
+      }
       s.box(25.414,1.15,0,.553,2.3,5.49,ink);
       for(let i=-4;i<=4;i++){
         for(let k=0;k<3;k++){
@@ -204,28 +272,55 @@ function serviceRoom(zone,art,z){
           }else for(let n=0;n<3;n++)s.box(25,h+.073+n*.103,i*.59,.283,.102,.451,n===1?teal:ivory);
         }
       }
-      for(let i=0;i<3;i++)s.rounded(22.39,1.109+.098*i,1,.51,.098,.288,.018,i===1?teal:ivory);
+      for(let i=0;i<3;i++)s.rounded(22.39,1.109+.098*i,.826,.51,.098,.288,.018,i===1?teal:ivory);
     }else{
+      // A seated consultation desk with a knee recess, chart drawers and a visitor chair.
+      s.rounded(22.4,.788,-.324,.93,.072,2.132,.025,oak);
+      s.box(22.4,.376,-1.132,.76,.752,.461,paint);
+      s.box(22.4,.376,.631,.76,.752,.067,paint);
+      s.box(22.209,.518,-.089,.042,.452,1.44,oak);
+      for(let i=0;i<3;i++){
+        s.box(22.793,.133+i*.243,-1.132,.03,.224,.424,edge);
+        s.box(22.82,.154+i*.243,-1.132,.028,.034,.154,steel);
+      }
+      s.rounded(21.44,.461,chairZ,.53,.091,.551,.041,teal);
+      s.rounded(21.192,.737,chairZ,.08,.468,.55,.038,teal);
+      for(const dx of [-.214,.214])for(const dz of [-.218,.218]){
+        s.box(21.44+dx,.222,chairZ+dz,.032,.444,.036,steel);
+      }
       // Padded examination couch, headrest, steel frame and folding privacy curtain.
       for(const x of [22.68,24.38])for(const dz of [2.43,3.15])s.box(x,.342,dz,.055,.684,.055,steel);
       s.box(23.53,.627,2.79,2.22,.099,.916,ink);
       s.rounded(23.53,.755,2.79,2.22,.157,.91,.065,teal);
       s.rounded(24.28,.907,2.79,.424,.149,.724,.072,ivory);
       s.box(24.86,2.61,2.058,1.74,.036,.053,steel);
+      for(const x of [24.06,25.62])s.box(x,3.31,2.058,.025,1.38,.025,steel);
       for(let i=0;i<17;i++)s.box(24.07+i*.095,1.433,2.06,.096,2.31,i%2?.15:.094,i%2?0x91978b:0xadb4a5);
-      for(let i=0;i<6;i++)s.box(22.48,1.218,.813+i*.1,.335,.316,.095,i%2?ink:edge);
     }
-    s.box(22.52,1.084,-1.06,.28,.048,.433,ink);
-    s.box(22.52,1.22,-1.06,.059,.24,.066,steel);
-    s.rounded(22.5,1.44,-1.06,.093,.416,.625,.027,ink);
-    s.box(22.553,1.44,-1.06,.015,.376,.591,0x567b76);
   });
+  monitor(room,zone.gf.materials,22.46,surface,pharmacy?-1.152:-1.064,Math.PI/2);
   service.name=room.name+'Counter';
   const obstacle=(x,dz,w,d,h)=>zone.colliders.push(new THREE.Box3(
     new THREE.Vector3(x-w/2,0,z+dz-d/2),new THREE.Vector3(x+w/2,h,z+dz+d/2)));
-  obstacle(22.4,0,.93,3.33,1.06);
-  if(pharmacy)obstacle(25.25,0,.94,5.49,2.3);
+  if(pharmacy){
+    obstacle(19.715,3.36,1.78,.57,.96);
+    obstacle(22.4,.87,.93,5.07,1.06);
+    obstacle(25.25,0,.94,5.49,2.3);
+  }
   else{
+    obstacle(22.4,-.324,.93,2.132,surface);
+    obstacle(21.44,chairZ,.577,.551,1);
+    const curtain=addModel(room,'opd-exam-curtain',s=>{
+      s.box(21.72,2.614,2.558,.05,.052,2.492,steel);
+      for(const dz of [1.469,3.62])s.box(21.72,3.312,dz,.026,1.376,.026,steel);
+      for(let i=0;i<26;i++){
+        const dz=1.39+i*.094;
+        s.box(21.72,1.437,dz,i%2?.13:.078,2.292,.095,i%2?0x70857c:0x8fa199);
+        s.box(21.72,.568,dz,i%2?.132:.08,.076,.095,teal);
+      }
+    });
+    curtain.name='ConsultationCurtain';
+    obstacle(21.72,2.558,.14,2.492,2.61);
     obstacle(23.53,2.79,2.22,.916,1);
     obstacle(24.86,2.058,1.74,.15,2.61);
   }
@@ -236,7 +331,7 @@ function serviceRoom(zone,art,z){
     s.box(.174,.058,0,.049,.025,.181,steel);
     s.box(-.111,.058,.148,.073,.006,.076,0x9c3924);
   });
-  record.position.set(22.18,1.06,-.58);
+  record.position.set(22.18,surface,-.58);
   record.userData={interactable:true,type:'archive_document',id:pharmacy?'1F_PHARM_GATE':'1F_OPD_GATE',
     label:pharmacy?'查看未領藥袋的退回單':'翻閱最後一本門診病歷',
     documentTitle:pharmacy?'退藥登記簿　／　未領':'內科第一診　／　家屬代述',
@@ -245,6 +340,7 @@ function serviceRoom(zone,art,z){
 }
 
 export function furnishOutpatients(zone,art){
+  informationDesk(zone,art);
   for(const z of [-4,4])serviceRoom(zone,art,z);
   for(const row of art.children)if(row.name==='First1F_WaitingSeatRow')row.position.z=Math.sign(row.position.z)*waitingRowPitch;
   const directory=addModel(art,'opd-directory',s=>{
@@ -263,7 +359,7 @@ export function furnishOutpatients(zone,art){
     }
     type(c,'急診請至二樓　　　門診、藥局請沿候診區兩側直行　→',574,351,39,gold);
   }),4.362,1.454,0,0,.052);
-  for(const [i,title] of ['夜 間 急 診','正 門 出 口','服 務 櫃 台','候 診 區','領 藥 窗 口'].entries()){
+  for(const [i,title] of ['夜 間 急 診','正 門 出 口','掛 號 批 價','候 診 區','領 藥 窗 口'].entries()){
     const stand=art.getObjectByName('Lobby_PublicInformationStand_'+(i+1));
     face(stand,printed(320,190,c=>{
       c.fillStyle=i?'#23453f':'#632f27';c.fillRect(0,0,320,190);
@@ -273,9 +369,12 @@ export function furnishOutpatients(zone,art){
   }
   const desk=addModel(art,'opd-windows',windows);
   desk.name='BillingWindows';desk.position.x=2;
-  const glass=new THREE.Mesh(new THREE.PlaneGeometry(4.92,.4),
+  zone.colliders.push(new THREE.Box3(new THREE.Vector3(-.6,0,-.55),new THREE.Vector3(4.6,1.18,.82)));
+  for(const x of [-1.65,0,1.65])monitor(desk,zone.gf.materials,x-.45,.8425,-.109,Math.PI);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.59,.4),
     new THREE.MeshStandardMaterial({color:0x8bb8ae,roughness:.25,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false}));
-  glass.position.set(0,1.7,.111);desk.add(glass);
+  glass.position.set(-1.65,1.7,.111);desk.add(glass);
+  const rightPane=glass.clone();rightPane.position.x=1.65;desk.add(rightPane);
   const header=printed(1536,144,c=>{
     c.fillStyle=pine;c.fillRect(0,0,1536,144);
     c.fillStyle=paper;c.fillRect(49,57,83,28);c.fillRect(76,30,28,82);
@@ -287,7 +386,7 @@ export function furnishOutpatients(zone,art){
   face(desk,printed(1536,144,c=>{
     c.fillStyle=pine;c.fillRect(0,0,1536,144);
     type(c,'←　候 診 區',222,91,51);
-    type(c,'門 診 服 務 中 心',788,100,81);
+    type(c,'掛 號 批 價　請 至 正 面',788,98,67);
     type(c,'電 梯　→',1336,91,51);
   }),5.128,.474,0,2.838,-1.778,Math.PI);
   face(desk,printed(592,144,c=>{

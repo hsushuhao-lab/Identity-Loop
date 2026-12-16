@@ -92,13 +92,38 @@ try{
     document.body.append(renderer.domElement);
   });
   await p.screenshot({path:'qa-results/cast/ward.png'});
+  // Architectural contact sheet, separate from the keyboard run. No player/controller.
+  await p.setViewportSize({width:1440,height:880});
+  await p.evaluate(async()=>{
+    document.body.replaceChildren();
+    const {FirstCampus1F}=await import('/src/world/zones/FirstCampus1F.js');
+    const {GeometryFactory}=await import('/src/world/shared/GeometryFactory.js');
+    const {addClinicStaff,postWitness}=await import('/src/art/NightWitnesses.js');
+    const {clinicStaff}=await import('/src/story/WardWitnesses.js');
+    const T=await import('/node_modules/three/build/three.module.js');
+    const scene=new T.Scene(),zone=new FirstCampus1F(scene,new GeometryFactory());
+    zone.build();
+    addClinicStaff(zone,clinicStaff);postWitness(zone,'first_campus_1f',127);
+    const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+    renderer.setSize(1440,880);renderer.setScissorTest(true);
+    document.body.append(renderer.domElement);
+    scene.add(new T.HemisphereLight(0xfffce1,0x80775e,1.9));
+    const camera=new T.PerspectiveCamera(69,720/440,.03,38);
+    for(const [i,[x,z,tx,tz]] of [[1,4.25,1,0],[-2.1,-6.3,-4,-3.8],[19,-4,23.4,-4],[19.4,4,23,4]].entries()){
+      camera.position.set(x,1.63,z);camera.lookAt(tx,1.4,tz);
+      const left=i%2*720,bottom=i<2?440:0;
+      renderer.setScissor(left,bottom,720,440);renderer.setViewport(left,bottom,720,440);
+      renderer.render(scene,camera);
+    }
+  });
+  await p.screenshot({path:'qa-results/cast/hall.png'});
   // Independent UI fixture. All decisions below use visible buttons and real keys.
   p.setDefaultTimeout(4500);
   p.on('pageerror',err=>{throw err;});
   await p.evaluate(async()=>{
     document.body.replaceChildren();
     await import('/src/ui/ward-dialogue.css');
-    const {talkToWitness,onWardFloor,reviewArchive,talkToClinic,compareFinds}=await import('/src/ui/WardDialogue.js');
+    const {talkToWitness,onWardFloor,askAnnie,reviewArchive,talkToClinic,compareFinds}=await import('/src/ui/WardDialogue.js');
     const {roomCase}=await import('/src/story/NightFinds.js');
     const {wardOutcome}=await import('/src/story/WardTape.js');
     const {soundManager}=await import('/src/audio/SoundManager.js');
@@ -110,6 +135,8 @@ try{
       start.remove();
       for(const [i,role] of ['ZHANG','LI','ZHOU','CHEN'].entries()){
         const manager={currentIdentity:role,currentRouteStep:'M2',runSave:{currentIdentity:role,runSeed:i%2?0:128,evidence:{}},save(){},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
+        await askAnnie(manager,soundManager);
+        if(manager.runSave.evidence['rule:annie'].category!==(i%2?'route':'witness'))throw Error(role+' handprint outcome');
         await talkToClinic(i%2?'outpatient':'pharmacist',manager,soundManager);
         const caseFile=roomCase('CLINIC_RX','first_campus_1f',{CLINIC_RX:true,CLINIC_CHART:true});
         await compareFinds(manager,caseFile,{documentTitle:'退藥單',pages:['04:32　藍色搪瓷杯']},soundManager);
@@ -127,6 +154,9 @@ try{
   const click=label=>p.getByRole('button',{name:label}).click();
   await click('訪談');
   for(let i=0;i<4;i++){
+    if(!i)await p.screenshot({path:'qa-results/cast/annie.png'});
+    await click(i%2?/輕聲回答自己的姓/:/用複寫紙拓下/);
+    await click(/鬆開安妮的手/);
     await click(/問最後一次/);
     if(i<2)await p.screenshot({path:'qa-results/cast/clinic-'+i+'.png'});
     await click(/結束交談/);

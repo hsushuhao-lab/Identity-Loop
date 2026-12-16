@@ -129,8 +129,8 @@ export class Level3FBlockout {
     this.buildWall(-9.5,2.8,-3.5,1.0,.8,.4);
     this.explorationArea={id:'3F_ELEVATOR_LOBBY',label:'3F 電梯前候梯探索區',bounds:[-12,-3.5,-4,3.5],entry:[-4.2,1.7,0]};
 
-    // Elevator and escape stair are on the same side from this approach.
-    this.createSignMesh(-6.8,2.65,0,'◀ 電梯・逃生梯',Math.PI/2);
+    // Elevator and night records are on the same side from this approach.
+    this.createSignMesh(-6.8,2.65,0,'◀ 電梯・留件區',Math.PI/2);
     const rodMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.85, roughness: 0.3 });
     const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), rodMat);
     rod1.position.set(-6.8, 2.93, -0.85);
