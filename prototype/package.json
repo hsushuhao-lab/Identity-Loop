@@ -24,6 +24,7 @@
     "test:chalk-story:browser": "node scripts/test-chalk-story-browser.mjs",
     "test:ward-return:browser": "node scripts/test-ward-return-browser.mjs",
     "test:shift-focus:browser": "node scripts/test-shift-focus-browser.mjs",
+    "test:shift-cast:browser": "node scripts/test-shift-cast-browser.mjs",
     "test:shift-rpg:browser": "node scripts/test-shift-rpg-browser.mjs",
     "test:night-shift:browser": "node scripts/test-night-journal-browser.mjs",
     "test:exploration:browser": "node scripts/test-hospital-annex-browser.mjs",

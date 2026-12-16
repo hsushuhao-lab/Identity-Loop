@@ -88,8 +88,8 @@ export class OpenRounds{
      audio.playIntercomBurst();ui.showSubtitle('王世榮','「我在樓上替你留了電梯。看向空處按 E 選樓層。還有，別回答那卷錄音裡的點名。」',6000);return true;
    }
    const l=this.lookup(d);
-   if(d.type==='witness'&&['office','bridge'].includes(l?.id)){
-     ui.showSubtitle(d.label,l.id==='office'?'「交班簿還在 316 裡。把兩聯疊起來，看看誰簽了兩次。」':'「玻璃裡有推床。去窗邊蹲下看看，地上有沒有輪印？」',4800);
+   if(d.type==='witness'&&l?.id==='office'){
+     ui.showSubtitle(d.label,'「交班簿還在 316 裡。把兩聯疊起來，看看誰簽了兩次。」',4800);
      return true;
    }
    const detail={
@@ -163,7 +163,6 @@ export class OpenRounds{
    const testimony={
      office:'「我是最後一個蓋章的人。你看，這一聯還黏在簿子裡。」',
      er:'「那晚是我帶的急救課。別看電腦，檢傷台下還有我的底聯。」',
-     bridge:'「我在這裡等了整晚。你別看窗外，看看窗戶裡映著什麼。」',
      monitor:'「我換了三台機器。每一台都跳過同一分鐘。你自己看。」',
      second:'「我親自去數過床。你也問問他，轉院那晚他在哪裡。」'
    };

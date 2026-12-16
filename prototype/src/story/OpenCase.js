@@ -41,7 +41,7 @@ export const leads=[
  lead('second','25',1,'504 B 床・轉出聯','醫囑單　／　轉出聯','聯號　QL-0409-33　　　第二院區 504B\n預填　第一院區 409-A　／　第 33 床\n接收人簽名　＿＿＿＿　　　床旁註記　未轉出',
  ['詢問病人','「我一直在這張床上。你們把誰送走了？」'],
  ['比對複寫紙','名字那一欄，是從值班名冊描下來的。'],'504B 還在原床。醫囑上沒有任何接收人。'),
- lead('log','21',0,'警衛台・值勤簿','二院警衛台','「那天我值二院的班。天橋沒人經過，分機卻通知我接手第三十三床。」',
+ lead('log','21',0,'警衛台・值勤簿','二院警衛・趙志成','「那天我值二院的班。天橋沒人經過，分機卻通知我接手第三十三床。」',
  ['請他回想來電者','「點名的人用的是我的聲音。」'],['追問時間','「火警後一分鐘。那時兩院的電話都已經斷了。」'],'二院警衛證實跨院轉送從未發生。')
 ];
 export function register(log,id,answer){
@@ -73,10 +73,10 @@ export const signals={
  order:['BED33_ASSIGNMENT','BED33_HIS_409','4F_DUTY_COMPUTER','IDENTITY_4F_CLINICAL_CART'],
  er:['night-station:er','ER_ARRIVAL_PHOTO','staff:er'],
  history:['IDENTITY_HISTORY_GROUP_PHOTO','HERITAGE_CAMERA_8F','staff:history'],
- seal:['BED33_409_SEALED','room_409'],bridge:['night-station:bridge','EAST_BANK_SIGHT','staff:bridge'],
+ seal:['BED33_409_SEALED','room_409'],bridge:['night-station:bridge','EAST_BANK_SIGHT'],
  monitor:['SECOND_2F_CCTV_DESK','SECOND_2F_CCTV_ARCHIVE_WALL','IDENTITY_SECOND_2F_CCTV_PHONE','staff:monitor'],
  second:['SECOND_CHEST_PATIENT','SECOND_CHEST_TRANSFER','staff:second','IDENTITY_SECOND_5F_NURSE_STATION'],
- log:['IDENTITY_SECOND_GUARD_LOGBOOK','SECOND_GUARD_PHOTO_ALBUM','staff:log']
+ log:['IDENTITY_SECOND_GUARD_LOGBOOK','SECOND_GUARD_PHOTO_ALBUM','staff:watch']
 };
 export const serviceFloors=[
  ['16',6,'phantom_6f','phantom_6f_lift','6F 臨床技能中心','FLOOR6_SAFE_RETURN'],

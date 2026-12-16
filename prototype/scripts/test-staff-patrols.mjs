@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import {Scene,PerspectiveCamera,Vector3} from 'three';
 import {HospitalSimulation} from '../src/core/HospitalSimulation.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
-import {addClinicStaff,postWitness,addStaff,installWitnesses} from '../src/art/NightWitnesses.js';
+import {addClinicStaff,postWitness,installWitnesses} from '../src/art/NightWitnesses.js';
 import {people} from '../src/story/NightInterviews.js';
-import {porterStops} from '../src/story/NightPorter.js';
+import {FPSController} from '../src/player/FPSController.js';
+import {nightTransfer} from '../src/art/NightTransfer.js';
+import {porterAccount,porterStops} from '../src/story/NightPorter.js';
 import {clinicStaff} from '../src/story/WardWitnesses.js';
 
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
-global.document={querySelector:()=>null,createElement:()=>({getContext:()=>context})};
+global.document={addEventListener(){},querySelector:()=>null,createElement:()=>({getContext:()=>context})};
 const far=new Vector3(-300,1.7,300),center=new Vector3();
 const random=Math.random;
 function exercise(zone,id,tick){
@@ -58,8 +60,80 @@ for(const key of Object.keys(people)){
  const tick=installWitnesses(zone,'25');
  exercise(zone,'second',(dt,p,paused)=>tick(dt,p,paused?'second':null));
 }
+assert(!porterStops.skybridge);
+{
+ const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone('skybridge');
+ installWitnesses(zone,'B');
+ assert(zone.annie&&!zone.interactables.some(o=>o.userData?.id?.startsWith('staff:')));
+}
 for(const [key,stop] of Object.entries(porterStops)){
- const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone(key);
- exercise(zone,'rounds',addStaff(zone,['rounds','推床員','運送組',...stop.at,0,0x687f82]));
+ const camera=new PerspectiveCamera(70,1.6,.05,100);
+ const c=new FPSController(camera,{addEventListener(){}},[],[]);
+ const zone=new WorldRouter(new Scene(),camera,c).loadZone(key);
+ if(people[key])postWitness(zone,key,0);
+ const blocks=zone.colliders.slice();
+ const tick=nightTransfer(zone,stop,c,null,()=>.01);
+ let porter;
+ for(let i=0;i<4&&!porter;i++){
+   c.teleport(stop.at[0],1.7,stop.at[1],-Math.PI/2*i);
+   for(let t=0;t<42&&!porter;t++){
+     tick(.1,true,false);
+     porter=zone.interactables.find(o=>o.userData.type==='porter');
+   }
+ }
+ assert(porter?.visible,key+' has no available lane');
+ const at=porter.position.clone();
+ for(let i=0;i<40;i++){
+   tick(.1,true,false);
+   assert(!blocks.some(b=>b.intersectsBox(zone.colliders.at(-1))),key+' trolley collision');
+ }
+ assert(at.distanceTo(porter.position)>1.6,key+' cannot roll forward');
+}
+assert(!porterAccount({'porter:skybridge':true,'porter:first_campus_8f':true}));
+assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
+{
+ const camera=new PerspectiveCamera(70,1.6,.05,100);
+ const c=new FPSController(camera,{addEventListener(){}},[],[]);
+ const zone=new WorldRouter(new Scene(),camera,c).loadZone('second_campus_2f');
+ c.teleport(69,1.7,0,-Math.PI/2);
+ const original=zone.colliders.slice(),cues=[];
+ const tick=nightTransfer(zone,porterStops.second_campus_2f,c,{playSpatialCue:k=>cues.push(k)},()=>.01);
+ const actor=()=>zone.interactables.find(o=>o.userData.type==='porter');
+ const advance=(count,playing=true,scares=true)=>{
+   for(let i=0;i<count;i++){
+     tick(.1,playing,scares);
+     if(actor()?.visible){
+       const body=zone.colliders.at(-1);
+       assert(original.every(b=>!body.intersectsBox(b)));
+       assert(body.distanceToPoint(c.position)>1);
+     }
+   }
+ };
+ advance(200,false);advance(39);
+ assert(!actor(),'no instant appearance or timer during a conversation');
+ advance(4);
+ const porter=actor();
+ assert(porter?.visible&&porter.position.x<c.position.x,'appears behind player');
+ const start=porter.position.clone();
+ advance(12);
+ assert(porter.position.distanceTo(start)>.65);
+ const stopped=porter.position.clone();
+ c.currentInteractable=porter.userData;
+ advance(20);
+ assert(porter.position.equals(stopped),'stops when addressed');
+ c.currentInteractable=null;
+ camera.lookAt(porter.position);
+ advance(160);
+ assert(porter.visible,'no visible despawn');
+ assert.deepEqual(cues,['wheel','knock']);
+ c.teleport(69,1.7,0,-Math.PI/2);
+ advance(2);
+ assert(!porter.visible&&!porter.userData.interactable&&zone.colliders.at(-1).isEmpty());
+ advance(250);
+ assert(!porter.visible,'cooldown');
+ advance(110,true,false);
+ assert(porter.visible&&actor()===porter);
+ assert.equal(zone.colliders.length,original.length+1);
+ assert.deepEqual(cues,['wheel','knock'],'respect disabled scares');
 }
 console.log('PASS night staff patrols and dialogue pauses');

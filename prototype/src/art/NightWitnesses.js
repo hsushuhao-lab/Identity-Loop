@@ -15,9 +15,8 @@ const roster={
  '13':['office','李承禮','夜間總醫師',3.93,1.25,.45,0xd6d0b9],
  '12':['er','張守恆','住院醫師',-1.04,-2.15,Math.PI,0xd9dfcc],
  '18':['history','謝玉琴','文史管理員',-10.64,-1.22,-1.98,0x884b42],
- B:['bridge','陳柏勳','跨院支援醫師',33,-1.13,1.9,0xbac6c4],
  '22':['monitor','劉志遠','工務技師',75.6,-3.82,Math.PI,0x636f8a],
- '21':['log','二院值勤員','夜班門禁',73.3,-3.42,2.62,0x42545b],
+ '21':['watch','趙志成','警衛',75.28,-5.35,Math.PI,0x344762],
  '25':['second','周啟文','第二線醫師',74.65,-4.4,.1,0xcbd3be]
 };
 function mesh(parent,geo,color,x,y,z){
@@ -67,8 +66,8 @@ const rounds={
  pharmacist:[[.21,-1.13],[.22,.85]],outpatient:[[.29,-1.45],[.11,.94]],
  er:[[1.05,.42],[-.68,.75],[.2,-.77]],cleaner:[[1.29,0],[.28,-.81]],
  lin:[[.08,-1.34],[.68,-.47]],history:[[1.33,.16],[.51,-.83]],
- watch:[[1.15,-.4],[-.95,-.51]],patient:[[0,1.12],[.15,-.61]],
- office:[[1.25,-.24],[.15,-.63]],bridge:[[2,0],[-2,0]],
+ watch:[[-1.02,-.41],[-1.94,-.17]],patient:[[0,1.12],[.15,-.61]],
+ office:[[1.25,-.24],[.15,-.63]],
  monitor:[[-1.42,0],[.52,.51]],log:[[1.12,0],[-.79,0]],second:[[.14,-1.33],[.68,.84]],
  rounds:[[-1.26,.23],[1.42,-.28],[.32,1.11]]
 };
@@ -125,13 +124,22 @@ function printBadge(badge,job,name,color){
  mesh(badge,new T.BoxGeometry(.018,.015,.005),0x69655e,0,.035,-.004);
 }
 
-export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=0){
+export function addRestingGuard(zone){
+ const tick=addStaff(zone,['log','陳國安','休班警衛',67.29,-9.54,Math.PI,0x35495a],false,0,{seated:true});
+ const guard=zone.interactables.at(-1);
+ guard.userData.type='rest_guard';
+ guard.userData.label='輕聲叫醒警衛・陳國安';
+ tick(0,null,false);
+ return tick;
+}
+
+export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=0,pose={}){
  const root=new T.Group();root.name='NightWitness_'+name;
  // Keep the actor clear of door swings and the central passage.
  root.position.set(x,0,z);
  const rig=buildEquipmentAttendant(root);
  const hit=new T.Mesh(new T.CapsuleGeometry(id==='admin'?.245:.178,.54,4,10),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
- hit.position.y=1.26;root.add(hit);
+ hit.position.y=pose.seated?.96:1.26;root.add(hit);
  const nurse=id==='lin',woman=nurse||['history','cleaner','clerk','admin','pharmacist','volunteer'].includes(id);
  root.scale.set(woman?.89:1,woman?.944:id==='office'?1.04:1,1);
  rig.head.scale.x=woman?1.035:id==='office'?1.08:1;
@@ -237,6 +245,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    mesh(rig.head,new T.CircleGeometry(.017,16),0xc39b4f,0,.117,-.115).rotation.y=Math.PI;
    mesh(rig.head,new T.TorusGeometry(.013,.0016,6,20),0x745736,0,.117,-.116);
    mesh(rig.head,new T.BoxGeometry(.004,.021,.003),0x745736,0,.117,-.117);
+ }
+ if(id==='watch'||id==='log'){
    for(const s of [-1,1]){
      const strap=mesh(rig.torso,new T.BoxGeometry(.084,.015,.058),0x263243,s*.137,.479,0);
      strap.rotation.z=-s*.23;
@@ -259,7 +269,10 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  }
  rig.update(0,{z},null,{heading:yaw});
  zone.zoneGroup.add(root);identify(zone,root,id,name+'・'+job);
- const body=CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
+ // The sofa already blocks the seat. Only the shins protrude into the aisle.
+ const body=pose.seated?CollisionFactory.addBox(zone.colliders,x,.38,z+.43,.48,.76,.36):
+   CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
+ if(pose.pushing)Object.assign(pose,{root,body});
  const home=root.position.clone();
  const stroll=patrol(zone,id,home,body,yaw);
  const canRush=interview&&['cleaner','history','er'].includes(id);
@@ -278,8 +291,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  let time=shift,attention=0,lastBlink=0,tension=0;
  return (dt,p,speaking,avoiding,flinch=0)=>{
    let stride=0;
-   const walk=stroll(dt,p,speaking||flinch>0);
-   root.position.copy(home);
+   const walk=stroll(dt,p,speaking||flinch>0||pose.seated||pose.pushing);
+   if(!pose.pushing)root.position.copy(home);
    if(canRush){
      if(!flinch){lane=undefined;root.position.copy(home);}
      else{
@@ -293,7 +306,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
        }
      }
    }
-   rig.update(dt,{z:z+walk.distance+stride},p,{heading:stride?Math.atan2(-lane.direction.x,-lane.direction.z):walk.heading});
+   rig.update(dt,{z:z+(pose.distance??walk.distance)+stride},p,{heading:stride?Math.atan2(-lane.direction.x,-lane.direction.z):walk.heading});
+   if(pose.seated||pose.pushing)root.rotation.y=pose.yaw??yaw;
    time+=dt*tempo;
    attention=T.MathUtils.damp(attention,speaking?1:0,5,dt);
    const blink=Math.max(0,1-Math.abs((time+Math.abs(z))%4.17-.13)/.12);
@@ -305,7 +319,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    tension=T.MathUtils.damp(tension,avoiding?1:0,3,dt);
    const phrase=.5+.32*Math.sin(time*2.8)+.18*Math.sin(time*4.13);
    const nod=attention*Math.sin(time*5.2)*phrase;
-   expression[0]=blink;
+   expression[0]=pose.seated?Math.max(blink,1-attention):blink;
    expression[1]=attention*phrase*Math.abs(Math.sin(time*12)+.22*Math.sin(time*19))*.8;
    expression[2]=.14+.54*tension+.3*attention*phrase;
    const reach=Math.sin(Math.PI*flinch/.8)**3;
@@ -322,6 +336,31 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    rig.head.rotation.z=tilt*(.45+attention*.55)+.016*Math.sin(time*.81);
    rig.head.rotation.x+=dt*(nod*.73-tension*.78-check*.82+reach*1.1);
    rig.head.rotation.y+=dt*(tension*-1.38+.18*Math.sin(time*1.47));
+   if(pose.pushing){
+     rig.torso.rotation.x=-.105+.014*Math.sin(time*3);
+     for(let i=0;i<2;i++){
+       rig.arms[i].rotation.set(.84,0,(i?1:-1)*.07);
+       rig.elbows[i].rotation.set(.69,0,0);
+     }
+   }
+   if(pose.seated){
+     // The settee cushion tops out at .516 m. Bend at hips and knees while
+     // keeping both soles on the tiles as the guard stirs.
+     const nap=1-attention;
+     rig.hips.position.y=.595;
+     rig.torso.rotation.x=-.08-nap*.16+.012*Math.sin(time*1.4);
+     rig.head.rotation.x=-nap*(.33+.055*Math.sin(time*.91))+.09*attention;
+     rig.head.rotation.z=nap*.14;
+     for(let i=0;i<2;i++){
+       rig.legs[i].rotation.x=1.36;
+       rig.knees[i].rotation.x=-1.45;
+       rig.feet[i].rotation.x=.09;
+       rig.contacts[i].position.z=-.403;
+       rig.arms[i].rotation.x=.57;
+       rig.elbows[i].rotation.x=.47;
+       rig.elbows[i].rotation.y=i?-.39:.39;
+     }
+   }
  };
 }
 

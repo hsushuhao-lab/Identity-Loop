@@ -51,12 +51,13 @@ import {identityNotes,nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import './ui/ward-dialogue.css';
-import {talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
+import {talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
 import {roomCase} from './story/NightFinds.js';
 import {arrivalMode,files as wardFiles} from './story/WardWitnesses.js';
 import {people,interview,protectedWitness} from './story/NightInterviews.js';
+import {nightTransfer} from './art/NightTransfer.js';
 import {porterStops,talkToPorter} from './story/NightPorter.js';
-import {postWitness,witnessInView,installWitnesses,addClinicStaff,addStaff} from './art/NightWitnesses.js';
+import {addRestingGuard,postWitness,witnessInView,installWitnesses,addClinicStaff,addStaff} from './art/NightWitnesses.js';
 import {talkToClinic} from './ui/WardDialogue.js';
 import {clinicStaff} from './story/WardWitnesses.js';
 document.body.classList.toggle('open-rounds',exploring);
@@ -378,7 +379,7 @@ if(identityLoopMode&&!exploring){
   uiManager.currentShift=chapter;
   uiManager.updateTime();
 }
-uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep}:null;
+uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep,zoneId:worldRouter.activeZoneId}:null;
 uiManager.openFieldNotes = () => {
   if(rounds){rounds.map.open();return true;}
   if (!controller.enabled || uiManager.dialogueSequence || identityManager.runSave.runEnded ||
@@ -1256,7 +1257,22 @@ controller.onInteract = async (interactable) => {
     controller.enabled=true;
     return;
   }
+  if(!identityLoopMode&&interactable.id==='staff:watch'){
+    uiManager.showSubtitle('趙志成','「找監視器？上二樓，休息室隔壁就是 202。看見空床別伸手去接。」',5400);
+    return;
+  }
+  if(interactable.type==='rest_guard'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
+    controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
+    try{await talkToRestingGuard(identityRouteDirector.step,identityManager.currentIdentity,soundManager);}
+    finally{controller.enabled=!uiManager.dialogueSequence;}
+    return;
+  }
   if(interactable.type==='porter'){
+    if(exploring||!identityLoopMode){
+      uiManager.showSubtitle('夜班推床員',porterStops[worldRouter.activeZoneId].opening,5500);
+      return;
+    }
     if(!canInspectFlask()||identityManager.runSave.runEnded)return;
     controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
     talkToPorter(worldRouter.activeZoneId,identityManager,uiManager,identityRouteDirector.currentObjective);
@@ -2634,14 +2650,17 @@ function animate() {
     }
     office.secretary?.(delta,controller.position,!controller.enabled,false);
   }
-  const stop=porterStops[worldRouter.activeZoneId];
-  if(identityLoopMode&&!exploring&&stop){
+  if(!identityLoopMode&&worldRouter.activeZoneId==='second_campus_1f'){
     const zone=worldRouter.activeZoneInstance;
-    if(!zone.porter){
-      zone.porter=addStaff(zone,['rounds','推床員','運送組',...stop.at,0,0x687f82]);
-      zone.interactables.at(-1).userData.type='porter';
-    }
-    zone.porter(delta,controller.position,!controller.enabled,false);
+    zone.watch??=postWitness(zone,worldRouter.activeZoneId,0);
+    zone.watch.tick(delta,controller.position,!controller.enabled,false);
+  }
+  if(worldRouter.activeZoneId==='second_campus_2f'){
+    const zone=worldRouter.activeZoneInstance;
+    zone.restGuard??=addRestingGuard(zone);
+    const awake=!!document.querySelector('.ward-card[data-cut="rest"][open]')||
+      (uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.includes('陳國安'));
+    zone.restGuard(delta,controller.position,awake);
   }
   if(identityLoopMode&&!exploring&&people[worldRouter.activeZoneId]){
     const zone=worldRouter.activeZoneInstance;
@@ -2680,7 +2699,16 @@ function animate() {
     zone.animateBedside(delta,controller.position,uiManager.dialogueSequence&&identityRouteDirector.bindingFor().id==='408C_BED_PLAQUE'?'bed':null);
   }
   worldRouter.update(delta);
-  sightings?.tick(delta,canInspectFlask()&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE'));
+  const stop=porterStops[worldRouter.activeZoneId];
+  if(sightings||stop){
+    const quiet=(exploring?rounds.canAct():canInspectFlask())&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE');
+    sightings?.tick(delta,quiet);
+    if(stop){
+      const zone=worldRouter.activeZoneInstance;
+      zone.porter??=nightTransfer(zone,stop,controller,soundManager);
+      zone.porter(delta,quiet,document.getElementById('rounds-scares')?.checked);
+    }
+  }
   flaskPhone.update(performance.now());
   const floor=worldRouter.activeZoneInstance;
   const line=floor?.lineLamp;

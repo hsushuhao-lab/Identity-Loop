@@ -38,7 +38,7 @@ dialog.ward-card {
 }
 .ward-card[data-cut=chalk] .ward-still { background:radial-gradient(ellipse,#504531,#191e19 86%); }
 .ward-card[data-cut=chalk] canvas { object-fit:contain; transform:rotate(-5deg) scale(.88); }
-.ward-card[data-cut=secretary] nav,.ward-card[data-cut=chalk] nav { grid-template-columns:1fr; }
+.ward-card[data-cut=rest] nav,.ward-card[data-cut=secretary] nav,.ward-card[data-cut=chalk] nav { grid-template-columns:1fr; }
 .ward-card[data-cut=secretary] aside span { letter-spacing:.06em; }
 @media(max-width:720px){
   .ward-card[data-cut=secretary] .ward-still img { object-position:50% 30%; }

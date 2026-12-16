@@ -351,9 +351,9 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
         ], '旋轉檢查保險箱內的灰滾邊識別證', { chenBadgeInspect:true }),
         event('5F 值班室電話', [
           {speaker:'電話',text:'鈴——鈴——鈴——'},
-          {speaker:'警衛',text:'「醫師？你不是剛推著輪椅走上天橋嗎？我看監視器你人明明在天橋中央，怎麼二院區 5F 的分機顯示通話中？！」'},
+          {speaker:'趙志成',text:'「醫師？你不是剛推著輪椅走上天橋嗎？我看監視器你人明明在天橋中央，怎麼二院區 5F 的分機顯示通話中？！」'},
           {speaker:'值班醫師',text:'「……我現在就在 5F。」'},
-          {speaker:'警衛',text:'「那監視器裡推輪椅的到底是誰？」'}
+          {speaker:'趙志成',text:'「那監視器裡推輪椅的到底是誰？」'}
         ], '接聽 5F 值班室電話，確認監控裡的另一個人'),
         event('走廊裡的舊輪椅', [
           {speaker:'內心',text:'值班室外的通道正中央停著一輛老舊金屬輪椅，擋住往電梯的路。'},
@@ -392,21 +392,21 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
         {speaker:'內心',text:'其中幾張反覆出現一個捲袖白袍、拿黑咖啡的人，但臉總被反光或裁切遮掉。'}
       ], '翻閱第二院區警衛台舊相簿'),
       event('警衛台的黑咖啡', [
-        {speaker:'內心',text:'警衛台沒人。我剛碰到杯子，桌上的對講機就響了。'},
-        {speaker:'警衛・對講機',text:'「不加糖，對吧？你每次都拿那個缺角的杯子。」'},
+        {speaker:'內心',text:'趙志成把咖啡推過來，另一隻手還按著對講機。'},
+        {speaker:'趙志成',text:'「不加糖，對吧？你每次都拿那個缺角的杯子。」'},
         {speaker:'內心',text:'我翻過相簿。捲袖白袍手裡的杯子，缺的也是這一角。'},
-        {speaker:'警衛・對講機',text:'「剛才監視器有點怪，天橋的畫面裡好像多了一個人。」'},
-        {speaker:'警衛・對講機',text:'「醫師，你人還在樓下吧？他剛拿起那只杯子。」'},
+        {speaker:'趙志成',text:'「剛才監視器有點怪，天橋的畫面裡好像多了一個人。」'},
+        {speaker:'趙志成',text:'「醫師，你的杯子先放下。看螢幕。橋上那個人……怎麼還端著同一只？」'},
         {speaker:'值班醫師',text:'「先別洗掉那段。我上去看。」'}
       ], '喝完咖啡後，前往第二院區 2F CCTV 監控室', { art:'coffee', flag:'ZHANG_CCTV_HINT_RECEIVED' })
     ],
     M5: [
       ...(identity==='ZHOU' ? [event('警衛休息室的值勤照片', [
-        {speaker:'內心',text:'警衛休息室牆上留著幾張舊照片。我先看構圖，再找玻璃反射裡沒有拍清楚的角落。'},
+        {speaker:'內心',text:'沙發上的警衛抬起頭，往牆上的舊照片一指。我先看構圖，再找玻璃反射裡沒有拍清楚的角落。'},
         {speaker:'內心',text:'「再看清楚一點就好……」'}
       ], '到第二院區 2F 警衛休息室翻看值勤照片', {photoAlbum:'M5_GUARD_REST_LOG',flag:'ZHOU_GUARD_REST_PHOTOS_REVIEWED'})] : []),
       ...(identity==='LI' ? [event('警衛休息室的錄影帶', [
-        {speaker:'內心',text:'警衛不在。桌上只留著一卷舊監視錄影帶。'},
+        {speaker:'休班警衛・陳國安',text:'「醫師，別開大燈。茶几上那卷帶子，剛才我倒了三次，每次都多一個人。」'},
         {speaker:'錄影帶標籤',text:'「走廊燈閃／CAM 02／天橋；異常時到隔壁 202 回放。」'},
         {speaker:'內心',text:'所以不是只有我看到燈閃。隔壁就是監控室，先去把這卷紀錄對起來。'}
       ], '到警衛休息室查看桌上的監視錄影帶', { flag:'LI_GUARD_LOUNGE_CCTV_CLUE_FOUND' })] : []),

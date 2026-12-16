@@ -27,7 +27,7 @@ const echoes={
   'er:extension':'hands','er:cut':'seal'
 };
 const personal={LI:'seal',ZHANG:'hands',ZHOU:'exposure',CHEN:'trail'};
-const localEcho={station:'hands',er:'trail',duty:'shadow',activity:'child',first_campus_8f:'exposure',skybridge:'hands'};
+const localEcho={station:'hands',er:'trail',duty:'shadow',activity:'child',first_campus_8f:'exposure'};
 export function drawHaunt(area,identity,time,evidence,last,roll){
   const hour=Number(time.slice(0,2));
   const recent=Object.keys(evidence).reverse().find(k=>echoes[k]);
@@ -182,6 +182,8 @@ export function shiftHauntings(manager,controller,blocked,onMark){
     if(previous!==zone){
       previous=zone;area=null;active=null;follower=null;quiet=Math.max(quiet,9+Math.random()*12); // Zone disposal owns any remaining marks.
     }
+    // The crossing belongs to Annie. Never spawn an extra follower here.
+    if(id==='skybridge')return;
     if(follower&&!follower(dt,document.getElementById('rounds-scares')?.checked&&!blocked()))follower=null;
     // Keep consequences local to the floor and out of dialogue/cutscenes.
     if(zone.ruleBreach&&!blocked()&&controller.enabled){

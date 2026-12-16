@@ -454,9 +454,12 @@ export class UIManager {
 
   setSubtitleContent(speaker,text,sequence=null){
     const portrait=document.getElementById('subtitle-portrait');
-    const showGuard=speaker==='王世榮'||(speaker==='警衛'&&nightGuardOnDuty(this.identityMediaContext?.()?.step));
+    const context=this.identityMediaContext?.();
+    const secondGuard=context?.zoneId?.startsWith('second_campus_')&&
+      /^(警衛|守衛|院內警衛)(?:・|$)/.test(speaker);
+    const showGuard=speaker==='王世榮'||(speaker==='警衛'&&nightGuardOnDuty(context?.step));
     const witness=witnessesByName.get(speaker);
-    const photoSpeaker=showGuard?'王世榮':speaker==='警衛'?'趙志成':speaker;
+    const photoSpeaker=secondGuard?'趙志成':showGuard?'王世榮':speaker==='警衛'?'趙志成':speaker;
     setPortrait(portrait,photoSpeaker,sequence?7:undefined);
     const action=this.subtitleEl.querySelector('.subtitle-action');
     action.hidden=!sequence;

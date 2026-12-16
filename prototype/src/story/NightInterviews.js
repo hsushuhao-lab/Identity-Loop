@@ -6,7 +6,7 @@ export const people={
  first_campus_3f:['cleaner','吳月娥','清潔員',0xb48754,'「每天拖到這裡，地上就多一雙濕腳印。只有左腳穿鞋。」'],
  first_campus_4f:['lin','林婉真','夜班護理師',0x92bab3,'「他還在按鈴。你聽，兩短一長，是他以前叫我換水的暗號。」'],
  first_campus_8f:['history','謝玉琴','文史管理員',0x884b42,'「火災後送來的底片，我沒敢沖第二次。」'],
- second_campus_1f:['watch','趙志成','守衛',0x344762,'「夜裡這班電梯只准出，不准進。你剛剛有看見誰跟著你嗎？」'],
+ second_campus_1f:['watch','趙志成','警衛',0x344762,'「夜裡這班電梯只准出，不准進。你剛剛有看見誰跟著你嗎？」'],
  second_campus_5f:['patient','許阿福','住院病人',0x96a9b6,'「他們替我綁了兩條手環。睡醒，剪走了有我名字的那條。」']
 };
 export const witnessesByName=new Map(Object.values(people).map(p=>[p[1],p]));

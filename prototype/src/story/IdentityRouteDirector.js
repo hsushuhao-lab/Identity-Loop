@@ -1040,6 +1040,7 @@ export class IdentityRouteDirector {
     if (binding.id && data?.id === binding.id) return true;
     if(data&&data===this.boundTarget?.loan)return true;
     if(data?.id==='408C_PATIENT')return binding.id==='408C_BED_PLAQUE';
+    if(data?.id==='staff:watch')return binding.id==='IDENTITY_SECOND_GUARD_COFFEE';
     if(data?.id==='staff:lin')return binding.id==='IDENTITY_4F_NURSE_STATION';
     if(data?.id==='WARD_CALL_QL32')return binding.id==='IDENTITY_4F_NURSE_STATION'&&(this.step==='ZHANG_OPEN_4F'||this.step==='M2');
     if(binding.id==='GUARD_SIGN_2117'&&data?.id==='302_CODE_BOARD')return true;

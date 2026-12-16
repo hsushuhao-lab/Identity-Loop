@@ -38,7 +38,7 @@ function openCard(){
      event.preventDefault();
      if(paper.hidden&&nav.children.length===1)nav.firstChild.click();
      else if(!tab.hidden)toggle();
-     else if(d.dataset.cut==='secretary'||d.dataset.cut==='chalk')close('leave');
+     else if(['secretary','chalk','rest'].includes(d.dataset.cut))close('leave');
    }else if(!paper.hidden)return;
    else if(event.code==='Backspace'&&d.dataset.keypad)nav.children[2]?.click();
    else if(/^[1-6]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
@@ -339,6 +339,30 @@ export function talkToSecretary(manager,state,objective,sound){
    playCue(sound,'playPaperSign');
    card.render('三樓行政辦公室　／　科秘書','林佩文',reply,'夜間交接',portraitImage,
      [['再問一件事','back'],['回到值班','leave']],v=>v==='back'?menu():card.close());
+ }
+ menu();
+ return card.result;
+}
+
+export function talkToRestingGuard(step,identity,sound){
+ const card=openCard();
+ card.tab.hidden=true;
+ card.d.dataset.witness='log';
+ card.d.dataset.cut='rest';
+ const request=step==='M5'&&identity==='ZHOU'?'「來找照片的？就在我身後。看玻璃，別看鏡頭。」':
+   step==='M5'&&identity==='LI'?'「找我修監視器？先拿茶几上的錄影帶。記得看右下角的時間。」':
+   '他閉著眼，手指在膝上敲了兩下。\n「門輕一點。樓下老趙才剛叫我睡，怎麼又換班了？」';
+ const replies={
+   tape:'「茶几上那卷，拿去隔壁 202 看。走廊一閃，時間就少一分鐘。那一分鐘裡，我聽見自己走進這個房間。」',
+   wheels:'「你有沒有聽見輪子聲？空床過接縫，只會響兩下。」\n他睜開眼睛。「第三下，是有人在床底下敲。」'
+ };
+ const draw=(line,choices)=>card.render('第二院區 2F　／　警衛休息室','陳國安',line,'休班警衛',portrait('log'),choices,choose);
+ function menu(){draw(request,[['問監視器的錄影帶','tape'],['問走廊的推床聲','wheels'],['讓他繼續睡','leave']]);}
+ function choose(value){
+   if(value==='leave')return card.close();
+   if(value==='again')return menu();
+   playCue(sound,'playClick');
+   draw(replies[value],[['再問一件事','again'],['讓他繼續睡','leave']]);
  }
  menu();
  return card.result;
