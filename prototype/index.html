@@ -93,9 +93,36 @@
     <section aria-labelledby="game-opening-title">
     <p class="hospital-name">青嶺醫療中心　·　二次曝光</p>
     <h1 id="game-opening-title">夜班迴廊</h1>
-    <div class="loading-state"><p id="asset-loading-message" role="status">正在啟動遊戲…</p><span id="asset-pack-count" aria-hidden="true"></span></div>
-    <progress id="asset-pack-progress" aria-label="場景素材"></progress>
-    <button id="asset-loading-retry" hidden>重新載入</button>
+    <nav id="shift-menu" aria-label="遊戲選單" hidden>
+      <button type="button" id="shift-continue">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 19 12 7 19.5Z"/></svg>
+        繼續遊戲<small aria-hidden="true">尚無進度</small>
+      </button>
+      <button type="button" id="shift-restart" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6M12 7.5V12l3 2"/></svg>
+        重新開始
+      </button>
+      <button type="button" id="shift-review" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9h4m-4 4h4m6-4h4m-4 4h4"/></svg>
+        重看值班守則
+      </button>
+      <p class="menu-controls"><kbd>↑</kbd><kbd>↓</kbd> 選擇　<kbd>E</kbd> 確認</p>
+    </nav>
+    <dialog id="restart-confirm" aria-labelledby="restart-title" aria-describedby="restart-impact">
+      <form method="dialog">
+        <h2 id="restart-title">重新開始值班？</h2>
+        <p id="restart-impact">這一班的進度和線索會被取代，已解鎖的結局會保留。新的一班會從夜間值班守則開始。</p>
+        <footer>
+          <button type="submit" value="cancel" autofocus>取消</button>
+          <button type="submit" value="restart">確認重新開始</button>
+        </footer>
+      </form>
+    </dialog>
+    <div id="opening-progress">
+      <div class="loading-state"><p id="asset-loading-message" role="status">正在啟動遊戲…</p><span id="asset-pack-count" aria-hidden="true"></span></div>
+      <progress id="asset-pack-progress" aria-label="場景素材"></progress>
+      <button id="asset-loading-retry" hidden>重新載入</button>
+    </div>
     </section>
   </div>
   <!-- 3D Canvas Viewport -->
@@ -527,6 +554,7 @@
         <button id="btn-close-archive" class="btn-win-close" aria-label="關閉文件">✕</button>
       </div>
       <div id="archive-document-page" class="archive-document-page" tabindex="0" aria-label="文件內文"></div>
+      <button id="btn-archive-listen" type="button" hidden>聽畫框背後的敲擊聲　<kbd>E</kbd></button>
       <div class="archive-reader-footer">
         <button id="btn-archive-prev" class="btn-secondary">上一頁</button>
         <span id="archive-page-indicator" aria-live="polite">1 / 1</span>

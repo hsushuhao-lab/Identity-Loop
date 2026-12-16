@@ -103,6 +103,11 @@ export class IdentityManager{
 
   startNewRun({forceIdentity=null,restart=false}={}){
     if(this.currentIdentity&&!this.runSave.runEnded&&!restart)return this.snapshot();
+    // The title screen can replay a full shift even after all four endings.
+    // The usual post-ending new run still leads to the closing record.
+    if(restart&&this.metaSave.m10Unlocked&&!forceIdentity){
+      forceIdentity=IDENTITIES[Math.floor(this.rng()*IDENTITIES.length)];
+    }
     if(this.metaSave.m10Unlocked&&!forceIdentity){
       this.state.runSave={...freshRun(),currentMilestone:'M10'};
       return this.save();

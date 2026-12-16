@@ -187,6 +187,8 @@ try{
   const unsupported=await browser.newPage({viewport:{width:390,height:844}});
   await unsupported.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl2')return null;return original.call(this,type,...args);};});
   await unsupported.goto(base,{timeout:120000});
+  await unsupported.locator('#shift-restart').tap();
+  await unsupported.locator('#shift-sheet button').tap();
   await unsupported.waitForFunction(()=>document.getElementById('asset-loading-message')?.textContent.includes('WebGL2'),null,{timeout:120000});
   assert.equal(await unsupported.locator('#asset-loading-retry').isVisible(),true);
   await unsupported.screenshot({path:out+'/webgl-fallback.png'});report.screenshots.push('webgl-fallback.png');await unsupported.close();return {retryVisible:true};

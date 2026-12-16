@@ -1,3 +1,4 @@
+import {keepsakes,clueKey,memoryKey,answerKeepsake} from '../story/XiaomanKeepsakes.js';
 import {secretaryReply} from '../story/Administration.js';
 import {fileChalk,chalkScenes,chalkEnding} from '../story/ShiftStory.js';
 import {interviewTopic,interviewLead} from '../story/NightInterviews.js';
@@ -59,6 +60,7 @@ function openCard(){
      const b=document.createElement('button');
      const keycap=document.createElement('kbd');keycap.textContent=options.length===1?'E':i+1;
      b.append(keycap,label);b.onclick=()=>pick(value);
+     if(value==='keepsake')b.className='thread-question';
      nav.append(b);
    });
    d.scrollTop=0;
@@ -72,18 +74,53 @@ function openCard(){
  return {d,render,toggle,close,result,tab};
 }
 const portrait=id=>'<img alt="" src="'+(import.meta.env?.BASE_URL||'./')+'assets/characters/witnesses/'+id+'.webp">';
+function threadTopic(manager,id){
+ if(!manager||!keepsakes[id]||manager.runSave.runEnded)return [];
+ const k=keepsakes[id],e=manager.runSave.evidence;
+ return [[e[memoryKey(id)]?'重聽「'+k.item+'」的往事':e[clueKey(id)]?'拿出'+k.item+'，問起小滿':k.topic,'keepsake']];
+}
+
+function askAboutChild(card,manager,id,sound){
+ const k=keepsakes[id],e=manager.runSave.evidence;
+ const draw=(body,options,choose)=>card.render('小滿的紅線　／　'+k.item,k.person,body,'夜班訪談',portrait(id),options,choose);
+ const leave=['先去值班','leave'];
+ function done(text){draw(text,[['回去值班','leave']],()=>card.close('leave'));}
+ if(e[memoryKey(id)])return done(k.memory);
+ const found=e[clueKey(id)];
+ const hint=found?'我想起了'+k.item+'。'+k.clue:'「去看看'+k.place+'的'+k.item+'。她把答案留在那裡。」';
+ function ask(){
+   draw(k.question+'\n'+hint,[...k.answers.map((text,i)=>[text,i]),leave],answer);
+ }
+ function answer(value){
+   if(value==='leave')return card.close('leave');
+   const result=answerKeepsake(manager,id,value);
+   if(!result)return card.close('leave');
+   if(result.correct){
+     playCue(sound,'playPaperSign');
+     return done(result.reply);
+   }
+   if(result.visit&&document.getElementById('rounds-scares')?.checked)return card.close('xiaoman');
+   playCue(sound,'playClick');
+   draw(result.reply+'\n'+hint,[['再想一想','retry'],leave],
+     choice=>choice==='retry'?ask():card.close('leave'));
+ }
+ ask();
+}
+
 export function talkToWitness(zone,manager,sound){
  const card=openCard(),p=conversation(zone,manager.runSave);
  const e=manager.runSave.evidence;
  const topic=interviewTopic(zone,manager.currentIdentity,e);
  const follow=topic?[[topic,'case']]:[];
  const choices=p.options.filter(([,v])=>v!=='case');
+ choices.splice(-1,0,...threadTopic(manager,p.id));
  // A statement already on file becomes one short direction, not another interview.
  const lead=!topic&&interviewLead(zone,manager.currentIdentity,e);
  const opening=lead?'「這一頁我只能認出這麼多。」　'+lead:p.opening;
  card.d.dataset.witness=p.id;card.tab.hidden=true;
  const draw=(body,state,choices)=>card.render('夜班訪談　／　'+p.job,p.name,body,state,portrait(p.id),choices,pick);
  function pick(v){
+   if(v==='keepsake')return askAboutChild(card,manager,p.id,sound);
    if(v==='found'){
      playCue(sound,'playPaperSign');
      draw(p.found,'失物核對',[
@@ -131,15 +168,16 @@ export function talkToClinic(id,manager,sound){
  return card.result;
 }
 
-export function compareFinds(manager,pair,doc,sound){
+export function compareFinds(manager,pair,doc,sound,canListen=false){
  const card=openCard();
  card.tab.hidden=true;
  playCue(sound,'playPaperSign');
  const art=still({stage:pair.key==='clinic'?'mother':'evidence'});
  card.render('夜巡拾遺　／　找到可以比對的原件',doc.documentTitle,doc.pages.join('\n'),'值班簿　／　兩份紀錄',art,[
-   ['把兩份紀錄放在一起','compare'],['晚點再比對','leave']
+   ['把兩份紀錄放在一起','compare'],['晚點再比對','leave'],
+   ...(canListen?[['聽畫框背後的敲擊聲','listen']]:[])
  ],action=>{
-   if(action==='leave'){card.close(action);return;}
+   if(action!=='compare'){card.close(action);return;}
    playCue(sound,'playPaperSign');
    card.render('現場核對　／　這份證據要交出去嗎？',pair.title,pair.body,'可供封存層覆核',art,[
      [pair.action,'share'],['保護知情人，把原件封在自己的值班簿裡','keep']
@@ -323,10 +361,11 @@ export function talkToSecretary(manager,state,objective,sound){
      '「你來得正好。院方要我把昨晚的值勤表抽掉。你看，日期怎麼跟今天一樣？」';
    card.render('三樓行政辦公室　／　科秘書','林佩文',cue,'夜間交接',portraitImage,[
      ['查班表，我接著去哪裡？','next'],['比對兩張值勤表','compare'],
-     ['布告欄上那張畫是誰的？','child'],['先去值班','leave']
+     ['布告欄上那張畫是誰的？','child'],...threadTopic(manager,'admin'),['先去值班','leave']
    ],answer);
  }
  function answer(choice){
+   if(choice==='keepsake')return askAboutChild(card,manager,'admin',sound);
    if(choice==='leave'){card.close();return;}
    let reply;
    if(choice==='next')reply='「我幫你看過班表了。先辦這件事。」\n'+next;
@@ -344,7 +383,7 @@ export function talkToSecretary(manager,state,objective,sound){
  return card.result;
 }
 
-export function talkToRestingGuard(step,identity,sound){
+export function talkToRestingGuard(step,identity,sound,manager){
  const card=openCard();
  card.tab.hidden=true;
  card.d.dataset.witness='log';
@@ -357,8 +396,9 @@ export function talkToRestingGuard(step,identity,sound){
    wheels:'「你有沒有聽見輪子聲？空床過接縫，只會響兩下。」\n他睜開眼睛。「第三下，是有人在床底下敲。」'
  };
  const draw=(line,choices)=>card.render('第二院區 2F　／　警衛休息室','陳國安',line,'休班警衛',portrait('log'),choices,choose);
- function menu(){draw(request,[['問監視器的錄影帶','tape'],['問走廊的推床聲','wheels'],['讓他繼續睡','leave']]);}
+ function menu(){draw(request,[['問監視器的錄影帶','tape'],['問走廊的推床聲','wheels'],...threadTopic(manager,'log'),['讓他繼續睡','leave']]);}
  function choose(value){
+   if(value==='keepsake')return askAboutChild(card,manager,'log',sound);
    if(value==='leave')return card.close();
    if(value==='again')return menu();
    playCue(sound,'playClick');

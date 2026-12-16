@@ -1,7 +1,7 @@
 import {induction} from '../story/ShiftStory.js';
 
 // Native modal focus keeps a continued shift and a re-read from leaking input to the game.
-export function showShiftSheet(first,done){
+export function showShiftSheet(first,done,closeLabel='收起守則'){
   const sheet=document.createElement('dialog');
   sheet.id='shift-sheet';
   sheet.setAttribute('aria-labelledby','shift-sheet-title');
@@ -12,7 +12,7 @@ export function showShiftSheet(first,done){
     <ol>${induction.map(([title,rule],i)=>`<li><b>0${i+1}</b><strong>${title}</strong><span>${rule}</span></li>`).join('')}</ol>
     <aside>若有人敲門說來接班，先看鐘。天亮前，沒有人會來。</aside>
     <footer><small>護理站留存　·　可在夜班筆記重讀</small>
-      <button type="button" autofocus><kbd>E</kbd> ${first?'我記住了，開始值班':'收起守則'}</button></footer>
+      <button type="button" autofocus><kbd>E</kbd> ${first?'我記住了，開始值班':closeLabel}</button></footer>
   </section>`;
   const close=()=>{
     if(!sheet.open)return;

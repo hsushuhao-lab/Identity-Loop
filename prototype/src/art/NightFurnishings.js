@@ -159,12 +159,13 @@ function wornWardLinen(s){
   }
 }
 
-function teaService(s){
+function teaService(s,withCups=true){
   s.box(0,.81,.31,.94,.021,.34,enamel);
   s.cylinder(-.25,1.01,.29,.095,.099,.38,0x748579);
   s.cylinder(-.25,1.225,.29,.063,.09,.052,brass);
   s.cylinder(-.25,1.272,.29,.061,.061,.043,cream);
   s.ring(-.147,1.08,.29,.076,.012,timber);
+  if(!withCups)return;
   for(const x of [.095,.31]){
     s.cylinder(x,.829,.34,.082,.069,.012,cream);
     s.cylinder(x,.887,.34,.060,.047,.104,0xc8c3ab);
@@ -368,10 +369,10 @@ function place(zone,id,index,[kind,x,z,turn,title,page]){
   const root=new THREE.Group();root.name='NightFurnishing_'+kind+'_'+index;
   root.position.set(x,0,z);root.rotation.y=turn*Math.PI/2;root.userData.furnishingKind=kind;
   const cabinetVariation={
-    first_campus_3f:{tea:'316Tea'},first_campus_4f:{linen:'4FLinen'},first_campus_8f:{archive:'galleryDeposit'}
+    first_campus_3f:{tea:'316Tea'},first_campus_4f:{linen:'4FLinen',tea:'4FTea'},first_campus_8f:{archive:'galleryDeposit'}
   }[id]?.[kind]??kind;
   const countertop={
-    tea:teaService,linen:foldedLinen,archive:archiveTray,'316Tea':wornTeaService,'4FLinen':wornWardLinen,galleryDeposit
+    tea:teaService,'4FTea':s=>teaService(s,false),linen:foldedLinen,archive:archiveTray,'316Tea':wornTeaService,'4FLinen':wornWardLinen,galleryDeposit
   }[cabinetVariation],standing=!!countertop;
   addModel(root,cabinetVariation,s=>{
     if(standing){cabinet(s);countertop(s);}

@@ -83,7 +83,7 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    const item=controller.currentInteractable;
    if(item&&reserved(item))return;
    if(item?.id==='NIGHT_NOTE_'+id&&galleryRules[id]&&!e['rule:gallery:'+id])
-     return {stop:'gallery',shared:true,hint:'畫框背面有敲擊聲。長按 E 聽聽看。'};
+     return {stop:'gallery',shared:true,hint:'按 E 翻看題記，或長按 E 直接聽畫框背後的敲擊聲。'};
    if(id==='first_campus_4f'&&item){
      const stop=wardStop(run,item);
      if(stop)return {stop,shared:true,hint:whispers[stop]+'長按 E 查看。'};
@@ -96,6 +96,7 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
  function tick(dt,playing){
    const zone=world.activeZoneInstance,run=manager.runSave,e=run.evidence;
    playing=playing&&!!zone&&!run.runEnded&&!e['archive:verdict'];
+   if(run.xiaomanMistakes%4===3)warning?.prepare?.();
    warning?.update(zone,playing);
    if(!playing){prompt('');mark=null;focused=null;dwell=0;return;}
    quiet=Math.max(0,quiet-dt);
@@ -155,5 +156,11 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    zone.breachRetry=0;
    mark=null;
  }
- return {tick,observe,action,listen,breach};
+ function visit(){
+   const zone=world.activeZoneInstance;
+   quiet=22;mark=null;
+   zone.ruleBreach=0;
+   warning?.start(zone,'answer');
+ }
+ return {tick,observe,action,listen,breach,visit};
 }

@@ -16,6 +16,8 @@ try{
  page.on('requestfailed',r=>errors.push(r.url()+': '+r.failure()?.errorText));
  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
  await page.goto(url,{timeout:120000});
+ await page.locator('#shift-restart').click();
+ await page.locator('#shift-sheet button').click();
  await page.waitForFunction(()=>window.worldRouter?.activeZoneInstance,null,{timeout:120000});
  if(await page.locator('#debug-zone-selector').count())throw new Error('Production selector exposed');
  for(const id of Object.keys(DEBUG_SPAWN_POINTS)){

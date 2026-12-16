@@ -10,22 +10,27 @@ export function makeShiftWarning(lamp,sound){
   const load=()=>{if(enabled.checked&&!portrait.src)portrait.src=import.meta.env.BASE_URL+'assets/characters/xiaoman.webp';};
   let warning;
   function clear(){
-    warning=null;lamp.value=1;panel.hidden=true;
+    warning=null;lamp.value=1;panel.hidden=true;panel.classList.remove('at-the-glass');
   }
   enabled.addEventListener('change',()=>{if(!enabled.checked)clear();});
   for(const name of ['pointerdown','keydown','visibilitychange'])document.addEventListener(name,event=>{if(warning&&!event.repeat)clear();},true);
   return {
+    prepare:load,
     start(zone,kind){
       clear();
       if(!enabled.checked)return;
       load();
       warning={zone,kind,start:performance.now()};
-      sound.playDoorLockClack();
+      if(kind==='answer'){
+        panel.classList.add('at-the-glass');
+        panel.hidden=false;
+        sound.playGlassTaps(0);
+      }else sound.playDoorLockClack();
     },
     update(zone,playing){
       if(!warning)return;
       const time=(performance.now()-warning.start)/1000;
-      if(!enabled.checked||!playing||zone!==warning.zone||time>=2.7){clear();return;}
+      if(!enabled.checked||!playing||zone!==warning.zone||time>=(warning.kind==='answer'?1.8:2.7)){clear();return;}
       // Two uneven brownouts with smooth recovery. Never flash above scene brightness.
       const dip=(center,width)=>Math.max(0,1-Math.abs(time-center)/width);
       lamp.value=reduced.matches?1:1-.48*dip(.19,.18)-.65*dip(.91,.39);

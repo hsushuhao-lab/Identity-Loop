@@ -333,6 +333,11 @@ export class UIManager {
         }
       }
       if(this.archiveModal?.classList.contains('active')){
+        if(e.code==='KeyE'&&this.listenButton&&!this.listenButton.hidden&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+          e.preventDefault();
+          if(!e.repeat)this.listenButton.click();
+          return;
+        }
         if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
           e.preventDefault();
           if(!e.repeat)this.turnArchivePage(e.code==='ArrowLeft'?-1:1);
@@ -782,6 +787,14 @@ export class UIManager {
 
   openArchiveDocument(documentData) {
     this.closeSlipInspection?.();
+    this.listenButton=document.getElementById('btn-archive-listen');
+    if(this.listenButton){
+      this.listenButton.hidden=!documentData.onListen;
+      this.listenButton.onclick=documentData.onListen?()=>{
+        this.closeArchiveDocument();
+        documentData.onListen();
+      }:null;
+    }
     this.stampComparison=documentData.stampComparison?{...documentData.stampComparison}:null;
     document.exitPointerLock?.();
     const context=this.identityMediaContext?.();

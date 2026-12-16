@@ -120,7 +120,7 @@ async function runtimeState(){
 async function walk(identity,{wrong=false,mobile=false}={}){
   await fresh(identity,mobile?390:1440);
   const run={identity,width:mobile?390:1440,steps:[],beats:0,actions:0,wrong};
-  assert.match(await page.title(),/Identy Loop/);
+  assert.match(await page.title(),/Identity Loop/);
 
   for(let action=0;action<1000;action++){
     await ready();
@@ -303,7 +303,7 @@ try{
 
     await page.evaluate(()=>localStorage.clear());
     await page.goto(base,{waitUntil:'load'});
-    await page.waitForSelector('#task-panel',{timeout:120000});
+    await page.waitForSelector('#shift-menu',{timeout:120000});
     assert.equal(await page.evaluate(()=>typeof window.__storyQA),'undefined');
     assert.match(await page.title(),/Identy Loop/);
     assert.doesNotMatch(await page.locator('body').innerText(),forbidden);

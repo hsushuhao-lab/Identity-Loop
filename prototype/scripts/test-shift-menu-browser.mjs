@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+import {IdentityManager,IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
+
+const out='qa-results/shift-menu';
+await mkdir(out,{recursive:true});
+const base='http://127.0.0.1:4354/';
+const server=await preview({preview:{host:'127.0.0.1',port:4354,strictPort:true}});
+const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const errors=[];
+async function openMenu(mobile=false){
+  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1366,height:768},isMobile:mobile,hasTouch:mobile});
+  page.on('pageerror',error=>{console.error(error);errors.push(error.message)});
+  await page.goto(base);
+  await page.locator('#shift-menu').waitFor();
+  return page;
+}
+const saved=page=>page.evaluate(key=>localStorage.getItem(key),IDENTITY_STORAGE_KEY);
+const shot=(page,name)=>page.screenshot({path:out+'/'+name+'.png'});
+const ready=page=>page.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
+async function restore(page,state){
+  await page.evaluate(({key,state})=>localStorage.setItem(key,JSON.stringify(state)),{key:IDENTITY_STORAGE_KEY,state});
+  await page.reload();
+  await page.locator('#shift-continue:enabled').waitFor();
+}
+async function assertSheet(page,first){
+  const sheet=page.locator('#shift-sheet[open]');
+  await sheet.waitFor();
+  assert.equal(await sheet.locator('li').count(),5);
+  assert.match(await sheet.innerText(),first?/我記住了，開始值班/:/返回首頁/);
+}
+try{
+  const page=await openMenu();
+  assert.equal(await saved(page),null);
+  assert(await page.locator('#shift-continue').isDisabled());
+  await shot(page,'first');
+  await page.keyboard.press('ArrowDown');await page.keyboard.press('e');
+  await assertSheet(page,false);
+  await page.keyboard.press('Escape');
+  assert.equal(await saved(page),null);
+  assert(await page.locator('#shift-review').evaluate(el=>el===document.activeElement));
+  const m=IdentityManager.createForTest('LI');
+  m.completeRouteStep('M1');
+  m.runSave.inducted=true;
+  m.runSave.evidence={kept:{id:'kept',visibleText:'門禁紀錄'}};
+  m.metaSave.completedGoodEnds=['ZHANG'];
+  await restore(page,m.snapshot());
+  await shot(page,'return');
+  const prior=await saved(page);
+  await page.locator('#shift-review').click();
+  await assertSheet(page,false);
+  await page.locator('#shift-sheet button').click();
+  await page.locator('#shift-restart').click();
+  await shot(page,'confirm');
+  await page.keyboard.press('Escape');
+  await page.locator('#restart-confirm').waitFor({state:'hidden'});
+  assert.equal(await saved(page),prior);
+  assert(await page.evaluate(()=>!window.worldRouter));
+  console.log('PASS title, read-only rules, keyboard, cancel, no early world');
+  await page.locator('#shift-continue').click();
+  await ready(page);
+  assert.equal(await page.locator('#shift-sheet').count(),0);
+  assert.equal(await page.evaluate(()=>window.worldRouter.activeZoneId),'first_campus_4f');
+  const resumed=JSON.parse(await saved(page)).runSave;
+  assert.equal(resumed.runSeed,m.runSave.runSeed);
+  assert.equal(resumed.currentRouteStep,1);
+  assert(resumed.evidence.kept);
+  console.log('PASS resume saved chapter');
+  await page.reload();
+  await page.locator('#shift-restart').click();
+  await page.locator('#restart-confirm [value=restart]').click();
+  await assertSheet(page,true);
+  const fresh=JSON.parse(await saved(page));
+  assert.deepEqual(fresh.metaSave.completedGoodEnds,['ZHANG']);
+  assert.equal(fresh.runSave.currentRouteStep,0);
+  assert(!fresh.runSave.inducted&&!fresh.runSave.evidence.kept&&!fresh.runSave.m1HandoffCheckpoint);
+  assert.notEqual(fresh.runSave.runSeed,resumed.runSeed);
+  await page.keyboard.press('e');
+  await ready(page);
+  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).runSave.inducted,IDENTITY_STORAGE_KEY);
+  await page.close();
+  console.log('PASS confirmed restart and induction before play');
+  const phone=await openMenu(true);
+  await shot(phone,'phone');
+  await phone.locator('#shift-review').tap();
+  await assertSheet(phone,false);
+  await phone.locator('#shift-sheet button').tap();
+  assert.equal(await saved(phone),null);
+  await phone.setViewportSize({width:667,height:320});
+  await shot(phone,'landscape');
+  assert(await phone.locator('#shift-menu button').evaluateAll(els=>els.every(el=>{
+    const r=el.getBoundingClientRect();
+    return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;
+  })));
+  await phone.locator('#shift-restart').tap();
+  await assertSheet(phone,true);
+  await phone.close();
+  console.log('PASS mobile re-read, compact landscape, first game');
+  const complete=await openMenu();
+  m.metaSave.completedGoodEnds=['ZHANG','LI','ZHOU','CHEN'];
+  m.metaSave.m10Unlocked=true;
+  m.runSave.runEnded=true;
+  m.startNewRun();
+  assert.equal(m.runSave.currentMilestone,'M10');
+  await restore(complete,m.snapshot());
+  await complete.locator('#shift-restart').click();
+  await complete.locator('#restart-confirm [value=restart]').click();
+  await assertSheet(complete,true);
+  const replay=JSON.parse(await saved(complete));
+  assert(replay.runSave.currentIdentity&&replay.metaSave.m10Unlocked);
+  assert.deepEqual(replay.metaSave.completedGoodEnds,m.metaSave.completedGoodEnds);
+  await complete.close();
+  assert.deepEqual(errors,[]);
+  console.log('PASS replay after all endings');
+}finally{await browser.close();await server.close();}

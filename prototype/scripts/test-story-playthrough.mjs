@@ -176,6 +176,8 @@ try{
   // Public mode must not expose the story QA bridge.
   const publicPage=await browser.newPage({viewport:{width:900,height:600}});
   await publicPage.goto(base,{waitUntil:'load',timeout:180000});
+  await publicPage.locator('#shift-restart').click();
+  await publicPage.locator('#shift-sheet button').click();
   await waitForPageCondition(publicPage,()=>window.worldRouter?.activeZoneInstance,180000);
   assert.equal(await publicPage.evaluate(()=>typeof window.__storyQA),'undefined');
   await publicPage.close();

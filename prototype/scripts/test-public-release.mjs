@@ -109,6 +109,11 @@ try{
     page.on('requestfailed',request=>report.errors.push(request.url()+': '+request.failure()?.errorText));
     await page.goto(base,{waitUntil:'load',timeout:120000});
     assert.equal(await page.locator('meta[name="identity-loop-build"]').getAttribute('content'),expected);
+    const restart=page.locator('#shift-restart');
+    await restart.waitFor({state:'visible',timeout:120000});
+    assert(await page.locator('#shift-continue').isDisabled());
+    assert(await page.locator('#shift-review').isVisible());
+    if(mobile)await restart.tap();else await restart.click();
     await page.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
     assert.equal(await page.evaluate(()=>typeof window.__storyQA),'undefined');
     assert.equal(await page.locator('#debug-zone-selector,[data-route-action]').count(),0);

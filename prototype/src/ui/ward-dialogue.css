@@ -16,6 +16,11 @@ dialog.ward-card {
 .ward-card h2 { font:600 clamp(21px,2vw,28px)/1.45 "Noto Serif TC","PMingLiU",serif; letter-spacing:.05em; color:inherit; margin:22px 0 13px }
 .ward-card p { font-size:16px; color:#d7dad0; line-height:1.86; white-space:pre-line; margin:0 0 23px }
 .ward-card nav { display:grid; gap:8px }
+.ward-card nav .thread-question { border-left:4px solid #c45b49; color:#ffdda6; background-color:#442d28; }
+.ward-card nav .thread-question:is(:hover,:focus-visible) { background-color:#664337; }
+#btn-archive-listen:not([hidden]) { flex:none; margin:0 16px 10px; min-height:46px; cursor:pointer; font:600 16px/1.6 system-ui; background:#663a30; border:1px solid #966555; color:#ffebc5; }
+#btn-archive-listen kbd { padding:2px 7px; border:1px solid currentColor; }
+.touch-mode #btn-archive-listen kbd { display:none; }
 .ward-card button { display:flex; align-items:center; gap:12px; justify-content:flex-start; cursor:pointer; border:1px solid #697b6c; font:inherit; text-align:left; border-radius:2px; padding:8px 13px; background:#101a18; color:#eae3c7 }
 .ward-card button:hover,.ward-card button:focus-visible { background:#35433a; border-color:#ddbf7e; outline:none }
 .ward-card kbd { color:#dfbe84; font:15px monospace; padding-inline:3px 13px; border-right:1px solid #70654a }

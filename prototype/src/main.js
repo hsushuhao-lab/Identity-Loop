@@ -1,6 +1,9 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
 import {inspectCall} from './story/LastCall.js';
+import {setKeepsakes} from './art/XiaomanKeepsakes.js';
+import {readKeepsake} from './story/XiaomanKeepsakes.js';
 import {installChalkPage} from './art/ChalkPages.js';
+import {chooseShift} from './ui/ShiftMenu.js';
 import {showShiftSheet} from './ui/ShiftSheet.js';
 import {shiftChapter,doubleShift,returnTicket} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';
@@ -66,7 +69,15 @@ const roundsStorage={
   removeItem(key){try{localStorage.removeItem('Explore_'+key)}catch{}},
   setItem(key,value){try{localStorage.setItem('Explore_'+key,value)}catch{document.body.classList.add('no-rounds-save')}}
 };
+// Decide before loading a chapter, drawing an identity or starting the world clock.
+soundManager.installUnlockHandlers();
+const home=identityLoopMode&&!exploring&&query.get('qa')!=='story';
+const selection=home?await chooseShift():null;
 const identityManager=new IdentityManager(exploring?roundsStorage:undefined);
+if(selection==='restart'){
+  identityManager.startNewRun({restart:true});
+  clearShiftMemory(classicMemory);
+}
 const forcedIdentity=new URLSearchParams(location.search).get('identity');
 if(identityLoopMode&&forcedIdentity&&new URLSearchParams(location.search).get('qa')==='story')identityManager.startNewRun({forceIdentity:forcedIdentity,restart:true});
 if(identityLoopMode)identityManager.restoreOrStartRun();
@@ -78,7 +89,8 @@ let briefing=identityLoopMode&&!exploring&&!fixture&&!identityManager.runSave.in
 const chapter=()=>shiftChapter(identityManager.runSave,identityManager.currentRouteStep);
 document.body.classList.toggle('identity-route-mode',identityLoopMode);
 
-soundManager.installUnlockHandlers();
+// Read the first sheet while the scene loads. Both must finish before gameplay.
+const introduction=briefing?new Promise(resolve=>showShiftSheet(true,resolve)):null;
 gameState.addListener((event,data)=>{
   if(event==='flag_changed'&&data.flag==='PHONE_RING_ACTIVE'){
     if(data.val)soundManager.startPhoneRing();else soundManager.stopPhoneRing();
@@ -811,8 +823,8 @@ function playB2FireRecap(){
   return true;
 }
 
-function restartFreshExperience(){
-  persistentMemory.reset();
+function clearShiftMemory(memory){
+  memory.reset();
   try{
     for(const key of [
       'IdentyLoop_OpeningPresentationSeen',
@@ -821,6 +833,10 @@ function restartFreshExperience(){
       'IdentyLoop_SuccessOutroSeen'
     ])sessionStorage.removeItem(key);
   }catch{}
+}
+
+function restartFreshExperience(){
+  clearShiftMemory(persistentMemory);
   location.reload();
 }
 
@@ -1072,20 +1088,29 @@ if(sightings){
     if(action?.shared)return ()=>handleRule(target,action.stop);
   };
 }
+async function listenAtGallery(){
+  controller.enabled=false;
+  try{
+    if(await galleryEncounter(worldRouter.activeZoneId,identityManager,soundManager))sightings.breach();
+  }finally{
+    controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
+    identityRouteDirector.renderObjective();
+    controller.onHoverChange(controller.currentInteractable);
+  }
+}
 async function handleRule(target,stop){
   if(controller.mouseLookBlocked()||!canInspectFlask()||gameState.getFlag('PHONE_RING_ACTIVE'))return;
   controller.refreshAim();
   const action=sightings.action();
   if(!action||(target&&(controller.currentInteractable!==target||stop!==action.stop)))return;
   controller.cancelAutoMove();controller.resetInput();
+  if(action.stop==='gallery')return listenAtGallery();
   if(action.stop==='mark'){
     sightings.listen(torchSwitch.checked);
   }else{
     controller.enabled=false;
     try{
-      const violation=action.stop==='gallery'
-        ?await galleryEncounter(worldRouter.activeZoneId,identityManager,soundManager)
-        :action.stop==='annie'
+      const violation=action.stop==='annie'
         ?await askAnnie(identityManager,soundManager)
         :await onWardFloor(identityManager,action.stop,soundManager);
       if(violation)sightings.breach();
@@ -1100,7 +1125,7 @@ controller.onHoverChange = (interactable) => {
     uiManager.promptEl.classList.toggle('key-pickup',key);
     const action=sightings?.action();
     const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
-    const hint=action?.shared?(controller.touchMode?'點提示細看':'長按 E 細看'):
+    const hint=action?.stop==='gallery'?'翻看題記，聽敲擊聲':interactable.type==='keepsake'?'紅線下有字':action?.shared?(controller.touchMode?'點提示細看':'長按 E 細看'):
       key?'金色鑰匙':controller.touchMode?'長按觀察':'雙擊走近';
     uiManager.showPrompt(`${controller.touchMode ? '●' : '[E]'} ${identityLoopMode?anonymousNarrative(label):label} · ${hint}`);
   } else {
@@ -1177,6 +1202,15 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(sightings&&interactable.type==='keepsake'){
+    if(!canInspectFlask()||gameState.getFlag('PHONE_RING_ACTIVE'))return;
+    controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
+    const prop=worldRouter.activeZoneInstance.keepsakes.find(item=>item.root.userData===interactable);
+    if(prop)prop.gleam.visible=false;
+    soundManager.playPaperSign();
+    uiManager.openArchiveDocument(readKeepsake(identityManager,interactable.keeper));
+    return;
+  }
   if(sightings&&interactable===controller.currentInteractable&&sightings.action()?.stop==='annie'){
     return handleRule(interactable,'annie');
   }
@@ -1187,14 +1221,25 @@ controller.onInteract = async (interactable) => {
     if(!e[id])identityManager.recordEvidence({id,category:'route',milestone:identityManager.currentRouteStep,
       visibleText:interactable.documentTitle+'　'+interactable.pages.join(' ')});
     const pairing=roomCase(id,worldRouter.activeZoneId,e);
-    if(pairing){
-      controller.enabled=false;
-      controller.resetInput();
-      await compareFinds(identityManager,pairing,interactable,soundManager);
-      controller.enabled=true;
+    // A recovered item can turn the caption into a comparison. Both readers
+    // offer the same short-press path to the sound behind the frame.
+    const canListen=interactable.id.startsWith('NIGHT_NOTE_')&&sightings.action()?.stop==='gallery';
+    if(pairing||canListen){
+      controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
+      if(pairing){
+        try{
+          const choice=await compareFinds(identityManager,pairing,interactable,soundManager,canListen);
+          if(choice==='listen')await listenAtGallery();
+        }finally{
+          controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
+          identityRouteDirector.renderObjective();
+        }
+      }else{
+        uiManager.openArchiveDocument({title:interactable.documentTitle,pages:interactable.pages,onListen:listenAtGallery});
+      }
+      return;
     }
     identityRouteDirector.renderObjective();
-    if(pairing)return;
   }
   if(identityLoopMode&&!exploring&&interactable.id==='B2_FINAL_TERMINAL'){
     if(!controller.enabled||identityRouteDirector.busy||uiManager.dialogueSequence||cinematicDirector.activeId)return;
@@ -1264,7 +1309,10 @@ controller.onInteract = async (interactable) => {
   if(interactable.type==='rest_guard'){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
     controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
-    try{await talkToRestingGuard(identityRouteDirector.step,identityManager.currentIdentity,soundManager);}
+    try{
+      const result=await talkToRestingGuard(identityRouteDirector.step,identityManager.currentIdentity,soundManager,sightings?identityManager:null);
+      if(result==='xiaoman')sightings.visit();
+    }
     finally{controller.enabled=!uiManager.dialogueSequence;}
     return;
   }
@@ -1284,7 +1332,8 @@ controller.onInteract = async (interactable) => {
     controller.resetInput();
     try{
       if(interactable.type==='secretary'){
-        await talkToSecretary(identityManager,gameState,identityRouteDirector.currentObjective,soundManager);
+        const result=await talkToSecretary(identityManager,gameState,identityRouteDirector.currentObjective,soundManager);
+        if(result==='xiaoman')sightings.visit();
       }else if(await readChalk(identityManager,interactable.key,soundManager,worldRouter.activeZoneInstance.chalkPage)){
         sightings.breach();
       }
@@ -1333,6 +1382,7 @@ controller.onInteract = async (interactable) => {
     controller.resetInput();
     const zone=worldRouter.activeZoneId;
     const choice=await talkToWitness(zone,identityManager,soundManager);
+    if(choice==='xiaoman')sightings.visit();
     identityRouteDirector.renderObjective();
     if(choice==='case')interview(zone,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
     else controller.enabled=true;
@@ -2641,7 +2691,11 @@ function animate() {
     }
   }
   animateCabinets(worldRouter.activeZoneInstance,delta);
-  if(identityLoopMode&&!exploring)installChalkPage(worldRouter.activeZoneInstance,worldRouter.activeZoneId);
+  if(identityLoopMode&&!exploring){
+    const zone=worldRouter.activeZoneInstance;
+    installChalkPage(zone,worldRouter.activeZoneId);
+    setKeepsakes(zone,worldRouter.activeZoneId,identityManager.runSave);
+  }
   if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_3f'){
     const office=worldRouter.activeZoneInstance;
     if(!office.secretary&&!office.adminOfficeDoor.closed){
@@ -2846,9 +2900,9 @@ animate();
 performance.mark('opening:render-submitted');
 window.openingScreen.done();
 loadingMask.remove();
-if(briefing){
+if(introduction){
   controller.enabled=false;
-  showShiftSheet(true,()=>{
+  introduction.then(()=>{
     briefing=false;
     identityManager.runSave.inducted=true;
     identityManager.save();
