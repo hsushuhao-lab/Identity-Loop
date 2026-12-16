@@ -21,9 +21,10 @@ const inspectSide=async()=>{
    const c=window.__storyQA.controller;
    return c.enabled&&!c.mouseLookBlocked();
  },null,{timeout:10000});
+ // Slow software rendering can delay the hold timer beyond a fixed key-up.
  await page.keyboard.down('e');
- await page.waitForTimeout(760);
- await page.keyboard.up('e');
+ try{await card.waitFor({timeout:12000});}
+ finally{await page.keyboard.up('e');}
 };
 const angles=()=>page.evaluate(()=>{const c=window.__storyQA.controller;return [c.yaw,c.pitch]});
 const resumed=()=>page.waitForFunction(()=>{

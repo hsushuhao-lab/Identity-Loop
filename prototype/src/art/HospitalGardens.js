@@ -6,7 +6,7 @@ import {addModel} from './NightFurnishings.js';
 const places={
  first_campus_1f:[['tank',-6.3,7.28,2],['garden',4.4,-7.22,0],['flowers',-12.8,-6.95],['flowers',7.24,7.28]],
  first_campus_2f:[['garden',-4.6,-2.84,0],['flowers',-11.16,1.85],['flowers',20.7,2.58]],
- first_campus_3f:[['flowers',-4.43,1.78],['flowers',9.98,-1.60],['flowers',-17.65,8.34]],
+ first_campus_3f:[['flowers',-4.43,1.78],['flowers',9.98,-1.60],['flowers',-16.56,9.62]],
  first_campus_4f:[['tank',8.88,5.48,1],['flowers',12.03,2.58],['flowers',15.48,5.39],['garden',4.28,9.38,2],['flowers',-6.92,-14.79]],
  first_campus_8f:[['garden',-15.49,7.36,1],['flowers',-1,5],['flowers',-9.3,-2.62]],
  second_campus_1f:[['garden',65.36,5.78,1],['flowers',66.91,-6.66],['flowers',78.69,8.83]],

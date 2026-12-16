@@ -48,6 +48,10 @@ for(const floor of floors){
  const zone=new WorldRouter(new Scene(),camera,c).loadZone(floor);
  const gardens=zone.zoneGroup.children.filter(o=>o.name.startsWith('Garden_'));
  assert(gardens.length>0);
+ if(floor==='first_campus_3f'){
+   zone.adminOfficeDoor.setClosed(false);
+   for(const [x,z] of [[-17.5,8.86],[-18.37,7.68]])assert(!c.checkCollision(x,z),'Keep the office approach clear');
+ }
  for(const o of gardens){
    const box=o.userData.footprint;
    assert(c.checkCollision(o.position.x,o.position.z));

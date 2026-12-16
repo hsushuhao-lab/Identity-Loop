@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const out=process.argv[2]||'../../qa-evidence/hospital-upgrade/annex';await mkdir(out,{recursive:true});
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4213,strictPort:true}});
-const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)[1];
+const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');const loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)[1];
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={bundleSHA256:createHash('sha256').update(js).digest('hex'),method:'Production bundle; explicit M2 checkpoint, physical raycast approaches, real E/touch/UI and supported continuous walks. Main world rendering sampled; no physical-phone FPS claim.',checks:[],errors:[],screenshots:[]};
 let context,page,mobile=false;const save=()=>writeFile(out+'/result.json',JSON.stringify(report,null,2));
@@ -51,9 +51,15 @@ try{
   await start(identity,identity==='CHEN');
   await check(identity+' optional paper path, exit and exact mainline beat recovery',async()=>{
    const before=await page.evaluate(()=>({manager:window.__storyQA.identityManager.snapshot(),beat:window.__storyQA.identityRouteDirector.beatIndex}));await enter();
-   await use('CASE_PAPER');assert.match(await page.locator('[data-case-text]').innerText(),/1998|複寫單/);await close();
+   const tasks=page.locator('#task-panel');
+   assert.match(await tasks.innerText(),/待辦任務[\s\S]*核對驗收底聯/);
+   await use('CASE_PAPER');
+   assert.match(await page.locator('[data-case-content]').innerText(),/燻黑接點/);
+   assert.match(await page.locator('[data-case-text]').innerText(),/1998|複寫單/);await close();
+   assert.match(await tasks.innerText(),/燻黑接點/);
    await use('CASE_REPORT');await page.locator('[data-case-resolve="archive"]').click();assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase.outcome),'archive');
-   assert.doesNotMatch(await page.locator('#hospital-case-panel').innerText(),/李承禮|張守恆|周伯彥|陳國偉|MED-/);await shot(identity+'-archive');await close();await back();
+   assert.match(await page.locator('[data-case-content]').innerText(),/回執已存/);
+   assert.doesNotMatch(await page.locator('#hospital-case-panel').innerText(),/主線|支線|李承禮|張守恆|周伯彥|陳國偉|MED-/);await shot(identity+'-archive');await close();await back();
    const after=await page.evaluate(()=>({manager:window.__storyQA.identityManager.snapshot(),beat:window.__storyQA.identityRouteDirector.beatIndex}));assert.deepEqual(after,before);
    assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.hospitalSystems.dressing.receipt.visible),true);
    await use('HOSPITAL_STAFF');await page.locator('[data-ask]').click();const voice=await page.locator('[data-status]').innerText();assert.doesNotMatch(voice,/李承禮|張守恆|周伯彥|陳國偉|MED-/);await page.locator('#hospital-panel [data-close]').click();
