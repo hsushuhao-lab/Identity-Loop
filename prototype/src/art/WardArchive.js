@@ -23,9 +23,12 @@ function fridge(s){
    s.box(0,y,.454,.86,.018,.041,0x92aaa2);
    for(let j=0;j<5;j++){
      const x=(j-2)*.146;
+     if((i===2&&j===1)||(i===0&&j===3))continue;
      s.cylinder(x,y+.11,.456,.048,.048,.2,i===2?0x879f93:0x784832);
      s.cylinder(x,y+.114,.456,.049,.049,.086,0xc6bea0);
      s.cylinder(x,y+.224,.456,.033,.033,.028,0x87928a);
+     for(const k of [-1,0,1])s.box(x,y+.114+k*.021,.505,k===0?.044:.029,.006,.003,ink);
+     s.box(x,y+.183,.501,.026,.014,.006,j===1?red:brass);
    }
  }
  for(let i=0;i<6;i++)s.box(0,.126+.035*i,.4,.89,.017,.025,ink);
@@ -44,7 +47,8 @@ function elevator(s){
    for(let i=-2;i<=2;i++)s.box(side*.56+i*.11,1.86,.16,.012,.49,.015,0x949788);
    s.box(side*.567,.27,.15,1.116,.51,.018,0x44524d);
    for(let j=0;j<6;j++)s.box(side*.567,.135+j*.058,.164,.63,.018,.008,ink);
-   s.box(0,1.13,.177,2.32,.067,.016,0xbeac80,side*.23);
+   s.box(0,1.13,.182+side*.009,2.32,.067,.016,0xbeac80,side*.23);
+   for(const h of [.69,1.56,2.22])s.box(side*1.24,h,.206,.032,.032,.019,brass);
  }
  s.box(1.23,1.2,.223,.185,.449,.065,ink);
  s.ring(1.23,1.2,.268,.046,.012,brass);
@@ -52,6 +56,11 @@ function elevator(s){
 }
 function phone(s){
  s.box(0,.43,0,1.35,.86,.58,0x624b36);
+ for(const x of [-.331,.331]){
+   s.box(x,.449,.299,.621,.78,.034,0x47362b);
+   s.box(x,.446,.324,.545,.696,.023,0x6e543c);
+   s.box(x*.32,.692,.351,.025,.172,.042,brass);
+ }
  s.box(0,.893,0,1.41,.066,.635,0xad9265);
  s.box(0,1.46,-.25,1.37,1.07,.065,green);
  for(let j=0;j<5;j++){
@@ -62,12 +71,54 @@ function phone(s){
  }
  s.rounded(-.295,.996,0,.457,.14,.342,.03,ink);
  s.ring(-.296,1.071,.03,.088,.016,brass,Math.PI/2);
+ for(let i=0;i<10;i++)s.cylinder(-.296+.062*Math.cos(i*.628),1.069,.03+.062*Math.sin(i*.628),.011,.011,.009,ivory);
+ for(let i=0;i<16;i++)s.ring(-.49-.081*Math.sin(i*.211),1.086-.153*Math.sin(i*.16),-.071+i*.014,.014,.005,ink);
  s.rounded(-.295,1.136,-.1,.486,.069,.095,.03,red);
  for(const x of [-.48,-.11])s.cylinder(x,1.097,-.097,.05,.069,.082,red);
  s.sheet(.224,.93,0,.307,.363,ivory,.14,(x,z)=>.004+.22*z*z);
  s.cylinder(.491,1.01,-.026,.073,.059,.168,ivory);
  s.cylinder(.491,1.096,-.026,.065,.065,.005,ink);
  s.ring(.414,1.014,-.026,.047,.01,ivory);
+}
+function evidenceArt(prop,id){
+ if(id==='lift'){
+   const seal=printed(280,224,c=>{
+     c.fillStyle='#d1b98c';c.fillRect(0,0,280,224);
+     c.strokeStyle='#883e2a';c.lineWidth=3;c.strokeRect(9,9,262,206);
+     c.textAlign='center';c.fillStyle='#853627';c.font='bold 44px serif';c.fillText('封 存',140,62);
+     c.fillStyle='#433429';c.font='19px serif';c.fillText('舊病棟　運送專用',140,104);
+     c.font='17px monospace';c.fillText('MH – 2018 – 4B – 09',140,135);
+     c.fillText('2018 . 10 . 13',140,181);
+     c.beginPath();c.arc(206,164,37,0,Math.PI*2);c.stroke();
+   });
+   face(prop,seal,.42,.336,-.014,1.13,.201).rotation.z=-.066;
+ }else if(id==='news'){
+   const clipping=printed(260,347,c=>{
+     c.fillStyle='#cebd96';c.fillRect(0,0,260,347);
+     c.fillStyle='#392e21';c.font='bold 29px serif';c.fillText('市立醫院跳電',21,52);
+     c.font='bold 19px serif';c.fillText('家屬控訴病人憑空消失',18,83);
+     c.fillRect(17,96,221,3);c.fillRect(18,114,110,82);
+     c.fillStyle='#988a72';
+     for(let i=0;i<4;i++)for(let j=0;j<3;j++)c.fillRect(24+i*26,120+j*25,15,15);
+     c.fillStyle='#54483a';
+     for(let i=0;i<24;i++)for(const x of [18,135])if(i>8||x>18)c.fillRect(x,115+i*9,81+i*17%19,4);
+     c.strokeStyle='#943e2c';c.lineWidth=4;c.beginPath();c.ellipse(123,73,116,25,-.09,0,Math.PI*2);c.stroke();
+   });
+   face(prop,clipping,.274,.367,0,1.64,-.161).rotation.z=-.044;
+ }else{
+   const frost=printed(240,240,c=>{
+     const gradient=c.createRadialGradient(118,97,66,120,117,156);
+     gradient.addColorStop(0,'#cbe6de08');gradient.addColorStop(1,'#b8c9bd99');
+     c.fillStyle=gradient;c.fillRect(0,0,240,240);
+     c.fillStyle='#d8dfcb4a';
+     for(let i=0;i<320;i++)c.fillRect(i*53%241,i*i*113%239,1,1+(i%8));
+     c.fillStyle='#5b2d2499';
+     for(const [x,y,w,h,a] of [[73,137,22,24,0],[91,110,5,18,.41],[78,96,4,23,.23],[65,99,4,21,.10],[53,109,4,17,-.12],[46,136,6,15,-.7]]){
+       c.beginPath();c.ellipse(x,y,w,h,a,0,Math.PI*2);c.fill();
+     }
+   });
+   face(prop,frost,.87,.927,0,1.355,.517);
+ }
 }
 export function buildWardArchive(zone,walls){
  const g=zone.zoneGroup,gf=zone.gf;
@@ -96,6 +147,7 @@ export function buildWardArchive(zone,walls){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;
    prop.name='Ward4B_'+id;
+   evidenceArt(prop,id);
    prop.userData={type:'ward4b_file',interactable:true,id:'4b:'+id,label:'查閱　'+files[id][0]};
    zone.interactables.push(prop);
    CollisionFactory.addBox(zone.colliders,x,1,z,id==='cooler'?d:w,2,id==='cooler'?w:d);

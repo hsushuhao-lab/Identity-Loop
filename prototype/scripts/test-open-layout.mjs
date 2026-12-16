@@ -39,7 +39,7 @@ for(const [floor,id] of Object.entries(zones)){
       assert(!blockers.some(b=>b.containsPoint(origin)),o.name+' blocked');
       const ray=new T.Raycaster(origin,v.negate(),0,2.1);
       const hit=ray.intersectObjects(z.zoneGroup.children,true).find(h=>h.object.visible);
-      assert.equal(hit?.object.name,o.name,'4B inspection face blocked');
+      assert(hit&&(hit.object===o||hit.object.parent===o),'4B inspection face blocked: '+o.name);
     }
     assert.equal(batch.visible,false);
     z.keyedDoors.room_408.setClosed(false);

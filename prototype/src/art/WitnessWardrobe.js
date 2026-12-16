@@ -20,18 +20,25 @@ export function dressWitness(root,rig,id){
  // Let the trousers break over the shoes. The inside crease follows the bent knee.
  const slacks=['watch','history','er','patient','cleaner'].includes(id);
  if(slacks)for(const s of [-1,1]){
-   const upper=find('Thigh_'+s),leg=find('TrouserLeg_'+s);
-   for(const [part,rings] of [[upper,[[-.421,.058,.063],[-.39,.064,.069],[-.365,.062,.066],[-.32,.069,.074],[-.221,.073,.079],[-.155,.078,.081],[-.093,.083,.087],[.021,.08,.089]]],
-     [leg,[[-.377,.061,.067],[-.362,.063,.072],[-.336,.057,.061],[-.311,.063,.067],[-.262,.056,.063],[-.16,.06,.069],[-.095,.061,.073],[-.064,.065,.071],[-.032,.061,.067],[.014,.062,.068]]]]){
-     part.geometry.dispose();
-     part.geometry=profileGeometry(rings,{segments:32,warp:(p,a,r)=>{
-       const fold=.0028*Math.cos(a*7+r*.85)+.003*Math.sin(a*3+r);
-       p[2]+=fold+.005*Math.min(0,Math.cos(a))**11;
-       p[0]+=s*fold*.6;
-       if(r<4)p[1]+=.008*Math.sin(a*2+s*r);
-       return p;
-     }});
-   }
+   // These witnesses turn in place. A continuous trouser panel avoids a hard knee seam.
+   const upper=find('Thigh_'+s);
+   find('TrouserLeg_'+s).visible=false;
+   const top=id==='watch'?.01:hem+.043;
+   const rings=[[-.787,.058,.067],[-.772,.064,.072],[-.749,.057,.061],[-.717,.063,.067],
+     [-.664,.056,.063],[-.561,.06,.069],[-.5,.06,.071],[-.461,.065,.071],[-.423,.061,.067],
+     [-.396,.064,.072],[-.371,.061,.067],[-.32,.064,.072],[-.215,.066,.073],[-.16,.071,.08],[-.09,.078,.086]]
+     .filter(([y])=>y<top-.025);
+   rings.push([top,id==='watch'?.078:.053,.071]);
+   upper.geometry.dispose();
+   upper.geometry=profileGeometry(rings,{segments:32,warp:(p,a,r)=>{
+     const fold=.0028*Math.cos(a*7+r*.85)+.003*Math.sin(a*3+r);
+     const height=1+p[1]/.82;
+     p[2]+=fold+.005*Math.min(0,Math.cos(a))**11+(s===1?.018:-.014)*(1-height)-.016*Math.sin(height*Math.PI);
+     p[0]+=s*(fold*.6-.018*height);
+     if(r<4)p[1]+=.008*Math.sin(a*2+s*r);
+     return p;
+   }});
+   upper.parent.remove(upper);rig.hips.add(upper);upper.position.x=s*.086;
    const shoeTop=find('WorkShoe_'+s);
    const laces=[];
    for(let j=0;j<3;j++){
@@ -55,7 +62,7 @@ export function dressWitness(root,rig,id){
    const fold=.0032*Math.sin(a*10+p[1]*7)+.0014*Math.cos(a*19-r*.6)+hemWeight*(pleat?.007:.003)*Math.cos(a*16);
    p[0]+=fold*Math.sin(a);p[2]+=fold*Math.cos(a);
    if(id==='er'&&r<5)p[2]-=.021*Math.min(0,Math.cos(a))**2*(1-r/5);
-   if(id==='er'||id==='history')p[2]+=Math.max(0,-Math.cos(a))**18*.039*Math.max(0,1-r/4);
+   if(id==='history')p[2]+=Math.max(0,-Math.cos(a))**18*.019*Math.max(0,1-r/4);
    p[1]+=.006*hemWeight*Math.sin(3*a+.8);
    return p;
  },color:(p,a,r)=>{
@@ -136,7 +143,8 @@ export function dressWitness(root,rig,id){
  }
  if(id==='history'){
    const scarf=fabric.clone();scarf.color.setHex(0xb08959);
-   const wrap=profileGeometry([[.382,.105,.114],[.428,.135,.122],[.451,.129,.116],[.49,.094,.091],[.523,.072,.078]],{segments:40,warp:(p,a,r)=>{
+   for(const name of ['Witness_FoldedCollar','Witness_CollarBand','Witness_Piping'])root.getObjectByName(name).visible=false;
+   const wrap=profileGeometry([[.382,.106,.132],[.428,.135,.139],[.451,.129,.131],[.49,.094,.113],[.523,.072,.078]],{segments:40,warp:(p,a,r)=>{
      p[1]+=.026*Math.sin(a+.57)+.007*Math.sin(a*6+r);
      p[2]+=.003*Math.cos(a*12+r);
      return p;
