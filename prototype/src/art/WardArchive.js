@@ -2,7 +2,7 @@ import {Group} from 'three';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {addModel} from './NightFurnishings.js';
 import {printed,face} from './LiftLanding.js';
-import {files} from '../story/WardTape.js';
+import {files} from '../story/WardWitnesses.js';
 
 const ink=0x27332f,green=0x456862,ivory=0xc6c4ad,brass=0xa58b56,red=0x883b32;
 function sign(parent,title,sub,w,x,y,z,yaw=0){
@@ -79,9 +79,14 @@ export function buildWardArchive(zone,walls){
  gf.buildCeiling(g,11.5,3.2,5.9,6.4,7.8);
  gf.buildCeilingLight(g,9.92,3.15,4,.57,6);
  gf.buildCeilingLight(g,13,3.15,7.5,.42,4);
+ const lintel=addModel(g,'4b-lintel',s=>s.box(0,0,0,1.76,.73,.22,green));
+ lintel.position.set(9.65,2.835,2);
  sign(g,'舊 4B　配藥室','NIGHT SERVICE   /   404',1.67,9.65,2.65,1.86,Math.PI);
- sign(g,'配藥室  →','DISPENSARY',1.12,11.416,2.46,5.86,-Math.PI/2);
+ const frame=addModel(g,'4b-dispensary-lintel',s=>s.box(0,0,0,.22,.93,1.59,green));
+ frame.position.set(11.55,2.735,6.22);
+ sign(g,'配藥室','DISPENSARY',1.12,11.416,2.62,6.22,-Math.PI/2);
  sign(g,'←  舊 4B 留件處','4B   /   FAMILY DESK',1.48,7.02,2.18,1.86,Math.PI);
+ sign(g,'舊 4B 留件處  →','FAMILY DESK   /   4B',1.56,4.91,2.13,.142);
  const root=new Group();root.name='OldWard4B';g.add(root);
  for(const [id,build,x,z,yaw,w,d,h,sub] of [
    ['news',phone,13.04,4.36,Math.PI,1.42,.66,2.24,'404    /    2018 . 10 . 14'],
@@ -94,7 +99,14 @@ export function buildWardArchive(zone,walls){
    prop.userData={type:'ward4b_file',interactable:true,id:'4b:'+id,label:'查閱　'+files[id][0]};
    zone.interactables.push(prop);
    CollisionFactory.addBox(zone.colliders,x,1,z,id==='cooler'?d:w,2,id==='cooler'?w:d);
-   sign(prop,files[id][0],sub,id==='lift'?1.21:1.32,0,h,id==='lift'?.141:0);
+   if(id!=='lift'){
+     const post=addModel(prop,'4b-sign-post-'+id,s=>{
+       for(const side of [-1,1])s.box(.466*side,h-.185,0,.031,.38,.03,brass);
+       s.box(0,h,0,1.34,.34,.04,ink);
+     });
+     post.position.z=id==='news'?-.25:0;
+   }
+   sign(prop,files[id][0],sub,id==='lift'?1.21:1.32,0,h,id==='lift'?.141:id==='news'?-.226:.025);
  }
  const shelf=addModel(root,'old4b-compounding',s=>{
    s.box(0,.45,0,2.36,.90,.61,green);

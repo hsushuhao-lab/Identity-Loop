@@ -371,6 +371,7 @@ export class IdentityRouteDirector {
       const ward=wardOutcome(this.manager.runSave);
       if(ward){
         this.beats[0].lines.unshift({speaker:ward.speaker,text:'「'+ward.reply+'」'});
+        if(ward.backup)this.beats[0].lines.unshift(ward.backup);
         if(this.manager.runSave.wardTape.audio)soundManager.playIntercomBurst();
         else if(this.manager.runSave.wardTape.answered)soundManager.playTrolleyWheelPass();
       }
@@ -1846,6 +1847,7 @@ export class IdentityRouteDirector {
         hint
       },
       ...(this.step==='M2'&&this.worldRouter.activeZoneId==='first_campus_4f'&&!evidence['4b:cooler']?[{id:'old-4b',state:'optional',text:'選查　鐵門間的前廳，沿玻璃門旁走到盆栽前，向舊 4B 留件處搜證'}]:[]),
+      ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'選查　找一名願意作證的人，委託對方接應 B2'}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:'支線 017　'+lead}]:[])
     ]);

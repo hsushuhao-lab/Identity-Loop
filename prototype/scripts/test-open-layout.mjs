@@ -26,6 +26,21 @@ for(const [floor,id] of Object.entries(zones)){
   tick(.016,new T.Vector3());
   if(floor==='14'){
     const batch=z.zoneGroup.getObjectByName('StaticWardBedBatches');
+    // Static building-plan checks only. Keep both thresholds and all three work faces clear.
+    for(const [x,depth,w,d] of [[9.65,2,1.15,1.25],[11.55,6.22,1.3,1.1]]){
+      const opening=new T.Box3().setFromCenterAndSize(new T.Vector3(x,1,depth),new T.Vector3(w,1.8,d));
+      assert(!blockers.some(b=>b.intersectsBox(opening)),'4B threshold obstructed');
+    }
+    const files=z.interactables.filter(o=>o.userData.type==='ward4b_file');
+    assert.equal(files.length,3);
+    for(const o of files){
+      const v=new T.Vector3(0,0,1).applyQuaternion(o.quaternion);
+      const origin=o.position.clone().addScaledVector(v,1.45);origin.y=1.35;
+      assert(!blockers.some(b=>b.containsPoint(origin)),o.name+' blocked');
+      const ray=new T.Raycaster(origin,v.negate(),0,2.1);
+      const hit=ray.intersectObjects(z.zoneGroup.children,true).find(h=>h.object.visible);
+      assert.equal(hit?.object.name,o.name,'4B inspection face blocked');
+    }
     assert.equal(batch.visible,false);
     z.keyedDoors.room_408.setClosed(false);
     tick(.016,new T.Vector3(),'bed');

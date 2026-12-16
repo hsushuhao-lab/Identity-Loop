@@ -1,3 +1,5 @@
+import {files,backupVoice} from './WardWitnesses.js';
+
 export const rules=[
  '只在 01:00、04:00 巡房。三點聽見點滴架的輪子，戴上耳機，別離開護理站。',
  '舊 404 自 2018 年封作庫房。按掉呼叫，別回話。聽見呼吸就拔掉主機電源，天亮再插。',
@@ -7,16 +9,17 @@ export const rules=[
  '林主任休長假。見到他低頭、點頭，隔三步。要你副署，就說筆沒水。',
  '05:30 看白板住院欄。自己的名字只能用酒精棉片擦，不能用板擦。趕在日出前。'
 ];
-export const files={
- cooler:['配藥室交還窗','停電處理單　2018.10.13','02:30 斷電，備援遲了近四十分鐘。三袋無標籤液體由林主任寄放。03:00 少一袋。\n\n夾在門縫的便條　「小滿，別進去。關好門，從外側把退藥盤拉出來。我留了片酒精棉。」'],
- lift:['封存貨梯・檢修龕','MH-2018-4B-09　封存影格','02:15　B2 → 舊四樓。值班三十六小時的綠衣醫師扶著牆。兩個藍衣人走過他，玻璃裡只有一個。藍制服在 2015 年就停用了。\n\n通話鍵下面，有個能保留原音的凹槽。'],
- news:['夜間家屬留言處','地方晚報　2018.10.14　09:42 撤稿前存檔','赤腳的母親闖進急診。她說兒子昏迷，連水都不能喝，怎麼會自己出院？院方出示林主任簽字的單據。四小時後，整篇報導被撤下。\n\n剪報背面有家屬留言分機。']
-};
 const findings={
  ZHANG:'我摸到腕帶內側的墨。病人還在床上，就有人先把床號騰空了。',
  LI:'我認得這種覆寫指令。電腦先印出「自動出院」，才等人補簽。',
  ZHOU:'我把底片對著燈。貨梯裡兩個人，玻璃上卻只有一個倒影。',
  CHEN:'交接聯寫「空車」。下面壓著斷斷續續的心跳紙帶。'
+};
+const countercheck={
+ ZHANG:'用腕帶內側的墨印，核對出院單',
+ LI:'對照覆寫時間與簽名時間',
+ ZHOU:'拿底片在玻璃上重疊，比對倒影',
+ CHEN:'把空車單壓在心跳紙帶上透光看'
 };
 export function startTape(run){
  return {stage:'handoff',blue:!!(run.runSeed&128)};
@@ -34,7 +37,7 @@ export function tapeScene(t,role,e){
  case 'round':return scene('01:00','第一次巡房','我借了小滿的手，在巡房表上打勾。舊 4B 的門牌和現在不同。404 是間鎖死的庫房，門上印著「2018 年封存」。門縫下，露出剪報的一角。',[
    action('蹲下撿起剪報','news',{news:true}),action('記下封條日期，回櫃檯','mother')]);
  case 'news':return scene('01:06',files.news[1],files.news[2],[action('把家屬分機抄在手腕上','mother')],'playPaperSign');
- case 'mother':return scene('02:10','「他今天能喝水了嗎？」','碎花衫的老婦人端著一只搪瓷杯。她把杯把轉向我的右手。\n「我兒子左撇子。小姊，麻煩妳再幫我轉回去。」\n赤腳上全是黑泥。她走過的地磚，乾乾淨淨。',[
+ case 'mother':return scene('02:10','「他今天能喝水了嗎？」','碎花衫的老婦人端著一只搪瓷杯。她把杯把轉向我的右手，指尖在杯緣敲了兩下。\n「我兒子左撇子。小姊，麻煩妳再幫我轉回去。」\n赤腳上全是黑泥。她走過的地磚，乾乾淨淨。',[
    action('「已經在昨天辦理出院了。」','lift',{mother:'denied'}),
    action('問兒子的名字，替她查床號','lift',{mother:'search'}),
    ...(family||t.news?[action('不問姓名，撥通家屬分機，讓她留話','lift',{mother:'voice'})]:[])],'playGlassTaps');
@@ -54,7 +57,14 @@ export function tapeScene(t,role,e){
    action('「你還在嗎？」沿著滾輪聲出去','order',{answered:true})],'playTrolleyWheelPass');
  case 'order':return scene('04:10','第二次巡房',(t.answered?'我回到護理站時，耳機裡是我自己的喘息。':'四點，輪子停了。我巡到庫房門前。')+'\n白袍從背後遞來一份空白醫囑。「小滿，補簽一下。簽了就讓妳下班。」胸牌寫著林主任。\n'+findings[role],[
    action('退三步，低頭點頭。「筆沒水了。」',t.swab?'board':'tray'),
-   action('替他副署，留下複寫聯',t.swab?'board':'tray',{signed:true})],'playPaperSign');
+   action('替他副署，留下複寫聯',t.swab?'board':'tray',{signed:true}),
+   action(countercheck[role],'trace',{trace:true})],'playPaperSign');
+ case 'trace':return scene('04:11','第三份底稿',({
+   ZHANG:'腕帶上的指印還沒乾。醫囑卻說這床昨天就空了。我把兩張紙夾在一起。',
+   LI:'印表機先蓋了完成章，才送出簽名邀請。兩份時間戳剛好隔了一分鐘。',
+   ZHOU:'疊在玻璃上，那個沒有倒影的人正站在我背後。我揭下底片，白袍也沒了。',
+   CHEN:'紙帶上的心跳穿過「空車」兩字。最後兩下，和那位母親敲杯子的節奏一樣。'
+ })[role]+'\n走廊裡有人把筆折成兩半。',[action('不簽名，夾好底稿',t.swab?'board':'tray')],'playPaperSign');
  case 'tray':return scene('05:26','只剩四分鐘','棉片還在那間安靜的配藥室。學姊用鉛筆在護貝紙邊上畫了一個向外的箭頭。',[
    action('不開門，沿箭頭拉出退藥盤','board',{swab:true}),action('趕回白板前，來不及了','board')]);
  case 'board':return scene('05:30','住院病人　／　葉小滿',(t.signed?'醫囑的空格自己填好了：「自動出院」。':'白袍不見了。筆還在空中寫。')+'\n紅字已經滲進白板。名字下面，墊著一張薄薄的複寫紙。',[
@@ -69,15 +79,15 @@ export function tapeScene(t,role,e){
 export function wardOutcome(run){
  const t=run.wardTape;
  if(t?.stage!=='done')return null;
- const allies=Object.keys(run.evidence).filter(k=>k.startsWith('ally:')).length;
- const proof=t.print||t.audio||t.mother==='voice'||allies>0;
+ const backup=backupVoice(t);
+ const proof=t.trace||t.print||t.audio||t.mother==='voice'||backup;
  const danger=t.wrong||t.bag||t.answered||t.mother==='search';
- const expose=t.send&&proof&&(!t.signed||t.audio||allies>0);
+ const expose=t.send&&proof&&(!t.signed||t.audio||backup);
  const reply=expose?'我收到兩份記錄。一份說他出院，一份證明他還在病房。我把兩份一起帶來了。':t.send?'他們只肯認那張出院單。還有人能替我說一句嗎？':'封條還在。我沒說出妳的名字。';
  return {
-   speaker:expose?'家屬留言・404':'林婉真',reply,
+   speaker:expose?'家屬留言・404':'林婉真',reply,backup,
    guard:expose?'四樓的家屬來過。她把另一份交給我，說這一次，別讓電梯空著回去。':danger?'樓下多了一個人，用你的聲音報床號。別回話。':'我守著貨梯。你下去，我替你擋下一班。',
-   ending:(expose?'家屬帶走了兩份互相矛盾的紀錄。舊 404 的出院案重新立案。':t.send?'家屬收到原件。院方用一紙出院單結了案。':'409-A 沒有拆封。碎花衫的母親又把杯子轉了一圈。')+
+   ending:(backup?backup.speaker+(t.send?'列入調查附件。':'另存為匿名證物。'):'')+(expose?'家屬帶走了兩份互相矛盾的紀錄。舊 404 的出院案重新立案。':t.send?'家屬收到原件。院方用一紙出院單結了案。':'409-A 沒有拆封。碎花衫的母親又把杯子轉了一圈。')+
      (t.erased?(danger?'小滿打卡下班。打卡鐘隔了一秒，又印出一張她的卡。':'七點整，小滿第一次打了下班卡。'):'七點整，葉小滿成了住院欄裡唯一沒有床號的人。')
  };
 }

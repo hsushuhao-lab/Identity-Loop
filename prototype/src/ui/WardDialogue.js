@@ -57,14 +57,21 @@ export function talkToWitness(zone,manager,sound){
  function pick(v){
    if(v==='ask'){
      draw(p.detail,'舊病房　／　404',[
-       ['請他一起作證，留下聯絡方式','ally'],
-       ['答應不再追查他的身分，讓他退出','silence'],
+       ['請'+p.name+'一起作證，留下聯絡方式','ally'],
+       ['答應保密，不把名字寫進舊案','silence'],
        ['先談名冊，晚點再決定','case']
+     ]);
+   }else if(v==='call'){
+     manager.runSave.wardTape.partner=p.id;
+     manager.recordEvidence({id:'4b:partner',category:'route',milestone:manager.currentRouteStep,visibleText:p.call[0]});
+     draw('「好。你到地下室的時候，別急著掛斷對講機。等我先開口。」','B2 接應人',[
+       ['繼續談今晚的名冊','case'],['結束交談','leave']
      ]);
    }else if(v==='ally'||v==='silence'){
      sound.playPaperSign();
      const answer=settleWitness(p,v,manager);
-     draw(answer,v==='ally'?'同意作證　／　新線索':'封口　／　可攜原件再訪',[
+     draw(answer,v==='ally'?'同意作證　／　新線索':'保密　／　可攜原件再訪',[
+       ...(v==='ally'&&p.canCall?[p.call]:[]),
        ['繼續談今晚的名冊','case'],['結束交談','leave']
      ]);
    }else card.close(v);

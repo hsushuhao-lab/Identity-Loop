@@ -72,6 +72,9 @@ jobs:
           node test_user_floorplan_qa.js
           node test_ward_circulation_qa.js
           node scripts/test-408c-clinical-audio.mjs
+          node scripts/test-ward-tape.mjs
+          node scripts/test-night-interviews.mjs
+          node scripts/test-open-layout.mjs
           node scripts/test-second-campus-exterior-manifest.mjs
           node scripts/test-annie-character.mjs
           node scripts/test-annie-asset.mjs

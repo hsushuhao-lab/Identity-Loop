@@ -15,7 +15,31 @@ export function dressWitness(root,rig,id){
  const find=s=>root.getObjectByName('Attendant_'+s);
  const [coat,pants,edge,shoe,hem,sweep]=clothes[id];
  const fabric=find('ScrubTop').material,body=rig.torso;
- find('Thigh_1').material.color.setHex(pants);
+ const trousers=find('Thigh_1').material;
+ trousers.color.setHex(pants);
+ // Let the trousers break over the shoes. The inside crease follows the bent knee.
+ const slacks=['watch','history','er','patient','cleaner'].includes(id);
+ if(slacks)for(const s of [-1,1]){
+   const upper=find('Thigh_'+s),leg=find('TrouserLeg_'+s);
+   for(const [part,rings] of [[upper,[[-.421,.058,.063],[-.39,.064,.069],[-.365,.062,.066],[-.32,.069,.074],[-.221,.073,.079],[-.155,.078,.081],[-.093,.083,.087],[.021,.08,.089]]],
+     [leg,[[-.377,.061,.067],[-.362,.063,.072],[-.336,.057,.061],[-.311,.063,.067],[-.262,.056,.063],[-.16,.06,.069],[-.095,.061,.073],[-.064,.065,.071],[-.032,.061,.067],[.014,.062,.068]]]]){
+     part.geometry.dispose();
+     part.geometry=profileGeometry(rings,{segments:32,warp:(p,a,r)=>{
+       const fold=.0028*Math.cos(a*7+r*.85)+.003*Math.sin(a*3+r);
+       p[2]+=fold+.005*Math.min(0,Math.cos(a))**11;
+       p[0]+=s*fold*.6;
+       if(r<4)p[1]+=.008*Math.sin(a*2+s*r);
+       return p;
+     }});
+   }
+   const shoeTop=find('WorkShoe_'+s);
+   const laces=[];
+   for(let j=0;j<3;j++){
+     const y=-.026+j*.009,z=-.098+j*.013;
+     laces.push(strokeGeometry([[-.027,y-.006,z+.011],[0,y,z],[.027,y-.006,z+.011]],.002));
+   }
+   mergedCharacterMesh(shoeTop.parent,laces,find('ShoeSole_1').material,'Witness_ShoeTies');
+ }
  find('WorkShoe_1').material.color.setHex(shoe);
  find('TopSeams').visible=false;find('Pocket').visible=false;
  const trim=fabric.clone();trim.color.setHex(edge);
@@ -30,6 +54,7 @@ export function dressWitness(root,rig,id){
    const hemWeight=Math.max(0,1-r/5);
    const fold=.0032*Math.sin(a*10+p[1]*7)+.0014*Math.cos(a*19-r*.6)+hemWeight*(pleat?.007:.003)*Math.cos(a*16);
    p[0]+=fold*Math.sin(a);p[2]+=fold*Math.cos(a);
+   if(id==='er'&&r<5)p[2]-=.021*Math.min(0,Math.cos(a))**2*(1-r/5);
    if(id==='er'||id==='history')p[2]+=Math.max(0,-Math.cos(a))**18*.039*Math.max(0,1-r/4);
    p[1]+=.006*hemWeight*Math.sin(3*a+.8);
    return p;
@@ -94,6 +119,12 @@ export function dressWitness(root,rig,id){
    hardware.push(box(0,waist,-.122,.049,.029,.006));
  }
  if(id==='watch'){
+   const waistband=profileGeometry([[-.125,.145,.097],[-.098,.159,.106],[-.069,.165,.111],[.021,.164,.118],[.086,.155,.113]],{segments:36,warp:(p,a,r)=>{
+     p[1]+=.042*Math.abs(Math.sin(a))**5*(1-r/4);
+     p[2]+=.004*Math.sin(7*a+r*.4);
+     return p;
+   }});
+   characterMesh(rig.hips,waistband,trousers,'Witness_TrouserSeat');
    const m=new T.MeshStandardMaterial({color:0x151a20,roughness:.7});
    mergedCharacterMesh(body,[box(-.129,.135,-.087,.071,.124,.047),box(-.147,.239,-.088,.009,.113,.01),box(.122,.074,-.084,.069,.083,.056)],m,'Witness_Radio');
    for(let i=0;i<4;i++)hardware.push(box(-.129,.153-.009*i,-.112,.041,.002,.004));
@@ -103,7 +134,17 @@ export function dressWitness(root,rig,id){
    for(let i=0;i<2;i++)hardware.push(box(.08-i*.014,.346,-.112,.006,.053,.006));
    welt([[.068,.456,-.112],[0,.391,-.12],[-.044,.335,-.12],[-.042,.158,-.116]],.003);
  }
- if(id==='history'||id==='clerk'){
+ if(id==='history'){
+   const scarf=fabric.clone();scarf.color.setHex(0xb08959);
+   const wrap=profileGeometry([[.382,.105,.114],[.428,.135,.122],[.451,.129,.116],[.49,.094,.091],[.523,.072,.078]],{segments:40,warp:(p,a,r)=>{
+     p[1]+=.026*Math.sin(a+.57)+.007*Math.sin(a*6+r);
+     p[2]+=.003*Math.cos(a*12+r);
+     return p;
+   }});
+   characterMesh(body,wrap,scarf,'Witness_WoolScarf');
+   hardware.push(button(.055,.443,-.117,.018));
+ }
+ if(id==='clerk'){
    for(let i=-5;i<=5;i++)hardware.push(button(i*.013,.408+i*i*.002,-.122+i*i*.00052,.006));
    hardware.push(button(0,.39,-.125,.011));
  }
@@ -114,7 +155,7 @@ export function dressWitness(root,rig,id){
  }
  if(!apron){
    const x=id==='lin'?-.042:.009;
-   welt([[x,.34,-.121],[x,.155,-.116],[x,.048,-.124],[x,hem+.009,-.132]],.002);
+   if(id!=='watch'&&id!=='er')welt([[x,.34,-.121],[x,.155,-.116],[x,.048,-.124],[x,hem+.009,-.132]],.002);
    for(let i=0;i<4;i++)if((.315-i*.072)>waist+.023&&id!=='er'&&id!=='watch')hardware.push(button(x,.315-i*.072,-.124,.005));
  }
  if(seams.length)mergedCharacterMesh(body,seams,trim,'Witness_Edging');
