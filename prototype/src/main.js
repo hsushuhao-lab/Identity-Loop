@@ -1844,7 +1844,7 @@ controller.onInteract = async (interactable) => {
     }
 
     if(identityLoopMode){
-      const lead=identityManager.currentIdentity==='ZHANG'?'409-A 的姓名被人塗掉了。腕帶裡還有我的指印。':'';
+      const lead=identityManager.currentIdentity==='ZHANG'?'CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••。腕帶裡還有我的指印。':'';
       uiManager.showSubtitle('封存終端',identityManager.runSave.evidence['archive:verdict']?'調查已完成。請由 EXIT 離開，回 316 交班。':lead+'面對螢幕右轉。沿黃線進原始卷宗覆核室，核對章印和底聯。',6000);
       return;
     }
