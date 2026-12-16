@@ -24,7 +24,7 @@ assert(script, 'No production module script on ' + base);
 const entryUrl = new URL(script[1],base);
 const entry = entryUrl.pathname.split('/').pop(), bundle = await servedText(entryUrl.href);
 await http.dispose();
-const loop = bundle.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];
+const loop = bundle.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)?.[1];
 assert(loop, 'Expected production animation loop');
 const report = {base,entry, method: 'Served production bundle, software WebGL. QA fixtures jump to M2 or CHEN M4 beat 7 and place an eye-height camera on supported floor outside colliders. Native keyboard or emulated touch operates production prompts, dialogue and push buttons. Refresh and room reconstruction read earned state. Screenshots draw game frames on demand; these are not performance measurements.', cases: {}, failures: [], errors: []};
 const save = () => writeFile(output + '/results.json', JSON.stringify(report, null, 2));

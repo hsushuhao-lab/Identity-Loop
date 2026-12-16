@@ -1,5 +1,29 @@
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readdir,readFile} from 'node:fs/promises';
+
+// A fresh HTML fingerprint can arrive before the new WebP files have
+// propagated. Compare the published bytes to this checkout, four at a time.
+async function verifyPaintedAssets(base,commit){
+ const assets=new URL('../public/assets/',import.meta.url);
+ const files=['characters/night-shift.webp'];
+ for(const folder of ['gallery','characters/witnesses']){
+  for(const name of await readdir(new URL(folder+'/',assets))){
+   if(name.endsWith('.webp'))files.push(folder+'/'+name);
+  }
+ }
+ for(let i=0;i<files.length;i+=4){
+  await Promise.all(files.slice(i,i+4).map(async file=>{
+   const url=new URL('assets/'+file,base);
+   url.searchParams.set('v',commit);
+   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+   assert(response.ok,file+' HTTP '+response.status);
+   const source=await readFile(new URL(file,assets));
+   assert(source.equals(Buffer.from(await response.arrayBuffer())),file+' differs from release');
+  }));
+ }
+ return files.length;
+}
+
 const base=process.argv[2]||'https://hsushuhao-lab.github.io/Identity-Loop/';
 const expected=process.env.GITHUB_SHA;
 assert(expected,'GITHUB_SHA is required; do not verify against an unspecified release');
@@ -18,7 +42,8 @@ for(let attempt=1;attempt<=30;attempt++){
    assert(entry,'No production module script found');
    const module=await fetch(new URL(entry[1],base),{signal:AbortSignal.timeout(15000)});assert(module.ok,'Production module unavailable');
    assert((await module.text()).length>1000,'Production module is empty');
-   const result={verdict:'PASS',expected,observed,documentCommit,attempt,url:base,verifiedAt:new Date().toISOString()};
+   const paintedAssets=await verifyPaintedAssets(base,expected);
+   const result={verdict:'PASS',expected,observed,documentCommit,paintedAssets,attempt,url:base,verifiedAt:new Date().toISOString()};
    await writeFile('qa-results/live-build.json',JSON.stringify(result,null,2));
    console.log(JSON.stringify(result));
    verified=true;
