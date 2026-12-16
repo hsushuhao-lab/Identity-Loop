@@ -70,7 +70,10 @@ export function interview(zone,manager,ui,sound,refresh){
    ui.showDialogue([{speaker:name,text:line},{speaker:'夾在名冊裡的證物・'+c[0],text:c[2]},{speaker:name,text:'「我只能給你這個。還有一個人當時也在。」\n'+interviewLead(zone,role,e)}],done);return;
  }
  if(zone!==target(role,e)){say(line,result(e)?'「有人來收走了名冊。你還留著副本吧？」':interviewLead(zone,role,e));return;}
- if(result(e)){say(testimony(role,e).text);return;}
+ if(result(e)){
+   say(e['interview:signed']?'「別讓他們把我的名字塗掉。我好不容易才敢寫。」':e['copy:original']?'「副本在你手上。把信封留給我吧，我想親手把名字收回來。」':'「我聽見他們拿著空白名冊在問。有副本就不用拆開我的信了。」');
+   return;
+ }
  function file(publicName){
    const answer=publicName?'「好，把筆給我。萬一明天輪到我消失，你要記得，今晚我站在你面前。」':copyReply(role,e)?'「那就把複寫聯交出去。我在這裡等你回來。」':'「沒有副本，匿名件會被退回。值班室衣櫃或急診備品櫃裡，找找看還有沒有複寫聯。」';
    sound.playPaperSign();remember(publicName?'signed':'sealed',account+answer);say(answer);

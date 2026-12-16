@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {attachSeal} from './ClosureNotice.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {nightTexture} from './ArtPass2Assets.js';
 import {persistentMemory} from '../core/PersistentMemory.js';
@@ -100,8 +101,6 @@ function dress(c,kind){
     }
   }
 }
-
-import {attachSeal} from './ClosureNotice.js';
 
 function cabinet(zone,material,x,z,height,yaw){
   const c=craft();

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {Group,Vector3} from 'three';
 import {inspectCopy} from '../src/story/CabinetCopies.js';
+import {IdentityLoopPanel} from '../src/ui/IdentityLoopPanel.js';
+import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
 import {wardrobe,archiveSlide,toggleCabinet,animateCabinets} from '../src/art/NightCabinets.js';
 import {sealDesign,paperCharm} from '../src/art/LiftLanding.js';
@@ -50,12 +52,27 @@ for(const [id,name,job,color] of Object.values(people)){
   zone.zoneGroup.updateMatrixWorld();
   zone.zoneGroup.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
 }
+// Exercise the actual B2 presentation hook and final UI independently of the cloud walks.
+async function renderedAccount(manager){
+  const role=manager.currentIdentity;
+  const scene={manager,step:'B2',worldRouter:{},beats:getIdentityRouteScene('B2',role),placeBeat(){},renderObjective(){}};
+  await IdentityRouteDirector.prototype.onArriveTargetZone.call(scene);
+  const reply=scene.beats[0].lines[0];
+  assert.deepEqual(reply,testimony(role,manager.runSave.evidence));
+  const nodes=[],root={classList:{add(){}},querySelector:()=>({replaceChildren(){},append:n=>nodes.push(n)})};
+  const original=globalThis.document;
+  globalThis.document={createElement:()=>({addEventListener(){}})};
+  try{
+    IdentityLoopPanel.prototype.showEnding.call({manager,root},{identity:role,type:'GOOD_END'});
+  }finally{globalThis.document=original;}
+  assert.equal(nodes.find(n=>n.className==='night-letter')?.textContent,'證人後續　'+interviewEnding(role,manager.runSave.evidence));
+}
 const stories=new Set();
 for(const currentIdentity of ['LI','ZHANG','ZHOU','CHEN']){
   const endings=new Set();
   for(const first of Object.keys(people)){
     for(const option of ['onPrimary','onSecondary']){
-      const manager={currentIdentity,currentRouteStep:'M2',runSave:{evidence:{}},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
+      const manager={currentIdentity,currentRouteStep:'M2',runSave:{evidence:{}},enterB2(){},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
       const ui={showDialogue(lines,done){assert.ok(lines.length);done();},onTerminalClose(){},openStoryChoice(data){this.choice=data;}};
       const visit=zone=>interview(zone,manager,ui,{playPaperSign(){}},()=>{});
       assert.equal(interviewEnding(currentIdentity,{}),'');
@@ -80,8 +97,11 @@ for(const currentIdentity of ['LI','ZHANG','ZHOU','CHEN']){
       assert.equal(interviewEnding(currentIdentity,e),ending);
       const guard=()=>IdentityRouteDirector.prototype.dialogueLines.call({manager},{flag:'B_PANEL_KEY',lines:[]})[0].text;
       const original=guard(),phone=testimony(currentIdentity,e).text;
+      await renderedAccount(manager);
       for(const cabinet of cabinets.interactables)assert.doesNotMatch(inspectCopy(cabinet.userData,manager),/undefined/);
       const saved=JSON.parse(JSON.stringify(e));
+      assert.equal(new Set(cabinets.interactables.map(c=>inspectCopy(c.userData,manager))).size,7);
+      await renderedAccount({...manager,runSave:{evidence:saved}});
       assert.notEqual(testimony(currentIdentity,saved).text,phone);
       assert.equal(interviewLead(first,currentIdentity,saved),'');
       if(option==='onSecondary'){

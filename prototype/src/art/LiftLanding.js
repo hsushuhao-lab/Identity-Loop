@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {landingFurniture,recorder} from './LandingServices.js';
 import {addModel} from './NightFurnishings.js';
+import {closureNotice} from './ClosureNotice.js';
 import {soundManager} from '../audio/SoundManager.js';
 
 const oak=0x594233,brass=0xa18452,iron=0x33413c;
@@ -33,8 +34,6 @@ export function face(parent,map,width,height,x,y,z,yaw=0){
   plane.position.set(x,y,z);plane.rotation.y=yaw;parent.add(plane);
   return plane;
 }
-
-import {closureNotice} from './ClosureNotice.js';
 
 export function sealDesign(id,insideArchive=false){
   return id==='phantom_6f'||id==='b2_archive'||(id==='first_campus_3f'&&insideArchive)?paperCharm:closureNotice;

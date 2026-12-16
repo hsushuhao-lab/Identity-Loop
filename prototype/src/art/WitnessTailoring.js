@@ -32,11 +32,20 @@ export function tailorWitness(root,rig,id){
   const find=name=>root.getObjectByName('Attendant_'+name);
   const replace=(name,g)=>{const m=find(name);m.geometry.dispose();m.geometry=g;};
   rig.head.position.y=.654;
-  find('Ears').scale.set(.947,1.15,1.36);
+  const ear=find('Ears');
+  ear.visible=false;
+  const ears=[];
+  for(const s of [-1,1]){
+    const outer=profileGeometry([[-.032,.003,.004],[-.026,.008,.009],[-.008,.011,.014],[.012,.012,.017],[.026,.008,.012],[.029,.003,.004]],{
+      segments:18,color:([,y],a)=>{const k=.83+Math.cos(3*a)*.15+y*4;return [k,k*.82,k*.72];}
+    });
+    outer.rotateX(.26);outer.rotateZ(-s*.13);outer.translate(s*.085,-.005,.004);ears.push(outer);
+  }
+  mergedCharacterMesh(rig.head,ears,ear.material,'Witness_Ears');
   replace('CroppedHair',comb(id));
   const skin=find('AdultFace').material;
   skin.color.multiplyScalar(.43);
-  replace('Neck',profileGeometry([[.444,.094,.07],[.475,.084,.063],[.50,.066,.055],[.538,.05,.049],
+  replace('Neck',profileGeometry([[.448,.068,.044],[.475,.067,.049],[.50,.057,.051],[.538,.05,.049],
     [.582,.049,.049],[.617,.057,.057]],{segments:24,color:([,y],a)=>{
       const k=.68+.24*Math.cos(a*2)+.14*Math.cos(a*5)+(.58-y);
       return [k,k*.94,k*.88];
@@ -62,13 +71,19 @@ export function tailorWitness(root,rig,id){
   characterMesh(rig.torso,collar,trim,'Witness_FoldedCollar');
   characterMesh(rig.torso,profileGeometry([[.478,.076,.073],[.526,.066,.059],[.536,.063,.057]],{segments:28,
     warp:(p,a)=>{p[1]-=.043*Math.max(0,-Math.cos(a))**6;return p;}}),trim,'Witness_CollarBand');
+  if(id==='watch'||id==='er'){
+    const tie=new T.MeshStandardMaterial({color:id==='watch'?0x1c2c36:0x50362e,roughness:.86});
+    const knot=profileGeometry([[.40,.009,.006,-.116],[.431,.023,.011,-.116],[.442,.018,.009,-.11]],{segments:10});
+    const blade=profileGeometry([[.127,.001,.002,-.114],[.155,.028,.005,-.114],[.311,.019,.006,-.117],[.404,.01,.006,-.115]],{segments:10});
+    mergedCharacterMesh(rig.torso,[knot,blade],tie,'Witness_Tie');
+  }
   const seams=[],studs=[];
   for(const s of [-1,1]){
     seams.push(strokeGeometry([[s*.052,.529,-.052],[s*.031,.461,-.117],[s*.064,.43,-.116],[s*.091,.48,-.078]],.0013));
     seams.push(strokeGeometry([[s*.109,.47,-.075],[s*.158,.449,-.073],[s*.183,.415,-.069]],.0016));
   }
   seams.push(strokeGeometry([[.008,.444,-.111],[.008,.326,-.113],[.008,.235,-.109],[.008,.066,-.111]],.002));
-  for(let j=0;j<5;j++)studs.push(new T.CylinderGeometry(.006,.006,.004,10).rotateX(Math.PI/2).translate(0,.384-j*.072,-.113));
+  for(let j=id==='watch'||id==='er'?4:0;j<5;j++)studs.push(new T.CylinderGeometry(.006,.006,.004,10).rotateX(Math.PI/2).translate(0,.384-j*.072,-.113));
   mergedCharacterMesh(rig.torso,seams,find('TopSeams').material,'Witness_Piping');
   mergedCharacterMesh(rig.torso,studs,new T.MeshStandardMaterial({color:id==='watch'?0xbd995c:0xbbb8a8}),'Witness_Buttons');
 }

@@ -105,7 +105,14 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  if(id==='watch'){
    mesh(rig.head,new T.CylinderGeometry(.109,.102,.071,20),color,0,.105,0);
    mesh(rig.head,new T.SphereGeometry(.096,18,10),0x252731,0,.074,-.086).scale.set(1,.078,.81);
-   mesh(rig.head,new T.CircleGeometry(.017,8),0xc39b4f,0,.109,-.109).rotation.y=Math.PI;
+   mesh(rig.head,new T.CircleGeometry(.017,16),0xc39b4f,0,.109,-.109).rotation.y=Math.PI;
+   mesh(rig.head,new T.TorusGeometry(.013,.0016,6,20),0x745736,0,.109,-.110);
+   mesh(rig.head,new T.BoxGeometry(.004,.021,.003),0x745736,0,.109,-.111);
+   for(const s of [-1,1]){
+     const strap=mesh(rig.torso,new T.BoxGeometry(.084,.015,.058),0x263243,s*.137,.479,0);
+     strap.rotation.z=-s*.23;
+     mesh(strap,new T.CylinderGeometry(.008,.008,.005,12),0xb39152,-s*.027,.009,0);
+   }
  }
  if(id==='patient'){
    badge.visible=false;

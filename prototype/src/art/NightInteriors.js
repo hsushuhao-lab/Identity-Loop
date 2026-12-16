@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {attachSeal} from './ClosureNotice.js';
 import {nightTexture} from './ArtPass2Assets.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 
@@ -110,6 +111,8 @@ export function installNightInteriors(zone,id){
     add(shadow,new THREE.PlaneGeometry(w+.45,.94).rotateX(-pi/2),0,.016,.30);
     for(const x of [-w*.42,w*.42])for(const z of [.13,.42])box(timber,x,.18,z,.07,.36,.07);
     if(cabinet){
+      const bank=new THREE.Group();bank.applyMatrix4(facing);root.add(bank);
+      for(const column of [-.53,0,.53])attachSeal(bank,column+.134,.525,.512,.119,.1);
       box(timber,0,.52,.26,w,.65,.44);
       box(timber,0,.85,.26,w+.06,.055,.48);
       for(const x of [-.53,0,.53])for(const y of [.33,.53,.73]){
