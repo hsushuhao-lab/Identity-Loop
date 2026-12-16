@@ -5,7 +5,8 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {preloadAssetNames} from './src/art/AssetRegistry.js';
 import {buildIdentityGoodEnding,ENDING_CODAS} from './src/story/IdentityGoodEndingScene.js';
 import {disposeZoneArt} from './src/art/ArtResources.js';
-const paint=new Proxy({},{get:()=>()=>{}});globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>paint})};
+const stamps=[];
+const paint=new Proxy({},{get:(_,key)=>key==='fillText'?text=>stamps.push(text):()=>{}});globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>paint})};
 const original=GLTFLoader.prototype.loadAsync;
 GLTFLoader.prototype.loadAsync=async function(url){const b=readFileSync(new URL('./public'+url,import.meta.url));return this.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');};
 try{await preloadAssetNames(['workDesk','hospitalBed','officeChair']);}finally{GLTFLoader.prototype.loadAsync=original;}
@@ -33,4 +34,19 @@ for(const [id,names]of Object.entries(expected)){
  signatures.push(JSON.stringify({names,shots:set.shots,coda:ENDING_CODAS[id]}));disposeZoneArt(set.scene);assert.equal(set.scene.children.length,0);
 }
 assert.equal(new Set(signatures).size,4);
+for(const id of Object.keys(expected)){
+ for(const [decision,ink,line] of [
+   [{send:true,reopened:true,erased:true},'複查受理','收件章'],
+   [{send:true,reopened:false,smear:true},'旁證不足','退件理由'],
+   [{send:false},'證人保密','封口']
+ ]){
+   stamps.length=0;
+   const set=buildIdentityGoodEnding(id,decision);
+   assert(stamps.includes(ink),id+' '+ink);
+   assert(set.shots[1].line.includes(line));
+   if(decision.erased)assert.match(set.shots[2].line,/下班卡/);
+   if(decision.smear)assert.match(set.shots[2].line,/紅字/);
+   disposeZoneArt(set.scene);
+ }
+}
 console.log('PASS four separate GLB/PBR ending sets: 12 camera shots, moving props, supported tabletop props, distinct coda data and scene disposal');

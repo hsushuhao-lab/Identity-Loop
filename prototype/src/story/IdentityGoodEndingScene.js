@@ -16,7 +16,7 @@ export const ENDING_CODAS=Object.freeze({
 
 // Film sets use the same GLB furniture and PBR surfaces as the game; no cast
 // names or final images are loaded into the world before the M9 commit.
-export function buildIdentityGoodEnding(identity){
+export function buildIdentityGoodEnding(identity,review=null){
   const m=getMaterials(),profile=IDENTITY_PROFILES[identity];
   if(!profile)throw Error('Unknown ending identity');
   const scene=new THREE.Scene();scene.name=`IdentityGoodEnding_${identity}`;scene.background=new THREE.Color(0x111915);
@@ -112,6 +112,21 @@ export function buildIdentityGoodEnding(identity){
       wheels.roll(travel);
       order.rotation.z=.035*ease((t-8)/7);
     };
+  }
+  if(review){
+    const paper=scene.getObjectByName({LI:'LI_SeparateAmendment',ZHANG:'ZHANG_BedsideRecord',ZHOU:'ZHOU_DeliveredMemo',CHEN:'CHEN_CancelledOrder'}[identity]);
+    const canvas=paper.material.map.image,ink=canvas.getContext('2d');
+    const stamp=review.reopened?'複查受理':review.send?'旁證不足':'證人保密';
+    ink.fillStyle=review.reopened?'#204939':'#892d22';
+    ink.lineWidth=6;
+    ink.strokeStyle=ink.fillStyle;
+    ink.strokeRect(415,382,300,94);
+    ink.font='bold 55px "Microsoft JhengHei",sans-serif';
+    ink.fillText(stamp,454,449);
+    paper.material.map.needsUpdate=true;
+    shots[1].line+=review.reopened?'　家屬那一聯，終於有了收件章。':review.send?'　退件理由只有四個字。「旁證不足」。':'　我把她的名字折進封口，沒交出去。';
+    if(review.erased)shots[2].line+='　門外，響起了小滿的下班卡聲。';
+    else if(review.smear)shots[2].line+='　白板上的紅字已經透到牆的另一面。';
   }
   return {scene,shots,update(t){animate(t);dawn.intensity=1+2*ease(t/24);windowMat.color.setRGB(.35+.3*ease(t/24),.45+.25*ease(t/24),.4+.2*ease(t/24));scene.updateMatrixWorld(true);}};
 }

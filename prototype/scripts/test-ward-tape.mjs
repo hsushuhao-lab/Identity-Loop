@@ -8,7 +8,7 @@ import {wardStop,wardScene,recordStop,reviewDossier,fileReview,wardOutcome,rules
 
 const roles=['ZHANG','LI','ZHOU','CHEN'];
 const traces=new Set(),speakers=new Set();
-const findings={ZHANG:/408C/,LI:/行政室/,ZHOU:/照片/,CHEN:/車次/};
+const findings={ZHANG:/409-A.*左手/,LI:/行政室/,ZHOU:/照片/,CHEN:/車次/};
 const storage=()=>({setItem(k,v){this.json=v;},getItem(){return this.json;}});
 const has=(m,stop,key)=>wardScene(stop,m.runSave).options.some(([,change])=>change[key]);
 function choose(m,stop,index){

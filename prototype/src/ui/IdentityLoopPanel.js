@@ -72,7 +72,10 @@ export class IdentityLoopPanel{
     this.onDefer=onDefer;
     this.root.classList.add('visible','m9-open');
     this.root.classList.remove('archive-open','ending-open');
-    this.root.querySelector('[data-identity-detail]').textContent='選擇這一輪值夜班的姓名。先展開提示，比對開局地點與記得的物件。也可暫時離開，回文史館查閱「1998 夜班核心人員名錄」。正式提交只有一次。';
+    const review=this.manager.runSave.evidence?.['archive:verdict'];
+    this.root.querySelector('[data-identity-detail]').textContent=review
+      ? review.visibleText+'　調查已結束。選擇這一輪值夜班的姓名。可在這裡翻閱值班紀錄，比對最初醒來的地方。正式提交只有一次。'
+      : '選擇這一輪值夜班的姓名。先展開提示，比對開局地點與記得的物件。也可暫時離開，回文史館查閱「1998 夜班核心人員名錄」。正式提交只有一次。';
     const choices=this.root.querySelector('[data-identity-choices]');choices.replaceChildren();
     const form=document.createElement('form');form.className='identity-entry-form identity-selection-form';
     const candidates=getM9Candidates();
@@ -100,7 +103,7 @@ export class IdentityLoopPanel{
     const defer=document.createElement('button');
     defer.type='button';
     defer.className='identity-entry-defer';
-    defer.textContent='暫不提交，回 3F 文史館查證';
+    defer.textContent=review?'先離開終端，稍後再簽名':'暫不提交，回 3F 文史館查證';
     defer.addEventListener('click',()=>{
       soundManager.playClick();
       this.deferM9();

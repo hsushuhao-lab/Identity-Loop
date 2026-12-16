@@ -593,8 +593,8 @@ export class IdentityRouteDirector {
       if (index === 0) return {
         id: 'IDENTITY_SECOND_5F_NURSE_STATION',
         prompt: (identity==='ZHOU'||identity==='CHEN')
-          ? '使用 5F 護理站電腦，借會診備用鑰匙'
-          : '使用 5F 護理站電腦完成聯絡報到'
+          ? '刷開第二道門或用護理站電腦，借會診鑰匙'
+          : '刷開第二道門或用五樓護理站電腦報到'
       };
       if (index === 1) return { id: 'SECOND_CHEST_PATIENT', prompt: '評估 504B 胸痛病人' };
       if (index === 2) return { id:'SECOND_CHEST_PATIENT', prompt:'在 504B 床邊接過醫囑單', transfer:true };
@@ -981,6 +981,13 @@ export class IdentityRouteDirector {
     this.anchor.material?.map?.dispose?.();
     this.anchor.material?.dispose?.();
     this.anchor = null;
+  }
+
+  meetWardNurse(doorId){
+    if(this.step!=='M4'||this.beatIndex!==0||this.awaitingZone||this.busy||this.worldRouter.activeZoneId!=='second_campus_5f')return;
+    if(doorId!=='second_ward_inner'&&doorId!=='second_ward_glass')return;
+    this.beats[0].lines.unshift({speaker:'第二院區護理師',text:'「看見你刷卡了。我拿了東西過來，別再繞去找電腦。」'});
+    this.inspect();
   }
 
   matchesBinding(data) {
@@ -1741,8 +1748,8 @@ export class IdentityRouteDirector {
       :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='BED33_409_SEALED'?'找藥車旁有黃鈕的玻璃門，刷卡到 408 對面，沿玻璃牆外側走向輪椅與貼封條的 409。'
       :this.step==='CHEN_4F_DESTINATION_CHECK'&&binding.id==='IDENTITY_4F_NURSE_STATION'?'沿玻璃牆折返，從 408 對面的玻璃門刷卡回護理站，找靠窗的白色螢幕。'
       :binding.id==='IDENTITY_4F_NURSE_STATION'?'看向 409 封條，玻璃下方亮橘燈的呼叫盤按 E。也可用靠窗的白色螢幕。'
-      :binding.id==='IDENTITY_SECOND_5F_NURSE_STATION'?'從電梯進入雙扇門，往左找靠窗的白色螢幕。對準螢幕按 E。'
-      :binding.id==='408C_BED_PLAQUE'?'從藥車旁的玻璃門出去，進 408。跨過門檻後看右手邊，對病人或 C 床牌按 E。'
+      :binding.id==='IDENTITY_SECOND_5F_NURSE_STATION'?'刷開第一道鐵門，走到第二道門再按 E，護理師會來接你。若門已開，可直接用左邊靠窗的白色螢幕。'
+      :binding.id==='408C_BED_PLAQUE'?'藥車旁亮黃鈕的玻璃門要先按 E 才會打開。穿過玻璃門再右轉，走進 408，對病人或 C 床牌按 E。'
       :binding.id==='BED33_409_SEALED'?'出 408 左轉，繞過輪椅。靠走廊這側沿玻璃走，別進護理站。左手邊貼黃封條的門就是 409。'
       :binding.id==='316_PHONE'?'留在 316。找桌燈旁、靠桌沿的黑色電話，對準聽筒按 E。'
       :binding.id==='CHEN_5042_LOCKBOX'?'從護理站回電梯間，找長椅旁的醫師值班室木門，查看桌下保險箱。'
@@ -1834,6 +1841,8 @@ export class IdentityRouteDirector {
         : ((binding?.id||binding?.type) && binding.prompt || beat.review || beat.label);
       if(!this.awaitingZone){
         if(beat.knock409)hint='想回應敲門聲，可以靠近門口，讓手電筒照住封條（F 切換開關）。也可直接查看。';
+        if(binding.id==='408C_BED_PLAQUE')hint='對準藥車旁的玻璃門按 E。走出去後再轉向 408。';
+        if(binding.id==='IDENTITY_SECOND_5F_NURSE_STATION')hint='進入第一道鐵門後，第二道仍要刷卡。也能用靠窗的白色螢幕。';
         if(binding.id==='B2_FINAL_TERMINAL')hint='面對原終端向右轉。覆核室兩側可查名冊底聯和缺角印章。';
         else if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
         if(binding?.proximityBridge)hint='到天橋中段會聽見身後的動靜。繼續往前，直到走出天橋。';

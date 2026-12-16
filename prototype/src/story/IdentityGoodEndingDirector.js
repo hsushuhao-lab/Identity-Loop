@@ -27,7 +27,7 @@ function coda(audio,identity,elapsed){
 
 export class IdentityGoodEndingDirector{
   constructor({soundManager}){this.audio=soundManager;this.active=false;this.root=null;}
-  async play(result,{onComplete=()=>{}}={}){
+  async play(result,{onComplete=()=>{},review=null}={}){
     if(this.active||result.type!=='GOOD_END'||!IDENTITY_PROFILES[result.identity])return false;
     this.active=true;this.identity=result.identity;this.onComplete=onComplete;this.elapsed=0;this.frameCount=0;this.paused=false;this.lastShot=-1;this.status='loading';this.frame=null;
     const root=document.createElement('section');this.root=root;root.id='identity-good-ending';root.className='identity-good-ending active';
@@ -53,7 +53,7 @@ export class IdentityGoodEndingDirector{
     try{
       await Promise.all([preloadAssetNames(['workDesk','hospitalBed','officeChair']),preloadMaterialSurfaces(['wood','plaster','terrazzo'])]);
       if(!this.active||this.root!==root)return false;
-      this.set=buildIdentityGoodEnding(result.identity);
+      this.set=buildIdentityGoodEnding(result.identity,review);
       this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
       this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.85;
       this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;

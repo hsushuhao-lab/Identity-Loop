@@ -78,6 +78,7 @@ jobs:
           node scripts/test-clinic-witnesses.mjs
           node scripts/test-lost-property.mjs
           node scripts/test-night-finds.mjs
+          node scripts/test-handoff-directions.mjs
           node scripts/test-night-interviews.mjs
           node scripts/test-open-layout.mjs
           node scripts/test-second-campus-exterior-manifest.mjs

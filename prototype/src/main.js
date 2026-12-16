@@ -353,7 +353,8 @@ async function playIdentityGoodEnding(result){
     endingModulePromise??=import('./story/IdentityGoodEndingDirector.js');
     const {IdentityGoodEndingDirector}=await endingModulePromise;
     identityGoodEndingDirector??=new IdentityGoodEndingDirector({soundManager});
-    await identityGoodEndingDirector.play(result);
+    const run=identityManager.runSave;
+    await identityGoodEndingDirector.play(result,{review:run.evidence['archive:verdict']?run.wardTape:null});
   }catch(error){
     endingModulePromise=null;
     console.warn('[ending-cg] module unavailable; committed result preserved',error);
@@ -1220,6 +1221,7 @@ controller.onInteract = async (interactable) => {
       if(isWardArrivalDoor){
         if(worldRouter.activeZoneId==='first_campus_4f')completeFirstCampus4FWardReport();
         if(worldRouter.activeZoneId==='second_campus_5f')completeSecondCampus5FWardReport();
+        if(identityLoopMode&&!exploring)identityRouteDirector.meetWardNurse(interactable.doorId);
       }
     }
     controller.currentInteractable=null;uiManager.showPrompt(null);

@@ -80,4 +80,15 @@ for(const role of ['LI','ZHOU','ZHANG','CHEN']){
   d.step='M2';d.beatIndex=role==='ZHANG'?0:1;
   assert.equal(d.matchesBinding({id:'WARD_CALL_QL32'}),false);
 }
+for(const role of ['CHEN','ZHOU','LI','ZHANG']){
+ let talked=0;
+ const ward=Object.assign(Object.create(IdentityRouteDirector.prototype),{step:'M4',beatIndex:0,manager:{currentIdentity:role},
+   worldRouter:{activeZoneId:'second_campus_5f'},beats:[{lines:[]}],inspect(){talked++;this.beatIndex++;}});
+ ward.meetWardNurse('second_ward');
+ assert.equal(talked,0);
+ ward.meetWardNurse('second_ward_inner');
+ ward.meetWardNurse('second_ward_glass');
+ assert.equal(talked,1);
+ assert.match(ward.beats[0].lines[0].text,/刷卡/);
+}
 console.log('PASS directions, door order, cross-campus lift, bedside transfer and ER phone');
