@@ -22,6 +22,7 @@
     "test:paint": "node scripts/test-painted-night.mjs",
     "test:paint:browser": "node scripts/test-painted-night-browser.mjs",
     "test:chalk-story:browser": "node scripts/test-chalk-story-browser.mjs",
+    "test:ward-return:browser": "node scripts/test-ward-return-browser.mjs",
     "test:shift-focus:browser": "node scripts/test-shift-focus-browser.mjs",
     "test:shift-rpg:browser": "node scripts/test-shift-rpg-browser.mjs",
     "test:night-shift:browser": "node scripts/test-night-journal-browser.mjs",

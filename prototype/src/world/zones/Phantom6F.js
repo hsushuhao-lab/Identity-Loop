@@ -1,3 +1,4 @@
+import {CollisionFactory} from '../shared/CollisionFactory.js';
 import * as THREE from 'three';
 import {worldNarrative} from '../../story/IdentityPrivacy.js';
 import { solid } from '../../art/ArtDetails.js';
@@ -82,6 +83,9 @@ export class Phantom6F {
     for(const y of [.32,.58,.84])solid(crash,m.wall,[0,y,-.30],[.72,.16,.025]);
     solid(crash,m.metal,[0,1.42,.08],[.52,.36,.12]);
     const defibScreen=new THREE.Mesh(new THREE.PlaneGeometry(.42,.25),new THREE.MeshBasicMaterial({color:0x193529}));defibScreen.position.set(0,1.42,.145);crash.add(defibScreen);
+
+    CollisionFactory.addFurniture(this.colliders,medCart);
+    CollisionFactory.addFurniture(this.colliders,crash);
 
     // IV pole with hanging fluid bag.
     const iv=new THREE.Group();iv.name='Floor6_IV_Stand';iv.position.set(2.45,0,-8.2);this.zoneGroup.add(iv);

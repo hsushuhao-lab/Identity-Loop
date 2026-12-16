@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {Scene,PerspectiveCamera,Vector3} from 'three';
+import {HospitalSimulation} from '../src/core/HospitalSimulation.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
-import {addClinicStaff,postWitness,addStaff} from '../src/art/NightWitnesses.js';
+import {addClinicStaff,postWitness,addStaff,installWitnesses} from '../src/art/NightWitnesses.js';
 import {people} from '../src/story/NightInterviews.js';
 import {porterStops} from '../src/story/NightPorter.js';
 import {clinicStaff} from '../src/story/WardWitnesses.js';
@@ -40,7 +41,10 @@ function exercise(zone,id,tick){
 }
 for(const key of Object.keys(people)){
  for(const seed of [0,127]){
-   const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone(key);
+   const router=new WorldRouter(new Scene(),new PerspectiveCamera(),null);
+   // Include the full equipment shelf behind the medication cart.
+   if(key==='first_campus_4f')router.hospitalSimulation=new HospitalSimulation({storage:null,runKey:seed});
+   const zone=router.loadZone(key);
    const {tick}=postWitness(zone,key,seed);
    exercise(zone,people[key][0],tick);
    if(key==='first_campus_1f'){
@@ -48,6 +52,11 @@ for(const key of Object.keys(people)){
      for(const actor of addClinicStaff(zone,clinicStaff))exercise(zone,actor.clinicId,actor.tick);
    }
  }
+}
+{
+ const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone('second_campus_5f');
+ const tick=installWitnesses(zone,'25');
+ exercise(zone,'second',(dt,p,paused)=>tick(dt,p,paused?'second':null));
 }
 for(const [key,stop] of Object.entries(porterStops)){
  const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone(key);

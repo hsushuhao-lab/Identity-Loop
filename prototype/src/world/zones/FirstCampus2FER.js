@@ -178,9 +178,9 @@ export class FirstCampus2FER {
     this.gf.buildCeilingLight(this.zoneGroup, 3.5, 3.15, 6.0, 0.8, 6.0);
     buildDeskCluster(this.art,this.gf.materials,{x:2.0,z:6.15,yaw:Math.PI,chairs:1,name:'ER_NurseDesk_A'});
     buildDeskCluster(this.art,this.gf.materials,{x:5.1,z:6.15,yaw:Math.PI,chairs:1,name:'ER_NurseDesk_B'});
-    buildSupplyCabinet(this.art,this.gf.materials,{x:1.0,z:8.1,name:'ER_MedicationCabinet_A'});
-    buildSupplyCabinet(this.art,this.gf.materials,{x:5.9,z:8.1,name:'ER_RecordCabinet_B'});
-    buildClinicalCart(this.art,this.gf.materials,{x:6.15,z:7.2,yaw:Math.PI/2,name:'ER_MedicationCart'});
+    buildSupplyCabinet(this.art,this,{x:1.0,z:8.1,name:'ER_MedicationCabinet_A'});
+    buildSupplyCabinet(this.art,this,{x:5.9,z:8.1,name:'ER_RecordCabinet_B'});
+    buildClinicalCart(this.art,this,{x:6.15,z:7.2,yaw:Math.PI/2,name:'ER_MedicationCart'});
     const slipCanvas=document.createElement('canvas');slipCanvas.width=512;slipCanvas.height=720;
     const slipContext=slipCanvas.getContext('2d');
     slipContext.fillStyle='#e7e2d3';slipContext.fillRect(0,0,512,720);
@@ -292,10 +292,10 @@ export class FirstCampus2FER {
     CollisionFactory.addBox(this.colliders, 3.5, 0.4, -6.5, 1.1, 0.8, 2.2);
 
     this.gf.buildCeilingLight(this.zoneGroup, 3.5, 3.15, -6.5, 0.9, 6.5, 0xffffff);
-    buildSupplyCabinet(this.art,this.gf.materials,{x:.75,z:-8.8,name:'ER_TreatmentSupply_A'});
-    buildSupplyCabinet(this.art,this.gf.materials,{x:6.25,z:-8.8,name:'ER_TreatmentSupply_B'});
-    buildClinicalCart(this.art,this.gf.materials,{x:1.15,z:-5.2,name:'ER_TreatmentCart_A'});
-    buildClinicalCart(this.art,this.gf.materials,{x:5.85,z:-5.2,yaw:Math.PI,name:'ER_TreatmentCart_B'});
+    buildSupplyCabinet(this.art,this,{x:.75,z:-8.8,name:'ER_TreatmentSupply_A'});
+    buildSupplyCabinet(this.art,this,{x:6.25,z:-8.8,name:'ER_TreatmentSupply_B'});
+    buildClinicalCart(this.art,this,{x:1.15,z:-5.2,name:'ER_TreatmentCart_A'});
+    buildClinicalCart(this.art,this,{x:5.85,z:-5.2,yaw:Math.PI,name:'ER_TreatmentCart_B'});
     buildIvStand(this.art,this.gf.materials,{x:2.55,z:-7.15,name:'ER_IVStand_A'});
     buildIvStand(this.art,this.gf.materials,{x:4.45,z:-7.15,name:'ER_IVStand_B'});
 

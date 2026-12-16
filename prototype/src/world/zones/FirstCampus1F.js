@@ -4,7 +4,7 @@ import {hospitalKey} from '../../art/HospitalKey.js';
 import * as THREE from 'three';
 import { addStaff } from '../../art/NightWitnesses.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
-import { artRoot, asset, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
+import { artRoot, asset, storageCabinet, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
 import { furnishOutpatients, waitingRowPitch } from '../../art/OutpatientHall.js';
 import { dressFirstReception } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
@@ -274,7 +274,7 @@ export class FirstCampus1F {
       lampStem.visible=lampHead.visible=false;
       lampLight.position.set(.134,.255,0);
     });
-    asset(guardPost,'storageCabinet',[-1.25,0,-.16],[.45,.9,.55]);
+    storageCabinet(this,guardPost,[-1.25,0,-.16],[.45,.9,.55]);
     CollisionFactory.addBox(this.colliders,-10.7,.55,3.2,2.3,1.1,1.9);
     SignAnchor.buildWallPlaque({scene:guardPost,x:0,y:.72,z:.43,rotationY:0,width:1.2,height:.34,code:'SECURITY',title:'警衛台',subtitle:'NIGHT SECURITY POST',header:''});
     this.guardPost={id:'OLD_GUARD_POST',position:[-10.7,0,3.2],cctv:'OldGuardPost_CCTVMonitor',logbook:'OldGuardPost_NightLogbook',phone:'OldGuardPost_DeskPhone',keys:'OldGuardPost_KeyRing',lamp:'OldGuardPost_TaskLamp',serviceDoor:'1F_HIDDEN_SERVICE_DOOR'};

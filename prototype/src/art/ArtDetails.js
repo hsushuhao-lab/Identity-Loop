@@ -20,6 +20,16 @@ export function asset(parent, name, position, scale = [1, 1, 1], yaw = 0) {
   return model;
 }
 
+// The old cabinet can arrive after movement starts. Its authored bounds
+// include the handles on the front, even while the GLB is still pending.
+export function storageCabinet(zone,parent,position,scale,yaw){
+  const cabinet=asset(parent,'storageCabinet',position,scale,yaw);
+  cabinet.updateWorldMatrix(true,false);
+  const bounds=new THREE.Box3(new THREE.Vector3(-.45,0,-.225),new THREE.Vector3(.45,1.8,.285));
+  zone.colliders.push(bounds.applyMatrix4(cabinet.matrixWorld));
+  return cabinet;
+}
+
 // A synchronous build often requests the same rounded cabinet/rail profiles.
 // Keep the bare shapes only for this turn, and give every prop private buffers.
 const roundedTemplates=new Map();

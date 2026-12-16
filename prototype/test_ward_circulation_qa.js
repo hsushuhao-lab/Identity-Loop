@@ -46,5 +46,50 @@ const room509=zone.roomAreas.find(room=>room.id==='509'),roomDoor=zone.keyedDoor
 assert.equal(room509.doorType,'knob');assert(roomDoor?.closed);roomDoor.setClosed(false);
 walk(room509.corridor[0],room509.corridor[2]);walk(room509.point[0],room509.point[2]);
 
-zone.cleanup();
+// Walk from between the carts toward each worktop, then leave down the aisle.
+for(const [floor,x] of [['first_campus_4f',0],['second_campus_5f',72]]){
+ const ward=r.loadZone(floor);
+ for(const direction of [-1,1]){
+   c.teleport(x+1.45,1.7,-3.15);
+   assert(!c.checkCollision(c.position.x,c.position.z));
+   for(let n=0;n<45;n++)c.moveWithCollision(0,.05*direction);
+   const travel=direction*(c.position.z+3.15);
+   assert(travel>.25&&travel<.36,floor+' cart stop at '+travel);
+   walk(x+1.45,-3.15);
+ }
+ walk(x,-3.15);
+ if(floor==='first_campus_4f'){
+   const exit=ward.accessDoors.first_station_ward,door=ward.keyedDoors.room_408;
+   assert(exit.closed&&door.closed);
+   walk(0,-5.18);walk(4,-5.18);walk(4,-7.55);
+   exit.setClosed(false);walk(4,-9.5);walk(5.65,-9);
+   assert(c.checkCollision(7,-9));
+   door.toggle(c.position);
+   walk(8.7,-9);walk(9.28,-7.7);
+ }
+}
+
+// The same coverage must work with rotated, scaled and nested old furniture.
+for(const [id,fixtures] of Object.entries({
+ first_campus_1f:['ArtAsset/storageCabinet'],
+ first_campus_2f:['ER_MedicationCabinet_A','ER_RecordCabinet_B','ER_MedicationCart','ER_TreatmentSupply_A','ER_TreatmentSupply_B','ER_TreatmentCart_A','ER_TreatmentCart_B'],
+ first_campus_3f:['ArtAsset/storageCabinet','ArchiveShelf_W1'],
+ second_campus_1f:['Second1F_GuardStorage'],
+ second_campus_2f:['Second2F_DoctorShelf'],
+ phantom_6f:['Floor6_MedicationCart','Floor6_CrashCart'],
+ b2_archive:['ArtAsset/storageCabinet','B2_ArchiveShelf_A','B2_ArchiveShelf_B']
+})){
+ const z=r.loadZone(id);
+ for(const name of fixtures){
+   const objects=z.zoneGroup.getObjectsByProperty('name',name);
+   assert(objects.length,id+' missing '+name);
+   for(const obj of objects){
+     const bounds=new THREE.Box3().setFromObject(obj);
+     const p=bounds.getCenter(new THREE.Vector3());
+     assert(z.colliders.some(box=>box.containsPoint(p)),id+' no collider for '+name);
+     assert(c.checkCollision(p.x,p.z),id+' can walk through '+name);
+   }
+ }
+}
+r.activeZoneInstance.cleanup();
 console.log('WARD CIRCULATION V5.2 PASS: outer gate -> vestibule -> station route toward 506; alternate glass bypass -> ward');

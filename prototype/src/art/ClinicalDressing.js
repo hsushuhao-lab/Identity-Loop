@@ -1,4 +1,5 @@
 import {hospitalPhone} from './HospitalPhone.js';
+import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import * as THREE from 'three';
 import {asset,monitor,solid} from './ArtDetails.js';
 
@@ -13,7 +14,8 @@ export function buildDeskCluster(parent,materials,{x,z,yaw=0,chairs=1,name='Desk
   return group;
 }
 
-export function buildSupplyCabinet(parent,materials,{x,z,yaw=0,rows=4,columns=5,name='SupplyCabinet'}={}){
+export function buildSupplyCabinet(parent,zone,{x,z,yaw=0,rows=4,columns=5,name='SupplyCabinet'}={}){
+  const materials=zone.gf.materials;
   const group=new THREE.Group();group.name=name;group.position.set(x,0,z);group.rotation.y=yaw;parent.add(group);
   solid(group,materials.wallDark,[0,1.02,-.16],[1.35,2.04,.08]);
   for(const side of [-.68,.68])solid(group,materials.metal,[side,1.02,0],[.07,2.04,.42]);
@@ -24,10 +26,12 @@ export function buildSupplyCabinet(parent,materials,{x,z,yaw=0,rows=4,columns=5,
       solid(group,material,[-.52+column*.26,y+.14,.04],[.20,.22,.28],.015);
     }
   }
+  CollisionFactory.addFurniture(zone.colliders,group);
   return group;
 }
 
-export function buildClinicalCart(parent,materials,{x,z,yaw=0,name='ClinicalCart'}={}){
+export function buildClinicalCart(parent,zone,{x,z,yaw=0,name='ClinicalCart'}={}){
+  const materials=zone.gf.materials;
   const group=new THREE.Group();group.name=name;group.position.set(x,0,z);group.rotation.y=yaw;parent.add(group);
   solid(group,materials.stainless,[0,.65,0],[.82,.08,.48]);
   solid(group,materials.metal,[0,.34,0],[.74,.54,.42]);
@@ -35,6 +39,7 @@ export function buildClinicalCart(parent,materials,{x,z,yaw=0,name='ClinicalCart
     solid(group,materials.wallDark,[xOffset,.05,zOffset],[.07,.10,.07]);
   }
   for(let i=0;i<4;i++)solid(group,i%2?materials.bedSheet:materials.wallBumper,[-.27+i*.18,.76,0],[.13,.16,.18]);
+  CollisionFactory.addFurniture(zone.colliders,group);
   return group;
 }
 

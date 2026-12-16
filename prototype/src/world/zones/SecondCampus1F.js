@@ -107,7 +107,7 @@ export class SecondCampus1F {
     // Security CCTV multi-view monitor facing inward
     monitor(art, this.gf.materials, 74, 1.18, -4.5, Math.PI).name='Second1F_DeskCCTV';
     buildDeskCluster(art,this.gf.materials,{x:74,z:-5.2,yaw:Math.PI,chairs:1,name:'Second1F_GuardWorkstation'});
-    buildSupplyCabinet(art,this.gf.materials,{x:76.6,z:-6.6,yaw:-Math.PI/2,name:'Second1F_GuardStorage'});
+    buildSupplyCabinet(art,this,{x:76.6,z:-6.6,yaw:-Math.PI/2,name:'Second1F_GuardStorage'});
     // Guard logbook and security transceiver.
     // These are real Identy Loop scene props so Zhang's clue is found by looking
     // at the guard desk, not by interacting with a floating route marker.

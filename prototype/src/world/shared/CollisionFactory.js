@@ -12,6 +12,15 @@ export class CollisionFactory {
     return box;
   }
 
+  // Take the footprint after placement, before adding interaction sensors or
+  // decorative detail. Player movement and staff patrols share this box.
+  static addFurniture(colliders, root) {
+    root.updateWorldMatrix(true, true);
+    const box = new THREE.Box3().setFromObject(root);
+    if (!box.isEmpty()) colliders.push(box);
+    return box;
+  }
+
   static addPerimeterBounds(colliders, minX, maxX, minZ, maxZ, height = 4.0, thickness = 0.5) {
     const midX = (minX + maxX) / 2;
     const midZ = (minZ + maxZ) / 2;

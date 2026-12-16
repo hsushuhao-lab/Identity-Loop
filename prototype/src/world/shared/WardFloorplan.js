@@ -153,6 +153,7 @@ export class WardFloorplan {
       spareKey.userData={id:'WARD_4F_SPARE_KEY',type:'station_key',label:'向護理師領病房鑰匙與感應卡',interactable:false};
       this.interactables.push(spareKey);
       this.identityWardSpareKey=spareKey;
+      this.setIdentityWardSpareKeyBorrowed(gameState.getFlag('ZHANG_4F_SPARE_KEY_BORROWED'));
     }
 
     // Entrance plant bay beside the ward vestibule (restored after station refactor).

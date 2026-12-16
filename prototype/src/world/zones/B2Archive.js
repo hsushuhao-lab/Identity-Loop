@@ -1,6 +1,6 @@
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import * as THREE from 'three';
-import { asset, solid } from '../../art/ArtDetails.js';
+import { storageCabinet, solid } from '../../art/ArtDetails.js';
 import {buildLegacyArchiveTerminal} from '../../art/LegacyTerminalArt.js';
 import {buildArchiveReview} from '../../art/ArchiveReview.js';
 import {buildDeskCluster,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
@@ -93,10 +93,10 @@ export class B2Archive {
     for(let i=0;i<8;i++)solid(this.zoneGroup,i%2?m.wallDark:m.metal,[-3.6+(i%2)*7.2,.26,i===7?-8.98:-3.5-Math.floor(i/2)*2.2],[.72,.52,.92]);
     buildDeskCluster(this.zoneGroup,m,{x:-2.5,z:-5.6,yaw:Math.PI/2,chairs:2,name:'B2_ArchiveDesk_A'});
     buildDeskCluster(this.zoneGroup,m,{x:2.5,z:-8.8,yaw:-Math.PI/2,chairs:2,name:'B2_ArchiveDesk_B'});
-    buildSupplyCabinet(this.zoneGroup,m,{x:-3.9,z:-13.5,yaw:Math.PI/2,name:'B2_ArchiveShelf_A'});
-    buildSupplyCabinet(this.zoneGroup,m,{x:3.9,z:-13.5,yaw:-Math.PI/2,name:'B2_ArchiveShelf_B'});
-    asset(this.zoneGroup,'storageCabinet',[-3.7,0,-1.5],[.75,.9,.75],Math.PI/2);
-    asset(this.zoneGroup,'storageCabinet',[3.7,0,-1.5],[.75,.9,.75],-Math.PI/2);
+    buildSupplyCabinet(this.zoneGroup,this,{x:-3.9,z:-13.5,yaw:Math.PI/2,name:'B2_ArchiveShelf_A'});
+    buildSupplyCabinet(this.zoneGroup,this,{x:3.9,z:-13.5,yaw:-Math.PI/2,name:'B2_ArchiveShelf_B'});
+    storageCabinet(this,this.zoneGroup,[-3.7,0,-1.5],[.75,.9,.75],Math.PI/2);
+    storageCabinet(this,this.zoneGroup,[3.7,0,-1.5],[.75,.9,.75],-Math.PI/2);
 
     this.b2={id:'B2_ARCHIVE',archiveMirror:true,terminal:'B2_ARCHIVE_TERMINAL',exit:'B2_ONE_WAY_EXIT'};
     return this;

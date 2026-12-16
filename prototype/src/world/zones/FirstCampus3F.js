@@ -17,7 +17,7 @@ import { installPatrolGallery } from '../../art/PatrolGallery.js';
 import { applyAct1CollisionHotfix } from '../CollisionHotfix.js';
 import { KeyedKnobDoor } from '../shared/KeyedKnobDoor.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
-import { asset, solid } from '../../art/ArtDetails.js';
+import { asset, storageCabinet, solid } from '../../art/ArtDetails.js';
 import { getCorePersonnelProfiles } from '../../story/CharacterBible.js';
 import { buildArchiveGalleryTexture } from '../../art/ArtPass2Assets.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
@@ -71,8 +71,8 @@ export class FirstCampus3F {
     solid(this.zoneGroup,m.metal,[-20.10,.37,5.35],[.08,.74,.08]);
     solid(this.zoneGroup,m.metal,[-18.40,.37,5.35],[.08,.74,.08]);
     asset(this.zoneGroup,'officeChair',[-19.25,0,6.35],[1,1,1],Math.PI);
-    asset(this.zoneGroup,'storageCabinet',[-21.35,0,10.55],[.88,.88,.88],Math.PI/2);
-    asset(this.zoneGroup,'storageCabinet',[-20.15,0,10.55],[.88,.88,.88],Math.PI/2);
+    storageCabinet(this,this.zoneGroup,[-21.35,0,10.55],[.88,.88,.88],Math.PI/2);
+    storageCabinet(this,this.zoneGroup,[-20.15,0,10.55],[.88,.88,.88],Math.PI/2);
     asset(this.zoneGroup,'officeChair',[-18.05,0,6.30],[.92,.92,.92],Math.PI);
     asset(this.zoneGroup,'officeChair',[-17.25,0,6.30],[.92,.92,.92],Math.PI);
 

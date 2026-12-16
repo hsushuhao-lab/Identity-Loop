@@ -1308,6 +1308,8 @@ controller.onInteract = async (interactable) => {
       (uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.includes('楊阿姨'));
     return;
   }
+  if(identityLoopMode&&!exploring&&controller.enabled&&!uiManager.dialogueSequence&&
+     worldRouter.activeZoneId==='first_campus_4f'&&identityRouteDirector.checkWardLoan(interactable.id))return;
   if(interactable.type==='witness'&&identityLoopMode&&!exploring){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||identityManager.runSave.runEnded)return;
     if(identityRouteDirector.matchesBinding(interactable)&&identityRouteDirector.handleInteract(interactable))return;
@@ -1534,7 +1536,7 @@ controller.onInteract = async (interactable) => {
       if(worldRouter.activeZoneId==='first_campus_4f'&&interactable.doorId==='duty_room'){
         lockLine='醫師值班室要用三樓 316 電子櫃裡的值班鑰匙。護理站的備用鑰匙只開病房。';
       }else if(identityLoopMode&&identityManager.currentIdentity==='ZHANG'&&worldRouter.activeZoneId==='first_campus_4f'&&/^room_40[1-8]$/.test(interactable.doorId||'')){
-        lockLine='「病房門是傳統喇叭鎖。先回護理站借查房用的備用鑰匙。」';
+        lockLine='先回護理站，對準靠窗的白色電腦螢幕按 E，向晚班護理師借病房備用鑰匙。';
       }else if(consultDoor){
         lockLine='「504 病房門鎖著。先回護理站借這次會診用的備用鑰匙。」';
       }else if(identityLoopMode&&worldRouter.activeZoneId==='second_campus_5f'&&/^room_5/.test(interactable.doorId)){

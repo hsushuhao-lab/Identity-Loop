@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { worldNarrative } from '../../story/IdentityPrivacy.js';
-import { solid, asset, monitor, counterFront } from '../../art/ArtDetails.js';
+import { solid, asset, storageCabinet, monitor, counterFront } from '../../art/ArtDetails.js';
 import { AccessDoor } from './AccessDoor.js';
 import { KeyedKnobDoor } from './KeyedKnobDoor.js';
 import { Doorway } from './Doorway.js';
@@ -138,6 +138,7 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
     for(const [wx,wz] of [[-.28,-.20],[.28,-.20],[-.28,.20],[.28,.20]]){
       const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.04,12),m.wallDark);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.05,wz);g.add(wheel);
     }
+    CollisionFactory.addFurniture(zone.colliders,g);
     return g;
   };
 
@@ -169,6 +170,8 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
   solid(cabinet,m.metal,[0,.414,0],[.29,.828,1.00]);
   solid(cabinet,m.stainless,[0,1.55,0],[.34,1.45,1.10]);solid(cabinet,m.glass,[.18,1.55,0],[.025,1.18,.88]);
 
+  CollisionFactory.addFurniture(zone.colliders,cabinet);
+
   const scope=make('stethoscope','stethoscope',[x-4.43,0,z-1.05]);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.15,.018,10,28),m.wallDark);ring.rotation.y=Math.PI/2;ring.position.set(.03,1.62,0);scope.add(ring);
   solid(scope,m.wallDark,[.03,1.30,0],[.025,.52,.025]);const chest=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.02,16),m.stainless);chest.rotation.z=Math.PI/2;chest.position.set(.05,1.02,0);scope.add(chest);
@@ -182,6 +185,7 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
   }
   const supplies=make('supply_boxes','supply_boxes',[x-4.22,0,z+2.60]);for(let i=0;i<3;i++)solid(supplies,i===0?m.bedSheet:(i===1?m.wallBumper:m.stainless),[.05,.11+i*.22,0],[.28,.22,.62]);
 
+  CollisionFactory.addFurniture(zone.colliders,supplies);
   return zone.clinicalProps.filter(p=>p.id.startsWith(id+'_')).map(p=>p.id);
 }
 
@@ -200,7 +204,8 @@ export function nursingStation(zone,{x,z,yaw=0,id,rearEntry=false}) {
   zone.gf.buildWall(sub.zoneGroup,sub.colliders,3,1.6,3,.2,3.2,6);
   if(!rearEntry)zone.gf.buildWall(sub.zoneGroup,sub.colliders,0,1.6,6,6.2,3.2,.2);
   workstation(sub,{x:-1.8,z:3.8,yaw:0,id:id+'_A'});workstation(sub,{x:1.8,z:3.8,yaw:0,id:id+'_B'});
-  asset(sub.zoneGroup,'storageCabinet',[-1.7,0,5.6],[1,1,1],Math.PI);asset(sub.zoneGroup,'printer',[1.8,.8,3.8],[.7,.7,.7]);
+  storageCabinet(zone,sub.zoneGroup,[-1.7,0,5.6],[1,1,1],Math.PI);
+  asset(sub.zoneGroup,'printer',[1.8,.8,3.8],[.7,.7,.7]);
   SignAnchor.buildWallPlaque({scene:sub.zoneGroup,x:0,y:2.88,z:-.15,rotationY:Math.PI,width:1.5,height:.3,code:'',title:'護理站',subtitle:'',header:''});
   sub.zoneGroup.updateWorldMatrix(true,true);
   const matrix=sub.zoneGroup.matrixWorld;

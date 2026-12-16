@@ -294,6 +294,10 @@ export class IdentityRouteDirector {
 
     if(this.manager.runSave.completedStoryModules.includes('M1')){
       this.ensureIdentityDutyAccess();
+    }else if(this.manager.currentIdentity==='ZHANG'&&(this.step==='M2'||this.step==='M1')){
+      // Reporting precedes both chapters on this route. Older saves kept the
+      // chapter but lost GameState, including the key needed to reach 408C.
+      this.ensureWardLoan();
     }
 
     restoreEarnedArchiveAccess(this.gameState, this.manager.runSave);
@@ -345,6 +349,29 @@ export class IdentityRouteDirector {
       this.renderObjective();
     }
     this.m1CheckpointReady = this.step === 'M1';
+  }
+
+  ensureWardLoan(){
+    if(this.gameState.isTaskComplete('KEY_PICKUP'))return;
+    if(!this.gameState.isTaskComplete('P1_4F_REPORT'))this.gameState.markTaskComplete('P1_4F_REPORT');
+    this.gameState.setFlag('ZHANG_4F_SPARE_KEY_BORROWED',true);
+    this.gameState.setFlag('IDENTITY_4F_TEMP_ACCESS_CARD',true);
+    this.worldRouter.activeZoneInstance?.setIdentityWardSpareKeyBorrowed?.(true);
+  }
+
+  checkWardLoan(id){
+    if(this.manager.currentIdentity!=='ZHANG'||this.step!=='M2'||this.busy||
+       this.worldRouter.activeZoneId!=='first_campus_4f'||this.gameState.isTaskComplete('KEY_PICKUP')||
+       !['IDENTITY_4F_NURSE_STATION','WARD_4F_SPARE_KEY','staff:lin','WARD_CALL_QL32'].includes(id))return false;
+    const missing=!this.gameState.getFlag('ZHANG_4F_SPARE_KEY_BORROWED')||
+                  !this.gameState.getFlag('IDENTITY_4F_TEMP_ACCESS_CARD');
+    // Preserve the nurse's other conversations, the call panel and later paperwork.
+    if(!missing&&(id!=='IDENTITY_4F_NURSE_STATION'||this.bindingFor().id!=='408C_BED_PLAQUE'))return false;
+    if(missing)this.ensureWardLoan();
+    const line=missing?'備用鑰匙和臨時感應卡交給你了。':'病房鑰匙已經在你身上了。';
+    const next=this.bindingFor().id==='408C_BED_PLAQUE'?'408 在 409 封條隔壁，對準木門按 E。':'這串鑰匙只開病房。';
+    this.uiManager.showSubtitle('晚班護理師',line+next,4600);
+    return true;
   }
 
   ensureIdentityDutyAccess() {
@@ -1881,7 +1908,7 @@ export class IdentityRouteDirector {
         : ((binding?.id||binding?.type) && binding.prompt || beat.review || beat.label);
       if(!this.awaitingZone){
         if(beat.knock409)hint='想回應敲門聲，可以靠近門口，讓手電筒照住封條（F 切換開關）。也可直接查看。';
-        if(binding.id==='408C_BED_PLAQUE')hint='對藥車旁的玻璃門按 E。出門右轉，沿右牆走過 409，隔壁是 408。';
+        if(binding.id==='408C_BED_PLAQUE')hint='對藥車旁的玻璃門按 E。出門右轉，走過 409 封條，對準 408 木門按 E 開鎖。';
         if(binding.id==='IDENTITY_SECOND_5F_NURSE_STATION')hint='進入第一道鐵門後，第二道仍要刷卡。也能用靠窗的白色螢幕。';
         if(binding.id==='B2_FINAL_TERMINAL')hint='面對原終端右轉，沿黃線到正前方的覆核台。';
         else if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
@@ -1944,7 +1971,8 @@ export class IdentityRouteDirector {
     this.removeInteractionTarget();
 
     try {
-      if (beat.flag) this.gameState.setFlag(beat.flag, true);
+      if(beat.flag==='ZHANG_4F_SPARE_KEY_BORROWED')this.ensureWardLoan();
+      else if (beat.flag) this.gameState.setFlag(beat.flag, true);
       if((this.step==='M3'&&this.beatIndex===2)||(this.step==='LI_316_ARCHIVE'&&this.beatIndex===0)){
         for(const flag of ['ER0033_SLIP_COLLECTED','M3_316_DECODED','LEGEND_ER0033_RESOLVED','ER0033_INDEX_MATCH','B2_LEGACY_SOURCE'])this.gameState.setFlag(flag,true);
         persistentMemory.rememberEvidence('M3_316_LEGACY_INDEX');
@@ -1953,25 +1981,13 @@ export class IdentityRouteDirector {
       }
       if (beat.annieFlag) this.gameState.setFlag(beat.annieFlag, true);
       if (beat.cartCheck) this.gameState.setFlag('M2_CART_CHECKED',true);
-      if(this.step==='M2'&&this.beatIndex===0&&this.manager.currentIdentity==='ZHANG'){
-        this.gameState.setFlag('IDENTITY_4F_TEMP_ACCESS_CARD',true);
-      }
       if (beat.clearFlag) this.gameState.setFlag(beat.clearFlag, false);
-      if (beat.flag==='ZHANG_4F_SPARE_KEY_BORROWED' || beat.clearFlag==='ZHANG_4F_SPARE_KEY_BORROWED') {
-        this.worldRouter.activeZoneInstance?.setIdentityWardSpareKeyBorrowed?.(
-          this.gameState.getFlag('ZHANG_4F_SPARE_KEY_BORROWED')
-        );
-      }
       if (beat.flag==='SECOND_5F_CONSULT_KEY_BORROWED' || beat.clearFlag==='SECOND_5F_CONSULT_KEY_BORROWED') {
         this.worldRouter.activeZoneInstance?.setIdentitySecondConsultKeyBorrowed?.(
           this.gameState.getFlag('SECOND_5F_CONSULT_KEY_BORROWED')
         );
       }
 
-      if(this.step==='ZHANG_OPEN_4F'&&this.manager.currentIdentity==='ZHANG'){
-        if(!this.gameState.isTaskComplete('P1_4F_REPORT'))this.gameState.markTaskComplete('P1_4F_REPORT');
-        this.gameState.setFlag('IDENTITY_4F_TEMP_ACCESS_CARD',true);
-      }
       if(this.step==='M2'){
         const zhang=this.manager.currentIdentity==='ZHANG';
         const reportBeat=zhang?-1:0;
