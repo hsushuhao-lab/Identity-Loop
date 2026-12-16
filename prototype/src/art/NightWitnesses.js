@@ -59,7 +59,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
      shoulder.scale.set(1.12,.83,1.13);
      shoulder.rotation.z=-s*.33;
    }
-   if(woman){
+   if(woman&&(!interview||id==='clerk')){
      const lock=mesh(rig.head,new T.SphereGeometry(.049,14,10),0x28211e,s*.068,.012,.033);
      lock.scale.set(.56,1.84,1.19);
      lock.rotation.x=-.42;
@@ -88,7 +88,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    }
  }
  if(woman){
-   mesh(rig.head,new T.SphereGeometry(.078,16,10),0x28211e,0,-.023,.093).scale.set(1,.87,1);
+   mesh(rig.head,new T.SphereGeometry(.067,22,14),id==='history'?0x3a3532:0x211e1a,0,-.019,.082).scale.set(1,.94,1);
    if(nurse){
     const cap=mesh(rig.head,new T.CylinderGeometry(.119,.086,.072,12),0xe6e6d8,0,.113,.016);
     cap.rotation.x=.18;
@@ -115,7 +115,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    const bonnet=profileGeometry([[-.024,.099,.099],[-.016,.108,.105],[-.005,.111,.114],[.022,.108,.108],[.041,.091,.09],[.06,.043,.048],[.062,.018,.017]],{
      segments:64,warp:(p,a)=>{const fold=1+.032*Math.sin(a*25);p[0]*=fold;p[2]*=fold;p[1]+=.021*Math.min(0,Math.cos(a))**2;return p;}
    });
-   mesh(rig.head,bonnet,0x8ba59c,0,.079,.014);
+   mesh(rig.head,bonnet,0x8ba59c,0,.068,.005).scale.set(1,1.08,1.09);
    for(const s of [-1,1])mesh(rig.torso,new T.BoxGeometry(.027,.25,.012),0x435652,s*.083,.36,-.097).rotation.z=-s*.12;
  }
  if(id==='er'||id==='second'||id==='bridge'){

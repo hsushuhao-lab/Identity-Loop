@@ -4,22 +4,25 @@ import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from '
 // A swept hairline, fitted to the forehead and ears of the portrait mesh.
 function comb(id){
   const curl=id==='clerk',grey=id==='history'||id==='patient';
-  const fullness=curl?1.16:grey?1.04:1;
+  const fullness=curl?1.105:id==='er'?1.016:.986;
+  const fringe=({patient:.086,history:.082,clerk:.065,er:.061,watch:.077,lin:.074,cleaner:.078})[id];
   return profileGeometry([[0,.091,.097],[.012,.095,.102],[.038,.097,.103],[.058,.094,.10],[.076,.083,.092],
     [.095,.068,.079],[.108,.047,.057],[.116,.022,.032],[.118,.004,.009]],{
     segments:96,
     warp:([x,y,z],angle,i)=>{
       const front=Math.max(0,-Math.cos(angle));
       const wave=Math.sin(angle*(curl?14:37)+y*(curl?95:14));
-      const line=-.061+.095*T.MathUtils.smoothstep(front,.01,.46)+.038*front**2+
-        .009*Math.sin(angle*5+(grey?1:0))+.0025*wave;
-      const radius=fullness*(1+wave*(curl?.045:.009));
-      const depth=z<0?-.101*front**.48*(1-i*.012):z;
-      return [x*radius,line+(.126-line)*y/.118,(i<4?depth:z)*radius+.004];
+      const temple=curl?-.035:.017;
+      const ear=T.MathUtils.smoothstep(-Math.cos(angle),-.66,-.02);
+      const line=T.MathUtils.lerp(-.068,temple,ear)+(fringe-temple)*front**.93+
+        .005*Math.sin(angle*(curl?7:4)+(grey?1:0))+.001*wave;
+      const radius=fullness*(1+wave*(curl?.035:.006))*(i===0?.946:1);
+      const depth=z<0&&i<4?-.092*front**.51*(1-i*.012):z;
+      return [x*radius,line+(.125-line)*y/.118,(depth-.001)*radius];
     },
     color:([x,y],a)=>{
       const grain=.77+.15*Math.cos(a*47+y*11)+.13*Math.sin(a*31+y*6);
-      const shade=grain*(grey?1+.3*Math.abs(x)*10:1);
+      const shade=grain*(grey?.81+.33*Math.abs(x)*10:1);
       return [shade,shade,shade*.95];
     }
   });
@@ -29,21 +32,26 @@ export function tailorWitness(root,rig,id){
   const find=name=>root.getObjectByName('Attendant_'+name);
   const replace=(name,g)=>{const m=find(name);m.geometry.dispose();m.geometry=g;};
   rig.head.position.y=.654;
-  find('Ears').scale.set(.945,1.1,1.28);
+  find('Ears').scale.set(.947,1.15,1.36);
   replace('CroppedHair',comb(id));
   const skin=find('AdultFace').material;
-  skin.color.multiplyScalar(.48);
+  skin.color.multiplyScalar(.43);
   replace('Neck',profileGeometry([[.444,.094,.07],[.475,.084,.063],[.50,.066,.055],[.538,.05,.049],
     [.582,.049,.049],[.617,.057,.057]],{segments:24,color:([,y],a)=>{
       const k=.68+.24*Math.cos(a*2)+.14*Math.cos(a*5)+(.58-y);
       return [k,k*.94,k*.88];
     }}));
+  const top=find('ScrubTop').geometry.attributes.position;
+  for(let i=0;i<top.count;i++){
+    if(top.getY(i)>.49&&top.getZ(i)<0)top.setY(i,top.getY(i)-.062*Math.max(0,1-Math.abs(top.getX(i))/.062));
+  }
+  find('ScrubTop').geometry.computeVertexNormals();
   const fabric=find('ScrubTop').material;
   const trim=fabric.clone();trim.color.multiplyScalar(id==='lin'?.57:.76);trim.side=T.DoubleSide;
   const points=[],indices=[],uv=[];
   for(const side of [-1,1]){
     const n=points.length/3;
-    for(const [x,y,z] of [[.012,.457,-.112],[.064,.515,-.049],[.108,.48,-.076],[.061,.408,-.113],[.030,.449,-.116]]){
+    for(const [x,y,z] of [[.012,.45,-.112],[.052,.529,-.051],[.091,.48,-.077],[.064,.43,-.115],[.030,.461,-.116]]){
       points.push(side*x,y,z);uv.push(x*5,y*5);
     }
     for(const k of [0,1,2,0,2,4,2,3,4])indices.push(n+k);
@@ -56,7 +64,7 @@ export function tailorWitness(root,rig,id){
     warp:(p,a)=>{p[1]-=.043*Math.max(0,-Math.cos(a))**6;return p;}}),trim,'Witness_CollarBand');
   const seams=[],studs=[];
   for(const s of [-1,1]){
-    seams.push(strokeGeometry([[s*.065,.51,-.055],[s*.033,.474,-.102],[s*.061,.414,-.114],[s*.104,.478,-.079]],.0013));
+    seams.push(strokeGeometry([[s*.052,.529,-.052],[s*.031,.461,-.117],[s*.064,.43,-.116],[s*.091,.48,-.078]],.0013));
     seams.push(strokeGeometry([[s*.109,.47,-.075],[s*.158,.449,-.073],[s*.183,.415,-.069]],.0016));
   }
   seams.push(strokeGeometry([[.008,.444,-.111],[.008,.326,-.113],[.008,.235,-.109],[.008,.066,-.111]],.002));
