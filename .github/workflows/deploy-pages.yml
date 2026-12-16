@@ -127,6 +127,7 @@ jobs:
           node test_travel_ui_contract_qa.js
           node test_m1_handoff_checkpoint_qa.js
           node scripts/test-player-experience-upgrade.mjs
+          node scripts/test-horror-and-mainline-balance.mjs
       - name: Report runtime asset budget
         if: steps.freshness.outputs.current == 'true'
         working-directory: prototype

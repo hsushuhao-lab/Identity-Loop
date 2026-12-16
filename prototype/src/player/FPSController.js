@@ -43,6 +43,8 @@ export class FPSController {
     this.touchSensitivity = BASE_TOUCH_SENSITIVITY;
     this.reduceHeadBob = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     this.bobOffset = 0;
+    this.joltIntensity = 0;
+    this.joltPhase = 0;
     this.baseFov = camera.fov || 68;
     this.zooming = false;
     this.getZoneId = null;
@@ -135,6 +137,17 @@ export class FPSController {
     this.reduceHeadBob = Boolean(reduced);
     if (this.reduceHeadBob) this.bobOffset = 0;
     return this.reduceHeadBob;
+  }
+
+  triggerCameraJolt(intensity = 0.045) {
+    const reduced = this.reduceHeadBob || (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    const scaled = Number(intensity) * (reduced ? 0.35 : 1);
+    const clamped = Math.max(0, Math.min(0.09, Number.isFinite(scaled) ? scaled : 0));
+    if (clamped <= 0) return 0;
+    this.joltIntensity = Math.max(this.joltIntensity, clamped);
+    this.joltPhase = 0;
+    this.updateCameraRotation();
+    return this.joltIntensity;
   }
 
   initEvents() {
@@ -293,6 +306,10 @@ export class FPSController {
     for (const key of Object.keys(this.keys)) this.keys[key] = false;
     this.touchMove.x = this.touchMove.z = 0; this.touchRun = false;
     this.zooming = false;
+    const hadJolt = this.joltIntensity > 0;
+    this.joltIntensity = 0;
+    this.joltPhase = 0;
+    if (hadJolt && this.camera) this.updateCameraRotation();
     if (this.camera && this.baseFov && this.camera.fov !== this.baseFov) {
       this.camera.fov = this.baseFov;
       this.camera.updateProjectionMatrix?.();
@@ -353,7 +370,13 @@ export class FPSController {
   }
 
   updateCameraRotation() {
-    this._euler.set(this.pitch, this.yaw, 0, 'YXZ');
+    if (this.joltIntensity > 0.0004) {
+      const joltPitch = Math.sin(this.joltPhase * 34) * this.joltIntensity * 0.55;
+      const joltRoll = Math.cos(this.joltPhase * 42) * this.joltIntensity;
+      this._euler.set(this.pitch + joltPitch, this.yaw, joltRoll, 'YXZ');
+    } else {
+      this._euler.set(this.pitch, this.yaw, 0, 'YXZ');
+    }
     this.camera.quaternion.setFromEuler(this._euler);
   }
 
@@ -400,6 +423,11 @@ export class FPSController {
     if (!this.enabled) {
       this.cancelAutoMove();
       this.zooming = false;
+      if (this.joltIntensity > 0) {
+        this.joltIntensity = 0;
+        this.joltPhase = 0;
+        this.updateCameraRotation();
+      }
       if (this.camera && this.baseFov && this.camera.fov !== this.baseFov) {
         this.camera.fov = this.baseFov;
         this.camera.updateProjectionMatrix?.();
@@ -505,6 +533,16 @@ export class FPSController {
         this.camera.fov = targetFov;
         this.camera.updateProjectionMatrix?.();
       }
+    }
+
+    if (this.joltIntensity > 0.0004) {
+      this.joltPhase += delta;
+      this.joltIntensity *= Math.exp(-10.5 * Math.max(delta, 0));
+      if (this.joltIntensity <= 0.0004) {
+        this.joltIntensity = 0;
+        this.joltPhase = 0;
+      }
+      this.updateCameraRotation();
     }
 
     this.updateRaycast();

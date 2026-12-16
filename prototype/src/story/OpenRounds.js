@@ -13,8 +13,8 @@ const intros={
  CHEN:'我守著這條橋，沒有推床經過。對岸怎麼會有一張簽收單？'
 };
 export class OpenRounds{
- constructor({manager,world,controller,ui,audio,state}){
-   Object.assign(this,{manager,world,controller,ui,audio,state});
+ constructor({manager,world,controller,ui,audio,state,onGuardScare = null}){
+   Object.assign(this,{manager,world,controller,ui,audio,state,onGuardScare});
    this.data=manager.runSave.rounds??={log:{},scares:[]};
    this.account=accounts[manager.currentIdentity];
    this.data.traces??=[];
@@ -203,6 +203,7 @@ export class OpenRounds{
      this.audio.playGlassTaps(-.32);
      this.ui.showSubtitle('王世榮','有人從背後拍了你兩下。「別回頭。幫我看看，椅子上還有誰？」',4200);
      this.since=now;this.scare=shoulderTap(this.zone,world.camera);
+     this.onGuardScare?.();
    }else if(p.id==='history'||p.id==='bridge'){
      this.audio.playIntercomBurst();
      this.ui.showSubtitle('夜班點名','廣播喊了「'+this.profile.name+'」。身後那個聲音，搶先替你答了「到」。',4600);

@@ -49,3 +49,13 @@ dialog.ward-card {
   .ward-card[data-cut=secretary] .ward-still img { object-position:50% 30%; }
   .ward-card[data-cut=secretary] aside { min-height:180px; }
 }
+.ward-side-note {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border-left: 3px solid rgba(201, 151, 90, 0.72);
+  background: rgba(10, 18, 17, 0.72);
+  color: #cbb98c;
+  font-size: 12.5px;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+}

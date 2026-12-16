@@ -19,9 +19,10 @@ function openCard(){
  const d=document.createElement('dialog');
  d.className='ward-card';d.setAttribute('aria-labelledby','ward-title');
  d.innerHTML=`<aside><div class="ward-still"></div><span></span></aside><section>
- <header><span></span><button type="button">值班守則　E</button></header>
- <div class="dialogue-face"><img alt="" hidden></div><h2 id="ward-title"></h2><p aria-live="polite"></p><nav></nav></section>
- <article hidden><small>林婉真保管　／　葉小滿手寫</small><h2>四樓病房夜班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
+ <header><span></span><button type="button">支線｜醫院守則　E</button></header>
+ <div class="dialogue-face"><img alt="" hidden></div><h2 id="ward-title"></h2><p aria-live="polite"></p><nav></nav>
+ <div class="ward-side-note">支線提示：醫院守則與院內舊案屬選查支線，不會取代「找回真實姓名・打破 04:09 輪迴」的主線交班任務。</div></section>
+ <article hidden><small>支線紀錄　／　林婉真保管　／　葉小滿手寫</small><h2>四樓病房夜班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
  <button type="button">收起守則　E</button></article>`;
  const paper=d.querySelector('article'),tab=d.querySelector('header button'),nav=d.querySelector('nav');
  const toggle=()=>{
@@ -54,7 +55,7 @@ function openCard(){
    d.querySelector('p').textContent=body;
    d.querySelector('aside span').textContent=caption;
    d.querySelector('.ward-still').innerHTML=art;
-   tab.textContent=options.length===1?'值班守則':'值班守則　E';
+   tab.textContent=options.length===1?'支線｜醫院守則':'支線｜醫院守則　E';
    nav.replaceChildren();
    options.forEach(([label,value],i)=>{
      const b=document.createElement('button');
@@ -248,7 +249,7 @@ export function askAnnie(manager,sound){
  card.d.dataset.cut='annie';
  const image=still({stage:'annie'});
  playCue(sound,'playGlassTaps',0);
- card.render('值班守則　／　窗上的血手印','安妮的左手',memory.body,'訓練人偶　／　安妮',image,[
+ card.render('支線｜值班守則　／　窗上的血手印','安妮的左手',memory.body,'訓練人偶　／　安妮',image,[
    ['不回答。用複寫紙拓下她的左掌','print'],
    ['握住她的手，輕聲回答自己的姓','tell'],
    ['先鬆手，稍後再來','leave']
@@ -258,7 +259,7 @@ export function askAnnie(manager,sound){
    told=!keep;
    const text=noteRule(manager,'annie',keep?memory.clue:memory.tell,keep);
    playCue(sound,keep?'playPaperSign':'playIntercomBurst');
-   card.render('值班守則　／　窗上的血手印',keep?memory.object:'兩條一樣的手環',text,keep?'封存層可採用的旁證':'安妮記住了你的姓',image,[['鬆開安妮的手','done']],card.close);
+   card.render('支線｜值班守則　／　窗上的血手印',keep?memory.object:'兩條一樣的手環',text,keep?'封存層可採用的旁證':'安妮記住了你的姓',image,[['鬆開安妮的手','done']],card.close);
  });
  return card.result.then(()=>told);
 }
@@ -272,12 +273,12 @@ export async function onWardFloor(manager,stop,sound){
  const art=still({stage:stop,blue:!!(run.runSeed&128)});
  card.d.dataset.cut=stop;
  playCue(sound,beat.sound,.22);
- const showChoices=()=>card.render('四樓病房　／　'+beat.place,beat.title,
+ const showChoices=()=>card.render('支線｜四樓病房　／　'+beat.place,beat.title,
    (stop==='mother'&&run.evidence['4b:cup']?'我把杯子倒扣。杯底刻著「404」。婦人用兩手摀住了嘴。\n':'')+beat.body,'現場　／　'+beat.place,art,[...beat.options.map(c=>[c[0],c]),['先回去值班','leave']],choice=>{
    if(choice==='leave'){card.close(choice);return;}
    violation=breaksWardRule(choice[1]);
    const text=recordStop(manager,stop,choice);
-   card.render('四樓病房　／　'+beat.place,choice[0],text,'已記入值班簿',art,[['繼續查房','done']],card.close);
+   card.render('支線｜四樓病房　／　'+beat.place,choice[0],text,'已記入值班簿',art,[['繼續查房','done']],card.close);
  });
  if(stop==='mother'&&!run.evidence['4b:cup']){
    const tones=[];
@@ -305,7 +306,6 @@ export async function onWardFloor(manager,stop,sound){
    }
    draw('林婉真把搪瓷杯推過來。「這是他要水的暗號。敲給他聽，他才知道今晚有人值班。」');
  }else showChoices();
- if(stop==='ring')card.toggle();
  await card.result;
  return violation;
 }
@@ -334,14 +334,14 @@ export async function galleryEncounter(zone,manager,sound){
  card.d.dataset.cut='gallery';
  const art=still({stage:'gallery'});
  let violation=false;
- card.render('值班守則　／　病友畫廊',rule,body,'展框背面　／　當班者親閱',art,
+ card.render('支線｜值班守則　／　病友畫廊',rule,body,'展框背面　／　當班者親閱',art,
    [[keep,'keep'],[breakIt,'break'],['先去值班','leave']],choice=>{
      if(choice==='leave'){card.close(choice);return;}
      violation=choice==='break';
      const text=violation?unsafe:safe;
      noteRule(manager,'gallery:'+zone,rule+'　'+text,!violation);
      playCue(sound,'playPaperSign');
-     card.render('病友畫廊　／　夜班紀錄',violation?'紙背滲出一行紅字':'紙上多了一枚交班章',
+     card.render('支線｜病友畫廊　／　夜班紀錄',violation?'紙背滲出一行紅字':'紙上多了一枚交班章',
        text,'已記入值班簿',art,[['繼續值班','done']],card.close);
    });
  await card.result;
@@ -413,7 +413,7 @@ export async function readChalk(manager,key,sound,page){
  card.tab.hidden=true;
  card.d.dataset.cut='chalk';
  const render=(title,body,options,choose)=>{
-   card.render('值班守則　／　小滿的畫',title,body,scene.place,'<canvas width="540" height="360"></canvas>',options,choose);
+   card.render('支線｜值班守則　／　小滿的畫',title,body,scene.place,'<canvas width="540" height="360"></canvas>',options,choose);
    card.d.querySelector('canvas').getContext('2d').drawImage(page.material.map.image,0,0);
  };
  const saved=e['rule:chalk:'+key];

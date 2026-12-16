@@ -102,3 +102,27 @@
 .exchange-keys button:active {transform:translateY(2px);box-shadow:none;}
 .exchange-keys button:hover {background:#f9edcc;}
 @media(max-width:665px){.extension-set {grid-template-columns:1fr;gap:12px}.extension-set .exchange-body {padding:12px}.extension-set section p {margin:.35em 0}}
+.touch-mode #hud-identity-status {
+  margin-top: 4px;
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 2px 6px 2px 4px;
+  font-size: 11px;
+  line-height: 1.25;
+  gap: 5px;
+}
+.touch-mode #hud-identity-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.touch-mode #mainline-pulse {
+  top: 86px;
+  width: min(360px, calc(100vw - 28px));
+  padding: 9px 12px;
+}
+@media (max-height: 500px) {
+  .touch-mode #hud-identity-status { display: none; }
+}
+

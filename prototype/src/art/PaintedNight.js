@@ -52,12 +52,24 @@ const brush=/* glsl */`
   uniform vec2 pixel;
   uniform float paintStrength;
   uniform float lampLevel;
+  uniform float uTime;
+  uniform float uShock;
+  uniform float uZoom;
   const vec3 weights=vec3(.2126,.7152,.0722);
   vec4 stroke(vec3 center,vec2 at,float level){
     vec3 sampleColor=texture2D(tDiffuse,at).rgb;
     float distanceToTone=abs(dot(sampleColor,weights)-level);
     return vec4(mix(sampleColor,center,smoothstep(.014,.13,distanceToTone/(.16+level))),min(1.,distanceToTone/(level+.035)));
   }
+`;
+const aberration=/* glsl */`
+  vec2 ab=(vUv-.5)*(uShock*.014);
+  gl_FragColor=vec4(
+    texture2D(tDiffuse,clamp(vUv+ab,.001,.999)).r,
+    texture2D(tDiffuse,vUv).g,
+    texture2D(tDiffuse,clamp(vUv-ab,.001,.999)).b,
+    1.
+  );
 `;
 const underpainting=/* glsl */`
   vec2 paper=gl_FragCoord.xy/298.;
@@ -80,8 +92,8 @@ const underpainting=/* glsl */`
 const finish=/* glsl */`
   vec3 rgb=gl_FragColor.rgb;
   float luma=dot(rgb,weights);
-  vec2 edge=(vUv-.5)*1.55;
-  float shade=1.-.12*smoothstep(.08,1.18,dot(edge,edge));
+  vec2 edge=(vUv-.5)*(1.55+uZoom*.42+uShock*.35);
+  float shade=1.-(.12+uZoom*.10+uShock*.16)*smoothstep(.08,1.18,dot(edge,edge));
   vec3 balance=mix(vec3(.72,.91,.87),vec3(1.055,1.01,.938),smoothstep(.02,.56,luma));
   vec3 base=rgb*balance*shade+vec3(.011,.014,.012)*(1.-smoothstep(.0,.24,luma));
   // Malachite shadows, amber pools of light and a broken dark outline.
@@ -99,7 +111,11 @@ const finish=/* glsl */`
   // Lift dry pigment in the shadows as the paint builds, leave white paper alone.
   paint+=vec3(.020,.023,.022)*(1.-smoothstep(.02,.43,luma));
   paint*=1.+.19*(1.-smoothstep(.19,.69,luma));
-  gl_FragColor.rgb=max(vec3(0.),mix(base,paint,paintStrength))*lampLevel;
+  float halo=smoothstep(.58,1.05,luma)*.042;
+  float grainSeed=dot(vUv*437.585+vec2(uTime*.13,uTime*.07),vec2(12.9898,78.233));
+  float grain=(fract(sin(grainSeed)*43758.5453)-.5)*mix(.020,.004,smoothstep(.04,.34,luma));
+  vec3 styled=mix(base,paint,paintStrength)+vec3(halo*1.05,halo*.96,halo*.82)+vec3(grain)+vec3(uShock*.09,uShock*.045,uShock*.05);
+  gl_FragColor.rgb=max(vec3(0.),styled)*lampLevel;
   #ifdef SRGB_TRANSFER
 `;
 
@@ -111,8 +127,12 @@ export function paintNight(output){
   output.uniforms.pigment={value:pigmentTexture()};
   output.uniforms.paintStrength=strength;
   output.uniforms.lampLevel={value:1};
+  output.uniforms.uTime={value:0};
+  output.uniforms.uShock={value:0};
+  output.uniforms.uZoom={value:0};
   output.material.fragmentShader=output.material.fragmentShader
     .replace('void main()',brush+'\nvoid main()')
+    .replace('gl_FragColor = texture2D( tDiffuse, vUv );',aberration)
     .replace('// tone mapping',underpainting)
     .replace('#ifdef SRGB_TRANSFER',finish);
   return strength;

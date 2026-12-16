@@ -805,6 +805,193 @@ export class SoundManager {
       osc.stop(now + 0.03);
     } catch (e) {}
   }
+
+  playBehindFootstepHalt() {
+    if (!this.isAudioReady()) return;
+    try {
+      const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      for (const [offset, f0, f1, level] of [
+        [0, 82, 31, 0.11],
+        [0.36, 74, 28, 0.13]
+      ]) {
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f0, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + offset + 0.11);
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.linearRampToValueAtTime(level, now + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + offset + 0.16);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(dest);
+        osc.onended = () => { osc.disconnect?.(); filter.disconnect?.(); gain.disconnect?.(); };
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.17);
+      }
+
+      if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
+        const sr = this.ctx.sampleRate || 24000;
+        const len = Math.max(1, Math.floor(sr * 0.09));
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const brush = this.ctx.createBufferSource();
+        const bFilter = this.ctx.createBiquadFilter();
+        const bGain = this.ctx.createGain();
+        brush.buffer = buf;
+        bFilter.type = 'bandpass';
+        bFilter.frequency.value = 950;
+        bFilter.Q.value = 1.2;
+        bGain.gain.setValueAtTime(0.032, now + 0.42);
+        bGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.50);
+        brush.connect(bFilter);
+        bFilter.connect(bGain);
+        bGain.connect(dest);
+        brush.onended = () => { brush.disconnect?.(); bFilter.disconnect?.(); bGain.disconnect?.(); };
+        brush.start(now + 0.42);
+        brush.stop(now + 0.51);
+      }
+
+      // Subtle radio squelch click right behind the player's shoulder
+      const clickOsc = this.ctx.createOscillator();
+      const clickGain = this.ctx.createGain();
+      clickOsc.type = 'square';
+      clickOsc.frequency.setValueAtTime(2150, now + 0.58);
+      clickOsc.frequency.exponentialRampToValueAtTime(780, now + 0.61);
+      clickGain.gain.setValueAtTime(0.024, now + 0.58);
+      clickGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.615);
+      clickOsc.connect(clickGain);
+      clickGain.connect(dest);
+      clickOsc.onended = () => { clickOsc.disconnect?.(); clickGain.disconnect?.(); };
+      clickOsc.start(now + 0.58);
+      clickOsc.stop(now + 0.62);
+    } catch (e) {}
+  }
+
+  playJumpScareSting(kind = 'guard') {
+    if (!this.isAudioReady()) return;
+    try {
+      const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      let sink = dest;
+      let limiter = null;
+      if (typeof this.ctx.createDynamicsCompressor === 'function') {
+        limiter = this.ctx.createDynamicsCompressor();
+        limiter.threshold.value = -10;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 10;
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.16;
+        limiter.connect(dest);
+        sink = limiter;
+      }
+
+      this.duckAmbient(0.16, 1800);
+
+      const dur = kind === 'slam' ? 0.45 : kind === 'flash' ? 0.36 : 0.42;
+      // Sub-bass body punch
+      const sub = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(kind === 'slam' ? 120 : 98, now);
+      sub.frequency.exponentialRampToValueAtTime(kind === 'slam' ? 34 : 30, now + dur * 0.72);
+      subGain.gain.setValueAtTime(0.001, now);
+      subGain.gain.linearRampToValueAtTime(kind === 'slam' ? 0.34 : 0.30, now + 0.008);
+      subGain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      sub.connect(subGain);
+      subGain.connect(sink);
+      sub.onended = () => { sub.disconnect?.(); subGain.disconnect?.(); };
+      sub.start(now);
+      sub.stop(now + dur + 0.02);
+
+      // Dissonant harmonic sting or metallic door rattle
+      const tones = kind === 'flash'
+        ? [[940, 'sawtooth', 0.085, 0.32], [1318, 'triangle', 0.07, 0.34]]
+        : kind === 'slam'
+          ? [[210, 'triangle', 0.11, 0.18], [470, 'square', 0.045, 0.14]]
+          : [[587, 'sawtooth', 0.095, 0.38], [831, 'triangle', 0.09, 0.40]];
+
+      for (const [freq, type, level, toneDur] of tones) {
+        const osc = this.ctx.createOscillator();
+        const bp = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * (kind === 'slam' ? 0.45 : 0.78)), now + toneDur);
+        bp.type = 'bandpass';
+        bp.frequency.value = Math.min(2400, freq * 1.15);
+        bp.Q.value = kind === 'slam' ? 1.1 : 2.2;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(level, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + toneDur);
+        osc.connect(bp);
+        bp.connect(gain);
+        gain.connect(sink);
+        osc.onended = () => { osc.disconnect?.(); bp.disconnect?.(); gain.disconnect?.(); };
+        osc.start(now);
+        osc.stop(now + toneDur + 0.02);
+      }
+
+      if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
+        const sr = this.ctx.sampleRate || 24000;
+        const nLen = Math.max(1, Math.floor(sr * dur));
+        const buf = this.ctx.createBuffer(1, nLen, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < nLen; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-3.8 * (i / nLen));
+        const burst = this.ctx.createBufferSource();
+        const nFilter = this.ctx.createBiquadFilter();
+        const nGain = this.ctx.createGain();
+        burst.buffer = buf;
+        nFilter.type = kind === 'slam' ? 'lowpass' : 'bandpass';
+        nFilter.frequency.value = kind === 'slam' ? 760 : kind === 'flash' ? 2300 : 1680;
+        nFilter.Q.value = 1.0;
+        nGain.gain.setValueAtTime(0.001, now);
+        nGain.gain.linearRampToValueAtTime(kind === 'slam' ? 0.24 : 0.19, now + 0.007);
+        nGain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        burst.connect(nFilter);
+        nFilter.connect(nGain);
+        nGain.connect(sink);
+        burst.onended = () => { burst.disconnect?.(); nFilter.disconnect?.(); nGain.disconnect?.(); };
+        burst.start(now);
+        burst.stop(now + dur + 0.02);
+      }
+
+      if (limiter) {
+        const cleanupTimer = setTimeout(() => { limiter.disconnect?.(); }, Math.ceil((dur + 0.25) * 1000));
+        cleanupTimer.unref?.();
+      }
+    } catch (e) {}
+  }
+
+  playGuardVanishCue() {
+    if (!this.isAudioReady()) return;
+    try {
+      const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      for (const [offset, f0, f1, level, type, dur] of [
+        [0, 1840, 620, 0.032, 'square', 0.04],
+        [0.09, 78, 32, 0.045, 'triangle', 0.13]
+      ]) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + offset + dur);
+        gain.gain.setValueAtTime(level, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + offset + dur);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.onended = () => { osc.disconnect?.(); gain.disconnect?.(); };
+        osc.start(now + offset);
+        osc.stop(now + offset + dur + 0.01);
+      }
+    } catch (e) {}
+  }
 }
 
 export const soundManager = new SoundManager();

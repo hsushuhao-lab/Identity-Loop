@@ -80,6 +80,7 @@ export class UIManager {
     this.journalPlainEntries = null;
     this.journalStructuredEntries = null;
     this.evidenceToastTimer = null;
+    this.mainlinePulseTimer = null;
     this.travelObjectiveResolver = null;
     this.travelQuickButtons = [];
 
@@ -98,6 +99,12 @@ export class UIManager {
         this.dialogueHistory = [];
         const toast = document.getElementById('evidence-toast');
         if (toast) toast.hidden = true;
+        const pulse = document.getElementById('mainline-pulse');
+        if (pulse) {
+          pulse.classList.remove('visible');
+          pulse.hidden = true;
+        }
+        clearTimeout(this.mainlinePulseTimer);
         this.updateTasks();
         this.updateTime();
         this.closeAllTransientOverlays();
@@ -1106,6 +1113,39 @@ export class UIManager {
     }, 3000);
   }
 
+  updateMainlineIdentityHud({ phaseText = '', stepIndex = 0, stepTotal = 0, clearedCount = 0 } = {}){
+    const bar = document.getElementById('hud-identity-status');
+    const textEl = document.getElementById('hud-identity-text');
+    if (!bar || !textEl) return;
+    const active = isIdentityRouteMode();
+    bar.hidden = !active;
+    if (!active) return;
+    const safePhase = anonymousNarrative(String(phaseText || '').trim());
+    const progress = stepTotal > 0 ? `（${stepIndex}/${stepTotal}）` : '';
+    const memory = clearedCount > 0 ? ` · 已歸檔 ${clearedCount}/4` : '';
+    textEl.textContent = `${safePhase ? `找回名字・脫離輪迴｜${safePhase}` : '找回自己的名字・逃離值班輪迴'}${progress}${memory}`;
+  }
+
+  showMainlinePulse(title, body = '', duration = 4200){
+    const el = document.getElementById('mainline-pulse');
+    const titleEl = document.getElementById('mainline-pulse-title');
+    const bodyEl = document.getElementById('mainline-pulse-body');
+    if (!el || !titleEl || !bodyEl) return;
+    const routeMode = isIdentityRouteMode();
+    titleEl.textContent = routeMode ? anonymousNarrative(String(title || '')) : String(title || '');
+    bodyEl.textContent = routeMode ? anonymousNarrative(String(body || '')) : String(body || '');
+    el.hidden = false;
+    el.classList.remove('visible');
+    void el.offsetWidth;
+    el.classList.add('visible');
+    if (this.mainlinePulseTimer) clearTimeout(this.mainlinePulseTimer);
+    this.mainlinePulseTimer = setTimeout(() => {
+      el.classList.remove('visible');
+      el.hidden = true;
+    }, Math.max(1200, Number(duration) || 4200));
+    this.mainlinePulseTimer.unref?.();
+  }
+
   closeJournal(resume=true){
     this.journalModal?.classList.remove('active');
     if(resume)this.onTerminalClose?.();
@@ -1690,7 +1730,7 @@ export class UIManager {
     if (this.timeEl) this.timeEl.textContent = `${this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?(this.currentShift?.().revealed?'夜班人員｜身分待核':'夜班醫師　值勤中'):'第一線值班：值班醫師｜姓名待核'}`;
   }
 
-  renderTaskBoard(header, items) {
+  renderTaskBoard(header, items, options = {}) {
     this.closeTaskGuide?.();
     this.closeTaskGuide=null;
     const panel=document.getElementById('task-panel');
@@ -1716,7 +1756,29 @@ export class UIManager {
     headerEl.append(fold);
     display(!panel.classList.contains('folded'));
 
+    const progress = options?.progress;
+    if (progress && Number(progress.total) > 0) {
+      const current = Math.max(0, Math.min(Number(progress.total), Number(progress.current) || 0));
+      const total = Number(progress.total);
+      const pct = Math.max(0, Math.min(100, Math.round((current / total) * 100)));
+      const progRow = document.createElement('div');
+      progRow.className = 'task-progress-row';
+      const progLabel = document.createElement('div');
+      progLabel.className = 'task-progress-label';
+      progLabel.textContent = `尋回記憶進度 ${current} / ${total}`;
+      const track = document.createElement('div');
+      track.className = 'task-progress-track';
+      const fill = document.createElement('div');
+      fill.className = 'task-progress-fill';
+      fill.style.width = `${pct}%`;
+      track.appendChild(fill);
+      progRow.append(progLabel, track);
+      listEl.appendChild(progRow);
+    }
+
     this.fieldLeads=items.filter(item=>item.state==='optional');
+    const routeMode = isIdentityRouteMode();
+    let firstTaskRow = null;
     for (const item of items) {
       if(item.state==='optional')continue;
       const row = document.createElement('div');
@@ -1726,7 +1788,13 @@ export class UIManager {
       box.className = 'status-box';
       const label = document.createElement('span');
       label.className = 'task-text';
-      label.textContent = item.text;
+      if (routeMode) {
+        const badge = document.createElement('span');
+        badge.className = 'task-badge-main';
+        badge.textContent = '主線';
+        label.appendChild(badge);
+      }
+      label.appendChild(document.createTextNode(item.text));
       if(item.hint){
         const help=document.createElement('small');
         help.className='task-hint';
@@ -1740,6 +1808,13 @@ export class UIManager {
       }
       row.append(box, label);
       listEl.appendChild(row);
+      if (!firstTaskRow) firstTaskRow = row;
+    }
+    if (routeMode && this.fieldLeads.length > 0) {
+      const sideHint = document.createElement('div');
+      sideHint.className = 'task-side-hint';
+      sideHint.textContent = `另有 ${this.fieldLeads.length} 項支線線索（醫院守則／小滿舊案），按 Tab 查閱`;
+      listEl.appendChild(sideHint);
     }
     const item=items.find(entry=>typeof entry.guide==='function');
     if(!item)return;
@@ -1754,7 +1829,7 @@ export class UIManager {
     guide.id='task-guide-text';
     guide.hidden=true;
     headerEl.append(button);
-    listEl.firstElementChild.after(guide);
+    (firstTaskRow || listEl.firstElementChild).after(guide);
     panel.scrollTop=0;
     let timer;
     const update=()=>{

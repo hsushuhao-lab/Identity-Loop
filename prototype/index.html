@@ -15,7 +15,8 @@
     #asset-loading-mask{position:fixed;inset:0;z-index:50000;display:grid;align-items:center;color:#e9e0cd;background:linear-gradient(90deg,#06131780,transparent 60%),url('./assets/gallery/night-corridor.webp') 65% 50%/cover no-repeat #0b1c20;font:15px/1.6 system-ui,sans-serif}
     #asset-loading-mask section{width:min(28rem,39vw);margin-left:9vw;padding-top:1rem;text-align:left;text-shadow:0 2px 9px #080d10}
     #asset-loading-mask .hospital-name{color:#f1c17d;font-size:.82rem;letter-spacing:.22em;margin:0}
-    #asset-loading-mask h1{color:#f0e5ce;font:600 clamp(2.8rem,6.8vw,5rem)/1.25 "Songti TC","PMingLiU",serif;letter-spacing:.10em;margin:.7rem 0 1.6rem}
+    #asset-loading-mask h1{color:#f0e5ce;font:600 clamp(2.8rem,6.8vw,5rem)/1.25 "Songti TC","PMingLiU",serif;letter-spacing:.10em;margin:.7rem 0 .85rem}
+    #asset-loading-mask .opening-premise{color:#e2c68a;font:500 .93rem/1.55 "Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.04em;margin:0 0 1.25rem;border-left:2px solid #c2a46c;padding-left:.7rem}
     @media (max-aspect-ratio:1/1),(max-width:720px){
       #asset-loading-mask{background-position:78% center;align-items:end}
       #asset-loading-mask section{width:100%;margin:0;padding:16vh 8vw 8vh;background:linear-gradient(transparent,#071418ed 52%)}
@@ -93,6 +94,7 @@
     <section aria-labelledby="game-opening-title">
     <p class="hospital-name">青嶺醫療中心　·　二次曝光</p>
     <h1 id="game-opening-title">夜班迴廊</h1>
+    <p class="opening-premise">主線目標：在 04:09 輪迴結束前，找回自己的名字並逃離值班（醫院守則與葉小滿舊案為選查支線）</p>
     <nav id="shift-menu" aria-label="遊戲選單" hidden>
       <button type="button" id="shift-continue">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 19 12 7 19.5Z"/></svg>
@@ -137,6 +139,7 @@
     <div class="hud-tag">青嶺醫療中心</div>
     <div class="hud-location">3F 醫師辦公行政區</div>
     <div class="hud-time">17:00 ｜ 第一線值班：值班醫師｜姓名待核</div>
+    <div id="hud-identity-status" class="hud-identity-status" hidden><span class="hud-pill-main">主線</span><span id="hud-identity-text">找回自己的名字 · 逃離值班輪迴</span></div>
     <div id="interaction-prompt"><kbd>E</kbd><span class="prompt-label"></span><small></small></div>
   </div>
   <button id="rule-prompt" type="button" aria-live="polite" hidden></button>
@@ -642,6 +645,12 @@
   </div>
 
   <div id="evidence-toast" class="evidence-toast" role="status" aria-live="polite" hidden></div>
+
+  <div id="mainline-pulse" role="status" aria-live="polite" hidden>
+    <div id="mainline-pulse-title"></div>
+    <div id="mainline-pulse-body"></div>
+  </div>
+  <div id="scare-overlay" aria-hidden="true"></div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

@@ -9,6 +9,7 @@ import {shiftChapter,doubleShift,returnTicket} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';
 import {ruleSightings} from './art/RuleSightings.js';
 import {shiftHauntings} from './art/ShiftHauntings.js';
+import { NightScareDirector } from './art/NightScareDirector.js';
 // main.js - Night Corridor Act 1
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -243,11 +244,16 @@ torch.shadow.mapSize.set(512,512);
 torch.shadow.normalBias=.014;
 torch.shadow.camera.near=.16;
 torch.shadow.camera.far=torch.distance;
+const torchSpill=new THREE.SpotLight(0x98bcae,2.4,15.5,.86,.92,1.3);
+torchSpill.name='RoundsTorchSpill';
+torchSpill.position.copy(torch.position);
+torchSpill.target.position.copy(torch.target.position);
+torchSpill.castShadow=false;
 scene.add(camera);
 let torchReady=false;
 torchSwitch.onchange=()=>{
-  if(torchSwitch.checked)camera.add(torch,torch.target);
-  else camera.remove(torch,torch.target);
+  if(torchSwitch.checked)camera.add(torch,torch.target,torchSpill,torchSpill.target);
+  else camera.remove(torch,torch.target,torchSpill,torchSpill.target);
   if(torchReady)soundManager.playTorchToggle(torchSwitch.checked);
 };
 document.addEventListener('keydown',event=>{
@@ -526,7 +532,7 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
     identityManager.startNewRun({forceIdentity:identity,restart:true});
     location.reload();
   });
-},onRouteStep:step=>soundManager.setRouteTheme(identityManager.currentIdentity,step)});
+},onRouteStep:step=>soundManager.setRouteTheme(identityManager.currentIdentity,step),onBeatCompleted:()=>nightScareDirector?.armAfterBeat()});
 const sightings=identityLoopMode&&!exploring?ruleSightings(identityManager,worldRouter,camera,controller,uiManager,()=>identityRouteDirector.renderObjective(),
   item=>identityRouteDirector.matchesBinding(item),makeShiftWarning(output.uniforms.lampLevel,soundManager)):null;
 if (identityLoopMode && !exploring) {
@@ -573,8 +579,26 @@ const echoSurveyPanel=new EchoSurveyPanel({quest:echoSurvey,controller,worldRout
   returnToMainline:()=>hospitalExcursion.travel('return'),
   mainline:()=>identityLoopMode?(identityRouteDirector.bindingFor()?.prompt||'依任務面板繼續目前章節'):'依任務面板繼續值班流程',
   canOptIn:()=>controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active')&&!hospitalExcursion.transitioning&&!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&(!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'))});
-hospitalExcursion.beforeTravel=()=>echoSurveyPanel.close();
-worldRouter.beforeZoneChange=()=>{signalLedgerPanel.close();echoSurveyPanel.close({restore:false});};
+const nightScareDirector = new NightScareDirector({
+  soundManager,
+  controller,
+  uiManager,
+  isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
+  blocked: () =>
+    !controller.enabled ||
+    !!uiManager.dialogueSequence ||
+    !!cinematicDirector.activeId ||
+    !!identityRouteDirector.busy ||
+    !!hospitalExcursion.active ||
+    !!hospitalExcursion.transitioning ||
+    !!signalLedgerPanel.active ||
+    !!echoSurveyPanel.active ||
+    !!document.querySelector('.modal-overlay.active,.cutscene-overlay.active,dialog.ward-card[open],#shift-sheet[open],#shift-menu:not([hidden]),#identity-loop-panel.visible,#quality-settings[open]') ||
+    !!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE') ||
+    ['B2', 'M8', 'M9'].includes(identityRouteDirector.step)
+});
+hospitalExcursion.beforeTravel=()=>{nightScareDirector.clearActive();echoSurveyPanel.close();};
+worldRouter.beforeZoneChange=()=>{nightScareDirector.clearActive();signalLedgerPanel.close();echoSurveyPanel.close({restore:false});};
 gameState.addListener((event,data)=>{if(event==='flag_changed'&&data?.flag==='M8_IDENTITY_BATTLE_ACTIVE'&&gameState.getFlag(data.flag))echoSurveyPanel.close({restore:false});});
 gameState.addListener((event,data)=>{if(event==='flag_changed'&&data?.flag==='M8_IDENTITY_BATTLE_ACTIVE'&&gameState.getFlag(data.flag))signalLedgerPanel.close();});
 
@@ -1006,7 +1030,7 @@ if(new URLSearchParams(location.search).get('qa')==='story'){
   };
   window.__storyQA={
     gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,finalPatientizationDirector,b2FireRecapDirector,identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,hospitalPanel,touchControls,qualitySettings,
-    hospitalCasePanel,hospitalExcursion,signalLedgerQuest,signalLedgerPanel,echoSurvey,echoSurveyPanel,sightings,
+    hospitalCasePanel,hospitalExcursion,signalLedgerQuest,signalLedgerPanel,echoSurvey,echoSurveyPanel,sightings,nightScareDirector,
     get identityGoodEndingDirector(){return identityGoodEndingDirector;},
     prefetch:prefetchDestinationAssets,
     load:(zone,spawn)=>{worldRouter.loadZone(zone,spawn);worldRouter.activeZoneInstance?.syncStoryState?.();},
@@ -2675,6 +2699,12 @@ function triggerGhostRegistrationCinematic(){
 
 // Animation Loop
 const clock = new THREE.Clock();
+function syncOutputGrading(now) {
+  output.uniforms.uTime.value = (now * 0.001) % 1000;
+  output.uniforms.uShock.value = nightScareDirector.shockLevel;
+  const baseFov = controller.baseFov || 72;
+  output.uniforms.uZoom.value = Math.max(0, Math.min(1, (baseFov - camera.fov) / 26));
+}
 function animate() {
   requestAnimationFrame(animate);
   if(gpuLost||document.hidden||document.getElementById('shift-sheet')?.open)return;
@@ -2689,6 +2719,12 @@ function animate() {
       torch.position.x = 0.16 + Math.sin(controller.bobTimer * 0.5) * 0.009;
       torch.position.y = -0.17 + controller.bobOffset * 0.65;
     }
+    torchSpill.position.copy(torch.position);
+    const shockFlicker = nightScareDirector.shockLevel > 0.05
+      ? 1 - nightScareDirector.shockLevel * (0.28 + 0.16 * Math.sin(performance.now() * 0.045))
+      : 1;
+    torch.intensity = 8.2 * shockFlicker;
+    torchSpill.intensity = 2.4 * shockFlicker;
   }
   animateCabinets(worldRouter.activeZoneInstance,delta);
   if(identityLoopMode&&!exploring){
@@ -2775,13 +2811,13 @@ function animate() {
   }
   const station=worldRouter.activeZoneInstance?.nightStation;
   if(station && !station.printRequested && !loadingMask.isConnected) void station.loadPrint().catch(error=>console.warn('[art] night enamel unavailable',error));
-  if(rounds){rounds.update(delta);qualitySettings.render(performance.now());return;}
+  if(rounds){nightScareDirector.updateStalkerOnly(delta,worldRouter.activeZoneInstance,camera);rounds.update(delta);syncOutputGrading(performance.now());qualitySettings.render(performance.now());return;}
   if(identityLoopMode && station && !station.seen && controller.enabled && !identityRouteDirector.busy && !uiManager.dialogueSequence){
     const p=controller.position, s=station.root.position;
     const front=(p.x-s.x)*station.frontX+(p.z-s.z)*station.frontZ;
     if(front>=0 && p.distanceToSquared(s)<14.44) noticeNightStation(station);
   }
-  if(identityLoopMode){if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!signalLedgerPanel.active&&!echoSurveyPanel.active&&!document.querySelector('dialog.ward-card[open]'))identityRouteDirector.update();if(!identityGoodEndingDirector?.active)qualitySettings.render(performance.now());return;}
+  if(identityLoopMode){if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!signalLedgerPanel.active&&!echoSurveyPanel.active&&!document.querySelector('dialog.ward-card[open]')){identityRouteDirector.update();nightScareDirector.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera,gameState.gameTime);}if(!identityGoodEndingDirector?.active){syncOutputGrading(performance.now());qualitySettings.render(performance.now());}return;}
   if(worldRouter.activeZoneId==='first_campus_2f' && controller.enabled && !cinematicDirector.activeId &&
     gameState.getFlag('GHOST_REGISTRATION_AVAILABLE') && !gameState.getFlag('LEGEND_ER0033_RESOLVED') && !gameState.getFlag('CG_00_33_GHOST_REGISTRATION_PLAYED') &&
     controller.position.x>10.5 && controller.position.x<15.5 && controller.position.z>-9.7 && controller.position.z<-4.5){
@@ -2831,6 +2867,7 @@ function animate() {
     }
   }
 
+  syncOutputGrading(performance.now());
   qualitySettings.render(performance.now());
 }
 
@@ -2842,7 +2879,7 @@ const camPreset = urlParams.get('cam');
 
 performance.mark('opening:world-start');
 if(exploring){
-  rounds=new OpenRounds({manager:identityManager,world:worldRouter,controller,ui:uiManager,audio:soundManager,state:gameState});
+  rounds=new OpenRounds({manager:identityManager,world:worldRouter,controller,ui:uiManager,audio:soundManager,state:gameState,onGuardScare:()=>nightScareDirector.triggerBehindGuard(worldRouter.activeZoneInstance,camera,controller)});
   const entrance=serviceFloors.find(f=>f.key===savedFloor)?.spawn||(savedFloor==='B'?'m7_skybridge_mid':savedFloor?(openingZoneId.startsWith('first')?'first_':'second_')+savedFloor[1]+'f_lift':ROUTE_STEPS[identityManager.currentRouteStep].spawn);
   rounds.start(openingZoneId,entrance);
 }else if(identityLoopMode){

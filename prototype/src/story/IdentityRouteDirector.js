@@ -83,8 +83,8 @@ const IDENTITY_STORY_CRITICAL_TYPES = new Set([
  * is mounted at the contextual prop/bed location.
  */
 export class IdentityRouteDirector {
-  constructor({ manager, panel, worldRouter, controller, gameState, uiManager, prepareZone, onEnding = () => {}, onRouteStep = () => {} }) {
-    Object.assign(this, { manager, panel, worldRouter, controller, gameState, uiManager, prepareZone, onEnding, onRouteStep });
+  constructor({ manager, panel, worldRouter, controller, gameState, uiManager, prepareZone, onEnding = () => {}, onRouteStep = () => {}, onBeatCompleted = () => {} }) {
+    Object.assign(this, { manager, panel, worldRouter, controller, gameState, uiManager, prepareZone, onEnding, onRouteStep, onBeatCompleted });
     this.step = null;
     this.beats = [];
     this.beatIndex = 0;
@@ -99,6 +99,7 @@ export class IdentityRouteDirector {
     this.archivePressureLastCue = 0;
     this.archivePressureLight = null;
     this.m1CheckpointReady = false;
+    this.shownMainlinePulses = new Set();
     this.gameState.addListener?.((event, data) => {
       if (!this.m1CheckpointReady || this.step !== 'M1' || this.manager.currentRouteStep !== 'M1') return;
       if ((event === 'task_completed' && M1_TASKS.includes(data)) ||
@@ -349,6 +350,44 @@ export class IdentityRouteDirector {
       this.renderObjective();
     }
     this.m1CheckpointReady = this.step === 'M1';
+    this.maybeShowMainlinePulse(this.step);
+  }
+
+  maybeShowMainlinePulse(step = this.step) {
+    if (!step || this.shownMainlinePulses?.has(step)) return;
+    const isOpening = this.manager?.route?.[0] === step && ['ZHANG_OPEN_4F', 'ZHOU_OPEN_8F', 'CHEN_OPEN_SKYBRIDGE', 'M1'].includes(step);
+    const pulses = {
+      OPEN: {
+        title: '主線開啟｜找回你的名字',
+        body: '有人替你簽了這一班的值班表，先確認自己到底是誰，才能打破 04:09 輪迴。'
+      },
+      M2: {
+        title: '主線推進｜病房交叉查核',
+        body: '病房流言與院內守則可當線索參照，真正的關鍵仍是核對你自己的交班去向。'
+      },
+      M6: {
+        title: '主線關鍵｜錯停的六樓',
+        body: '每一條線索都指向這班不該存在的紀錄——找回遺失的名字，別讓系統替你結案。'
+      },
+      B2: {
+        title: '主線核心｜封存隔離層',
+        body: '所有冒名、轉送與值班輪迴的原件都在這裡；親手寫回你真正的姓名與員工編號。'
+      },
+      M9: {
+        title: '主線終局｜最後交班',
+        body: '完成真正屬於自己的交班，正式結束這場值班輪迴。'
+      }
+    };
+    const key = isOpening ? 'OPEN' : step;
+    const spec = pulses[key];
+    if (!spec) return;
+    this.shownMainlinePulses.add(step);
+    const pulseTimer = setTimeout(() => {
+      if (!this.manager?.runSave?.runEnded && this.step === step) {
+        this.uiManager?.showMainlinePulse?.(spec.title, spec.body, 4600);
+      }
+    }, 650);
+    pulseTimer.unref?.();
   }
 
   ensureWardLoan(){
@@ -1921,6 +1960,17 @@ export class IdentityRouteDirector {
     }
     // Detours taken after reaching a task have no awaitingZone. Keep the original
     // task and name its floor so the player can get back without a new waypoint.
+    const routeList = this.manager.route || [];
+    const stepPos = routeList.indexOf(this.step);
+    const stepTotal = routeList.length || 16;
+    const stepIdx = stepPos >= 0 ? stepPos + 1 : 1;
+    const phaseText = ROUTE_STEPS[this.step]?.label || '夜班追查';
+    this.uiManager.updateMainlineIdentityHud?.({
+      phaseText,
+      stepIndex: stepIdx,
+      stepTotal,
+      clearedCount: this.manager.metaSave?.completedGoodEnds?.length || 0
+    });
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId;
     const detour=!this.awaitingZone&&home!==this.worldRouter.activeZoneId&&zoneLabels[home]&&home.includes('_campus_');
     if(detour)objective='返回'+zoneLabels[home]+'｜'+objective;
@@ -1931,7 +1981,7 @@ export class IdentityRouteDirector {
     const chalk=chalkKey&&evidence['rule:secretary']&&!evidence['archive:verdict']&&!evidence['rule:chalk:'+chalkKey]&&chalkScenes[chalkKey];
     this.currentObjective=objective;
     this.uiManager.updateTime?.();
-    this.uiManager.renderTaskBoard('值班待辦事項', [
+    this.uiManager.renderTaskBoard('主線｜找回名字・脫離輪迴', [
       {
         id: 'identity-route-objective',
         state: 'active',
@@ -1947,7 +1997,7 @@ export class IdentityRouteDirector {
       ...(search?[{id:'room-investigation',state:'optional',text:'選查　'+search}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:'選查　'+lead}]:[])
-    ]);
+    ], { progress: { current: stepIdx, total: stepTotal } });
   }
 
   async finishWard(){
@@ -2079,6 +2129,7 @@ export class IdentityRouteDirector {
         if (nextStep) await this.loadCurrentStep({ forceLoad: false });
         if(this.step==='M7')this.uiManager.showSubtitle('從六樓帶回的紙條',returnTicket,8400);
       }
+      this.onBeatCompleted?.(this.step);
 
       return true;
     } finally {

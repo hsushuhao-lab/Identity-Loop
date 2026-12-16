@@ -162,16 +162,50 @@ export function behindPlayer(zone,camera,controller){
   rig.update(0,{z:0},camera.position,{heading});
   zone.zoneGroup.add(root);
   soundManager.playSpatialCue('step',root.position);
-  let age=0;
+  let age=0,seen=false,seenElapsed=0;
+  const viewDir=new THREE.Vector3(),toDouble=new THREE.Vector3();
   return (dt,enabled)=>{
-    age+=dt;
-    if(!enabled||age>3.8||Math.hypot(camera.position.x-root.position.x,camera.position.z-root.position.z)<.66){
+    const stepDt=Number.isFinite(dt)?Math.max(0,Math.min(.15,dt)):0;
+    age+=stepDt;
+    toDouble.set(root.position.x-camera.position.x,0,root.position.z-camera.position.z);
+    const dist=toDouble.length();
+    if(!enabled||dist>16||!root.parent){
       root.removeFromParent();disposeZoneArt(root);return false;
     }
     const distance=.83*THREE.MathUtils.smoothstep(age,0,1.45);
     root.position.copy(p).addScaledVector(back,-distance);root.position.y=0;
-    rig.update(dt,{z:distance},camera.position,{heading});
+    const faceHeading=age>=1.45?Math.atan2(root.position.x-camera.position.x,root.position.z-camera.position.z):heading;
+    rig.update(stepDt,{z:distance},camera.position,{heading:faceHeading});
     rig.head.rotation.z=-.33*THREE.MathUtils.smoothstep(age,1.2,1.65);
+
+    if(typeof camera.getWorldDirection==='function'){
+      camera.getWorldDirection(viewDir);
+      viewDir.y=0;
+      if(viewDir.lengthSq()>1e-4)viewDir.normalize();
+    }else{
+      const yaw=controller?.yaw||0;
+      viewDir.set(-Math.sin(yaw),0,-Math.cos(yaw)).normalize();
+    }
+    const gaze=dist>1e-4?viewDir.dot(toDouble.divideScalar(dist)):1;
+
+    if(!seen){
+      if(gaze>.60&&dist<8.5){
+        seen=true;seenElapsed=0;
+        soundManager.playJumpScareSting('guard');
+        controller?.triggerCameraJolt?.(.045);
+      }
+      return true;
+    }
+
+    seenElapsed+=stepDt;
+    if(gaze>=.15){
+      rig.head.rotation.z=-.33+Math.sin(seenElapsed*3.1)*.03;
+      return true;
+    }
+    if(seenElapsed>=.45&&gaze<.12){
+      soundManager.playGuardVanishCue();
+      root.removeFromParent();disposeZoneArt(root);return false;
+    }
     return true;
   };
 }
