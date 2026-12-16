@@ -1618,8 +1618,104 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
     opacity: 0.38;
   }
   .task-progress-fill,
-  #mainline-pulse {
+  #mainline-pulse,
+  #threat-cue {
     transition: none;
   }
+}
+
+#threat-cue {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  z-index: 64;
+  width: min(440px, calc(100vw - 420px));
+  padding: 10px 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(218, 98, 86, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 214, 0.14), 0 14px 36px rgba(0, 0, 0, 0.68);
+  background: linear-gradient(170deg, rgba(28, 16, 17, 0.94), rgba(12, 16, 15, 0.96));
+  color: #f4ebe4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+#threat-cue[hidden] {
+  display: none;
+}
+
+#threat-cue.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#threat-cue[data-state="safe"] {
+  border-color: rgba(148, 206, 166, 0.78);
+  background: linear-gradient(170deg, rgba(16, 33, 25, 0.94), rgba(9, 18, 15, 0.96));
+}
+
+body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open], #shift-sheet[open], #identity-loop-panel.visible) #threat-cue {
+  opacity: 0;
+}
+
+#threat-cue-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+#threat-cue-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: #8c2320;
+  color: #f8ebe6;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+#threat-cue[data-state="safe"] #threat-cue-badge {
+  background: #2a634b;
+  color: #eef6ef;
+}
+
+#threat-cue-title {
+  color: #f5d8c8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+#threat-cue[data-state="safe"] #threat-cue-title {
+  color: #cfead6;
+}
+
+#threat-cue-hint {
+  color: #e4dcd4;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#threat-cue-meter {
+  margin-top: 6px;
+  height: 4px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#threat-cue-meter[hidden] {
+  display: none;
+}
+
+#threat-cue-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #d7b26d, #f5e9cb);
 }
 

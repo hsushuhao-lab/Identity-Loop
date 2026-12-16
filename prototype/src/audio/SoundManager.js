@@ -992,6 +992,176 @@ export class SoundManager {
       }
     } catch (e) {}
   }
+
+  playIdentityGlitchCue() {
+    if (!this.isAudioReady()) return;
+    try {
+      const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      // Relay click
+      const click = this.ctx.createOscillator();
+      const clickGain = this.ctx.createGain();
+      click.type = 'square';
+      click.frequency.setValueAtTime(1420, now);
+      click.frequency.exponentialRampToValueAtTime(340, now + 0.038);
+      clickGain.gain.setValueAtTime(0.06, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.045);
+      click.connect(clickGain);
+      clickGain.connect(dest);
+      click.onended = () => { click.disconnect?.(); clickGain.disconnect?.(); };
+      click.start(now);
+      click.stop(now + 0.05);
+
+      // CRT / fluorescent ballast pitch drop
+      const hum = this.ctx.createOscillator();
+      const humFilter = this.ctx.createBiquadFilter();
+      const humGain = this.ctx.createGain();
+      hum.type = 'sawtooth';
+      hum.frequency.setValueAtTime(112, now);
+      hum.frequency.exponentialRampToValueAtTime(49, now + 0.48);
+      humFilter.type = 'lowpass';
+      humFilter.frequency.value = 320;
+      humGain.gain.setValueAtTime(0.001, now);
+      humGain.gain.linearRampToValueAtTime(0.095, now + 0.03);
+      humGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.52);
+      hum.connect(humFilter);
+      humFilter.connect(humGain);
+      humGain.connect(dest);
+      hum.onended = () => { hum.disconnect?.(); humFilter.disconnect?.(); humGain.disconnect?.(); };
+      hum.start(now);
+      hum.stop(now + 0.54);
+
+      if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
+        const sr = this.ctx.sampleRate || 24000;
+        const len = Math.max(1, Math.floor(sr * 0.36));
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-3.2 * (i / len));
+        const src = this.ctx.createBufferSource();
+        const bp = this.ctx.createBiquadFilter();
+        const ng = this.ctx.createGain();
+        src.buffer = buf;
+        bp.type = 'bandpass';
+        bp.frequency.value = 1850;
+        bp.Q.value = 1.6;
+        ng.gain.setValueAtTime(0.001, now + 0.04);
+        ng.gain.linearRampToValueAtTime(0.065, now + 0.07);
+        ng.gain.exponentialRampToValueAtTime(0.0006, now + 0.40);
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(dest);
+        src.onended = () => { src.disconnect?.(); bp.disconnect?.(); ng.disconnect?.(); };
+        src.start(now + 0.04);
+        src.stop(now + 0.41);
+      }
+    } catch (e) {}
+  }
+
+  playThreatApproach(kind = 'patrol') {
+    if (!this.isAudioReady()) return;
+    try {
+      const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      if (kind === 'patrol') {
+        for (const offset of [0, 0.42, 0.84]) {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const lpf = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(74, t);
+          osc.frequency.exponentialRampToValueAtTime(36, t + 0.14);
+          lpf.type = 'lowpass';
+          lpf.frequency.value = 220;
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.11, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+          osc.connect(lpf);
+          lpf.connect(gain);
+          gain.connect(dest);
+          osc.onended = () => { osc.disconnect?.(); lpf.disconnect?.(); gain.disconnect?.(); };
+          osc.start(t);
+          osc.stop(t + 0.17);
+        }
+      } else {
+        for (const [offset, f0, f1] of [[0, 415, 442], [0.22, 622, 588]]) {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f0, t);
+          osc.frequency.linearRampToValueAtTime(f1, t + 0.28);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.042, t + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0006, t + 0.30);
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.onended = () => { osc.disconnect?.(); gain.disconnect?.(); };
+          osc.start(t);
+          osc.stop(t + 0.32);
+        }
+      }
+
+      if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
+        const sr = this.ctx.sampleRate || 24000;
+        const dur = kind === 'patrol' ? 0.65 : 0.52;
+        const len = Math.max(1, Math.floor(sr * dur));
+        const buf = this.ctx.createBuffer(1, len, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = this.ctx.createBufferSource();
+        const bp = this.ctx.createBiquadFilter();
+        const ng = this.ctx.createGain();
+        src.buffer = buf;
+        bp.type = 'bandpass';
+        bp.frequency.value = kind === 'patrol' ? 620 : 1680;
+        bp.Q.value = kind === 'patrol' ? 1.1 : 2.1;
+        ng.gain.setValueAtTime(0.001, now);
+        ng.gain.linearRampToValueAtTime(kind === 'patrol' ? 0.055 : 0.068, now + 0.08);
+        ng.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(dest);
+        src.onended = () => { src.disconnect?.(); bp.disconnect?.(); ng.disconnect?.(); };
+        src.start(now);
+        src.stop(now + dur + 0.01);
+      }
+    } catch (e) {}
+  }
+
+  playThreatResolve(survived = true) {
+    if (!this.isAudioReady()) return;
+    try {
+      const now = this.ctx.currentTime;
+      const dest = this.destinationNode;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      if (survived) {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(164, now + 0.42);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.44);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.onended = () => { osc.disconnect?.(); gain.disconnect?.(); };
+        osc.start(now);
+        osc.stop(now + 0.46);
+      } else {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(84, now + 0.22);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.23);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.onended = () => { osc.disconnect?.(); gain.disconnect?.(); };
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+    } catch (e) {}
+  }
 }
 
 export const soundManager = new SoundManager();

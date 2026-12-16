@@ -85,18 +85,18 @@
     },
     {
       "file": "models/shrub_02/textures/shrub_02_nor_gl_2k.jpg",
-      "bytes": 1667532,
-      "sha256": "015833e2454cb3140730e1b89c12981de26023144df678eb2c88763d572e6250"
+      "bytes": 117016,
+      "sha256": "d92ada8207a3ab682ecfa1feb8521e8d2e84afab4279355d180b476bf470e962"
     },
     {
       "file": "models/shrub_02/textures/shrub_02_diff_2k.jpg",
-      "bytes": 1319985,
-      "sha256": "ac1f0a16eef67a6e4884f3a5e913d7562f310c7a7a73d1f6039fbcd120445ca5"
+      "bytes": 94027,
+      "sha256": "2802d39740626d7ee264f0d6575fd504cc4c9f87f4ac53e49f44d48fdedc2f1c"
     },
     {
       "file": "models/shrub_02/textures/shrub_02_arm_2k.jpg",
-      "bytes": 1039322,
-      "sha256": "52c769baab5a4d33e8967cea904bf57e34f45767ac8de302103d13f726dd0415"
+      "bytes": 60071,
+      "sha256": "f69b0a6642b07c33b29b7d02315de72cb623aa2cd9b3515a8037b8f567225383"
     },
     {
       "file": "models/shrub_02/textures/shrub_02_alpha_2k.png",
@@ -105,8 +105,8 @@
     },
     {
       "file": "models/shrub_02/shrub_02_2k.gltf",
-      "bytes": 8519,
-      "sha256": "7596095d378e3e382a13f17292fff353417b6b31710ff769b1a8145b6d0062ab",
+      "bytes": 8083,
+      "sha256": "9ce5762223498bfbaf33d03ef6cf4fdaeeb449cf4745d551e012e7d622a5367e",
       "variants": {
         "shrub_02_a": {
           "dimensions": [
@@ -145,18 +145,18 @@
     },
     {
       "file": "models/fern_02/textures/fern_02_nor_gl_2k.jpg",
-      "bytes": 1365615,
-      "sha256": "dfe1ac4a428d21f7c134411500177d66b8dd800c8fec6f0040c50f44414a777b"
+      "bytes": 73570,
+      "sha256": "7388b7b62750bf5d2f34fb08dd2b064996f8052db61c830ee0d241bf5a83bab5"
     },
     {
       "file": "models/fern_02/textures/fern_02_diff_2k.jpg",
-      "bytes": 993703,
-      "sha256": "9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b"
+      "bytes": 66071,
+      "sha256": "5022235ed4e1700e9159f53f38afbcbd332b948f721689e2d3b83320bba80ea4"
     },
     {
       "file": "models/fern_02/textures/fern_02_arm_2k.jpg",
-      "bytes": 850856,
-      "sha256": "1eaf9bd29e2d83a77ca5d89bdddebcd9216b8b4ba244644580fe5b89bbe713f1"
+      "bytes": 71996,
+      "sha256": "99fce4198583d0e7a8cd0a21c1d1f51a100a9a08688a207acf18babc8fbe1dbd"
     },
     {
       "file": "models/fern_02/textures/fern_02_alpha_2k.png",
@@ -165,8 +165,8 @@
     },
     {
       "file": "models/fern_02/fern_02_2k.gltf",
-      "bytes": 7290,
-      "sha256": "340dd5c493cb0f8f7dc8510a6ac24d565e5528848c239083ffa9bfb991c4338c",
+      "bytes": 6899,
+      "sha256": "50540d37531f93fd693d5340d5b3095c9d6d2834fa05c74bea797d54f290cb6a",
       "variants": {
         "fern_02_b": {
           "dimensions": [
@@ -200,8 +200,8 @@
     },
     {
       "file": "models/campusTree.glb",
-      "bytes": 16433736,
-      "sha256": "58ec0d84132ea3531a8c767da26ebf73fdfb7807d1c3624a367830db5c462e1d",
+      "bytes": 7957412,
+      "sha256": "fb7fb20457b0bc6d239a007375a58a27f53175ea9e2aaac899acb1e0983455b9",
       "meshes": 3,
       "dimensions": [
         4.207745313644409,
@@ -211,33 +211,33 @@
     },
     {
       "file": "textures/Asphalt033_2K-JPG_Color.jpg",
-      "bytes": 1195209,
-      "sha256": "b33d715d9e07ac26b693234dfbe407960986558744562e28aea41b8b2e61aac6"
+      "bytes": 121457,
+      "sha256": "a5f4e22c18d61943a8d33f0ad4ffe07e001048df7ca6e17a592730590683dceb"
     },
     {
       "file": "textures/Asphalt033_2K-JPG_NormalGL.jpg",
-      "bytes": 3941267,
-      "sha256": "6f20439976e4bca67f6ef6042896eeb10b4e2b3f5bdab677a1407d45036b8557"
+      "bytes": 301524,
+      "sha256": "6c415bfce3e2e771c387c36739998b6fb1ac7db6edd6737d7fdde212527c1ead"
     },
     {
       "file": "textures/Asphalt033_2K-JPG_Roughness.jpg",
-      "bytes": 1039622,
-      "sha256": "69badfc9b1d512458e9fc3e9d1c445577494ab6f49a62d8d0513f22d54d7d469"
+      "bytes": 201847,
+      "sha256": "f876ba08658e92f4f706f4130d7c0d16d742b78548a480c6093c447f3e547577"
     },
     {
       "file": "textures/Ground037_2K-JPG_Color.jpg",
-      "bytes": 3251213,
-      "sha256": "d4b92b7f3d3f1a692c8d3b4c1f0f93285eaf1e3639d4eecda5422b40f5fc0732"
+      "bytes": 387115,
+      "sha256": "70b7237484f11b6368e000515b3a02e9e62889df7cba9558ce4b4499c53f2bfa"
     },
     {
       "file": "textures/Ground037_2K-JPG_NormalGL.jpg",
-      "bytes": 4579158,
-      "sha256": "65220bc36f32852d3d35a31f54b0e811b5d5806a759ef09c5065579de34fe611"
+      "bytes": 378210,
+      "sha256": "329693f0d5f0ba7c86a741e37cbb45501b76c2b789092a5e6ee7b5eeea2fd8a7"
     },
     {
       "file": "textures/Ground037_2K-JPG_Roughness.jpg",
-      "bytes": 1189976,
-      "sha256": "6b1c979f795e18730f1de2ff0035c2dee88ed211a451cba475e505fb73f6b4d5"
+      "bytes": 211683,
+      "sha256": "e7f3bc07fd171eaaae62c6380930f6210005cdf46b7417147c4939df0f6e43d9"
     },
     {
       "file": "textures/PaintedPlaster017_1K-JPG_Color.jpg",
@@ -266,43 +266,53 @@
     },
     {
       "file": "textures/Plastic010_2K-JPG_Roughness.jpg",
-      "bytes": 504058,
-      "sha256": "d3498367794a1e5814229b5fb8dc075ad654ff7fb5dcaa706b75993843ec1057"
+      "bytes": 115600,
+      "sha256": "866640f888bce8f10f372f45422e68b476710209b38e9ea4f1381461638d33b4"
     },
     {
       "file": "textures/Terrazzo001_2K-JPG_Color.jpg",
-      "bytes": 1352901,
-      "sha256": "2ef0a19a4faf80e22d3dd2ded2b1e7e6f6099bef843f3e2cd7fc40e09ca5b731"
+      "bytes": 590997,
+      "sha256": "8b80d63518fc9a86e5319533491d09b87f1ed7303f9ce1e33618bffe0ce73533"
     },
     {
       "file": "textures/Terrazzo001_2K-JPG_NormalGL.jpg",
-      "bytes": 1230147,
-      "sha256": "5df61517e826c592f7f40753029db2106c7c34c78b67e7decab98aec302c5bcc"
+      "bytes": 91744,
+      "sha256": "dfd7070b09cb8761c3922914c3db664eb841bab739fbd865338fb3ba07f422f4"
     },
     {
       "file": "textures/Terrazzo001_2K-JPG_Roughness.jpg",
-      "bytes": 476411,
-      "sha256": "bbcc15e4509430a8fc8c2edcd92be68ae8b219438cf1d980b74cae536d8dd455"
+      "bytes": 123921,
+      "sha256": "5639d8fb9d8d42c2090efc15b05069e7b065ab86e5a3fba3611db68668aec72f"
     },
     {
       "file": "textures/Wood051_2K-JPG_Color.jpg",
-      "bytes": 603672,
-      "sha256": "bdb580cf0238e8b5bcdf8bb51b5c1309bcda40fa8f22b1c3859ef21aecd23a9b"
+      "bytes": 248087,
+      "sha256": "d1d1e241a469e20d0033b99bfb996d3f0c715212d5a46028dd8a14b1e0cd1637"
     },
     {
       "file": "textures/Wood051_2K-JPG_NormalGL.jpg",
-      "bytes": 1921309,
-      "sha256": "06a1c99d10f1cc596cf6ce55498143687e58d66f965868b611602fe41815e0e6"
+      "bytes": 164680,
+      "sha256": "ad1aa082f5ce41f918bdd09f0ccc55ed8aac621961842952a79b8ba2010e5125"
     },
     {
       "file": "textures/Wood051_2K-JPG_Roughness.jpg",
-      "bytes": 1074832,
-      "sha256": "e61044ac8c764542989c24876d82b2cfaa5401ddb04309fec1439e3e8c8a258f"
+      "bytes": 221561,
+      "sha256": "1c1b311911bf255649ab9318be4d34ea8d136325bab190b53c6e13720db7c8ca"
     },
     {
       "file": "characters/annie/annie-trainer.glb",
       "bytes": 1709500,
       "sha256": "eb07cfa1498963b5f2981325216df95c7014651c2f95d2e8fe7a942b52195f1e"
+    },
+    {
+      "file": "characters/annie/LICENSE-CC0.txt",
+      "bytes": 6962,
+      "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c"
+    },
+    {
+      "file": "characters/annie/PROVENANCE.md",
+      "bytes": 3648,
+      "sha256": "07a404d01f054551a301141c44c02c77e36fa3730e9eddbbc38be62e9b7175c2"
     },
     {
       "file": "characters/annie/coat-base.jpg",
@@ -325,19 +335,9 @@
       "sha256": "3068e4af07cd5fff00908f9d41559c3706e938c33e4bad17ac5670382ac4c344"
     },
     {
-      "file": "characters/annie/LICENSE-CC0.txt",
-      "bytes": 7003,
-      "sha256": "5f3ab0cf6f7ebe92efe4b83213131c617d308d164eeefd5da230373640b0c226"
-    },
-    {
       "file": "characters/annie/manifest.json",
-      "bytes": 10656,
-      "sha256": "746d3f0ae72ae33e3b305f2bbc70ccc47e66750e2f81d230b369bc08204bab05"
-    },
-    {
-      "file": "characters/annie/PROVENANCE.md",
-      "bytes": 3693,
-      "sha256": "4e3148964477dc352355948795cf2781992121afe112c7556bec282a1c82cf89"
+      "bytes": 10320,
+      "sha256": "bb15a0530a6b7d7bee7d0e839e187f95cc24fedb6953aa1e203a3f681ff21754"
     },
     {
       "file": "characters/annie/scrubs-normal.jpg",

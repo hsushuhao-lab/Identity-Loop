@@ -125,4 +125,15 @@
 @media (max-height: 500px) {
   .touch-mode #hud-identity-status { display: none; }
 }
+.touch-mode #threat-cue {
+  top: max(176px, calc(env(safe-area-inset-top) + 170px));
+  left: 14px;
+  right: 72px;
+  width: auto;
+  transform: none;
+  padding: 8px 11px;
+}
+.touch-mode #threat-cue.visible {
+  transform: none;
+}
 

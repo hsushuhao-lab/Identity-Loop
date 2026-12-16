@@ -77,7 +77,53 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     target: 'es2022',
-    rollupOptions:{output:{manualChunks:{'opening-pack':['./src/art/OpeningArtPack.js']}}},
-    chunkSizeWarningLimit: 1000
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const norm = id.replace(/\\/g, '/').split('?')[0];
+          if (!norm.endsWith('.js') && !norm.endsWith('.mjs')) return;
+          const file = norm.slice(norm.lastIndexOf('/') + 1);
+          const storyNonLeaf = new Set([
+            'OpenRounds.js',
+            'IdentityGoodEndingDirector.js',
+            'IdentityGoodEndingScene.js',
+            'ActPresentationDirector.js',
+            'ElevatorGlimpseScene.js',
+            'HospitalExcursion.js',
+            'IdentityRouteDirector.js',
+            'MemoryInstallations.js',
+            'PatientizationScene.js',
+            'WardWitnesses.js',
+            'WardTape.js'
+          ]);
+          const artLazy = new Set(['OpeningArtPack.js', 'BedsidePatientArt.js', 'NightGuard.js']);
+          const worldSharedLow = new Set(['CollisionFactory.js', 'SignAnchor.js', 'AnnieMannequin.js']);
+
+          if (norm.endsWith('/src/art/OpeningArtPack.js')) return 'opening-pack';
+          if (norm.includes('/node_modules/three/')) return 'three-vendor';
+          if (norm.includes('/src/core/')) return 'story-data';
+          if (norm.includes('/src/story/') && !storyNonLeaf.has(file)) return 'story-data';
+          if (
+            norm.endsWith('/src/story/WardWitnesses.js') ||
+            norm.endsWith('/src/story/WardTape.js') ||
+            norm.endsWith('/src/player/TapDestination.js') ||
+            norm.includes('/src/audio/')
+          ) {
+            return 'world-art';
+          }
+          if (norm.includes('/src/art/') && !artLazy.has(file)) return 'world-art';
+          if (norm.includes('/src/world/shared/') && worldSharedLow.has(file)) return 'world-art';
+          if (
+            norm.includes('/src/world/zones/') ||
+            norm.includes('/src/world/shared/') ||
+            norm.endsWith('/src/world/Level3FBlockout.js') ||
+            norm.endsWith('/src/world/CollisionHotfix.js')
+          ) {
+            return 'world-zones';
+          }
+        }
+      }
+    },
+    chunkSizeWarningLimit: 750
   }
 });
