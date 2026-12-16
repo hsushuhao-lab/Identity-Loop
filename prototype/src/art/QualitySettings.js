@@ -1,6 +1,6 @@
 export const QUALITY_PRESETS = Object.freeze({
   performance: { label: 'Performance · 流暢', pixelRatio: 1, shadows: false, targetFPS: 30, drawCallBudget: 900, triangleBudget: 700000 },
-  quality: { label: 'Quality · 細緻', pixelRatio: 1.25, shadows: true, targetFPS: 30, drawCallBudget: 1200, triangleBudget: 900000 },
+  quality: { label: 'Quality · 細緻', pixelRatio: 1.25, shadows: true, targetFPS: 60, drawCallBudget: 1200, triangleBudget: 900000 },
   ultra: { label: 'Ultra · 高畫質', pixelRatio: 2, shadows: true, targetFPS: 60, drawCallBudget: 1200, triangleBudget: 900000 }
 });
 
@@ -17,7 +17,11 @@ export class QualitySettings {
       <label><input type="checkbox" id="rounds-light">巡房手電筒 · F</label>
       <label>亮度 <input type="range" id="rounds-exposure" min=".8" max="2.3" step=".05" value="1.4"></label>
       <label><input type="checkbox" id="rounds-scares">突發驚嚇</label>
-      <label><input type="checkbox" id="haptic-enabled">震動回饋</label><p>請戴耳機。手機建議橫向使用。</p>
+      <label><input type="checkbox" id="haptic-enabled">震動回饋</label>
+      <label>音量 <span id="audio-volume-value">85%</span><input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.85"></label>
+      <label><input type="checkbox" id="audio-mute">全部靜音</label>
+      <label>視角靈敏度 <span id="look-sensitivity-value">1.0x</span><input type="range" id="look-sensitivity" min="0.5" max="2.0" step="0.1" value="1.0"></label>
+      <label><input type="checkbox" id="reduce-headbob">減少行走晃動（防暈）</label><p>請戴耳機。手機建議橫向使用。</p>
       <p id="save-checkpoint-note">主線在章節切換時保存。316 交班的領匙、簽到、登入卡、HIS 送出與解鎖另會保存；其他未完成章節的互動可能需重做。對話從尚未完成的事件重新開始。</p>`;
     const select = root.querySelector('select');
     const brightness=root.querySelector('#rounds-exposure'),scares=root.querySelector('#rounds-scares');
@@ -52,7 +56,7 @@ export class QualitySettings {
     try { localStorage.setItem('IdentityLoop_Quality_v1', this.mode); } catch {}
   }
   render(now) {
-    if (document.hidden || now - this.lastRender < 1000 / this.preset.targetFPS - 1) return false;
+    if (document.hidden || (this.preset.targetFPS < 60 && now - this.lastRender < 1000 / this.preset.targetFPS - 1)) return false;
     // Retain the existing blurred backdrop while players read or choose. The game loop keeps updating.
     if (this.lastRender) {
       for (const modal of this.staticModals) {

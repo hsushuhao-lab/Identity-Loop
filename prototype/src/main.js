@@ -224,14 +224,16 @@ torch.shadow.normalBias=.014;
 torch.shadow.camera.near=.16;
 torch.shadow.camera.far=torch.distance;
 scene.add(camera);
+let torchReady=false;
 torchSwitch.onchange=()=>{
   if(torchSwitch.checked)camera.add(torch,torch.target);
   else camera.remove(torch,torch.target);
+  if(torchReady)soundManager.playTorchToggle(torchSwitch.checked);
 };
 document.addEventListener('keydown',event=>{
   if(event.code!=='KeyF'||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
   if(event.target.matches?.('input,select,textarea,[contenteditable]')||
-      document.querySelector('.modal-overlay.active,.cutscene-overlay.active,#asset-loading-mask,#identity-loop-panel.visible'))return;
+      document.querySelector('.modal-overlay.active,.cutscene-overlay.active,#asset-loading-mask,#identity-loop-panel.visible,#quality-settings[open],dialog.ward-card[open]'))return;
   torchSwitch.click();
 });
 performance.mark('opening:renderer-ready');
@@ -253,6 +255,63 @@ const cinematicDirector = new CinematicDirector({ camera, controller, gameState 
 
 // Instantiate World Router
 const worldRouter = new WorldRouter(scene, camera, controller);
+controller.getZoneId = () => worldRouter.activeZoneId;
+{
+  const readStorage = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const writeStorage = (key, val) => { try { localStorage.setItem(key, val); } catch {} };
+  const audioVolEl = document.getElementById('audio-volume');
+  const audioVolValEl = document.getElementById('audio-volume-value');
+  const audioMuteEl = document.getElementById('audio-mute');
+  const lookSensEl = document.getElementById('look-sensitivity');
+  const lookSensValEl = document.getElementById('look-sensitivity-value');
+  const reduceBobEl = document.getElementById('reduce-headbob');
+
+  if (audioVolEl) {
+    const volMax = Number(audioVolEl.max) || 100;
+    const volIsPercent = volMax > 1.5;
+    const syncAudioUi = () => {
+      const vol = Math.max(0, Math.min(1, Number(soundManager.masterVolume ?? 0.85)));
+      audioVolEl.value = String(volIsPercent ? Math.round(vol * 100) : vol);
+      if (audioVolValEl) audioVolValEl.textContent = `${Math.round(vol * 100)}%`;
+      if (audioMuteEl) audioMuteEl.checked = Boolean(soundManager.isMuted);
+    };
+    syncAudioUi();
+    audioVolEl.addEventListener('input', () => {
+      const raw = Number(audioVolEl.value);
+      const next = volIsPercent ? raw / 100 : raw;
+      soundManager.setMasterVolume(next);
+      if (audioVolValEl) audioVolValEl.textContent = `${Math.round(Math.max(0, Math.min(1, next)) * 100)}%`;
+    });
+  }
+  if (audioMuteEl) {
+    audioMuteEl.checked = Boolean(soundManager.isMuted);
+    audioMuteEl.addEventListener('change', () => soundManager.setMuted(audioMuteEl.checked));
+  }
+  if (lookSensEl) {
+    const sensMax = Number(lookSensEl.max) || 100;
+    const sensIsPercent = sensMax > 5;
+    const rawSaved = Number(readStorage('IdentityLoop_LookSensitivity_v1'));
+    const initScale = Number.isFinite(rawSaved) && rawSaved >= 0.4 && rawSaved <= 2.5 ? rawSaved : 1;
+    controller.setSensitivityScale(initScale);
+    lookSensEl.value = String(sensIsPercent ? Math.round(initScale * 100) : initScale.toFixed(1));
+    if (lookSensValEl) lookSensValEl.textContent = `${initScale.toFixed(1)}x`;
+    lookSensEl.addEventListener('input', () => {
+      const raw = Number(lookSensEl.value);
+      const scale = controller.setSensitivityScale(sensIsPercent ? raw / 100 : raw);
+      if (lookSensValEl) lookSensValEl.textContent = `${scale.toFixed(1)}x`;
+      writeStorage('IdentityLoop_LookSensitivity_v1', String(scale));
+    });
+  }
+  if (reduceBobEl) {
+    const initReduce = readStorage('IdentityLoop_ReduceHeadBob_v1') === '1';
+    reduceBobEl.checked = initReduce;
+    controller.setReduceHeadBob(initReduce);
+    reduceBobEl.addEventListener('change', () => {
+      controller.setReduceHeadBob(reduceBobEl.checked);
+      writeStorage('IdentityLoop_ReduceHeadBob_v1', reduceBobEl.checked ? '1' : '0');
+    });
+  }
+}
 let hospitalStorage; try { hospitalStorage = exploring?roundsStorage:localStorage; } catch {}
 const hospitalSimulation = new HospitalSimulation({ storage: hospitalStorage, runKey: identityLoopMode ? identityManager.runSave.runSeed : 'linear-session' });
 window.addEventListener('pagehide',()=>hospitalSimulation.save());
@@ -279,7 +338,8 @@ uiManager = new UIManager(
     queueMicrotask(() => {
       const overlayActive =
         document.querySelector('.modal-overlay.active') ||
-        document.querySelector('.cutscene-overlay.active');
+        document.querySelector('.cutscene-overlay.active') ||
+        document.querySelector('#identity-loop-panel.visible, dialog.ward-card[open]');
 
       if (
         controller.enabled &&
@@ -297,6 +357,19 @@ uiManager = new UIManager(
   }
 );
 
+if (identityLoopMode && !exploring) {
+  const baseRecordEvidence = identityManager.recordEvidence.bind(identityManager);
+  identityManager.recordEvidence = evidence => {
+    const alreadyKnown = Boolean(evidence?.id && identityManager.runSave?.evidence?.[evidence.id]);
+    const recorded = baseRecordEvidence(evidence);
+    if (recorded && !alreadyKnown && !loadingMask?.isConnected) {
+      const label = evidence?.label || evidence?.summary || String(evidence?.visibleText || '').split('｜')[0] || '';
+      uiManager.showEvidenceToast?.(label);
+    }
+    return recorded;
+  };
+}
+
 uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep}:null;
 uiManager.openFieldNotes = () => {
   if(rounds){rounds.map.open();return true;}
@@ -304,10 +377,27 @@ uiManager.openFieldNotes = () => {
       document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #identity-loop-panel.visible, #asset-loading-mask, #quality-settings[open]')) return false;
   controller.resetInput();
   controller.enabled = false;
-  const entries = nightEntries(identityManager.runSave.evidence).map(item =>
-    anonymousNarrative(item.visibleText || item.summary || item.label || '舊版筆記字跡不清')
-  );
-  uiManager.openJournal(entries);
+  const rawEntries = nightEntries(identityManager.runSave.evidence);
+  const structuredEntries = rawEntries.map(item => {
+    const id = String(item?.id || '');
+    const text = anonymousNarrative(item.visibleText || item.summary || item.label || '舊版筆記字跡不清');
+    let group = 'field';
+    let groupLabel = '現場搜證';
+    if (/^(promise:|line:|ally:|ward:|er:|clinic:|CLINIC_|4b:|linked:|silence:)/i.test(id) || item?.category === 'witness') {
+      group = 'witness';
+      groupLabel = '證人與約定';
+    } else if (item?.category === 'route' || /^(archive:|office:|patrol:|m[0-9]|main|memory)/i.test(id)) {
+      group = 'main';
+      groupLabel = '主線記憶';
+    }
+    return { text, group, groupLabel };
+  });
+  const entries = structuredEntries.map(item => item.text);
+  const clearedCount = identityManager.metaSave?.completedGoodEnds?.length || 0;
+  uiManager.openJournal(entries, {
+    metaText: `　·　已找回記憶 ${clearedCount} / 4`,
+    structuredEntries
+  });
   return true;
 };
 const hospitalPanel = new HospitalPanel({ simulation: hospitalSimulation, controller, worldRouter,
@@ -317,7 +407,7 @@ const hospitalPanel = new HospitalPanel({ simulation: hospitalSimulation, contro
     if (soundCaption) uiManager.showSubtitle('現場', soundCaption, 2300);
   } });
 const touchControls = new TouchControls(controller, {
-  blocked: () => Boolean(document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing, details#quality-settings[open]')),
+  blocked: () => Boolean(document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing, details#quality-settings[open], #identity-loop-panel.visible, dialog.ward-card[open]')),
   inspect: item => { if (item) uiManager.showSubtitle('觀察', identityLoopMode ? anonymousNarrative(item.label) : item.label, 3000); },
   journal: () => identityLoopMode ? uiManager.openFieldNotes() : document.body.classList.toggle('touch-objective-open'),
   hasDialogue: () => Boolean(uiManager.dialogueSequence),
@@ -328,6 +418,7 @@ const touchTorch=document.getElementById('touch-torch');
 touchTorch.onclick=()=>torchSwitch.click();
 torchSwitch.checked=true;
 torchSwitch.onchange();
+torchReady=true;
 touchTorch.setAttribute('aria-pressed','true');
 torchSwitch.addEventListener('change',()=>touchTorch.setAttribute('aria-pressed',String(torchSwitch.checked)));
 document.getElementById('touch-objective').addEventListener('click',()=>{
@@ -399,6 +490,33 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
     location.reload();
   });
 },onRouteStep:step=>soundManager.setRouteTheme(identityManager.currentIdentity,step)});
+if (identityLoopMode && !exploring) {
+  uiManager.travelObjectiveResolver = (currentZone, destinations) => {
+    if (identityManager.runSave.runEnded) return null;
+    let targetZoneId = identityRouteDirector.awaitingZone
+      || identityRouteDirector.beats?.[identityRouteDirector.beatIndex]?.zoneId
+      || ROUTE_STEPS[identityRouteDirector.step || identityManager.currentRouteStep]?.zoneId
+      || null;
+    if (targetZoneId === 'phantom_6f') {
+      targetZoneId = (identityManager.currentIdentity === 'ZHANG' || identityManager.currentIdentity === 'CHEN')
+        ? 'first_campus_1f'
+        : 'first_campus_4f';
+    }
+    if (!targetZoneId || targetZoneId === currentZone) return null;
+    if (destinations.some(dest => dest.zoneId === targetZoneId)) {
+      return { zoneId: targetZoneId, badge: '目前目標' };
+    }
+    if ((targetZoneId.startsWith('second_campus_') || targetZoneId === 'skybridge' || targetZoneId === 'b1_dispatch_hub') &&
+        destinations.some(dest => dest.zoneId === 'first_campus_8f')) {
+      return { zoneId: 'first_campus_8f', badge: '往跨院天橋' };
+    }
+    if ((targetZoneId.startsWith('first_campus_') || targetZoneId === 'skybridge' || targetZoneId === 'b2_archive') &&
+        destinations.some(dest => dest.zoneId === 'second_campus_5f')) {
+      return { zoneId: 'second_campus_5f', badge: '往跨院天橋' };
+    }
+    return null;
+  };
+}
 if(identityLoopMode)worldRouter.hauntings=shiftHauntings(identityManager,controller,()=>
   identityRouteDirector.busy||uiManager.dialogueSequence||cinematicDirector.activeId||identityManager.runSave.runEnded);
 const hospitalCasePanel=new HospitalCasePanel({simulation:hospitalSimulation,controller,worldRouter,
@@ -1495,12 +1613,7 @@ controller.onInteract = async (interactable) => {
       const loopCount=persistentMemory.data.loopCount;
       if(loopCount>0){
         const lines=['「……你還在三樓嗎？」','「嘻嘻，你還在三樓。」','「嘻嘻，你逃不掉的。」','「你又回來了。」'];
-        uiManager.showSubtitle('電話',`（三秒雜音）\\n${lines[Math.min(loopCount,lines.length-1)]}`,4300);
-        return;
-      }
-      if(interactable.doorId==='SECOND_1F_HILLSIDE'){
-        soundManager.playDoorLockClack();
-        uiManager.showSubtitle('門禁','「夜間山側通行權限尚未開啟。」',2800);
+        uiManager.showSubtitle('電話',`（三秒雜音）\n${lines[Math.min(loopCount,lines.length-1)]}`,4300);
         return;
       }
       uiManager.showSubtitle('電話','（三秒雜音）\n「……你還在三樓嗎？」\n嘟——　嘟——　嘟——',4300);
@@ -1524,7 +1637,7 @@ controller.onInteract = async (interactable) => {
       gameState.setFlag('PHONE_CALL_KIND',null);
       gameState.setFlag('NIGHT_PATROL_RETURN_3F',true);
       floorStateManager.setPhase(GamePhase.NIGHT_PATROL);
-      uiManager.showSubtitle('護理站','「值班醫師，三樓警衛說你剛才在查哨點少簽一個名字，21:17 前要送巡查大表。你現在立刻下去補簽。」\\n值班醫師：「我？我一直在四樓值班室啊……」\\n護理站：「三樓說看著你的背影走過去的。快去吧。」',7200);
+      uiManager.showSubtitle('護理站','「值班醫師，三樓警衛說你剛才在查哨點少簽一個名字，21:17 前要送巡查大表。你現在立刻下去補簽。」\n值班醫師：「我？我一直在四樓值班室啊……」\n護理站：「三樓說看著你的背影走過去的。快去吧。」',7200);
     }else if(callKind==='ER_GHOST_0033'){
       gameState.setFlag('PHONE_CALL_KIND',null);
       gameState.setFlag('POST_2117_DUTY_CALL_DONE',true);
@@ -1542,7 +1655,7 @@ controller.onInteract = async (interactable) => {
         setTimeout(()=>{practical.intensity=brightness;},180);
       }
       if(roomLights[1])roomLights[1].intensity*=.4;
-      uiManager.showSubtitle('急診護理師','「值班醫師，不好意思。系統裡突然多了一筆掛號資料，可是我們這邊找不到病人。你對這筆資料有印象嗎？」\\n值班醫師：「我沒有印象。我下去看看病歷紀錄。」',6200);
+      uiManager.showSubtitle('急診護理師','「值班醫師，不好意思。系統裡突然多了一筆掛號資料，可是我們這邊找不到病人。你對這筆資料有印象嗎？」\n值班醫師：「我沒有印象。我下去看看病歷紀錄。」',6200);
     }else return;
     worldRouter.activeZoneInstance?.syncStoryState?.();
     uiManager.updateTasks();
@@ -2397,6 +2510,15 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.1);
 
   controller.update(delta);
+  if (torchSwitch.checked) {
+    if (controller.reduceHeadBob) {
+      torch.position.x = 0.16;
+      torch.position.y = -0.17;
+    } else {
+      torch.position.x = 0.16 + Math.sin(controller.bobTimer * 0.5) * 0.009;
+      torch.position.y = -0.17 + controller.bobOffset * 0.65;
+    }
+  }
   animateCabinets(worldRouter.activeZoneInstance,delta);
   if(identityLoopMode&&!exploring&&people[worldRouter.activeZoneId]){
     const zone=worldRouter.activeZoneInstance;

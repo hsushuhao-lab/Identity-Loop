@@ -41,7 +41,7 @@ export class TouchControls {
         if (point.dragged&&point.mode === 'move') {
           controller.touchMove.x = Math.max(-1, Math.min(1, (e.clientX - point.startX) / 48));
           controller.touchMove.z = Math.max(-1, Math.min(1, (point.startY - e.clientY) / 48));
-        } else if(point.dragged)controller.lookBy(e.clientX - point.x, e.clientY - point.y, .003);
+        } else if(point.dragged)controller.lookBy(e.clientX - point.x, e.clientY - point.y, controller.touchSensitivity || .003);
         point.x = e.clientX; point.y = e.clientY;
       });
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) target.addEventListener(type, e => {

@@ -1,4 +1,5 @@
 import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFireMemory.js';
+import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
 import {wardOutcome} from '../story/WardTape.js';
 import {interviewEnding} from '../story/NightInterviews.js';
 import { getGoodEnding, getM9Candidates, WRONG_MEMORY_LINES } from '../story/IdentityLoopEndings.js';
@@ -16,10 +17,15 @@ export class IdentityLoopPanel{
   constructor(manager,{debug=false,onNewRun=()=>{}}={}){
     this.manager=manager;this.debug=debug;this.onNewRun=onNewRun;this.root=document.getElementById('identity-loop-panel');this.onCommit=null;
     if(this.root)document.addEventListener('keydown',event=>{
-      if(event.defaultPrevented||!['Tab','Escape'].includes(event.code)||!this.root.classList.contains('archive-open'))return;
+      if(event.defaultPrevented||!['Tab','Escape'].includes(event.code))return;
       if(document.querySelector('.modal-overlay.active,.cutscene-overlay.active,.b2-fire-recap.active'))return;
-      event.preventDefault();
-      this.closeB2Archive();
+      if(this.root.classList.contains('archive-open')){
+        event.preventDefault();
+        this.closeB2Archive();
+      }else if(event.code==='Escape'&&this.root.classList.contains('m9-open')&&!this.manager.runSave.runEnded){
+        event.preventDefault();
+        this.deferM9();
+      }
     });
   }
   start(){this.manager.restoreOrStartRun();this.root?.classList.remove('visible','archive-open','m9-open','ending-open');this.render();}
@@ -93,7 +99,7 @@ export class IdentityLoopPanel{
     for(const item of nightEntries(this.manager.runSave.evidence||{})){
       const li=document.createElement('li');
       const label=String(item.label||item.milestone||'夜班紀錄');
-      const body=String(item.summary||item.visibleText||'').replace(/\\[object Object\\]/g,'舊版文字遺失，請查看現場原件');
+      const body=String(item.summary||item.visibleText||'').replace(/\[object Object\]/g,'舊版文字遺失，請查看現場原件');
       li.textContent=`${label}：${body}`;
       binderList.append(li);
     }
@@ -166,6 +172,32 @@ export class IdentityLoopPanel{
         const message=document.createElement('blockquote');
         message.className='night-letter';message.textContent='清晨留言　'+letter;body.append(message);
       }
+    }
+    const completed=this.manager.metaSave?.completedGoodEnds||[];
+    const ledger=document.createElement('section');ledger.className='identity-ending-ledger';
+    const ledgerGrid=document.createElement('div');ledgerGrid.className='identity-ending-ledger-grid';
+    if(typeof ledger.append==='function'&&typeof ledgerGrid.append==='function'){
+      const ledgerTitle=document.createElement('div');ledgerTitle.className='identity-ending-ledger-title';
+      ledgerTitle.textContent=`四夜值班歸檔總覽　${completed.length} / 4`;
+      ledger.append(ledgerTitle);
+      ['ZHANG','LI','ZHOU','CHEN'].forEach((id,idx)=>{
+        const slot=document.createElement('div');
+        const cleared=completed.includes(id);
+        const isCurrent=result.type==='GOOD_END'&&result.identity===id;
+        slot.className=`identity-ledger-slot${cleared?' cleared':''}${isCurrent?' current':''}`;
+        if(cleared){
+          const ending=getGoodEnding(id);
+          const profile=IDENTITY_PROFILES[id];
+          slot.textContent=`✓ ${profile.name} · ${ending.title}`;
+        }else{
+          slot.textContent=`◌ 夜班記憶 #${idx+1} · 尚未找回`;
+        }
+        ledgerGrid.append(slot);
+      });
+      ledger.append(ledgerGrid);
+      body.append(ledger);
+    }
+    if(result.type==='GOOD_END'){
       const replay=document.createElement('button');replay.type='button';replay.className='identity-ending-replay';replay.textContent='重看本輪結局動畫';
       replay.addEventListener('click',()=>this.onReplayEnding?.(result));body.append(replay);
     }

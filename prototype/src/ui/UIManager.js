@@ -73,6 +73,14 @@ export class UIManager {
     this.elevatorCutscene = document.getElementById('elevator-cutscene');
     this.debugPanel = document.getElementById('debug-panel');
     this.timeEl = document.querySelector('.hud-time');
+    this.dialogueHistory = [];
+    this.journalTab = 'notes';
+    this.journalFilter = 'all';
+    this.journalPlainEntries = null;
+    this.journalStructuredEntries = null;
+    this.evidenceToastTimer = null;
+    this.travelObjectiveResolver = null;
+    this.travelQuickButtons = [];
 
     this.initEvents();
     this.updateTasks();
@@ -86,6 +94,9 @@ export class UIManager {
       if (evt === 'time_changed') this.updateTime();
       if (evt === 'flag_changed') this.updateTasks();
       if (evt === 'loop_reset') {
+        this.dialogueHistory = [];
+        const toast = document.getElementById('evidence-toast');
+        if (toast) toast.hidden = true;
         this.updateTasks();
         this.updateTime();
         this.closeAllTransientOverlays();
@@ -235,16 +246,60 @@ export class UIManager {
       this.finalHandoffHandler?.({name:TRUE_NAME_CANON,employeeId});
     });
 
+    const bindEnter=(id,action)=>{
+      document.getElementById(id)?.addEventListener('keydown',e=>{
+        if(e.key==='Enter'&&!e.isComposing&&!e.repeat){
+          e.preventDefault();
+          action();
+        }
+      });
+    };
+    bindEnter('his-account',()=>document.getElementById('btn-his-login')?.click());
+    bindEnter('his-password',()=>document.getElementById('btn-his-login')?.click());
+    bindEnter('locker-code',()=>document.getElementById('btn-unlock-locker')?.click());
+    bindEnter('office302-code',()=>document.getElementById('btn-unlock-302')?.click());
+    bindEnter('final-employee-id',()=>document.getElementById('btn-submit-final-handoff')?.click());
+
+    document.querySelectorAll('#journal-tabs [data-journal-tab]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        this.journalTab=btn.dataset.journalTab||'notes';
+        soundManager.playClick();
+        this.renderJournalBody();
+      });
+    });
+
+    this.subtitleEl?.addEventListener('click',event=>{
+      if(this.dialogueSequence&&!event.target?.closest?.('#subtitle-next'))this.advanceDialogue();
+    });
+
     document.addEventListener('keydown', event => {
-      if (!this.dialogueSequence || event.code !== 'KeyE') return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      if (!event.repeat) this.advanceDialogue();
+      if (!this.dialogueSequence) return;
+      if (event.code === 'KeyE') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) this.advanceDialogue();
+        return;
+      }
+      if ((event.code === 'Space' || event.code === 'Enter') &&
+          !document.querySelector('.modal-overlay.active') &&
+          !event.target?.closest?.('button,input,select,textarea,summary,a')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) this.advanceDialogue();
+      }
     }, true);
 
     // Debug toggle with Backquote (~)
     document.addEventListener('keydown', (e) => {
       if(this.closeSlipInspection)return;
+      if(this.elevatorCutscene?.dataset.selecting==='true'&&/^[1-9]$/.test(e.key)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){
+        const quickBtn=this.travelQuickButtons?.[Number(e.key)-1];
+        if(quickBtn&&!quickBtn.disabled){
+          e.preventDefault();
+          quickBtn.click();
+          return;
+        }
+      }
       if(this.archiveModal?.classList.contains('active')){
         if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
           e.preventDefault();
@@ -301,6 +356,8 @@ export class UIManager {
         if (this.bed33Modal?.classList.contains('active')) this.closeBed33Assignment();
         if (this.storyChoiceModal?.classList.contains('active')) this.closeStoryChoice();
         if (this.finalHandoffModal?.classList.contains('active')) this.closeFinalHandoff();
+        const chenModal = document.getElementById('chen-5042-modal');
+        if (chenModal?.classList.contains('active')) chenModal.querySelector('#chen-5042-cancel')?.click();
       }
     });
   }
@@ -335,13 +392,24 @@ export class UIManager {
     const line = sequence.lines[sequence.index++];
     if (!line) {
       this.dialogueSequence = null;
-      this.subtitleEl.classList.remove('visible');
+      this.subtitleEl.classList.remove('visible','dialogue-clickable');
       this.subtitleEl.querySelector('.subtitle-action').hidden=true;
       sequence.onComplete?.();
       return;
     }
     this.setSubtitleContent(line.speaker,line.text,sequence);
     this.subtitleEl.classList.add('visible');
+  }
+
+  recordDialogueHistory(speaker,text){
+    const cleanSpeaker=String(speaker||'').trim();
+    const cleanText=String(text||'').trim();
+    if(!cleanText)return;
+    const prev=this.dialogueHistory[this.dialogueHistory.length-1];
+    if(prev&&prev.speaker===cleanSpeaker&&prev.text===cleanText)return;
+    const time=this.gameState.getDisplayTime?.()||this.gameState.gameTime||'';
+    this.dialogueHistory.push({time,speaker:cleanSpeaker,text:cleanText});
+    if(this.dialogueHistory.length>50)this.dialogueHistory.shift();
   }
 
   setSubtitleContent(speaker,text,sequence=null){
@@ -354,9 +422,13 @@ export class UIManager {
     portrait.classList.toggle('witness-photo',!!witness);
     const action=this.subtitleEl.querySelector('.subtitle-action');
     action.hidden=!sequence;
+    this.subtitleEl.classList?.toggle?.('dialogue-clickable',Boolean(sequence));
     if(sequence)document.getElementById('subtitle-progress').textContent=`${sequence.index} / ${sequence.lines.length}`;
-    this.subtitleSpeakerEl.textContent=witness?witness[2]+'・'+speaker:isIdentityRouteMode()?anonymousNarrative(speaker):speaker;
-    this.subtitleTextEl.textContent=isIdentityRouteMode()?anonymousNarrative(text):text;
+    const shownSpeaker=witness?witness[2]+'・'+speaker:isIdentityRouteMode()?anonymousNarrative(speaker):speaker;
+    const shownText=isIdentityRouteMode()?anonymousNarrative(text):text;
+    this.subtitleSpeakerEl.textContent=shownSpeaker;
+    this.subtitleTextEl.textContent=shownText;
+    this.recordDialogueHistory(shownSpeaker,shownText);
   }
 
   showSubtitle(speaker, text, duration = 6500) {
@@ -405,6 +477,7 @@ export class UIManager {
       }
     }
     this.workstationModal.classList.add('active');
+    if(!this.gameState.getFlag('HIS_CREDENTIALS'))setTimeout(()=>document.getElementById('his-account')?.focus?.(),0);
   }
 
   closeWorkstation() {
@@ -454,6 +527,7 @@ export class UIManager {
     const input=document.getElementById('locker-code');
     if(input&&!opened)input.value=!isIdentityRouteMode()&&persistentMemory.data.knownCodes.pass_1700?'1700':'';
     this.lockerModal?.classList.add('active');
+    if(input&&!opened)setTimeout(()=>input.focus?.(),0);
   }
 
   closeLocker() {
@@ -497,7 +571,8 @@ export class UIManager {
     const close=()=>{root.classList.remove('active');this.onTerminalClose?.();};
     body.querySelector('#chen-5042-cancel').onclick=close;
     let unlocking=false;
-    body.querySelector('#chen-5042-submit').onclick=()=>{
+    const submitBtn=body.querySelector('#chen-5042-submit');
+    submitBtn.onclick=()=>{
       if(unlocking)return;
       const value=(input.value||'').replace(/\D/g,'').slice(0,4);
       if(value!=='5042'){
@@ -506,7 +581,7 @@ export class UIManager {
         return;
       }
       unlocking=true;
-      body.querySelector('#chen-5042-submit').disabled=true;
+      submitBtn.disabled=true;
       body.querySelector('#chen-5042-cancel').disabled=true;
       this.gameState.setFlag('CHEN_5042_LOCKBOX_OPENED',true);
       status.textContent='5－0－4－2。喀噠。箱蓋彈開。';
@@ -514,6 +589,7 @@ export class UIManager {
       setTimeout(()=>{close();onUnlock?.();},620);
     };
     input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,4);});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();submitBtn.click();}});
     root.classList.add('active');
     setTimeout(()=>input.focus(),0);
   }
@@ -651,6 +727,7 @@ export class UIManager {
     const input=document.getElementById('office302-code');
     if(input&&persistentMemory.data.knownCodes.pass_3082)input.value='3082';
     this.office302Modal?.classList.add('active');
+    setTimeout(() => input?.focus?.(), 0);
   }
 
   close302Keypad() {
@@ -822,27 +899,149 @@ export class UIManager {
 
   setBed33Handlers(handlers){this.bed33Handlers=handlers;}
 
-  openJournal(entries){
+  openJournal(entries, { metaText = '', structuredEntries = null } = {}){
     document.exitPointerLock?.();
-    const notes=document.getElementById('journal-notes');
-    const count=document.getElementById('journal-loop-count');
-    const lines=entries ?? persistentMemory.data.journalNotes.map(note=>note.text);
-    if(count)count.textContent=entries
-      ? `${this.gameState.gameTime}　／　本次夜班　·　${lines.length} 筆紀錄`
-      : persistentMemory.data.loopCount===0?'這是第一次值班。':`已經回到這個夜班 ${persistentMemory.data.loopCount} 次。`;
-    if(notes){
-      notes.replaceChildren();
-      if(!lines.length){
-        const empty=document.createElement('div');empty.className='journal-empty';
-        empty.textContent=entries?'今晚還沒有留下筆記。':'除了印好的醫療換算表，沒有其他筆記。';notes.appendChild(empty);
-      }else{
-        for(const line of lines){
-          const row=document.createElement('div');row.className='journal-note';row.textContent=line;notes.appendChild(row);
-        }
-      }
-    }
+    this.journalPlainEntries = entries ?? null;
+    this.journalStructuredEntries = Array.isArray(structuredEntries) ? structuredEntries : null;
+    this.journalTab = 'notes';
+    this.journalFilter = 'all';
+    const count = document.getElementById('journal-loop-count');
+    const lines = entries ?? persistentMemory.data.journalNotes.map(note=>note.text);
+    if(count) count.textContent = entries
+      ? `${this.gameState.gameTime}　／　本次夜班　·　${lines.length} 筆紀錄${metaText}`
+      : persistentMemory.data.loopCount===0 ? '這是第一次值班。' : `已經回到這個夜班 ${persistentMemory.data.loopCount} 次。`;
+    this.renderJournalBody();
     this.journalModal?.classList.add('active');
     document.getElementById('btn-close-journal')?.focus();
+  }
+
+  renderJournalBody(){
+    const notes = document.getElementById('journal-notes');
+    const filtersEl = document.getElementById('journal-filters');
+    const transcriptTabBtn = document.getElementById('journal-tab-transcript');
+    if (transcriptTabBtn) transcriptTabBtn.textContent = `近期對話 (${this.dialogueHistory.length})`;
+    document.querySelectorAll('#journal-tabs [data-journal-tab]').forEach(btn => {
+      const active = (btn.dataset.journalTab || 'notes') === this.journalTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (!notes) return;
+    notes.replaceChildren();
+
+    if (this.journalTab === 'transcript') {
+      if (filtersEl) { filtersEl.hidden = true; filtersEl.replaceChildren(); }
+      if (!this.dialogueHistory.length) {
+        const empty = document.createElement('div');
+        empty.className = 'journal-empty';
+        empty.textContent = '今晚還沒有對話紀錄。';
+        notes.appendChild(empty);
+        return;
+      }
+      for (const entry of this.dialogueHistory) {
+        const row = document.createElement('div');
+        row.className = 'journal-transcript-item';
+        const meta = document.createElement('div');
+        meta.className = 'journal-transcript-meta';
+        meta.textContent = `${entry.time ? `[${entry.time}] ` : ''}${entry.speaker || '系統'}`;
+        const body = document.createElement('div');
+        body.className = 'journal-transcript-body';
+        body.textContent = entry.text;
+        row.append(meta, body);
+        notes.appendChild(row);
+      }
+      notes.scrollTop = notes.scrollHeight;
+      return;
+    }
+
+    const structured = this.journalStructuredEntries;
+    if (structured?.length) {
+      if (filtersEl) {
+        filtersEl.replaceChildren();
+        const groups = ['main', 'witness', 'field'].filter(g => structured.some(item => item.group === g));
+        if (groups.length > 0) {
+          filtersEl.hidden = false;
+          const makeFilterBtn = (filterKey, label) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'journal-filter-btn';
+            btn.dataset.journalFilter = filterKey;
+            btn.textContent = label;
+            const isActive = this.journalFilter === filterKey;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+            btn.addEventListener('click', () => {
+              this.journalFilter = filterKey;
+              soundManager.playClick();
+              this.renderJournalBody();
+            });
+            return btn;
+          };
+          filtersEl.appendChild(makeFilterBtn('all', '全部'));
+          for (const g of groups) {
+            const sample = structured.find(item => item.group === g);
+            filtersEl.appendChild(makeFilterBtn(g, sample?.groupLabel || g));
+          }
+        } else {
+          filtersEl.hidden = true;
+        }
+      }
+      const visibleItems = this.journalFilter === 'all'
+        ? structured
+        : structured.filter(item => item.group === this.journalFilter);
+      if (!visibleItems.length) {
+        const empty = document.createElement('div');
+        empty.className = 'journal-empty';
+        empty.textContent = '這個分類目前沒有紀錄。';
+        notes.appendChild(empty);
+        return;
+      }
+      for (const item of visibleItems) {
+        const row = document.createElement('div');
+        row.className = 'journal-note';
+        if (item.groupLabel) {
+          const tag = document.createElement('span');
+          tag.className = 'journal-tag';
+          tag.dataset.group = item.group || 'field';
+          tag.textContent = item.groupLabel;
+          row.appendChild(tag);
+        }
+        row.appendChild(document.createTextNode(item.text));
+        notes.appendChild(row);
+      }
+      return;
+    }
+
+    if (filtersEl) { filtersEl.hidden = true; filtersEl.replaceChildren(); }
+    const lines = this.journalPlainEntries ?? persistentMemory.data.journalNotes.map(note=>note.text);
+    if (!lines.length) {
+      const empty = document.createElement('div');
+      empty.className = 'journal-empty';
+      empty.textContent = this.journalPlainEntries ? '今晚還沒有留下筆記。' : '除了印好的醫療換算表，沒有其他筆記。';
+      notes.appendChild(empty);
+    } else {
+      for (const line of lines) {
+        const row = document.createElement('div');
+        row.className = 'journal-note';
+        row.textContent = line;
+        notes.appendChild(row);
+      }
+    }
+  }
+
+  showEvidenceToast(label = ''){
+    const toast = document.getElementById('evidence-toast');
+    if (!toast) return;
+    const raw = String(label || '').trim();
+    const safe = isIdentityRouteMode() ? anonymousNarrative(raw) : raw;
+    const shortLabel = safe.length > 28 ? `${safe.slice(0, 27)}…` : safe;
+    toast.textContent = shortLabel
+      ? `✎ 已記入夜班筆記：${shortLabel} · Tab`
+      : '✎ 已記入夜班筆記 · Tab';
+    toast.hidden = false;
+    if (this.evidenceToastTimer) clearTimeout(this.evidenceToastTimer);
+    this.evidenceToastTimer = setTimeout(() => {
+      toast.hidden = true;
+    }, 3000);
   }
 
   closeJournal(resume=true){
@@ -1121,6 +1320,7 @@ export class UIManager {
     const employeeId=document.getElementById('final-employee-id');if(employeeId)employeeId.value='';
     document.getElementById('final-handoff-status').textContent='IDENTITY VERIFICATION REQUIRED';
     this.finalHandoffModal?.classList.add('active');
+    setTimeout(() => employeeId?.focus?.(), 0);
   }
 
   setHandoffDecisionHandler(handler){this.handoffDecisionHandler=handler;}
@@ -1234,6 +1434,9 @@ export class UIManager {
     btnGrid.style.gap = '8px';
     btnGrid.style.margin = '14px 0';
 
+    const targetInfo = this.travelObjectiveResolver?.(currentZone, destinations, kind) || null;
+    this.travelQuickButtons = [];
+
     for (const destination of [...destinations].sort((a,b) => b.floorNum-a.floorNum)) {
       const destFloor = destination.floorNum || Number(destination.zoneId.match(/_([0-9])f/)?.[1] || 0);
       const isCurrent = destination.zoneId === currentZone;
@@ -1265,12 +1468,42 @@ export class UIManager {
       }
 
       if (isLocked) {
-        button.innerHTML = `<span>🔒 ${destination.label}</span> <span style="font-size:12px;color:#e89078;">需先完成 3F 交班手續</span>`;
+        const lockSpan = document.createElement('span');
+        lockSpan.textContent = `🔒 ${destination.label}`;
+        const lockHint = document.createElement('span');
+        lockHint.style.cssText = 'font-size:12px;color:#e89078;';
+        lockHint.textContent = '需先完成 3F 交班手續';
+        button.append(lockSpan, lockHint);
         button.disabled = true;
         button.style.opacity = '0.5';
         button.style.cursor = 'not-allowed';
       } else {
-        button.innerHTML = `<span>${destination.label}</span> <span style="font-size:12px;color:#79d2a6;">${directionBadge}</span>`;
+        const leftSpan = document.createElement('span');
+        leftSpan.className = 'travel-floor-main';
+        if (!isCurrent && this.travelQuickButtons.length < 9) {
+          this.travelQuickButtons.push(button);
+          const kbd = document.createElement('kbd');
+          kbd.className = 'travel-key';
+          kbd.textContent = String(this.travelQuickButtons.length);
+          leftSpan.appendChild(kbd);
+        }
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = destination.label;
+        leftSpan.appendChild(labelSpan);
+
+        if (!isCurrent && targetInfo?.zoneId === destination.zoneId && targetInfo?.badge) {
+          button.classList.add('travel-target');
+          const targetBadge = document.createElement('span');
+          targetBadge.className = 'travel-objective-badge';
+          targetBadge.textContent = `★ ${targetInfo.badge}`;
+          leftSpan.appendChild(targetBadge);
+        }
+
+        const dirSpan = document.createElement('span');
+        dirSpan.style.cssText = 'font-size:12px;color:#79d2a6;';
+        dirSpan.textContent = directionBadge;
+        button.append(leftSpan, dirSpan);
+
         button.disabled = isCurrent;
         if (isCurrent) {
           button.style.opacity = '0.6';
@@ -1296,6 +1529,7 @@ export class UIManager {
 
   runTravelTransition(destination,fromFloor,onSelect,kind,onPrefetch=null) {
     if(this.elevatorCutscene.dataset.travelling==='true')return;
+    this.travelQuickButtons = [];
     this.elevatorCutscene.dataset.selecting='false';
     this.elevatorCutscene.dataset.travelling='true';
     const up=destination.floorNum>fromFloor;
@@ -1351,6 +1585,7 @@ export class UIManager {
 
   closeTravelSelector() {
     if(this.elevatorCutscene.dataset.travelling==='true')return;
+    this.travelQuickButtons = [];
     this.elevatorCutscene.dataset.selecting = 'false';
     this.elevatorCutscene.classList.remove('active');
     this.onElevatorTransitionComplete?.();

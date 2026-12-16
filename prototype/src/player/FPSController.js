@@ -4,6 +4,11 @@ import { soundManager } from '../audio/SoundManager.js';
 import {doorHardwareSurface,firstWorldSurface,pickTapDestination,tapBoundaryAt,tapFocusPoint,visibleInWorld} from './TapDestination.js';
 import {tabletopApproach} from './TabletopApproach.js';
 
+export const BASE_MOUSE_SENSITIVITY = 0.00105;
+export const BASE_DRAG_SENSITIVITY = 0.004;
+export const BASE_TOUCH_SENSITIVITY = 0.003;
+export const BASE_ZOOM_FOV = 44;
+
 export class FPSController {
   constructor(camera, domElement, colliders, interactables, walkables = []) {
     this.camera = camera;
@@ -25,10 +30,35 @@ export class FPSController {
     this.playerRadius = 0.35;
     this.eyeHeight = 1.7;
 
-    // Comfort-tuned camera angles. Lower sensitivity + lower bob reduces motion sickness.
+    // Comfort-tuned camera angles & scaling.
     this.pitch = 0;
     this.yaw = 0;
-    this.mouseSensitivity = 0.00105;
+    this.sensitivityScale = 1.0;
+    this.mouseSensitivity = BASE_MOUSE_SENSITIVITY;
+    this.dragSensitivity = BASE_DRAG_SENSITIVITY;
+    this.touchSensitivity = BASE_TOUCH_SENSITIVITY;
+    this.reduceHeadBob = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    this.bobOffset = 0;
+    this.baseFov = camera.fov || 68;
+    this.zooming = false;
+    this.getZoneId = null;
+
+    // Pre-allocated scratch math objects to eliminate per-frame GC churn
+    this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._up = new THREE.Vector3(0, 1, 0);
+    this._forward = new THREE.Vector3();
+    this._right = new THREE.Vector3();
+    this._toTarget = new THREE.Vector3();
+    this._rayOrigin = new THREE.Vector3();
+    this._rayDown = new THREE.Vector3(0, -1, 0);
+    this._boxMin = new THREE.Vector3();
+    this._boxMax = new THREE.Vector3();
+    this._playerBox = new THREE.Box3();
+    this._centerNdc = new THREE.Vector2(0, 0);
+    this._anchorDir = new THREE.Vector3();
+    this._anchorRay = new THREE.Ray();
+    this._anchorHit = new THREE.Vector3();
+    this._aimVec = new THREE.Vector3();
 
     // Head bob & footsteps
     this.bobTimer = 0;
@@ -59,13 +89,38 @@ export class FPSController {
     this.initEvents();
   }
 
+  setSensitivityScale(scale) {
+    const clamped = Math.max(0.4, Math.min(2.5, Number(scale) || 1.0));
+    this.sensitivityScale = clamped;
+    this.mouseSensitivity = BASE_MOUSE_SENSITIVITY * clamped;
+    this.dragSensitivity = BASE_DRAG_SENSITIVITY * clamped;
+    this.touchSensitivity = BASE_TOUCH_SENSITIVITY * clamped;
+    return this.sensitivityScale;
+  }
+
+  setReduceHeadBob(reduced) {
+    this.reduceHeadBob = Boolean(reduced);
+    if (this.reduceHeadBob) this.bobOffset = 0;
+    return this.reduceHeadBob;
+  }
+
   initEvents() {
     let dragging=false,dragged=false;
+    this.domElement.addEventListener?.('contextmenu', event => {
+      event.preventDefault();
+    });
     this.domElement.addEventListener('mousedown',event=>{
+      if (event.button === 2) {
+        if (this.enabled && !this.touchMode) this.zooming = true;
+        return;
+      }
       dragging=this.enabled&&!this.touchMode&&!this.isLocked&&event.button===0;
       dragged=false;
     });
-    document.addEventListener('mouseup',()=>{dragging=false;});
+    document.addEventListener('mouseup',event=>{
+      if (event?.button === 2) { this.zooming = false; return; }
+      dragging=false;
+    });
     this.domElement.addEventListener('click', () => {
       void soundManager.ensureRunning();
       if (this.enabled && !this.isLocked && !dragged) {
@@ -96,7 +151,7 @@ export class FPSController {
         // Only a drag that began on the canvas should rotate the view.
         if(dragging && (e.buttons&1) && this.enabled && (e.movementX||e.movementY)){
           dragged=true;
-          this.lookBy(e.movementX,e.movementY,0.004);
+          this.lookBy(e.movementX,e.movementY,this.dragSensitivity);
         }
         cursorX=e.clientX;cursorY=e.clientY;
         return;
@@ -137,6 +192,11 @@ export class FPSController {
         case 'ShiftLeft': case 'ShiftRight':
           this.keys.shift = true;
           break;
+        case 'KeyZ':
+          if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.target?.matches?.('input,select,textarea,[contenteditable]')) {
+            this.zooming = true;
+          }
+          break;
         case 'KeyE':
           if (!e.repeat) this.interact();
           break;
@@ -150,6 +210,7 @@ export class FPSController {
         case 'KeyA': case 'ArrowLeft': this.keys.left = false; break;
         case 'KeyD': case 'ArrowRight': this.keys.right = false; break;
         case 'ShiftLeft': case 'ShiftRight': this.keys.shift = false; break;
+        case 'KeyZ': this.zooming = false; break;
       }
     });
     globalThis.window?.addEventListener?.('blur', () => {dragging=false;this.resetInput();});
@@ -163,6 +224,11 @@ export class FPSController {
   resetInput() {
     for (const key of Object.keys(this.keys)) this.keys[key] = false;
     this.touchMove.x = this.touchMove.z = 0; this.touchRun = false;
+    this.zooming = false;
+    if (this.camera && this.baseFov && this.camera.fov !== this.baseFov) {
+      this.camera.fov = this.baseFov;
+      this.camera.updateProjectionMatrix?.();
+    }
     this.velocity.set(0, 0, 0); this.cancelAutoMove();
   }
 
@@ -170,16 +236,16 @@ export class FPSController {
 
   lookBy(x, y, sensitivity = this.mouseSensitivity) {
     if (!this.enabled) return;
-    this.yaw -= x * sensitivity; this.pitch -= y * sensitivity;
+    const zoomFactor = this.baseFov && this.camera.fov !== this.baseFov ? (this.camera.fov / this.baseFov) : 1;
+    const step = sensitivity * zoomFactor;
+    this.yaw -= x * step; this.pitch -= y * step;
     this.pitch = Math.max(-Math.PI / 2.35, Math.min(Math.PI / 2.35, this.pitch));
     this.updateCameraRotation();
   }
 
   updateCameraRotation() {
-    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
-    euler.x = this.pitch;
-    euler.y = this.yaw;
-    this.camera.quaternion.setFromEuler(euler);
+    this._euler.set(this.pitch, this.yaw, 0, 'YXZ');
+    this.camera.quaternion.setFromEuler(this._euler);
   }
 
   handleDoubleClick(event) {
@@ -205,7 +271,7 @@ export class FPSController {
   }
 
   facePoint(point){
-    const aim=point.clone().sub(this.position);
+    const aim = this._aimVec.copy(point).sub(this.position);
     this.yaw=Math.atan2(-aim.x,-aim.z);
     this.pitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
     this.updateCameraRotation();
@@ -222,7 +288,15 @@ export class FPSController {
   }
 
   update(delta) {
-    if (!this.enabled) { this.cancelAutoMove();return; }
+    if (!this.enabled) {
+      this.cancelAutoMove();
+      this.zooming = false;
+      if (this.camera && this.baseFov && this.camera.fov !== this.baseFov) {
+        this.camera.fov = this.baseFov;
+        this.camera.updateProjectionMatrix?.();
+      }
+      return;
+    }
 
     if(this.autoMoveOrigin==='touch'){
       this.autoMoveElapsed=(this.autoMoveElapsed||0)+delta;
@@ -235,7 +309,8 @@ export class FPSController {
     if (manualInput) this.cancelAutoMove();
 
     // Movement calculation
-    const moveSpeed = this.keys.shift || this.touchRun ? 3.35 : 2.15;
+    const sprinting = Boolean(this.keys.shift || this.touchRun);
+    const moveSpeed = sprinting ? 3.35 : 2.15;
     const damping = 12.0;
 
     this.velocity.x -= this.velocity.x * damping * delta;
@@ -253,15 +328,15 @@ export class FPSController {
     }
 
     // World-space displacement for manual movement.
-    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
-    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
+    this._forward.set(0, 0, -1).applyAxisAngle(this._up, this.yaw);
+    this._right.set(1, 0, 0).applyAxisAngle(this._up, this.yaw);
 
-    let deltaX = (forward.x * this.velocity.z + right.x * this.velocity.x) * delta;
-    let deltaZ = (forward.z * this.velocity.z + right.z * this.velocity.x) * delta;
+    let deltaX = (this._forward.x * this.velocity.z + this._right.x * this.velocity.x) * delta;
+    let deltaZ = (this._forward.z * this.velocity.z + this._right.z * this.velocity.x) * delta;
 
     // Double-click movement only runs when the player is not pressing movement keys.
     if (!manualInput && this.autoMoveTarget) {
-      const toTarget = new THREE.Vector3(
+      const toTarget = this._toTarget.set(
         this.autoMoveTarget.x - this.position.x,
         0,
         this.autoMoveTarget.z - this.position.z
@@ -287,31 +362,48 @@ export class FPSController {
       }
     }
 
+    const prevX = this.position.x;
+    const prevZ = this.position.z;
     this.moveWithCollision(deltaX, deltaZ);
 
-    // Footsteps and reduced head bobbing for comfort.
-    const moving = Math.abs(deltaX) + Math.abs(deltaZ) > 0.0001;
-    const horizontalSpeed = moving ? Math.sqrt(deltaX * deltaX + deltaZ * deltaZ) / Math.max(delta, 0.0001) : 0;
+    // Measure actual displacement after collision so blocked wall pushing never triggers footsteps/bob.
+    const actualDx = this.position.x - prevX;
+    const actualDz = this.position.z - prevZ;
+    const actualDist = Math.hypot(actualDx, actualDz);
+    const horizontalSpeed = actualDist / Math.max(delta, 0.0001);
     if (horizontalSpeed > 0.2) {
-      this.bobTimer += delta * (this.keys.shift ? 9.5 : 7.0);
-      this.distanceWalked += horizontalSpeed * delta;
+      this.bobTimer += delta * (sprinting ? 9.5 : 7.0);
+      this.distanceWalked += actualDist;
 
-      if (this.distanceWalked - this.lastFootstepDistance > (this.keys.shift ? 1.8 : 1.45)) {
-        soundManager.playFootstep();
+      if (this.distanceWalked - this.lastFootstepDistance > (sprinting ? 1.8 : 1.45)) {
+        soundManager.playFootstep(this.getZoneId?.() || '', sprinting);
         this.lastFootstepDistance = this.distanceWalked;
       }
     } else {
       this.bobTimer = 0;
     }
 
-    const bobOffset = Math.sin(this.bobTimer) * 0.012;
-    this.camera.position.set(this.position.x, this.position.y + bobOffset, this.position.z);
+    const targetBob = (!this.reduceHeadBob && horizontalSpeed > 0.2) ? Math.sin(this.bobTimer) * 0.012 : 0;
+    this.bobOffset += (targetBob - this.bobOffset) * (1 - Math.exp(-12 * Math.max(delta, 0)));
+    this.camera.position.set(this.position.x, this.position.y + this.bobOffset, this.position.z);
+
+    if (this.camera && this.baseFov) {
+      const targetFov = this.zooming ? Math.min(this.baseFov, BASE_ZOOM_FOV) : this.baseFov;
+      if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+        this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-12 * Math.max(delta, 0)));
+        this.camera.updateProjectionMatrix?.();
+      } else if (this.camera.fov !== targetFov) {
+        this.camera.fov = targetFov;
+        this.camera.updateProjectionMatrix?.();
+      }
+    }
 
     this.updateRaycast();
   }
 
   groundHeightAt(x, z, feetY, stepLimit = .35) {
-    this.groundRaycaster.set(new THREE.Vector3(x, feetY + stepLimit + .02, z), new THREE.Vector3(0, -1, 0));
+    this._rayOrigin.set(x, feetY + stepLimit + .02, z);
+    this.groundRaycaster.set(this._rayOrigin, this._rayDown);
     this.groundRaycaster.far = stepLimit * 2 + .04;
     const hit = this.groundRaycaster.intersectObjects(this.walkables, false)[0];
     return hit ? hit.point.y : null;
@@ -368,19 +460,18 @@ export class FPSController {
     const r = this.playerRadius;
     const bottomY = this.position.y - this.eyeHeight + 0.15;
     const topY = this.position.y + 0.25;
-    const playerBox = new THREE.Box3(
-      new THREE.Vector3(x - r, bottomY, z - r),
-      new THREE.Vector3(x + r, topY, z + r)
-    );
+    this._boxMin.set(x - r, bottomY, z - r);
+    this._boxMax.set(x + r, topY, z + r);
+    this._playerBox.set(this._boxMin, this._boxMax);
 
-    return this.colliders.find(box=>playerBox.intersectsBox(box));
+    return this.colliders.find(box=>this._playerBox.intersectsBox(box));
   }
 
   checkCollision(x,z){return Boolean(this.collisionAt(x,z));}
 
   updateRaycast() {
     this.camera.updateMatrixWorld(true);
-    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
+    this.raycaster.setFromCamera(this._centerNdc, this.camera);
 
     // Only test full scene geometry when an action is under the reticle.
     const candidates=this.interactables.filter(o=>o?.isObject3D&&o.userData?.interactable);
@@ -423,9 +514,9 @@ export class FPSController {
           // Anchors describe a work area, sometimes below a desk surface.
           // A full-height barrier between the player and that area blocks use.
           if(distance>0){
-            const direction=new THREE.Vector3(item.position.x-this.position.x,0,item.position.z-this.position.z).normalize();
-            const line=new THREE.Ray(this.position,direction),point=new THREE.Vector3();
-            if(this.colliders.some(box=>line.intersectBox(box,point)&&point.distanceTo(this.position)<distance-.02))continue;
+            this._anchorDir.set(item.position.x-this.position.x,0,item.position.z-this.position.z).normalize();
+            this._anchorRay.set(this.position,this._anchorDir);
+            if(this.colliders.some(box=>this._anchorRay.intersectBox(box,this._anchorHit)&&this._anchorHit.distanceTo(this.position)<distance-.02))continue;
           }
           nearest = item;
           nearestDistance = distance;
@@ -445,6 +536,7 @@ export class FPSController {
     this.resetInput();
     this.position.set(x, y, z);
     this.velocity.set(0, 0, 0);
+    this.bobOffset = 0;
     for (const key of Object.keys(this.keys)) this.keys[key] = false;
     for (const surface of this.walkables) surface.updateWorldMatrix(true, false);
     const ground = this.groundHeightAt(x, z, y - this.eyeHeight, 1);

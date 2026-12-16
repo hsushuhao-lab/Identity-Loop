@@ -35,12 +35,12 @@ export function scorePhrase(identity,mood,phrase=0){
 }
 
 export class HospitalScore{
-  constructor(ctx,identity,step){
+  constructor(ctx,identity,step,destination=ctx.destination){
     this.ctx=ctx;this.identity=identity;this.step=step;this.phrase=0;this.voices=new Set();this.stopped=false;
     this.gain=ctx.createGain();this.gain.gain.value=1;
     this.filter=ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.Q.value=.55;
     this.limiter=ctx.createDynamicsCompressor();this.limiter.threshold.value=-20;this.limiter.knee.value=10;this.limiter.ratio.value=4;this.limiter.attack.value=.015;this.limiter.release.value=.35;
-    this.filter.connect(this.gain);this.gain.connect(this.limiter);this.limiter.connect(ctx.destination);
+    this.filter.connect(this.gain);this.gain.connect(this.limiter);this.limiter.connect(destination||ctx.destination);
     this.next=ctx.currentTime+.06;
   }
   playPhrase(mood,at=this.ctx.currentTime){

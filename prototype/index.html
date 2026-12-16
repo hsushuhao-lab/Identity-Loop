@@ -149,7 +149,11 @@
     <span><kbd>滑鼠</kbd> 慢速視角</span>
     <span><kbd>雙擊</kbd> 自動走近物品 / 地面</span>
     <span><kbd>E</kbd> 互動</span>
+    <span><kbd>F</kbd> 巡房手電筒</span>
+    <span><kbd>右鍵</kbd> / <kbd>Z</kbd> 拉近觀察</span>
     <span><kbd>Tab</kbd> 醫師手冊</span>
+    <span><kbd>H</kbd> 方向指引</span>
+    <span><kbd>J</kbd> 收合任務</span>
     </div>
   </details>
 
@@ -398,6 +402,11 @@
         <button id="btn-close-journal" class="btn-win-close" aria-label="關閉醫師手冊">✕</button>
       </div>
       <div id="journal-loop-count" class="journal-loop-count">這是第一次值班。</div>
+      <div id="journal-tabs" class="journal-tabs" role="tablist" aria-label="夜班手冊分頁">
+        <button type="button" id="journal-tab-notes" class="journal-tab active" role="tab" aria-selected="true" data-journal-tab="notes">夜班線索</button>
+        <button type="button" id="journal-tab-transcript" class="journal-tab" role="tab" aria-selected="false" data-journal-tab="transcript">近期對話</button>
+      </div>
+      <div id="journal-filters" class="journal-filters" hidden></div>
       <div id="journal-notes" class="journal-notes"></div>
     </div>
   </div>
@@ -590,6 +599,8 @@
     <div class="debug-item">疲勞度 (Fatigue): <span id="dbg-fatigue">0</span></div>
     <div class="debug-item">已完成任務: <span id="dbg-tasks">無</span></div>
   </div>
+
+  <div id="evidence-toast" class="evidence-toast" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="./src/main.js"></script>
 </body>
