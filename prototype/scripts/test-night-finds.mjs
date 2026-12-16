@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {IdentityManager} from '../src/core/IdentityManager.js';
+import {leadForRoom,roomCase,settleCase,submittedFinds} from '../src/story/NightFinds.js';
+import {wardScene,reviewDossier,fileReview,wardOutcome} from '../src/story/WardTape.js';
+import {lostProperty} from '../src/art/LostProperty.js';
+import {nightEntries} from '../src/story/NightPromises.js';
+
+const floors=Object.keys(lostProperty).filter(id=>id.includes('_campus_'));
+assert.equal(floors.length,10);
+let paths=0;
+for(const zone of [...floors,'clinic'])for(const reverse of [false,true])for(const share of [false,true]){
+ const m=IdentityManager.createForTest('LI'),run=m.runSave,e=run.evidence;
+ const current=zone==='clinic'?'first_campus_1f':zone;
+ const ids=zone==='clinic'?['CLINIC_RX','CLINIC_CHART']:['found:'+zone,'stairs:'+zone];
+ if(reverse)ids.reverse();
+ m.recordEvidence({id:ids[0]});
+ assert(leadForRoom(current,e));
+ assert.equal(roomCase(ids[0],current,e),undefined);
+ m.recordEvidence({id:ids[1]});
+ const pair=roomCase(ids[1],current,e);
+ assert.equal(pair.key,zone);
+ assert(!reviewDossier(run).corroborated);
+ settleCase(m,pair,share);
+ assert.equal(roomCase(ids[0],current,e),undefined);
+ assert.equal(submittedFinds(e).length,Number(share));
+ assert.equal(reviewDossier(run).corroborated,share);
+ assert.equal(reviewDossier(run).body.includes(pair.fact),share);
+ assert(nightEntries(e).find(item=>item.id==='linked:'+zone).visibleText.includes(pair.fact));
+ if(zone==='clinic')assert.equal(wardScene('mother',run).options.length,share?3:2);
+ fileReview(m,true);
+ assert.equal(wardOutcome(run).ending.includes('兩案併查'),share);
+ assert.equal(wardOutcome(run).ending.includes('這是我兒子的杯子'),zone==='clinic'&&share);
+ paths++;
+}
+const annie=IdentityManager.createForTest('ZHOU');
+annie.recordEvidence({id:'found:phantom_6f'});
+assert(!reviewDossier(annie.runSave).body.includes('安妮'));
+annie.recordEvidence({id:'found:b2_archive'});
+assert.match(reviewDossier(annie.runSave).body,/安妮是示範人偶/);
+fileReview(annie,false);
+assert.match(wardOutcome(annie.runSave).ending,/新手環/);
+console.log('PASS',paths,'local investigation choices, both discovery orders, family and B2 outcomes');

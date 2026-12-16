@@ -5,6 +5,7 @@ import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
 import {onWardFloor} from '../ui/WardDialogue.js';
+import {leadForRoom} from './NightFinds.js';
 import {wardOutcome,wardStop} from './WardTape.js';
 import {interviewLead,testimony} from './NightInterviews.js';
 import { callLead, callState, callWitness, guardRecording } from './LastCall.js';
@@ -1774,6 +1775,7 @@ export class IdentityRouteDirector {
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
     const lead=callLead(this.worldRouter.activeZoneId,evidence);
+    const search=!evidence['archive:verdict']&&leadForRoom(this.worldRouter.activeZoneId,evidence);
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const zoneLabels = {
       first_campus_1f: '第一院區 1F',
@@ -1855,6 +1857,7 @@ export class IdentityRouteDirector {
       },
       ...(this.step==='M2'&&this.worldRouter.activeZoneId==='first_campus_4f'&&!evidence['4b:cooler']?[{id:'old-4b',state:'optional',text:'選查　鐵門間的前廳，沿玻璃門旁走到盆栽前，到四樓病房留件處搜證'}]:[]),
       ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'選查　找一名願意作證的人，委託對方接應 B2'}]:[]),
+      ...(search?[{id:'room-investigation',state:'optional',text:'選查　'+search}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:'選查　'+lead}]:[])
     ]);

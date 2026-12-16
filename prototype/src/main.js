@@ -45,7 +45,8 @@ import {nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import './ui/ward-dialogue.css';
-import {talkToWitness,onWardFloor,reviewArchive} from './ui/WardDialogue.js';
+import {talkToWitness,onWardFloor,reviewArchive,compareFinds} from './ui/WardDialogue.js';
+import {roomCase} from './story/NightFinds.js';
 import {arrivalMode,files as wardFiles} from './story/WardWitnesses.js';
 import {people,interview,protectedWitness} from './story/NightInterviews.js';
 import {addStaff,installWitnesses,addClinicStaff} from './art/NightWitnesses.js';
@@ -994,14 +995,21 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
-  if(interactable.id?.startsWith('FOUND_ITEM_')&&identityLoopMode&&!exploring){
+  if(identityLoopMode&&!exploring&&/^(FOUND_ITEM_|STAIR_NOTE_|CLINIC_RX$|CLINIC_CHART$)/.test(interactable.id)){
     if(!controller.enabled||uiManager.dialogueSequence||identityRouteDirector.busy||cinematicDirector.activeId)return;
-    const id='found:'+interactable.id.slice('FOUND_ITEM_'.length);
-    if(!identityManager.runSave.evidence[id]){
-      identityManager.recordEvidence({id,category:'route',milestone:identityManager.currentRouteStep,
-        visibleText:interactable.documentTitle+'　'+interactable.pages.join(' ')});
-      identityRouteDirector.renderObjective();
+    const id=interactable.id.replace(/^FOUND_ITEM_/,'found:').replace(/^STAIR_NOTE_/,'stairs:');
+    const e=identityManager.runSave.evidence;
+    if(!e[id])identityManager.recordEvidence({id,category:'route',milestone:identityManager.currentRouteStep,
+      visibleText:interactable.documentTitle+'　'+interactable.pages.join(' ')});
+    const pairing=roomCase(id,worldRouter.activeZoneId,e);
+    if(pairing){
+      controller.enabled=false;
+      controller.resetInput();
+      await compareFinds(identityManager,pairing,interactable,soundManager);
+      controller.enabled=true;
     }
+    identityRouteDirector.renderObjective();
+    if(pairing)return;
   }
   if(identityLoopMode&&!exploring&&interactable.id==='B2_FINAL_TERMINAL'){
     if(!controller.enabled||identityRouteDirector.busy||uiManager.dialogueSequence||cinematicDirector.activeId)return;
@@ -1026,6 +1034,7 @@ controller.onInteract = async (interactable) => {
     if(!identityManager.runSave.evidence[id])identityManager.recordEvidence({
       id,category:'route',milestone:'B2',visibleText:interactable.documentTitle+'　'+interactable.pages.join(' ')
     });
+    identityRouteDirector.renderObjective();
   }
   if(interactable.type==='ward4b_file'){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
@@ -1135,7 +1144,8 @@ controller.onInteract = async (interactable) => {
   if(identityLoopMode&&!exploring){
     if(identityRouteDirector.handleInteract(interactable)) return;
     if(!identityRouteDirector.allowWorldInteraction(interactable)){
-      uiManager.showSubtitle('值班醫師','「先把眼前這件事處理完。」',1800);
+      const atDesk=identityRouteDirector.step==='M1'&&identityRouteDirector.beatIndex===0&&gameState.getFlag('OPENED_316');
+      uiManager.showSubtitle('值班醫師',atDesk?'「站在門口看不清。再往辦公室裡走，靠近桌燈下的簿子。」':'「先把眼前這件事處理完。」',2400);
       return;
     }
   }
@@ -1808,7 +1818,8 @@ controller.onInteract = async (interactable) => {
     }
 
     if(identityLoopMode){
-      uiManager.showSubtitle('封存終端',identityManager.runSave.evidence['archive:verdict']?'調查已完成。請由 EXIT 離開，回 316 交班。':'面對螢幕右轉。沿黃線進原始卷宗覆核室，核對章印和底聯。',4800);
+      const lead=identityManager.currentIdentity==='ZHANG'?'CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••。':'';
+      uiManager.showSubtitle('封存終端',identityManager.runSave.evidence['archive:verdict']?'調查已完成。請由 EXIT 離開，回 316 交班。':lead+'面對螢幕右轉。沿黃線進原始卷宗覆核室，核對章印和底聯。',6000);
       return;
     }
 
@@ -1994,6 +2005,7 @@ controller.onInteract = async (interactable) => {
     }
     if(interactable.kind==='stairs'&&worldRouter.activeZoneId==='first_campus_4f'&&!gameState.getFlag('STAIR_SHORTCUT_3F_4F')){
       gameState.setFlag('STAIR_SHORTCUT_3F_4F',true);
+      worldRouter.activeZoneInstance?.setStairConnected?.();
       uiManager.showSubtitle('值班醫師','「按鈕亮起來了。三樓、四樓的安全梯都能走了。」',3200);
     }
     controller.enabled = false;

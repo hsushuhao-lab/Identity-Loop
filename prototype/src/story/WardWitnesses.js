@@ -2,11 +2,11 @@ import {people} from './NightInterviews.js';
 import {lostProperty} from '../art/LostProperty.js';
 
 export const clinicStaff={
- pharmacist:{name:'何素芬',job:'門診藥師',color:0xe1e5d9,portrait:'clerk',z:-4,
+ pharmacist:{name:'何素芬',job:'門診藥師',color:0xe1e5d9,z:-4,
    opening:'「這包藥我退回去三次了。每次拉開抽屜，它又回到最上面。」',
    ask:'「那孩子踮著腳，把下巴擱在這裡。她問我能不能裝一點熱水。後來她把瓶子忘在大廳。你看過電梯旁的失物匣嗎？」',
    found:'「這道凹痕是我摔的。八點十分，我給她裝水時，已經過了末診。你看，退藥單背面有她用瓶蓋畫的圈。」\n何素芬在圈旁寫下 20:10，蓋上私章。'},
- outpatient:{name:'羅明遠',job:'門診醫師',color:0xb2c8cb,portrait:'er',z:4,
+ outpatient:{name:'羅明遠',job:'門診醫師',color:0xb2c8cb,z:4,
    opening:'「孩子坐在門外數燈。數到第十七盞，她問我，哪盞是媽媽的？」',
    ask:'「我把『隨母離院』蓋在病歷上，沒親眼看她們出去。門外一直有人對著杯口吹氣。大廳失物匣裡，有一只保溫瓶嗎？」',
    found:'「七點五十，我蓋了離院章。後來她拿杯蓋來，讓我幫她刻 017。她說爸媽都用一樣的暗號，一長一短。」\n羅明遠劃掉「19:50 隨母離院」，改寫「末診後仍在候診」。'}

@@ -8,7 +8,7 @@ import {FirstCampus2FER} from './src/world/zones/FirstCampus2FER.js';
 global.document??={createElement:()=>({getContext:()=>new Proxy({}, {get:()=>()=>({addColorStop(){}})})})};
 const gf=new GeometryFactory();
 
-// 1F night-access policy: public glass entrance and pharmacy/drug-storage glass bay are physically closed.
+// The public exit stays locked. Both internal service rooms remain accessible.
 {
   const scene=new THREE.Scene(),zone=new FirstCampus1F(scene,gf).build();
   assert(zone.guardPost,'visible old 1F guard post missing');
@@ -17,9 +17,13 @@ const gf=new GeometryFactory();
   assert(zone.hiddenServiceDoor&&zone.guardPost.serviceDoor===zone.hiddenServiceDoor.id,'hidden service route must sit behind the old guard post');
   zone.setEntranceClosed(true);
   assert.equal(CollisionFactory.testPoint(zone.colliders,1,1.7,-8,.2).collided,true,'1F main glass entrance must be closed at night');
-  assert.equal(CollisionFactory.testPoint(zone.colliders,17.88,1.7,-4,.15).collided,true,'1F pharmacy/drug-storage glass frontage must block entry');
+  for(const z of [-4,4]){
+    assert(CollisionFactory.testTraversal(zone.colliders,[16,1.7,z],[21,1.7,z],.3,60).passable,'Blocked clinic or pharmacy aisle');
+    assert(CollisionFactory.testPoint(zone.colliders,22.4,.65,z,.15).collided,'Service desk missing collision');
+  }
   assert(zone.interactables.some(x=>x.userData.id==='1F_MAIN_DOOR'),'Missing closed 1F entrance interaction');
-  assert(zone.interactables.some(x=>x.userData.id==='1F_PHARM_GATE'),'Missing closed pharmacy/drug-storage interaction');
+  for(const id of ['1F_PHARM_GATE','1F_OPD_GATE','CLINIC_CHART','CLINIC_RX'])
+    assert(zone.interactables.some(x=>x.userData.id===id&&x.userData.type==='archive_document'),id);
   zone.cleanup(); assert.equal(scene.children.length,0);
 }
 
@@ -46,4 +50,4 @@ const gf=new GeometryFactory();
   zone.cleanup(); assert.equal(scene.children.length,0);
 }
 
-console.log('FIRST CAMPUS ACCESS QA PASS: 1F glass night closures + authorized 2F essential ER routes');
+console.log('FIRST CAMPUS ACCESS QA PASS: 1F closed exit, open clinic and pharmacy + authorized 2F essential ER routes');

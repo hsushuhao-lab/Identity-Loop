@@ -50,6 +50,10 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
          return p;
        }
      });
+     // Keep the shoulder cap centred on the curved sleeve's top ring.
+     const vertices=sleeve.geometry.attributes.position;
+     vertices.setX(vertices.count-1,vertices.getX(vertices.count-3));
+     sleeve.geometry.computeVertexNormals();
      // Four individually tapered fingers join the existing palm and angled thumb.
      const hand=root.getObjectByName('Attendant_Hand_'+s);
      const fingers=[.054,.061,.056,.043].map((length,i)=>{

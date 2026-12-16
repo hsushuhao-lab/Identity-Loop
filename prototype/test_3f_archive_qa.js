@@ -32,8 +32,20 @@ const windowNote=documents.find(o=>o.userData.id==='ADMIN_WINDOW_RAIN_LEDGER');
 assert.match(windowNote?.userData.pages.at(-1)??'',/水在窗外往上走/);
 const liftNote=documents.find(o=>o.userData.id==='LIFT_SEAL_first_campus_3f');
 assert.match(liftNote?.userData.pages[0]??'',/濕腳印/);
-const docs=documents.filter(o=>o!==teaNote&&o!==windowNote&&o!==liftNote);
+const lost=documents.find(o=>o.userData.id==='FOUND_ITEM_first_campus_3f');
+const stair=documents.find(o=>o.userData.id==='STAIR_NOTE_first_campus_3f');
+assert.match(lost?.userData.documentTitle??'',/磨損名牌/);
+assert.match(lost.userData.pages[1],/東廊盡頭/);
+assert.match(stair?.userData.documentTitle??'',/備鑰借用簿/);
+assert.match(stair.userData.pages[1],/兩行一樣的簽名/);
+const docs=documents.filter(o=>![teaNote,windowNote,liftNote,lost,stair].includes(o));
 assert.equal(docs.length,11,'3F must expose five museum files, the interactive history-photo wall, two office secrets and three 1F hint files');
+assert.deepEqual(new Set(docs.map(o=>o.userData.id)),new Set([
+  '316_HINT_1F_SECURITY','316_HINT_1F_SERVICE','316_HINT_OLD_ROUTE',
+  'ARCHIVE_NIGHT_RECORD','ARCHIVE_BUILDING_NOTE','ARCHIVE_PHOTO_ENVELOPE',
+  'ARCHIVE_UNINDEXED_HANDOFF','ARCHIVE_PERSONNEL_1998','ARCHIVE_HISTORY_PHOTO_WALL',
+  '316_DRAWER_NOTE','316_OLD_SHIFT_MEMO'
+]));
 assert.equal(zone.officeSecrets?.count,2,'316 must contain two optional secret clues');
 assert(zone.secretArchive?.documentIds.includes('ARCHIVE_PERSONNEL_1998'),'3F archive must include the 1998 4+3 personnel file');
 assert(zone.interactables.some(o=>o.userData?.id==='ARCHIVE_HISTORY_PHOTO_WALL'),'3F archive must expose the history photo wall for the Zhang post-B2 route');

@@ -119,5 +119,7 @@ assert.match(board.find(item=>item.id==='night-interview').text,/急診醫師/);
 worldRouter.activeZoneId='first_campus_8f';
 director.renderObjective();
 assert.doesNotMatch(board[0].text,/返回/);
-assert.deepEqual(board.slice(1).map(item=>item.id),['night-interview']);
+assert.deepEqual(board.slice(1).map(item=>item.id),['room-investigation','night-interview']);
+assert.match(board[1].text,/安全梯.*失物匣/);
+assert.doesNotMatch(board[1].text,/支線|\d/);
 console.log('PASS 4 roles × 4 page patterns, tape sides, optional leads, persistence and B2 responses');

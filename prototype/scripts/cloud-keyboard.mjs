@@ -8,10 +8,10 @@ const role=process.argv[2],dir='qa-results/keyboard',fixed=process.argv[3]==='fi
 // Each entry marks a visible change in the recorded walkthrough. Do not play
 // later-room inputs into a previous room when cloud frame times differ.
 const checkpoints={
-  LI:{3:/走進 316|完成 316 交班|值班簿/,12:/簽到|登入卡|電子交班|解開電子櫃/},
+  LI:{3:/走進 316|完成 316 交班|值班簿/,12:/簽名並加蓋值班到勤章|取得 HIS 登入卡|使用 HIS 工作站/},
   ZHANG:{2:/到 408C 確認敲牆聲/,23:/牆的另一邊|床頭分機|確認 409/},
   ZHOU:{2:/前往第二院區 5F/,11:/跨院區封閉連通道/,20:/電梯：選擇樓層|選擇樓層|5F 病房/},
-  CHEN:{2:/前往第二院區 5F/,8:/電梯：選擇樓層|選擇樓層|5F 病房/}
+  CHEN:{2:/前往第二院區 5F/,8:/電梯：選擇樓層|選擇樓層|5F 病房/,16:/評估 504B|504B 胸痛/}
 };
 const lines=fs.readFileSync('scripts/walks/'+role+'.txt','utf8').trim().split(/\r?\n/);
 fs.mkdirSync(dir,{recursive:true});
@@ -156,6 +156,7 @@ try{
       }
       if(!await landed())throw Error('No second campus sign');
     }
+    if(role==='LI'&&i===11&&await visible('#btn-sign-log'))await press('b:簽名並加蓋值班到勤章');
     const expected=checkpoints[role][i+1];
     if(expected&&!(await page.getByText(expected).first().isVisible())){
       throw Error('Review visible checkpoint '+(i+1)+' for '+role+': '+expected);

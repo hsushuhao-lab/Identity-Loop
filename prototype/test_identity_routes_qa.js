@@ -272,7 +272,9 @@ for(const [identity,profile] of Object.entries(b2Doctors)){
   assert.equal(map.includes(profile.masked),true,`B2 must preserve masked employee prefix: ${identity}`);
 }
 assert.match(b2RecapSource,/buildVictimMap\(\)/);
-assert.match(b2RecapSource,/想核對姓名，可以回 3F 文史館/);
+assert.match(b2RecapSource,/先比對原件，再完成最後交班/);
+assert.doesNotMatch(b2RecapSource,/回 3F 文史館/);
+assert.match(mainSourceFor316,/面對螢幕右轉。沿黃線進原始卷宗覆核室/);
 assert.match(mainSourceFor316,/hiddenIdentity:identityLoopMode\?identityManager\?\.currentIdentity:null/);
 assert.match(mainSourceFor316,/CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••/);
 const identityPanelSource=readFileSync(new URL('./src/ui/IdentityLoopPanel.js',import.meta.url),'utf8');

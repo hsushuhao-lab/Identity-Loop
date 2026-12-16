@@ -53,7 +53,9 @@ for(const step of ['LI_2117_PATROL','ZHOU_2117_RETURN']){
 d.worldRouter.activeZoneId='first_campus_8f';d.awaitingZone='phantom_6f';
 assert.match(d.taskGuide({},beat),/四樓值班室/);
 d.worldRouter.activeZoneId='b2_archive';d.awaitingZone='first_campus_3f';
-assert.match(d.taskGuide({},beat),/開門.*再按/);
+assert.match(d.taskGuide({},beat),/EXIT.*按 E 離開.*無法返回/);
+assert.doesNotMatch(d.taskGuide({},beat),/開門.*再按/);
+assert.match(d.taskGuide({id:'B2_FINAL_TERMINAL'},beat),/右轉.*黃線.*覆核室/);
 d.awaitingZone=null;
 assert.match(d.taskGuide({id:'FLOOR6_STETHOSCOPE_SEARCH'},beat),/托盤/);
 d.step='CHEN_4F_DESTINATION_CHECK';

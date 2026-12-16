@@ -98,7 +98,8 @@ try{
   await p.evaluate(async()=>{
     document.body.replaceChildren();
     await import('/src/ui/ward-dialogue.css');
-    const {talkToWitness,onWardFloor,reviewArchive}=await import('/src/ui/WardDialogue.js');
+    const {talkToWitness,onWardFloor,reviewArchive,talkToClinic,compareFinds}=await import('/src/ui/WardDialogue.js');
+    const {roomCase}=await import('/src/story/NightFinds.js');
     const {wardOutcome}=await import('/src/story/WardTape.js');
     const {soundManager}=await import('/src/audio/SoundManager.js');
     await import('/style.css');
@@ -109,6 +110,10 @@ try{
       start.remove();
       for(const [i,role] of ['ZHANG','LI','ZHOU','CHEN'].entries()){
         const manager={currentIdentity:role,currentRouteStep:'M2',runSave:{currentIdentity:role,runSeed:i%2?0:128,evidence:{}},save(){},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
+        await talkToClinic(i%2?'outpatient':'pharmacist',manager,soundManager);
+        const caseFile=roomCase('CLINIC_RX','first_campus_1f',{CLINIC_RX:true,CLINIC_CHART:true});
+        await compareFinds(manager,caseFile,{documentTitle:'退藥單',pages:['04:32　藍色搪瓷杯']},soundManager);
+        if(manager.runSave.evidence['linked:clinic'].category!==(i%2?'private':'witness'))throw Error(role+' evidence mismatch');
         await talkToWitness('first_campus_4f',manager,soundManager);
         for(const stop of ['ring','mother','order','lift','cooler','board'])await onWardFloor(manager,stop,soundManager);
         await talkToWitness('first_campus_4f',manager,soundManager);
@@ -122,6 +127,13 @@ try{
   const click=label=>p.getByRole('button',{name:label}).click();
   await click('訪談');
   for(let i=0;i<4;i++){
+    await click(/問最後一次/);
+    if(i<2)await p.screenshot({path:'qa-results/cast/clinic-'+i+'.png'});
+    await click(/結束交談/);
+    await click(/把兩份紀錄放在一起/);
+    if(!i)await p.screenshot({path:'qa-results/cast/blue-cup.png'});
+    await click(i%2?/保護知情人/:/副本留給他的母親/);
+    await click(/收好文件/);
     await click(/聽完舊/);
     if(!i)await p.screenshot({path:'qa-results/cast/interview.png'});
     await click(/一起作證/);await click(/結束交談/);

@@ -9,7 +9,7 @@ export const B2_FIRE_MEMORY=Object.freeze([
   'OVERWRITE IN PROGRESS',
   'CURRENT SHIFT NEXT',
   'STOP THE OVERWRITE',
-  'RETURN TO 316'
+  '先查封存終端，再到右側覆核室比對原件'
 ]);
 
 export const B2_ARCHIVE_IDENTITIES=Object.freeze([

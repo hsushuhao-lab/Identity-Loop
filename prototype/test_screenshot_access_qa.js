@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {WorldRouter} from './src/world/WorldRouter.js';
 import {FPSController} from './src/player/FPSController.js';
+import {firstWorldSurface} from './src/player/TapDestination.js';
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))})})};
 const camera=new THREE.PerspectiveCamera(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]);
 const router=new WorldRouter(new THREE.Scene(),camera,controller);
@@ -9,7 +10,20 @@ let assertions=0;
 const check=(name,fn)=>{fn();assertions++;console.log('PASS',name);};
 function walk(a,b){controller.teleport(...a);for(let i=0;i<180;i++)controller.moveWithCollision((b[0]-a[0])/180,(b[2]-a[2])/180);assert(Math.hypot(controller.position.x-b[0],controller.position.z-b[2])<.05);}
 let zone=router.loadZone('first_campus_1f');
-for(const id of ['1F_PHARM_GATE','1F_OPD_GATE'])check(id+' fixed opaque night closure',()=>{const gate=zone.interactables.find(o=>o.userData.id===id);assert.equal(gate.material,zone.gf.materials.metal);assert.equal(gate.userData.type,'closed_door');assert.equal(gate.userData.locked,true);assert.equal(zone.accessDoors?.[id],undefined);});
+for(const [z,desk,side] of [[-4,'1F_PHARM_GATE','CLINIC_RX'],[4,'1F_OPD_GATE','CLINIC_CHART']]){
+ check(desk+' public entrance and two unobstructed records',()=>{
+  assert(!controller.checkCollision(18,z));
+  for(const [id,x,dz] of [[desk,21,-.58],[side,20,-1.35]]){
+   const record=zone.interactables.find(o=>o.userData.id===id);
+   assert.equal(record.userData.type,'archive_document');
+   assert(!controller.checkCollision(x,z+dz),id+' reading area blocked');
+   const origin=new THREE.Vector3(x,1.7,z+dz);
+   const aim=new THREE.Box3().setFromObject(record).getCenter(new THREE.Vector3());
+   const hit=firstWorldSurface(controller,new THREE.Raycaster(origin,aim.sub(origin).normalize(),0,2.5));
+   assert.equal(hit?.object?.userData.id,id,id+' obstructed');
+  }
+ });
+}
 check('1F lift portal has no suspended legacy board',()=>{const hits=[];zone.zoneGroup.traverse(o=>{if(o.isMesh&&o.position.x===-9&&o.position.z>7.7&&o.position.z<7.8)hits.push(o);});assert.equal(hits.length,0);});
 zone=router.loadZone('first_campus_2f');
 check('ER exterior frame has no second swinging door leaf',()=>{const frame=zone.zoneGroup.getObjectByName('Doorway_22_0');assert(frame);assert.equal(frame.children.filter(o=>o.geometry?.parameters?.height>2.5&&o.geometry?.parameters?.height<2.6).length,0);});

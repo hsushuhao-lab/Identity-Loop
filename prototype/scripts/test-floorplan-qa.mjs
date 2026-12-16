@@ -26,13 +26,26 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
    walk(at(-1.18,-1.9),at(3.2,-1.9));
   }
   walk(at(0,1.5),at(1.65,2.6));
-  if(id.startsWith('first'))walk(at(0,1.5),at(6.2,1));
-  else walk(at(0,2.6),at(-5,2.6));
+  if(id.startsWith('first')){
+   const entry=id==='first_campus_2f'?1:0;
+   walk(at(0,1.5),at(3.6,entry));
+   walk(at(3.6,entry),at(6.4,entry));
+  }else if(id==='second_campus_2f')walk(at(0,2.6),at(-5,2.6));
+  else{
+   walk(at(0,2.6),at(0,-1));
+   walk(at(0,-1),at(-5,-1));
+   walk(at(-5,-1),at(-5,2.6));
+  }
   assert(z.zoneGroup.getObjectByName('LiftPaperSeal'));
  });
  check(id+' core entrance reachable',()=>walk([x,1.7,z0+1.5],[x,1.7,z0-(z.wardDoor?2.8:4.6)]));
  for(const [key,spawn] of Object.entries(WORLD_SPAWNS).filter(([,v])=>v.zoneId===id))check(key+' collision and ground',()=>{c.teleport(...spawn.pos);assert(!c.checkCollision(c.position.x,c.position.z));assert.notEqual(c.supportedHeight(c.position.x,c.position.z),null);});
- check(id+' menu-only stair physically closed',()=>{const leaf=z.interactables.find(o=>o.userData?.kind==='stairs');const p=leaf.getWorldPosition(new THREE.Vector3());assert(c.checkCollision(p.x,p.z));});
+ check(id+' open stair selector mounted on solid back wall',()=>{
+  const panel=z.interactables.find(o=>o.userData?.kind==='stairs');
+  assert.equal(panel.name,'StairFloorSelector');
+  const p=panel.getWorldPosition(new THREE.Vector3());
+  assert(c.checkCollision(p.x,p.z));
+ });
  if(id==='first_campus_4f'||id==='second_campus_5f'){
   const second=id.startsWith('second'),gate=z.wardDoor,inner=z.innerWardDoor;
   check(id+' V5 outer and inner gates start closed',()=>{assert(gate.closed);assert(inner.closed);});

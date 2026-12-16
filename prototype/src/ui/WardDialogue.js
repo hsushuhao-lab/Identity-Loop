@@ -1,3 +1,4 @@
+import {settleCase} from '../story/NightFinds.js';
 import {rules,wardScene,recordStop,reviewDossier,fileReview} from '../story/WardTape.js';
 import {conversation,settleWitness,clinicConversation,showBottle} from '../story/WardWitnesses.js';
 
@@ -96,13 +97,32 @@ export function talkToClinic(id,manager,sound){
    const p=clinicConversation(id,manager.runSave.evidence);
    const body=choice==='ask'?p.ask:p.opening;
    const choices=p.options.filter(([,value])=>choice!==value);
-   card.render('夜間門診　／　'+p.job,p.name,body,manager.runSave.evidence['clinic:'+id]?'已核對　／　017':'候診紀錄　／　017',portrait(p.portrait),choices,draw);
+   card.render('夜間門診　／　'+p.job,p.name,body,manager.runSave.evidence['clinic:'+id]?'已核對　／　017':'候診紀錄　／　017',portrait(id),choices,draw);
  }
  draw();
  return card.result;
 }
 
-// Backlit cut-paper reconstructions, always labelled as a replay of the borrowed voice.
+export function compareFinds(manager,pair,doc,sound){
+ const card=openCard();
+ card.tab.hidden=true;
+ sound.playPaperSign();
+ const art=still({stage:pair.key==='clinic'?'mother':'evidence'});
+ card.render('夜巡留件　／　找到可以比對的原件',doc.documentTitle,doc.pages.join('\n'),'值班簿　／　兩份紀錄',art,[
+   ['把兩份紀錄放在一起','compare'],['晚點再比對','leave']
+ ],action=>{
+   if(action==='leave'){card.close(action);return;}
+   sound.playPaperSign();
+   card.render('現場核對　／　這份證據要交出去嗎？',pair.title,pair.body,'可供封存層覆核',art,[
+     [pair.action,'share'],['保護知情人，把原件封在自己的值班簿裡','keep']
+   ],v=>{
+     const share=v==='share',text=settleCase(manager,pair,share);
+     card.render('夜巡留件　／　'+(share?'副本已送往封存層':'原件不公開'),pair.title,text,'已記入值班簿',art,[['收好文件','done']],card.close);
+   });
+ });
+ return card.result;
+}
+
 function still(t){
  const time=t.stage;
  if(time==='memo')return portrait('lin');
@@ -115,6 +135,7 @@ function still(t){
   <path d="M115 222L153 263L178 216M153 263V451" fill="none" stroke="#b5a788" opacity=".48" stroke-width="2"/>
   ${flower?'<path d="M126 321Q68 295 98 350L125 351" fill="none" stroke="#d1c6a8" stroke-width="8"/><path d="M112 315H187L183 370H119Z" fill="#cec4aa"/><path d="M112 315H187" stroke="#612721" stroke-width="6"/>':''}</g>`;
  const art={
+   evidence:'<g transform="rotate(9 150 230)"><rect x="33" y="74" width="218" height="296" rx="4" fill="#5e4832"/><rect x="47" y="87" width="195" height="272" fill="#d6c7a2"/><path d="M64 140H224M64 178H224M64 216H224M64 254H224M64 292H224M64 330H224M100 140V330M180 140V330" stroke="#766f58"/><text x="61" y="123" font-size="20" fill="#293c36">物 品 交 接 簿</text><path d="M145 70v52a7 7 0 0 1-14 0V66a11 11 0 0 1 22 0v42" stroke="#888" fill="none" stroke-width="4"/></g><g transform="rotate(-16 120 324)"><path d="M38 261h203v121H38Z" fill="#c1b698"/><text x="55" y="294" font-size="18" fill="#374a40">夜間領回聯</text><path d="M54 307H225 M54 332H225 M54 359H225" stroke="#675940"/><circle cx="190" cy="336" r="31" stroke="#893322" stroke-width="3" fill="none"/><text x="168" y="342" font-size="19" fill="#892c1a">代領</text></g>',
    mother:figure('url(#flowers)',true),order:figure('#b3b3a3'),
    lift:figure(t.blue?'#225c91':'#37735a'),dark:figure(t.blue?'#225c91':'#37735a'),
    under:'<path d="M0 0H300V307H0Z M0 393H300V460H0Z" fill="#080c0b"/><path class="ward-figure" d="M124 307V351L83 368V383H155V307M181 307V375H247L241 359L210 349V307" fill="#151914"/>',

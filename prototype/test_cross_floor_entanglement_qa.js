@@ -27,8 +27,10 @@ assert(main.includes("ER_UNKNOWN_MALE_TAG")&&main.includes("B_PANEL_CLUE_KNOWN")
 assert(floor2.includes("ER_UnknownMale_ObservationPatient")&&floor2.includes("ENG-860214 / 6F SKILL LAB / B-PANEL"),'20:05 physical patient must carry the burned facilities-maintenance identity clue');
 assert(floor1.includes("1F_HIDDEN_SERVICE_DOOR")&&floor1.includes("requires:'FIRST_FLOOR_GUARD_KEY'"),'1F concealed service-door hook missing');
 assert(main.includes("FORCE_3F_ELEVATOR_STOP")&&main.includes("GamePhase.ELEVATOR_GLITCH"),'20:40 forced 3F elevator return missing');
-assert(core.includes("StairLatch_3F_Locked")&&core.includes("StairBolt_4F_UnlockSide"),'3F/4F asymmetric stair shortcut visual states missing');
-assert(main.includes("STAIR_SHORTCUT_3F_4F"),'3F/4F shortcut gate logic missing');
+assert(core.includes("buildStairLanding(zone,zoneId,local,walls)"),'Open stair landing must be built on each floor');
+assert.match(main,/kind==='stairs'&&worldRouter.activeZoneId==='first_campus_3f'&&!gameState.getFlag\('STAIR_SHORTCUT_3F_4F'\)\)\{[^}]*得先從四樓接通[^}]*return;/);
+assert.match(main,/kind==='stairs'&&worldRouter.activeZoneId==='first_campus_4f'&&!gameState.getFlag\('STAIR_SHORTCUT_3F_4F'\)\)\{[^}]*gameState.setFlag\('STAIR_SHORTCUT_3F_4F',true\)/);
+await import('./scripts/test-open-stairs.mjs');
 assert(main.includes("NIGHT_PATROL_RETURN_3F")&&main.includes("GamePhase.NIGHT_PATROL"),'21:15 return-to-3F paradox setup missing');
 assert(duty.includes("21:16")&&duty.includes("NIGHT_PATROL_RETURN_3F"),'3F return must stage the player just before the 21:17 bootstrap');
 assert(floor3.includes("type:'guard_sign_2117'")&&floor3.includes("type:'guard_book_2117'"),'21:17 bootstrap must require both noticing the checkpoint and signing the logbook');

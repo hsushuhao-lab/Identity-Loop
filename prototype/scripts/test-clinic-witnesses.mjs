@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {Group,Vector3,Raycaster} from 'three';
 import {firstWorldSurface} from '../src/player/TapDestination.js';
 import {FirstCampus1F} from '../src/world/zones/FirstCampus1F.js';
@@ -8,6 +9,7 @@ import {people} from '../src/story/NightInterviews.js';
 import {clinicConversation,clinicStaff,conversation,showBottle,settleWitness,backupVoice} from '../src/story/WardWitnesses.js';
 
 const has=(p,key)=>p.options.some(([,v])=>v===key);
+for(const id of Object.keys(clinicStaff))assert(existsSync(new URL('../public/assets/characters/witnesses/'+id+'.webp',import.meta.url)),id);
 for(const ids of [Object.keys(clinicStaff),Object.keys(clinicStaff).reverse()]){
  const evidence={},run={evidence,wardTape:{stage:'done'}};
  const m={runSave:run,currentRouteStep:'M7',recordEvidence(item){evidence[item.id]=item;}};

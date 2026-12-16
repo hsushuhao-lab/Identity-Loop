@@ -35,7 +35,9 @@ for(const staffName of ['林婉真','王世榮','謝玉琴','劉志遠']){
   assert.equal(neutralMap.includes(staffName),true,'B2 objective victim map must restore non-physician staff name: '+staffName);
 }
 assert(director.includes('buildVictimMap()'),'B2 recap must construct one seed-neutral physician map');
-assert(director.includes('3F 文史館'),'B2 recap must point full physician mapping to the independent 3F archive');
+assert(director.includes('核對兩份名冊的底聯')&&!director.includes('回 3F 文史館'),'B2 must lead to the originals in the same archive');
+assert(main.includes("identityManager.currentRouteStep==='B2'&&!filed")&&main.includes("interactable.id==='B2_FINAL_TERMINAL'"),'B2 one-way exit needs completed review');
+assert(main.includes("const destination=filed")&&main.includes('進 316 辦公室'),'all reviewed cases return to 316');
 
 assert(main.includes("import { B2FireRecapDirector } from './story/B2FireRecapDirector.js';"),'B2 fire recap director integration missing');
 const terminalStart=main.indexOf("} else if (interactable.type === 'b2_archive_terminal') {");
@@ -50,7 +52,7 @@ assert(main.includes("gameState.setFlag('B2_TERMINAL_CONTACTED',true)"),'B2 term
 assert(main.includes("gameState.setFlag('B2_FIRE_RECAP_SEEN',true)"),'B2 recap completion flag missing');
 assert(main.includes("gameState.setFlag('RECORD_OVERWRITE_ACTIVE',true)"),'B2 recap must activate overwrite pressure');
 assert(main.includes("hiddenIdentity:identityLoopMode?identityManager?.currentIdentity:null"),'Legacy B2 call contract may still pass the seed, but visible physician redaction must remain seed-neutral');
-assert(main.includes("ARCHIVE_PERSONNEL_OBJECTIVE',zhangIdentityRoute"),'Zhang B2 route must redirect to 3F archive instead of generic M8 chase');
+assert(main.includes("const genericIdentityBattle=!identityLoopMode"),'B2 review must not trigger the old chase');
 assert(main.includes("ARCHIVE_ACCESS_KEY',true"),'Zhang post-B2 route must grant the archive access needed for the final evidence pass');
 assert(main.includes('CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••'),'repeat Zhang B2 terminal use must stay redacted');
 assert(main.includes("先啟動 B2 封存終端"),'B2 one-way exit must remain blocked before terminal recap');
