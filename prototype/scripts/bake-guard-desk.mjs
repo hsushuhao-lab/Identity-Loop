@@ -22,7 +22,7 @@ try{
     const finish=(name,color,roughness=.65,metalness=0)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
     const enamel=finish('BottleGreenEnamel',0x28534a,.29,.18),brass=finish('WornBrass',0xb38b4b,.39,.63);
     const bakelite=finish('Bakelite',0x292e2a,.31),linen=finish('WornIvory',0xd7c7a4);
-    const rubber=finish('RubberCord',0x201e19,.89),leather=finish('Oxblood',0x60291f,.55);
+    const leather=finish('Oxblood',0x60291f,.55);
     const bulb=finish('Tungsten',0xffeac1);
     bulb.emissive.setHex(0xffcf8b);bulb.emissiveIntensity=1.45;
     function put(m,g,x,y,z,rx=0,ry=0,rz=0){
@@ -91,32 +91,7 @@ try{
     spin(linen,lx+.134,lz,[[.001,.38],[.072,.366],[.123,.304],[.13,.292]]);
     put(brass,new T.TorusGeometry(.13,.004,6,36),lx+.134,.292,lz,pi/2);
     put(bulb,new T.SphereGeometry(.045,18,12),lx+.134,.306,lz);
-    // The grab point is 160 mm above the desk. The handset rests on two saddles.
-    box(rubber,.72,.008,.20,.308,.016,.23,.006);
-    box(bakelite,.72,.045,.20,.322,.069,.243,.017);
-    box(linen,.72,.079,.235,.213,.009,.131,.004);
-    for(const x of [.606,.834]){
-      box(bakelite,x,.099,.145,.068,.045,.067,.012);
-      put(bakelite,new T.CylinderGeometry(.039,.035,.046,22),x,.1445,.145);
-      put(brass,new T.CylinderGeometry(.0395,.0395,.004,22),x,.137,.145);
-    }
-    box(bakelite,.72,.16,.145,.30,.05,.067,.02);
-    box(enamel,.72,.184,.145,.15,.004,.03,.001);
-    const pad=printed('Dial',192,256,c=>{
-      c.fillStyle='#333c36';c.fillRect(0,0,192,256);c.fillStyle='#fbefcc';c.textAlign='center';c.font='bold 38px sans-serif';
-      [...'123456789*0#'].forEach((s,i)=>c.fillText(s,32+64*(i%3),45+64*Math.floor(i/3)));
-    });
-    for(let i=0;i<12;i++){
-      const x=.72+(i%3-1)*.061,z=.19+.03*Math.floor(i/3);
-      box(bakelite,x,.087,z,.046,.009,.024);
-      const cap=new T.PlaneGeometry(.045,.023),uv=cap.attributes.uv;
-      for(let j=0;j<4;j++)uv.setXY(j,(uv.getX(j)+i%3)/3,(3-Math.floor(i/3)+uv.getY(j))/4);
-      put(pad,cap,x,.0917,z,-pi/2);
-    }
-    const cable=[[.58,.16,.145],[.53,.14,.14],[.494,.02,.15]];
-    for(let i=0;i<=105;i++)cable.push([.49+.012*Math.cos(i*.72),.016+.012*Math.sin(i*.72),.18+i*.0014]);
-    cable.push([.516,.017,.352],[.541,.048,.315],[.57,.055,.275]);
-    wire(rubber,.0038,cable,132);
+    // The shared desk set is mounted in the room so its lamp can track the actual call.
     for(const [material,geos] of parts) {
       const mesh=new T.Mesh(mergeVertices(mergeGeometries(geos),1e-6),material);
       mesh.name=material.name;desk.add(mesh);

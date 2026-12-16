@@ -566,8 +566,8 @@
     },
     {
       "file": "remaster/guardDesk.glb",
-      "bytes": 260808,
-      "sha256": "852c115d129769998ede8f4a5adffbad21a325ff80a617debef0d39fbc349516"
+      "bytes": 190536,
+      "sha256": "ee4619c218345c0dc29f9bf57a4c2d55e29dc87796828100cff07acb2c981b14"
     },
     {
       "file": "remaster/guard.glb",

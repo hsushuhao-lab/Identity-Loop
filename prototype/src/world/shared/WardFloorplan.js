@@ -1,3 +1,4 @@
+import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {hospitalKey} from '../../art/HospitalKey.js';
 import {buildWardArchive} from '../../art/WardArchive.js';
 import {wardrobe} from '../../art/NightCabinets.js';
@@ -244,11 +245,9 @@ export class WardFloorplan {
       for(const [x,y] of [[-.018,0],[.016,.06]]){const wisp=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),steamMaterial);wisp.scale.set(.65,1.8,.65);wisp.position.set(x,y,0);steam.add(wisp);}
     }
     const phone=new THREE.Group();phone.name='DutyRoom_ExtensionPhone';phone.position.set(-9.45,0,3.34);phone.userData={fixture:'EXTENSION_PHONE',extension:'316',interactable:false,id:'4F_DUTY_PHONE',type:'story_phone',label:'接聽值班電話'};this.zoneGroup.add(phone);this.dutyPhone=phone;this.interactables.push(phone);
-    solid(phone,this.gf.materials.wallDark,[0,.84,0],[.28,.07,.20]);
-    solid(phone,this.gf.materials.metal,[0,.89,-.01],[.19,.018,.09]);
-    solid(phone,this.gf.materials.bedSheet,[0,.92,-.055],[.25,.035,.055]);
-    for(let row=0;row<3;row++)for(let col=0;col<3;col++)solid(phone,this.gf.materials.stainless,[-.065+col*.065,.885,.025+row*.035],[.025,.008,.016]);
-    const handset=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.19,4,10),this.gf.materials.wallDark);handset.name='DutyPhoneHandset';handset.rotation.z=Math.PI/2;handset.position.set(0,.98,-.055);phone.add(handset);this.dutyPhoneHandset=handset;
+    const line=hospitalPhone(phone,'值班',{height:.805,handsetName:'DutyPhoneHandset'});
+    this.lineLamp=line.lamp;
+    this.dutyPhoneHandset=line.handset;
     phone.updateWorldMatrix(true,true);
     phone.position.y+=deskSurfaceY-new THREE.Box3().setFromObject(phone).min.y;
     const receiverHit=new THREE.Mesh(new THREE.BoxGeometry(.44,.28,.33),
@@ -436,10 +435,7 @@ export class WardFloorplan {
     const dutyDesk=this.workstations.find(item=>item.id==='second_duty_desk').desk;
     const dutyDeskTop=new THREE.Box3().setFromObject(dutyDesk).max.y;
     const phone=new THREE.Group();phone.name='SecondDutyRoom_ExtensionPhone';phone.position.set(o+12.55,dutyDeskTop+.035,3.34);this.zoneGroup.add(phone);
-    solid(phone,this.gf.materials.wallDark,[0,0,0],[.28,.07,.20]);
-    solid(phone,this.gf.materials.bedSheet,[0,.08,-.055],[.25,.035,.055]);
-    const handset=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.19,4,10),this.gf.materials.wallDark);
-    handset.rotation.z=Math.PI/2;handset.position.set(0,.16,-.055);phone.add(handset);
+    this.lineLamp=hospitalPhone(phone,'五樓',{height:-.035}).lamp;
     const phoneHit=new THREE.Mesh(new THREE.BoxGeometry(.58,.42,.48),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     phoneHit.position.set(0,.11,0);
     phoneHit.userData={interactable:false,id:'CHEN_5F_DUTY_PHONE',type:'chen_duty_phone',label:'接聽 5F 值班室電話'};
@@ -562,7 +558,7 @@ export class WardFloorplan {
     const li2117Drift=this.campus==='first'&&this.floor===4&&gameState.getFlag('LI_2117_ENV_DRIFT')===true;
     if(this.dutyCoffeeSteam)this.dutyCoffeeSteam.visible=!li2117Drift;
     if(this.dutyPhoneHandset){
-      this.dutyPhoneHandset.rotation.z=Math.PI/2+(li2117Drift ? .16 : 0);
+      this.dutyPhoneHandset.rotation.y=li2117Drift ? .16 : 0;
       this.dutyPhoneHandset.position.x=li2117Drift ? .035 : 0;
       this.dutyPhoneHandset.position.z=li2117Drift?-.035:-.055;
     }

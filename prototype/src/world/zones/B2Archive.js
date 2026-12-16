@@ -1,3 +1,4 @@
+import {hospitalPhone} from '../../art/HospitalPhone.js';
 import * as THREE from 'three';
 import { asset, solid } from '../../art/ArtDetails.js';
 import {buildLegacyArchiveTerminal} from '../../art/LegacyTerminalArt.js';
@@ -66,13 +67,12 @@ export class B2Archive {
       parent:this.zoneGroup,materials:m,position:[0,.82,-12.92],id:'B2_ARCHIVE_TERMINAL',type:'b2_archive_terminal',
       label:'啟動封存驗證終端',screenTitle:'IDENTITY ARCHIVE VERIFICATION',name:'B2_ArchiveLegacyTerminal'
     });
-    const phone=new THREE.Group();phone.name='B2_ArchiveDeskPhone';phone.position.set(.72,.84,-12.66);this.zoneGroup.add(phone);
+    const phone=new THREE.Group();phone.name='B2_ArchiveDeskPhone';phone.position.set(.72,.82,-12.66);this.zoneGroup.add(phone);
     if(document.body?.classList.contains('open-rounds')){
       phone.userData={interactable:true,id:'B2_INTERCOM',type:'archive_call',label:'聽封存層分機'};
       this.interactables.push(phone);
     }
-    solid(phone,m.wallDark,[0,.04,0],[.34,.08,.22]);
-    solid(phone,m.metal,[0,.12,0],[.42,.08,.09],.025);
+    hospitalPhone(phone,'B2');
     const terminal=workstation.hitbox;this.interactables.push(terminal);
 
     const exitDoor=new THREE.Group();exitDoor.name='B2_OneWayExitDoor';exitDoor.position.set(0,0,1.54);this.zoneGroup.add(exitDoor);

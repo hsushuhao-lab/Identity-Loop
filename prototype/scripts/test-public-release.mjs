@@ -113,6 +113,11 @@ try{
     assert.equal(await page.evaluate(()=>typeof window.__storyQA),'undefined');
     assert.equal(await page.locator('#debug-zone-selector,[data-route-action]').count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    const induction=page.locator('#shift-sheet');
+    await induction.waitFor({state:'visible'});
+    assert.equal(await induction.locator('li').count(),5);
+    if(mobile)await induction.locator('button').tap();else await page.keyboard.press('e');
+    await induction.waitFor({state:'detached'});
     // Any random ordinary opening may lead with dialogue before moving is enabled.
     const continueButton=page.locator(mobile?'#touch-continue':'#subtitle-next');
     let settled=0;

@@ -22,7 +22,7 @@ export class OpenRounds{
    this.profile=IDENTITY_PROFILES[manager.currentIdentity];
    this.last=0;
    const settings=document.querySelector('#quality-settings');
-   settings.querySelector('#save-checkpoint-note').textContent='M 查看主線與支線。可先調查其他樓層，線索自動保留。地下層和六樓看向空處按 E 呼叫電梯。';
+   settings.querySelector('#save-checkpoint-note').textContent='M 查看班表與筆記。可先調查其他樓層，線索自動保留。地下層和六樓看向空處按 E 呼叫電梯。';
    controller.onEmptyInteract=()=>{
      if(this.lift&&this.canAct())controller.onInteract(this.lift);
    };
@@ -76,7 +76,7 @@ export class OpenRounds{
    this.state.setFlag('CHEN_DISPATCH_LOG_VERIFIED',true);
    this.world.loadZone(zones[this.data.floor]||openingZone,spawn);
    this.enter();this.controller.enabled=true;
-   this.ui.showSubtitle(this.profile.name,this.lift?'看向空處按 E 呼叫電梯，選擇回程樓層。':Object.keys(this.data.log).length?'記下的線索還在。按 M 查看主線與筆記。':intros[this.manager.currentIdentity]+'　按 M 查看主線與支線。',8200);
+   this.ui.showSubtitle(this.profile.name,this.lift?'看向空處按 E 呼叫電梯，選擇回程樓層。':Object.keys(this.data.log).length?'記下的線索還在。按 M 查看班表與筆記。':intros[this.manager.currentIdentity]+'　按 M 查看班表與筆記。',8200);
  }
  lookup(d){
    const ids=[d.id,d.doorId];

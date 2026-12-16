@@ -24,7 +24,7 @@ export class QualitySettings {
       <label>視角靈敏度 <span id="look-sensitivity-value">1.0x</span><input type="range" id="look-sensitivity" min="0.5" max="2.0" step="0.1" value="1.0"></label>
       <label><input type="checkbox" id="reduce-headbob">減少行走晃動（防暈）</label><p>建議戴耳機。關閉突發驚嚇仍可核對值班守則。</p>
       <a href="./saves.html">匯出或匯入存檔</a>
-      <p id="save-checkpoint-note">主線在章節切換時保存。316 交班的領匙、簽到、登入卡、HIS 送出與解鎖另會保存；其他未完成章節的互動可能需重做。對話從尚未完成的事件重新開始。</p>`;
+      <p id="save-checkpoint-note">值班進度在章節切換時保存。316 交班的領匙、簽到、登入卡、HIS 送出與解鎖另會保存；其他未完成章節的互動可能需重做。對話從尚未完成的事件重新開始。</p>`;
     const select = root.querySelector('select');
     const paint=root.querySelector('#paint-strength');
     try{paint.value=localStorage.getItem(paint.id)??'1';}catch{}

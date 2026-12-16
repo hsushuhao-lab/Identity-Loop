@@ -1,3 +1,5 @@
+import {secretaryReply} from '../story/Administration.js';
+import {fileChalk,chalkScenes,chalkEnding} from '../story/ShiftStory.js';
 import {interviewTopic,interviewLead} from '../story/NightInterviews.js';
 import {setPortrait} from './DialoguePortrait.js';
 import {annieStory,noteRule,galleryRules} from '../story/HospitalRules.js';
@@ -36,6 +38,7 @@ function openCard(){
      event.preventDefault();
      if(paper.hidden&&nav.children.length===1)nav.firstChild.click();
      else if(!tab.hidden)toggle();
+     else if(d.dataset.cut==='secretary'||d.dataset.cut==='chalk')close('leave');
    }else if(!paper.hidden)return;
    else if(event.code==='Backspace'&&d.dataset.keypad)nav.children[2]?.click();
    else if(/^[1-6]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
@@ -274,10 +277,10 @@ export async function reviewArchive(manager,sound){
  card.tab.hidden=true;
  playCue(sound,'playPaperSign');
  card.render('封存層　／　出院原件覆核台',run.wardTape?.stage==='done'?'誰把他送出了醫院？':'我的筆跡怎麼會在離院名冊上？',
-   '主線｜送交或保管原件，都可以回 316 交班。旁證只影響複查結果。\n\n'+body,corroborated?'可申請複查':'旁證可略過',still({stage:'file'}),[
+   '送交或保管原件，都可以回 316 交班。旁證只影響複查結果。\n\n'+body,corroborated?'可申請複查':'卷宗覆核',still({stage:'file'}),[
    [corroborated?'連同旁證送交家屬，申請重查':'只送交現有單據，院方可能拒絕重查','send'],
    [run.wardTape?.stage==='done'?'遮住小滿的名字，自己保管原件':'封存證人姓名，自己保管原件','keep'],
-   ['選查｜先找底聯與缺角的印章','leave']
+   ['先找底聯與缺角的印章','leave']
  ],v=>{
    if(v==='leave'){card.close(v);return;}
    const message=fileReview(manager,v==='send');
@@ -303,6 +306,63 @@ export async function galleryEncounter(zone,manager,sound){
      card.render('病友畫廊　／　夜班紀錄',violation?'紙背滲出一行紅字':'紙上多了一枚交班章',
        text,'已記入值班簿',art,[['繼續值班','done']],card.close);
    });
+ await card.result;
+ return violation;
+}
+
+export function talkToSecretary(manager,state,objective,sound){
+ const card=openCard(),run=manager.runSave,e=run.evidence;
+ const portraitImage=portrait('admin');
+ card.tab.hidden=true;
+ card.d.dataset.witness='admin';
+ card.d.dataset.cut='secretary';
+ const next=objective||'請按 H 查看目前的班表。';
+ function menu(){
+   const cue=e['rule:secretary']?'「看過那三張畫了嗎？我還留著原件。」':
+     state.getFlag('ADMIN_PRINTER_DOC_CHECKED')?'「這張補登單是你拿來的？我剛才明明把它撕掉了。」':
+     '「你來得正好。院方要我把昨晚的值勤表抽掉。你看，日期怎麼跟今天一樣？」';
+   card.render('三樓行政辦公室　／　科秘書','林佩文',cue,'夜間交接',portraitImage,[
+     ['查班表，我接著去哪裡？','next'],['比對兩張值勤表','compare'],
+     ['布告欄上那張畫是誰的？','child'],['先去值班','leave']
+   ],answer);
+ }
+ function answer(choice){
+   if(choice==='leave'){card.close();return;}
+   let reply;
+   if(choice==='next')reply='「我幫你看過班表了。先辦這件事。」\n'+next;
+   else if(choice==='child'){
+     const seen=e['rule:chalk:office'];
+     reply=seen?'「那是小滿小時候的字。她長大後回來值夜班，還在守則上畫了同樣的格子。」\n她翻過畫紙，背面寫著：「媽媽，今天換我接妳。」':
+       '「小滿畫的。她把跳房子畫成了班表。」\n「我把一張釘在印表機上方。一樓大廳的告示架、四樓護理站呼叫盤下，也各有一張。別填最後那格。」';
+     if(!e['rule:secretary'])manager.recordEvidence({id:'rule:secretary',category:'route',milestone:manager.currentRouteStep,visibleText:'科秘書・林佩文　'+reply});
+   }else reply=secretaryReply(manager,state,next,true);
+   playCue(sound,'playPaperSign');
+   card.render('三樓行政辦公室　／　科秘書','林佩文',reply,'夜間交接',portraitImage,
+     [['再問一件事','back'],['回到值班','leave']],v=>v==='back'?menu():card.close());
+ }
+ menu();
+ return card.result;
+}
+
+export async function readChalk(manager,key,sound,page){
+ const card=openCard(),e=manager.runSave.evidence,scene=chalkScenes[key];
+ card.tab.hidden=true;
+ card.d.dataset.cut='chalk';
+ const render=(title,body,options,choose)=>{
+   card.render('值班守則　／　小滿的畫',title,body,scene.place,'<canvas width="540" height="360"></canvas>',options,choose);
+   card.d.querySelector('canvas').getContext('2d').drawImage(page.material.map.image,0,0);
+ };
+ const saved=e['rule:chalk:'+key];
+ const finish=text=>render(scene.title,text+(chalkEnding(e)?'\n\n三張背面拼成一句話：「媽媽，這次換我等妳下班。」':''),[['把畫放回原處','done']],card.close);
+ let violation=false;
+ if(saved)finish(saved.visibleText.replace(scene.title+'　',''));
+ else if(e['archive:verdict'])finish('鉛筆印褪了，紙上只剩一扇開著的門。');
+ else render(scene.title,scene.story,[[scene.safe,'kept'],[scene.risk,'broken'],['先去值班','leave']],choice=>{
+   if(choice==='leave'){card.close();return;}
+   violation=fileChalk(manager,key,choice)&&choice==='broken';
+   playCue(sound,violation?'playIntercomBurst':'playPaperSign');
+   finish(scene[choice]);
+ });
  await card.result;
  return violation;
 }

@@ -108,7 +108,7 @@ async function chooseAtBedside(i){
 async function snapshot(n){
   const screen=await page.locator('body').innerText();
   log({frame:n,screen});
-  console.log(n,screen.match(/(?:當班任務|最後交班)[^\n]*[\s\S]{0,55}/)?.[0]||screen.slice(-80));
+  console.log(n,screen.match(/值班待辦事項[^\n]*[\s\S]{0,55}/)?.[0]||screen.slice(-80));
   await tab.screenshot({path:dir+'/'+n+'.jpg',quality:85,timeout:30000});
 }
 try{
@@ -174,7 +174,10 @@ try{
       await chooseAtBedside('optional');
       await snapshot('separated');
       if(!/408C/.test(await page.locator('#identity-route-objective').innerText()))throw Error('Changed active round');
-      if(!/408C/.test(await page.locator('#ward-mystery').textContent()))throw Error('Missing next optional lead');
+      await tab.keyboard.press('Tab');
+      await page.locator('#journal-modal.active').waitFor();
+      if(!/408C/.test(await page.locator('#journal-notes').textContent()))throw Error('Missing next bedside note');
+      await tab.keyboard.press('Escape');
     }
     console.log('Opening checkpoint passed, not a completed playthrough.');
   }else if(!await visible('.identity-ending-replay'))throw Error('No visible ending for '+role);

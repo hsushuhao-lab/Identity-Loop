@@ -1,3 +1,4 @@
+import {hospitalPhone} from './HospitalPhone.js';
 import * as THREE from 'three';
 import {asset,monitor,solid} from './ArtDetails.js';
 
@@ -7,8 +8,7 @@ export function buildDeskCluster(parent,materials,{x,z,yaw=0,chairs=1,name='Desk
   monitor(group,materials,0,.76,0,0);
   for(let i=0;i<chairs;i++)asset(group,'officeChair',[-.42+i*.84,0,.92],[.92,.92,.92],Math.PI);
   const phone=new THREE.Group();phone.name=`${name}_Phone`;phone.position.set(-.48,.76,-.08);group.add(phone);
-  solid(phone,materials.wallDark,[0,.035,0],[.28,.07,.19]);
-  solid(phone,materials.metal,[0,.105,0],[.35,.07,.08],.025);
+  hospitalPhone(phone,'內線');
   for(let i=0;i<3;i++)solid(group,i%2?materials.wallBumper:materials.bedSheet,[.48+i*.07,.90,-.08],[.055,.28,.20]);
   return group;
 }

@@ -1,6 +1,8 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
 import {inspectCall} from './story/LastCall.js';
-import {secretaryReply} from './story/Administration.js';
+import {installChalkPage} from './art/ChalkPages.js';
+import {showShiftSheet} from './ui/ShiftSheet.js';
+import {shiftChapter,doubleShift,returnTicket} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';
 import {ruleSightings} from './art/RuleSightings.js';
 import {shiftHauntings} from './art/ShiftHauntings.js';
@@ -49,7 +51,7 @@ import {identityNotes,nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import './ui/ward-dialogue.css';
-import {galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
+import {talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
 import {roomCase} from './story/NightFinds.js';
 import {arrivalMode,files as wardFiles} from './story/WardWitnesses.js';
 import {people,interview,protectedWitness} from './story/NightInterviews.js';
@@ -67,6 +69,12 @@ const identityManager=new IdentityManager(exploring?roundsStorage:undefined);
 const forcedIdentity=new URLSearchParams(location.search).get('identity');
 if(identityLoopMode&&forcedIdentity&&new URLSearchParams(location.search).get('qa')==='story')identityManager.startNewRun({forceIdentity:forcedIdentity,restart:true});
 if(identityLoopMode)identityManager.restoreOrStartRun();
+// Chapter fixtures normally begin with the player already on duty.
+const fixture=query.get('qa')==='story'&&query.get('briefing')!=='1';
+let briefing=identityLoopMode&&!exploring&&!fixture&&!identityManager.runSave.inducted&&
+  !!identityManager.currentRouteStep&&!identityManager.runSave.runEnded&&identityManager.runSave.currentRouteStep===0&&
+  !identityManager.runSave.m1HandoffCheckpoint&&!identityManager.runSave.completedStoryModules.length;
+const chapter=()=>shiftChapter(identityManager.runSave,identityManager.currentRouteStep);
 document.body.classList.toggle('identity-route-mode',identityLoopMode);
 
 soundManager.installUnlockHandlers();
@@ -191,7 +199,7 @@ const settingsRoot=document.getElementById('quality-settings');
 if(exploring||!identityLoopMode){
   const home=document.createElement('a');
   home.href='?mode=classic';
-  home.textContent='回到長篇夜班主線';
+  home.textContent='回到夜班';
   settingsRoot.append(home);
 }
 let gpuLost=false;
@@ -363,6 +371,13 @@ if (identityLoopMode && !exploring) {
 uiManager.canBatchHandoff=()=>identityLoopMode&&!exploring&&identityRouteDirector.step==='M1'&&
   identityRouteDirector.beatIndex>=1&&identityRouteDirector.beatIndex<=4&&
   worldRouter.activeZoneId==='first_campus_3f'&&gameState.getFlag('OPENED_316');
+if(identityLoopMode&&!exploring){
+  const sheetButton=document.getElementById('journal-sheet');
+  sheetButton.hidden=false;
+  sheetButton.onclick=()=>showShiftSheet(false,()=>sheetButton.focus());
+  uiManager.currentShift=chapter;
+  uiManager.updateTime();
+}
 uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep}:null;
 uiManager.openFieldNotes = () => {
   if(rounds){rounds.map.open();return true;}
@@ -386,15 +401,25 @@ uiManager.openFieldNotes = () => {
       group = 'field';
     } else if (item?.category === 'route' || /^(archive:|office:|patrol:|m[0-9]|main|memory)/i.test(id)) {
       group = 'main';
-      groupLabel = '主線記憶';
+      groupLabel = '值班記事';
     }
     return { text, group, groupLabel };
   });
-  if(identityLoopMode)structuredEntries.unshift(...identityNotes(identityManager.runSave).map(text=>({text,group:'main',groupLabel:'身分線索'})));
+  const stage=chapter();
+  if(stage.revealed){
+    const recent=[...identityNotes(identityManager.runSave),doubleShift];
+    if(identityManager.runSave.completedStoryModules.includes('M6'))recent.push(returnTicket);
+    structuredEntries.unshift(...recent.map(text=>({text,group:'main',groupLabel:'身分線索'})));
+  }
+  for(const lead of uiManager.fieldLeads||[]){
+    if(['gallery-rule','night-rule','chalk-story','4b-contact'].includes(lead.id)||
+        (lead.id==='ward-mystery'&&rawEntries.some(item=>item.id.startsWith('4b:')))){
+      structuredEntries.push({text:lead.text.replace(/^選查\s*/,''),group:'rumor',groupLabel:'值班守則'});
+    }
+  }
   const entries = structuredEntries.map(item => item.text);
-  const clearedCount = identityManager.metaSave?.completedGoodEnds?.length || 0;
   uiManager.openJournal(entries, {
-    metaText: `　·　已找回記憶 ${clearedCount} / 4`,
+    metaText: stage.revealed?'　·　'+stage.goal:'',
     structuredEntries
   });
   return true;
@@ -1073,9 +1098,8 @@ controller.onHoverChange = (interactable) => {
     const key=['key','spare_key_316','museum_key_302','station_key'].includes(interactable.type);
     uiManager.promptEl.classList.toggle('key-pickup',key);
     const action=sightings?.action();
-    const main=sightings&&identityRouteDirector.matchesBinding(interactable);
     const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
-    const hint=main?'主線':action?.shared?(controller.touchMode?'點支線提示可選查':'長按 E 選查支線'):
+    const hint=action?.shared?(controller.touchMode?'點提示細看':'長按 E 細看'):
       key?'金色鑰匙':controller.touchMode?'長按觀察':'雙擊走近';
     uiManager.showPrompt(`${controller.touchMode ? '●' : '[E]'} ${identityLoopMode?anonymousNarrative(label):label} · ${hint}`);
   } else {
@@ -1238,11 +1262,20 @@ controller.onInteract = async (interactable) => {
     talkToPorter(worldRouter.activeZoneId,identityManager,uiManager,identityRouteDirector.currentObjective);
     return;
   }
-  if(interactable.type==='secretary'){
-    if(!canInspectFlask())return;
-    const reply=secretaryReply(identityManager,gameState,identityRouteDirector.currentObjective);
-    controller.cancelAutoMove();
-    uiManager.showSubtitle('科秘書・林佩文',reply,7500);
+  if(interactable.type==='secretary'||interactable.type==='chalk_page'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityManager.runSave.runEnded||identityRouteDirector.busy)return;
+    controller.enabled=false;
+    controller.resetInput();
+    try{
+      if(interactable.type==='secretary'){
+        await talkToSecretary(identityManager,gameState,identityRouteDirector.currentObjective,soundManager);
+      }else if(await readChalk(identityManager,interactable.key,soundManager,worldRouter.activeZoneInstance.chalkPage)){
+        sightings.breach();
+      }
+    }finally{
+      controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
+      identityRouteDirector.renderObjective();
+    }
     return;
   }
   if(interactable.type==='volunteer'){
@@ -2576,7 +2609,7 @@ function triggerGhostRegistrationCinematic(){
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
-  if(gpuLost||document.hidden)return;
+  if(gpuLost||document.hidden||document.getElementById('shift-sheet')?.open)return;
   const delta = Math.min(clock.getDelta(), 0.1);
 
   controller.update(delta);
@@ -2590,13 +2623,14 @@ function animate() {
     }
   }
   animateCabinets(worldRouter.activeZoneInstance,delta);
+  if(identityLoopMode&&!exploring)installChalkPage(worldRouter.activeZoneInstance,worldRouter.activeZoneId);
   if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_3f'){
     const office=worldRouter.activeZoneInstance;
     if(!office.secretary&&!office.adminOfficeDoor.closed){
       office.secretary=addStaff(office,['admin','林佩文','科秘書',-20.55,7.58,-Math.PI/2,0xead9bc]);
-      office.interactables.at(-1).userData.type='secretary';
+
     }
-    office.secretary?.(delta,controller.position,uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.includes('林佩文'),false);
+    office.secretary?.(delta,controller.position,!controller.enabled,false);
   }
   const stop=porterStops[worldRouter.activeZoneId];
   if(identityLoopMode&&!exploring&&stop){
@@ -2646,6 +2680,15 @@ function animate() {
   worldRouter.update(delta);
   sightings?.tick(delta,canInspectFlask()&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE'));
   flaskPhone.update(performance.now());
+  const floor=worldRouter.activeZoneInstance;
+  const line=floor?.lineLamp;
+  // A detour can leave a different floor's call pending. Drive only the local handset.
+  const ringing=gameState.getFlag('PHONE_RING_ACTIVE')&&soundManager.phoneRingActive;
+  const pulse=2.1+1.2*Math.sin(performance.now()*.008);
+  if(line)line.material.emissiveIntensity=ringing?pulse:0;
+  if(floor?.levelInstance?.flaskLineLamp&&ringing&&identityRouteDirector?.bindingFor()?.id==='316_PHONE'){
+    floor.levelInstance.flaskLineLamp.material.emissiveIntensity=pulse;
+  }
   const station=worldRouter.activeZoneInstance?.nightStation;
   if(station && !station.printRequested && !loadingMask.isConnected) void station.loadPrint().catch(error=>console.warn('[art] night enamel unavailable',error));
   if(rounds){rounds.update(delta);qualitySettings.render(performance.now());return;}
@@ -2719,6 +2762,7 @@ if(exploring){
   const entrance=serviceFloors.find(f=>f.key===savedFloor)?.spawn||(savedFloor==='B'?'m7_skybridge_mid':savedFloor?(openingZoneId.startsWith('first')?'first_':'second_')+savedFloor[1]+'f_lift':ROUTE_STEPS[identityManager.currentRouteStep].spawn);
   rounds.start(openingZoneId,entrance);
 }else if(identityLoopMode){
+  identityRouteDirector.waitingForBriefing=briefing;
   await identityRouteDirector.start();
 } else if (zoneParam || spawnParam) {
   worldRouter.loadZone(zoneParam || 'first_campus_3f', spawnParam);
@@ -2772,6 +2816,21 @@ animate();
 performance.mark('opening:render-submitted');
 window.openingScreen.done();
 loadingMask.remove();
+if(briefing){
+  controller.enabled=false;
+  showShiftSheet(true,()=>{
+    briefing=false;
+    identityManager.runSave.inducted=true;
+    identityManager.save();
+    controller.enabled=true;
+    identityRouteDirector.waitingForBriefing=false;
+    if(identityRouteDirector.bindingFor()?.auto)identityRouteDirector.inspect();
+    else {
+      soundManager.playPaperSign();
+      uiManager.showSubtitle('晚班護理師','「守則收好。今晚第一站，'+identityRouteDirector.currentObjective+'。」',5000);
+    }
+  });
+}
 requestAnimationFrame(() => setTimeout(() => {
   void worldRouter.activeZoneInstance?.refineStorageTrainers?.();
   if(qualitySettings.mode!=='performance')void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));

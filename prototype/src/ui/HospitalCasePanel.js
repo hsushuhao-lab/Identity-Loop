@@ -25,13 +25,13 @@ export class HospitalCasePanel {
     }else if(this.id==='CASE_FLOW'){
       title='風口紙條';text=this.simulation.observeCaseAir().text;
     }else{
-      title='分列原件與現場觀察';text='原件調查與接點／風口測試可以各自提供線索。離開與回訪都不會替你完成醫師主線任務。';actions='<button data-case-resolve="archive">關閉測試電源，保留原樣與紀錄</button><button data-case-resolve="verify">保留原件，附上氣流驗證回執</button>';
+      title='分列原件與現場觀察';text='原件調查與接點／風口測試可以各自提供線索。離開與回訪都不會替你完成醫師的工作。';actions='<button data-case-resolve="archive">關閉測試電源，保留原樣與紀錄</button><button data-case-resolve="verify">保留原件，附上氣流驗證回執</button>';
     }
     body.innerHTML=`<h3></h3><p data-case-text></p>${actions}<p data-case-status role="status"></p><h4>目前調查紀錄</h4><ul data-case-notes></ul><p class="case-mainline-hint"></p>`;
     body.querySelector('h3').textContent=title;body.querySelector('[data-case-text]').textContent=text;
     const labels={paper:'原件：指示燈與現場結果不一致',relay:'接點：這是獨立低壓測試回路',no_air:'供電後觀察：紙條靜止',air_flow:'擋板開啟後：紙條隨氣流抖動'};
     for(const clue of data.clues){const li=document.createElement('li');li.textContent=labels[clue];body.querySelector('[data-case-notes]').append(li);}
-    body.querySelector('.case-mainline-hint').textContent='可隨時返回4F。主線目前目標：'+this.context().mainline;
+    body.querySelector('.case-mainline-hint').textContent='可隨時返回4F。值班待辦事項　'+this.context().mainline;
     const update=()=>{this.simulation.save();this.worldRouter.activeZoneInstance?.syncStoryState?.();soundManager.playTerminalKey();this.show();};
     const power=body.querySelector('[data-case-power]');if(power)power.onclick=()=>{this.simulation.toggleCasePower();update();};
     const damper=body.querySelector('[data-case-damper]');if(damper)damper.onclick=()=>{this.simulation.toggleCaseDamper();soundManager.playDoorLockClack();update();};

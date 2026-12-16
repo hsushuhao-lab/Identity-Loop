@@ -58,7 +58,7 @@ export class CaseMap{
  constructor(game){
    this.game=game;
    const hud=document.createElement('aside');hud.id='rounds-hud';
-   hud.innerHTML='<button id="open-rounds">主線　<span></span>　<kbd>M</kbd> 院區圖</button><p></p><div><b>↑</b><strong></strong></div><small></small><em hidden>支線指引中　按 G 回主線</em>';
+   hud.innerHTML='<button id="open-rounds">值班待辦事項　<span></span>　<kbd>M</kbd> 院區圖</button><p></p><div><b>↑</b><strong></strong></div><small></small><em hidden>查看其他地點中　按 G 回到班表</em>';
    document.body.append(hud);this.hud=hud;
    const modal=document.createElement('div');modal.className='modal-overlay';modal.id='rounds-map';
    modal.innerHTML='<section><header>青嶺醫療中心　／　夜班調查 <button>返回現場　Esc</button></header><h2>第 33 床</h2><p></p><article><div><canvas width="700" height="510"></canvas><p></p><small>▲ 你的朝向　◆ 指引　▣ 電梯　▥ 門　● 線索</small></div><nav></nav></article><footer></footer></section>';
@@ -86,8 +86,8 @@ export class CaseMap{
    const nav=this.modal.querySelector('nav');nav.replaceChildren();
    const {found}=verdict(g.data.log),ready=!g.chapter.id;
    this.modal.querySelector('h2').textContent=g.chapter.title;
-   this.modal.querySelector('section>p').textContent=ready?(g.data.ending?'本輪主線已完成。可自由探索或回看結局。':'三章完成。用隨身對講機做最後決定，不必返回原樓層。'):objectives[g.chapter.id];
-   const title=document.createElement('h3');title.textContent='主線進度';nav.append(title);
+   this.modal.querySelector('section>p').textContent=ready?(g.data.ending?'這次值班已完成。可自由探索或回看結局。':'三章完成。用隨身對講機做最後決定，不必返回原樓層。'):objectives[g.chapter.id];
+   const title=document.createElement('h3');title.textContent='值班進度';nav.append(title);
    for(const [index,id] of g.account.ids.entries()){
      const item=document.createElement('p'),lead=leads.find(l=>l.id===id);
      item.className='mission-step';
@@ -96,11 +96,11 @@ export class CaseMap{
    }
    if(!ready){
      const b=document.createElement('button'),main=g.suggest();
-     b.textContent='跟隨主線　'+floors[main.floor]+' '+main.label;b.className='focus';
+     b.textContent='回到班表　'+floors[main.floor]+' '+main.label;b.className='focus';
      b.onclick=()=>{g.data.target=null;g.save();this.close()};nav.append(b);
    }
    const extra=document.createElement('details'),summary=document.createElement('summary');
-   summary.textContent='支線探索・查看其他地點';
+   summary.textContent='查看其他地點';
    extra.append(summary);nav.append(extra);nav.scrollTop=0;
    for(const [i,k] of kinds.entries()){
      const h=document.createElement('h3');h.textContent=k;extra.append(h);

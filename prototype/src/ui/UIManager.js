@@ -1671,7 +1671,7 @@ export class UIManager {
   }
 
   updateTime() {
-    if (this.timeEl) this.timeEl.textContent = `${this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?'夜班人員｜身分待核':'第一線值班：值班醫師｜姓名待核'}`;
+    if (this.timeEl) this.timeEl.textContent = `${this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?(this.currentShift?.().revealed?'夜班人員｜身分待核':'夜班醫師　值勤中'):'第一線值班：值班醫師｜姓名待核'}`;
   }
 
   renderTaskBoard(header, items) {
@@ -1700,8 +1700,9 @@ export class UIManager {
     headerEl.append(fold);
     display(!panel.classList.contains('folded'));
 
-    let nearby;
+    this.fieldLeads=items.filter(item=>item.state==='optional');
     for (const item of items) {
+      if(item.state==='optional')continue;
       const row = document.createElement('div');
       row.id = item.id;
       row.className = `task-item ${item.state}`;
@@ -1722,20 +1723,7 @@ export class UIManager {
         label.prepend(badge);
       }
       row.append(box, label);
-      if(item.state==='optional'){
-        if(!nearby){
-          nearby=document.createElement('details');
-          nearby.className='night-nearby';
-          const toggle=document.createElement('summary');
-          toggle.textContent='支線筆記（可略過）';
-          nearby.append(toggle);
-          nearby.open=!!this.nearbyOpen;
-          nearby.ontoggle=()=>{if(nearby.isConnected)this.nearbyOpen=nearby.open;};
-          listEl.append(nearby);
-        }
-        label.textContent=item.text.replace(/^選查\s*/,'');
-        nearby.append(row);
-      }else listEl.appendChild(row);
+      listEl.appendChild(row);
     }
     const item=items.find(entry=>typeof entry.guide==='function');
     if(!item)return;

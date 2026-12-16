@@ -23,7 +23,6 @@ function contact(parent,x,z,sx,sz) {
 export function dressHospitalSlice(zone,{group,terminal,phone,badge,shelf,wheelchair,simulation}) {
   const m=getMaterials();shelf.children[0].material=materialForSurface('doorWood',1.95,.6);
   attachLabel(terminal,['QINGLING / NIGHT SHIFT','現場核對 → 保留原件','分機 708：器材巡查','請分列觀察與轉述'],[0,.20,.0395],[.4,.25],[0,0,0],true);
-  attachLabel(phone,['708  /  SERVICE','1   2   3','4   5   6','7   8   9'],[0,.101,.042],[.23,.15],[-Math.PI/2,0,0]);
   attachLabel(badge,['AUDIT','SOURCE ?'],[0,.17,.0505],[.125,.052],[0,0,0],true);
   attachLabel(wheelchair,['器材盤點　4F','未署名 / ORIGINAL'],[.034,.749,.258],[.179,.089],[.17,0,-.035]);
   // Enamel equipment plate on the front, with the loose inventory slip behind.

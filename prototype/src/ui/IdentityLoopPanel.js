@@ -1,4 +1,5 @@
 import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFireMemory.js';
+import {chalkEnding} from '../story/ShiftStory.js';
 import {ruleEnding} from '../story/HospitalRules.js';
 import {archiveEnding} from '../story/WardTape.js';
 import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
@@ -136,13 +137,13 @@ export class IdentityLoopPanel{
     let selectedIdentity;
     const group=document.createElement('fieldset');group.dataset.identityGroup='name';
     const legend=document.createElement('legend');legend.textContent='姓名';group.append(legend);
-    for(const {identity,name} of candidates){
+    for(const {identity,name,role,clue} of candidates){
       const label=document.createElement('label');label.className='identity-selection-option';
       const input=document.createElement('input');input.type='radio';input.name='m9-name';input.value=identity;input.required=true;
       const text=document.createElement('span');text.textContent=name;
       input.addEventListener('change',()=>{
         selectedIdentity=identity;
-        summary.textContent=`已選擇 ${name}`;
+        summary.textContent=`已選擇 ${name}　${role}　／　${clue}`;
         submit.disabled=false;
         soundManager.playClick();
       });
@@ -168,7 +169,18 @@ export class IdentityLoopPanel{
     const body=this.root.querySelector('[data-identity-detail]');body.replaceChildren();
     const title=document.createElement('h3');title.textContent=result.type==='GOOD_END'?getGoodEnding(result.identity).title:'WRONG MEMORY';body.append(title);
     const lines=result.type==='GOOD_END'?getGoodEnding(result.identity).lines:WRONG_MEMORY_LINES;for(const line of lines){const p=document.createElement('p');p.textContent=line;body.append(p);}
+    const fate=document.createElement('blockquote');
+    fate.className='night-letter shift-fate';
+    fate.textContent=result.type==='GOOD_END'
+      ?'06:01　簽退成功。門外的早餐店正在拉起鐵門。鐘往前走了一分鐘。我跨過門檻，這一次，身後的電梯沒有再打開。'
+      :'16:50　門外又是昨晚的走廊。廣播響了。「請夜班醫師報到。」我把別人的名字簽在了自己的位置上。';
+    body.append(fate);
     if(result.type==='GOOD_END'){
+      const child=chalkEnding(this.manager.runSave.evidence);
+      if(child){
+        const note=document.createElement('blockquote');
+        note.className='night-letter';note.textContent='小滿的畫　'+child;body.append(note);
+      }
       const report=archiveEnding(this.manager.runSave);
       if(report){
         const note=document.createElement('blockquote');

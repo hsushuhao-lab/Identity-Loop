@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {doubleShift,returnTicket,chalkScenes} from './ShiftStory.js';
 import { playIdentityM6Memory } from './IdentityM6Memories.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
@@ -909,7 +910,7 @@ export class IdentityRouteDirector {
 
     this.renderObjective();
 
-    if (binding.auto) {
+    if (binding.auto&&!this.waitingForBriefing) {
       clearTimeout(this.autoTimer);
       this.autoTimer = setTimeout(() => {
         if (!this.busy && !this.manager.runSave.runEnded) this.inspect();
@@ -1790,9 +1791,9 @@ export class IdentityRouteDirector {
       :binding.id==='408C_BED_PLAQUE'?'對藥車旁亮黃鈕的玻璃門按 E。出門右轉，沿右牆越過貼封條的 409，進隔壁 408。對病人或 C 床牌按 E。'
       :binding.type==='workstation'&&this.step==='M1'?'找 316 裡左側白色螢幕的 HIS 工作站。按 E 讀卡登入，核對交班內容後按下送出。'
       :binding.id==='BED33_409_SEALED'?'出 408 左轉，繞過輪椅。靠走廊這側沿玻璃走，別進護理站。左手邊貼黃封條的門就是 409。'
-      :binding.id==='316_PHONE'?'留在 316。找桌燈旁、靠桌沿的黑色電話，對準聽筒按 E。'
+      :binding.id==='316_PHONE'?'留在 316。找桌燈旁、靠桌沿的深綠色電話，對準聽筒按 E。'
       :binding.id==='CHEN_5042_LOCKBOX'?'從護理站回電梯間，找長椅旁的醫師值班室木門，查看桌下保險箱。'
-      :binding.id==='4F_DUTY_PHONE'?'進入值班室，找電腦右側、緊靠牆角的黑色電話。'
+      :binding.id==='4F_DUTY_PHONE'?'進入值班室，找電腦右側、靠牆的深綠色電話。'
       :binding.id==='IDENTITY_GUARD_PHONE'?'繞到警衛台側面，對準警衛身後正在響的電話按 E。'
       :binding.id==='FLOOR6_STETHOSCOPE_SEARCH'?'在半垂的燈管下，找病床左側地上的焦黑托盤。靠近後按 E。'
       :binding.id==='B2_ARCHIVE_TERMINAL'?'沿中央通道走到底，對準黑底綠字的封存終端按 E。兩側白色螢幕是查閱席。'
@@ -1882,7 +1883,7 @@ export class IdentityRouteDirector {
         if(beat.knock409)hint='想回應敲門聲，可以靠近門口，讓手電筒照住封條（F 切換開關）。也可直接查看。';
         if(binding.id==='408C_BED_PLAQUE')hint='對藥車旁的玻璃門按 E。出門右轉，沿右牆走過 409，隔壁是 408。';
         if(binding.id==='IDENTITY_SECOND_5F_NURSE_STATION')hint='進入第一道鐵門後，第二道仍要刷卡。也能用靠窗的白色螢幕。';
-        if(binding.id==='B2_FINAL_TERMINAL')hint='面對原終端右轉，沿黃線到正前方的覆核台。兩側文件可略過。';
+        if(binding.id==='B2_FINAL_TERMINAL')hint='面對原終端右轉，沿黃線到正前方的覆核台。';
         else if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
         if(binding?.proximityBridge)hint='到天橋中段會聽見身後的動靜。繼續往前，直到走出天橋。';
         else if(this.step==='M9')hint='找 316 右側的黑色舊終端。可比對開局地點與記憶物件，只需選姓名。';
@@ -1898,16 +1899,19 @@ export class IdentityRouteDirector {
     const ward=this.objectiveZone==='first_campus_4f'&&wardLead(this.manager.runSave);
     const gallery=evidence['stairs:'+this.objectiveZone]&&galleryReminder(this.objectiveZone,this.manager.runSave);
     const legend=legendLead(this.manager.runSave,this.objectiveZone,this.worldRouter.activeZoneInstance);
+    const chalkKey=this.worldRouter.activeZoneInstance?.chalkPage?.userData.key;
+    const chalk=chalkKey&&evidence['rule:secretary']&&!evidence['archive:verdict']&&!evidence['rule:chalk:'+chalkKey]&&chalkScenes[chalkKey];
     this.currentObjective=objective;
-    this.uiManager.renderTaskBoard(this.step==='M9'?'最後交班':'當班任務', [
+    this.uiManager.updateTime?.();
+    this.uiManager.renderTaskBoard('值班待辦事項', [
       {
         id: 'identity-route-objective',
         state: 'active',
         text: objective,
-        progress:'主線　'+(this.beatIndex+1)+' / '+this.beats.length,
         guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
       },
+      ...(chalk?[{id:'chalk-story',state:'optional',text:'小滿的畫　'+chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
       ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
       ...(ward?[{id:'ward-mystery',state:'optional',text:ward.text}]:[]),
       ...(legend?[{id:'night-rule',state:'optional',text:legend}]:[]),
@@ -1921,6 +1925,7 @@ export class IdentityRouteDirector {
   async finishWard(){
     if(!this.manager.completeRouteStep('M2'))throw new Error('Ward handoff rejected');
     await this.loadCurrentStep({forceLoad:false});
+    this.uiManager.showSubtitle('打卡機・第二聯',doubleShift,7800);
   }
 
   async completeBeat() {
@@ -2055,6 +2060,7 @@ export class IdentityRouteDirector {
         const nextStep = this.manager.route[this.manager.route.indexOf(this.step) + 1];
         if (!this.manager.completeRouteStep(this.step)) throw new Error('Route completion rejected');
         if (nextStep) await this.loadCurrentStep({ forceLoad: false });
+        if(this.step==='M7')this.uiManager.showSubtitle('從六樓帶回的紙條',returnTicket,8400);
       }
 
       return true;

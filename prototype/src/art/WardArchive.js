@@ -1,3 +1,4 @@
+import {hospitalPhone} from './HospitalPhone.js';
 import {Group} from 'three';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {addModel} from './NightFurnishings.js';
@@ -69,12 +70,6 @@ function phone(s){
    for(let k=0;k<4;k++)s.box(x,1.73-.038*(j%3)-k*.041,-.187,.14,.011,.004,0x555547);
    s.box(x,1.78-.038*(j%3),-.178,.025,.025,.016,red);
  }
- s.rounded(-.295,.996,0,.457,.14,.342,.03,ink);
- s.ring(-.296,1.071,.03,.088,.016,brass,Math.PI/2);
- for(let i=0;i<10;i++)s.cylinder(-.296+.062*Math.cos(i*.628),1.069,.03+.062*Math.sin(i*.628),.011,.011,.009,ivory);
- for(let i=0;i<16;i++)s.ring(-.49-.081*Math.sin(i*.211),1.086-.153*Math.sin(i*.16),-.071+i*.014,.014,.005,ink);
- s.rounded(-.295,1.136,-.1,.486,.069,.095,.03,red);
- for(const x of [-.48,-.11])s.cylinder(x,1.097,-.097,.05,.069,.082,red);
  s.sheet(.224,.93,0,.307,.363,ivory,.14,(x,z)=>.004+.22*z*z);
  s.cylinder(.491,1.01,-.026,.073,.059,.168,ivory);
  s.cylinder(.491,1.096,-.026,.065,.065,.005,ink);
@@ -180,6 +175,7 @@ export function buildWardArchive(zone,walls){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;
    prop.name='Ward4B_'+id;
+   if(id==='news')hospitalPhone(prop,'404').root.position.set(-.29,.926,0);
    evidenceArt(prop,id);
    prop.userData={type:'ward4b_file',interactable:true,id:'4b:'+id,label:'查閱　'+files[id][0]};
    zone.interactables.push(prop);

@@ -1,3 +1,4 @@
+import {hospitalPhone} from '../../art/HospitalPhone.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 // SecondCampus2F.js - Milestone M9: Second Campus 2F Special Bridge Landing & Gallery
 import * as THREE from 'three';
@@ -124,39 +125,7 @@ export class SecondCampus2F {
         CollisionFactory.addBox(this.colliders,x+2.4,.4,-6.45,1.18,.8,.68);
         cctvPhone.position.set(0,.8,0);phoneDesk.add(cctvPhone);
         cctvPhone.userData={surface:'Second2F_CCTV_PhoneDesk'};
-        const phoneBase=new THREE.Mesh(
-          new THREE.BoxGeometry(.34,.09,.23),
-          new THREE.MeshStandardMaterial({color:0x27302b,roughness:.58})
-        );
-        phoneBase.position.y=.045;cctvPhone.add(phoneBase);
-        const phonePanel=new THREE.Mesh(
-          new THREE.BoxGeometry(.27,.025,.08),
-          new THREE.MeshStandardMaterial({color:0xd8ded8,roughness:.72})
-        );
-        phonePanel.position.set(0,.102,-.045);cctvPhone.add(phonePanel);
-        for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-          const key=new THREE.Mesh(
-            new THREE.BoxGeometry(.026,.012,.018),
-            new THREE.MeshStandardMaterial({color:0x828a85,roughness:.6})
-          );
-          key.position.set(-.07+col*.07,.118,.015+row*.036);
-          cctvPhone.add(key);
-        }
-        const handset=new THREE.Mesh(
-          new THREE.CapsuleGeometry(.026,.20,4,10),
-          new THREE.MeshStandardMaterial({color:0x1d2421,roughness:.6})
-        );
-        handset.rotation.z=Math.PI/2;handset.position.set(0,.17,-.065);cctvPhone.add(handset);
-        const cordCurve=new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-.12,.13,.02),
-          new THREE.Vector3(-.18,.09,.12),
-          new THREE.Vector3(-.09,.05,.20),
-          new THREE.Vector3(-.16,.02,.28)
-        ]);
-        cctvPhone.add(new THREE.Mesh(
-          new THREE.TubeGeometry(cordCurve,24,.004,6,false),
-          new THREE.MeshStandardMaterial({color:0x1d2421,roughness:.8})
-        ));
+        this.lineLamp=hospitalPhone(cctvPhone,'202').lamp;
         const cctvPhoneHit=new THREE.Mesh(
           new THREE.BoxGeometry(.62,.42,.50),
           new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})

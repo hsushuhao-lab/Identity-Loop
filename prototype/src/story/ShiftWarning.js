@@ -2,7 +2,7 @@
 // already part of the run save, including on resuming a previous shift.
 export function violations(run){
   const mistakes=Object.entries(run.evidence).filter(([id,item])=>
-    /^rule:(?:gallery:.*|annie|trail|shadow|child)$/.test(id)&&item.category==='route');
+    /^rule:(?:gallery:.*|chalk:.*|annie|trail|shadow|child)$/.test(id)&&item.category==='route');
   const t=run.wardTape||{};
   return mistakes.length+[t.answered,t.signed,t.smear,t.wrong,t.bag,t.mother==='denied'].filter(Boolean).length;
 }

@@ -1,3 +1,4 @@
+import {hospitalPhone} from '../../art/HospitalPhone.js';
 import * as THREE from 'three';
 import {buildHospitalWheelchair} from '../../art/HospitalWheelchair.js';
 import {dressHospitalSlice} from '../../art/HospitalAtmosphere.js';
@@ -30,8 +31,7 @@ export function installHospitalSystems(zone, zoneId, simulation) {
   box(terminal, [.30,.035,.23], [0,.0175,.09], metal);
   box(terminal,[.045,.07,.035],[0,.060,0],metal);
   const phone = anchor('HOSPITAL_PHONE', '撥打院內分機', [3.12,.83,-2.25]);
-  box(phone,[.32,.10,.24],[0,.05,0],dark);
-  box(phone,[.36,.08,.08],[0,.13,-.04],metal);
+  hospitalPhone(phone,'708');
   const badge = anchor('HOSPITAL_BADGE', '核對夜間門禁紀錄', [3.75,.83,-2.28]);
   box(badge,[.19,.26,.07],[0,.13,0],dark);
   box(badge,[.13,.055,.015],[0,.17,.042],screen);

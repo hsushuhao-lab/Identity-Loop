@@ -25,7 +25,7 @@ function mesh(parent,geo,color,x,y,z){
  m.position.set(x,y,z);parent.add(m);return m;
 }
 function identify(zone,root,id,name){
- root.userData={...root.userData,interactable:true,id:'staff:'+id,type:'witness',label:'交談　'+name};
+ root.userData={...root.userData,interactable:true,id:'staff:'+id,type:id==='admin'?'secretary':'witness',label:'交談　'+name};
  zone.interactables.push(root);
 }
 // Check the whole approach once, including low furniture outside the player's collision map.
@@ -130,7 +130,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  // Keep the actor clear of door swings and the central passage.
  root.position.set(x,0,z);
  const rig=buildEquipmentAttendant(root);
- const hit=new T.Mesh(new T.CapsuleGeometry(.178,.54,4,10),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+ const hit=new T.Mesh(new T.CapsuleGeometry(id==='admin'?.245:.178,.54,4,10),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
  hit.position.y=1.26;root.add(hit);
  const nurse=id==='lin',woman=nurse||['history','cleaner','clerk','admin','pharmacist','volunteer'].includes(id);
  root.scale.set(woman?.89:1,woman?.944:id==='office'?1.04:1,1);

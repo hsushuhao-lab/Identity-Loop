@@ -27,7 +27,7 @@ export class EchoSurvey {
     const s=this.state,level=s.broadcast.length;
     const reactions=[
       '「三處接點可以任意順序走。只錄取也能交件；回送會讓環境留下訊號，你自己決定。」',
-      '「檢修鐘多了一格。那不是院內標準時間，主線的時刻仍照原紀錄。」',
+      '「檢修鐘多了一格。那不是院內標準時間，值班時間仍照原紀錄。」',
       '「回傳燈說關閉，耳機卻聽到了。把矛盾記下，別讓它替原件做證。」',
       '「三段都留住了。回到器材檯，你會聽見它們合在一起；聲音不是誰的身份。」'
     ];
@@ -42,5 +42,5 @@ export class EchoSurvey {
   record(id){const p=ECHO_STATIONS.find(p=>p.id===id);if(!p)return this.reply(false,'請靠近可見的巡檢接點。');if(!this.state.recorder)return this.reply(false,'先向入口的夜間技師借用調頻記錄器。');if(this.state.recorded.includes(id))return this.reply(true,p.record+' 既有聲紋仍可重播，沒有新的異變增加。');this.state.recorded=unique([...this.state.recorded,id]);this.save();return this.reply(true,p.record,true);}
   broadcast(id){const p=ECHO_STATIONS.find(p=>p.id===id);if(!p||!this.state.recorded.includes(id))return this.reply(false,'先在這個接點錄取聲紋。');if(this.state.broadcast.includes(id))return this.reply(true,'這處已留下回送訊號，反覆操作不會增加異變。');this.state.broadcast=unique([...this.state.broadcast,id]);this.save();return this.reply(true,p.echo+' 異變已留存；可繼續探索或隨時返回。',true);}
   isolate(id){if(!this.state.filter||!this.state.broadcast.includes(id))return this.reply(false,'需要隔離插片及這處已留存的回送訊號。');this.state.filterAt=this.state.filterAt===id?null:id;this.save();return this.reply(true,this.state.filterAt?'插片已接上。這段回聲減弱，記錄與異變痕跡仍在；舊位置的插片已收回。':'插片已拔回，可移接到其他接點。',true);}
-  file(){if(this.state.recorded.length!==ids.length)return this.reply(false,'三處聲紋都錄取後，才能交回完整巡檢紀錄。回送不是交件條件。');if(this.state.filed)return this.reply(true,'巡檢已歸檔。聲紋與未確認的事情都可繼續回看。');this.state.filed=true;this.save();return this.reply(true,'三份觀察已歸檔。原件、聲紋與未確認事項分別保留；可返回原主線，之後再來也能繼續使用器材。',true);}
+  file(){if(this.state.recorded.length!==ids.length)return this.reply(false,'三處聲紋都錄取後，才能交回完整巡檢紀錄。回送不是交件條件。');if(this.state.filed)return this.reply(true,'巡檢已歸檔。聲紋與未確認的事情都可繼續回看。');this.state.filed=true;this.save();return this.reply(true,'三份觀察已歸檔。原件、聲紋與未確認事項分別保留；可返回病房，之後再來也能繼續使用器材。',true);}
 }

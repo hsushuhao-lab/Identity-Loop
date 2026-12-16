@@ -166,7 +166,6 @@ export function installHospitalSurfaceKit(zone, {
     object.traverse(child => {
       const id = child.userData.id;
       if (id === 'HOSPITAL_TERMINAL') found.push([child, [{ position: [0, .20, -.036], size: [.29, .12], yaw: Math.PI, tile: 3 }]]);
-      if (id === 'HOSPITAL_PHONE') found.push([child, [{ position: [.164, .049, 0], size: [.09, .045], yaw: Math.PI / 2, tile: 3 }]]);
     });
     return found;
   }) : [];

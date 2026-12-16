@@ -1077,7 +1077,6 @@ body:not(.touch-mode) #task-panel #task-fold::after { content:"J"; padding:0 3px
 #task-panel.folded { width:max-content; }
 #task-panel.folded .task-list,#task-panel.folded #task-guide { display:none; }
 #task-panel.folded .task-header { border:0; }
-#task-panel .task-item.optional .task-text { color:#b8c7bc; font-size:13px; }
 #task-panel :is(#ward-mystery,#night-rule) .task-text { color:#edc7ad; }
 #task-panel :is(#ward-mystery,#night-rule) .status-box { border-color:#ce9371; transform:rotate(45deg) scale(.68); }
 #rule-prompt {
@@ -1088,11 +1087,6 @@ body:not(.touch-mode) #task-panel #task-fold::after { content:"J"; padding:0 3px
   font:500 15px/1.65 serif; letter-spacing:.08em; text-shadow:0 1px 3px #000;
 }
 body:has(dialog[open],.modal-overlay.active,.cutscene-overlay.active,#identity-loop-panel.visible) #rule-prompt { display:none; }
-.night-nearby summary { cursor:pointer; color:#c8d1c3; font:13px/1.7 system-ui,sans-serif; padding-block:3px; }
-.night-nearby summary:hover,.night-nearby[open] summary { color:#ecd9ac; }
-.night-nearby[open] { max-height:25vh; overflow-y:auto; }
-#task-panel .night-nearby .task-item { margin-top:4px; padding-left:6px; }
-#task-panel .night-nearby .status-box { display:none; }
 #task-panel .task-header { white-space:nowrap; }
 #task-guide { padding:4px 10px; border:1px solid #aa9b725e; border-radius:2px; background:#c8ac6310; color:#e6d5ab; font:inherit; letter-spacing:.06em; cursor:pointer; }
 #task-guide:hover, #task-guide:focus-visible, #task-guide[aria-expanded="true"] { background:#d4c191; color:#15251f; }
@@ -1366,7 +1360,6 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
   @keyframes glass-fade { 0%,75% {opacity:1} 100% {opacity:0} }
 }
 #rule-prompt { font-size:14px; border-color:#97849e; color:#f0deed; background:#23202cf2; }
-#rule-prompt::before { content:'支線　'; font:600 12px system-ui; color:#d8aed2; }
 #interaction-prompt.key-pickup {
   border-color:#eac57a; background:#282115f5; color:#ffe399; box-shadow:0 0 16px #e7ad4238;
 }
@@ -1381,3 +1374,43 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
 .book-actions [hidden] {display:none;}
 #btn-batch-handoff {background:#225e50; color:#fff5d4; border-color:#20584e;}
 .dutylog-book {max-height:90dvh; overflow:auto; box-sizing:border-box;}
+
+/* The nurse's copy, left on the glass at the start of a shift. */
+#shift-sheet {
+  box-sizing:border-box; width:min(670px,94vw); max-width:none; max-height:94dvh;
+  margin:auto auto auto clamp(3vw,calc(50vw - 497px),13vw);
+  overflow:auto; overscroll-behavior:contain; padding:8px; border:1px solid #c5b187;
+  color:#22322c; background:
+    radial-gradient(ellipse at 93% 10%,#c08e4160,transparent 24%),
+    radial-gradient(ellipse at 10% 90%,#ab803e42,transparent 30%),
+    repeating-linear-gradient(13deg,#5d422108 0 1px,transparent 1px 3px),#e7ddc0;
+  box-shadow:0 20px 70px #000c,inset 0 0 47px #8053226e;
+  font:16px/1.62 "Noto Serif TC","PMingLiU",serif; text-align:left; touch-action:pan-y;
+}
+#shift-sheet section { border:1px solid #7c8065; padding:clamp(16px,3.3vw,34px); }
+#shift-sheet header,#shift-sheet footer { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#shift-sheet header { padding-bottom:10px; border-bottom:3px double #446254; color:#245244; letter-spacing:.13em; font-weight:700; }
+#shift-sheet header i { font:22px serif; vertical-align:middle; }
+#shift-sheet h2 { font:800 clamp(27px,4vw,39px)/1.35 "Noto Serif TC",serif; letter-spacing:.13em; margin:18px 0 4px; }
+#shift-sheet p { margin:0 0 17px; }
+#shift-sheet ol { margin:0; padding:0; border-top:1px solid #73674180; }
+#shift-sheet li { list-style:none; display:grid; grid-template-columns:28px 76px 1fr; gap:7px; padding:11px 0; border-bottom:1px solid #73674166; }
+#shift-sheet li b { color:#924328; font:bold 15px/1.75 monospace; }
+#shift-sheet aside { margin:17px 0 22px; color:#822d23; font-weight:700; }
+#shift-sheet footer small { color:#555744; }
+#shift-sheet button,#journal-sheet { min-height:44px; padding:10px 17px; border:1px solid #18322a; background:#214c40; color:#fff2d2; font:600 16px system-ui; cursor:pointer; }
+#shift-sheet kbd { border:1px solid #ecdeba88; padding:1px 5px; margin-right:4px; }
+#shift-sheet button:hover,#journal-sheet:hover { background:#346254; }
+#shift-sheet button:focus-visible,#journal-sheet:focus-visible { outline:2px solid #aa6538; outline-offset:3px; }
+#journal-sheet { font-size:14px; min-height:36px; padding:5px 10px; }
+#journal-sheet[hidden] { display:none; }
+@media(max-width:790px) {
+  #shift-sheet { margin:auto; padding:4px; font-size:15px; line-height:1.5; }
+  #shift-sheet header { letter-spacing:0; }
+  #shift-sheet h2 { margin-top:10px; }
+  #shift-sheet li { grid-template-columns:22px 1fr; gap:1px 6px; padding:7px 0; }
+  #shift-sheet li span { grid-column:2; }
+  #shift-sheet aside { margin:10px 0; }
+  #shift-sheet footer { flex-wrap:wrap; }
+  #shift-sheet footer button { width:100%; }
+}

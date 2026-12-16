@@ -11,7 +11,7 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
   if(!quest||!['first_campus_4f','ward_service_annex'].includes(zoneId))return;
   const root=new THREE.Group();root.name='EchoSurvey_Installation';zone.zoneGroup.add(root);
   const m=zone.gf.materials,annex=zoneId==='ward_service_annex',stations=[],audio=new EchoAcoustics();
-  const anchor=(id,target,position,yaw=0)=>{const g=new THREE.Group();g.name=id;g.position.set(...position);g.rotation.y=yaw;g.userData={id,target,type:'echo_survey',interactable:true,label:target==='technician'?'與夜間技師交談・借用巡檢器材':target==='overview'?'查看回聲巡檢紀錄（支線）':'使用調頻記錄器・回聲巡檢'};root.add(g);zone.interactables.push(g);return g;};
+  const anchor=(id,target,position,yaw=0)=>{const g=new THREE.Group();g.name=id;g.position.set(...position);g.rotation.y=yaw;g.userData={id,target,type:'echo_survey',interactable:true,label:target==='technician'?'與夜間技師交談・借用巡檢器材':target==='overview'?'查看回聲巡檢紀錄':'使用調頻記錄器・回聲巡檢'};root.add(g);zone.interactables.push(g);return g;};
   const clock=new THREE.Group();clock.name='EchoSurvey_LocalTestClock';root.add(clock);
   clock.position.set(...(annex?[5.80,2.05,4.3]:[3.38,1.22,-2.57]));clock.scale.setScalar(annex?1:.48);if(annex)clock.rotation.y=-Math.PI/2;
   else{solid(root,m.stainless,[3.38,1.02,-2.58],[.035,.30,.04]);solid(root,m.metal,[3.38,.865,-2.58],[.17,.02,.11]);}

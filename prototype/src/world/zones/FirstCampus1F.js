@@ -1,3 +1,4 @@
+import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {hospitalKey} from '../../art/HospitalKey.js';
 // FirstCampus1F.js - Milestone M5: First Campus 1F Public Lobby
 import * as THREE from 'three';
@@ -245,21 +246,7 @@ export class FirstCampus1F {
     // dark base, keypad, separate handset and coiled cord. The hitbox is normally
     // disabled and becomes active only when the Zhou route actually rings it.
     const deskPhone=new THREE.Group();deskPhone.name='OldGuardPost_DeskPhone';deskPhone.position.set(.72,1.13,.20);guardPost.add(deskPhone);
-    solid(deskPhone,this.gf.materials.wallDark,[0,.045,0],[.30,.07,.20],.015);
-    solid(deskPhone,this.gf.materials.bedSheet,[0,.092,-.055],[.25,.035,.055],.006);
-    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-      solid(deskPhone,this.gf.materials.metal,[-.065+col*.065,.088,.025+row*.035],[.025,.008,.016],.002);
-    }
-    const guardHandset=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.19,4,10),this.gf.materials.wallDark);
-    guardHandset.name='OldGuardPost_DeskPhone_Handset';
-    guardHandset.rotation.z=Math.PI/2;
-    guardHandset.position.set(0,.17,-.055);
-    deskPhone.add(guardHandset);
-    const phoneCord=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-.11,.11,.03),new THREE.Vector3(-.18,.07,.12),
-      new THREE.Vector3(-.10,.035,.20),new THREE.Vector3(-.17,.015,.27)
-    ]);
-    deskPhone.add(new THREE.Mesh(new THREE.TubeGeometry(phoneCord,24,.004,6,false),this.gf.materials.wallDark));
+    this.lineLamp=hospitalPhone(deskPhone,'警衛',{height:.01,handsetName:'OldGuardPost_DeskPhone_Handset'}).lamp;
     const guardPhoneHit=new THREE.Mesh(
       new THREE.BoxGeometry(.56,.38,.46),
       new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
@@ -283,7 +270,6 @@ export class FirstCampus1F {
     // Keep the story hit target and the exact centre of the receiver in both versions.
     void attachRemaster(guardPost,'guardDesk',root=>{
       root.position.y=1.14;
-      for(const part of deskPhone.children)if(part!==guardPhoneHit)part.visible=false;
       guardPost.getObjectByName('OldGuardPost_NightLogbook').visible=false;
       lampStem.visible=lampHead.visible=false;
       lampLight.position.set(.134,.255,0);

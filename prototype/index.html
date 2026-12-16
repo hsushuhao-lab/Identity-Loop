@@ -9,6 +9,9 @@
   <link rel="apple-touch-icon" href="./icons/identity-192.png" />
   <title>《夜班迴廊》Version 2: Identity Loop</title>
   <style>
+#shift-sheet::backdrop {
+  background:linear-gradient(90deg,#07181988,#05131526 70%,#09121444),url('./assets/gallery/night-corridor.webp') 65% center / cover no-repeat #102525;
+}
     #asset-loading-mask{position:fixed;inset:0;z-index:50000;display:grid;align-items:center;color:#e9e0cd;background:linear-gradient(90deg,#06131780,transparent 60%),url('./assets/gallery/night-corridor.webp') 65% 50%/cover no-repeat #0b1c20;font:15px/1.6 system-ui,sans-serif}
     #asset-loading-mask section{width:min(28rem,39vw);margin-left:9vw;padding-top:1rem;text-align:left;text-shadow:0 2px 9px #080d10}
     #asset-loading-mask .hospital-name{color:#f1c17d;font-size:.82rem;letter-spacing:.22em;margin:0}
@@ -114,7 +117,7 @@
   <!-- Top Right Task Checklist -->
   <div id="task-panel">
     <div class="task-header">
-      今日夜班手續 (17:00 交接)
+      值班待辦事項
     </div>
     <div class="task-list">
       <div id="task-key" class="task-item pending">
@@ -159,7 +162,7 @@
     <span><kbd>Tab</kbd> 夜班筆記</span>
     <span><kbd>H</kbd> 方向指引</span>
     <span><kbd>J</kbd> 收合任務</span>
-    <span>同一物件有支線時，長按 <kbd>E</kbd> 選查</span>
+    <span>看到提示時，長按 <kbd>E</kbd> 細看</span>
     <span><kbd>1</kbd> / <kbd>2</kbd> 依對話框的數字回答</span>
     </div>
   </details>
@@ -407,6 +410,7 @@
     <div class="journal-book">
       <div class="journal-header">
         <div><small>青嶺醫療中心　／　值班醫師隨身手冊</small><h2 id="journal-title">夜班筆記</h2></div>
+        <button id="journal-sheet" type="button" hidden>值班守則</button>
         <button id="btn-close-journal" class="btn-win-close" aria-label="關閉醫師手冊">✕</button>
       </div>
       <div id="journal-loop-count" class="journal-loop-count">這是第一次值班。</div>

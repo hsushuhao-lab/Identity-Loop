@@ -5,7 +5,7 @@ import {soundManager} from '../audio/SoundManager.js';
 export class HospitalExcursion {
   constructor({simulation,worldRouter,controller,director,gameState,uiManager,casePanel}){
     Object.assign(this,{simulation,worldRouter,controller,director,gameState,uiManager,casePanel});this.active=false;this.transitioning=false;
-    this.returnButton=document.createElement('button');this.returnButton.id='hospital-annex-return';this.returnButton.textContent='返回4F主線';this.returnButton.hidden=true;document.body.append(this.returnButton);this.returnButton.onclick=()=>this.travel('return');
+    this.returnButton=document.createElement('button');this.returnButton.id='hospital-annex-return';this.returnButton.textContent='返回4F病房';this.returnButton.hidden=true;document.body.append(this.returnButton);this.returnButton.onclick=()=>this.travel('return');
   }
   async travel(action){
     if(this.transitioning)return false;
@@ -29,12 +29,12 @@ export class HospitalExcursion {
         if(d){d.awaitingZone=this.savedDirector.awaitingZone;await d.placeBeat({forceLoad:false});d.renderObjective();}
         this.active=false;
       }
-      this.returnButton.hidden=!this.active;soundManager.playDoorLockClack();this.uiManager.showSubtitle('現場',entering?'封存檢修廊。原件、接點與風口都可以分別查看；隨時能返回。':'已返回4F。檢修廊調查保留在器材紀錄，主線目前目標仍在任務面板。',4000);return true;
+      this.returnButton.hidden=!this.active;soundManager.playDoorLockClack();this.uiManager.showSubtitle('現場',entering?'封存檢修廊。原件、接點與風口都可以分別查看；隨時能返回。':'已返回4F。檢修廊調查保留在器材紀錄，待辦事項仍在班表上。',4000);return true;
     }catch(error){
       console.warn('[hospital excursion] transition failed',source,error.message);
       if(mutated){
         try{this.worldRouter.loadZone(source,source==='first_campus_4f'?'ward_service_return':'ward_service_entry');this.active=source==='ward_service_annex';if(d&&!this.active){d.awaitingZone=this.savedDirector.awaitingZone;await d.placeBeat({forceLoad:false});d.renderObjective();}}
-        catch(restoreError){console.error('[hospital excursion] source restore failed',restoreError);this.uiManager.showSubtitle('載入失敗','重新整理會回到已保存的主線章節；支線紀錄仍保留。',8000);}
+        catch(restoreError){console.error('[hospital excursion] source restore failed',restoreError);this.uiManager.showSubtitle('載入失敗','重新整理會回到已保存的值班進度，調查紀錄仍保留。',8000);}
       }
       this.returnButton.hidden=!this.active;return false;
     }

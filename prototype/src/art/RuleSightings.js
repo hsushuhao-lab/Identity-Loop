@@ -121,7 +121,7 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
        hand.name='Annie_BloodPrint';hand.scale.multiplyScalar(1.47);hand.material.opacity=.02;
        soundManager.playSpatialCue('knock',current.point);
        noteRule(manager,'glass',bloodRule);
-       ui.showSubtitle('支線・玻璃背面',bloodRule,4300);quiet=12;
+       ui.showSubtitle('玻璃背面',bloodRule,4300);quiet=12;
        refresh();
      }
    }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {IdentityManager} from '../src/core/IdentityManager.js';
+import {induction,shiftChapter,fileChalk,chalkEnding} from '../src/story/ShiftStory.js';
 import {fileReview,reviewDossier,wardOutcome,recordStop,wardScene,wardLead,wardStop} from '../src/story/WardTape.js';
 const director=readFileSync('src/story/IdentityRouteDirector.js','utf8');
 assert.doesNotMatch(director,/await onWardFloor\(/,'A routine round must never open the optional 404 story.');
@@ -9,11 +10,16 @@ const main=readFileSync('src/main.js','utf8');
 assert.doesNotMatch(main,/\?mode=explore/);
 assert.match(main,/get\('mode'\)==='explore'/);
 assert.match(main,/get\('mode'\)!=='linear'/);
+assert.equal(induction.length,5);
+assert.doesNotMatch(induction.flat().join(''),/主線|支線|逃離|輪迴/);
 for(const role of ['LI','ZHOU','ZHANG','CHEN']){
  const m=IdentityManager.createForTest(role),run=m.runSave;
+ let revealed=false;
  for(const step of m.route){
+   assert.equal(shiftChapter(run,step).revealed,revealed);
    if(step==='B2')break;
    assert(m.completeRouteStep(step));
+   if(step==='M2')revealed=true;
  }
  assert(m.enterB2());
  assert.doesNotMatch(reviewDossier(run).body,/小滿|2018|404|林主任/);
@@ -169,6 +175,19 @@ assert.match(staff(),/值班表/);
 assert.match(staff(),/前往 316/);
 assert.equal(saved.currentRouteStep,current);
 assert.equal(saved.runSave.completedStoryModules.length,0);
+for(const choice of ['kept','broken']){
+ const m=IdentityManager.createForTest('LI'),step=m.currentRouteStep;
+ for(const key of ['ward','lobby','office']){
+   assert.equal(chalkEnding(m.runSave.evidence),'');
+   assert(fileChalk(m,key,choice));
+   assert(!fileChalk(m,key,choice==='kept'?'broken':'kept'));
+ }
+ assert.match(chalkEnding(m.runSave.evidence),choice==='kept'?/空了一天/:/白袍/);
+ assert.equal(violations(m.runSave),choice==='kept'?0:3);
+ assert.equal(m.currentRouteStep,step);
+ assert.deepEqual(m.runSave.completedStoryModules,[]);
+ assert(m.completeRouteStep(step));
+}
 const streets=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','skybridge','second_campus_5f'];
 for(const floor of streets){
  const room=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone(floor);

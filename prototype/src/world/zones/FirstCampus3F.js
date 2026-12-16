@@ -479,15 +479,9 @@ export class FirstCampus3F {
     this.officeGlass=watchedGlass(panel,new THREE.Vector3(2.4,1.63,2.46),Math.PI,'office');
     this.update316Glass();
     for(const part of [...level.doorFrame,...level.deskDetails])part.visible=false;
-    level.phoneBase.getObjectByName('DutyPhone_316_Handset').name='FallbackHandset316';
-    level.phoneBase.visible=false;
-    const oldLamp=level.flaskLineLamp;
-    oldLamp.name='FallbackLineLamp316';
-    level.flaskLineLamp=root.getObjectByName('316_AmberLineLamp');
-    level.flaskLineLamp.material.emissive.copy(oldLamp.material.emissive);
-    level.flaskLineLamp.material.emissiveIntensity=oldLamp.material.emissiveIntensity;
+    // Keep the shared receiver and its current line state when the detailed desk arrives.
+    root.getObjectByName('Phone316').visible=false;
     root.updateWorldMatrix(true,true);
-    level.phoneMesh.attach(root.getObjectByName('Phone316'));
     level.dutyLogMesh.attach(root.getObjectByName('Register316'));
     this.zoneGroup.updateMatrixWorld(true);
   }

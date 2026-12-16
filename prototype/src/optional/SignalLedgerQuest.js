@@ -13,7 +13,7 @@ export const SIGNAL_LEDGER_SPEC = freeze({
   id: SIGNAL_LEDGER_ID,
   title: '交班訊號缺頁',
   zoneId: 'first_campus_4f',
-  entryLabel: '查看封存通訊資料夾（支線）',
+  entryLabel: '查看封存通訊資料夾',
   introduction: '護理站資料角有一只燻黑的封存夾。日期與姓名欄都已遮蔽，夾內只剩通訊線路檢查音的列印帶與事故後重印件。這是載體來源調查，不能證明當年的警告內容或接聽者。可以核對，也可以隨時放回。',
   points: [
     { id: 'strips', label: '攤開兩段列印帶', prop: '封存列印帶透明袋',
@@ -23,7 +23,7 @@ export const SIGNAL_LEDGER_SPEC = freeze({
       text: '底板兩個袋位仍有壓痕：「A／封存前原帶」與「B／事故後重印」。印字被遮掉，壓痕只辨認載體來源；不能把重印當作一通新電話。把兩段紙按來源先後排回，就能保留這個差別。',
       revisit: '側光下仍能讀到：A／封存前原帶，B／事故後重印。' },
     { id: 'calibration', label: '翻看時鐘校驗卡', prop: '封存夾附帶的設備校驗卡',
-      text: '同一基準檢查的校驗卡寫著：列印機快 3 分，交班鐘偏差 0 分。要比較，列印機讀數減 3，交班鐘讀數不動。這張卡只適用於夾內這次相對讀數，不能校正主線的 21:17 或 02:17。',
+      text: '同一基準檢查的校驗卡寫著：列印機快 3 分，交班鐘偏差 0 分。要比較，列印機讀數減 3，交班鐘讀數不動。這張卡只適用於夾內這次相對讀數，不能校正班表的 21:17 或 02:17。',
       revisit: '校驗規則沒有改變：列印機減 3 分；交班鐘保持原讀數。' },
     { id: 'seal', label: '讀取交班簿封存頁', prop: '獨立封存交班簿',
       text: '封存頁註記：交班鐘相對讀數 +05 分時封夾，事故後補入重印件，絕對日期已燻損。若使用校驗卡，A 的 +07 減 3 得 +04，B 仍是 +06；+04 在封夾前，+06 在封夾後。只能核對這兩份載體的先後。',
@@ -45,9 +45,9 @@ export const SIGNAL_LEDGER_SPEC = freeze({
     { minutes: 3, label: '列印機加 3 分；交班鐘不動' }
   ],
   unresolvedLabel: '保留原件與未確認事項',
-  returnLabel: '放回資料夾，返回目前主線',
+  returnLabel: '放回資料夾，返回值班工作',
   resultText: {
-    investigating: '資料尚未核對；隨時可以返回目前主線。',
+    investigating: '資料尚未核對；隨時可以返回值班工作。',
     'uncertainty-preserved': '原件與空白都已保留，載體先後尚未確認。回訪可繼續調查。',
     'sequence-preserved': '已分開封存前原帶與事故後重印：A → B。重印不等於新通話；沒有補填姓名、日期或警告內容。'
   }
@@ -177,7 +177,7 @@ export class SignalLedgerQuest {
 
   preserveUncertainty() {
     if (!this.#active) return this.#reply(false, 'closed', '先翻開資料夾，再決定紀錄方式。');
-    if (!this.#state.observed.length) return this.#reply(false, 'missing-evidence', '先查看任一份原件；也可以直接放回資料夾返回主線。');
+    if (!this.#state.observed.length) return this.#reply(false, 'missing-evidence', '先查看任一份原件；也可以直接放回資料夾返回值班崗位。');
     if (this.#state.outcome === 'sequence-preserved') return this.#reply(true, 'already-resolved', '已核對的載體順序保留；姓名與內容仍未確認。');
     this.#state.outcome = 'uncertainty-preserved';
     this.#state.method = null;
@@ -189,6 +189,6 @@ export class SignalLedgerQuest {
     // Host closes its own panel. No teleport, route advancement or story flag.
     this.#active = false;
     this.#save();
-    return this.#reply(true, 'return-to-mainline', '資料夾已放回。調查保留在獨立支線紀錄；繼續目前的主線目標。');
+    return this.#reply(true, 'return-to-mainline', '資料夾已放回。調查保留在調查紀錄；繼續值班工作。');
   }
 }

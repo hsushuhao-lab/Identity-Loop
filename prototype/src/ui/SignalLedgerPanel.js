@@ -25,6 +25,6 @@ export class SignalLedgerPanel {
     addOptions('[data-ledger-method]',view.methods,r=>r.id);addOptions('[data-ledger-order]',view.orderChoices,r=>r.id);addOptions('[data-ledger-correction]',view.correctionChoices,r=>r.minutes);
     this.root.querySelector('[data-ledger-submit]').onclick=()=>{const method=this.root.querySelector('[data-ledger-method]').value,order=this.root.querySelector('[data-ledger-order]').value.split('-'),correctionMinutes=Number(this.root.querySelector('[data-ledger-correction]').value);const result=this.quest.submit({method,order,correctionMinutes});this.render(result.text);if(result.ok)soundManager.playPaperSign();};
     const preserve=this.root.querySelector('[data-ledger-preserve]');preserve.textContent=view.unresolvedLabel;preserve.onclick=()=>this.render(this.quest.preserveUncertainty().text);
-    this.root.querySelector('.case-mainline-hint').textContent='可隨時放回資料夾。主線目前目標：'+this.mainline();this.root.querySelector('[data-ledger-close]').onclick=()=>this.close();
+    this.root.querySelector('.case-mainline-hint').textContent='可隨時放回資料夾。值班待辦事項　'+this.mainline();this.root.querySelector('[data-ledger-close]').onclick=()=>this.close();
   }
 }
