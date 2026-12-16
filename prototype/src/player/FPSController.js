@@ -5,7 +5,7 @@ import {doorHardwareSurface,firstWorldSurface,pickTapDestination,tapBoundaryAt,t
 import {tabletopApproach} from './TabletopApproach.js';
 
 export const BASE_MOUSE_SENSITIVITY = 0.00105;
-export const BASE_DRAG_SENSITIVITY = 0.004;
+export const BASE_DRAG_SENSITIVITY = 0.0015;
 export const BASE_TOUCH_SENSITIVITY = 0.003;
 export const BASE_ZOOM_FOV = 44;
 
@@ -18,7 +18,11 @@ export class FPSController {
     this.walkables = walkables;
 
     this.isLocked = false;
-    this.enabled = true;
+    this._enabled = true;
+    this.resumeLock = false;
+    this.lockPending = false;
+    this.dragging = false;
+    this.prefersDrag = false;
     this.touchMove = { x: 0, z: 0 };
     this.touchRun = false;
     this.touchMode = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -89,6 +93,35 @@ export class FPSController {
     this.initEvents();
   }
 
+  get enabled() { return this._enabled && !this.dialogueOpen?.(); }
+
+  set enabled(value) {
+    if (this._enabled === value) return;
+    this._enabled = value;
+    if (value) this.resumeLook();
+    else this.pauseLook();
+  }
+
+  pauseLook() {
+    this.resetInput();
+    if (this.touchMode) return;
+    if (this.isLocked || document.pointerLockElement === this.domElement) {
+      this.resumeLock = true;
+      if (document.pointerLockElement === this.domElement) document.exitPointerLock?.();
+    }
+  }
+
+  resumeLook() {
+    if (!this.resumeLock) return;
+    // A choice can open another panel synchronously. Wait for that handoff,
+    // but keep the closing click or key press as the browser user gesture.
+    queueMicrotask(() => {
+      if (!this.resumeLock || !this.enabled || this.mouseLookBlocked?.()) return;
+      this.resumeLock = false;
+      this.requestPointerLock();
+    });
+  }
+
   setSensitivityScale(scale) {
     const clamped = Math.max(0.4, Math.min(2.5, Number(scale) || 1.0));
     this.sensitivityScale = clamped;
@@ -105,7 +138,7 @@ export class FPSController {
   }
 
   initEvents() {
-    let dragging=false,dragged=false;
+    let dragged=false;
     this.domElement.addEventListener?.('contextmenu', event => {
       event.preventDefault();
     });
@@ -114,17 +147,17 @@ export class FPSController {
         if (this.enabled && !this.touchMode) this.zooming = true;
         return;
       }
-      dragging=this.enabled&&!this.touchMode&&!this.isLocked&&event.button===0;
+      this.dragging=this.enabled&&!this.touchMode&&!this.isLocked&&event.button===0;
       dragged=false;
     });
     document.addEventListener('mouseup',event=>{
       if (event?.button === 2) { this.zooming = false; return; }
-      dragging=false;
+      this.dragging=false;
     });
     this.domElement.addEventListener('click', () => {
       void soundManager.ensureRunning();
       if (this.enabled && !this.isLocked && !dragged) {
-        this.requestPointerLock();
+        this.requestPointerLock(true);
       }
     });
 
@@ -137,11 +170,27 @@ export class FPSController {
 
     let cursorX=0,cursorY=0,enteringLock=false;
     document.addEventListener('pointerlockchange', () => {
+      const wasLocked=this.isLocked;
       this.isLocked = document.pointerLockElement === this.domElement;
+      if(wasLocked&&!this.isLocked&&!this.resumeLock)this.prefersDrag=true;
+      this.lockPending=false;
+      this.dragging=false;
       enteringLock=this.isLocked;
-      if(this.isLocked)document.body.classList.remove('mouse-look-fallback');
+      if(this.isLocked){
+        if(this.touchMode){
+          document.exitPointerLock?.();
+          return;
+        }
+        if(!this.enabled || this.mouseLookBlocked?.()){
+          this.pauseLook();
+          return;
+        }
+        this.prefersDrag=false;
+        document.body.classList.remove('mouse-look-fallback');
+      }
     });
     document.addEventListener('pointerlockerror',()=>{
+      this.lockPending=false;
       if(!this.touchMode&&!this.isLocked)document.body.classList.add('mouse-look-fallback');
     });
 
@@ -149,8 +198,9 @@ export class FPSController {
       if(!this.isLocked){
         // A browser may refuse pointer lock after Tab leaves the game.
         // Only a drag that began on the canvas should rotate the view.
-        if(dragging && (e.buttons&1) && this.enabled && (e.movementX||e.movementY)){
+        if(this.dragging && (e.buttons&1) && this.enabled && (e.movementX||e.movementY)){
           dragged=true;
+          this.prefersDrag=true;
           this.lookBy(e.movementX,e.movementY,this.dragSensitivity);
         }
         cursorX=e.clientX;cursorY=e.clientY;
@@ -161,7 +211,11 @@ export class FPSController {
         enteringLock=false;
         // Chromium on Linux may report the unlocked cursor's return to (0,0)
         // as the first relative movement after a reader gives the canvas focus.
-        if(e.movementX===-cursorX&&e.movementY===-cursorY)return;
+        const warpToOrigin=e.movementX===-cursorX&&e.movementY===-cursorY;
+        const dx=cursorX+e.movementX-this.domElement.clientWidth/2;
+        const dy=cursorY+e.movementY-this.domElement.clientHeight/2;
+        const warpToCenter=Math.hypot(dx,dy)<3&&Math.hypot(e.movementX,e.movementY)>48;
+        if(warpToOrigin||warpToCenter)return;
       }
       this.lookBy(e.movementX, e.movementY);
     });
@@ -213,15 +267,24 @@ export class FPSController {
         case 'KeyZ': this.zooming = false; break;
       }
     });
-    globalThis.window?.addEventListener?.('blur', () => {dragging=false;this.resetInput();});
+    globalThis.window?.addEventListener?.('blur', () => {this.resumeLock=false;this.resetInput();});
   }
 
-  requestPointerLock() {
-    if (this.touchMode || !this.domElement.requestPointerLock) return;
-    try { this.domElement.requestPointerLock()?.catch?.(() => {}); } catch {}
+  requestPointerLock(fromCanvas = false) {
+    if (this.prefersDrag && !fromCanvas) return;
+    if (this.touchMode || !this.enabled || this.lockPending || this.mouseLookBlocked?.() ||
+        document.pointerLockElement === this.domElement) return;
+    const fallback = () => {
+      this.lockPending = false;
+      if (!this.isLocked) document.body.classList.add('mouse-look-fallback');
+    };
+    if (!this.domElement.requestPointerLock) return fallback();
+    this.lockPending = true;
+    try { this.domElement.requestPointerLock()?.catch?.(fallback); } catch { fallback(); }
   }
 
   resetInput() {
+    this.dragging = false;
     for (const key of Object.keys(this.keys)) this.keys[key] = false;
     this.touchMove.x = this.touchMove.z = 0; this.touchRun = false;
     this.zooming = false;
@@ -232,12 +295,26 @@ export class FPSController {
     this.velocity.set(0, 0, 0); this.cancelAutoMove();
   }
 
-  interact() { if (this.enabled && this.currentInteractable) { this.cancelAutoMove();this.onInteract?.(this.currentInteractable); } }
+  // Mouse events can precede the next rendered frame on a slow GPU.
+  refreshAim() {
+    if (this.aimChanged) this.updateRaycast();
+  }
+
+  interact() {
+    if (!this.enabled) return;
+    this.refreshAim();
+    if (this.currentInteractable) {
+      this.cancelAutoMove();
+      this.onInteract?.(this.currentInteractable);
+    }
+  }
 
   lookBy(x, y, sensitivity = this.mouseSensitivity) {
     if (!this.enabled) return;
     const zoomFactor = this.baseFov && this.camera.fov !== this.baseFov ? (this.camera.fov / this.baseFov) : 1;
-    const step = sensitivity * zoomFactor;
+    // Ease into fine aim with the inspection zoom, including unlocked drag.
+    const step = sensitivity * zoomFactor * zoomFactor;
+    this.aimChanged = true;
     this.yaw -= x * step; this.pitch -= y * step;
     this.pitch = Math.max(-Math.PI / 2.35, Math.min(Math.PI / 2.35, this.pitch));
     this.updateCameraRotation();
@@ -470,6 +547,7 @@ export class FPSController {
   checkCollision(x,z){return Boolean(this.collisionAt(x,z));}
 
   updateRaycast() {
+    this.aimChanged = false;
     this.camera.updateMatrixWorld(true);
     this.raycaster.setFromCamera(this._centerNdc, this.camera);
 

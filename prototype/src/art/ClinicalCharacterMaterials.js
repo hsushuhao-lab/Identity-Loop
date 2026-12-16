@@ -5,9 +5,12 @@ export function clinicalCottonWeave(){
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
     const noise=((x*73+y*31+x*y*3)%17)-8;
     const weave=(x%4===0?3:0)+(y%4===0?-3:0),v=232+noise*.55+weave;
-    grain.set([v,v,v,255],(y*128+x)*4);
+    const dye=v+weave*1.1+noise*.69+3*Math.cos(y*1.57+x*.09);
+    grain.set([dye,dye,dye,255],(y*128+x)*4);
   }
-  const weave=new THREE.DataTexture(grain,128,128);weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(5,6);weave.needsUpdate=true;
+  const weave=new THREE.DataTexture(grain,128,128);weave.wrapS=weave.wrapT=THREE.RepeatWrapping;weave.repeat.set(3,3);
+  weave.generateMipmaps=true;weave.minFilter=THREE.LinearMipmapLinearFilter;weave.magFilter=THREE.LinearFilter;
+  weave.needsUpdate=true;
   return weave;
 }
 

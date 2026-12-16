@@ -70,7 +70,7 @@ delete global.window;
 await test('First 2F triage note is readable on the east wall and travel metadata only leads to the lift',()=>{
  const z=r.loadZone('first_campus_2f'),note=z.interactables.find(o=>o.userData?.id==='NIGHT_NOTE_first_campus_2f');
  const bay=note.parent;
- assert.equal(bay.name,'NightNoteBay');assert(bay.getObjectByName('急診分流'));
+ assert.equal(bay.name,'NightNoteBay');assert(bay.getObjectByName('PatientRelief'));assert.match(note.userData.documentTitle,/病友畫廊.*腕上的月亮/);
  const sp=bay.localToWorld(new THREE.Vector3(0,1.7,1.58)).toArray();
  assert.equal(aim(note,sp),'NIGHT_NOTE_first_campus_2f');assert(!c.checkCollision(sp[0],sp[2]));
  assert(Math.abs(bay.getWorldPosition(new THREE.Vector3()).x+.22)<.01,'triage note must sit on the east wall');

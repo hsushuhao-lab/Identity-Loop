@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {firstWorldSurface} from '../src/player/TapDestination.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
 import {WORLD_SPAWNS} from '../src/world/shared/WorldRoutes.js';
 import {CORE_ORIGINS} from '../src/world/shared/VerticalCore.js';
@@ -7,11 +8,6 @@ import {CORE_ORIGINS} from '../src/world/shared/VerticalCore.js';
 const ctx=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>ctx})};
 const router=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),null),titles=new Set();
-const uses={
-  first_campus_1f:'兒童等候',first_campus_2f:'急診分流',first_campus_3f:'病歷歸檔',
-  first_campus_4f:'陪病等候',first_campus_8f:'底片沖印',second_campus_1f:'雨具寄存',
-  second_campus_2f:'值勤器材',second_campus_5f:'家屬休息',second_campus_std:'陪病等候',second_campus_4f_story:'借床登記'
-};
 for(const id of Object.keys(CORE_ORIGINS)){
   // Include the full set dressing without a player or a game session.
   const zone=router.loadZone(id);
@@ -19,9 +15,23 @@ for(const id of Object.keys(CORE_ORIGINS)){
   assert(!zone.interactables.some(o=>o.userData?.kind==='stairs'||o.userData?.type==='travel_selector'),id+' still offers stair travel');
   assert.equal(zone.interactables.filter(o=>o.userData?.id===id+'_elevator').length,1);
   assert(!zone.zoneGroup.getObjectByName('OpenStairLanding'));
+  if(id==='first_campus_4f'){
+    // Follow the painted line from the vestibule, including both side rooms.
+    for(const [x1,z1,x2,z2] of [[.15,1,9.9,1],[9.9,1,9.9,8.96],[9.9,3.46,14.3,3.46],[9.9,6.22,14,6.22],[14,6.22,14,7.33]]){
+      const path=new THREE.Box3(new THREE.Vector3(x1-.28,.1,z1-.28),new THREE.Vector3(x2+.28,1.8,z2+.28));
+      assert(!zone.colliders.some(b=>b.intersectsBox(path)),'blocked ward aisle '+[x1,z1,x2,z2]);
+    }
+    for(const [name,x,z] of [['news',14.3,3.46],['lift',9.9,8.96],['cooler',14,7.33]]){
+      const eye=new THREE.Vector3(x,1.7,z),target=zone.zoneGroup.getObjectByName('Ward4B_'+name);
+      const direction=target.position.clone().setY(1.4).sub(eye).normalize();
+      const ray=new THREE.Raycaster(eye,direction,0,2.5);
+      const hit=firstWorldSurface({navigationRoot:zone.zoneGroup,interactables:zone.interactables},ray);
+      assert.equal(hit?.object?.userData.id,'4b:'+name);
+    }
+  }
   const bay=zone.zoneGroup.getObjectByName('NightNoteBay');
-  const furnishings=bay.getObjectByName(uses[id]);
-  assert(furnishings?.isMesh,id+' missing floor-specific furniture');
+  const furnishings=bay.getObjectByName('GalleryBench');
+  assert(furnishings?.isMesh,id+' missing gallery seating');
   const furnitureBox=new THREE.Box3().setFromObject(furnishings);
   assert(Math.abs(furnitureBox.min.y)<.003,id+' floating furniture');
   const base=furnitureBox.clone().expandByScalar(-.025);
@@ -55,7 +65,8 @@ for(const id of Object.keys(CORE_ORIGINS)){
     const note=key.startsWith('NIGHT_NOTE_');
     if(note){
       titles.add(data.documentTitle);
-      assert.match(data.documentTitle,/留件區/);
+      assert.match(data.documentTitle,/病友畫廊.*《.+》/);
+      assert(targets[0].getObjectByName('PatientRelief'));
     }
     const eye=note?point(0,1.7,1.58):zone.verticalCore.root.localToWorld(new THREE.Vector3(id==='second_campus_2f'?3.06:-3.25,1.7,-2.05));
     const clearance=new THREE.Box3().setFromCenterAndSize(eye.clone().setY(1),new THREE.Vector3(.74,1.96,.74));
@@ -67,4 +78,4 @@ for(const id of Object.keys(CORE_ORIGINS)){
 }
 assert.equal(titles.size,10);
 assert(!Object.keys(WORLD_SPAWNS).some(key=>key.endsWith('_stairs')));
-console.log('PASS 10 open note bays, 20 readable notes and lost items, lifts only');
+console.log('PASS 10 patient galleries, 20 readable notes and lost items, lifts only');

@@ -120,10 +120,11 @@ export function wearFurniture(zone,id){
     pool(post,-.48,1.14,-.18,.52,.34);
     pool(post,-.92,1.14,.20,.30,.29);
     top(TEA,post,.31,1.14,.236,.16,.16);
-    top(LAMINATE,root,2,1.18,-.5,5.19,2.59);
-    pool(root,2.13,1.18,-1.35,.52,.57);
-    pool(root,.26,1.18,-1.39,.54,.49);
-    pool(root,3.7,1.18,-1.34,.81,.66);
+    const billing=root.getObjectByName('BillingWindows');
+    billing.updateWorldMatrix(true,false);
+    top(LAMINATE,billing,0,1.18,.45,5.19,.69);
+    pool(billing,0,1.18,.52,.51,.31);
+    pool(billing,-1.14,1.18,.49,.28,.35);
   }else if(id==='first_campus_2f'){
     const y=1.1425;
     top(LAMINATE,root,3.5,y,3.5,4.918,.74);

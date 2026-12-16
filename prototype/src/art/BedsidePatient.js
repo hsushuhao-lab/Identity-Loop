@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {profileGeometry,mergedCharacterMesh} from './ClinicalCharacterGeometry.js';
 
 // A self-contained silhouette for the first frame or offline fallback. The
 // cotton folds and face texture are requested only when this bed is drawn.
@@ -46,8 +47,17 @@ function buildRestingArms(patient,skin,bandSide,bandMaterial) {
       arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
       patient.add(arm);
     }
-    const hand=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),skin);
-    hand.scale.set(.046,.034,.076);hand.position.set(wrist.x,wrist.y-.011,wrist.z-.060);patient.add(hand);
+    const palm=profileGeometry([[-.099,.033,.014],[-.083,.043,.022],[-.048,.043,.026],[.013,.036,.031]]);
+    const fingers=[.067,.073,.069,.055].map((length,i)=>{
+      const finger=profileGeometry([[-length,.005,.006],[-length+.009,.008,.009],
+        [-.029,.009,.011],[.007,.010,.012]],{segments:10,warp:p=>{p[2]+=p[1]*p[1]*4;return p;}});
+      return finger.rotateZ((1.5-i)*side*.052).translate((i-1.5)*.019*side,-.089,0);
+    });
+    const thumb=profileGeometry([[-.06,.008,.009],[-.049,.011,.012],[-.018,.014,.016],[.005,.013,.017]]);
+    thumb.rotateZ(-side*.4).translate(-side*.032,-.032,0);
+    const hand=mergedCharacterMesh(patient,[palm,thumb,...fingers],skin,patient.name+'_Hand_'+side);
+    hand.rotation.x=Math.PI/2;
+    hand.position.copy(wrist);
     if(side===bandSide){
       wristband=new THREE.Mesh(new THREE.TorusGeometry(.047,.009,8,20),bandMaterial);
       wristband.name=`${patient.name}_Wristband`;wristband.position.copy(elbow).lerp(wrist,.87);

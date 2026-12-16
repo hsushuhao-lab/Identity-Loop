@@ -20,7 +20,7 @@ export function callState(e){
 export function callLead(zone,e){
   if(callState(e))return '';
   if(tapes[zone]&&!e['call:'+zone]&&!e['call:'+zone+':tail'])return '電梯旁，垃圾桶邊的長椅上有紅色錄音機';
-  if(zone==='first_campus_1f')return e['call:bag']?'到批價 02 窗口，試試爸爸的暗號':'往批價台右側走，找候診區中排的紅書包';
+  if(zone==='first_campus_1f')return e['call:bag']?'到批價 02 窗口，試試爸爸的暗號':'從志工台往候診椅走，找中排的紅書包';
   return '';
 }
 

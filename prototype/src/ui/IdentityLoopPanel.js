@@ -104,7 +104,7 @@ export class IdentityLoopPanel{
     }
     for(const item of nightEntries(this.manager.runSave.evidence||{})){
       const li=document.createElement('li');
-      const label=/^(rule:|4b:)/.test(item.id)?'怪談':ROUTE_STEPS[item.milestone]?.label||'夜班紀錄';
+      const label=/^(rule:|4b:)/.test(item.id)?'值班守則':ROUTE_STEPS[item.milestone]?.label||'夜班紀錄';
       const body=String(item.summary||item.visibleText||'').replace(/\[object Object\]/g,'舊版文字遺失，請查看現場原件');
       li.textContent=label+'　'+body;
       binderList.append(li);
@@ -171,7 +171,7 @@ export class IdentityLoopPanel{
       const after=ruleEnding(this.manager.runSave.evidence);
       if(after){
         const note=document.createElement('blockquote');
-        note.className='night-letter';note.textContent='院內怪談　'+after;body.append(note);
+        note.className='night-letter';note.textContent='值班守則　'+after;body.append(note);
       }
       const epilogue=interviewEnding(result.identity,this.manager.runSave.evidence);
       if(epilogue){

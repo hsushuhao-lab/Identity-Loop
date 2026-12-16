@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {face,printed,wetSole,wallVisitor,sealDesign,torchHits} from './LiftLanding.js';
+import {buildEquipmentAttendant} from './EquipmentAttendant.js';
+import {tailorWitness} from './WitnessTailoring.js';
 import {disposeZoneArt} from './ArtResources.js';
 import {leaveMark} from './Afterimage.js';
 import {soundManager} from '../audio/SoundManager.js';
@@ -63,15 +65,33 @@ function wallAt(zone,eye,forward,width,height,y){
   }
 }
 
+// A breach leaves a contact print rather than a solid actor in the player's path.
+function bloodPrint(c){
+  wallVisitor(c);
+  c.filter='none';
+  c.globalCompositeOperation='source-in';
+  c.fillStyle='#921d16';c.fillRect(0,0,256,512);
+  c.globalCompositeOperation='destination-out';
+  for(let i=0;i<450;i++){
+    c.fillStyle='rgba(0,0,0,.36)';
+    c.fillRect(i*71%248,i*i*17%509,2+i%13,1+i%6);
+  }
+  c.globalCompositeOperation='source-over';
+  c.fillStyle='#781111';
+  for(let i=0;i<14;i++)c.fillRect(55+11*i,270+i*23%75,1+i%3,74+i*43%96);
+}
+
 function project(zone,camera,controller,kind,design){
   const root=new THREE.Group(),eye=camera.position,dir=camera.getWorldDirection(new THREE.Vector3());
   dir.y=0;dir.normalize();
-  const shadow=kind==='shadow'||kind==='child',small=kind==='child';
+  const breach=kind==='breach';
+  const shadow=kind==='shadow'||kind==='child'||breach,small=kind==='child';
+  const silhouette=breach?bloodPrint:wallVisitor;
   const height=shadow?(small?1.32:2.21):.76;
   const wall=kind!=='trail'&&wallAt(zone,eye,dir,shadow?height/2:.66,height,shadow?height/2+.06:1.51);
   if(wall){
     const {p,yaw}=wall;
-    if(shadow)face(root,printed(256,512,wallVisitor),height/2,height,p.x,p.y,p.z,yaw);
+    if(shadow)face(root,printed(256,512,silhouette),height/2,height,p.x,p.y,p.z,yaw);
     else if(kind==='seal')face(root,printed(128,512,design),.15,.60,p.x,p.y,p.z,yaw);
     else if(kind==='exposure')leaveMark(root,p,yaw,0,true);
     else for(const sign of [-1,1]){
@@ -97,8 +117,8 @@ function project(zone,camera,controller,kind,design){
       if(ground===null||controller.checkCollision(p.x,p.z))continue;
       p.y=ground+.009;
       let mark;
-      if(kind==='shadow'){
-        mark=face(root,printed(256,512,wallVisitor),.76,1.42,p.x,p.y,p.z);
+      if(kind==='shadow'||breach){
+        mark=face(root,printed(256,512,silhouette),.76,1.42,p.x,p.y,p.z);
       }else if(sole){
         map??=printed(128,256,wetSole);
         const size=small?.235:.356;
@@ -106,7 +126,7 @@ function project(zone,camera,controller,kind,design){
       }else if(kind==='seal')mark=face(root,printed(128,512,design),.11,.44,p.x,p.y,p.z);
       else mark=leaveMark(root,p,0,i,kind==='exposure');
       mark.rotation.set(-Math.PI/2,yaw+(sole||shadow?Math.PI:0),sign*.15,'YXZ');
-      if(kind==='shadow')break;
+      if(kind==='shadow'||breach)break;
     }
   }
   if(!root.children.length)return;
@@ -116,18 +136,78 @@ function project(zone,camera,controller,kind,design){
   return root;
 }
 
+// A second attendant walks up behind the player after a breach. Only spawn
+// on continuous walkable floor. This echo never blocks movement or an E ray.
+export function behindPlayer(zone,camera,controller){
+  const back=camera.getWorldDirection(new THREE.Vector3()).negate();
+  back.y=0;
+  if(back.lengthSq()<.1)return;
+  back.normalize();
+  const p=new THREE.Vector3();
+  for(let i=1;i<=12;i++){
+    p.copy(camera.position).addScaledVector(back,i*.15);
+    const ground=controller.supportedHeight(p.x,p.z);
+    if(ground===null||Math.abs(ground)>.05||controller.checkCollision(p.x,p.z))return;
+  }
+  const root=new THREE.Group();
+  root.name='NightShift_Double';
+  root.position.copy(p);root.position.y=0;
+  const rig=buildEquipmentAttendant(root);
+  // The double is never identified. Preserve the mask and the stare.
+  tailorWitness(root,rig,'bridge');
+  root.getObjectByName('Attendant_ScrubTop').material.color.setHex(0x9aada1);
+  root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x80968d);
+  root.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});
+  const heading=Math.atan2(back.x,back.z);
+  rig.update(0,{z:0},camera.position,{heading});
+  zone.zoneGroup.add(root);
+  soundManager.playSpatialCue('step',root.position);
+  let age=0;
+  return (dt,enabled)=>{
+    age+=dt;
+    if(!enabled||age>3.8||Math.hypot(camera.position.x-root.position.x,camera.position.z-root.position.z)<.66){
+      root.removeFromParent();disposeZoneArt(root);return false;
+    }
+    const distance=.83*THREE.MathUtils.smoothstep(age,0,1.45);
+    root.position.copy(p).addScaledVector(back,-distance);root.position.y=0;
+    rig.update(dt,{z:distance},camera.position,{heading});
+    rig.head.rotation.z=-.33*THREE.MathUtils.smoothstep(age,1.2,1.65);
+    return true;
+  };
+}
+
 export function shiftHauntings(manager,controller,blocked,onMark){
-  let previous,area,wait=0,last='',active,elapsed=0,quiet=0;
+  let previous,area,wait=0,last='',active,elapsed=0,quiet=0,follower;
   return (zone,id,camera,dt,time)=>{
     if(previous!==zone){
-      previous=zone;area=null;active=null; // Zone disposal owns any remaining marks.
+      previous=zone;area=null;active=null;follower=null; // Zone disposal owns any remaining marks.
+    }
+    if(follower&&!follower(dt,document.getElementById('rounds-scares')?.checked&&!blocked()))follower=null;
+    // Keep consequences local to the floor and out of dialogue/cutscenes.
+    if(zone.ruleBreach&&!blocked()&&controller.enabled){
+      zone.ruleBreach-=dt;
+      if(zone.ruleBreach<=0)zone.ruleBreach=0;
+      if((zone.breachRetry=(zone.breachRetry||0)-dt)<=0){
+        zone.breachRetry=.25;
+        const print=project(zone,camera,controller,'breach');
+        if(print){
+          if(active){active.removeFromParent();disposeZoneArt(active);}
+          active=print;last='breach';elapsed=0;quiet=24;
+          zone.ruleBreach=0;
+          if(document.getElementById('rounds-scares')?.checked){
+            zone.flinch=.8;
+            follower??=behindPlayer(zone,camera,controller);
+            soundManager.playDoorLockClack();
+          }
+        }
+      }
     }
     if(active){
       elapsed+=dt;
       if((last==='shadow'||last==='child')&&torchHits(camera,active.children[0]))elapsed=6;
       active.children.forEach((mark,i)=>{
         const age=elapsed-i*.36;
-        if(age>=0&&age<dt)soundManager.playSpatialCue(({hands:'knock',trail:'step',shadow:'wheel',child:'step'})[last]||'paper',mark.position);
+        if(age>=0&&age<dt&&last!=='breach')soundManager.playSpatialCue(({hands:'knock',trail:'step',shadow:'wheel',child:'step'})[last]||'paper',mark.position);
         mark.material.opacity=.92*THREE.MathUtils.smoothstep(age,0,.55)*(1-THREE.MathUtils.smoothstep(elapsed,4,5.6));
       });
       if(elapsed>=5.6){
@@ -147,6 +227,12 @@ export function shiftHauntings(manager,controller,blocked,onMark){
     active=project(zone,camera,controller,kind,sealDesign(id));
     if(!active){wait=2;return;}
     last=kind;elapsed=0;quiet=24;
+    // A trail can have an owner even on a shift with no broken rules.
+    if(kind==='trail'&&!follower&&!zone.hadFollower&&controller.enabled&&
+       document.getElementById('rounds-scares')?.checked&&Math.random()<.35){
+      follower=behindPlayer(zone,camera,controller);
+      if(follower)zone.hadFollower=true;
+    }
     onMark?.(zone,kind,active.children[0]);
     wait=(Number(time.slice(0,2))<7?16:29)+Math.random()*16;
   };

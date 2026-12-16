@@ -31,5 +31,5 @@ const zone={zoneGroup:new THREE.Group(),colliders:[],interactables:[],gf:{materi
 buildWardArchive(zone,{rect(){},line(){},cut(){}});
 assert.deepEqual(zone.interactables.map(o=>o.userData.id),['4b:news','4b:lift','4b:cooler']);
 assert.doesNotMatch(labels.join('\n'),/4B|舊四樓/);
-for(const text of ['四樓病房・留件處','撤 稿','MH-2018-09','退藥盤・停電處理單'])assert(labels.includes(text),text);
+for(const text of ['四樓病房・家屬區','家屬室','← 病房・護理站','撤 稿','MH-2018-09','退藥盤・停電處理單'])assert(labels.includes(text),text);
 console.log('PASS 13 distinct lost-property records, landing fixture clearances and direct interaction rays');

@@ -9,10 +9,14 @@
   <link rel="apple-touch-icon" href="./icons/identity-192.png" />
   <title>《夜班迴廊》Version 2: Identity Loop</title>
   <style>
-    #asset-loading-mask{position:fixed;inset:0;z-index:50000;display:grid;align-items:center;color:#e9e0cd;background:linear-gradient(111deg,#182422,#102121 42%,#102020 66%,#111818 85%);font:15px/1.6 system-ui,sans-serif}
-    #asset-loading-mask section{width:min(29rem,78vw);margin:0 auto;border-top:1px solid #7d8a75;padding-top:1.05rem;text-align:left}
-    #asset-loading-mask .hospital-name{color:#bbcab9;font-size:.82rem;letter-spacing:.22em;margin:0}
-    #asset-loading-mask h1{color:#f0e5ce;font:500 clamp(2.8rem,9vw,5rem)/1.25 "Songti TC","PMingLiU",serif;letter-spacing:.10em;margin:.7rem 0 1.6rem}
+    #asset-loading-mask{position:fixed;inset:0;z-index:50000;display:grid;align-items:center;color:#e9e0cd;background:linear-gradient(90deg,#06131780,transparent 60%),url('./assets/gallery/night-corridor.webp') 65% 50%/cover no-repeat #0b1c20;font:15px/1.6 system-ui,sans-serif}
+    #asset-loading-mask section{width:min(28rem,39vw);margin-left:9vw;padding-top:1rem;text-align:left;text-shadow:0 2px 9px #080d10}
+    #asset-loading-mask .hospital-name{color:#f1c17d;font-size:.82rem;letter-spacing:.22em;margin:0}
+    #asset-loading-mask h1{color:#f0e5ce;font:600 clamp(2.8rem,6.8vw,5rem)/1.25 "Songti TC","PMingLiU",serif;letter-spacing:.10em;margin:.7rem 0 1.6rem}
+    @media (max-aspect-ratio:1/1),(max-width:720px){
+      #asset-loading-mask{background-position:78% center;align-items:end}
+      #asset-loading-mask section{width:100%;margin:0;padding:16vh 8vw 8vh;background:linear-gradient(transparent,#071418ed 52%)}
+    }
     #asset-loading-mask .loading-state{display:flex;gap:1rem;align-items:baseline;justify-content:space-between;color:#c9d2c6}
     #asset-loading-message{font-size:.92rem;margin:0}
     #asset-pack-count{font:12px/1.5 system-ui,sans-serif;color:#bcc8b7;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -105,7 +109,7 @@
     <div class="hud-time">17:00 ｜ 第一線值班：值班醫師｜姓名待核</div>
     <div id="interaction-prompt"><kbd>E</kbd><span class="prompt-label"></span><small></small></div>
   </div>
-  <div id="rule-prompt" role="status" hidden></div>
+  <button id="rule-prompt" type="button" aria-live="polite" hidden></button>
 
   <!-- Top Right Task Checklist -->
   <div id="task-panel">
@@ -147,21 +151,22 @@
     <div class="control-keys">
     <span><kbd>WASD</kbd> / <kbd>方向鍵</kbd> 行走</span>
     <span><kbd>Shift</kbd> 快走</span>
-    <span><kbd>滑鼠</kbd> 慢速視角</span>
+    <span><kbd>滑鼠</kbd> 點畫面控制視角，或按住左鍵拖曳</span>
     <span><kbd>雙擊</kbd> 自動走近物品 / 地面</span>
     <span><kbd>E</kbd> 互動</span>
     <span><kbd>F</kbd> 巡房手電筒</span>
-    <span><kbd>右鍵</kbd> / <kbd>Z</kbd> 拉近觀察</span>
+    <span><kbd>右鍵</kbd> / <kbd>Z</kbd> 拉近並精準瞄準</span>
     <span><kbd>Tab</kbd> 夜班筆記</span>
     <span><kbd>H</kbd> 方向指引</span>
     <span><kbd>J</kbd> 收合任務</span>
-    <span><kbd>R</kbd> 追查眼前怪談（可略過）</span>
+    <span><kbd>R</kbd> 核對值班守則（可略過）</span>
+    <span><kbd>1</kbd> / <kbd>2</kbd> 依對話框的數字回答</span>
     </div>
   </details>
 
   <!-- Bottom Subtitle Box -->
   <div id="subtitle-box" aria-live="polite" aria-atomic="true">
-    <img id="subtitle-portrait" alt="" width="72" height="86" hidden>
+    <div class="dialogue-face"><img id="subtitle-portrait" alt="" hidden></div>
     <div class="subtitle-copy">
       <div id="subtitle-speaker"></div>
       <div id="subtitle-text"></div>
@@ -461,6 +466,7 @@
   <!-- Generic late-game story choice -->
   <div id="story-choice-modal" class="modal-overlay">
     <div class="bed33-form">
+      <div class="dialogue-face"><img id="choice-portrait" alt="" hidden></div>
       <div id="story-choice-title" class="bed33-form-header">夜班事件</div>
       <div class="bed33-form-body">
         <p id="story-choice-body"></p>

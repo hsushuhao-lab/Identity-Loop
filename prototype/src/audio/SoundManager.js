@@ -510,12 +510,14 @@ export class SoundManager {
     }
   }
 
-  playGlassTaps(pan) {
+  playGlassTaps(pan = 0) {
     const ctx=this.ctx;
     if(this.isMuted||ctx?.state!=='running')return;
-    const side=ctx.createStereoPanner();
-    side.pan.value=Math.max(-1,Math.min(1,pan*2.8));
-    side.connect(this.destinationNode);
+    const side=ctx.createStereoPanner?.();
+    if(side){
+      side.pan.value=Number.isFinite(pan)?Math.max(-1,Math.min(1,pan*2.8)):0;
+      side.connect(this.destinationNode);
+    }
     for(const delay of [.36,.87]){
       const t=ctx.currentTime+delay;
       for(const [hz,level,decay] of [[192,.062,.09],[877,.029,.24],[1398,.013,.16]]){
@@ -523,7 +525,7 @@ export class SoundManager {
         tone.frequency.value=hz;
         gain.gain.setValueAtTime(level,t);
         gain.gain.exponentialRampToValueAtTime(.0001,t+decay);
-        tone.connect(gain).connect(side);
+        tone.connect(gain).connect(side||this.destinationNode);
         tone.start(t);tone.stop(t+decay);
       }
     }

@@ -1,4 +1,5 @@
-import {ruleTestimony} from './HospitalRules.js';
+import {porterAccount} from './NightPorter.js';
+import {galleryCarbon,ruleTestimony} from './HospitalRules.js';
 import {submittedFinds} from './NightFinds.js';
 import {files,backupVoice} from './WardWitnesses.js';
 
@@ -6,6 +7,7 @@ import {files,backupVoice} from './WardWitnesses.js';
 export const rules=[
  '依病床巡房表走。聽見點滴架空轉，先認清身旁的病人，別追著聲音走。',
  '看清楚呼叫燈。綠色是今天的床號，紅色「404」是早已拆掉的舊線。別回話，留下呼吸聲再切斷。',
+ '408C 要水時，敲杯沿二短一長。牆裡回敲第四聲，立刻把杯子倒扣。',
  '停用貨梯只看倒影。綠衣遞溫水，藍衣扣上門閂、熄屏、低下頭。',
  '碎花衫的媽媽問起兒子，院方要我們說「昨天已出院」。小滿把這行劃掉，旁邊寫著「先聽她說」。',
  '配藥室的冰箱一停，關門。別去碰沒有標籤的袋子。棉片在外側退藥盤。',
@@ -30,13 +32,27 @@ export function wardLead(run){
  if(run.b2Entered||run.wardTape?.stage==='done'||e['4b:tape'])return;
  const step=stops.find(([id])=>!e['4b:'+id]);
  if(!step)return;
- return {stop:step[0],text:'怪談　對準'+step[1]+'按 R，'+({
-   ring:'聽那條被剪斷的線',mother:'問誰在等水',order:'接過白袍的底聯',board:'擦掉多出來的名字'
+ return {stop:step[0],text:'值班守則　對準'+step[1]+'按 R，'+({
+   ring:'聽那條被剪斷的線',mother:'用二短一長回敲杯沿',order:'接過白袍的底聯',board:'擦掉多出來的名字'
  })[step[0]],targets:step[2]};
 }
 export function wardStop(run,item){
  const lead=wardLead(run);
  if(lead&&(lead.targets.includes(item?.id)||(lead.stop==='order'&&item?.doorId==='room_409')))return lead.stop;
+}
+export function breaksWardRule(change){
+ return !!(change.answered||change.signed||change.smear||change.wrong||change.bag);
+}
+
+// The cup is optional. It only changes testimony, never a task or an access flag.
+export function answerCup(manager,tones){
+ if(tones.join(',')!=='short,short,long')return false;
+ const run=manager.runSave;
+ if(!run.evidence['4b:cup']){
+   manager.recordEvidence({id:'4b:cup',category:'witness',milestone:manager.currentRouteStep,
+     visibleText:'我敲了二短一長。第四聲從牆裡傳來。我倒扣杯子，杯底刻著「404」。'});
+ }
+ return true;
 }
 export function wardScene(stop,run){
  const t=run.wardTape||{},e=run.evidence,role=run.currentIdentity;
@@ -46,7 +62,7 @@ export function wardScene(stop,run){
  switch(stop){
  case 'ring':return scene('護理站','一盞拆掉的呼叫燈','林婉真從抽屜拿出一張泛黃的守則。「小滿也坐過這個位子。她把這張紙留給下一班，自己卻沒等到交班。」\n綠燈是 408C。旁邊一個沒有按鍵的孔也亮了，紅字顯示 404。裡面有人吸了一口氣。',[
    choice('按住錄音鍵，切斷舊線',{audio:true}),choice('「哪一床需要我？」',{answered:true})],'playIntercomBurst');
- case 'mother':return scene('408C 床邊','「他今天能喝水了嗎？」',(t.answered?'我剛才那句問話從床底下傳了出來。':t.audio?'錄音裡多了兩聲敲擊。':'')+'一個赤腳的婦人把搪瓷杯遞給我，碎花衫的袖口都是泥。\n408C 搖頭。「她找以前住 404 的孩子。左手敲兩下杯子，是他要水。醫師，你再聽，隔壁敲牆的是另一個人。」',[
+ case 'mother':return scene('408C 床邊','「他今天能喝水了嗎？」',(t.answered?'我剛才那句問話從床底下傳了出來。':t.audio?'錄音裡多了兩聲敲擊。':'')+'一個赤腳的婦人把搪瓷杯遞給我，碎花衫的袖口都是泥。\n408C 搖頭。「她找以前住 404 的孩子。他要水的時候，左手會敲兩下短音，再拖一聲長的。醫師，你再聽，隔壁敲牆的是另一個人。」',[
    choice('把杯把轉向左邊，請她留下想說的話',{mother:'voice'}),
    choice('照院方的說法，告訴她昨天已出院',{mother:'denied'}),
    ...(e['4b:news']||e['linked:clinic']?.category==='witness'||e['ally:clerk']||e['ally:er']||e['ally:patient']?[choice('拿出家屬分機，讓她聽兩聲敲擊',{mother:'call',family:true})]:[])],'playGlassTaps');
@@ -77,7 +93,7 @@ export function recordStop(manager,stop,choice){
  Object.assign(t,change);
  if(stop==='board')t.stage='done';
  if(stop==='cooler'&&t.print&&!t.smear)t.erased=true;
- const text=({ring:t.audio?'呼吸聲裡夾著兩下敲擊。':'我說過的話，又被說了一遍。',
+ const text=({ring:t.answered?'我說過的話，又被說了一遍。':'呼吸聲裡夾著兩下敲擊。',
    mother:t.mother==='denied'?'她沒走，仍在等孩子。':'她要我記得杯把朝左。',
    order:t.trace?comparison[manager.currentIdentity][1]:t.signed?'紙上浮出「自動出院」。':'筆尖折了。',
    board:t.erased?'墨水淡了，紙上還留著字。':t.smear?'紅字滲到背面。':'拓印留在我的口袋。',
@@ -99,6 +115,9 @@ export function reviewDossier(run){
    comparison[run.currentIdentity][2],
    (ward||t.signed||t.trace||t.refused)&&'人事密件　林主任上月已死。所謂「休長假」只是一句交代給新人的話。',
    e['found:b2_archive']&&(e['found:phantom_6f']?'我把六樓手環扣在領回存根的空格上。安妮是示範人偶，代領人卻是我。領回時間，正是今晚我進這裡的那一刻。':'代領欄全是我的筆跡。最後一張的「本人」空格，等的是我的名字。'),
+   e['4b:cup']&&'杯底的床號是 404。母親在離院時間旁畫了三筆，兩短一長。「那時他還在跟我要水。」',
+   porterAccount(e),
+   galleryCarbon(e),
    ruleTestimony(e),
    ...discoveries.map(line=>'院內送達　'+line),
    carbon&&'底聯證明，火災那晚被劃掉的人還在院內。',

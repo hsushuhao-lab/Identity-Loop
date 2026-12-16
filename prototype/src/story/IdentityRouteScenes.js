@@ -135,7 +135,7 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
       ])
     ],
     LI_DUTY_CALL_2000: [
-      event('留在 208 整理交班紀錄', [
+      event('在四樓值班室整理交班紀錄', [
         {speaker:'內心',text:'408C 的敲擊先記下來。今晚才剛開始，先坐一下，把值班紀錄整理好。'}
       ], '回值班室休息片刻', { restDelayMs:3600 }),
       event('值班室電話', [

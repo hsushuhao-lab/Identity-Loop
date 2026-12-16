@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import {solid,asset} from './ArtDetails.js';
 import {attachLabel} from './HospitalAtmosphere.js';
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
+import {fitWitnessFace} from './WitnessFace.js';
+import {tailorWitness} from './WitnessTailoring.js';
+import {dressWitness} from './WitnessWardrobe.js';
 import {EchoAcoustics} from '../audio/EchoAcoustics.js';
 
 export function installEchoSurveyProps(zone,quest,zoneId,camera){
@@ -17,7 +20,7 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
   const dial=new THREE.Mesh(new THREE.CircleGeometry(.205,24),m.bedSheet);dial.position.z=.022;clock.add(dial);
   const hand=solid(clock,m.wallDark,[0,.073,.029],[.012,.15,.009]);hand.geometry.translate(0,.073,0);hand.position.y=0;
   for(let i=0;i<12;i++){const tick=solid(clock,m.wallDark,[Math.sin(i*Math.PI/6)*.175,Math.cos(i*Math.PI/6)*.175,.027],[.009,.026,.004]);tick.rotation.z=-i*Math.PI/6;}
-  let actor,actorRoot,loanRecorder,loanFilter;
+  let actor,actorRoot,expression,loanRecorder,loanFilter;
   if(annex){
     asset(root,'workDesk',[-4.8,0,5.7],[.72,.78,.65]);
     zone.colliders.push(new THREE.Box3(new THREE.Vector3(-5.4,0,5.38),new THREE.Vector3(-4.2,.70,6.02)));
@@ -28,6 +31,10 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
     attachLabel(root,['回聲巡檢','西室・複寫　東室・接點','北端・風道 / 順序不限'],[-5.78,1.55,5.7],[.9,.54],[0,Math.PI/2,0]);
     actorRoot=anchor('ECHO_TECHNICIAN','technician',[-3.25,0,4.35]);actor=buildEquipmentAttendant(actorRoot);
     actorRoot.traverse(o=>{if(o.isMesh&&/Cotton|Scrub/.test(o.material?.name||''))o.material.color.set(0x847560);});
+    actorRoot.getObjectByName('Attendant_AdultFace').material.color.setHex(0x845d49);
+    tailorWitness(actorRoot,actor,'monitor');
+    dressWitness(actorRoot,actor,'monitor');
+    expression=fitWitnessFace(actor.head,'technician');
     attachLabel(actorRoot,['SERVICE','夜間技師'],[0,1.27,-.126],[.18,.13]);
     const palm=actor.elbows[1].children.find(o=>o.isGroup)||actorRoot;
     solid(palm,m.metal,[0,-.070,-.025],[.09,.14,.055]);solid(palm,m.lightWarm,[0,-.060,-.055],[.047,.034,.006]);
@@ -64,6 +71,10 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
     update(delta,camera,{blocked=false,hidden=false}={}){
       this.camera=camera;const dt=Math.max(0,Math.min(delta||0,.1));elapsed+=dt;gestureRemaining=Math.max(0,gestureRemaining-dt);manualRemaining=Math.max(0,manualRemaining-dt);
       actor?.update(dt,{z:actorRoot.position.z,mode:gestureRemaining>0?'inspect':'patrol'},camera.position,{heading:Math.PI});
+      if(expression){
+        expression[0]=Math.max(0,1-Math.abs(elapsed%3.87-.14)/.12);
+        expression[1]=gestureRemaining>0?.52*Math.abs(Math.sin(elapsed*11)):0;
+      }
       const view=this.sync();for(const s of stations)if(s.led)s.led.material.emissiveIntensity=.35+(view.level>=2?.06*Math.sin(elapsed*2.1):0);
       if(hidden||audio.muted()){audio.stop();return;}if(blocked){if(!manualRemaining)audio.stop();return;}
       if(!view.effectiveLevel)return;

@@ -12,7 +12,7 @@ const root=zone.zoneGroup;
 const clear=(label,x,z,x2=x,z2=z)=>{
   assert(CollisionFactory.testTraversal(zone.colliders,[x,1.4,z],[x2,1.4,z2],.32,48).passable,label);
 };
-clear('Cashier access behind all three stations',-1.65,-1,5.55,-1);
+clear('Cashier access behind all three stations',.05,7,5.95,7);
 clear('Pass between the service counters',-1.65,-2.7,5.55,-2.7);
 clear('Information staff side access',-5.55,-2.8,-1.65,-2.8);
 clear('Entry to registration',1,-7.1,1,-1.1);
@@ -24,7 +24,10 @@ for(const z of [-4,4]){
 }
 const info=root.getObjectByName('LobbyInformationDesk'),billing=root.getObjectByName('BillingWindows');
 assert(info&&billing);
-assert(new THREE.Box3().setFromObject(info).max.x<new THREE.Box3().setFromObject(billing).min.x-1.2);
+const windows=new THREE.Box3().setFromObject(billing);
+assert(windows.max.z>7.6&&windows.max.z<7.8,'canopy must meet the back wall');
+assert(Math.hypot(info.position.x-1,info.position.z)<.1,'central volunteer desk');
+clear('Public aisle in front of billing',-3,3.6,8,3.6);
 for(const [name,n] of [['LobbyInformationDesk',1],['BillingWindows',3]]){
   let keys=0;
   root.getObjectByName(name).traverse(o=>{if(o.name==='WorkstationKeyboardKeys')keys++;});
@@ -36,8 +39,8 @@ const surface=(origin,target)=>{
 };
 const checked=new Set();
 for(const [prefix,x,z] of [
-  ['1F_MAIN_DOOR',1,-6.5],['FIRST_1F_REGISTRATION_SLIP',.86,2],['call:desk',2,2],
-  ['call:bag',9.9,-1.42],['OPD_NIGHT_DISPENSER',-1.69,1.69],['1F_INFO_MAP',-3.06,-5.54],
+  ['1F_MAIN_DOOR',1,-6.5],['FIRST_1F_REGISTRATION_SLIP',4.14,4],['call:desk',3,4],
+  ['call:bag',9.9,-1.42],['OPD_NIGHT_DISPENSER',6.72,4.22],['1F_INFO_MAP',1.59,-1.8],['staff:volunteer',1.24,-1.13],
   ['1F_PHARM_GATE',21,-4.58],['1F_OPD_GATE',21,3.42],['CLINIC_RX',20,-5.35],['CLINIC_CHART',20,2.65],
   ['IDENTITY_GUARD_REFLECTION_PHOTO',-11.54,6.5],['OLD_GUARD_POST',-9.06,2.12],
   ['ERA_POSTER_poster_04_',6.65,-5.86],['ERA_POSTER_poster_06_',-12.23,1.55],

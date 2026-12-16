@@ -53,6 +53,13 @@ export function createAnnieAsset(parent,{state='STORAGE_STATIC',position=[0,0,0]
       if(o.isBone)bones[o.userData.sourceBone??o.name.replace('AnnieBone_','')]=o;
       if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;
         o.material=o.material.clone();o.material.userData.sharedAsset=true;o.material.userData.annieAssetOwned=true;resources.materials.add(o.material);
+        // Keep the trainer recognisably artificial. Cloth scatters ceiling
+        // light while the moulded irises pick up a small, sharp reflection.
+        const mat=o.material;
+        if(mat.name==='Annie_MoldedEyes'){mat.roughness=.24;mat.envMapIntensity=1.35;}
+        if(mat.name==='Annie_Vinyl')mat.normalScale?.setScalar(.54);
+        if(mat.name==='Annie_Wig'){mat.normalScale?.setScalar(.82);mat.roughness=.68;}
+        if(mat.name==='Annie_LabCoat'||mat.name==='Annie_Scrubs')mat.normalScale?.setScalar(.86);
         if(o.skeleton)resources.skeletons.add(o.skeleton);}
     });
     bones.head.name='Annie_Head';

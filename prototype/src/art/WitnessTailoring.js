@@ -3,13 +3,13 @@ import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from '
 
 // A swept hairline, fitted to the forehead and ears of the portrait mesh.
 function comb(id){
-  const curl=id==='clerk',grey=['history','patient','outpatient'].includes(id);
+  const curl=id==='clerk',grey=['history','patient','outpatient','office','monitor','volunteer'].includes(id);
   const fullness=curl?1.085:id==='watch'?.94:.984;
   const part=id==='er'?-.37:id==='lin'?.19:.38;
-  const fringe=({patient:.086,history:.082,clerk:.065,er:.061,watch:.077,lin:.074,cleaner:.078,pharmacist:.053,outpatient:.083})[id];
+  const fringe=({patient:.086,history:.082,clerk:.065,er:.061,watch:.077,lin:.074,cleaner:.078,pharmacist:.067,outpatient:.083,volunteer:.083,office:.082,monitor:.078,rounds:.071,bridge:.065})[id]??.074;
   return profileGeometry([[0,.091,.097],[.012,.095,.102],[.038,.097,.103],[.058,.094,.10],[.076,.083,.092],
     [.095,.068,.079],[.108,.047,.057],[.116,.022,.032],[.118,.004,.009]],{
-    segments:96,
+    segments:128,
     warp:([x,y,z],angle,i)=>{
       const front=Math.max(0,-Math.cos(angle));
       const wave=Math.sin(angle*(curl?14:33)+y*(curl?95:68));
@@ -17,25 +17,42 @@ function comb(id){
       const sweep=Math.sin(angle)-part;
       const fall=front**2*(id==='er'?.024:id==='pharmacist'?.019:id==='lin'?.014:.006);
       const ear=T.MathUtils.smoothstep(-Math.cos(angle),-.66,-.02);
-      const line=T.MathUtils.lerp(-.068,temple,ear)+(fringe-temple)*front**.93+
+      const line=T.MathUtils.lerp(-.068,temple,ear)+(fringe-temple)*front**1.22+
         .005*Math.sin(angle*(curl?7:4)+(grey?1:0))+.002*wave+
         fall*(Math.exp(-80*sweep*sweep)-.86*Math.exp(-8*(sweep-.38)**2));
-      const radius=fullness*(1+wave*(curl?.035:.006))*(i===0?.946:1);
-      const depth=z<0&&i<4?-.092*front**.51*(1-i*.012):z;
+      const radius=fullness*(1+wave*(curl?.052:.005))*(i===0?.946:1);
+      const depth=z<0&&i<4?-.090*front**.58*(1-i*.012):z;
       return [x*radius+.008*Math.sin(y*24)*front,line+(.125-line)*y/.118,(depth-.001)*radius];
     },
     color:([x,y],a)=>{
-      const grain=.82+.18*Math.cos(a*37+y*83)+.15*Math.sin(a*27+y*59);
+      const grain=.86+.20*Math.cos(a*37+y*83)+.22*Math.sin(a*27+y*59);
       const shade=grain*(grey?.81+.33*Math.abs(x)*10:1);
       return [shade,shade,shade*.95];
     }
   });
 }
 
+// Lock the direction of the fine strands to the swept profile, including the part.
+function hairGrain(grey){
+  const w=512,h=64,data=new Uint8Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=x*Math.PI*2/w,t=y/h;
+    const strand=a+.14*Math.sin(a-.4)*Math.sin(t*3.4)+.032*Math.sin(9*a+t*4);
+    const light=.68+.19*Math.sin(strand*93)+.12*Math.sin(strand*218+5*t);
+    const silver=grey?Math.max(0,Math.sin(strand*129))**8*.64:0;
+    const v=Math.min(255,(light+silver)*211);
+    data.set([v,v,v,255],(y*w+x)*4);
+  }
+  const tex=new T.DataTexture(data,w,h);
+  tex.wrapS=T.RepeatWrapping;tex.generateMipmaps=true;
+  tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;
+  return tex;
+}
+
 export function tailorWitness(root,rig,id){
   const find=name=>root.getObjectByName('Attendant_'+name);
   const replace=(name,g)=>{const m=find(name);m.geometry.dispose();m.geometry=g;};
-  rig.head.position.y=.654;
+  rig.head.position.y=.637;
   const ear=find('Ears');
   ear.visible=false;
   const ears=[];
@@ -47,11 +64,16 @@ export function tailorWitness(root,rig,id){
   }
   mergedCharacterMesh(rig.head,ears,ear.material,'Witness_Ears');
   replace('CroppedHair',comb(id));
+  const hair=find('CroppedHair').material;
+  hair.map=hairGrain(['history','patient','outpatient','office','monitor','volunteer'].includes(id));
+  hair.bumpMap=hair.map;hair.bumpScale=.00062;
+  hair.roughness=.68;
+  hair.color.multiplyScalar(1.5);
   const skin=find('AdultFace').material;
-  skin.color.multiplyScalar(.52);
+  skin.color.multiplyScalar(.86);
   replace('Neck',profileGeometry([[.448,.068,.044],[.475,.067,.049],[.50,.057,.051],[.538,.05,.049],
     [.582,.049,.049],[.617,.057,.057]],{segments:24,color:([,y],a)=>{
-      const k=.68+.24*Math.cos(a*2)+.14*Math.cos(a*5)+(.58-y);
+      const k=.74+.12*Math.cos(a*2)+.09*Math.cos(a*5)-.30*T.MathUtils.smoothstep(y,.505,.565);
       return [k,k*.94,k*.88];
     }}));
   const top=find('ScrubTop').geometry.attributes.position;

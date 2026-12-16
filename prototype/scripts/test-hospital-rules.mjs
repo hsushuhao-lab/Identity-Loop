@@ -27,10 +27,24 @@ console.log('Four identity-only cases reach the name decision without taking a 4
 import {identityNotes} from '../src/story/NightPromises.js';
 import {conversation} from '../src/story/WardWitnesses.js';
 import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
-import {legendLead,noteRule,resolveMark,ruleEnding,annieStory,bloodRule} from '../src/story/HospitalRules.js';
+import {galleryRules,galleryReminder,galleryCarbon,legendLead,noteRule,resolveMark,ruleEnding,annieStory,bloodRule} from '../src/story/HospitalRules.js';
 import {glassInSight,wardWindows,facingAnnie,ruleSightings} from '../src/art/RuleSightings.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
 import {Scene,Group,Box3,Vector3,PerspectiveCamera,Mesh,MeshBasicMaterial,PlaneGeometry} from 'three';
+for(const [id,[rule,body,keep,breakIt,safe,unsafe]] of Object.entries(galleryRules)){
+ assert(rule&&body&&keep&&breakIt&&safe&&unsafe);
+ for(const obey of [true,false]){
+   const m=IdentityManager.createForTest('ZHOU'),run=m.runSave,step=m.currentRouteStep;
+   assert(galleryReminder(id,run).includes(rule));
+   noteRule(m,'gallery:'+id,rule+'　'+(obey?safe:unsafe),obey);
+   assert(galleryReminder(id,run).includes(obey?'已核對':'已違反'));
+   assert(galleryCarbon(run.evidence).includes(rule));
+   assert(reviewDossier(run).body.includes(obey?'作者':'紅手印'));
+   assert(ruleEnding(run.evidence).includes(obey?'親手簽收':'玻璃'));
+   assert(!noteRule(m,'gallery:'+id,'duplicate',!obey));
+   assert.equal(m.currentRouteStep,step);
+ }
+}
 const clues=new Set();
 for(const role of ['LI','ZHOU','ZHANG','CHEN']){
  const m=IdentityManager.createForTest(role),start=m.currentRouteStep;
@@ -55,10 +69,14 @@ for(const role of ['LI','ZHOU','ZHANG','CHEN']){
    const resumed=new IdentityManager(db),e=resumed.runSave.evidence;
    assert.match(legendLead(resumed.runSave,'first_campus_3f',{patrolAnnie:{visible:true,userData:{storyLocation:'HISTORY_ENTRANCE'}}}),/文史館門口/);
    assert.match(legendLead(resumed.runSave,'second_campus_5f'),/儲藏室/);
-   const {clue,tell}=annieStory(role);
+   noteRule(resumed,'gallery:first_campus_3f','第三把鑰匙',keep);
+   const {clue,tell,body}=annieStory(role,e);
+   assert.match(body,keep?/未還/:/替你開門/);
    clues.add(clue);
    noteRule(resumed,'annie',keep?clue:tell,keep);
    assert(!noteRule(resumed,'annie','duplicate',!keep));
+   const after=IdentityRouteDirector.prototype.dialogueLines.call({manager:resumed},{label:'408C 確認',lines:[]});
+   assert.match(after.at(-1).text,keep?/拓的手印/:/人偶說的姓/);
    assert(!legendLead(resumed.runSave,'skybridge'));
    assert.match(conversation('first_campus_4f',resumed.runSave).opening,keep?/掌印/:/姓/);
    assert.equal(reviewDossier(resumed.runSave).corroborated,keep);

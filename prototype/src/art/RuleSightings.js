@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {leaveMark} from './Afterimage.js';
-import {bloodRule,noteRule,resolveMark,rulesByMark} from '../story/HospitalRules.js';
+import {bloodRule,noteRule,resolveMark,rulesByMark,galleryRules} from '../story/HospitalRules.js';
 import {wardStop} from '../story/WardTape.js';
 import {soundManager} from '../audio/SoundManager.js';
 
@@ -23,6 +23,11 @@ export function glassInSight(zone,camera,windows){
  ray.set(camera.position,look);
  const pane=ray.intersectObjects(windows,false)[0];
  if(!pane)return;
+ const gap=pane.object.userData.fracture;
+ if(gap){
+   const local=pane.object.worldToLocal(pane.point.clone());
+   if(Math.hypot(local.x-gap.x,local.y-gap.y)<gap.radius)return;
+ }
  const normal=pane.face.normal.clone().transformDirection(pane.object.matrixWorld);
  if(normal.dot(look)>0)normal.negate();
  if(Math.abs(normal.y)>.01||normal.dot(look)>-.5)return;
@@ -51,6 +56,9 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh){
  let floor,windows,pane,mark,wait=0,dwell=0,hand;
  const panel=document.getElementById('rule-prompt');
  function prompt(text){
+   if(text&&document.body?.classList.contains('touch-mode')){
+     text=text.replace(/^R　/,'點此　').replace('按 R','點此').replace('按 F ','').replace('E ','互動鍵 ');
+   }
    if(panel.textContent!==text){panel.textContent=text;panel.hidden=!text;}
  }
  function observe(zone,kind,object){
@@ -67,9 +75,11 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh){
    const run=manager.runSave,e=run.evidence,zone=world.activeZoneInstance,id=world.activeZoneId;
    if(!zone||run.runEnded||e['archive:verdict'])return;
    const item=controller.currentInteractable;
+   if(item?.id==='NIGHT_NOTE_'+id&&galleryRules[id]&&!e['rule:gallery:'+id])
+     return {stop:'gallery',hint:'R　核對本層守則　／　E 讀作品題記'};
    if(id==='first_campus_4f'){
      const stop=wardStop(run,item);
-     if(stop)return {stop,hint:'R　追查四樓舊案　／　E 照常值班'};
+     if(stop)return {stop,hint:'R　核對值班守則　／　E 照常值班'};
    }
    if(e['rule:glass']&&!e['rule:annie']&&facingAnnie(zone,id,camera,item))return {stop:'annie',hint:'R　查看安妮的左手'};
    if(mark?.zone===zone)return {stop:'mark',hint:rulesByMark[mark.kind]};
@@ -109,9 +119,16 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh){
    camera.getWorldDirection(look);look.y=0;
    const turned=look.normalize().dot(dir)<-.5;
    const answer=resolveMark(manager,kind,turned,lit);
+   if(answer&&manager.runSave.evidence['rule:'+kind]?.category!=='witness')breach();
    mark=null;
    soundManager[kind==='trail'?'playTrolleyWheelPass':'playIntercomBurst']();
    ui.showSubtitle('值班簿裡多出一行字',answer,6500);
  }
- return {tick,observe,action,listen};
+ function breach(){
+   const zone=world.activeZoneInstance;
+   zone.ruleBreach=8;
+   zone.breachRetry=0;
+   mark=null;
+ }
+ return {tick,observe,action,listen,breach};
 }

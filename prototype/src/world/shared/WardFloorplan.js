@@ -264,7 +264,7 @@ export class WardFloorplan {
       const steamMaterial=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,depthWrite:false});
       for(const [x,y] of [[-.018,0],[.016,.06]]){const wisp=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),steamMaterial);wisp.scale.set(.65,1.8,.65);wisp.position.set(x,y,0);steam.add(wisp);}
     }
-    const phone=new THREE.Group();phone.name='DutyRoom_ExtensionPhone';phone.position.set(-9.45,0,3.34);phone.userData={fixture:'EXTENSION_PHONE',extension:'316',interactable:true,id:'4F_DUTY_PHONE',type:'story_phone',label:'接聽值班電話'};this.zoneGroup.add(phone);this.dutyPhone=phone;this.interactables.push(phone);
+    const phone=new THREE.Group();phone.name='DutyRoom_ExtensionPhone';phone.position.set(-9.45,0,3.34);phone.userData={fixture:'EXTENSION_PHONE',extension:'316',interactable:false,id:'4F_DUTY_PHONE',type:'story_phone',label:'接聽值班電話'};this.zoneGroup.add(phone);this.dutyPhone=phone;this.interactables.push(phone);
     solid(phone,this.gf.materials.wallDark,[0,.84,0],[.28,.07,.20]);
     solid(phone,this.gf.materials.metal,[0,.89,-.01],[.19,.018,.09]);
     solid(phone,this.gf.materials.bedSheet,[0,.92,-.055],[.25,.035,.055]);
@@ -272,6 +272,10 @@ export class WardFloorplan {
     const handset=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.19,4,10),this.gf.materials.wallDark);handset.name='DutyPhoneHandset';handset.rotation.z=Math.PI/2;handset.position.set(0,.98,-.055);phone.add(handset);this.dutyPhoneHandset=handset;
     phone.updateWorldMatrix(true,true);
     phone.position.y+=deskSurfaceY-new THREE.Box3().setFromObject(phone).min.y;
+    const receiverHit=new THREE.Mesh(new THREE.BoxGeometry(.44,.28,.33),
+      new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+    receiverHit.position.set(0,.95,0);
+    phone.add(receiverHit);
     this.dutyCabinetAnchor=[-8.8,0,9.3];this.dutyCabinetYaw=Math.PI;
     wardrobe(this,this.zoneGroup,'west','四樓值班衣櫃',this.dutyCabinetAnchor,[1,1,1],this.dutyCabinetYaw);
     CollisionFactory.addBox(this.colliders,-8.8,.91,9.3,.9,1.82,.55);
@@ -584,7 +588,8 @@ export class WardFloorplan {
       this.dutyPhoneHandset.position.z=li2117Drift?-.035:-.055;
     }
     if(this.dutyPhone){
-      const ringing=gameState.getFlag('PHONE_RING_ACTIVE')===true;
+      const ringing=gameState.getFlag('PHONE_RING_ACTIVE')===true &&
+        ['LI_DUTY_CALL_2000','ER_JANE_2005','NIGHT_PATROL_2115','ER_GHOST_0033'].includes(gameState.getFlag('PHONE_CALL_KIND'));
       this.dutyPhone.userData.interactable=ringing;
       this.dutyPhone.userData.label=ringing?'接聽值班電話':'查看值班電話';
     }

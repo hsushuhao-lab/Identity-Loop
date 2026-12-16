@@ -12,7 +12,7 @@ export const people={
 export const witnessesByName=new Map(Object.values(people).map(p=>[p[1],p]));
 // Each pair of shift positions stays within the same named landmark.
 export const posts={
- clerk:['批價櫃台 02 窗口', [2,-.92,Math.PI]],
+ clerk:['正門對面靠牆的批價櫃台 02 窗口', [3,6.86,0]],
  er:['208 急診醫師診療研究室內', [11.45,-7.65,-2.7],[11.1,-6.4,-2.4]],
  cleaner:['316 外東廊，查哨箱旁', [17.45,1.03,.94],[16.55,1.03,.94]],
  lin:['護理站內，推車旁', [2.35,-4.15,1.6],[2.35,-2.15,1.6]],

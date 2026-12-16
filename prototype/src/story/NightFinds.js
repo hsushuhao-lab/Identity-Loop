@@ -26,10 +26,10 @@ export function leadForRoom(zone,e){
    if(!e['found:'+zone]&&!e['stairs:'+zone])return '藥局和診間的黃牌下，誰留下了同一只藍杯？';
  }
  if(!pairs[zone]||e['linked:'+zone])return '';
- if(e['stairs:'+zone]&&e['found:'+zone])return '在留件區或失物匣比對兩份留件';
- if(e['stairs:'+zone])return '拿夜巡留件去對照電梯廳的失物匣';
- if(e['found:'+zone])return '看看留件區紅標的夜巡留件，找出失物的來歷';
- return '留件區的夜巡留件，和失物匣有什麼關係？';
+ if(e['stairs:'+zone]&&e['found:'+zone])return '在病友畫廊或失物匣比對兩條線索';
+ if(e['stairs:'+zone])return '拿作品背面的題記去對照電梯廳的失物匣';
+ if(e['found:'+zone])return '讀病友畫廊的作品題記，找出失物的來歷';
+ return '病友畫廊的作品，和失物匣有什麼關係？';
 }
 export function roomCase(id,zone,e){
  const clinic=id==='CLINIC_RX'||id==='CLINIC_CHART';

@@ -144,7 +144,7 @@ export function dressEmergency(zone){
 
 export function dressFirstReception(zone,art){
   // The public ledge is shallow. Separate lowered desks leave room behind them for staff.
-  build(art,'First1F_RegistrationWoodwork',[2,0,0],g=>{
+  const desk=build(art,'First1F_RegistrationWoodwork',[0,0,0],g=>{
     g.box([0,.55,.43],[5,1.1,.53],timber);
     g.box([0,1.14,.45],[5.2,.08,.70],linen);
     g.box([0,1.129,.804],[5.19,.059,.024],woodLip);
@@ -161,7 +161,7 @@ export function dressFirstReception(zone,art){
       }
     }
   });
-  const log=clipboard(art,[.86,1.18,.49],0,'FIRST_1F_REGISTRATION_SLIP','末班掛號夾單',
+  const log=clipboard(desk,[-1.14,1.18,.49],0,'FIRST_1F_REGISTRATION_SLIP','末班掛號夾單',
     '最後一班掛號結束，椅排會按號碼清點。\n\n拾得的號牌先放右側。如果印不出姓名，先問當班，請勿自行補寫。');
   zone.interactables.push(log);
   const waitingRow=build(art,'First1F_WaitingSeatRow',[12,0,0],g=>{

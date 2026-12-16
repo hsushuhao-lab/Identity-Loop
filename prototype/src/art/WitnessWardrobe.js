@@ -3,6 +3,13 @@ import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from '
 
 // Outer garment, trousers, trim, shoes, hem height and sweep. All lengths are in rig metres.
 const clothes={
+ volunteer:[0xb7512c,0x4a4140,0xf4b35e,0x362e29,-.101,.184],
+ office:[0xece3c8,0x34343a,0x6d6c5a,0x342a26,-.295,.202],
+ bridge:[0x8ca4a5,0x4a606a,0x264551,0x2c2a24,-.088,.173],
+ monitor:[0x4f6286,0x304057,0xa4afb3,0x231e1b,-.074,.174],
+ log:[0x35495a,0x242b32,0xd1a660,0x27201c,-.08,.18],
+ second:[0xc7dacc,0x44545a,0x447169,0x392c24,-.23,.19],
+ rounds:[0x50737a,0x3c505b,0xa5c3b5,0x2c2c29,-.106,.181],
  lin:    [0x81b1aa,0xd6e0d6,0xeff0d9,0xbecbc0,-.245,.196],
  er:     [0xe6e4d6,0x343d42,0x627474,0x342b28,-.342,.203],
  outpatient:[0xb3c8ca,0x263849,0x354d57,0x241e1c,-.213,.185],
@@ -21,25 +28,24 @@ export function dressWitness(root,rig,id){
  trousers.color.setHex(pants);
  // Let the trousers break over the shoes. The inside crease follows the bent knee.
  for(const s of [-1,1]){
-   // These witnesses turn in place. A continuous trouser panel avoids a hard knee seam.
-   const upper=find('Thigh_'+s);
-   find('TrouserLeg_'+s).visible=false;
-   const top=id==='watch'?.01:hem+.043;
-   const rings=[[-.787,.058,.067],[-.772,.064,.072],[-.749,.057,.061],[-.717,.063,.067],
-     [-.664,.056,.063],[-.561,.06,.069],[-.5,.06,.071],[-.461,.065,.071],[-.423,.061,.067],
-     [-.396,.064,.072],[-.371,.061,.067],[-.32,.064,.072],[-.215,.066,.073],[-.16,.071,.08],[-.09,.078,.086]]
-     .filter(([y])=>y<top-.025);
-   rings.push([top,id==='watch'?.078:.053,.071]);
-   upper.geometry.dispose();
-   upper.geometry=profileGeometry(rings,{segments:32,warp:(p,a,r)=>{
+   // Overlap the fabric around the moving knee. The cuff stays with the
+   // ankle, even on the raised leg during a rush or a short patrol step.
+   const knee=rig.knees[s===1?1:0].position.y;
+   const upper=find('Thigh_'+s),lower=find('TrouserLeg_'+s);
+   const makePanel=rings=>profileGeometry(rings,{segments:24,warp:(p,a,r)=>{
      const fold=.0028*Math.cos(a*7+r*.85)+.003*Math.sin(a*3+r);
-     const height=1+p[1]/.82;
-     p[2]+=fold+.005*Math.min(0,Math.cos(a))**11+(s===1?.018:-.014)*(1-height)-.016*Math.sin(height*Math.PI);
-     p[0]+=s*(fold*.6-.018*height);
-     if(r<4)p[1]+=.008*Math.sin(a*2+s*r);
+     p[2]+=fold+.005*Math.min(0,Math.cos(a))**11;
+     p[0]+=s*fold*.6;
+     if(r<4)p[1]+=.006*Math.sin(a*2+s*r);
      return p;
    }});
-   upper.parent.remove(upper);rig.hips.add(upper);upper.position.x=s*.086;
+   upper.geometry.dispose();
+   upper.geometry=makePanel([[knee-.055,.035,.045],[knee-.022,.060,.067],[knee,.066,.071],
+     [knee+.028,.064,.073],[-.32,.064,.072],[-.215,.066,.073],[-.16,.071,.08],[-.09,.078,.086],[.014,.072,.075]]);
+   lower.geometry.dispose();
+   lower.geometry=makePanel([[-.397,.059,.065],[-.375,.065,.070],[-.345,.057,.061],
+     [-.312,.062,.068],[-.26,.057,.065],[-.16,.06,.069],[-.095,.063,.071],[-.055,.064,.069],
+     [-.018,.062,.07],[.012,.061,.069],[.045,.047,.054]]);
    const shoeTop=find('WorkShoe_'+s);
    const laces=[];
    for(let j=0;j<3;j++){
@@ -54,6 +60,12 @@ export function dressWitness(root,rig,id){
  const outer=fabric.clone();outer.vertexColors=true;
  // The sleeves inherit the supplied uniform dye. Keep that dye on the coat as well.
  outer.color.lerp(new T.Color(coat),id==='cleaner'?.84:.3);
+ if(id==='volunteer'){
+   // A woven cream blouse beneath the vermilion tabard.
+   fabric.color.setHex(0xe3c8a9);
+   trim.color.setHex(0x633d30);
+   for(const key of ['Witness_FoldedCollar','Witness_CollarBand'])root.getObjectByName(key).material.color.setHex(0x733926);
+ }
  const pleat=id==='clerk'||id==='lin',pattern=id==='patient',apron=id==='cleaner';
  const waist=id==='watch'?.108:.14;
  const rings=[[hem,sweep,.128],[hem+.009,sweep+.001,.13],[hem+.021,sweep,.128],
@@ -104,7 +116,7 @@ export function dressWitness(root,rig,id){
      welt([[side*.073,.323,-.108],[side*.088,.414,-.104],[side*.101,.472,-.078],[side*.115,.481,.021],[side*.078,.338,.107]],.013);
      hardware.push(button(side*.071,.303,-.113,.009));
    }
-   if(['er','history','clerk','pharmacist'].includes(id)){
+   if(['er','history','clerk','pharmacist','office','second','volunteer'].includes(id)){
      const lapel=new T.Shape();
      for(const [i,[x,h]] of [[.022,.263],[.116,.393],[.092,.404],[.125,.445],[.067,.493],[.021,.347]].entries()){
        if(i===0)lapel.moveTo(side*x,h);else lapel.lineTo(side*x,h);
@@ -147,7 +159,7 @@ export function dressWitness(root,rig,id){
    welt([[-.105,.346,-.098],[-.076,.343,-.11],[-.041,.346,-.119]],.006);
    welt([[-.103,.346,-.098],[-.096,.276,-.101],[-.044,.276,-.118],[-.041,.346,-.119]]);
  }
- if(id==='lin'||id==='er'){
+ if(['lin','er','office','bridge','second','rounds'].includes(id)){
    for(let i=0;i<2;i++)hardware.push(box(.08-i*.014,.346,-.112,.006,.053,.006));
    welt([[.068,.456,-.112],[0,.391,-.12],[-.044,.335,-.12],[-.042,.158,-.116]],.003);
  }

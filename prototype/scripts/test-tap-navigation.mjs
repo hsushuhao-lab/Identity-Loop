@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {FPSController} from '../src/player/FPSController.js';
 
 test('restoring pointer lock preserves the reading angle and accepts deliberate mouse motion',()=>{
-  const listeners=new Map(),canvas={addEventListener(){}};
+  const listeners=new Map(),canvas={clientWidth:1200,clientHeight:780,addEventListener(){}};
   globalThis.document={addEventListener:(type,fn)=>listeners.set(type,fn),pointerLockElement:null,body:{classList:{remove(){},add(){}}}};
   globalThis.window={addEventListener(){}};
   const c=new FPSController(new THREE.PerspectiveCamera(),canvas,[],[]);
@@ -19,6 +19,39 @@ test('restoring pointer lock preserves the reading angle and accepts deliberate 
   lock(null);move(840,131,0,0);lock(canvas);
   const restored=c.yaw;
   move(840,131,-28,11);assert.equal(c.yaw,restored+28*c.mouseSensitivity);
+  lock(null);move(910,710,70,579);lock(canvas);
+  const before=[c.yaw,c.pitch];
+  move(600,390,-310,-320);
+  assert.deepEqual([c.yaw,c.pitch],before,'canvas recenter must not rotate the camera');
+  move(600,390,5,1);
+  assert.equal(c.yaw,before[0]-5*c.mouseSensitivity);
+});
+
+test('drag mode survives dialogue, ignores held buttons, and refreshes the aim before E',async()=>{
+  const listeners=new Map(),canvasEvents=new Map();
+  let attempts=0;
+  const canvas={addEventListener:(type,fn)=>canvasEvents.set(type,fn),requestPointerLock(){attempts++;}};
+  globalThis.document={addEventListener:(type,fn)=>listeners.set(type,fn),pointerLockElement:null};
+  globalThis.window={addEventListener(){}};
+  const c=new FPSController(new THREE.PerspectiveCamera(),canvas,[],[]);
+  const move=()=>listeners.get('mousemove')({buttons:1,movementX:15,movementY:0});
+  canvasEvents.get('mousedown')({button:0});
+  const start=c.yaw;
+  move();
+  assert.equal(c.yaw,start-15*c.dragSensitivity);
+  c.enabled=false;c.enabled=true;
+  const angle=c.yaw;
+  move();assert.equal(c.yaw,angle,'left button held across UI close');
+  c.requestPointerLock();
+  assert.equal(attempts,0,'a drag player must remain free to drag');
+  c.currentInteractable={id:'old'};
+  c.updateRaycast=()=>{c.currentInteractable={id:'new'};};
+  let picked;
+  c.onInteract=item=>{picked=item.id;};
+  c.interact();
+  assert.equal(picked,'new');
+  c.requestPointerLock(true);
+  assert.equal(attempts,1,'explicit canvas click can switch back to lock');
 });
 
 function fixture(){

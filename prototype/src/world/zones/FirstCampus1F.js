@@ -1,5 +1,6 @@
 // FirstCampus1F.js - Milestone M5: First Campus 1F Public Lobby
 import * as THREE from 'three';
+import { addStaff } from '../../art/NightWitnesses.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { artRoot, asset, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
 import { furnishOutpatients, waitingRowPitch } from '../../art/OutpatientHall.js';
@@ -320,14 +321,20 @@ export class FirstCampus1F {
       solid(stand,this.gf.materials.lightWarm,[0,1.02,-.033],[.69,.42,.012]);
       solid(stand,this.gf.materials.metal,[0,.03,0],[.72,.06,.42]);
     }
-    for(const [x,title] of [[-4,'夜間門診公告'],[1,'院區平面圖'],[6,'病人安全宣導'],[11,'探病與門禁須知']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle:'青嶺醫療中心',header:''});
+    for(const [x,title] of [[-4,'夜間門診公告'],[-1.8,'院區平面圖'],[7,'病人安全宣導'],[11,'探病與門禁須知']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle:'青嶺醫療中心',header:''});
     furnishOutpatients(this,art);
+    this.volunteer=addStaff(this,['volunteer','楊阿姨','夜班志工',1.24,.92,0,0xbb573c]);
+    this.interactables.at(-1).userData.type='volunteer';
     // The shared elevator-core opening is clear; no legacy directory board across it.
     wallTrim(this.zoneGroup,this.gf.materials);
     const exterior=buildCampusBackdrop(this.zoneGroup,{groundView:true});
     exterior.position.y=11.5;
     this.syncStoryState();
     return this;
+  }
+
+  update(camera,delta){
+    this.volunteer(delta,camera.position,this.volunteerSpeaking?.(),false);
   }
 
   setEntranceClosed(closed) {

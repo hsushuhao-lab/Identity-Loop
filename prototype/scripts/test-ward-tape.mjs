@@ -4,7 +4,7 @@ import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {people} from '../src/story/NightInterviews.js';
 import {conversation,settleWitness,arrivalMode,files} from '../src/story/WardWitnesses.js';
-import {wardStop,wardScene,recordStop,reviewDossier,fileReview,wardOutcome,rules} from '../src/story/WardTape.js';
+import {answerCup,wardStop,wardScene,recordStop,reviewDossier,fileReview,wardOutcome,rules} from '../src/story/WardTape.js';
 
 const roles=['ZHANG','LI','ZHOU','CHEN'];
 const traces=new Set(),speakers=new Set();
@@ -25,7 +25,17 @@ function toB2(m){
  }
  assert.equal(m.currentRouteStep,'B2');
 }
-assert.equal(rules.length,7);
+assert.equal(rules.length,8);
+assert(rules.some(rule=>rule.includes('408C')&&rule.includes('二短一長')));
+{
+ const db=storage(),m=IdentityManager.createForTest('LI',db),step=m.currentRouteStep;
+ assert(!answerCup(m,['long','short','short']));
+ assert(!m.runSave.evidence['4b:cup']);
+ assert(answerCup(m,['short','short','long']));
+ const restored=new IdentityManager(db);
+ assert.equal(restored.currentRouteStep,step);
+ assert.match(reviewDossier(restored.runSave).body,/杯底的床號是 404/);
+}
 let paths=0;
 for(const role of roles){
  const m=IdentityManager.createForTest(role);

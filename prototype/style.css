@@ -66,6 +66,10 @@ body::after {
   border: 2px solid #ffd043;
   box-shadow: 0 0 8px rgba(255, 208, 67, 0.8);
 }
+#crosshair.active::after {
+  content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:3px; height:3px; border-radius:50%; background:#fff1b5; box-shadow:0 0 2px #15120a;
+}
 
 /* Interaction Prompt */
 #interaction-prompt {
@@ -958,7 +962,7 @@ body.his-flicker #canvas-container{animation:his-power-flicker .42s linear}
 .puzzle-hint summary{min-height:32px;align-content:center;font-weight:600;cursor:pointer}
 .puzzle-hint p,.puzzle-hint ul{margin:5px 0 8px}
 .puzzle-hint ul{padding-inline-start:18px;display:grid;gap:5px}
-#subtitle-portrait.witness-photo { width:104px; height:104px; border-radius:3px; }
+
 #night-interview,#night-last-call{color:#d5c19b;font-size:12px;line-height:1.5;border-top:1px solid #c4b99842;padding-top:7px}
 #night-interview .status-box,#night-last-call .status-box{width:8px;height:8px;margin:0 4px;transform:rotate(45deg);border-color:#c9aa70;border-radius:1px}
 .task-hint{display:block;margin-top:5px;color:#d9ccae;font-size:12px;line-height:1.5}
@@ -967,7 +971,7 @@ body.his-flicker #canvas-container{animation:his-power-flicker .42s linear}
 .identity-loop-panel.ending-open .identity-loop-evidence{display:none}
 .identity-references {display:grid;gap:8px;align-content:start}
 .identity-loop-panel:not(.visible) .archive-dismiss {display:none}
-.mouse-look-fallback #control-hint summary::after {content:"　按住滑鼠左鍵拖曳轉頭";color:#e6d5ab}
+.mouse-look-fallback #control-hint summary::after {content:"　點畫面恢復視角，或按住左鍵拖曳";color:#ffe5a9}
 .identity-loop-panel.archive-open .identity-loop-evidence {display:none}
 .identity-route-mode .identity-loop-detail .archive-dismiss {margin-bottom:0;text-align:center}
 body:has(.identity-loop-panel.visible.ending-open) :is(#interaction-prompt,#hospital-hud-bar) {visibility:hidden}
@@ -1057,7 +1061,7 @@ body:not(.touch-mode) #task-panel { top:62px; }
 #story-choice-modal.order-slip #story-choice-body{margin:4px 0 8px;font:18px/1.6 'Noto Serif TC',serif;color:#303546;background:repeating-linear-gradient(transparent 0 27.8px,#71513436 27.8px 28.8px)}
 #story-choice-modal.order-slip .puzzle-hint{background:#fcf1d4;color:#533821;border-color:#806542}
 #story-choice-modal.has-order-stamp .bed33-form-header::after{content:'完 成';position:absolute;right:6%;top:21%;padding:3px 8px;transform:rotate(-12deg);border:4px double;color:#9b3425b5;font:700 22px/1.2 'DFKai-SB',serif;pointer-events:none}
-#story-choice-modal.order-slip .puzzle-hint :is(p,summary){color:#533821}
+#story-choice-modal.order-slip .puzzle-hint :is(p,summary){color:#533821;background:transparent}
 :is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-actions{background:none;border-color:#907658;padding:12px 6px 6px;display:flex;gap:12px}
 :is(#bed33-modal,#story-choice-modal.order-slip) .bed33-form-actions button{flex:1;padding:12px 6px;border:1px solid currentColor;color:#244c48;background:#fff8dc77;box-shadow:none;font-weight:bold;min-height:45px}
 #bed33-modal #btn-bed33-confirm,#story-choice-modal.order-slip .bed33-form-actions .his-standard-action{color:#913425;background:#9e3a1b0b;border:3px double}
@@ -1124,7 +1128,7 @@ body:has(.modal-overlay.active,.cutscene-overlay.active,#quality-settings[open],
 .subtitle-copy { flex:1 1 0; min-width:0; }
 #subtitle-speaker { margin-bottom:5px; color:#d7ba83; font:600 12px/1.35 system-ui,sans-serif; letter-spacing:.12em; }
 #subtitle-text { color:#f1ecdd; font:500 clamp(16px,1.25vw,19px)/1.65 var(--night-serif); }
-#subtitle-portrait { flex:none; width:64px; height:77px; border:1px solid #b2a68c80; object-fit:cover; object-position:50% 20%; }
+
 .subtitle-action { flex:none; display:grid; justify-items:end; align-self:end; gap:2px; }
 #subtitle-progress { color:#b1bbaa; font:11px/1.4 ui-monospace,monospace; }
 #subtitle-next { min-height:44px; padding:6px 10px; background:#35443c; border:1px solid #94a18a; color:#f1eddb; cursor:pointer; }
@@ -1173,7 +1177,7 @@ body:has(.modal-overlay.active) #touch-controls :is(#touch-fullscreen,#touch-obj
 }
 @media(max-width:600px) {
   #subtitle-box { gap:9px; }
-  #subtitle-portrait { width:46px; height:62px; }
+
   .archive-reader-header { padding:12px 14px; }
   .archive-reader-footer { padding:7px 12px; }
   .archive-document-page.personnel-dossier { min-height:0; padding:9px; }
@@ -1289,4 +1293,57 @@ button.travel-target {
 }
 @media(max-width:560px) {
   .identity-ending-ledger-grid { grid-template-columns:1fr; }
+}
+
+/* Shift notes sit beneath the current objective, outside the quest text. */
+#identity-route-objective { display:grid; grid-template-columns:1fr; gap:7px; }
+#identity-route-objective .status-box { display:none; }
+#identity-route-objective .task-text { color:#fff7da; font-size:15px; font-weight:600; }
+.night-progress { display:block; color:#91d8c6; font:600 12px/1.6 system-ui; letter-spacing:.13em; }
+.shift-reminder, #task-panel :is(#ward-mystery,#night-rule) {
+  border-top:1px solid #b09a6a50; padding-top:7px; color:#efc499; font:13px/1.6 system-ui;
+}
+#task-panel .task-hint, #task-guide-text {
+  padding:7px 9px; border-left:3px solid #f5c378; background:#493b23aa;
+  color:#fff1cc; font:500 14px/1.55 system-ui;
+}
+#task-panel #task-guide,.puzzle-hint summary {
+  color:#ffe6a8; border-color:#d3ab62; background:#4d3c25; font-weight:bold;
+}
+.puzzle-hint summary { padding:4px 9px; }
+#task-panel #task-guide:is(:hover,:focus-visible,[aria-expanded=true]) { color:#18241f; background:#ffda89; }
+#rule-prompt {
+  border:1px solid #d6a964; border-left:4px solid #ffd996;
+  pointer-events:auto; touch-action:manipulation; cursor:pointer; min-height:44px;
+  color:#ffe6b6; box-shadow:0 4px 17px #0008;
+}
+.touch-mode #rule-prompt { z-index:181; bottom:36%; font-size:14px; padding:6px 10px; }
+body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule-prompt { display:none; }
+.ward-card[data-keypad] nav { grid-template-columns:1fr 1fr; }
+.ward-card[data-keypad] nav button:nth-child(n+3) { grid-column:1/-1; }
+.ward-card[data-keypad] nav button:nth-child(-n+2) { background:#233c38; color:#ffe9b6; min-height:54px; }
+
+/* Dialogue portraits share a square matte, including crops of the 3x3 cast sheet. */
+.dialogue-face {
+  flex:none; width:100px; aspect-ratio:1; overflow:hidden; border:1px solid #c7aa71;
+  background:#141d19; box-shadow:0 0 0 3px #121e1c,0 0 0 4px #ad8e5745;
+}
+.dialogue-face:has(img[hidden]) { display:none; }
+.dialogue-face img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 28%; }
+.dialogue-face .sheet { width:300%; height:300%; max-width:none; max-height:none; }
+#subtitle-box { width:min(746px,90vw); }
+#subtitle-speaker { font-size:14px; color:#efcb85; }
+.story-conversation .dialogue-face, .ward-card .dialogue-face { float:left; margin:19px 21px 14px 20px; }
+.ward-card .dialogue-face { width:82px; margin-left:3px; }
+.ward-card nav, .story-conversation .bed33-form-actions { clear:both; }
+.story-conversation .bed33-form-actions button::before {
+  content:"2"; padding:1px 6px; margin-right:8px; border:1px solid #cfb27d; color:#ffd897; font:14px monospace;
+}
+.story-conversation #btn-story-primary::before { content:"1"; }
+.story-conversation #btn-story-primary { order:-1; }
+@media(max-width:720px),(max-height:500px){
+  .dialogue-face,.ward-card .dialogue-face { width:64px; }
+  .story-conversation .dialogue-face { margin:14px 14px 10px 14px; }
+  #subtitle-box { align-items:flex-start; gap:10px; }
+  #subtitle-text { font-size:15px; line-height:1.5; }
 }

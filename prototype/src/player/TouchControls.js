@@ -119,6 +119,10 @@ export class TouchControls {
   }
   setActive(active) {
     this.active = active; this.controller.touchMode = active;
+    if (active && document.pointerLockElement === this.controller.domElement) {
+      this.controller.resumeLock = false;
+      document.exitPointerLock?.();
+    }
     document.body.classList.toggle('touch-mode', active);
   }
   reset() {

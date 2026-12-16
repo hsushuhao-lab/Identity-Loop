@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {brokenWindow} from './WindowLight.js';
 import { buildCampusBackdrop } from './CampusBackdrop.js';
 import { getMaterials } from './MaterialRegistry.js';
 import { instantiateAsset } from './AssetRegistry.js';
@@ -109,7 +110,14 @@ export function applyFirstFloorArt(level) {
       const p=child.geometry?.parameters;
       if (!p) return;
       if (p.width === 20.4 && p.height === 3.2) child.visible = false;
-      if (Math.abs(p.width-2.5)<.01) child.material=m.glass;
+      if (Math.abs(p.width-2.5)<.01) {
+        child.material=m.glass;
+        if(child.position.x===4.25){
+          child.geometry.dispose();
+          child.geometry=new THREE.PlaneGeometry(p.width,p.height);
+          brokenWindow(child,.33,.07,316);
+        }
+      }
       else if (Math.abs(p.width-2.72)<.01) child.visible=false;
       else {child.material=m.wall;child.userData.wallpaper=child.visible;}
     });

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { paintNight } from './art/PaintedNight.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { readRoomReflection } from './art/OpeningArtPack.js';
@@ -46,11 +47,12 @@ import {identityNotes,nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import './ui/ward-dialogue.css';
-import {talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
+import {galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
 import {roomCase} from './story/NightFinds.js';
 import {arrivalMode,files as wardFiles} from './story/WardWitnesses.js';
 import {people,interview,protectedWitness} from './story/NightInterviews.js';
-import {postWitness,witnessInView,installWitnesses,addClinicStaff} from './art/NightWitnesses.js';
+import {porterStops,talkToPorter} from './story/NightPorter.js';
+import {postWitness,witnessInView,installWitnesses,addClinicStaff,addStaff} from './art/NightWitnesses.js';
 import {talkToClinic} from './ui/WardDialogue.js';
 import {clinicStaff} from './story/WardWitnesses.js';
 document.body.classList.toggle('open-rounds',exploring);
@@ -180,17 +182,9 @@ scene.environmentIntensity = .25;
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const output = new OutputPass();
-// Grade the world within the existing output pass, leaving documents and HUD text intact.
-output.material.fragmentShader = output.material.fragmentShader.replace('#ifdef SRGB_TRANSFER', `
-  vec3 rgb = gl_FragColor.rgb;
-  float luma = dot(rgb, vec3(.2126, .7152, .0722));
-  vec2 edge = (vUv - .5) * 1.55;
-  float shade = 1. - .12 * smoothstep(.08, 1.18, dot(edge, edge));
-  vec3 balance = mix(vec3(.72,.91,.87), vec3(1.055,1.01,.938), smoothstep(.02,.56,luma));
-  gl_FragColor.rgb = rgb * balance * shade + vec3(.011,.014,.012) * (1. - smoothstep(.0,.24,luma));
-  #ifdef SRGB_TRANSFER`);
+const paintStrength=paintNight(output);
 composer.addPass(output);
-const qualitySettings = new QualitySettings(renderer, composer);
+const qualitySettings = new QualitySettings(renderer, composer, paintStrength);
 const settingsRoot=document.getElementById('quality-settings');
 if(exploring||!identityLoopMode){
   const home=document.createElement('a');
@@ -334,31 +328,21 @@ let uiManager;
 uiManager = new UIManager(
   gameState,
   () => {
-    // On modal close, resume player controls
     controller.enabled = true;
-    // Let the click finish switching overlays, then return mouse look while
-    // its user activation is still available, before the next WebGL frame.
-    queueMicrotask(() => {
-      const overlayActive =
-        document.querySelector('.modal-overlay.active') ||
-        document.querySelector('.cutscene-overlay.active') ||
-        document.querySelector('#identity-loop-panel.visible, dialog.ward-card[open]');
-
-      if (
-        controller.enabled &&
-        !overlayActive &&
-        document.pointerLockElement !== renderer.domElement
-      ) {
-        controller.requestPointerLock();
-      }
-    });
+    // A keyboard-only archive visit can also be the first mouse activation.
+    queueMicrotask(()=>controller.requestPointerLock());
   },
   () => {
-    // Elevator cutscene finish callback
     controller.enabled = true;
-    controller.requestPointerLock();
+    controller.resumeLook();
   }
 );
+
+controller.dialogueOpen=()=>Boolean(uiManager.dialogueSequence);
+controller.mouseLookBlocked=()=>document.hidden||settingsRoot.open||Boolean(document.querySelector(
+  '.modal-overlay.active,.cutscene-overlay.active,#identity-loop-panel.visible,#asset-loading-mask,.identity-ending-playing,dialog[open]'
+));
+uiManager.onDialogueChange=active=>active?controller.pauseLook():controller.resumeLook();
 
 if (identityLoopMode && !exploring) {
   const baseRecordEvidence = identityManager.recordEvidence.bind(identityManager);
@@ -388,8 +372,8 @@ uiManager.openFieldNotes = () => {
     let groupLabel = '現場搜證';
     if (/^(rule:|4b:)/.test(id)) {
       group = 'rumor';
-      groupLabel = '院內怪談';
-    } else if (/^(promise:|line:|ally:|ward:|er:|clinic:|CLINIC_|linked:|silence:)/i.test(id) || item?.category === 'witness') {
+      groupLabel = '值班守則';
+    } else if (/^(porter:|promise:|line:|ally:|ward:|er:|clinic:|CLINIC_|linked:|silence:)/i.test(id) || item?.category === 'witness') {
       group = 'witness';
       groupLabel = '證人與約定';
     } else if (/^(stairs:|found:|night-station:|cabinet:|call:)/.test(id)) {
@@ -1046,9 +1030,14 @@ function canInspectFlask(){
     !gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active')&&
     (!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'));
 }
-if(sightings)document.addEventListener('keydown',async event=>{
-  if(event.code!=='KeyR'||event.repeat||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+if(sightings){
+  document.getElementById('rule-prompt').addEventListener('click',handleRule);
+  document.addEventListener('keydown',handleRule);
+}
+async function handleRule(event){
+  if((event.type==='keydown'&&event.code!=='KeyR')||event.repeat||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
   if(document.hidden||settingsRoot.open||!canInspectFlask()||document.querySelector('dialog[open],#identity-loop-panel.visible'))return;
+  controller.refreshAim();
   const action=sightings.action();
   if(!action)return;
   event.preventDefault();
@@ -1058,12 +1047,16 @@ if(sightings)document.addEventListener('keydown',async event=>{
   }else{
     controller.enabled=false;
     try{
-      if(action.stop==='annie')await askAnnie(identityManager,soundManager);
-      else await onWardFloor(identityManager,action.stop,soundManager);
+      const violation=action.stop==='gallery'
+        ?await galleryEncounter(worldRouter.activeZoneId,identityManager,soundManager)
+        :action.stop==='annie'
+        ?await askAnnie(identityManager,soundManager)
+        :await onWardFloor(identityManager,action.stop,soundManager);
+      if(violation)sightings.breach();
     }finally{controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;}
   }
   identityRouteDirector.renderObjective();
-});
+}
 controller.onHoverChange = (interactable) => {
   if (interactable) {
     const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
@@ -1190,7 +1183,7 @@ controller.onInteract = async (interactable) => {
     controller.enabled=false;
     controller.resetInput();
     if(identityLoopMode&&!exploring&&!identityManager.runSave.runEnded&&!identityManager.runSave.evidence[interactable.id]&&!identityManager.runSave.evidence['4b:tape']){
-      await onWardFloor(identityManager,stop,soundManager);
+      if(await onWardFloor(identityManager,stop,soundManager))sightings.breach();
       identityRouteDirector.renderObjective();
       controller.enabled=true;
       return;
@@ -1217,6 +1210,36 @@ controller.onInteract = async (interactable) => {
     await talkToClinic(interactable.clinicId,identityManager,soundManager);
     identityRouteDirector.renderObjective();
     controller.enabled=true;
+    return;
+  }
+  if(interactable.type==='porter'){
+    if(!canInspectFlask()||identityManager.runSave.runEnded)return;
+    controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
+    talkToPorter(worldRouter.activeZoneId,identityManager,uiManager);
+    return;
+  }
+  if(interactable.type==='volunteer'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector?.busy)return;
+    const zone=worldRouter.activeZoneInstance;
+    const e=identityLoopMode&&!exploring?identityManager.runSave.evidence:{};
+    const advice=e['rule:gallery:first_campus_1f']?.category==='route'?'「你剛才是不是點名了？整排椅子都熱了。快去看中排紅書包，別再叫她的名字。」':
+      e['call:answer']?'「她認得你吹的暗號。剛才她牽著我，說要去警衛台等爸爸下班。你聽，這次只有我們兩個人的腳步。」':
+      e['call:echo']?'「剛才叫到四〇九了吧？四樓沒人能來領她。你去查房時，別替那間房簽名。」':
+      e['call:bag']?'「你看過書包裡那張紙了？正門對面靠牆，第二個窗口。麥克風只認她爸爸下班的哨聲。」':
+      '「你還在值班吧？先別替十七號叫家屬。去看看候診椅中排的紅書包。她把爸爸下班的暗號畫在裡頭了。」';
+    controller.cancelAutoMove();
+    controller.enabled=false;
+    uiManager.openStoryChoice({title:'志工服務台　／　楊阿姨',conversation:true,
+      body:advice,primaryText:'問掛號和病房方向',secondaryText:'記住了，我去值班',
+      onPrimary:()=>{
+        uiManager.onTerminalClose();
+        uiManager.showSubtitle('志工・楊阿姨','「掛號批價在正門對面那面牆。去病房就往警衛台走，旁邊電梯上四樓。穿過第一道門，靠右進病房，直走是護理站。」',7500);
+      },
+      onSecondary:()=>uiManager.onTerminalClose()
+    });
+    const conversation=uiManager.storyChoiceHandlers;
+    zone.volunteerSpeaking=()=>uiManager.storyChoiceHandlers===conversation||
+      (uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.includes('楊阿姨'));
     return;
   }
   if(interactable.type==='witness'&&identityLoopMode&&!exploring){
@@ -1468,7 +1491,7 @@ controller.onInteract = async (interactable) => {
       uiManager.showSubtitle('408C','再往房內走一步，避開門把，對著病人按 E。',3200);
     }else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
     if(keyedDoor===zone.dutyDoor)zone.dutyDoorClosed=keyedDoor.closed;
-    if(changed&&wasClosed&&keyedDoor===zone.dutyDoor&&gameState.isTaskComplete('P1_NORMAL_EVENT_DONE')&&gameState.getFlag('BED33_RESOLVED')&&!gameState.isTaskComplete('P1_ER_CALL_RECEIVED')){
+    if(!identityLoopMode&&!exploring&&changed&&wasClosed&&keyedDoor===zone.dutyDoor&&gameState.isTaskComplete('P1_NORMAL_EVENT_DONE')&&gameState.getFlag('BED33_RESOLVED')&&!gameState.isTaskComplete('P1_ER_CALL_RECEIVED')){
       dutyEvents.complete('P1_ER_CALL_RECEIVED','20:00');
       gameState.setFlag('P1_ER_CALL_ANSWERED',false);
       startStoryPhoneCall('ER_JANE_2005');
@@ -1651,7 +1674,7 @@ controller.onInteract = async (interactable) => {
     }
   } else if (interactable.type === 'story_phone') {
     const callKind=gameState.getFlag('PHONE_CALL_KIND');
-    if(!gameState.getFlag('PHONE_RING_ACTIVE')||!callKind)return;
+    if(identityLoopMode||exploring||!gameState.getFlag('PHONE_RING_ACTIVE')||!['ER_JANE_2005','NIGHT_PATROL_2115','ER_GHOST_0033'].includes(callKind))return;
     gameState.setFlag('PHONE_RING_ACTIVE',false);
     gameState.setFlag('PHONE_ANSWERED',true);
     soundManager.playClick();
@@ -2533,6 +2556,15 @@ function animate() {
     }
   }
   animateCabinets(worldRouter.activeZoneInstance,delta);
+  const stop=porterStops[worldRouter.activeZoneId];
+  if(identityLoopMode&&!exploring&&stop){
+    const zone=worldRouter.activeZoneInstance;
+    if(!zone.porter){
+      zone.porter=addStaff(zone,['rounds','推床員','運送組',...stop.at,0,0x687f82]);
+      zone.interactables.at(-1).userData.type='porter';
+    }
+    zone.porter(delta,controller.position,!controller.enabled,false);
+  }
   if(identityLoopMode&&!exploring&&people[worldRouter.activeZoneId]){
     const zone=worldRouter.activeZoneInstance;
     const key=worldRouter.activeZoneId,[id,name]=people[key];
@@ -2616,7 +2648,7 @@ function animate() {
   // After the 21:17 bootstrap the player is explicitly sent back to the 4F duty room.
   // Crossing into the room automatically advances the story; no hidden E target is required.
   if(
-    worldRouter.activeZoneId==='first_campus_4f' &&
+    !identityLoopMode && !exploring && worldRouter.activeZoneId==='first_campus_4f' &&
     gameState.getFlag('POST_2117_RETURN_TO_DUTY_ROOM') &&
     !gameState.getFlag('POST_2117_DUTY_CALL_DONE')
   ){

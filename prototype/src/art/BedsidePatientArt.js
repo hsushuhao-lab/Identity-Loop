@@ -117,7 +117,9 @@ function fittedHead(bandSide){
       const nose=(.026*bell((t-.317)/.056)+.014*bell((t-.42)/.11))*bell(sine/.19);
       const brow=.005*bell((t-.55)/.052)*bell((Math.abs(sine)-.36)/.27);
       const orbit=-.006*bell((t-.46)/.043)*bell((Math.abs(sine)-.36)/.22);
-      const anterior=cosine>0?nose+brow+orbit:0;
+      const cheek=.007*bell((t-.36)/.081)*bell((Math.abs(sine)-.54)/.26);
+      const lips=.005*bell((t-.21)/.042)*bell(sine/.23);
+      const anterior=cosine>0?nose+brow+orbit+cheek+lips:0;
       const y=cosine*(cosine>0?at(2):at(3))+anterior;
       const shade=.90+.10*Math.max(0,cosine);
       points.push(x,y,(t-.5)*.269);uv.push(u,t);colors.push(shade,shade,shade);
@@ -140,11 +142,13 @@ function fittedHead(bandSide){
 export function fitPatientHead(patient,face,hair,bandSide){
   const file=bandSide<0?'bay-01':'ward-504b';
   const url=`${import.meta.env?.BASE_URL||'./'}assets/characters/patients/${file}.webp`;
+  let released=false;
+  face.geometry.addEventListener('dispose',()=>{released=true;});
   new THREE.TextureLoader().load(url,map=>{
-    if(!patient.parent){map.dispose();return;}
-    map.colorSpace=THREE.SRGBColorSpace;
+    if(released||!patient.parent){map.dispose();return;}
+    map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
     face.geometry.dispose();face.geometry=fittedHead(bandSide);
-    face.material=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.91,
+    face.material=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.76,
       emissiveMap:map,emissive:0xffffff,emissiveIntensity:.12});
     face.position.set(0,.005,.648);face.scale.setScalar(1);face.rotation.z=bandSide*.065;
     hair.visible=false;patient.userData.portraitReady=true;

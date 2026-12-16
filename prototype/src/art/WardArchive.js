@@ -125,27 +125,57 @@ function evidenceArt(prop,id){
 }
 export function buildWardArchive(zone,walls){
  const g=zone.zoneGroup,gf=zone.gf;
- // One continuous annex off the vestibule, with a separate cold room and a blind lift bay.
- walls.rect(8.3,2,14.7,9.8);walls.cut('x',2,9.65,1.74);
- walls.line('z',11.55,4.8,9.8);walls.cut('z',11.55,6.22,1.57);
- walls.line('x',4.8,11.55,14.7);
- gf.buildFloor(g,zone.walkables,11.5,0,5.9,6.4,7.8,gf.materials.floorTile);
- gf.buildCeiling(g,11.5,3.2,5.9,6.4,7.8);
+ // An uninterrupted north-south aisle leads back to the ward. Keep the
+ // family area on the public side of the dispensary partition.
+ walls.rect(8.3,2,16.3,10.8);walls.cut('x',2,9.65,1.98);
+ walls.line('z',11.55,4.8,10.8);walls.cut('z',11.55,6.22,1.86);
+ walls.line('x',4.8,11.55,16.3);
+ walls.line('z',11.55,2,2.43);
+ walls.line('z',11.55,4.36,4.8);
+ gf.buildFloor(g,zone.walkables,12.3,0,6.4,8,8.8,gf.materials.floorTile);
+ gf.buildCeiling(g,12.3,3.2,6.4,8,8.8);
  gf.buildCeilingLight(g,9.92,3.15,4,.57,6);
- gf.buildCeilingLight(g,13,3.15,7.5,.42,4);
- const lintel=addModel(g,'4b-lintel',s=>s.box(0,0,0,1.76,.73,.22,green));
+ gf.buildCeilingLight(g,14,3.15,7.5,.52,5);
+ gf.buildCeilingLight(g,13.7,3.15,3.4,.67,4.5,0xffddaf);
+ gf.buildCeilingLight(g,9.92,3.15,9,.36,4);
+ const bench=addModel(g,'4f-family-bench',s=>{
+   for(const x of [-.72,.72])s.box(x,.22,0,.075,.44,.49,ink);
+   for(const x of [-.49,.49]){
+     s.rounded(x,.469,0,.966,.13,.57,.042,green);
+     s.rounded(x,.737,-.234,.966,.48,.12,.038,green,-.09);
+   }
+ });
+ bench.position.set(13.76,0,2.45);
+ CollisionFactory.addBox(zone.colliders,13.76,.49,2.45,1.96,.98,.65);
+ // Brass-edged colour bands turn at the doors, away from the patient corridor.
+ const inlay=addModel(g,'4f-wing-inlay',s=>{
+   s.box(9.9,.006,5.72,.07,.008,7.42,green);
+   for(const [z,color] of [[3.46,brass],[6.22,green]]){
+     s.box(10.98,.006,z,2.08,.008,.09,color);
+     for(const side of [-1,1])s.box(11.91,.006,z+side*.09,.26,.008,.05,color,0,-side*.68);
+   }
+ });
+ inlay.name='WardWingDirections';
+ const lintel=addModel(g,'4b-lintel',s=>s.box(0,0,0,2,.73,.22,green));
  lintel.position.set(9.65,2.835,2);
- sign(g,'四樓病房・留件處','← 家屬留言與剪報　↑ 封存貨梯',1.67,9.65,2.69,1.86,Math.PI);
- const frame=addModel(g,'4b-dispensary-lintel',s=>s.box(0,0,0,.22,.93,1.59,green));
+ sign(g,'四樓病房・家屬區','← 家屬室・配藥室　↑ 停用貨梯',1.67,9.65,2.69,1.86,Math.PI);
+ const frame=addModel(g,'4b-dispensary-lintel',s=>s.box(0,0,0,.22,.93,1.88,green));
  frame.position.set(11.55,2.735,6.22);
  sign(g,'配藥室','退藥盤・停電處理單',1.12,11.416,2.62,6.22,-Math.PI/2);
- sign(g,'← 四樓病房留件處','選查　剪報・配藥室・封存貨梯',1.48,7.02,2.18,1.86,Math.PI);
- sign(g,'四樓病房留件處 →','選查　剪報・配藥室・封存貨梯',1.56,4.91,2.13,.142);
+ sign(g,'← 家屬區　　電梯 →','家屬室・配藥室　／　值班室',1.62,7.02,2.18,1.86,Math.PI);
+ sign(g,'病房 401–409 ↑','護理站 ←　　家屬區 →',1.5,4.94,2.37,.142);
+ sign(g,'護理站 ↑　病房 →','右轉走玻璃門　／　家屬區直行到底右轉',2.54,2.85,2.58,.142);
+ sign(g,'← 病房・護理站','出門左轉　直走到底可回電梯廳',1.9,9.65,2.73,2.14);
+ const familyFrame=addModel(g,'4f-family-lintel',s=>s.box(0,0,0,.22,.93,1.96,green));
+ familyFrame.position.set(11.55,2.735,3.395);
+ sign(g,'家屬室','剪報・家屬電話',1.64,11.41,2.65,3.4,-Math.PI/2);
+ sign(g,'電梯廳 →','右轉後經護理站前廳',1.45,11.69,2.62,6.22,Math.PI/2);
+ sign(g,'家屬室　／　夜間等候','陪病登記請至護理站',1.9,13.76,1.84,2.14);
  const root=new Group();root.name='OldWard4B';g.add(root);
  for(const [id,build,x,z,yaw,w,d,h,sub] of [
-   ['news',phone,13.04,4.36,Math.PI,1.42,.66,2.24,'撤稿剪報　／　2018.10.14'],
-   ['lift',elevator,9.91,9.55,Math.PI,2.84,.48,2.47,'B2    /    02 : 15'],
-   ['cooler',fridge,14.13,7.33,-Math.PI/2,1.21,1,2.28,'四樓病房　／　02 : 30']
+   ['news',phone,15.82,3.47,-Math.PI/2,1.42,.66,2.24,'撤稿剪報　／　2018.10.14'],
+   ['lift',elevator,9.91,10.55,Math.PI,2.84,.48,2.47,'B2    /    02 : 15'],
+   ['cooler',fridge,15.66,7.33,-Math.PI/2,1.21,1,2.28,'四樓病房　／　02 : 30']
  ]){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;
@@ -153,7 +183,8 @@ export function buildWardArchive(zone,walls){
    evidenceArt(prop,id);
    prop.userData={type:'ward4b_file',interactable:true,id:'4b:'+id,label:'查閱　'+files[id][0]};
    zone.interactables.push(prop);
-   CollisionFactory.addBox(zone.colliders,x,1,z,id==='cooler'?d:w,2,id==='cooler'?w:d);
+   const sideways=Math.abs(Math.sin(yaw))>.5;
+   CollisionFactory.addBox(zone.colliders,x,1,z,sideways?d:w,2,sideways?w:d);
    if(id!=='lift'){
      const post=addModel(prop,'4b-sign-post-'+id,s=>{
        for(const side of [-1,1])s.box(.466*side,h-.185,0,.031,.38,.03,brass);
@@ -173,7 +204,7 @@ export function buildWardArchive(zone,walls){
      for(let j=0;j<3;j++)s.box(x,1.012+j*.096,0,.451,.096,.296,j%2?0xa6895d:ivory,0,i*.023);
    }
  });
- shelf.position.set(13.13,0,9.33);shelf.rotation.y=Math.PI;
- CollisionFactory.addBox(zone.colliders,13.13,.48,9.33,2.44,.96,.66);
+ shelf.position.set(14,0,10.33);shelf.rotation.y=Math.PI;
+ CollisionFactory.addBox(zone.colliders,14,.48,10.33,2.44,.96,.66);
  g.updateMatrixWorld(true);
 }

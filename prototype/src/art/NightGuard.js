@@ -7,6 +7,10 @@ export function createNightGuard(isDeskPhoneRinging) {
   actor.visible = false;
   attachRemaster(actor, 'guard', (root, clips) => {
     const mesh = root.getObjectByName('NightGuard_OnDuty');
+    // Reuse the uniform atlas for fine relief without a second texture fetch.
+    mesh.material.bumpMap=mesh.material.map;
+    mesh.material.bumpScale=.00065;
+    mesh.material.roughness=.79;
     const perform = guardPerformance(root,clips);
     const visitor = new THREE.Vector3();
     const speaker = document.getElementById('subtitle-speaker');

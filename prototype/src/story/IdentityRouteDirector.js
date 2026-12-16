@@ -4,7 +4,7 @@ import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
-import {legendLead} from './HospitalRules.js';
+import {legendLead,galleryReminder} from './HospitalRules.js';
 import {leadForRoom} from './NightFinds.js';
 import {wardOutcome,wardLead} from './WardTape.js';
 import {interviewLead,testimony} from './NightInterviews.js';
@@ -394,6 +394,10 @@ export class IdentityRouteDirector {
     if(this.objectiveZone!==this.worldRouter.activeZoneId&&this.step&&!this.busy&&!this.manager.runSave.runEnded){
       this.renderObjective();
     }
+    if(this.step&&this.phoneZone!==this.worldRouter.activeZoneId){
+      this.phoneZone=this.worldRouter.activeZoneId;
+      this.syncPhoneAudio();
+    }
     this.signal?.update();
     this.syncAssessmentPresence();
     this.updateZhangArchivePressure();
@@ -768,6 +772,15 @@ export class IdentityRouteDirector {
     return this.controller.position.clone().addScaledVector(forward, binding.distance || 1.5);
   }
 
+  // A desk phone stays on its floor even if the player takes an elevator
+  // before answering. The pending beat and interaction stay intact.
+  syncPhoneAudio() {
+    if(!this.gameState.getFlag('PHONE_RING_ACTIVE'))return;
+    const zone=this.beats[this.beatIndex]?.zoneId||ROUTE_STEPS[this.step]?.zoneId;
+    if(zone===this.worldRouter.activeZoneId&&!this.manager.runSave.runEnded)soundManager.startPhoneRing();
+    else soundManager.stopPhoneRing();
+  }
+
   async placeBeat({ forceLoad = false } = {}) {
     this.removeInteractionTarget();
     const beat = this.beats[this.beatIndex];
@@ -814,7 +827,7 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('PHONE_CALL_KIND','IDENTITY_CHEN_ER');
       this.gameState.setFlag('PHONE_ANSWERED',false);
       this.gameState.setFlag('PHONE_RING_ACTIVE',true);
-      void soundManager.ensureRunning().then(ready=>{if(ready)soundManager.startPhoneRing();});
+      void soundManager.ensureRunning().then(ready=>{if(ready)this.syncPhoneAudio();});
     }
     if(this.step==='ZHOU_SECURITY_TALK'&&this.beatIndex===1){
       this.gameState.setFlag('PHONE_CALL_KIND','IDENTITY_ZHOU_ER');
@@ -825,7 +838,7 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('PHONE_CALL_KIND',this.manager.currentIdentity==='ZHANG'?'IDENTITY_ZHANG_SECOND_CAMPUS':'IDENTITY_LI_GIGGLE');
       this.gameState.setFlag('PHONE_ANSWERED',false);
       this.gameState.setFlag('PHONE_RING_ACTIVE',true);
-      void soundManager.ensureRunning().then(ready=>{if(ready)soundManager.startPhoneRing();});
+      void soundManager.ensureRunning().then(ready=>{if(ready)this.syncPhoneAudio();});
     }
     if(this.step==='M5'&&this.manager.currentIdentity==='ZHANG'&&this.beatIndex===1){
       this.gameState.setFlag('PHONE_CALL_KIND','IDENTITY_ZHANG_ER_FROM_CCTV');
@@ -836,7 +849,7 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('PHONE_CALL_KIND','CHEN_5F_GUARD_ANOMALY');
       this.gameState.setFlag('PHONE_ANSWERED',false);
       this.gameState.setFlag('PHONE_RING_ACTIVE',true);
-      void soundManager.ensureRunning().then(ready=>{if(ready)soundManager.startPhoneRing();});
+      void soundManager.ensureRunning().then(ready=>{if(ready)this.syncPhoneAudio();});
       this.worldRouter.activeZoneInstance?.syncStoryState?.();
     }
     const liPhoneBeat=
@@ -848,7 +861,7 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('PHONE_CALL_KIND',this.step);
       this.gameState.setFlag('PHONE_ANSWERED',false);
       this.gameState.setFlag('PHONE_RING_ACTIVE',true);
-      void soundManager.ensureRunning().then(ready=>{if(ready)soundManager.startPhoneRing();});
+      void soundManager.ensureRunning().then(ready=>{if(ready)this.syncPhoneAudio();});
       this.worldRouter.activeZoneInstance?.syncStoryState?.();
     }
 
@@ -1047,7 +1060,25 @@ export class IdentityRouteDirector {
   dialogueLines(beat) {
     const reply=beat.flag==='B_PANEL_KEY'&&guardRecording(this.manager.runSave.evidence);
     const lines=reply?[{speaker:'王世榮・值勤錄音',text:reply},...beat.lines]:[...beat.lines];
+    const evidence=this.manager.runSave.evidence;
+    if(beat.label==='408C 確認'&&evidence['rule:annie']){
+      lines.push({speaker:'408C 病人',text:evidence['rule:annie'].category==='witness'
+        ?'「醫師，借我看一下你拓的手印。」他把紙貼在牆上。紙底下，一根手指跟著他的指尖移動。'
+        :'「別敲了。你剛才跟那個人偶說的姓，隔壁已經拿去掛號了。」'});
+    }
+    if(beat.knock409&&evidence['4b:cup']){
+      lines.unshift({speaker:'408C 病人',text:'「你敲杯子的時候，隔壁也在敲。媽聽見的是我要水，你聽見的是有人要出來。」'});
+    }
+    if(beat.cartCheck&&evidence['4b:order']){
+      lines.unshift({speaker:'晚班護理師',text:this.manager.runSave.wardTape?.signed
+        ?'「醫師，剛才那張空白單怎麼有你的簽名？先對工作車上的藥。別讓他們再用一張紙把人送走。」'
+        :'「你沒簽那張紙，對吧？小滿也沒簽。那晚她把最後一張底聯藏在藥盒下。」'});
+    }
     if(beat.flag==='B_PANEL_KEY'){
+      const nameCall=evidence['rule:gallery:first_campus_1f'];
+      if(nameCall)lines.unshift({speaker:'王世榮',text:nameCall.category==='witness'
+        ?'「你把號碼牌還給她了。她爸等了整晚，等的就是有人肯把她當成還沒走的人。」'
+        :'「你點過名以後，門禁一直在響。每一筆都是十七號，每一筆用的都是你的卡。」'});
       const ward=wardOutcome(this.manager.runSave);
       if(this.manager.runSave.evidence['office:inside'])lines.unshift({speaker:'王世榮',text:'「有人把鑰匙從 316 塞給你？這把昨晚跟出院單一起封進地下室了。你看，領用人簽的是你。」'});
       if(ward)lines.unshift({speaker:'王世榮',text:'「'+ward.guard+'」'});
@@ -1191,7 +1222,7 @@ export class IdentityRouteDirector {
     this.uiManager.openStoryChoice({
       title:'空中天橋',
       body:'剛才那個白袍人影就在身後。\n\n理智告訴你不能回頭，但你非常想確認她到底是誰。',
-      hint:'忍住，繼續回第一院區值班。回頭確認會追查白袍的怪談，有人再也沒有走出天橋。',
+      hint:'忍住，繼續回第一院區值班。回頭確認會違反天橋值班守則，有人再也沒有走出天橋。',
       primaryText:'忍住，不回頭',
       secondaryText:'回頭確認',
       onPrimary:()=>{
@@ -1264,6 +1295,8 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('PHONE_ANSWERED',true);
       this.gameState.setFlag('PHONE_CALL_KIND',null);
       soundManager.stopPhoneRing();
+      // Drop the temporary prompt before the floor switches the receiver off.
+      this.releaseBoundTarget();
       this.worldRouter.activeZoneInstance?.syncStoryState?.();
     }
     if (!beat) return;
@@ -1858,6 +1891,8 @@ export class IdentityRouteDirector {
         id: 'identity-route-objective',
         state: 'active',
         text: objective,
+        progress:'主線　'+(this.beatIndex+1)+' / '+this.beats.length,
+        reminder:!ward&&!legend&&galleryReminder(this.objectiveZone,this.manager.runSave),
         guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
       },

@@ -35,6 +35,8 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   const bounce=outdoors ? .72 : [.34,.39,.59,1][stage];
   const overhead=practicalScale * (outdoors ? 1 : [.42,.47,.56,.72][stage]);
   zoneGroup?.traverse(object=>{
+    if(object.name==='PastelWindowLight')object.material.opacity=[1,.66,.48,.24][stage];
+    if(object.name==='FractureGlints')object.material.opacity=[1,.85,.7,.42][stage];
     if(!object.userData.practicalEmitter)return;
     const tube=depth?.tubes?.get(object.position.x);
     if(tube) object.userData.baseColor=tube;

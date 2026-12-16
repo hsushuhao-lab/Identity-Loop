@@ -13,6 +13,7 @@ import {drawMemoryFragment,drawPersonnelRosterBackdrop,preloadArtPass2Image} fro
 import { renderDutyLogStatus } from './DutyLogStatus.js';
 import { nightGuardOnDuty } from '../story/NightGuardPresence.js';
 
+import {setPortrait} from './DialoguePortrait.js';
 import {witnessesByName} from '../story/NightInterviews.js';
 const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
@@ -273,6 +274,12 @@ export class UIManager {
     });
 
     document.addEventListener('keydown', event => {
+      if(this.storyChoiceModal?.classList.contains('active')&&this.storyChoiceModal.classList.contains('story-conversation')&&
+        !event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.isComposing&&/^[12]$/.test(event.key)){
+        event.preventDefault();event.stopImmediatePropagation();
+        if(!event.repeat)this.commitStoryChoice(event.key==='1'?'primary':'secondary');
+        return;
+      }
       if (!this.dialogueSequence) return;
       if (event.code === 'KeyE') {
         event.preventDefault();
@@ -382,6 +389,7 @@ export class UIManager {
   showDialogue(lines, onComplete = null) {
     if(this.journalModal?.classList.contains('active'))this.closeJournal(false);
     this.dialogueSequence = {lines, index:0, onComplete};
+    this.onDialogueChange?.(true);
     this.advanceDialogue();
   }
 
@@ -395,6 +403,7 @@ export class UIManager {
       this.subtitleEl.classList.remove('visible','dialogue-clickable');
       this.subtitleEl.querySelector('.subtitle-action').hidden=true;
       sequence.onComplete?.();
+      this.onDialogueChange?.(false);
       return;
     }
     this.setSubtitleContent(line.speaker,line.text,sequence);
@@ -416,10 +425,8 @@ export class UIManager {
     const portrait=document.getElementById('subtitle-portrait');
     const showGuard=speaker==='王世榮'||(speaker==='警衛'&&nightGuardOnDuty(this.identityMediaContext?.()?.step));
     const witness=witnessesByName.get(speaker);
-    if(showGuard)portrait.src=guardPortraitUrl;
-    if(witness)portrait.src=(import.meta.env?.BASE_URL||'./')+'assets/characters/witnesses/'+witness[0]+'.webp';
-    portrait.hidden=!showGuard&&!witness;
-    portrait.classList.toggle('witness-photo',!!witness);
+    const photoSpeaker=showGuard?'王世榮':speaker==='警衛'?'趙志成':speaker;
+    setPortrait(portrait,photoSpeaker,sequence?7:undefined);
     const action=this.subtitleEl.querySelector('.subtitle-action');
     action.hidden=!sequence;
     this.subtitleEl.classList?.toggle?.('dialogue-clickable',Boolean(sequence));
@@ -1128,6 +1135,7 @@ export class UIManager {
     help.querySelector('p').textContent=hint||'';
     if(primary)primary.textContent=primaryText;
     if(secondary)secondary.textContent=secondaryText;
+    setPortrait(document.getElementById('choice-portrait'),conversation?title:'',conversation?7:undefined);
     this.storyChoiceHandlers={primary:onPrimary,secondary:onSecondary};
     this.storyChoiceGuardedSide=systemTrap;
     this.storyChoiceArmedSide=null;
@@ -1673,13 +1681,23 @@ export class UIManager {
         help.textContent=item.hint;
         label.append(help);
       }
+      if(item.progress){
+        const badge=document.createElement('strong');
+        badge.className='night-progress';badge.textContent=item.progress;
+        label.prepend(badge);
+      }
       row.append(box, label);
+      if(item.reminder){
+        const slip=document.createElement('small');
+        slip.className='shift-reminder';slip.textContent='值班守則　'+item.reminder;
+        row.append(slip);
+      }
       if(item.state==='optional'&&item.text.startsWith('選查')){
         if(!nearby){
           nearby=document.createElement('details');
           nearby.className='night-nearby';
           const toggle=document.createElement('summary');
-          toggle.textContent='附近的訪談與留件';
+          toggle.textContent='附近的訪談與展品';
           nearby.append(toggle);
           nearby.open=!!this.nearbyOpen;
           nearby.ontoggle=()=>{if(nearby.isConnected)this.nearbyOpen=nearby.open;};
@@ -1702,7 +1720,7 @@ export class UIManager {
     guide.id='task-guide-text';
     guide.hidden=true;
     headerEl.append(button);
-    listEl.append(guide);
+    listEl.firstElementChild.after(guide);
     panel.scrollTop=0;
     let timer;
     const update=()=>{

@@ -113,11 +113,7 @@ export class ActPresentationDirector {
 
   unlock(){
     if(this.controller&&this.originalControllerEnabled)this.controller.enabled=true;
-    if(this.pointerElement&&this.controller?.enabled&&!this.blocked()&&document.pointerLockElement!==this.pointerElement){
-      setTimeout(()=>{
-        try{const result=this.pointerElement.requestPointerLock?.();result?.catch?.(()=>{});}catch{}
-      },80);
-    }
+    if(this.controller?.enabled&&!this.blocked())this.controller.resumeLook?.();
   }
 
   setCard(card){

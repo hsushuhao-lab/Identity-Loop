@@ -91,13 +91,13 @@ function informationDesk(zone,art){
     for(const dx of [-.84,.84])s.box(dx,3.412,0,.026,1.175,.026,steel);
     s.box(0,2.601,0,2.23,.482,.154,teal);
   });
-  desk.name='LobbyInformationDesk';desk.position.set(-3.65,0,-3.8);
-  zone.colliders.push(new THREE.Box3(new THREE.Vector3(-4.94,0,-4.35),new THREE.Vector3(-2.36,1.15,-3.31)));
+  desk.name='LobbyInformationDesk';desk.position.set(1,0,0);
+  zone.colliders.push(new THREE.Box3(new THREE.Vector3(-.29,0,-.55),new THREE.Vector3(2.29,1.15,.49)));
   monitor(desk,zone.gf.materials,-.36,.813,.108,0);
   const sign=printed(704,148,c=>{
     c.fillStyle=pine;c.fillRect(0,0,704,148);
-    type(c,'ⓘ　資 訊 服 務',352,80,68);
-    type(c,'INFORMATION　／　樓層諮詢',352,127,29,gold);
+    type(c,'志 工 服 務 台',352,80,68);
+    type(c,'VOLUNTEERS　／　樓層諮詢',352,127,29,gold);
   });
   for(const side of [-1,1])face(desk,sign,2.19,.459,0,2.601,.08*side,side===1?0:Math.PI);
   const map=addModel(desk,'opd-map',s=>{
@@ -108,7 +108,7 @@ function informationDesk(zone,art){
   });
   map.position.set(.59,1.15,-.302);
   map.userData={type:'archive_document',interactable:true,id:'1F_INFO_MAP',label:'查看櫃檯上的門診指南',
-    documentTitle:'一樓大廳　／　門診指南',pages:['面對中央掛號櫃檯，先到取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是內科。\n\n鉛筆字　「如果叫到十七號，請先去看看中排的孩子。她說她不是來看病的。」']};
+    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是內科。\n\n鉛筆字　「如果叫到十七號，請先去看看中排的孩子。她說她不是來看病的。」']};
   zone.interactables.push(map);
 }
 
@@ -364,12 +364,14 @@ export function furnishOutpatients(zone,art){
     face(stand,printed(320,190,c=>{
       c.fillStyle=i?'#23453f':'#632f27';c.fillRect(0,0,320,190);
       type(c,title,160,79,44);
-      type(c,['←　2 F','→','↖','↗','→'][i],160,157,56,gold);
+      type(c,['←　2 F','→','↙','↗','→'][i],160,157,56,gold);
     }),.738,.454,0,1.02,.031);
   }
   const desk=addModel(art,'opd-windows',windows);
-  desk.name='BillingWindows';desk.position.x=2;
-  zone.colliders.push(new THREE.Box3(new THREE.Vector3(-.6,0,-.55),new THREE.Vector3(4.6,1.18,.82)));
+  desk.name='BillingWindows';desk.position.set(3,0,5.94);
+  desk.rotation.y=Math.PI;
+  desk.add(art.getObjectByName('First1F_RegistrationWoodwork'));
+  zone.colliders.push(new THREE.Box3(new THREE.Vector3(.4,0,5.12),new THREE.Vector3(5.6,1.18,6.49)));
   for(const x of [-1.65,0,1.65])monitor(desk,zone.gf.materials,x-.45,.8425,-.109,Math.PI);
   const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.59,.4),
     new THREE.MeshStandardMaterial({color:0x8bb8ae,roughness:.25,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false}));
@@ -380,7 +382,7 @@ export function furnishOutpatients(zone,art){
     c.fillStyle=paper;c.fillRect(49,57,83,28);c.fillRect(76,30,28,82);
     type(c,'掛 號　・　批 價　・　住 院',682,96,70);
     c.fillStyle=gold;c.fillRect(1217,17,3,110);
-    type(c,'候 診 區　→',1373,88,39);
+    type(c,'←　候 診 區',1373,88,39);
   });
   face(desk,header,5.128,.474,0,2.838,.292);
   face(desk,printed(1536,144,c=>{
@@ -438,7 +440,7 @@ export function furnishOutpatients(zone,art){
     s.rounded(0,1.304,.235,.172,.114,.056,.027,0x963a29);
     s.box(0,1.671,-.145,.524,.291,.066,ink);
   });
-  dispenser.position.set(-1.032,0,.44);dispenser.rotation.y=-.6;
+  dispenser.position.set(6.15,0,5.5);dispenser.rotation.y=Math.PI-.6;
   face(dispenser,printed(400,192,c=>{
     type(c,'請先取號',200,92,76);type(c,'夜 間 停 發',200,155,37,gold);
   }),.501,.246,0,1.67,-.108);

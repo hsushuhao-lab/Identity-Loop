@@ -7,7 +7,7 @@ import {postWitness,witnessInView} from '../src/art/NightWitnesses.js';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 global.document={querySelector:()=>null,createElement:()=>({getContext:()=>context})};
 const floors={
- first_campus_1f:[2,1.2,'call:desk',2,2],
+ first_campus_1f:[3,4.82,'call:desk',3,4],
  first_campus_2f:[12.2,-5.5,'ER_DOCTOR_CHARTING',13,-6.64],
  first_campus_3f:[16,-.2,'316_SPARE_KEY',19,.12],
  first_campus_4f:[.5,-3.2,'IDENTITY_4F_NURSE_STATION',-3.35,-4],

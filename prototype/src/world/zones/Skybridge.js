@@ -1,3 +1,4 @@
+import {brokenWindow} from '../../art/WindowLight.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 import { installNightStation } from '../../art/NightShiftStations.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
@@ -101,6 +102,7 @@ export class Skybridge {
       );
       glassPane.position.set(bridgeLength / 2, 1.8, wallZ + (wallZ < 0 ? 0.05 : -0.05));
       if (wallZ > 0) glassPane.rotation.y = Math.PI;
+      if(wallZ<0)brokenWindow(glassPane,16.18-bridgeLength/2,.18,817);
       this.zoneGroup.add(glassPane);
 
       // Vertical structural mullions every 5 meters

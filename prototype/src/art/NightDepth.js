@@ -118,8 +118,15 @@ function fixtureScatterMaterial() {
       const side = Math.sin(Math.PI * x / (size - 1)) ** 2.8;
       const length = v ** 1.6 * THREE.MathUtils.smoothstep(1 - v, 0, .09);
       const i = (y * size + x) * 4;
-      light[i] = light[i + 1] = light[i + 2] = 255;
-      light[i + 3] = Math.round(side * length * 255);
+      // Dry crayon skips across the paper, with a warmer rim on a few
+      // bristles. The UVs widen with the shaft instead of the viewport.
+      const bristle=.5+.5*Math.cos(2.43*x+.37*Math.cos(v*13));
+      const fleck=((x*81+y*13+x*y*3)%19)/19;
+      const stroke=.54+.26*Math.cos(.84*x+v)+bristle**3+fleck*.52;
+      light[i]=bristle>.8?255:199;
+      light[i+1]=239;
+      light[i+2]=bristle>.8?174:255;
+      light[i+3]=Math.min(255,Math.round(side*length*stroke*274));
     }
   }
   const map = new THREE.DataTexture(light, size, size);

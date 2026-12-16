@@ -1,7 +1,14 @@
-import {annieStory,noteRule} from '../story/HospitalRules.js';
+import {setPortrait} from './DialoguePortrait.js';
+import {annieStory,noteRule,galleryRules} from '../story/HospitalRules.js';
 import {settleCase} from '../story/NightFinds.js';
-import {rules,wardScene,recordStop,reviewDossier,fileReview} from '../story/WardTape.js';
+import {rules,wardScene,answerCup,breaksWardRule,recordStop,reviewDossier,fileReview} from '../story/WardTape.js';
 import {conversation,settleWitness,clinicConversation,showBottle} from '../story/WardWitnesses.js';
+
+// A suspended audio device must never interrupt a choice or leave an empty dialog.
+function playCue(sound,method,...args){
+ try{sound[method](...args);}
+ catch(error){console.warn('[WardDialogue] sound unavailable',method,error);}
+}
 
 function openCard(){
  document.exitPointerLock?.();
@@ -9,10 +16,9 @@ function openCard(){
  d.className='ward-card';d.setAttribute('aria-labelledby','ward-title');
  d.innerHTML=`<aside><div class="ward-still"></div><span></span></aside><section>
  <header><span></span><button type="button">值班守則　R</button></header>
- <h2 id="ward-title"></h2><p aria-live="polite"></p><nav></nav></section>
+ <div class="dialogue-face"><img alt="" hidden></div><h2 id="ward-title"></h2><p aria-live="polite"></p><nav></nav></section>
  <article hidden><small>林婉真保管　／　葉小滿手寫</small><h2>四樓病房夜班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
  <button type="button">收起守則　R</button></article>`;
- document.body.append(d);
  const paper=d.querySelector('article'),tab=d.querySelector('header button'),nav=d.querySelector('nav');
  const toggle=()=>{
    paper.hidden=!paper.hidden;
@@ -28,12 +34,15 @@ function openCard(){
    if(event.code==='KeyR'&&!tab.hidden)toggle();
    else if(!paper.hidden){if(event.code==='KeyE')toggle();}
    else if(event.code==='KeyE'&&nav.children.length===1)nav.firstChild.click();
+   else if(event.code==='Backspace'&&d.dataset.keypad)nav.children[2]?.click();
    else if(/^[1-6]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
  }
  const result=new Promise(resolve=>d.onclose=()=>{window.removeEventListener('keydown',key,true);d.remove();resolve(d.returnValue);});
  function close(value){d.close(value);}
  function render(kicker,title,body,caption,art,options,pick){
    d.querySelector('header span').textContent=kicker;
+   const actor={ring:'護理站',mother:d.dataset.keypad?'408C':'母親',order:'林主任',board:'護理師',lift:'白袍',gallery:'聲音',annie:'安妮'};
+   setPortrait(d.querySelector('.dialogue-face img'),actor[d.dataset.cut]);
    d.querySelector('h2').textContent=title;
    d.querySelector('p').textContent=body;
    d.querySelector('aside span').textContent=caption;
@@ -46,9 +55,13 @@ function openCard(){
      nav.append(b);
    });
    d.scrollTop=0;
+   if(!d.open){
+     document.body.append(d);
+     d.showModal();
+     window.addEventListener('keydown',key,true);
+   }
+   nav.firstElementChild?.focus({preventScroll:true});
  }
- window.addEventListener('keydown',key,true);
- d.showModal();
  return {d,render,toggle,close,result,tab};
 }
 const portrait=id=>'<img alt="" src="'+(import.meta.env?.BASE_URL||'./')+'assets/characters/witnesses/'+id+'.webp">';
@@ -58,7 +71,7 @@ export function talkToWitness(zone,manager,sound){
  const draw=(body,state,choices)=>card.render('夜班訪談　／　'+p.job,p.name,body,state,portrait(p.id),choices,pick);
  function pick(v){
    if(v==='found'){
-     sound.playPaperSign();
+     playCue(sound,'playPaperSign');
      draw(p.found,'失物核對',[
        ...(p.canVouch?[['請'+p.name+'一起作證，留下聯絡方式','ally']]:[]),
        ['繼續談今晚的名冊','case'],['結束交談','leave']
@@ -76,7 +89,7 @@ export function talkToWitness(zone,manager,sound){
        ['繼續談今晚的名冊','case'],['結束交談','leave']
      ]);
    }else if(v==='ally'||v==='silence'){
-     sound.playPaperSign();
+     playCue(sound,'playPaperSign');
      const answer=settleWitness(p,v,manager);
      draw(answer,v==='ally'?'同意作證　／　新線索':'保密　／　可攜原件再訪',[
        ...(v==='ally'&&p.canCall?[p.call]:[]),
@@ -94,7 +107,7 @@ export function talkToClinic(id,manager,sound){
  card.tab.hidden=true;
  function draw(choice){
    if(choice==='leave'){card.close(choice);return;}
-   if(choice==='found'){sound.playPaperSign();showBottle(id,manager);}
+   if(choice==='found'){playCue(sound,'playPaperSign');showBottle(id,manager);}
    const p=clinicConversation(id,manager.runSave.evidence);
    const body=choice==='ask'?p.ask:p.opening;
    const choices=p.options.filter(([,value])=>choice!==value);
@@ -107,18 +120,18 @@ export function talkToClinic(id,manager,sound){
 export function compareFinds(manager,pair,doc,sound){
  const card=openCard();
  card.tab.hidden=true;
- sound.playPaperSign();
+ playCue(sound,'playPaperSign');
  const art=still({stage:pair.key==='clinic'?'mother':'evidence'});
- card.render('夜巡留件　／　找到可以比對的原件',doc.documentTitle,doc.pages.join('\n'),'值班簿　／　兩份紀錄',art,[
+ card.render('夜巡拾遺　／　找到可以比對的原件',doc.documentTitle,doc.pages.join('\n'),'值班簿　／　兩份紀錄',art,[
    ['把兩份紀錄放在一起','compare'],['晚點再比對','leave']
  ],action=>{
    if(action==='leave'){card.close(action);return;}
-   sound.playPaperSign();
+   playCue(sound,'playPaperSign');
    card.render('現場核對　／　這份證據要交出去嗎？',pair.title,pair.body,'可供封存層覆核',art,[
      [pair.action,'share'],['保護知情人，把原件封在自己的值班簿裡','keep']
    ],v=>{
      const share=v==='share',text=settleCase(manager,pair,share);
-     card.render('夜巡留件　／　'+(share?'副本已送往封存層':'原件不公開'),pair.title,text,'已記入值班簿',art,[['收好文件','done']],card.close);
+     card.render('夜巡拾遺　／　'+(share?'副本已送往封存層':'原件不公開'),pair.title,text,'已記入值班簿',art,[['收好文件','done']],card.close);
    });
  });
  return card.result;
@@ -152,6 +165,16 @@ function still(t){
       <text x="106" y="306" font-size="10" fill="#414135" font-family="monospace">CPR・教學用</text>
       <path d="M105 324H176" stroke="#81332a"/><circle cx="95" cy="310" r="4" fill="#605643"/></g>
     </g>`,
+   gallery:`<g transform="rotate(-6 150 215)">
+     <rect x="26" y="85" width="248" height="286" fill="#785235" stroke="#b89963" stroke-width="4"/>
+     <rect x="39" y="98" width="222" height="260" fill="#b7a283"/>
+     <path d="M40 106H260M40 352H260M45 105V349M253 105V349" stroke="#4b382b" stroke-width="5"/>
+     <path d="M45 182L150 126L253 182" fill="none" stroke="#303b37" stroke-width="3"/>
+     <rect x="62" y="197" width="176" height="114" fill="#e9d8ac"/>
+     <text x="78" y="223" fill="#4b4030" font-size="18">病友作品送件聯</text>
+     <path d="M76 233H224M76 252H224M76 271H224M76 290H224" stroke="#887356"/>
+     <g fill="#8b2c26" transform="rotate(13 194 275)"><rect x="168" y="254" width="52" height="41" fill="none" stroke="#8b2c26" stroke-width="3"/>
+     <text x="174" y="281" font-size="20">代領</text></g></g>`,
    evidence:'<g transform="rotate(9 150 230)"><rect x="33" y="74" width="218" height="296" rx="4" fill="#5e4832"/><rect x="47" y="87" width="195" height="272" fill="#d6c7a2"/><path d="M64 140H224M64 178H224M64 216H224M64 254H224M64 292H224M64 330H224M100 140V330M180 140V330" stroke="#766f58"/><text x="61" y="123" font-size="20" fill="#293c36">物 品 交 接 簿</text><path d="M145 70v52a7 7 0 0 1-14 0V66a11 11 0 0 1 22 0v42" stroke="#888" fill="none" stroke-width="4"/></g><g transform="rotate(-16 120 324)"><path d="M38 261h203v121H38Z" fill="#c1b698"/><text x="55" y="294" font-size="18" fill="#374a40">夜間領回聯</text><path d="M54 307H225 M54 332H225 M54 359H225" stroke="#675940"/><circle cx="190" cy="336" r="31" stroke="#893322" stroke-width="3" fill="none"/><text x="168" y="342" font-size="19" fill="#892c1a">代領</text></g>',
    mother:figure('url(#flowers)',true),order:figure('#b3b3a3'),
    lift:figure(t.blue?'#225c91':'#37735a'),dark:figure(t.blue?'#225c91':'#37735a'),
@@ -167,45 +190,78 @@ function still(t){
  <path fill="url(#hall)" d="M0 0h300v450H0Z"/><path d="M12 0V450M286 0V450M35 64H264" stroke="#182422" stroke-width="17"/><path d="M86 44H220" stroke="#c8dacf" stroke-width="6"/>${art[time]||(['cold','tray','cooler'].includes(time)?bottles:paper)}</svg>`;
 }
 export function askAnnie(manager,sound){
- const card=openCard(),memory=annieStory(manager.currentIdentity);
+ const card=openCard(),memory=annieStory(manager.currentIdentity,manager.runSave.evidence);
  card.tab.hidden=true;
+ let told=false;
+ card.d.dataset.cut='annie';
  const image=still({stage:'annie'});
- sound.playGlassTaps();
- card.render('院內怪談　／　窗上的血手印','「值班的人也要戴手環。」',memory.body,'訓練人偶　／　安妮',image,[
+ playCue(sound,'playGlassTaps',0);
+ card.render('值班守則　／　窗上的血手印','安妮的左手',memory.body,'訓練人偶　／　安妮',image,[
    ['不回答。用複寫紙拓下她的左掌','print'],
    ['握住她的手，輕聲回答自己的姓','tell'],
    ['先鬆手，稍後再來','leave']
  ],answer=>{
    if(answer==='leave'){card.close(answer);return;}
    const keep=answer==='print';
+   told=!keep;
    const text=noteRule(manager,'annie',keep?memory.clue:memory.tell,keep);
-   sound[keep?'playPaperSign':'playIntercomBurst']();
-   card.render('院內怪談　／　窗上的血手印',keep?memory.object:'兩條一樣的手環',text,keep?'封存層可採用的旁證':'安妮記住了你的姓',image,[['鬆開安妮的手','done']],card.close);
+   playCue(sound,keep?'playPaperSign':'playIntercomBurst');
+   card.render('值班守則　／　窗上的血手印',keep?memory.object:'兩條一樣的手環',text,keep?'封存層可採用的旁證':'安妮記住了你的姓',image,[['鬆開安妮的手','done']],card.close);
  });
- return card.result;
+ return card.result.then(()=>told);
 }
 
 export async function onWardFloor(manager,stop,sound){
  const run=manager.runSave;
  if(run.evidence['4b:'+stop]||run.evidence['4b:tape'])return;
+ let violation=false;
  const beat=wardScene(stop,run);
  const card=openCard();
  const art=still({stage:stop,blue:!!(run.runSeed&128)});
  card.d.dataset.cut=stop;
- sound[beat.sound](.22);
- card.render('四樓病房　／　'+beat.place,beat.title,beat.body,'現場　／　'+beat.place,art,[...beat.options.map(c=>[c[0],c]),['先回去值班','leave']],choice=>{
+ playCue(sound,beat.sound,.22);
+ const showChoices=()=>card.render('四樓病房　／　'+beat.place,beat.title,
+   (stop==='mother'&&run.evidence['4b:cup']?'我把杯子倒扣。杯底刻著「404」。婦人用兩手摀住了嘴。\n':'')+beat.body,'現場　／　'+beat.place,art,[...beat.options.map(c=>[c[0],c]),['先回去值班','leave']],choice=>{
    if(choice==='leave'){card.close(choice);return;}
+   violation=breaksWardRule(choice[1]);
    const text=recordStop(manager,stop,choice);
    card.render('四樓病房　／　'+beat.place,choice[0],text,'已記入值班簿',art,[['繼續查房','done']],card.close);
  });
+ if(stop==='mother'&&!run.evidence['4b:cup']){
+   const tones=[];
+   card.d.dataset.keypad='cup';
+   function draw(feedback){
+     const slots=[0,1,2].map(i=>tones[i]==='short'?'●':tones[i]==='long'?'━━':'＿').join('　');
+     card.render('408C　／　杯沿的暗號','二短一長',feedback+'\n\n'+slots,
+       '短、短、長　／　聽到第四聲就倒扣杯子',art,
+       [['短音　●','short'],['長音　━━','long'],['退一格','undo'],['直接聽家屬說話','skip'],['先回去值班','leave']],value=>{
+         if(value==='leave'){card.close(value);return;}
+         if(value==='skip'){delete card.d.dataset.keypad;showChoices();return;}
+         if(value==='undo'){tones.pop();draw('還有時間。重新聽清楚。');return;}
+         playCue(sound,'playCallSignal',value);
+         tones.push(value);
+         if(tones.length<3){draw('第三聲要拖長。別跟著牆裡的聲音敲。');return;}
+         if(answerCup(manager,tones)){
+           playCue(sound,'playGlassTaps',.18);
+           delete card.d.dataset.keypad;
+           showChoices();
+         }else{
+           tones.length=0;
+           draw('多了一個人的回音。再試一次，先按兩次短音，再按一次長音。');
+         }
+       });
+   }
+   draw('林婉真把搪瓷杯推過來。「這是他要水的暗號。敲給他聽，他才知道今晚有人值班。」');
+ }else showChoices();
  if(stop==='ring')card.toggle();
  await card.result;
+ return violation;
 }
 export async function reviewArchive(manager,sound){
  const card=openCard(),run=manager.runSave;
  const {body,corroborated}=reviewDossier(run);
  card.tab.hidden=true;
- sound.playPaperSign();
+ playCue(sound,'playPaperSign');
  card.render('封存層　／　出院原件覆核台',run.wardTape?.stage==='done'?'誰把他送出了醫院？':'我的筆跡怎麼會在離院名冊上？',body,corroborated?'旁證足以申請複查':'尚缺旁證　可查兩側紙本',still({stage:'file'}),[
    [corroborated?'連同旁證送交家屬，申請重查':'只送交現有單據，院方可能拒絕重查','send'],
    [run.wardTape?.stage==='done'?'遮住小滿的名字，自己保管原件':'封存證人姓名，自己保管原件','keep'],
@@ -216,4 +272,25 @@ export async function reviewArchive(manager,sound){
    card.render('封存層　／　調查完成','還差最後一個名字',message+'\n\n卷宗裡沒有一個姓名能替你回答。沿黃線回主廳，從入口旁的 EXIT 逃生門回三樓。走進 316，找右側黑底綠字的舊終端。','最後交班　／　316',still({stage:'file'}),[['收好覆核聯','filed']],card.close);
  });
  return card.result;
+}
+
+export async function galleryEncounter(zone,manager,sound){
+ const [rule,body,keep,breakIt,safe,unsafe]=galleryRules[zone];
+ const card=openCard();
+ card.tab.hidden=true;
+ card.d.dataset.cut='gallery';
+ const art=still({stage:'gallery'});
+ let violation=false;
+ card.render('值班守則　／　病友畫廊',rule,body,'展框背面　／　當班者親閱',art,
+   [[keep,'keep'],[breakIt,'break'],['先去值班','leave']],choice=>{
+     if(choice==='leave'){card.close(choice);return;}
+     violation=choice==='break';
+     const text=violation?unsafe:safe;
+     noteRule(manager,'gallery:'+zone,rule+'　'+text,!violation);
+     playCue(sound,'playPaperSign');
+     card.render('病友畫廊　／　夜班紀錄',violation?'紙背滲出一行紅字':'紙上多了一枚交班章',
+       text,'已記入值班簿',art,[['繼續值班','done']],card.close);
+   });
+ await card.result;
+ return violation;
 }
