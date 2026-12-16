@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {dressWitness} from './WitnessWardrobe.js';
 import {tailorWitness} from './WitnessTailoring.js';
 import {fitWitnessFace} from './WitnessFace.js';
 import {profileGeometry,mergedCharacterMesh} from './ClinicalCharacterGeometry.js';
@@ -72,6 +73,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x99aaa3);
    hair.color.setHex(id==='patient'?0x676660:id==='history'?0x494844:0x231f1e);
    tailorWitness(root,rig,id);
+   dressWitness(root,rig,id);
    if(id==='watch'||id==='clerk')root.scale.x*=1.13;
    if(id==='patient')root.scale.y=.94;
    if(id==='clerk'){
@@ -100,6 +102,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    mesh(rig.head,new T.BoxGeometry(.019,.003,.004),0x705b40,0,.019,-.094);
  }
  const badge=mesh(rig.torso,new T.BoxGeometry(.084,.066,.005),0xeee6d8,.055,.292,-.112);
+ if(interview){badge.position.set(.071,.279,-.114);badge.rotation.y=-.41;badge.scale.set(.79,.85,1);}
  mesh(badge,new T.BoxGeometry(.084,.014,.003),nurse?0x366a6c:0x803f31,0,.024,-.004);
  for(let i=0;i<3;i++)mesh(badge,new T.BoxGeometry(.05-i*.009,.003,.002),0x454644,0,.005-i*.01,-.004);
  if(id==='watch'){
@@ -116,14 +119,14 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  }
  if(id==='patient'){
    badge.visible=false;
-   for(let i=-3;i<=3;i++)mesh(rig.torso,new T.BoxGeometry(.003,.32,.003),0x496773,i*.029,.25,-.112+i*i*.002).rotation.x=-.01;
+   if(!interview)for(let i=-3;i<=3;i++)mesh(rig.torso,new T.BoxGeometry(.003,.32,.003),0x496773,i*.029,.25,-.112+i*i*.002).rotation.x=-.01;
  }
  if(id==='cleaner'){
    const bonnet=profileGeometry([[-.024,.099,.099],[-.016,.108,.105],[-.005,.111,.114],[.022,.108,.108],[.041,.091,.09],[.06,.043,.048],[.062,.018,.017]],{
      segments:64,warp:(p,a)=>{const fold=1+.032*Math.sin(a*25);p[0]*=fold;p[2]*=fold;p[1]+=.021*Math.min(0,Math.cos(a))**2;return p;}
    });
    mesh(rig.head,bonnet,0x8ba59c,0,.068,.005).scale.set(1,1.08,1.09);
-   for(const s of [-1,1])mesh(rig.torso,new T.BoxGeometry(.027,.25,.012),0x435652,s*.083,.36,-.097).rotation.z=-s*.12;
+   if(!interview)for(const s of [-1,1])mesh(rig.torso,new T.BoxGeometry(.027,.25,.012),0x435652,s*.083,.36,-.097).rotation.z=-s*.12;
  }
  if(id==='er'||id==='second'||id==='bridge'){
    const cord=new T.CatmullRomCurve3([[-.061,.493,-.033],[-.10,.45,-.104],[-.091,.371,-.124],[-.025,.32,-.126],[.051,.401,-.13],[.081,.457,-.104],[.065,.503,-.047]].map(a=>new T.Vector3(...a)));
@@ -141,7 +144,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    clerk:[-.024,.48,.04,.94],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
  let time=0,attention=0,lastBlink=0,tension=0;
- return (dt,p,speaking,avoiding)=>{
+ return (dt,p,speaking,avoiding,flinch=0)=>{
    rig.update(dt,{z},p,{heading:yaw});
    time+=dt*tempo;
    attention=T.MathUtils.damp(attention,speaking?1:0,5,dt);
@@ -157,11 +160,12 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
      expression[0]=blink;
      expression[1]=attention*phrase*Math.abs(Math.sin(time*12)+.22*Math.sin(time*19))*.8;
      expression[2]=.14+.54*tension+.3*attention*phrase;
-     rig.torso.rotation.x=incline-.032*attention+.006*Math.sin(time*2.14);
+     const reach=Math.sin(Math.PI*flinch/.8)**3;
+     rig.torso.rotation.x=incline-.032*attention+.006*Math.sin(time*2.14)-.27*reach;
      rig.torso.rotation.y=.03*Math.sin(time*.85)+tension*.16;
      rig.elbows[0].rotation.x=hand+.13*phrase-.09*tension;
      rig.elbows[1].rotation.x=.18+attention*(.36+.46*phrase)+.35*tension;
-     rig.arms[1].rotation.x=-.05+attention*(.17+.12*phrase);
+     rig.arms[1].rotation.x=-.05+attention*(.17+.12*phrase)+reach*1.07;
      rig.arms[1].rotation.z=.065+.09*attention;
      rig.arms[0].rotation.z=-.075;
      rig.head.rotation.z=tilt*(.45+attention*.55)+.016*Math.sin(time*.81);

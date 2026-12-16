@@ -4,6 +4,8 @@ import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
+import {playWardTape} from '../ui/WardDialogue.js';
+import {wardOutcome} from './WardTape.js';
 import {interviewLead,testimony} from './NightInterviews.js';
 import { callLead, callState, callWitness, guardRecording } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
@@ -334,6 +336,11 @@ export class IdentityRouteDirector {
       this.worldRouter.loadZone(targetZone, firstBeat.spawn || route.spawn);
     }
 
+    if(this.step==='M2'&&this.manager.runSave.wardTape){
+      // A saved cut exists only after the final bed decision was accepted.
+      await this.finishWard();
+      return;
+    }
     if (this.worldRouter.activeZoneId === targetZone) {
       await this.onArriveTargetZone();
     } else {
@@ -361,6 +368,12 @@ export class IdentityRouteDirector {
   async onArriveTargetZone() {
     this.awaitingZone = null;
     if (this.step === 'B2') {
+      const ward=wardOutcome(this.manager.runSave);
+      if(ward){
+        this.beats[0].lines.unshift({speaker:ward.speaker,text:'「'+ward.reply+'」'});
+        if(this.manager.runSave.wardTape.audio)soundManager.playIntercomBurst();
+        else if(this.manager.runSave.wardTape.answered)soundManager.playTrolleyWheelPass();
+      }
       const witness=callWitness(this.manager.runSave.evidence);
       if(witness)this.beats[0].lines.unshift(witness);
       const voice=testimony(this.manager.currentIdentity,this.manager.runSave.evidence);
@@ -1027,6 +1040,8 @@ export class IdentityRouteDirector {
     const reply=beat.flag==='B_PANEL_KEY'&&guardRecording(this.manager.runSave.evidence);
     const lines=reply?[{speaker:'王世榮・值勤錄音',text:reply},...beat.lines]:[...beat.lines];
     if(beat.flag==='B_PANEL_KEY'){
+      const ward=wardOutcome(this.manager.runSave);
+      if(ward)lines.unshift({speaker:'王世榮',text:'「'+ward.guard+'」'});
       const e=this.manager.runSave.evidence;
       if(e['interview:signed'])lines.unshift({speaker:'王世榮',text:'「剛才那位證人打來了。我把錄音轉到地下室，讓他們想刪也得當著你的面刪。」'});
       if(e['interview:sealed'])lines.unshift({speaker:'王世榮',text:e['copy:original']
@@ -1830,9 +1845,17 @@ export class IdentityRouteDirector {
         guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
       },
+      ...(this.step==='M2'&&this.worldRouter.activeZoneId==='first_campus_4f'&&!evidence['4b:cooler']?[{id:'old-4b',state:'optional',text:'選查　鐵門間的前廳，沿玻璃門旁走到盆栽前，向舊 4B 留件處搜證'}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:'支線 017　'+lead}]:[])
     ]);
+  }
+
+  async finishWard(){
+    this.controller.resetInput();
+    await playWardTape(this.manager,soundManager);
+    if(!this.manager.completeRouteStep('M2'))throw new Error('Ward handoff rejected');
+    await this.loadCurrentStep({forceLoad:false});
   }
 
   async completeBeat() {
@@ -1961,6 +1984,10 @@ export class IdentityRouteDirector {
         if(this.step==='M1'){
           this.ensureIdentityDutyAccess();
           this.worldRouter.activeZoneInstance?.setIdentityDutyItemsVisible?.(false);
+        }
+        if(this.step==='M2'){
+          await this.finishWard();
+          return true;
         }
         const nextStep = this.manager.route[this.manager.route.indexOf(this.step) + 1];
         if (!this.manager.completeRouteStep(this.step)) throw new Error('Route completion rejected');

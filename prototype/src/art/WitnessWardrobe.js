@@ -1,0 +1,122 @@
+import * as T from 'three';
+import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from './ClinicalCharacterGeometry.js';
+
+// Outer garment, trousers, trim, shoes, hem height and sweep. All lengths are in rig metres.
+const clothes={
+ lin:    [0x81b1aa,0xd6e0d6,0xeff0d9,0xbecbc0,-.245,.196],
+ er:     [0xe6e4d6,0x343d42,0x627474,0x342b28,-.342,.203],
+ watch:  [0x314561,0x202835,0xc8a263,0x231e1b,.012,.159],
+ clerk:  [0x743e40,0x47343a,0xd3b18a,0x3c2822,-.385,.182],
+ cleaner:[0x466662,0x394d4b,0xd7b979,0x385456,-.29,.205],
+ history:[0x713f32,0x3f3632,0xb69a6d,0x3d2b22,-.088,.17],
+ patient:[0xa8bbc4,0x869aa9,0x385765,0x787d77,-.096,.172]
+};
+export function dressWitness(root,rig,id){
+ const find=s=>root.getObjectByName('Attendant_'+s);
+ const [coat,pants,edge,shoe,hem,sweep]=clothes[id];
+ const fabric=find('ScrubTop').material,body=rig.torso;
+ find('Thigh_1').material.color.setHex(pants);
+ find('WorkShoe_1').material.color.setHex(shoe);
+ find('TopSeams').visible=false;find('Pocket').visible=false;
+ const trim=fabric.clone();trim.color.setHex(edge);
+ const outer=fabric.clone();outer.color.setHex(coat);outer.vertexColors=true;
+ const pleat=id==='clerk'||id==='lin',pattern=id==='patient',apron=id==='cleaner';
+ const waist=id==='watch'?.108:.14;
+ const rings=[[hem,sweep,.128],[hem+.009,sweep+.001,.13],[hem+.021,sweep,.128],
+   [(hem+waist)*.5,.168,.121],[waist-.025,.157,.113],[waist,.154,.112],[waist+.008,.157,.113],
+   [.182,.154,.114],[.255,.161,.116],[.324,.167,.118],[.392,.181,.115],[.423,.185,.11],[.462,.174,.096]];
+ if(apron)rings.splice(10);
+ const material=profileGeometry(rings,{segments:96,warp:(p,a,r)=>{
+   const hemWeight=Math.max(0,1-r/5);
+   const fold=.0032*Math.sin(a*10+p[1]*7)+.0014*Math.cos(a*19-r*.6)+hemWeight*(pleat?.007:.003)*Math.cos(a*16);
+   p[0]+=fold*Math.sin(a);p[2]+=fold*Math.cos(a);
+   if(id==='er'||id==='history')p[2]+=Math.max(0,-Math.cos(a))**18*.039*Math.max(0,1-r/4);
+   p[1]+=.006*hemWeight*Math.sin(3*a+.8);
+   return p;
+ },color:(p,a,r)=>{
+   let k=.95+.053*Math.cos(a*10+r*.56);
+   if(pattern)k*=Math.round(a*48/Math.PI)%3===0?.46:1.1;
+   if(id==='history')k*=Math.round(a*48/Math.PI)%4===0||r%3===0?.78:1.06;
+   if(pleat&&r<5)k*=.91+.13*Math.cos(a*16);
+   if(r===1||r===5)k*=.73;
+   return [k,k,k];
+ }});
+ characterMesh(body,material,outer,'Witness_Coat_'+id);
+ const seams=[],hardware=[];
+ const box=(x,y,z,w,h,d)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
+ const button=(x,y,z,r)=>new T.CylinderGeometry(r,r,.005,14).rotateX(Math.PI/2).translate(x,y,z);
+ const welt=(pts,w=.002)=>seams.push(strokeGeometry(pts,w));
+ // Work shirt, apron ties and sleeve folds move with the corresponding joint.
+ for(const side of [-1,1]){
+   const arm=find('Forearm_'+side);
+   if(['lin','cleaner','patient'].includes(id)){
+     const skin=find('Hand_'+side).material.clone();skin.vertexColors=false;
+     arm.material=skin;
+   }
+   const short=arm.material!==fabric;
+   const y=short?-.04:-.245,r=short?.047:.031;
+   const cuff=profileGeometry([[y-.012,r,r],[y-.007,r+.003,r+.003],[y+.014,r+.004,r+.004],[y+.021,r,r]],{segments:20});
+   characterMesh(arm.parent,cuff,trim,'Witness_Cuff_'+side);
+   if(pattern){
+     const sleeve=find('Sleeve_'+side);
+     sleeve.material=outer;
+     const attr=sleeve.geometry.attributes.position,colors=[];
+     for(let i=0;i<attr.count;i++){const k=i%21%3===1?.57:1.12;colors.push(k,k,k);}
+     sleeve.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   }
+   if(apron){
+     welt([[side*.073,.323,-.108],[side*.088,.414,-.104],[side*.101,.472,-.078],[side*.115,.481,.021],[side*.078,.338,.107]],.013);
+     hardware.push(button(side*.071,.303,-.113,.009));
+   }
+   if(id==='er'||id==='history'||id==='clerk'){
+     const lapel=new T.Shape();
+     for(const [i,[x,h]] of [[.022,.263],[.116,.393],[.092,.404],[.125,.445],[.067,.493],[.021,.347]].entries()){
+       if(i===0)lapel.moveTo(side*x,h);else lapel.lineTo(side*x,h);
+     }
+     const g=new T.ShapeGeometry(lapel),p=g.attributes.position;
+     for(let i=0;i<p.count;i++)p.setZ(i,-.128+2.05*p.getX(i)**2+Math.max(0,p.getY(i)-.43)*.44);
+     g.computeVertexNormals();
+     const facing=fabric.clone();facing.side=T.DoubleSide;facing.color.setHex(id==='er'?0xfaf6e6:coat).multiplyScalar(1.28);
+     characterMesh(body,g,facing,'Witness_Lapel_'+side);
+     welt([[side*.022,.263,-.128],[side*.116,.393,-.101],[side*.092,.404,-.112],[side*.125,.445,-.091]],.0016);
+   }
+   if(id!=='clerk'&&id!=='watch'){
+     const y0=Math.max(hem+.05,-.105);
+     welt([[side*.041,.06,-.12],[side*.046,y0,-.127],[side*.116,y0,-.102],[side*.13,.05,-.083]],.0016);
+     welt([[side*.038,.06,-.121],[side*.085,.057,-.11],[side*.13,.05,-.084]],.004);
+   }
+ }
+ const beltColor={lin:0x437d78,watch:0x201d20,clerk:0x412531,cleaner:0x36504c};
+ if(beltColor[id]){
+   const belt=profileGeometry([[waist-.017,.162,.12],[waist+.017,.161,.12]],{segments:44});
+   const m=fabric.clone();m.color.setHex(beltColor[id]);
+   characterMesh(body,belt,m,'Witness_Waistband');
+   hardware.push(box(0,waist,-.122,.049,.029,.006));
+ }
+ if(id==='watch'){
+   const m=new T.MeshStandardMaterial({color:0x151a20,roughness:.7});
+   mergedCharacterMesh(body,[box(-.129,.135,-.087,.071,.124,.047),box(-.147,.239,-.088,.009,.113,.01),box(.122,.074,-.084,.069,.083,.056)],m,'Witness_Radio');
+   for(let i=0;i<4;i++)hardware.push(box(-.129,.153-.009*i,-.112,.041,.002,.004));
+   welt([[-.142,.268,-.093],[-.169,.334,-.084],[-.15,.407,-.077],[-.106,.444,-.099]],.003);
+ }
+ if(id==='lin'||id==='er'){
+   for(let i=0;i<2;i++)hardware.push(box(.08-i*.014,.346,-.112,.006,.053,.006));
+   welt([[.068,.456,-.112],[0,.391,-.12],[-.044,.335,-.12],[-.042,.158,-.116]],.003);
+ }
+ if(id==='history'||id==='clerk'){
+   for(let i=-5;i<=5;i++)hardware.push(button(i*.013,.408+i*i*.002,-.122+i*i*.00052,.006));
+   hardware.push(button(0,.39,-.125,.011));
+ }
+ if(pattern){
+   const wrist=find('Forearm_1').parent;
+   const band=new T.MeshStandardMaterial({color:0xe7d6b9});
+   mergedCharacterMesh(wrist,[new T.CylinderGeometry(.032,.031,.018,20).translate(0,-.239,0),new T.CylinderGeometry(.034,.033,.009,20).translate(0,-.215,0)],band,'Witness_DoubleBand');
+ }
+ if(!apron){
+   const x=id==='lin'?-.042:.009;
+   welt([[x,.34,-.121],[x,.155,-.116],[x,.048,-.124],[x,hem+.009,-.132]],.002);
+   for(let i=0;i<4;i++)if((.315-i*.072)>waist+.023&&id!=='er'&&id!=='watch')hardware.push(button(x,.315-i*.072,-.124,.005));
+ }
+ if(seams.length)mergedCharacterMesh(body,seams,trim,'Witness_Edging');
+ if(hardware.length)mergedCharacterMesh(body,hardware,new T.MeshStandardMaterial({color:edge,roughness:.42,metalness:.33}),'Witness_Fasteners');
+}

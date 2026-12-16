@@ -1,4 +1,5 @@
 import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFireMemory.js';
+import {wardOutcome} from '../story/WardTape.js';
 import {interviewEnding} from '../story/NightInterviews.js';
 import { getGoodEnding, getM9Candidates, WRONG_MEMORY_LINES } from '../story/IdentityLoopEndings.js';
 import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
@@ -147,6 +148,11 @@ export class IdentityLoopPanel{
     const title=document.createElement('h3');title.textContent=result.type==='GOOD_END'?getGoodEnding(result.identity).title:'WRONG MEMORY';body.append(title);
     const lines=result.type==='GOOD_END'?getGoodEnding(result.identity).lines:WRONG_MEMORY_LINES;for(const line of lines){const p=document.createElement('p');p.textContent=line;body.append(p);}
     if(result.type==='GOOD_END'){
+      const ward=wardOutcome(this.manager.runSave);
+      if(ward){
+        const note=document.createElement('blockquote');
+        note.className='night-letter';note.textContent='舊 4B　'+ward.ending;body.append(note);
+      }
       const epilogue=interviewEnding(result.identity,this.manager.runSave.evidence);
       if(epilogue){
         const note=document.createElement('blockquote');

@@ -44,6 +44,10 @@ import {OpenRounds} from './story/OpenRounds.js';
 import {nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
+import './ui/ward-dialogue.css';
+import {talkToWitness} from './ui/WardDialogue.js';
+import {arrivalMode} from './story/WardWitnesses.js';
+import {files as wardFiles} from './story/WardTape.js';
 import {people,interview,protectedWitness} from './story/NightInterviews.js';
 import {addStaff,installWitnesses} from './art/NightWitnesses.js';
 document.body.classList.toggle('open-rounds',exploring);
@@ -1001,6 +1005,19 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(interactable.type==='ward4b_file'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
+    const [label,title,body]=wardFiles[interactable.id.slice(3)];
+    if(identityLoopMode&&!exploring&&!identityManager.runSave.runEnded){
+      identityManager.recordEvidence({id:interactable.id,category:'route',milestone:identityManager.currentRouteStep,visibleText:label+'　'+body});
+      identityRouteDirector.renderObjective();
+    }
+    controller.enabled=false;
+    controller.resetInput();
+    soundManager.playPaperSign();
+    uiManager.openArchiveDocument({title,pages:[body]});
+    return;
+  }
   if(interactable.type==='night_cabinet'){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector?.busy)return;
     const open=toggleCabinet(worldRouter.activeZoneInstance,interactable);
@@ -1015,7 +1032,12 @@ controller.onInteract = async (interactable) => {
   if(interactable.type==='witness'&&identityLoopMode&&!exploring){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||identityManager.runSave.runEnded)return;
     controller.enabled=false;
-    interview(worldRouter.activeZoneId,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
+    controller.resetInput();
+    const zone=worldRouter.activeZoneId;
+    const choice=await talkToWitness(zone,identityManager,soundManager);
+    identityRouteDirector.renderObjective();
+    if(choice==='case')interview(zone,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
+    else controller.enabled=true;
     return;
   }
   if(interactable.type==='last_call'){
@@ -2308,15 +2330,32 @@ function animate() {
   animateCabinets(worldRouter.activeZoneInstance,delta);
   if(identityLoopMode&&!exploring&&people[worldRouter.activeZoneId]){
     const zone=worldRouter.activeZoneInstance;
+    const key=worldRouter.activeZoneId,[id,name,job,color]=people[key];
+    const run=identityManager.runSave,evidence=run.evidence;
     if(!zone.interviewActor){
-      const [id,name,job,color]=people[worldRouter.activeZoneId];
       const {x,z}=zone.verticalCore.root.position;
-      zone.interviewActor=addStaff(zone,[id,name,job,x+3.48,z-2.43,2.23,color],true);
+      const distance=Math.hypot(controller.position.x-x-3.48,controller.position.z-z+2.43);
+      const mode=arrivalMode(run.runSeed,Object.keys(people).indexOf(key),document.getElementById('rounds-scares')?.checked);
+      const known=run.encounters?.includes(id);
+      const quiet=controller.enabled&&!uiManager.dialogueSequence&&!identityRouteDirector.busy&&!cinematicDirector.activeId;
+      if(distance>.76&&(known||mode==='fixed'||(quiet&&distance<(mode==='late'?5.2:2.9)))){
+        zone.interviewActor=addStaff(zone,[id,name,job,x+3.48,z-2.43,2.23,color],true);
+        if(!known&&mode!=='fixed'){
+          (run.encounters??=[]).push(id);
+          identityManager.save();
+          if(mode==='startle'){
+            zone.flinch=.8;
+            soundManager.playDoorLockClack();
+          }else soundManager.playFootstep();
+        }
+      }
     }
-    const name=people[worldRouter.activeZoneId][1];
-    const speaking=uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.endsWith('・'+name);
-    const evidence=identityManager.runSave.evidence;
-    zone.interviewActor(delta,controller.position,speaking,protectedWitness(worldRouter.activeZoneId,identityManager.currentIdentity,evidence));
+    if(zone.interviewActor){
+      const speaking=document.querySelector('.ward-card[data-witness]')?.dataset.witness===id||
+        (uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.endsWith('・'+name));
+      if(zone.flinch)zone.flinch=Math.max(0,zone.flinch-delta);
+      zone.interviewActor(delta,controller.position,speaking,!!evidence['silence:'+id]&&!evidence['ally:'+id]||protectedWitness(key,identityManager.currentIdentity,evidence),zone.flinch);
+    }
   }
   if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
     const zone=worldRouter.activeZoneInstance;
