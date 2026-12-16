@@ -4,6 +4,7 @@ import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
+import {interviewLead,testimony} from './NightInterviews.js';
 import { callLead, callState, callWitness, guardRecording } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
@@ -362,6 +363,8 @@ export class IdentityRouteDirector {
     if (this.step === 'B2') {
       const witness=callWitness(this.manager.runSave.evidence);
       if(witness)this.beats[0].lines.unshift(witness);
+      const voice=testimony(this.manager.currentIdentity,this.manager.runSave.evidence);
+      if(voice)this.beats[0].lines.unshift(voice);
       if (!this.manager.runSave.b2Entered) this.manager.enterB2();
       this.worldRouter.activeZoneInstance?.beginExitClosure?.();
     }
@@ -1022,7 +1025,12 @@ export class IdentityRouteDirector {
 
   dialogueLines(beat) {
     const reply=beat.flag==='B_PANEL_KEY'&&guardRecording(this.manager.runSave.evidence);
-    const lines=reply?[{speaker:'王世榮・值勤錄音',text:reply},...beat.lines]:beat.lines;
+    const lines=reply?[{speaker:'王世榮・值勤錄音',text:reply},...beat.lines]:[...beat.lines];
+    if(beat.flag==='B_PANEL_KEY'){
+      const e=this.manager.runSave.evidence;
+      if(e['interview:signed'])lines.unshift({speaker:'王世榮',text:'「剛才那位證人打來了。我把錄音轉到地下室，讓他們想刪也得當著你的面刪。」'});
+      if(e['interview:sealed'])lines.unshift({speaker:'王世榮',text:'「你的匿名件被退回來了。你聽，信封裡有個人一直在喘氣。」'});
+    }
     return lines.map(raw => {
       if (raw && typeof raw === 'object') return raw;
       const text = String(raw).trim();
@@ -1670,9 +1678,9 @@ export class IdentityRouteDirector {
     if(this.awaitingZone&&this.worldRouter.activeZoneId==='first_campus_2f')return '從 208 走向檢傷櫃台，從櫃台旁的出口離開。左轉進候診區，再左轉回電梯。另一端只進不出。';
     if(binding.dutyRoomEntry&&!this.awaitingZone)return '走出護理站，穿過兩道感應門。面對電梯右轉，盡頭的木門就是醫師值班室。';
     if(this.awaitingZone==='second_campus_5f'){
-      if(this.worldRouter.activeZoneId==='first_campus_8f')return '沿院史長廊走到天橋入口，過橋後穿過二院 203 值班室，搭電梯到五樓。';
-      if(this.worldRouter.activeZoneId==='second_campus_2f')return '找「203 值班室」的開口。穿過桌子與病床之間的走道，盡頭就是電梯，搭到五樓。';
-      if(this.worldRouter.activeZoneId==='skybridge')return '沿天橋走向第二院區。過橋後找 203 值班室，再穿過房間搭電梯到五樓。';
+      if(this.worldRouter.activeZoneId==='first_campus_8f')return '沿院史長廊走到天橋入口，過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
+      if(this.worldRouter.activeZoneId==='second_campus_2f')return '從天橋入口往右手邊櫃台旁的通道走，左轉搭電梯上五樓。';
+      if(this.worldRouter.activeZoneId==='skybridge')return '沿天橋走向第二院區。過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
     }
     if(this.awaitingZone){
       const from=this.worldRouter.activeZoneId;
@@ -1696,7 +1704,7 @@ export class IdentityRouteDirector {
       return '回到 316，找黑底綠字的終端機。';
     }
     if(binding.officeEntry){
-      if(!this.gameState.getFlag('FOUND_316_SPARE_KEY'))return '面對 316 向左走，沿右牆找夜間警衛查哨點。鑰匙掛在白色表格下緣。';
+      if(!this.gameState.getFlag('FOUND_316_SPARE_KEY'))return '出電梯直走後左轉，經過 316。面對 316 向左走，朝山景壁畫前進，鑰匙掛在右牆白色表格下緣。';
       return this.gameState.getFlag('OPENED_316')?'穿過門口，走到桌燈旁邊。':'沿走廊回到掛有黃色符紙的 316 木門，對準門把按 E。';
     }
     const target=this.boundTarget?.object||this.anchor;
@@ -1709,6 +1717,7 @@ export class IdentityRouteDirector {
       :binding.id==='408C_BED_PLAQUE'?'從藥車旁的玻璃門出去，進 408。跨過門檻後看右手邊，對病人或 C 床牌按 E。'
       :binding.id==='BED33_409_SEALED'?'出 408 左轉，繞過輪椅。靠走廊這側沿玻璃走，別進護理站。左手邊貼黃封條的門就是 409。'
       :binding.id==='316_PHONE'?'留在 316。找桌燈旁、靠桌沿的黑色電話，對準聽筒按 E。'
+      :binding.id==='CHEN_5042_LOCKBOX'?'從護理站回電梯間，找長椅旁的醫師值班室木門，查看桌下保險箱。'
       :binding.id==='4F_DUTY_PHONE'?'進入值班室，找電腦右側、緊靠牆角的黑色電話。'
       :binding.id==='IDENTITY_GUARD_PHONE'?'繞到警衛台側面，對準警衛身後正在響的電話按 E。'
       :binding.id==='FLOOR6_STETHOSCOPE_SEARCH'?'在半垂的燈管下，找病床左側地上的焦黑托盤。靠近後按 E。'
@@ -1738,6 +1747,7 @@ export class IdentityRouteDirector {
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
     const lead=callLead(this.worldRouter.activeZoneId,evidence);
+    const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const zoneLabels = {
       first_campus_1f: '第一院區 1F',
       first_campus_2f: '第一院區 2F 急診',
@@ -1765,7 +1775,9 @@ export class IdentityRouteDirector {
     }else if(this.step==='LI_ER_2005'){
       objective=this.beatIndex===0?'到急診留觀區 01 床評估新病人':'到急診電腦書寫紀錄';
     }else if(this.step==='LI_ER_0033'){
-      objective='到急診醫師診療研究室查看無名氏異常病歷';
+      objective=this.awaitingZone?'搭電梯到一院 2F 急診，查 00:33 的掛號':'進急診左手邊的 208，查看無名氏異常病歷';
+    }else if(this.step==='LI_OUTBOUND_8F'&&this.awaitingZone){
+      objective='離開急診，搭電梯到一院 8F 院史長廊，走天橋前往二院';
     }else if(this.step==='LI_316_ARCHIVE'){
       objective=this.beatIndex===0?'接收 316 索引':'接聽轉接來電';
     }else if(this.step==='LI_3F_EVIDENCE'){
@@ -1783,7 +1795,7 @@ export class IdentityRouteDirector {
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex===0){
       if(!this.gameState.getFlag('FOUND_316_SPARE_KEY')){
         objective='前往三樓警衛查哨點，取得 316 備援鑰匙';
-        hint='沿三樓走廊找到「夜間警衛查哨點」的壁牌，靠近查看牌子下方的備援鑰匙。';
+        hint='從 316 沿窗往山景壁畫走，在右牆「夜間警衛查哨點」白色表格下方拿鑰匙。';
       }
       else if(!this.gameState.getFlag('OPENED_316')) objective='回到 316 門口，用備援鑰匙開門';
       else objective='走進 316 辦公室，開始正式交班';
@@ -1792,11 +1804,11 @@ export class IdentityRouteDirector {
         ? `前往${zoneLabels[this.awaitingZone] || '下一個區域'}｜${beat.review || beat.label || ROUTE_STEPS[this.step].label}`
         : ((binding?.id||binding?.type) && binding.prompt || beat.review || beat.label);
       if(!this.awaitingZone){
-        if(beat.knock409)hint='想回應敲門聲，可以靠近門口，按 F 用手電筒照封條。也可直接查看。';
+        if(beat.knock409)hint='想回應敲門聲，可以靠近門口，讓手電筒照住封條（F 切換開關）。也可直接查看。';
         if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
         if(binding?.proximityBridge)hint='到天橋中段會聽見身後的動靜。繼續往前，直到走出天橋。';
         else if(this.step==='M9')hint='找 316 右側的黑色舊終端。可比對開局地點與記憶物件，只需選姓名。';
-        else if(beat.chenLockbox)hint='私人保險箱在五樓值班室桌下，鎖面有四位數的提示。';
+        else if(beat.chenLockbox)hint='回五樓電梯間，長椅旁木門是醫師值班室。找桌下的四位數保險箱。';
         else if(beat.cartCheck)hint='工作車就在護理站旁。靠近查看車上的藥盒、托盤、血壓計及血氧機。';
       }
     }
@@ -1813,6 +1825,7 @@ export class IdentityRouteDirector {
         guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
       },
+      ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:'支線 017　'+lead}]:[])
     ]);
   }

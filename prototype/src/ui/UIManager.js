@@ -13,6 +13,7 @@ import {drawMemoryFragment,drawPersonnelRosterBackdrop,preloadArtPass2Image} fro
 import { renderDutyLogStatus } from './DutyLogStatus.js';
 import { nightGuardOnDuty } from '../story/NightGuardPresence.js';
 
+import {witnessesByName} from '../story/NightInterviews.js';
 const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
 export class UIManager {
@@ -346,12 +347,15 @@ export class UIManager {
   setSubtitleContent(speaker,text,sequence=null){
     const portrait=document.getElementById('subtitle-portrait');
     const showGuard=speaker==='王世榮'||(speaker==='警衛'&&nightGuardOnDuty(this.identityMediaContext?.()?.step));
-    if(showGuard&&!portrait.hasAttribute('src'))portrait.src=guardPortraitUrl;
-    portrait.hidden=!showGuard;
+    const witness=witnessesByName.get(speaker);
+    if(showGuard)portrait.src=guardPortraitUrl;
+    if(witness)portrait.src=(import.meta.env?.BASE_URL||'./')+'assets/characters/witnesses/'+witness[0]+'.webp';
+    portrait.hidden=!showGuard&&!witness;
+    portrait.classList.toggle('witness-photo',!!witness);
     const action=this.subtitleEl.querySelector('.subtitle-action');
     action.hidden=!sequence;
     if(sequence)document.getElementById('subtitle-progress').textContent=`${sequence.index} / ${sequence.lines.length}`;
-    this.subtitleSpeakerEl.textContent=isIdentityRouteMode()?anonymousNarrative(speaker):speaker;
+    this.subtitleSpeakerEl.textContent=witness?witness[2]+'・'+speaker:isIdentityRouteMode()?anonymousNarrative(speaker):speaker;
     this.subtitleTextEl.textContent=isIdentityRouteMode()?anonymousNarrative(text):text;
   }
 

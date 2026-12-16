@@ -956,8 +956,9 @@ body.his-flicker #canvas-container{animation:his-power-flicker .42s linear}
 .puzzle-hint summary{min-height:32px;align-content:center;font-weight:600;cursor:pointer}
 .puzzle-hint p,.puzzle-hint ul{margin:5px 0 8px}
 .puzzle-hint ul{padding-inline-start:18px;display:grid;gap:5px}
-#night-last-call{color:#d5c19b;font-size:12px;line-height:1.5;border-top:1px solid #c4b99842;padding-top:7px}
-#night-last-call .status-box{width:8px;height:8px;margin:0 4px;transform:rotate(45deg);border-color:#c9aa70;border-radius:1px}
+#subtitle-portrait.witness-photo { width:104px; height:104px; border-radius:3px; }
+#night-interview,#night-last-call{color:#d5c19b;font-size:12px;line-height:1.5;border-top:1px solid #c4b99842;padding-top:7px}
+#night-interview .status-box,#night-last-call .status-box{width:8px;height:8px;margin:0 4px;transform:rotate(45deg);border-color:#c9aa70;border-radius:1px}
 .task-hint{display:block;margin-top:5px;color:#d9ccae;font-size:12px;line-height:1.5}
 .identity-entry-submit:disabled{cursor:not-allowed}
 .identity-ending-replay{width:100%;padding:10px;background:#1e3026;color:#f3f1e9;border:1px solid #889b8e;border-radius:3px;cursor:pointer;margin:6px 0}

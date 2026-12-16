@@ -42,7 +42,8 @@ const query=new URLSearchParams(location.search);
 const exploring=query.get('mode')==='explore';
 import {OpenRounds} from './story/OpenRounds.js';
 import {nightEntries} from './story/NightPromises.js';
-import {installWitnesses} from './art/NightWitnesses.js';
+import {people,interview} from './story/NightInterviews.js';
+import {addStaff,installWitnesses} from './art/NightWitnesses.js';
 document.body.classList.toggle('open-rounds',exploring);
 const roundsStorage={
   getItem(key){try{return localStorage.getItem('Explore_'+key)}catch{return null}},
@@ -317,6 +318,9 @@ const touchControls = new TouchControls(controller, {
 });
 const touchTorch=document.getElementById('touch-torch');
 touchTorch.onclick=()=>torchSwitch.click();
+torchSwitch.checked=true;
+torchSwitch.onchange();
+touchTorch.setAttribute('aria-pressed','true');
 torchSwitch.addEventListener('change',()=>touchTorch.setAttribute('aria-pressed',String(torchSwitch.checked)));
 document.getElementById('touch-objective').addEventListener('click',()=>{
   if(!document.body.classList.contains('touch-objective-open'))uiManager.closeTaskGuide?.();
@@ -995,6 +999,12 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(interactable.type==='witness'&&identityLoopMode&&!exploring){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||identityManager.runSave.runEnded)return;
+    controller.enabled=false;
+    interview(worldRouter.activeZoneId,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
+    return;
+  }
   if(interactable.type==='last_call'){
     if(!identityLoopMode||exploring){
       uiManager.showSubtitle('過號廣播','「十七號的家屬，請到一樓批價窗口。」叫號聲裡夾著一長一短的哨音。',4700);
@@ -1209,6 +1219,8 @@ controller.onInteract = async (interactable) => {
         lockLine='「病房門是傳統喇叭鎖。先回護理站借查房用的備用鑰匙。」';
       }else if(consultDoor){
         lockLine='「504 病房門鎖著。先回護理站借這次會診用的備用鑰匙。」';
+      }else if(identityLoopMode&&worldRouter.activeZoneId==='second_campus_5f'&&/^room_5/.test(interactable.doorId)){
+        lockLine='「這間病房不在本次會診範圍內。會診鑰匙只開 504。」';
       }
       uiManager.showSubtitle('值班醫師',lockLine,5000);
       return;
@@ -1298,6 +1310,10 @@ controller.onInteract = async (interactable) => {
   } else if (interactable.type === 'locker_316') {
     if(gameState.isTaskComplete('KEY_PICKUP')){
       uiManager.showSubtitle('值班醫師','「櫃子空了。鑰匙和感應卡都在我身上。」');
+      return;
+    }
+    if(gameState.getFlag('LOCKER_OPENED')){
+      uiManager.showSubtitle('值班醫師','綠燈已亮。往下看，對準金色鑰匙或藍色感應卡按 E 領取。');
       return;
     }
     if(!identityLoopMode&&!gameState.isTaskComplete('DUTY_LOG')){
@@ -2276,6 +2292,15 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.1);
 
   controller.update(delta);
+  if(identityLoopMode&&!exploring&&people[worldRouter.activeZoneId]){
+    const zone=worldRouter.activeZoneInstance;
+    if(!zone.interviewActor){
+      const [id,name,job,color]=people[worldRouter.activeZoneId];
+      const {x,z}=zone.verticalCore.root.position;
+      zone.interviewActor=addStaff(zone,[id,name,job,x+3.48,z-2.43,2.23,color],true);
+    }
+    zone.interviewActor(delta,controller.position,!!uiManager.dialogueSequence,false);
+  }
   if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
     const zone=worldRouter.activeZoneInstance;
     zone.animateBedside??=installWitnesses(zone,'14',true);
