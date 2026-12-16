@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {washroomBin} from '../../art/LandingServices.js';
 import {bowl,washstand,wetTiles} from '../../art/WetRoom.js';
 import {solid} from '../../art/ArtDetails.js';
 import {CollisionFactory} from './CollisionFactory.js';
@@ -56,8 +57,8 @@ export function buildFirstDutyBathroom(zone){
   fixture('Towel',m.bedSheet,[-13.70,.99,3.65],[.025,.39,.31]);
   fixture('FloorDrain',m.stainless,[-12.65,.016,4.93],[.20,.025,.20]);
   fixture('BathMat',m.wallBumper,[-12.1,.023,3.12],[.64,.025,.36]);
-  const bin=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.38,20),m.stainless);
-  bin.name='FirstDutyBathroom_WasteBin';bin.position.set(-12.16,.19,4.90);root.add(bin);
+  const bin=washroomBin(root);
+  bin.name='FirstDutyBathroom_WasteBin';bin.position.set(-12.16,.014,4.90);bin.rotation.y=Math.PI;
   CollisionFactory.addBox(zone.colliders,-12.16,.19,4.90,.30,.38,.30);
   fixture('Vent',m.wallDark,[-13.22,2.64,2.16],[.52,.28,.028]);
   for(let i=0;i<5;i++)fixture('VentSlat_'+i,m.stainless,[-13.40+i*.09,2.64,2.18],[.015,.20,.01]);

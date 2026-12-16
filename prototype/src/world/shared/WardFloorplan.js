@@ -1,3 +1,4 @@
+import {wardrobe} from '../../art/NightCabinets.js';
 import { buildFirstDutyBathroom } from './FirstDutyBathroom.js';
 import { installNightStation } from '../../art/NightShiftStations.js';
 import { buildSecondDutyBathroom } from './SecondDutyBathroom.js';
@@ -268,7 +269,8 @@ export class WardFloorplan {
     phone.updateWorldMatrix(true,true);
     phone.position.y+=deskSurfaceY-new THREE.Box3().setFromObject(phone).min.y;
     this.dutyCabinetAnchor=[-8.8,0,9.3];this.dutyCabinetYaw=Math.PI;
-    asset(this.zoneGroup,'storageCabinet',this.dutyCabinetAnchor,[1,1,1],this.dutyCabinetYaw);
+    wardrobe(this,this.zoneGroup,'west','四樓值班衣櫃',this.dutyCabinetAnchor,[1,1,1],this.dutyCabinetYaw);
+    CollisionFactory.addBox(this.colliders,-8.8,.91,9.3,.9,1.82,.55);
 
     // Enclosed duty-room bathroom with a real knob door, toilet, sink, mirror and dedicated light.
     w.rect(-14,2,-11.5,5.2);w.cut('z',-11.5,4.0,1.1);
@@ -441,7 +443,7 @@ export class WardFloorplan {
     dutyPhoto(o+10.25,1.72,9.78,'1998 夜班合照','第二院區 5F 值班室',4,0);
     dutyPhoto(o+12.15,1.72,9.78,'臨床教學留影','病房急救演練',3,4);
     asset(this.zoneGroup,'hospitalBed',[o+12.3,0,7.15],[.9,.85,.85]);CollisionFactory.addBox(this.colliders,o+12.3,.4,7.15,1.15,.8,1.8);
-    const dutyCabinet=asset(this.zoneGroup,'storageCabinet',[o+8.8,0,8.6],[.8,.82,.8],Math.PI/2);
+    const dutyCabinet=wardrobe(this,this.zoneGroup,'east','五樓值班衣櫃',[o+8.8,0,8.6],[.8,.82,.8],Math.PI/2);
     dutyCabinet.name='SecondDutyRoom_Storage';
     CollisionFactory.addBox(this.colliders,o+8.8,.7,8.6,.68,1.4,1.12);
     const dutyDesk=this.workstations.find(item=>item.id==='second_duty_desk').desk;

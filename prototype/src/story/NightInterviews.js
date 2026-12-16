@@ -1,3 +1,5 @@
+import {copyReply} from './CabinetCopies.js';
+
 export const people={
  first_campus_1f:['clerk','方秀蘭','批價員',0x906055,'「我把收據塞進抽屜時，裡面有隻手接了過去。」'],
  first_campus_2f:['er','徐明哲','急診醫師',0xd9dfcc,'「那晚我們救回來一個人。隔天，病歷上的人數反而少了一個。」'],
@@ -20,8 +22,15 @@ function target(role,e){
 }
 function source(e){return Object.keys(people).find(z=>e['interview:'+z]);}
 function result(e){return e['interview:signed']||e['interview:sealed'];}
+export function protectedWitness(zone,role,e){
+ return !!e['interview:sealed']&&target(role,e)===zone;
+}
 export function interviewLead(zone,role,e){
- if(!cases[role]||result(e))return '';
+ if(!cases[role])return '';
+ if(!e['copy:original']&&e['interview:sealed']){
+   return ({first_campus_2f:'急診醫師桌旁的備品櫃',first_campus_4f:'四樓值班室的衣櫃',second_campus_5f:'五樓值班室的衣櫃'})[zone]?.concat('有副本，可保護證人')||'';
+ }
+ if(result(e))return '';
  if(!source(e))return people[zone]?'電梯旁長椅前，問問'+people[zone][2]:'';
  const dest=target(role,e);
  return (dest.startsWith('second')?'二院':'一院')+dest.slice(-2).toUpperCase()+' 電梯旁，找'+people[dest][2]+'核對「'+cases[role][0]+'」';
@@ -30,11 +39,15 @@ export function interviewEnding(role,e){
  if(!source(e))return '';
  const c=cases[role];
  if(!result(e))return c[0]+'留在我的口袋裡。天亮了，我還沒找到第二個能作證的人。';
+ const copy=copyReply(role,e);
+ if(copy&&e['interview:sealed'])return '匿名件沒有拆封。調查員只收下了'+copy.name+'。'+copy.epilogue;
  return people[target(role,e)][1]+(e['interview:signed']?'簽了名。'+c[4]:'的名字留在密封袋裡。'+c[5]);
 }
 export function testimony(role,e){
  if(!source(e))return null;
  const signed=e['interview:signed'];
+ const copy=copyReply(role,e);
+ if(result(e)&&copy)return {speaker:people[target(role,e)][1],text:(signed?'「我跟著調查員去核對了。':'「你真的沒說出我的名字。他們只查了'+copy.name+'。')+copy.reply+'」'};
  return {speaker:result(e)?people[target(role,e)][1]:'對講機',text:signed?'「我也收到傳喚了。你先別說話，這次換我把那晚的事說完。」':result(e)?'「你答應過不說我的名字。門外的人拿著空白的名冊，一間一間在問。」':'「'+cases[role][0]+'，只有你一個人看過嗎？」對面傳來碎紙機的聲音。'};
 }
 export function interview(zone,manager,ui,sound,refresh){
@@ -59,8 +72,8 @@ export function interview(zone,manager,ui,sound,refresh){
  if(zone!==target(role,e)){say(line,result(e)?'「有人來收走了名冊。你還留著副本吧？」':interviewLead(zone,role,e));return;}
  if(result(e)){say(testimony(role,e).text);return;}
  function file(publicName){
-   const answer=publicName?'「好，把筆給我。萬一明天輪到我消失，你要記得，今晚我站在你面前。」':'「謝謝。要是沒人肯受理，你還會相信我嗎？」';
+   const answer=publicName?'「好，把筆給我。萬一明天輪到我消失，你要記得，今晚我站在你面前。」':copyReply(role,e)?'「那就把複寫聯交出去。我在這裡等你回來。」':'「沒有副本，匿名件會被退回。值班室衣櫃或急診備品櫃裡，找找看還有沒有複寫聯。」';
    sound.playPaperSign();remember(publicName?'signed':'sealed',account+answer);say(answer);
  }
- ui.openStoryChoice({title:name+'・'+job+'　／　'+c[0],body:account+'\n「只要我簽字，他們就知道是誰說的。」',conversation:true,primaryText:'請對方具名，連同原件送查',secondaryText:'保護證人，匿名送件',onPrimary:()=>file(true),onSecondary:()=>file(false)});
+ ui.openStoryChoice({title:name+'・'+job+'　／　'+c[0],body:account+'\n「只要我簽字，他們就知道是誰說的。」',conversation:true,primaryText:'請對方具名，連同原件送查',secondaryText:copyReply(role,e)?'用複寫聯核對，保護證人':'保護證人，匿名送件',onPrimary:()=>file(true),onSecondary:()=>file(false)});
 }

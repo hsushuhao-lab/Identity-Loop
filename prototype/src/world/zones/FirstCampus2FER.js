@@ -1,3 +1,4 @@
+import {wardrobe} from '../../art/NightCabinets.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 import {worldNarrative,isIdentityRouteMode} from '../../story/IdentityPrivacy.js';
 import { installNightStation } from '../../art/NightShiftStations.js';
@@ -361,7 +362,8 @@ export class FirstCampus2FER {
     this.zoneGroup.add(doctorChartHit);this.interactables.push(doctorChartHit);
     this.identityErDoctorCharting=doctorChartHit;
     asset(this.art,'officeChair',[13,0,-7.45],[1,1,1],Math.PI);
-    asset(this.art,'storageCabinet',[10.2,0,-8.55],[.9,.9,.9],Math.PI);
+    wardrobe(this,this.art,'er','急診備品櫃',[10.2,0,-8.55],[.9,.9,.9],0);
+    CollisionFactory.addBox(this.colliders,10.2,.82,-8.55,.81,1.64,.50);
     asset(this.art,'hospitalBed',[14.65,0,-6.2],[1.05,.95,.95],Math.PI/2);
     solid(this.art,this.gf.materials.doorWood,[14.5,.78,-9.10],[2.5,.06,.42]);
     for(let i=0;i<9;i++)solid(this.art,i%2?this.gf.materials.wallBumper:this.gf.materials.bedSheet,[13.50+i*.25,1.05,-9.06],[.18,.48,.22]);

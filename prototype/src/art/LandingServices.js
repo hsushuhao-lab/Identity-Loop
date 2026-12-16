@@ -2,22 +2,36 @@ import * as THREE from 'three';
 import { addModel } from './NightFurnishings.js';
 
 const iron=0x303b38,steel=0x949c90,bone=0xd8cdae,teal=0x365e59,oak=0x76543b,red=0x954735;
+function binBody(s,x,paint){
+  s.rounded(x,.05,0,.393,.1,.392,.026,iron);
+  s.rounded(x,.378,0,.406,.62,.407,.043,steel,0,(a,b)=>.89+.06*Math.cos(17*a+26*b)+.05*Math.sin(41*b));
+  for(let n=-3;n<=3;n++)s.box(x+n*.044,.275,.203,.006,.283,.007,0x727970);
+  s.rounded(x,.668,0,.42,.064,.42,.023,iron);
+  s.rounded(x,.742,0,.423,.14,.422,.031,paint);
+  s.rounded(x,.811,0,.278,.016,.24,.008,iron);
+  s.rounded(x,.815,-.055,.255,.011,.126,.005,steel,-.07);
+  s.box(x,.077,.232,.135,.026,.087,iron);
+  s.box(x,.091,.247,.12,.006,.05,steel);
+  for(let i=-2;i<=2;i++)s.box(x+i*.02,.095,.247,.005,.004,.046,iron);
+  s.box(x,.542,.204,.32,.132,.012,paint);
+  for(let j=0;j<3;j++)s.box(x-.12+.1*j,.659,.21,.036,.049,.005,iron,j*.24);
+  for(const sign of [-1,1]){
+    s.ring(x+sign*.142,.543,.212,.005,.002,steel);
+    s.rounded(x+sign*.206,.603,0,.014,.047,.146,.006,iron);
+    s.box(x+sign*.212,.612,0,.009,.011,.118,steel);
+  }
+}
+
+export function washroomBin(parent){
+  const bin=addModel(parent,'washroom-pedal-bin',s=>binBody(s,0,0x6c736e));
+  bin.scale.set(.62,.48,.62);
+  return bin;
+}
+
 function waste(s){
   // Rolled rims, liner folds, inset flaps, pedals and the rubber skirt underneath.
-  for(const i of [-1,1]){
-    const x=i*.223,paint=i<0?0x6c736e:teal;
-    s.rounded(x,.05,0,.393,.1,.392,.026,iron);
-    s.rounded(x,.378,0,.406,.62,.407,.043,steel);
-    for(let n=-3;n<=3;n++)s.box(x+n*.044,.275,.203,.006,.283,.007,0x727970);
-    s.rounded(x,.668,0,.42,.064,.42,.023,iron);
-    s.rounded(x,.742,0,.423,.14,.422,.031,paint);
-    s.rounded(x,.811,0,.278,.016,.24,.008,iron);
-    s.rounded(x,.815,-.055,.255,.011,.126,.005,steel,-.07);
-    s.box(x,.077,.232,.135,.026,.087,iron);
-    s.box(x,.091,.247,.12,.006,.05,steel);
-    s.box(x,.542,.204,.32,.132,.012,paint);
-    for(let j=0;j<3;j++)s.box(x-.12+.1*j,.659,.21,.036,.049,.005,iron,j*.24);
-  }
+  binBody(s,-.223,0x6c736e);
+  binBody(s,.223,teal);
   s.sheet(.206,.825,.021,.129,.137,bone,.29,(x,z)=>.012+.014*Math.sin(x*62)+.01*Math.cos(z*67));
 }
 

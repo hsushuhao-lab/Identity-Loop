@@ -1029,7 +1029,9 @@ export class IdentityRouteDirector {
     if(beat.flag==='B_PANEL_KEY'){
       const e=this.manager.runSave.evidence;
       if(e['interview:signed'])lines.unshift({speaker:'王世榮',text:'「剛才那位證人打來了。我把錄音轉到地下室，讓他們想刪也得當著你的面刪。」'});
-      if(e['interview:sealed'])lines.unshift({speaker:'王世榮',text:'「你的匿名件被退回來了。你聽，信封裡有個人一直在喘氣。」'});
+      if(e['interview:sealed'])lines.unshift({speaker:'王世榮',text:e['copy:original']
+        ?'「我把複寫聯傳下去了。樓下說對得上，不必拆信封。你先聽聽，裡面怎麼還有人在呼吸？」'
+        :'「你的匿名件被退回來了。你聽，信封裡有個人一直在喘氣。」'});
     }
     return lines.map(raw => {
       if (raw && typeof raw === 'object') return raw;
@@ -1705,7 +1707,10 @@ export class IdentityRouteDirector {
     }
     if(binding.officeEntry){
       if(!this.gameState.getFlag('FOUND_316_SPARE_KEY'))return '出電梯直走後左轉，經過 316。面對 316 向左走，朝山景壁畫前進，鑰匙掛在右牆白色表格下緣。';
-      return this.gameState.getFlag('OPENED_316')?'穿過門口，走到桌燈旁邊。':'沿走廊回到掛有黃色符紙的 316 木門，對準門把按 E。';
+      return this.gameState.getFlag('OPENED_316')?'穿過門口，走到桌燈旁邊。':'沿走廊回到掛有「316 總醫師辦公室」門牌的木門，對準門把按 E。';
+    }
+    if(this.step==='ZHANG_OPEN_4F'&&binding.id==='IDENTITY_4F_NURSE_STATION'){
+      return '面對 409 封條，稍微低頭。玻璃下方的長方形呼叫盤亮著橘燈，對準燈按 E。也可以用靠窗的白色螢幕。';
     }
     const target=this.boundTarget?.object||this.anchor;
     const point=target?.getWorldPosition?.(new THREE.Vector3())||target?.position;

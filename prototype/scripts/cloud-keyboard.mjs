@@ -9,7 +9,7 @@ const lines=fs.readFileSync('scripts/walks/'+role+'.txt','utf8').trim().split(/\
 fs.mkdirSync(dir,{recursive:true});
 const server=await preview({configFile:false,base:'./',preview:{host:'127.0.0.1',port:0}});
 const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
-const page=await browser.newPage({viewport:{width:960,height:600}});
+const page=await browser.newPage({viewport:{width:960,height:600},deviceScaleFactor:.5});
 const wait=ms=>page.waitForTimeout(ms);
 const visible=sel=>page.locator(sel).first().isVisible();
 const log=value=>fs.appendFileSync(dir+'/keys.jsonl',JSON.stringify([Date.now(),value])+'\n');
@@ -28,7 +28,7 @@ async function press(k){
   }
   if(k.startsWith('r:')){
     const [dx,dy]=k.slice(2).split(',').map(Number);
-    await page.mouse.move(x+=dx,y+=dy);return;
+    await page.mouse.move(x+=dx,y+=dy,{steps:2});return;
   }
   if(k.startsWith('c:')||k.startsWith('b:')){
     // Single clicks only. Double clicking in the game would initiate assisted movement.
@@ -38,7 +38,7 @@ async function press(k){
       [x,y]=k.slice(2).split(',').map(Number);
       await page.mouse.click(x,y);
     }
-    lastClick=Date.now();return;
+    lastClick=Date.now();await wait(500);return;
   }
   const move=k.match(/^([wasdWASD]+)(\d+)$/);
   if(move){
@@ -64,10 +64,17 @@ async function snapshot(n){
 try{
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/?qa=story&identity='+role,{timeout:90000});
   await page.locator('#asset-loading-mask').waitFor({state:'hidden',timeout:90000});
-  await wait(1100);await snapshot(0);
+  await wait(1100);
+  const settings=page.getByText('設定',{exact:true});
+  await settings.click();
+  const preset=page.getByRole('combobox',{name:'畫質模式'});
+  await preset.focus();await page.keyboard.press('Home');await page.keyboard.press('Enter');
+  await settings.click();
+  await snapshot(0);
   for(const [i,line] of lines.entries()){
     for(const key of line.trim().split(/\s+/))await press(key);
-    await wait(280);await snapshot(i+1);
+    await wait(280);
+    if(i<4||line.includes('e')||line.includes('b:')||i%6===0)await snapshot(i+1);
     if(await visible('.identity-ending-replay'))break;
   }
   if(!await visible('.identity-ending-replay'))throw Error('No visible ending for '+role);

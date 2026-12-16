@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {profileGeometry} from './ClinicalCharacterGeometry.js';
+import {fitWitnessFace} from './WitnessFace.js';
+import {profileGeometry,mergedCharacterMesh} from './ClinicalCharacterGeometry.js';
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
 import {addBedsidePatient} from './BedsidePatient.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
@@ -42,6 +43,16 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
      sleeve.geometry=profileGeometry([[-.25,.046,.046],[-.235,.051,.051],[-.225,.046,.046],[-.2,.054,.053],[-.17,.051,.052],[-.085,.063,.064],[-.039,.068,.075],[.001,.059,.064],[.023,.035,.042],[.031,.012,.018]],{
        segments:20,warp:(p,a)=>{p[0]-=s*Math.max(0,p[1]+.044)*.45;p[2]+=.002*Math.cos(a*6+p[1]*47);return p;}
      });
+     // Four individually tapered fingers join the existing palm and angled thumb.
+     const hand=root.getObjectByName('Attendant_Hand_'+s);
+     const fingers=[.054,.061,.056,.043].map((length,i)=>{
+       const g=profileGeometry([[-length,.003,.004],[-length+.006,.006,.007],[-.023,.007,.008],[.004,.008,.01]],{
+         segments:8,color:()=>[1,.96,.93],warp:p=>{p[2]-=p[1]*p[1]*4;return p;}
+       });
+       g.translate(s*(.021-.014*i),-.087,0);
+       return g;
+     });
+     mergedCharacterMesh(hand.parent,fingers,hand.material,'Witness_Fingers_'+s);
    }else{
      const shoulder=mesh(rig.torso,new T.SphereGeometry(.068,16,10),color,s*.157,.432,0);
      shoulder.scale.set(1.12,.83,1.13);
@@ -110,12 +121,17 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
  rig.update(0,{z},null,{heading:yaw});
  zone.zoneGroup.add(root);identify(zone,root,id,name+'・'+job);
  CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
+ const expression=interview&&fitWitnessFace(rig.head,id);
  const mask=root.getObjectByName('Attendant_FittedMask');
  const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
- let time=0,attention=0,lastBlink=0;
+ const [incline,hand,tilt,tempo]=({
+   lin:[-.032,.72,.09,1.06],er:[-.061,.31,-.06,1.15],patient:[-.146,.93,-.11,.77],
+   clerk:[-.024,.48,.04,.94],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
+ })[id]||[0,0,0,1];
+ let time=0,attention=0,lastBlink=0,tension=0;
  return (dt,p,speaking,avoiding)=>{
    rig.update(dt,{z},p,{heading:yaw});
-   time+=dt;
+   time+=dt*tempo;
    attention=T.MathUtils.damp(attention,speaking?1:0,5,dt);
    const blink=Math.max(0,1-Math.abs((time+Math.abs(z))%4.17-.13)/.12);
    if(blink||lastBlink){
@@ -124,9 +140,22 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false){
    }
    mask.position.y=-attention*.004*Math.abs(Math.sin(time*11));
    if(interview){
-     rig.torso.rotation.x-=dt*(id==='patient'?.9:id==='cleaner'?.38:.12);
-     rig.elbows[0].rotation.x+=dt*(id==='patient'?6.1:id==='watch'?3.2:1.2);
-     rig.head.rotation.y+=dt*(id==='history'?.27:-.12);
+     tension=T.MathUtils.damp(tension,avoiding?1:0,3,dt);
+     const phrase=.5+.5*Math.sin(time*2.8);
+     expression[0]=blink;
+     expression[1]=attention*phrase*Math.abs(Math.sin(time*12)+.22*Math.sin(time*19))*.8;
+     expression[2]=.14+.54*tension+.3*attention*phrase;
+     rig.torso.rotation.x=incline-.032*attention+.006*Math.sin(time*2.14);
+     rig.torso.rotation.y=.03*Math.sin(time*.85)+tension*.16;
+     rig.elbows[0].rotation.x=hand+.13*phrase-.09*tension;
+     rig.elbows[1].rotation.x=.18+attention*(.36+.46*phrase)+.35*tension;
+     rig.arms[1].rotation.x=-.05+attention*(.17+.12*phrase);
+     rig.arms[1].rotation.z=.065+.09*attention;
+     rig.arms[0].rotation.z=-.075;
+     rig.head.rotation.z=tilt*(.45+attention*.55)+.016*Math.sin(time*.81);
+     rig.head.rotation.x+=dt*(attention*.51*Math.sin(time*5)-tension*.78);
+     rig.head.rotation.y+=dt*(tension*-1.38+.18*Math.sin(time*1.47));
+     return;
    }
    rig.head.rotation.z=.045*Math.sin(time*.9)+attention*.085;
    rig.head.rotation.x+=attention*.32*Math.sin(time*5)*dt;

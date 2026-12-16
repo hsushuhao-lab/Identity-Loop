@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {face,printed,wetSole,wallVisitor,paperCharm,torchHits} from './LiftLanding.js';
+import {face,printed,wetSole,wallVisitor,sealDesign,torchHits} from './LiftLanding.js';
 import {disposeZoneArt} from './ArtResources.js';
 import {leaveMark} from './Afterimage.js';
 import {soundManager} from '../audio/SoundManager.js';
@@ -63,7 +63,7 @@ function wallAt(zone,eye,forward,width,height,y){
   }
 }
 
-function project(zone,camera,controller,kind){
+function project(zone,camera,controller,kind,design){
   const root=new THREE.Group(),eye=camera.position,dir=camera.getWorldDirection(new THREE.Vector3());
   dir.y=0;dir.normalize();
   const shadow=kind==='shadow'||kind==='child',small=kind==='child';
@@ -72,7 +72,7 @@ function project(zone,camera,controller,kind){
   if(wall){
     const {p,yaw}=wall;
     if(shadow)face(root,printed(256,512,wallVisitor),height/2,height,p.x,p.y,p.z,yaw);
-    else if(kind==='seal')face(root,printed(128,512,paperCharm),.15,.60,p.x,p.y,p.z,yaw);
+    else if(kind==='seal')face(root,printed(128,512,design),.15,.60,p.x,p.y,p.z,yaw);
     else if(kind==='exposure')leaveMark(root,p,yaw,0,true);
     else for(const sign of [-1,1]){
       const palm=p.clone().add(new THREE.Vector3(Math.cos(yaw)*sign*.14,sign*.09,-Math.sin(yaw)*sign*.14));
@@ -103,7 +103,7 @@ function project(zone,camera,controller,kind){
         map??=printed(128,256,wetSole);
         const size=small?.235:.356;
         mark=face(root,map,size/2,size,p.x,p.y,p.z);mark.scale.x=sign;
-      }else if(kind==='seal')mark=face(root,printed(128,512,paperCharm),.11,.44,p.x,p.y,p.z);
+      }else if(kind==='seal')mark=face(root,printed(128,512,design),.11,.44,p.x,p.y,p.z);
       else mark=leaveMark(root,p,0,i,kind==='exposure');
       mark.rotation.set(-Math.PI/2,yaw+(sole||shadow?Math.PI:0),sign*.15,'YXZ');
       if(kind==='shadow')break;
@@ -144,7 +144,7 @@ export function shiftHauntings(manager,controller,blocked){
     wait-=dt;
     if(wait>0||quiet>0)return;
     const kind=drawHaunt(area,manager.currentIdentity,time,manager.runSave.evidence,last,Math.random());
-    active=project(zone,camera,controller,kind);
+    active=project(zone,camera,controller,kind,sealDesign(id));
     if(!active){wait=2;return;}
     last=kind;elapsed=0;quiet=24;
     wait=(Number(time.slice(0,2))<7?16:29)+Math.random()*16;

@@ -1,4 +1,5 @@
 import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
+import {archiveSlide} from '../../art/NightCabinets.js';
 import { buildSharedGalleryTexture } from '../../art/SharedMediaArt.js';
 // FirstCampus3F.js - Milestone M0: First Campus 3F Doctor Administrative Area & Room 316
 import * as THREE from 'three';
@@ -268,6 +269,7 @@ export class FirstCampus3F {
         const mat=(row+col)%3===0?this.gf.materials.wallBumper:(row+col)%3===1?folderMat:this.gf.materials.wallDark;
         solid(g,mat,[-.55+col*.18,.34+row*.46,.07],[.14,.34,.22]);
       }
+      archiveSlide(this,g,id);
       g.updateWorldMatrix(true,true);this.colliders.push(new THREE.Box3().setFromObject(g));return g;
     };
     const shelves=[

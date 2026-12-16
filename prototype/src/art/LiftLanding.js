@@ -34,6 +34,12 @@ export function face(parent,map,width,height,x,y,z,yaw=0){
   return plane;
 }
 
+import {closureNotice} from './ClosureNotice.js';
+
+export function sealDesign(id,insideArchive=false){
+  return id==='phantom_6f'||id==='b2_archive'||(id==='first_campus_3f'&&insideArchive)?paperCharm:closureNotice;
+}
+
 export function paperCharm(c){
   c.fillStyle='#c69946';c.fillRect(3,2,122,498);
   c.fillStyle='#e5bc60';c.fillRect(6,3,116,489);
@@ -194,12 +200,12 @@ export function dressLanding(zone,id){
     const bulb=new THREE.PointLight(second?0xffce91:0xbddfcf,9.2,7.8,2);
     bulb.position.set(-.62,2.53,-1.45);root.add(bulb);
   }
-  const map=printed(128,512,paperCharm);
+  const map=printed(128,512,sealDesign(id));
   const seal=face(root,map,.132,.52,-1.65,1.61,core?3.874:service?.135:1.84,Math.PI);
   seal.name='LiftPaperSeal';seal.rotation.z=-.022;
   if(core){
-    seal.userData={interactable:true,id:'LIFT_SEAL_'+id,type:'archive_document',label:'讀符紙背面的值夜手記',
-      documentTitle:'夜巡平安　／　'+text,pages:[notes[id]||'504B 的家屬說，走出電梯後別跟著穿制服的人走。問她為什麼，她指著牆說：「他還留在這裡。」',
+    seal.userData={interactable:true,id:'LIFT_SEAL_'+id,type:'archive_document',label:'讀封條背面的值夜手記',
+      documentTitle:'總務課封存單　／　'+text,pages:[notes[id]||'504B 的家屬說，走出電梯後別跟著穿制服的人走。問她為什麼，她指著牆說：「他還留在這裡。」',
         '紙角有兩行不同的字。\n「窗上的手印，擦裡面還是外面？」\n「兩面我都擦過了。」']};
     zone.interactables.push(seal);
   }

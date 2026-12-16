@@ -6,6 +6,24 @@ on:
 permissions:
   contents: read
 jobs:
+  cast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npx playwright install --with-deps chromium
+      - run: node scripts/cloud-cast.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cast
+          path: prototype/qa-results/cast
+          retention-days: 14
   play:
     runs-on: ubuntu-latest
     timeout-minutes: 35

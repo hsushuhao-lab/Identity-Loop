@@ -42,7 +42,9 @@ const query=new URLSearchParams(location.search);
 const exploring=query.get('mode')==='explore';
 import {OpenRounds} from './story/OpenRounds.js';
 import {nightEntries} from './story/NightPromises.js';
-import {people,interview} from './story/NightInterviews.js';
+import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
+import {inspectCopy} from './story/CabinetCopies.js';
+import {people,interview,protectedWitness} from './story/NightInterviews.js';
 import {addStaff,installWitnesses} from './art/NightWitnesses.js';
 document.body.classList.toggle('open-rounds',exploring);
 const roundsStorage={
@@ -999,6 +1001,17 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  if(interactable.type==='night_cabinet'){
+    if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector?.busy)return;
+    const open=toggleCabinet(worldRouter.activeZoneInstance,interactable);
+    soundManager.playDoorLockClack();
+    if(open&&identityLoopMode&&!exploring&&!identityManager.runSave.runEnded){
+      const note=inspectCopy(interactable,identityManager);
+      identityRouteDirector.renderObjective();
+      uiManager.showSubtitle('櫃內的複寫紙',note,9200);
+    }
+    return;
+  }
   if(interactable.type==='witness'&&identityLoopMode&&!exploring){
     if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||identityManager.runSave.runEnded)return;
     controller.enabled=false;
@@ -2292,6 +2305,7 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.1);
 
   controller.update(delta);
+  animateCabinets(worldRouter.activeZoneInstance,delta);
   if(identityLoopMode&&!exploring&&people[worldRouter.activeZoneId]){
     const zone=worldRouter.activeZoneInstance;
     if(!zone.interviewActor){
@@ -2299,7 +2313,10 @@ function animate() {
       const {x,z}=zone.verticalCore.root.position;
       zone.interviewActor=addStaff(zone,[id,name,job,x+3.48,z-2.43,2.23,color],true);
     }
-    zone.interviewActor(delta,controller.position,!!uiManager.dialogueSequence,false);
+    const name=people[worldRouter.activeZoneId][1];
+    const speaking=uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.endsWith('・'+name);
+    const evidence=identityManager.runSave.evidence;
+    zone.interviewActor(delta,controller.position,speaking,protectedWitness(worldRouter.activeZoneId,identityManager.currentIdentity,evidence));
   }
   if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
     const zone=worldRouter.activeZoneInstance;

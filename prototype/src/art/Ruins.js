@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
-import {face,printed,paperCharm} from './LiftLanding.js';
+import {face,printed,sealDesign} from './LiftLanding.js';
 
 const gold=0xc29a55,wood=0x431b17,lacquer=0x281815,red=0x982c1f;
 
@@ -169,7 +169,7 @@ export function installRuins(zone,id){
   const model=addModel(group,group.name+id,title?s=>shrine(s,id):coffin);
   group.updateWorldMatrix(true,true);
   zone.colliders.push(new THREE.Box3().setFromObject(model));
-  const charm=printed(128,512,paperCharm);
+  const charm=printed(128,512,sealDesign(id,true));
   if(title){
     const plaque=printed(128,512,c=>{
       c.fillStyle='#dab373';c.textAlign='center';c.font='92px serif';

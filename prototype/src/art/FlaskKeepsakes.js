@@ -101,6 +101,8 @@ function dress(c,kind){
   }
 }
 
+import {attachSeal} from './ClosureNotice.js';
+
 function cabinet(zone,material,x,z,height,yaw){
   const c=craft();
   c.box(0,.035,0,.62,.070,.32,0x443e36);
@@ -111,6 +113,7 @@ function cabinet(zone,material,x,z,height,yaw){
     c.box(0,height*f+.018,.205,.081,.013,.016,brass);
   }
   const stand=c.mesh(material);
+  attachSeal(stand,.17,height*.52,.201,.071,.14);
   stand.name='FlaskBedsideCabinet';stand.position.set(x,0,z);stand.rotation.y=yaw;zone.zoneGroup.add(stand);
   const sideways=Math.abs(Math.sin(yaw))>.5;
   CollisionFactory.addBox(zone.colliders,x,height/2,z,sideways?.42:.72,height,sideways?.72:.42);

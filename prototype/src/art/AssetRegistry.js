@@ -1,3 +1,4 @@
+import {attachSeal} from './ClosureNotice.js';
 import { assetLoadQueue } from './AssetLoadQueue.js';
 import {loadOpeningFile} from './OpeningArtPack.js';
 import { Box3, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, SphereGeometry, TextureLoader, Vector3 } from 'three';
@@ -36,6 +37,7 @@ async function loadAssetEntries(entries) {
     const alpha = collection ? await new TextureLoader().loadAsync(`${root}${collection}/textures/${collection}_alpha_2k.png`) : null;
     if (alpha) { alpha.flipY = false; alpha.userData.sharedAsset = true; }
     const materials = getMaterials();
+    if(name==='storageCabinet'&&typeof document!=='undefined')attachSeal(gltf.scene,0,1.23,.263,.123,1.28);
     gltf.scene.traverse(object => {
       if (!object.isMesh) return;
       object.geometry.userData.sharedAsset = true;

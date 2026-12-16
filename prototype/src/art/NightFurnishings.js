@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {attachSeal} from './ClosureNotice.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -379,6 +380,7 @@ function place(zone,id,index,[kind,x,z,turn,title,page]){
     else if(kind==='coat')coatHooks(s);
     else wallRack(s,kind);
   });
+  if(standing)attachSeal(root,0,.33,.551,.076,1.31);
   const at=standing?[-.305,.425,.549]:kind==='rain'?[0,.54,.464]:kind==='gauge'?[0,.38,.116]:[0,1.66,.164];
   if(kind!=='coat')label(root,title,at,kind==='gauge'?.51:.44);
   if(page)Object.assign(root.userData,{
