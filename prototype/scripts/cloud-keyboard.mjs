@@ -107,6 +107,19 @@ try{
     await wait(280);
     if(i<4||line.includes('e')||line.includes('b:')||i%6===0)await snapshot(i+1);
     if(await visible('.identity-ending-replay'))break;
+    // In the opening bridge shot the exit sign is straight ahead. Wait for
+    // the visible door prompt or zone title before attempting the recorded turn.
+    if(role==='CHEN'&&i===3){
+      const landed=()=>page.getByText(/第二院區 2F 連通道管制台/).filter({visible:true}).count();
+      for(let n=0;n<7&&!await landed();n++){
+        const prompt=page.locator('#interaction-prompt');
+        if(await prompt.isVisible()&&/第二院區|開門|通行/.test(await prompt.innerText()))await press('e');
+        else await press('W2400');
+        await wait(600);
+        await snapshot('bridge-'+n);
+      }
+      if(!await landed())throw Error('No second campus sign');
+    }
     const expected=checkpoints[role][i+1];
     if(expected&&!(await page.getByText(expected).first().isVisible())){
       throw Error('Review visible checkpoint '+(i+1)+' for '+role+': '+expected);
