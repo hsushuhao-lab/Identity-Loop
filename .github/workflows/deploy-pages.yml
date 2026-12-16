@@ -73,6 +73,11 @@ jobs:
           node test_ward_circulation_qa.js
           node scripts/test-408c-clinical-audio.mjs
           node scripts/test-ward-tape.mjs
+          node scripts/test-b2-review.mjs
+          node scripts/test-open-stairs.mjs
+          node scripts/test-last-call.mjs
+          node scripts/test-clinic-witnesses.mjs
+          node scripts/test-lost-property.mjs
           node scripts/test-night-interviews.mjs
           node scripts/test-open-layout.mjs
           node scripts/test-second-campus-exterior-manifest.mjs

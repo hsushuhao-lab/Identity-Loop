@@ -51,6 +51,11 @@ for(const id of [...Object.keys(CORE_ORIGINS).filter(id=>id!=='second_campus_std
       assert(zone.walkables.some(floor=>new THREE.Box3().setFromObject(floor).expandByScalar(.001).containsPoint(new THREE.Vector3(21,0,z))),key+' floor');
       sight(zone,key,[21,1.7,z-.58]);
       assert(zone.interactables.find(o=>o.userData?.id===key).userData.pages[0].length>30);
+      const record=z<0?'CLINIC_RX':'CLINIC_CHART';
+      sight(zone,record,[20,1.7,z-1.35]);
+      const paper=zone.interactables.find(o=>o.userData?.id===record).userData;
+      assert.equal(paper.type,'archive_document');
+      assert.match(paper.pages.join(''),/2018\.10\.13.*404[\s\S]*搪瓷杯/);
     }
     const bag=zone.interactables.find(o=>o.userData?.id==='call:bag');
     zone.showLastCall('answer');assert.equal(bag.visible,false);

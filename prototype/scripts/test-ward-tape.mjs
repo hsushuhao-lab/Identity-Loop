@@ -4,72 +4,164 @@ import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {people} from '../src/story/NightInterviews.js';
 import {conversation,settleWitness,arrivalMode,files} from '../src/story/WardWitnesses.js';
-import {startTape,tapeScene,wardOutcome,rules} from '../src/story/WardTape.js';
+import {wardStop,wardScene,recordStop,reviewDossier,fileReview,wardOutcome,rules} from '../src/story/WardTape.js';
 
-assert.equal(rules.length,7);
 const roles=['ZHANG','LI','ZHOU','CHEN'];
-const traces=new Set(),endings=new Set(),speakers=new Set();
+const traces=new Set(),speakers=new Set();
+const findings={ZHANG:/408C/,LI:/行政室/,ZHOU:/照片/,CHEN:/車次/};
+const storage=()=>({setItem(k,v){this.json=v;},getItem(){return this.json;}});
+const has=(m,stop,key)=>wardScene(stop,m.runSave).options.some(([,change])=>change[key]);
+function choose(m,stop,index){
+ const scene=wardScene(stop,m.runSave),choice=scene.options[index];
+ assert(scene.body&&scene.title&&choice,stop);
+ assert(!/4B/.test(scene.body+scene.title));
+ const response=recordStop(m,stop,choice);
+ assert(m.runSave.evidence['4b:'+stop].visibleText.includes(response));
+}
+function toB2(m){
+ for(const step of m.route){
+   if(step==='B2')break;
+   assert(m.completeRouteStep(step),step);
+ }
+ assert.equal(m.currentRouteStep,'B2');
+}
+assert.equal(rules.length,7);
 let paths=0;
 for(const role of roles){
  const m=IdentityManager.createForTest(role);
- assert.equal(m.route.filter(x=>x==='M2').length,1);
- assert(m.route.indexOf('M2')<m.route.indexOf('B2'));
- const last=getIdentityRouteScene('M2',role).length-1;
- const binding=IdentityRouteDirector.prototype.bindingFor.call({manager:m,step:'M2',beatIndex:last,beats:getIdentityRouteScene('M2',role)});
- assert.equal(binding.id,'IDENTITY_4F_CLINICAL_CART');
- assert.equal(IdentityRouteDirector.prototype.bindingFor.call({manager:m,step:'M2',beatIndex:last-1,beats:getIdentityRouteScene('M2',role)}).completeFlag,'BED33_RESOLVED');
- for(const runSeed of [0,128]){
-   const e=runSeed?{'4b:lift':{},'4b:cooler':{},'4b:news':{}}:{};
-   const walk=(t,depth)=>{
-     assert(depth<19);
-     if(t.stage==='done'){
-       assert(t.mother);assert.equal(typeof t.send,'boolean');
-       const o=wardOutcome({wardTape:t,evidence:e});
-       assert(o.guard&&o.reply&&o.ending);
-       endings.add(o.ending);paths++;return;
-     }
-     const scene=tapeScene(t,role,e);
-     assert(scene.title&&scene.body&&scene.choices.length);
-     if(t.stage==='order')traces.add(scene.choices[2].label);
-     if(t.stage==='ring')assert.equal(scene.choices.some(c=>c.change.audio),!!e['4b:lift']);
-     for(const c of scene.choices)walk({...t,...c.change,stage:c.next},depth+1);
-   };
-   walk(startTape({runSeed}),0);
+ const bindings=step=>{
+   const beats=getIdentityRouteScene(step,role);
+   return beats.map((_,beatIndex)=>IdentityRouteDirector.prototype.bindingFor.call({manager:m,step,beatIndex,beats}));
+ };
+ const ward=bindings('M2');
+ const stops=ward.map(b=>wardStop('M2',b));
+ if(role==='ZHANG')stops.unshift(wardStop('ZHANG_OPEN_4F',bindings('ZHANG_OPEN_4F')[0]));
+ assert.deepEqual(stops,['ring','mother','order',undefined,'board']);
+ assert.equal(ward.at(-2).completeFlag,'BED33_RESOLVED');
+ assert.equal(ward.at(-1).id,'IDENTITY_4F_CLINICAL_CART');
+ const b2=bindings('B2');
+ assert.deepEqual(b2.map(b=>b.completeFlag),[undefined,'B2_FIRE_RECAP_SEEN','B2_REVIEW_FILED']);
+ assert.equal(b2[2].id,'B2_FINAL_TERMINAL');
+ assert(b2[2].passthrough);
+
+ // Exercise each choice on the required ward stops without optional witnesses.
+ for(const ring of [0,1])for(const mother of [0,1])for(const order of [0,1,2])
+ for(const board of [0,1])for(const send of [true,false]){
+   const db=storage(),game=IdentityManager.createForTest(role,db);
+   choose(game,'ring',ring);
+   assert.match(wardScene('mother',game.runSave).body,ring?/床底下/:/錄音/);
+   assert(!has(game,'mother','family'));
+   choose(game,'mother',mother);
+   const scene=wardScene('order',game.runSave);
+   traces.add(scene.options[0][0]);
+   assert.match(scene.body,mother?/昨天你也/:/杯把/);
+   choose(game,'order',order);
+   assert(!has(game,'board','erased'));
+   choose(game,'board',board);
+   const run=game.runSave;
+   const report=reviewDossier(run);
+   assert.match(report.body,/1998.*2018/);
+   assert.match(report.body,findings[role]);
+   assert.equal(report.corroborated,ring===0&&order===0);
+   assert.equal(report.body.includes('副署是我的筆跡'),order===2);
+   toB2(game);
+   assert(game.enterB2());
+   assert.equal(game.commitM9(role).reason,'M9_NOT_ACTIVE');
+   const result=fileReview(game,send);
+   assert.equal(run.wardTape.reopened,send&&report.corroborated);
+   assert.match(result,!send?/保管/:report.corroborated?/併查/:/旁證不足/);
+   const outcome=wardOutcome(run);
+   assert(outcome.ending.includes(result));
+   assert.match(outcome.ending,board?/紅字/:/沒有床號/);
+   assert.match(outcome.guard,ring?/別回話/:/電梯/);
+   assert.match(outcome.reply,mother?/昨天出院/:/杯把/);
+   assert(game.completeRouteStep('B2'));
+   const restored=new IdentityManager(db);
+   assert.equal(restored.currentRouteStep,'M9');
+   assert.deepEqual(wardOutcome(restored.runSave),outcome);
+   assert.equal(restored.commitM9(role).type,'GOOD_END');
+   paths++;
  }
- const storage={setItem(k,v){this.json=v;},getItem(){return this.json;}};
- const saved=IdentityManager.createForTest(role,storage);
- saved.runSave.wardTape={stage:'under',blue:true,mother:'search'};
- saved.save();
- const loaded=new IdentityManager(storage);
- assert.deepEqual(loaded.runSave.wardTape,saved.runSave.wardTape);
- assert.equal(tapeScene(loaded.runSave.wardTape,role,{}).time,'02:16');
+
+ const old=storage(),legacy=IdentityManager.createForTest(role,old);
+ legacy.runSave.wardTape={stage:'under',blue:true,mother:'search'};
+ legacy.save();
+ const resumed=new IdentityManager(old);
+ assert.deepEqual(resumed.runSave.wardTape,legacy.runSave.wardTape);
+ choose(resumed,'board',0);
+ assert.match(wardOutcome(resumed.runSave).guard,/別回話/);
+ toB2(resumed);
+ assert(resumed.completeRouteStep('B2'));
+ assert.equal(new IdentityManager(old).currentRouteStep,m.route.at(-2),'legacy follow-up must survive');
+
+ // Without audio or witnesses, only a matched pair of exhibits proves the case.
+ for(const id of ['archive:copy','archive:stamp']){
+   assert(!reviewDossier(m.runSave).corroborated);
+   m.recordEvidence({id});
+ }
+ assert(reviewDossier(m.runSave).corroborated);
+ assert.match(reviewDossier(m.runSave).body,/底聯[\s\S]*出院章/);
 }
 assert.equal(traces.size,4);
-assert(endings.size>=9);
+
+for(const seed of [0,128])for(const action of [0,1]){
+ const m=IdentityManager.createForTest('LI');
+ m.runSave.runSeed=seed;
+ assert.match(wardScene('lift',m.runSave).title,seed?/藍袖/:/綠色/);
+ choose(m,'lift',action);
+ assert.equal(m.runSave.wardTape.wrong,seed?!!action:!action);
+ choose(m,'news',action);
+ assert(has(m,'mother','family'));
+ choose(m,'mother',2);
+ assert(reviewDossier(m.runSave).corroborated);
+ choose(m,'cooler',action);
+ assert(has(m,'board','erased'));
+ choose(m,'board',0);
+ assert.match(wardOutcome(m.runSave).ending,m.runSave.wardTape.wrong||action?/兩張/:/下班卡/);
+}
+for(const board of [0,1]){
+ const m=IdentityManager.createForTest('ZHOU');
+ choose(m,'board',board);
+ choose(m,'cooler',0);
+ assert.equal(!!m.runSave.wardTape.erased,!board,'a late swab cannot restore smeared ink');
+}
 for(const [index,zone] of Object.keys(people).entries()){
- const m=IdentityManager.createForTest('ZHANG');
+ const db=storage(),m=IdentityManager.createForTest('ZHANG',db);
  const p=conversation(zone,m.runSave);
  assert.equal(arrivalMode(7<<(index*3),index,true),'startle');
  assert.equal(arrivalMode(7<<(index*3),index,false),'late');
  assert.equal(arrivalMode(0,index,true),'fixed');
  settleWitness(p,'silence',m);
- assert(!conversation(zone,m.runSave).options.some(([,key])=>key==='ally'));
+ const can=answer=>conversation(zone,m.runSave).options.some(([,key])=>key===answer);
+ assert(!can('ally'));
  for(const file in files)m.recordEvidence({id:'4b:'+file});
- assert(conversation(zone,m.runSave).options.some(([,key])=>key==='ally'));
+ assert(can('ally'));
  settleWitness(p,'ally',m);
- m.runSave.wardTape={stage:'done',send:true,signed:true};
- assert(conversation(zone,m.runSave).options.some(([,key])=>key==='call'));
- const before=wardOutcome(m.runSave);
+ assert(!can('call'));
+ choose(m,'order',2);
+ choose(m,'board',0);
+ assert(can('call'));
+ assert(!reviewDossier(m.runSave).corroborated);
  m.runSave.wardTape.partner=p.id;
- assert(!conversation(zone,m.runSave).options.some(([,key])=>key==='call'));
- const after=wardOutcome(m.runSave);
- assert.notEqual(after.ending,before.ending);
- assert.match(after.ending,/重新立案/);
- assert.match(after.ending,new RegExp(p.name));
+ assert(!can('call'));
+ assert(reviewDossier(m.runSave).corroborated);
+ toB2(m);
  const scene={manager:m,step:'B2',worldRouter:{},beats:getIdentityRouteScene('B2','ZHANG'),placeBeat(){},renderObjective(){}};
  await IdentityRouteDirector.prototype.onArriveTargetZone.call(scene);
+ const after=wardOutcome(m.runSave);
  assert(scene.beats[0].lines.some(l=>l.text===after.backup.text));
+ assert(after.ending.includes(p.name));
+ assert.match(fileReview(m,true),/併查/);
+ // A reload before closing the filed receipt must not strand the player behind the one-way exit.
+ const flags={};
+ const resume={...scene,manager:new IdentityManager(db),beats:getIdentityRouteScene('B2','ZHANG'),
+   gameState:{setFlag:(key,value)=>{flags[key]=value;}}};
+ await IdentityRouteDirector.prototype.onArriveTargetZone.call(resume);
+ assert.equal(flags.B2_FIRE_RECAP_SEEN,true);
+ assert.equal(flags.B2_REVIEW_FILED,true);
+ assert(resume.manager.completeRouteStep('B2'));
+ assert.equal(resume.manager.currentRouteStep,'M9');
  speakers.add(after.backup.speaker);
 }
 assert.equal(speakers.size,7);
-console.log('PASS 4 roles, '+paths+' 4B branch combinations, '+endings.size+' epilogues before testimony, 7 B2 witnesses, resume and opt-out');
+console.log('PASS 4 roles, '+paths+' ward and review paths, 7 B2 witnesses, evidence, legacy saves and M9');

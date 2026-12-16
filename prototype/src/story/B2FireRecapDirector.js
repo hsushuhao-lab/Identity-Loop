@@ -42,7 +42,7 @@ const B2_FIRE_BEATS=Object.freeze([
     stamp:'現在 · B2',
     title:'UNKNOWN SESSION / OVERWRITE ACTIVE',
     body:'終端畫面上的姓名、員編與事故索引正在被重新塗黑。新的覆寫工作階段已經登入，但操作者身分被隱藏。',
-    evidence:'有人正在再次覆蓋這一切。快離開 B2，把封存底稿與院史資料交叉核對，再完成最後交班。',
+    evidence:'有人正在再次覆蓋這一切。先比對原件，再完成最後交班。',
     mode:'overwrite',cue:'beep'
   })
 ]);
@@ -72,7 +72,7 @@ function buildVictimMap(){
 }
 
 function buildVictimEvidence(){
-  return '八個位置屬於同一場事故。B2 對四名醫師只保留職務、事故位置與遮罩員編。想核對姓名，可以回 3F 文史館翻閱 1998 夜班核心人員名錄。';
+  return '八個位置屬於同一場事故。B2 對四名醫師只保留職務、事故位置與遮罩員編。核對兩份名冊的底聯，才知道誰先動了手腳。';
 }
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));

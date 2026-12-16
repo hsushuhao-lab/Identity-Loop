@@ -7,7 +7,7 @@ const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:
 await server.listen();
 const browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
 try{
-  const p=await browser.newPage({viewport:{width:1400,height:640}});
+  const p=await browser.newPage({viewport:{width:1800,height:640}});
   await p.route('**/cast.html',route=>route.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#222"></body>'}));
   await p.goto('http://127.0.0.1:'+server.httpServer.address().port+'/cast.html');
   await p.evaluate(async()=>{
@@ -15,12 +15,12 @@ try{
     const {addStaff}=await import('/src/art/NightWitnesses.js');
     const {Scene,PerspectiveCamera,WebGLRenderer,DirectionalLight,HemisphereLight,Group,Color}=await import('/node_modules/three/build/three.module.js');
     const full=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-    full.setSize(1400,640);full.setScissorTest(true);
+    full.setSize(1800,640);full.setScissorTest(true);
     const renderer=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-    renderer.setSize(1400,640);
+    renderer.setSize(1800,640);
     renderer.setScissorTest(true);
     document.body.append(renderer.domElement);
-    for(const [i,[id,name,job,color]] of Object.values(people).entries()){
+    for(const [i,[id,name,job,color]] of [...Object.values(people),['pharmacist','藥師','藥局',0xe1e5d9],['outpatient','醫師','門診',0xb2c8cb]].entries()){
       const scene=new Scene(),camera=new PerspectiveCamera(27,200/320,.02,5);
       scene.background=new Color(0x263b3b);
       const key=new DirectionalLight(0xffead2,2.3);
@@ -38,6 +38,15 @@ try{
       tick(.016,null,false,false);
       full.setViewport(i*200,0,200,640);
       full.setScissor(i*200,0,200,640);full.render(scene,outfit);
+      if(i>=7){
+        const photo=new PerspectiveCamera(30,2/3,.02,5);
+        photo.position.set(.18,height,-1.59);photo.lookAt(0,height-.176,0);
+        const studio=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+        studio.setSize(320,480);studio.render(scene,photo);
+        const headshot=document.createElement('img');
+        headshot.id=id;headshot.hidden=true;headshot.src=studio.domElement.toDataURL('image/webp',.92);document.body.append(headshot);
+        studio.dispose();
+      }
       for(const row of [0,1]){
         for(let j=0;j<42;j++)tick(.02,null,!!row,!!row);
         camera.position.set(row?.72:0,height+.01,row?-.82:-1.05);
@@ -51,6 +60,11 @@ try{
   });
   await p.screenshot({path:'qa-results/cast/witnesses.png'});
   await p.locator('canvas').last().screenshot({path:'qa-results/cast/wardrobe.png'});
+  for(const id of ['pharmacist','outpatient']){
+    const data=await p.locator('#'+id).getAttribute('src');
+    (await import('node:fs')).writeFileSync('qa-results/cast/'+id+'.webp',Buffer.from(data.split(',')[1],'base64'));
+  }
+  await p.setViewportSize({width:1400,height:640});
   // Isolated architectural model sheet. No controller, game or world router.
   await p.evaluate(async()=>{
     document.body.replaceChildren();
@@ -84,8 +98,7 @@ try{
   await p.evaluate(async()=>{
     document.body.replaceChildren();
     await import('/src/ui/ward-dialogue.css');
-    const {talkToWitness}=await import('/src/ui/WardDialogue.js');
-    const {IdentityRouteDirector}=await import('/src/story/IdentityRouteDirector.js');
+    const {talkToWitness,onWardFloor,reviewArchive}=await import('/src/ui/WardDialogue.js');
     const {wardOutcome}=await import('/src/story/WardTape.js');
     const {soundManager}=await import('/src/audio/SoundManager.js');
     await import('/style.css');
@@ -95,17 +108,15 @@ try{
     start.onclick=async()=>{
       start.remove();
       for(const [i,role] of ['ZHANG','LI','ZHOU','CHEN'].entries()){
-        const manager={currentIdentity:role,currentRouteStep:'M2',runSave:{runSeed:i%2?0:128,evidence:{}},save(){},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
+        const manager={currentIdentity:role,currentRouteStep:'M2',runSave:{currentIdentity:role,runSeed:i%2?0:128,evidence:{}},save(){},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
         await talkToWitness('first_campus_4f',manager,soundManager);
-        let completed=0;
-        manager.completeRouteStep=step=>step==='M2'&&!!manager.runSave.evidence['4b:tape']&&++completed===1;
-        await IdentityRouteDirector.prototype.finishWard.call({manager,controller:{resetInput(){}},loadCurrentStep(){}});
-        if(completed!==1)throw Error('4B completion');
+        for(const stop of ['ring','mother','order','lift','cooler','board'])await onWardFloor(manager,stop,soundManager);
         await talkToWitness('first_campus_4f',manager,soundManager);
+        await reviewArchive(manager,soundManager);
         const result=wardOutcome(manager.runSave);
-        if(!result.backup||!manager.runSave.evidence['4b:tape']||!result.ending.includes(i%2?'沒有拆封':'重新立案'))throw Error(role+' outcome mismatch');
+        if(!result.backup||!manager.runSave.evidence['archive:verdict']||!result.ending.includes(i%2?'由你保管':'兩案併查'))throw Error(role+' outcome mismatch');
       }
-      document.body.textContent='4B 完成';
+      document.body.textContent='覆核完成';
     };
   });
   const click=label=>p.getByRole('button',{name:label}).click();
@@ -114,23 +125,17 @@ try{
     await click(/聽完舊/);
     if(!i)await p.screenshot({path:'qa-results/cast/interview.png'});
     await click(/一起作證/);await click(/結束交談/);
-    await click(/翻看七條/);await click(/收起守則/);
-    await click(/蹲下撿起/);await click(/家屬分機抄/);
-    if(!i)await p.screenshot({path:'qa-results/cast/mother.png'});
-    await click(/讓她留話/);
-    if(i%2)await click(/遞上溫水/);
-    else{
-      await click(/反鎖安全門/);await click(/逐台熄掉/);
-      await click(/最後一聲/);
+    await click(/收起守則/);
+    for(const [j,button] of [/按住錄音鍵/,/把杯把轉向左邊/,/退三步/,i%2?/溫水放在門邊/:/扣上門閂/,/從外側拉出退藥盤/,/用酒精棉片/].entries()){
+      if(!i&&j===1)await p.screenshot({path:'qa-results/cast/mother.png'});
+      await click(button);await click(/繼續查房/);
     }
-    await click(/外側退藥盤/);await click(/按掉呼叫/);
-    if(i%2)await click(/退三步/);
-    else {await p.keyboard.press('3');await click(/夾好底稿/);}
-    await p.keyboard.press('r');await click(/收起守則/);
-    await click(/先拓下/);await click(/人事室備忘錄/);await click(i%2?/隱去小滿/:/轉交家屬/);
     await click(/委託林婉真/);
     if(!i)await p.screenshot({path:'qa-results/cast/partner.png'});
     await click(/結束交談/);
+    if(!i)await p.screenshot({path:'qa-results/cast/review.png'});
+    await click(i%2?/遮住小滿/:/連同旁證/);
+    await click(/收好覆核聯/);
   }
-  await p.getByText('4B 完成').waitFor();
+  await p.getByText('覆核完成').waitFor();
 }finally{await browser.close();await server.close();}

@@ -1,5 +1,5 @@
-import {rules,tapeScene,startTape} from '../story/WardTape.js';
-import {conversation,settleWitness} from '../story/WardWitnesses.js';
+import {rules,wardScene,recordStop,reviewDossier,fileReview} from '../story/WardTape.js';
+import {conversation,settleWitness,clinicConversation,showBottle} from '../story/WardWitnesses.js';
 
 function openCard(){
  document.exitPointerLock?.();
@@ -8,7 +8,7 @@ function openCard(){
  d.innerHTML=`<aside><div class="ward-still"></div><span></span></aside><section>
  <header><span></span><button type="button">值班守則　R</button></header>
  <h2 id="ward-title"></h2><p aria-live="polite"></p><nav></nav></section>
- <article hidden><small>舊大樓　／　夾在護貝裡的影印紙</small><h2>4B 病房大夜班值班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
+ <article hidden><small>林婉真保管　／　葉小滿手寫</small><h2>四樓病房夜班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
  <button type="button">收起守則　R</button></article>`;
  document.body.append(d);
  const paper=d.querySelector('article'),tab=d.querySelector('header button'),nav=d.querySelector('nav');
@@ -26,7 +26,7 @@ function openCard(){
    if(event.code==='KeyR'&&!tab.hidden)toggle();
    else if(!paper.hidden){if(event.code==='KeyE')toggle();}
    else if(event.code==='KeyE'&&nav.children.length===1)nav.firstChild.click();
-   else if(/^[1-4]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
+   else if(/^[1-6]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
  }
  const result=new Promise(resolve=>d.onclose=()=>{window.removeEventListener('keydown',key,true);d.remove();resolve(d.returnValue);});
  function close(value){d.close(value);}
@@ -55,7 +55,13 @@ export function talkToWitness(zone,manager,sound){
  card.d.dataset.witness=p.id;card.tab.hidden=true;
  const draw=(body,state,choices)=>card.render('夜班訪談　／　'+p.job,p.name,body,state,portrait(p.id),choices,pick);
  function pick(v){
-   if(v==='ask'){
+   if(v==='found'){
+     sound.playPaperSign();
+     draw(p.found,'失物核對',[
+       ...(p.canVouch?[['請'+p.name+'一起作證，留下聯絡方式','ally']]:[]),
+       ['繼續談今晚的名冊','case'],['結束交談','leave']
+     ]);
+   }else if(v==='ask'){
      draw(p.detail,'舊病房　／　404',[
        ['請'+p.name+'一起作證，留下聯絡方式','ally'],
        ['答應保密，不把名字寫進舊案','silence'],
@@ -80,6 +86,22 @@ export function talkToWitness(zone,manager,sound){
  return card.result;
 }
 
+export function talkToClinic(id,manager,sound){
+ const card=openCard();
+ card.d.dataset.witness=id;
+ card.tab.hidden=true;
+ function draw(choice){
+   if(choice==='leave'){card.close(choice);return;}
+   if(choice==='found'){sound.playPaperSign();showBottle(id,manager);}
+   const p=clinicConversation(id,manager.runSave.evidence);
+   const body=choice==='ask'?p.ask:p.opening;
+   const choices=p.options.filter(([,value])=>choice!==value);
+   card.render('夜間門診　／　'+p.job,p.name,body,manager.runSave.evidence['clinic:'+id]?'已核對　／　017':'候診紀錄　／　017',portrait(p.portrait),choices,draw);
+ }
+ draw();
+ return card.result;
+}
+
 // Backlit cut-paper reconstructions, always labelled as a replay of the borrowed voice.
 function still(t){
  const time=t.stage;
@@ -100,35 +122,40 @@ function still(t){
    ring:'<rect x="42" y="167" width="216" height="110" rx="5" fill="#15211f" stroke="#7a7864" stroke-width="5"/><text x="68" y="252" font-family="monospace" fill="#ec6548" font-size="91">404</text>'
  };
  const bottles='<rect x="43" y="76" width="214" height="340" fill="#1f302f" stroke="#789186" stroke-width="9"/>'+[70,129,188].map(x=>'<path d="M'+x+' 157h43v99l-17 7v22h-10v-22l-16 -7Z" fill="#9eb7a9" stroke="#b7bfa7" opacity=".73"/>').join('');
- const paper='<g transform="rotate(-9 150 213)"><rect x="56" y="87" width="192" height="284" fill="#b3ab8f"/><path stroke="#615c4a" stroke-width="3" stroke-dasharray="90 5 37 2 12" d="'+Array.from({length:12},(_,i)=>'M77 '+(161+15*i)+'h146').join('')+'"/><text x="76" y="133" font-family="monospace" font-size="21" fill="#5c3428">4B / '+(time==='file'?'2018':'04–04')+'</text><circle cx="189" cy="321" r="35" stroke="#873c2b" stroke-width="4" fill="none"/></g>';
+ const paper='<g transform="rotate(-9 150 213)"><rect x="56" y="87" width="192" height="284" fill="#b3ab8f"/><path stroke="#615c4a" stroke-width="3" stroke-dasharray="90 5 37 2 12" d="'+Array.from({length:12},(_,i)=>'M77 '+(161+15*i)+'h146').join('')+'"/><text x="76" y="133" font-family="monospace" font-size="21" fill="#5c3428">四樓病房 '+(time==='file'?'2018':'404')+'</text><circle cx="189" cy="321" r="35" stroke="#873c2b" stroke-width="4" fill="none"/></g>';
  return `<svg aria-hidden="true" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice"><defs>
  <pattern id="flowers" width="31" height="42" patternUnits="userSpaceOnUse"><rect width="31" height="42" fill="#562e2a"/><path d="M2 10q9 -11 11 2q12 -7 6 5q4 9 -7 3q-10 5 -6 -4Z" fill="#aa876c"/><path d="M4 24q7 13 16 5" stroke="#7e8765" fill="none"/></pattern>
  <radialGradient id="hall"><stop stop-color="#819583"/><stop offset="1" stop-color="#182422"/></radialGradient></defs>
- <path fill="url(#hall)" d="M0 0h300v450H0Z"/><path d="M12 0V450M286 0V450M35 64H264" stroke="#182422" stroke-width="17"/><path d="M86 44H220" stroke="#c8dacf" stroke-width="6"/>${art[time]||(['cold','tray'].includes(time)?bottles:paper)}</svg>`;
+ <path fill="url(#hall)" d="M0 0h300v450H0Z"/><path d="M12 0V450M286 0V450M35 64H264" stroke="#182422" stroke-width="17"/><path d="M86 44H220" stroke="#c8dacf" stroke-width="6"/>${art[time]||(['cold','tray','cooler'].includes(time)?bottles:paper)}</svg>`;
 }
-export async function playWardTape(manager,sound){
+export async function onWardFloor(manager,stop,sound){
  const run=manager.runSave;
- run.wardTape??=startTape(run);
- const t=run.wardTape;
- if(t.stage==='done')return;
- manager.save();
+ if(run.evidence['4b:'+stop]||run.evidence['4b:tape'])return;
+ const beat=wardScene(stop,run);
  const card=openCard();
- function draw(){
-   const beat=tapeScene(t,manager.currentIdentity,run.evidence);
-   card.d.dataset.cut=t.stage;
-   if(beat.sound)sound[beat.sound](.22);
-   card.render('交班錄音　／　舊四樓 4B',beat.title,beat.body,'回放　'+beat.time,still(t),
-     beat.choices.map(c=>[c.label,c]),choice=>{
-       const first=t.stage==='handoff';
-       Object.assign(t,choice.change,{stage:choice.next});
-       if(t.stage==='done'){
-         manager.recordEvidence({id:'4b:tape',category:'route',milestone:'M2',visibleText:'小滿的交班錄音　'+(t.send?'轉交家屬':'封存在 409-A')+'。'+(t.audio?'留有原音。':'')+(t.erased?'紅字已消失。':'紅字留在住院欄。')});
-         card.close('done');return;
-       }
-       manager.save();draw();
-       if(first)card.toggle();
-     });
- }
- draw();
+ const art=still({stage:stop,blue:!!(run.runSeed&128)});
+ card.d.dataset.cut=stop;
+ sound[beat.sound](.22);
+ card.render('四樓病房　／　'+beat.place,beat.title,beat.body,'現場　／　'+beat.place,art,beat.options.map(c=>[c[0],c]),choice=>{
+   const text=recordStop(manager,stop,choice);
+   card.render('四樓病房　／　'+beat.place,choice[0],text,'已記入值班簿',art,[['繼續查房','done']],card.close);
+ });
+ if(stop==='ring')card.toggle();
  await card.result;
+}
+export async function reviewArchive(manager,sound){
+ const card=openCard(),run=manager.runSave;
+ const {body,corroborated}=reviewDossier(run);
+ card.tab.hidden=true;
+ sound.playPaperSign();
+ card.render('封存層　／　出院原件覆核台','誰把他送出了醫院？',body,corroborated?'旁證足以申請複查':'尚缺旁證　可查兩側紙本',still({stage:'file'}),[
+   [corroborated?'連同旁證送交家屬，申請重查':'只送交現有單據，院方可能拒絕重查','send'],
+   ['遮住小滿的名字，自己保管原件','keep'],
+   ['暫不結案，先找底聯與缺角的印章','leave']
+ ],v=>{
+   if(v==='leave'){card.close(v);return;}
+   const message=fileReview(manager,v==='send');
+   card.render('封存層　／　調查完成','還差最後一個名字',message+'\n\n卷宗裡沒有一個姓名能替你回答。沿黃線回主廳，從入口旁的 EXIT 逃生門回三樓。走進 316，找右側黑底綠字的舊終端。','最後交班　／　316',still({stage:'file'}),[['收好覆核聯','filed']],card.close);
+ });
+ return card.result;
 }

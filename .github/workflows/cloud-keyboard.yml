@@ -25,6 +25,7 @@ jobs:
       - run: npm ci && npx playwright install --with-deps chromium
       - run: node scripts/cloud-cast.mjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: cast
           path: prototype/qa-results/cast

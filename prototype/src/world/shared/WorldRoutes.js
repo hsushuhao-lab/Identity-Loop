@@ -31,8 +31,9 @@ export const LIFT_PANELS={}, STAIR_DOORS={};
 for(const campus of ['first','second'])for(const f of campus==='first'?FIRST_FLOORS:SECOND_FLOORS){
  const zoneId=`${campus}_campus_${f}f`,o=CORE_ORIGINS[zoneId];
  add(`${campus}_${f}f_lift`,zoneId,corePoint(zoneId,0,1.5),0,`${campus==='first'?'第一':'第二'}院區 ${f}F 電梯`);
- const stair=campus==='first'?[6.2,1]:[-5,2.2];
- add(`${campus}_${f}f_stairs`,zoneId,corePoint(zoneId,...stair),campus==='first'?-Math.PI/2:Math.PI,`${f}F 安全梯門前`);
+ const stairZ=zoneId==='first_campus_2f'?1:0;
+ const stair=campus==='first'?[6.2,stairZ]:[-5,2.2];
+ add(`${campus}_${f}f_stairs`,zoneId,corePoint(zoneId,...stair),campus==='first'?-Math.PI/2:Math.PI,`${f}F 安全梯平台`);
  LIFT_PANELS[zoneId]={position:[o[0]+1.65,1.23,o[1]+3.72],yaw:Math.PI};
- STAIR_DOORS[zoneId]={position:[o[0]+(campus==='first'?7.78:-5),0,o[1]+(campus==='first'?1:3.78)],yaw:campus==='first'?-Math.PI/2:Math.PI};
+ STAIR_DOORS[zoneId]={position:[o[0]+(campus==='first'?7.78:-5),0,o[1]+(campus==='first'?stairZ:3.78)],yaw:campus==='first'?-Math.PI/2:Math.PI};
 }

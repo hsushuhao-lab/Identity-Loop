@@ -151,7 +151,7 @@ export class IdentityLoopPanel{
       const ward=wardOutcome(this.manager.runSave);
       if(ward){
         const note=document.createElement('blockquote');
-        note.className='night-letter';note.textContent='舊 4B　'+ward.ending;body.append(note);
+        note.className='night-letter';note.textContent='四樓病房　'+ward.ending;body.append(note);
       }
       const epilogue=interviewEnding(result.identity,this.manager.runSave.evidence);
       if(epilogue){

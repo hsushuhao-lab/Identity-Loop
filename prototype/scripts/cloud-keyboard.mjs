@@ -10,7 +10,7 @@ const role=process.argv[2],dir='qa-results/keyboard',fixed=process.argv[3]==='fi
 const checkpoints={
   LI:{3:/走進 316|完成 316 交班|值班簿/,12:/簽到|登入卡|電子交班|解開電子櫃/},
   ZHANG:{2:/到 408C 確認敲牆聲/,23:/牆的另一邊|床頭分機|確認 409/},
-  ZHOU:{2:/前往第二院區 5F/,20:/電梯：選擇樓層|選擇樓層|5F 病房/},
+  ZHOU:{2:/前往第二院區 5F/,11:/跨院區封閉連通道/,20:/電梯：選擇樓層|選擇樓層|5F 病房/},
   CHEN:{2:/前往第二院區 5F/,8:/電梯：選擇樓層|選擇樓層|5F 病房/}
 };
 const lines=fs.readFileSync('scripts/walks/'+role+'.txt','utf8').trim().split(/\r?\n/);
@@ -86,6 +86,24 @@ async function press(k){
     await wait(150);
   }
 }
+async function chooseAtBedside(i){
+  const card=page.locator('dialog.ward-card[open]');
+  if(!await card.isVisible())return;
+  if(await card.getByRole('button',{name:/收起守則/}).isVisible()){
+    await snapshot('rules-'+i);await tab.keyboard.press('KeyR');await wait(100);
+  }
+  const text=await card.innerText();
+  log({dialog:text});
+  await snapshot('choice-'+i);
+  const answer=/綠色手術服/.test(text)&&/扣上門閂/.test(text)?2:
+    /按住錄音鍵/.test(text)&&role==='CHEN'?2:
+    /把杯把轉向左邊/.test(text)&&role==='LI'?2:
+    /退三步/.test(text)&&role==='ZHOU'?2:1;
+  if(!/四樓病房|原件覆核台|調查完成/.test(text))return;
+  await tab.keyboard.press(String(answer));await wait(240);
+  const next=card.getByRole('button',{name:/繼續查房|收好覆核聯/});
+  if(await next.isVisible()){await snapshot('answer-'+i);await tab.keyboard.press('KeyE');await wait(300);}
+}
 async function snapshot(n){
   const screen=await page.locator('body').innerText();
   log({frame:n,screen});
@@ -118,8 +136,10 @@ try{
         }
       }
       await press(key);
+      if(await visible('dialog.ward-card[open]'))await chooseAtBedside(i);
     }
     await wait(280);
+    if(await visible('dialog.ward-card[open]'))await chooseAtBedside(i);
     if(i<24||line.includes('e')||line.includes('b:')||i%6===0)await snapshot(i+1);
     if(await visible('.identity-ending-replay'))break;
     // In the opening bridge shot the exit sign is straight ahead. Wait for

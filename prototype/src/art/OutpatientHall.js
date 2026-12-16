@@ -74,12 +74,95 @@ function register(zone,mesh,part,label){
 
 export const waitingRowPitch=2.25;
 
+function evidenceBay(zone,room,pharmacy){
+  const bay=new THREE.Group();
+  bay.name=pharmacy?'PrescriptionReturns':'FilmReader';
+  bay.position.set(20.15,0,-3.53);room.add(bay);
+  const title=pharmacy?'退藥交接單':'門診病歷附頁';
+  addModel(bay,bay.name,s=>{
+    s.box(0,.45,0,2.86,.9,.637,pharmacy?teal:oak);
+    s.box(0,.938,0,2.96,.076,.708,ivory);
+    for(let i=-1;i<=1;i++)for(let j=0;j<3;j++){
+      s.box(i*.927,.2+j*.27,.335,.89,.246,.043,pharmacy?0x55817a:0x875f46);
+      s.box(i*.927,.22+j*.27,.38,.253,.034,.056,steel);
+    }
+    for(const dx of [-1.35,1.35])s.box(dx,1.765,-.255,.058,1.58,.045,edge);
+    s.box(0,2.56,-.06,2.81,.082,.54,ink);
+    s.box(0,2.505,.135,2.48,.032,.102,ivory);
+    s.box(-.25,1.596,-.205,1.168,1.239,.075,ink);
+    s.box(-.25,1.596,-.16,1.108,1.179,.021,pharmacy?teal:oak);
+    if(pharmacy){
+      for(let i=0;i<3;i++){
+        const y=.994+i*.414;
+        s.box(.77,y,-.03,.94,.036,.574,edge);
+        for(let k=0;k<4;k++){
+          const x=.43+k*.224;
+          s.box(x,y+.153,-.038,.2,.27,.28,(i+k)%3?ivory:0xa69570);
+          s.box(x,y+.185,.113,.145,.084,.023,i===1?teal:0x9b5040);
+        }
+        s.box(.77,y+.052,.251,.945,.07,.034,steel);
+      }
+      s.box(1.229,1.599,-.06,.033,1.244,.49,edge);
+      for(const x of [-1.17,-.945]){
+        s.cylinder(x,1.14,0,.086,.086,.328,0x744628);
+        s.cylinder(x,1.336,0,.076,.076,.064,ink);
+        s.cylinder(x,1.141,0,.087,.087,.14,ivory);
+      }
+    }else{
+      s.box(.769,1.717,-.164,.978,1.177,.106,steel);
+      for(let i=0;i<4;i++)s.box(-1.084,1.192,-.143+i*.099,.37,.432,.092,i%2?oak:teal);
+      s.box(.8,1.007,.068,.69,.062,.37,steel);
+      for(const x of [.63,.824,.994])s.box(x,1.05,.055,.037,.024,.32,ink,0,x-.802);
+    }
+  });
+  const accent=printed(640,124,c=>{
+    c.fillStyle='#d3b669';c.fillRect(0,0,640,124);
+    type(c,'←　'+title+'　404',320,84,52,'#31241c');
+  });
+  face(bay,accent,1.9,.368,1,2.789,1.4,-Math.PI/2);
+  addModel(bay,'OPD_FileHanger',s=>{
+    for(const dz of [.61,2.19])s.box(1,3.48,dz,.024,1.04,.024,steel);
+    s.box(1.042,2.789,1.4,.076,.425,1.96,ink);
+  });
+  if(!pharmacy)face(bay,printed(288,360,c=>{
+    c.fillStyle='#152b32';c.fillRect(0,0,288,360);
+    c.fillStyle='#9dc3c5';c.fillRect(138,0,12,312);
+    for(const side of [-1,1])for(let i=0;i<10;i++){
+      c.strokeStyle='rgba(193,225,224,.68)';c.lineWidth=6;
+      c.beginPath();c.ellipse(144+side*55,59+i*22,53+i*1.5,36,side*.18,0,Math.PI*1.65);c.stroke();
+    }
+    type(c,'L    404    04:26',144,341,23,'#cae1df');
+  }),.893,1.096,.769,1.717,-.109);
+  const record=addModel(bay,'OPD_404_record',s=>{
+    s.box(0,0,0,.568,.794,.036,edge);
+    s.box(0,0,.026,.514,.738,.016,ivory);
+    s.box(0,.366,.044,.194,.067,.038,steel);
+    s.box(-.134,.412,0,.224,.066,.026,0xc08d32);
+  });
+  record.position.set(-.25,1.609,-.129);
+  face(record,printed(320,448,c=>{
+    c.fillStyle='#dfd2b1';c.fillRect(0,0,320,448);
+    type(c,title,160,72,38,pine);type(c,'404',160,168,87,'#913e30');
+    type(c,pharmacy?'04 : 32':'04 : 26',160,218,34,pine);
+    c.fillStyle='#736049';
+    for(let i=0;i<8;i++)c.fillRect(25,257+19*i,i%3===0?184:270,4);
+    c.strokeStyle='#992e24';c.lineWidth=6;c.strokeRect(213,345,74,74);
+    type(c,'留存',250,392,29,'#992e24');
+  }),.513,.733,0,0,.035);
+  record.userData={type:'archive_document',interactable:true,id:pharmacy?'CLINIC_RX':'CLINIC_CHART',
+    label:'查看 404 '+title,documentTitle:'四樓病房　／　'+title,
+    pages:[pharmacy?'2018.10.13　04:32　404　藥局退藥交接單\n\n出院退藥，退件。藥師打到床邊確認時，聽見金屬響了兩下。\n\n護理師說：「他拿左手敲那只藍搪瓷杯。杯口缺了一角，我怕割到他，剛用膠布纏過。」\n\n附註　六分鐘前，門診值班醫師留了一張病歷附頁。':'2018.10.13　04:26　404　門診值班醫師補記\n\n接獲會診，上四樓。病人未睜眼。我問他，聽得見媽媽的聲音嗎？\n\n他用左手敲了兩下床邊的藍搪瓷杯。杯口缺了一角，請護理師包好。\n\n回診間才發現，系統說他已經出院。請查藥局的退藥交接單。']};
+  zone.interactables.push(record);
+  zone.colliders.push(new THREE.Box3(new THREE.Vector3(18.67,0,room.position.z-3.89),new THREE.Vector3(21.63,2.6,room.position.z-3.12)));
+}
+
 function serviceRoom(zone,art,z){
   const pharmacy=z<0;
   const room=new THREE.Group();
   room.name=pharmacy?'NightPharmacy':'OutpatientClinic';
   room.position.z=z;
   art.add(room);
+  evidenceBay(zone,room,pharmacy);
   const paint=pharmacy?teal:oak;
   const sign=(x,y,title,small)=>{
     face(room,printed(768,160,c=>{

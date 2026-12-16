@@ -4,8 +4,8 @@ import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { applyEmergencyReply, askAtEmergency } from './EmergencyConversations.js';
 import { offerPromise, preparePromises, bridgeReply, offerSwitchboard } from './NightPromises.js';
-import {playWardTape} from '../ui/WardDialogue.js';
-import {wardOutcome} from './WardTape.js';
+import {onWardFloor} from '../ui/WardDialogue.js';
+import {wardOutcome,wardStop} from './WardTape.js';
 import {interviewLead,testimony} from './NightInterviews.js';
 import { callLead, callState, callWitness, guardRecording } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
@@ -312,7 +312,7 @@ export class IdentityRouteDirector {
     if(this.step==='ZHANG_3F_ARCHIVE'){
       this.gameState.setFlag('ARCHIVE_ACCESS_KEY',true);
       this.startZhangArchivePressure();
-    }else if(this.step==='M9'&&this.manager.currentIdentity==='ZHANG'&&this.gameState.getFlag('B2_FIRE_RECAP_SEEN')){
+    }else if(this.step==='M9'&&this.manager.currentIdentity==='ZHANG'&&!this.manager.runSave.evidence['archive:verdict']&&this.gameState.getFlag('B2_FIRE_RECAP_SEEN')){
       this.startZhangArchivePressure();
     }
 
@@ -336,8 +336,9 @@ export class IdentityRouteDirector {
       this.worldRouter.loadZone(targetZone, firstBeat.spawn || route.spawn);
     }
 
-    if(this.step==='M2'&&this.manager.runSave.wardTape){
-      // A saved cut exists only after the final bed decision was accepted.
+    if(this.step==='M2'&&this.manager.runSave.wardTape?.stage){
+      // Pre-integration saves reached the recording only after the cart check.
+      if(this.manager.runSave.wardTape.stage!=='done')await onWardFloor(this.manager,'board',soundManager);
       await this.finishWard();
       return;
     }
@@ -368,6 +369,8 @@ export class IdentityRouteDirector {
   async onArriveTargetZone() {
     this.awaitingZone = null;
     if (this.step === 'B2') {
+      if(this.manager.runSave.evidence['route:B2:1']||this.manager.runSave.evidence['archive:verdict'])this.gameState.setFlag('B2_FIRE_RECAP_SEEN',true);
+      if(this.manager.runSave.evidence['archive:verdict'])this.gameState.setFlag('B2_REVIEW_FILED',true);
       const ward=wardOutcome(this.manager.runSave);
       if(ward){
         this.beats[0].lines.unshift({speaker:ward.speaker,text:'「'+ward.reply+'」'});
@@ -681,6 +684,7 @@ export class IdentityRouteDirector {
 
     if (step === 'B2') {
       if (index === 0) return { auto: true };
+      if(index===2)return {id:'B2_FINAL_TERMINAL',prompt:'到覆核室比對兩份原件',passthrough:true,completeFlag:'B2_REVIEW_FILED'};
       if (index === 1) return {
         id:'B2_ARCHIVE_TERMINAL',
         prompt:'使用 B2 封存終端讀取火災紀錄',
@@ -1692,7 +1696,8 @@ export class IdentityRouteDirector {
   }
 
   taskGuide(binding,beat){
-    if(this.worldRouter.activeZoneId==='b2_archive'&&this.awaitingZone)return '背對綠色螢幕，走回另一端的 EXIT 逃生門。退半步對準門把按 E 開門，再按 E 離開。離開後無法返回。';
+    if(binding.id==='B2_FINAL_TERMINAL')return '面對綠色封存終端，向右轉。沿黃線走進新開的覆核室。兩側是姓名章和名冊底聯，正前方的螢幕可以送件。';
+    if(this.worldRouter.activeZoneId==='b2_archive'&&this.awaitingZone)return '背對綠色螢幕，走回另一端的 EXIT 逃生門。對準門把按 E 離開。離開後無法返回。';
     if(this.awaitingZone==='b2_archive')return '留在一樓警衛台後。關閉排煙面板後，再對同一扇紫色門按 E，從這裡進入 B2。';
     if(this.awaitingZone&&this.worldRouter.activeZoneId==='first_campus_2f')return '從 208 走向檢傷櫃台，從櫃台旁的出口離開。左轉進候診區，再左轉回電梯。另一端只進不出。';
     if(binding.dutyRoomEntry&&!this.awaitingZone)return '走出護理站，穿過兩道感應門。面對電梯右轉，盡頭的木門就是醫師值班室。';
@@ -1790,7 +1795,7 @@ export class IdentityRouteDirector {
       objective='再按一次紫色門，進入 B2 封存層';
       hint='一樓警衛台後，排煙面板所在的同一扇門。';
     }else if(this.awaitingZone&&this.worldRouter.activeZoneId==='b2_archive'){
-      objective='經逃生門離開 B2，前往'+zoneLabels[this.awaitingZone];
+      objective=evidence['archive:verdict']?'從 EXIT 離開 B2，回三樓 316 選姓名':'經逃生門離開 B2，前往'+zoneLabels[this.awaitingZone];
       hint='背對終端，沿中間通道走到 EXIT。離開後無法返回。';
     }else if(this.step==='M1'&&this.awaitingZone&&this.manager.currentIdentity==='ZHOU'){
       objective='前往第一院區 3F，回 316 補交班';
@@ -1827,7 +1832,8 @@ export class IdentityRouteDirector {
         : ((binding?.id||binding?.type) && binding.prompt || beat.review || beat.label);
       if(!this.awaitingZone){
         if(beat.knock409)hint='想回應敲門聲，可以靠近門口，讓手電筒照住封條（F 切換開關）。也可直接查看。';
-        if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
+        if(binding.id==='B2_FINAL_TERMINAL')hint='面對原終端向右轉。覆核室兩側可查名冊底聯和缺角印章。';
+        else if(this.signal&&this.step==='B2')hint='看看綠色螢幕。把視線移開，再看一次。';
         if(binding?.proximityBridge)hint='到天橋中段會聽見身後的動靜。繼續往前，直到走出天橋。';
         else if(this.step==='M9')hint='找 316 右側的黑色舊終端。可比對開局地點與記憶物件，只需選姓名。';
         else if(beat.chenLockbox)hint='回五樓電梯間，長椅旁木門是醫師值班室。找桌下的四位數保險箱。';
@@ -1847,7 +1853,7 @@ export class IdentityRouteDirector {
         guide: detour?()=>`先回${zoneLabels[home]}。跨院時，天橋連接一院八樓和二院二樓。`:this.awaitingZone||(!binding.auto&&!binding.proximityBridge)?()=>this.taskGuide(binding,beat):null,
         hint
       },
-      ...(this.step==='M2'&&this.worldRouter.activeZoneId==='first_campus_4f'&&!evidence['4b:cooler']?[{id:'old-4b',state:'optional',text:'選查　鐵門間的前廳，沿玻璃門旁走到盆栽前，向舊 4B 留件處搜證'}]:[]),
+      ...(this.step==='M2'&&this.worldRouter.activeZoneId==='first_campus_4f'&&!evidence['4b:cooler']?[{id:'old-4b',state:'optional',text:'選查　鐵門間的前廳，沿玻璃門旁走到盆栽前，到四樓病房留件處搜證'}]:[]),
       ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'選查　找一名願意作證的人，委託對方接應 B2'}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:'選查　'+person}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:'選查　'+lead}]:[])
@@ -1855,8 +1861,6 @@ export class IdentityRouteDirector {
   }
 
   async finishWard(){
-    this.controller.resetInput();
-    await playWardTape(this.manager,soundManager);
     if(!this.manager.completeRouteStep('M2'))throw new Error('Ward handoff rejected');
     await this.loadCurrentStep({forceLoad:false});
   }
@@ -1877,6 +1881,13 @@ export class IdentityRouteDirector {
     this.removeInteractionTarget();
 
     try {
+      if(this.step==='M2'||this.step==='ZHANG_OPEN_4F'){
+        const stop=wardStop(this.step,this.bindingFor());
+        if(stop){
+          this.controller.resetInput();
+          await onWardFloor(this.manager,stop,soundManager);
+        }
+      }
       if (beat.flag) this.gameState.setFlag(beat.flag, true);
       if((this.step==='M3'&&this.beatIndex===2)||(this.step==='LI_316_ARCHIVE'&&this.beatIndex===0)){
         for(const flag of ['ER0033_SLIP_COLLECTED','M3_316_DECODED','LEGEND_ER0033_RESOLVED','ER0033_INDEX_MATCH','B2_LEGACY_SOURCE'])this.gameState.setFlag(flag,true);

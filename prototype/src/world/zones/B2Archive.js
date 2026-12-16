@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { asset, solid } from '../../art/ArtDetails.js';
 import {buildLegacyArchiveTerminal} from '../../art/LegacyTerminalArt.js';
+import {buildArchiveReview} from '../../art/ArchiveReview.js';
 import {buildDeskCluster,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
@@ -17,7 +18,11 @@ export class B2Archive {
     this.gf.buildFloor(this.zoneGroup,this.walkables,0,0,-7,10,18,m.floorTile);
     this.gf.buildCeiling(this.zoneGroup,0,3.2,-7,10,18);
     this.gf.buildWall(this.zoneGroup,this.colliders,-5,1.6,-7,.3,3.2,18);
-    this.gf.buildWall(this.zoneGroup,this.colliders,5,1.6,-7,.3,3.2,18);
+    // Leave a clear opening between the original two east-wall posters.
+    this.gf.buildWall(this.zoneGroup,this.colliders,5,1.6,-14,.3,3.2,4);
+    this.gf.buildWall(this.zoneGroup,this.colliders,5,1.6,-4,.3,3.2,12);
+    this.gf.buildWall(this.zoneGroup,null,5,2.8,-11,.3,.8,2);
+    buildArchiveReview(this);
     this.gf.buildWall(this.zoneGroup,this.colliders,0,1.6,-16,10,3.2,.3);
     // Keep the original solid boundary. Only the view through the fire door opens.
     this.colliders.push(new THREE.Box3(new THREE.Vector3(-5,0,1.85),new THREE.Vector3(5,3.2,2.15)));
@@ -91,7 +96,7 @@ export class B2Archive {
     this.zoneGroup.add(returnHit);this.interactables.push(returnHit);
 
     // Charred archive boxes: visual evidence only.
-    for(let i=0;i<8;i++)solid(this.zoneGroup,i%2?m.wallDark:m.metal,[-3.6+(i%2)*7.2,.28+(i%3)*.38,-3.5-Math.floor(i/2)*2.2],[.72,.52,.92]);
+    for(let i=0;i<8;i++)solid(this.zoneGroup,i%2?m.wallDark:m.metal,[-3.6+(i%2)*7.2,.26,i===7?-8.98:-3.5-Math.floor(i/2)*2.2],[.72,.52,.92]);
     buildDeskCluster(this.zoneGroup,m,{x:-2.5,z:-5.6,yaw:Math.PI/2,chairs:2,name:'B2_ArchiveDesk_A'});
     buildDeskCluster(this.zoneGroup,m,{x:2.5,z:-8.8,yaw:-Math.PI/2,chairs:2,name:'B2_ArchiveDesk_B'});
     buildSupplyCabinet(this.zoneGroup,m,{x:-3.9,z:-13.5,yaw:Math.PI/2,name:'B2_ArchiveShelf_A'});

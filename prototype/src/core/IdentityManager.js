@@ -140,6 +140,8 @@ export class IdentityManager{
     if(step==='B2')this.runSave.b2Entered=true;
     this.runSave.completedStoryModules.push(step);
     this.runSave.currentRouteStep+=1;
+    // The review room holds each role's last comparison. Older saves retain their follow-up chapter.
+    if(step==='B2'&&this.runSave.evidence['archive:verdict'])this.runSave.currentRouteStep=this.route.indexOf('M9');
     // A migrated Zhou run may have already visited the guard/ER before M2.
     // Preserve those real completions instead of replaying them after the reorder.
     if(this.currentIdentity==='ZHOU'){
