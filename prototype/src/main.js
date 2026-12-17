@@ -5,6 +5,7 @@ import {shiftChapter} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';
 import {ruleSightings} from './art/RuleSightings.js';
 import {shiftHauntings} from './art/ShiftHauntings.js';
+import { ScareCast } from './art/ScareCast.js';
 import { NightScareDirector } from './art/NightScareDirector.js';
 import { GoldenOpeningShock } from './art/GoldenOpeningShock.js';
 import { signatureConflict } from './story/ShiftEvidence.js';
@@ -239,11 +240,15 @@ torchSpill.name='RoundsTorchSpill';
 torchSpill.position.copy(torch.position);
 torchSpill.target.position.copy(torch.target.position);
 torchSpill.castShadow=false;
+// Keep the shader light and shadow counts stable during a patrol blackout.
+camera.add(torch,torch.target,torchSpill,torchSpill.target);
 scene.add(camera);
 let torchReady=false;
 torchSwitch.onchange=()=>{
-  if(torchSwitch.checked)camera.add(torch,torch.target,torchSpill,torchSpill.target);
-  else camera.remove(torch,torch.target,torchSpill,torchSpill.target);
+  torch.intensity= torchSwitch.checked ? 8.2 : 0;
+  torchSpill.intensity= torchSwitch.checked ? 2.4 : 0;
+  torch.shadow.autoUpdate=torchSwitch.checked;
+  torch.shadow.needsUpdate=torchSwitch.checked;
   if(torchReady)soundManager.playTorchToggle(torchSwitch.checked);
 };
 document.addEventListener('keydown',event=>{
@@ -557,7 +562,10 @@ nightThreatDirector = new NightThreatDirector({
   isTorchOn: () => !!torchSwitch.checked && nightThreatDirector.torchOverload <= 0,
   isTouchMode: () => document.body.classList.contains('touch-mode')
 });
+worldRouter.scareCast=new ScareCast({renderer,camera,scene,composer,
+  opening:goldenOpeningShock,audio:soundManager,enabled:nightScareDirector.isEnabled});
 document.getElementById('rounds-scares')?.addEventListener('change', event => {
+  if(event.target?.checked)worldRouter.scareCast.warm();
   if (!event.target?.checked) {
     goldenOpeningShock.clearActive();
     nightThreatDirector.clearActive();
@@ -741,9 +749,6 @@ requestAnimationFrame(() => setTimeout(() => {
     const target=identityRouteDirector.awaitingZone||ROUTE_STEPS[next]?.zoneId;
     anticipateFloor(target);
   }
-  const patrolFace=new Image();
-  patrolFace.crossOrigin='anonymous';
-  patrolFace.src=import.meta.env.BASE_URL+'assets/characters/witnesses/patrol.webp';
   const refineOpening=()=>{
     void worldRouter.activeZoneInstance?.refineStorageTrainers?.();
     if(qualitySettings.mode!=='performance')void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));

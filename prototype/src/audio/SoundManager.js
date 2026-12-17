@@ -851,6 +851,39 @@ export class SoundManager {
     } catch (e) {}
   }
 
+  // BufferSources are single-use. Their noise samples can be shared across
+  // the shift without sharing envelopes, filters or spatial positions.
+  scareNoise(duration,decay=0) {
+    const ctx=this.ctx;
+    if(this.scareContext!==ctx){
+      this.scareContext=ctx;
+      this.scareSamples=new Map();
+    }
+    const key=duration+'/'+decay;
+    if(this.scareSamples.has(key))return this.scareSamples.get(key);
+    const breath=decay==='breath';
+    const rate=breath?24000:(ctx.sampleRate||24000);
+    const length=Math.max(1,Math.floor(rate*duration));
+    const buffer=ctx.createBuffer(1,length,rate);
+    const data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++){
+      const t=i/length;
+      const shape=breath?Math.sin(Math.PI*t)*(.58+.35*Math.sin(i*.00084)):
+        decay?Math.exp(-decay*t):1-t;
+      data[i]=(Math.random()*2-1)*shape;
+    }
+    this.scareSamples.set(key,buffer);
+    return buffer;
+  }
+
+  prepareScareSounds(){
+    if(!this.isAudioReady()||!this.ctx.createBuffer)return;
+    for(const duration of [.42,.36,.45])this.scareNoise(duration,3.8);
+    for(const duration of [.09,.65,.52])this.scareNoise(duration);
+    this.scareNoise(.36,3.2);
+    this.scareNoise(.96,'breath');
+  }
+
   playBehindFootstepHalt(point=null) {
     if (!this.isAudioReady()) return;
     try {
@@ -880,11 +913,7 @@ export class SoundManager {
       }
 
       if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
-        const sr = this.ctx.sampleRate || 24000;
-        const len = Math.max(1, Math.floor(sr * 0.09));
-        const buf = this.ctx.createBuffer(1, len, sr);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const buf=this.scareNoise(.09);
         const brush = this.ctx.createBufferSource();
         const bFilter = this.ctx.createBiquadFilter();
         const bGain = this.ctx.createGain();
@@ -983,11 +1012,7 @@ export class SoundManager {
       }
 
       if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
-        const sr = this.ctx.sampleRate || 24000;
-        const nLen = Math.max(1, Math.floor(sr * dur));
-        const buf = this.ctx.createBuffer(1, nLen, sr);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < nLen; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-3.8 * (i / nLen));
+        const buf=this.scareNoise(dur,3.8);
         const burst = this.ctx.createBufferSource();
         const nFilter = this.ctx.createBiquadFilter();
         const nGain = this.ctx.createGain();
@@ -1077,11 +1102,7 @@ export class SoundManager {
       hum.stop(now + 0.54);
 
       if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
-        const sr = this.ctx.sampleRate || 24000;
-        const len = Math.max(1, Math.floor(sr * 0.36));
-        const buf = this.ctx.createBuffer(1, len, sr);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-3.2 * (i / len));
+        const buf=this.scareNoise(.36,3.2);
         const src = this.ctx.createBufferSource();
         const bp = this.ctx.createBiquadFilter();
         const ng = this.ctx.createGain();
@@ -1109,9 +1130,7 @@ export class SoundManager {
       const dest = this.incidentBus(point,1.25,kind==='patrol' ? .12 : 1.44);
       if(kind==='breath'){
         const filter=this.ctx.createBiquadFilter(),gain=this.ctx.createGain();
-        const voice=this.ctx.createBufferSource(),buf=this.ctx.createBuffer(1,23040,24000);
-        const data=buf.getChannelData(0);
-        for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/data.length)*(.58+.35*Math.sin(i*.00084));
+        const voice=this.ctx.createBufferSource(),buf=this.scareNoise(.96,'breath');
         voice.buffer=buf;filter.type='bandpass';filter.frequency.setValueAtTime(1370,now);
         filter.frequency.exponentialRampToValueAtTime(480,now+.91);gain.gain.value=.14;
         voice.connect(filter);filter.connect(gain);gain.connect(dest);
@@ -1159,12 +1178,7 @@ export class SoundManager {
       }
 
       if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
-        const sr = this.ctx.sampleRate || 24000;
-        const dur = kind === 'patrol' ? 0.65 : 0.52;
-        const len = Math.max(1, Math.floor(sr * dur));
-        const buf = this.ctx.createBuffer(1, len, sr);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const buf=this.scareNoise(kind==='patrol'?.65:.52);
         const src = this.ctx.createBufferSource();
         const bp = this.ctx.createBiquadFilter();
         const ng = this.ctx.createGain();

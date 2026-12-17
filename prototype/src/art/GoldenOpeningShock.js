@@ -143,11 +143,57 @@ export class GoldenOpeningShock {
     this.plateMaterial = null;
     this.frameMaterial = null;
     this.texture = null;
-    this.rimLight = null;
     this.zone = null;
     this.zoneId = null;
     this.baseY = 1.62;
     this.phaseBTriggered = false;
+  }
+
+  buildBadge(zoneId) {
+    const root = new THREE.Group();
+    root.name = 'OpeningIdentityGhost';
+    const tex=createOpeningBadgeTexture(zoneId);
+    const plateMat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      forceSinglePass:true
+    });
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.58), plateMat);
+    plate.name = 'OpeningIdentityPlate';
+    root.add(plate);
+
+    const frameMat = new THREE.MeshBasicMaterial({
+      color: 0xc8aa6e,
+      transparent: true,
+      opacity: 0,
+      wireframe: true
+    });
+    const frame = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.62), frameMat);
+    frame.position.z = 0.005;
+    root.add(frame);
+
+    root.traverse(obj => {
+      obj.raycast = () => {};
+    });
+
+    return {zoneId,root,plateMat,frameMat,tex};
+  }
+
+  prepareBadge(zoneId) {
+    if(this.active||this.isFixture?.()||this.preparedBadge?.zoneId===zoneId)return;
+    const run=this.identityManager?.runSave;
+    if(!run||run.openingHookSeen||run.runEnded||run.currentRouteStep>0)return;
+    this.discardBadge();
+    this.preparedBadge=this.buildBadge(zoneId);
+    return this.preparedBadge.root;
+  }
+
+  discardBadge(){
+    if(this.preparedBadge)disposeZoneArt(this.preparedBadge.root);
+    this.preparedBadge=null;
   }
 
   clearActive() {
@@ -157,12 +203,10 @@ export class GoldenOpeningShock {
     if (this.group) {
       disposeZoneArt(this.group);
     }
-    this.texture?.dispose?.();
     this.group = null;
     this.plateMaterial = null;
     this.frameMaterial = null;
     this.texture = null;
-    this.rimLight = null;
     this.zone = null;
     this.zoneId = null;
     this.active = false;
@@ -199,49 +243,17 @@ export class GoldenOpeningShock {
       }
     }
 
-    const root = new THREE.Group();
-    root.name = 'OpeningIdentityGhost';
-    const baseY = py - 0.08;
-    root.position.set(px + fwd.x * dist, baseY, pz + fwd.z * dist);
-    root.lookAt(px, baseY, pz);
-
-    const tex = createOpeningBadgeTexture(zoneId);
-    const plateMat = new THREE.MeshBasicMaterial({
-      map: tex,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.58), plateMat);
-    plate.name = 'OpeningIdentityPlate';
-    root.add(plate);
-
-    const frameMat = new THREE.MeshBasicMaterial({
-      color: 0xc8aa6e,
-      transparent: true,
-      opacity: 0,
-      wireframe: true
-    });
-    const frame = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.62), frameMat);
-    frame.position.z = 0.005;
-    root.add(frame);
-
-    const rim = new THREE.PointLight(0x9ed4c8, 0.55, 2.4, 2);
-    rim.position.set(0, 0.08, 0.28);
-    root.add(rim);
-
-    root.traverse(obj => {
-      obj.raycast = () => {};
-    });
-
-    zone.zoneGroup.add(root);
-
-    this.group = root;
-    this.plateMaterial = plateMat;
-    this.frameMaterial = frameMat;
-    this.texture = tex;
-    this.rimLight = rim;
+    const badge=this.preparedBadge?.zoneId===zoneId
+      ? this.preparedBadge : this.buildBadge(zoneId);
+    if(this.preparedBadge===badge)this.preparedBadge=null;
+    const baseY=py-.08;
+    badge.root.position.set(px+fwd.x*dist,baseY,pz+fwd.z*dist);
+    badge.root.lookAt(px,baseY,pz);
+    zone.zoneGroup.add(badge.root);
+    this.group=badge.root;
+    this.plateMaterial=badge.plateMat;
+    this.frameMaterial=badge.frameMat;
+    this.texture=badge.tex;
     this.zone = zone;
     this.zoneId = zoneId;
     this.baseY = baseY;
@@ -323,7 +335,7 @@ export class GoldenOpeningShock {
         const fade = Math.max(0, 1 - (t - 3.2) / 1.6);
         if (this.plateMaterial) this.plateMaterial.opacity = 0.85 * fade;
         if (this.frameMaterial) this.frameMaterial.opacity = 0.38 * fade;
-        if (this.rimLight) this.rimLight.intensity = 0.55 * fade;
+        if (this.frameMaterial) this.frameMaterial.color.setRGB(.59, .41 + .17*fade, .16 + .23*fade);
         const baseLamp = scaresOn && !reduced ? 0.55 : 0.85;
         this.lampLevel = baseLamp + (1 - baseLamp) * (1 - fade);
       } else {

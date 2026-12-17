@@ -130,6 +130,7 @@ export class WorldRouter {
     soundManager.stopSpatialCue();
     this.controller?.highlightSurface?.(null);
     this.beforeZoneChange?.();
+    this.scareCast?.leave();
 
     this.hospitalSimulation?.save();
     // Clean up current zone
@@ -223,6 +224,7 @@ export class WorldRouter {
     }
 
     this.updateHUDLocation();
+    this.scareCast?.enter(this.activeZoneInstance,zoneId);
     return this.activeZoneInstance;
   }
 

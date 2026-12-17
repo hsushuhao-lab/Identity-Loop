@@ -57,7 +57,7 @@ export function nightSignal(d,target){
             archive?'訊號不穩   /   移開視線再看':'最後交班   /   姓名待核');
           soundManager.playSpatialCue('knock',point);
         }
-      }else if(phase===1&&door&&gaze>.94&&controller.camera.getObjectByName('RoundsTorch')){
+      }else if(phase===1&&door&&gaze>.94&&controller.camera.getObjectByName('RoundsTorch')?.intensity>0){
         phase=2;
         if(light)light.intensity=base;
         print=leaveMark(root,new Vector3(6.934,1.78,-3.03),-Math.PI/2,evidence['promise:secret']?1:0);

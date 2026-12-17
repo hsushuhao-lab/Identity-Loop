@@ -1128,8 +1128,6 @@ export class UIManager {
     titleEl.textContent = routeMode ? anonymousNarrative(String(title || '')) : String(title || '');
     bodyEl.textContent = routeMode ? anonymousNarrative(String(body || '')) : String(body || '');
     el.hidden = false;
-    el.classList.remove('visible');
-    void el.offsetWidth;
     el.classList.add('visible');
     if (this.mainlinePulseTimer) clearTimeout(this.mainlinePulseTimer);
     this.mainlinePulseTimer = setTimeout(() => {

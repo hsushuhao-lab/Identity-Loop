@@ -26,21 +26,24 @@ const _rayDir = new THREE.Vector3();
 const _ray = new THREE.Ray();
 const _rayHit = new THREE.Vector3();
 
-export function buildBehindGuardRig() {
-  const rig = makePatrolGuard();
-  const { root } = rig;
-  root.name = 'BehindGuardStalker';
-  // Subtle cold face-rim light activated when the player turns to stare
-  const rimLight = new THREE.PointLight(0xb2d8d2, 0, 3.0, 2);
-  rimLight.position.set(-0.47, 1.81, -0.31);
-  root.add(rimLight);
-
-  root.traverse(obj => {
-    obj.raycast = () => {};
-  });
-
-  return { root, rig, rimLight };
+export function buildBehindGuardRig(rig=makePatrolGuard()) {
+  const {root}=rig;
+  root.name='BehindGuardStalker';
+  // Fade the cold reflection on the face and cap without recompiling every
+  // lit surface in the hospital for an extra point light.
+  const face=root.getObjectByName('WitnessFace_patrol').material;
+  const cap=root.getObjectByName('Attendant_CroppedHair').material;
+  const rimLight={
+    get intensity(){return face.emissiveIntensity-1;},
+    set intensity(value){
+      face.emissiveIntensity=1+value;
+      cap.emissive.setRGB(.024*value,.052*value,.048*value);
+    }
+  };
+  root.traverse(obj=>{obj.raycast=noHit;});
+  return {root,rig,rimLight};
 }
+function noHit(){}
 
 function horizontalViewDirection(camera, controller, out) {
   if (typeof camera?.getWorldDirection === 'function') {
@@ -118,7 +121,8 @@ export class BehindGuardStalker {
   clearMesh() {
     if (this.root) {
       this.root.removeFromParent();
-      disposeZoneArt(this.root);
+      this.rimLight.intensity=0;
+      if(this.rig!==this.zone?.scareCast?.guard)disposeZoneArt(this.root);
     }
     this.root = null;
     this.rig = null;
@@ -141,7 +145,7 @@ export class BehindGuardStalker {
     if (!spot) return false;
 
     this.clear();
-    const built = buildBehindGuardRig();
+    const built = buildBehindGuardRig(zone.scareCast?.guard);
     this.root = built.root;
     this.rig = built.rig;
     this.rimLight = built.rimLight;
@@ -308,9 +312,10 @@ export class NightScareDirector {
     const overlay = globalThis.document?.getElementById?.('scare-overlay');
     if (overlay) {
       overlay.dataset.kind = kind;
-      overlay.classList.remove('active');
-      void overlay.offsetWidth;
-      overlay.classList.add('active');
+      if(overlay.classList.contains('active')){
+        const strobe=overlay.getAnimations?.().find(a=>a.animationName==='scare-strobe');
+        if(strobe)strobe.currentTime=0;
+      }else overlay.classList.add('active');
       if (this.scareOverlayTimer) clearTimeout(this.scareOverlayTimer);
       this.scareOverlayTimer = setTimeout(() => {
         overlay.classList.remove('active');
@@ -340,7 +345,7 @@ export class NightScareDirector {
     let bestSq = Infinity;
     const lp = new THREE.Vector3();
     zone.zoneGroup.traverse(obj => {
-      if (!obj.isPointLight || obj === this.stalker.rimLight) return;
+      if (!obj.isPointLight) return;
       obj.getWorldPosition(lp);
       const sq = this.controller?.position ? lp.distanceToSquared(this.controller.position) : 0;
       if (sq < bestSq) {

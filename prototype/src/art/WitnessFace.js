@@ -87,7 +87,7 @@ function sculpt(id){
   g.computeVertexNormals();
   return g;
 }
-export function fitWitnessFace(head,id,source=id){
+export function fitWitnessFace(head,id,source=id,onReady){
   const skin=new T.MeshStandardMaterial({roughness:.72,vertexColors:true,color:new T.Color(1.19,1.14,1.09)});
   if(id==='patrol')skin.color.setRGB(.83,.82,.82);
   const portrait=new T.Mesh(sculpt(source),skin);
@@ -109,6 +109,7 @@ export function fitWitnessFace(head,id,source=id){
       const skull=head.getObjectByName('Attendant_AdultFace');
       skull.scale.set(.94,.80,.75);skull.position.set(0,.014,.018);
       portrait.visible=true;
+      onReady?.(portrait);
     });
   }
   return portrait.morphTargetInfluences;

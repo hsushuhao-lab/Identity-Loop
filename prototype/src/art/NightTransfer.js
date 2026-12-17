@@ -90,11 +90,20 @@ function findLane(controller,view,random){
  }
 }
 
+// Prepare the actor off the floor. Register its hitbox and dialogue only
+// when a free lane has been found and the patrol has released the hall.
+export function buildPorter(onFaceReady){
+ const pose={pushing:true,onFaceReady};
+ const animate=addStaff(null,['rounds','推床員','運送組',0,0,0,0x687f82],false,0,pose);
+ pose.root.userData.type='porter';
+ return {pose,animate,wheels:emptyTrolley(pose.root)};
+}
+
 export function nightTransfer(zone,stop,controller,sound,random=Math.random){
- const {camera,position:player}=controller,pose={pushing:true};
+ const {camera,position:player}=controller;
  const view=new T.Frustum(),matrix=new T.Matrix4(),next=new T.Vector3(),box=new T.Box3();
  // Sometimes the first pass is late enough to miss the player entirely.
- let animate,wheels,dir,age,wait=4+random()*8+(random()<.72?0:25);
+ let pose,animate,wheels,dir,age,wait=4+random()*8+(random()<.72?0:25);
  function updateView(){
    camera.updateWorldMatrix(true,false);
    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -109,9 +118,10 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
      if(!lane){wait=1.4+random()*2;return;}
      dir=lane.dir;
      if(!animate){
-       animate=addStaff(zone,['rounds','推床員','運送組',lane.start.x,lane.start.z,0,0x687f82],false,0,pose);
-       pose.root.userData.type='porter';
-       wheels=emptyTrolley(pose.root);
+       ({pose,animate,wheels}=zone.scareCast?.porter??buildPorter());
+       zone.zoneGroup.add(pose.root);
+       zone.interactables.push(pose.root);
+       zone.colliders.push(pose.body);
      }
      pose.root.position.copy(lane.start);
      pose.root.visible=pose.root.userData.interactable=true;

@@ -8,7 +8,7 @@ const ctx=new Proxy({},{get:()=>()=>ctx});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
 const camera=new THREE.PerspectiveCamera();
 camera.position.y=1.65;
-const controller={checkCollision:()=>false,supportedHeight:()=>0};
+const controller={enabled:true,checkCollision:()=>false,supportedHeight:()=>0};
 function project(kind,obstacle){
   const zoneGroup=new THREE.Group();
   const wall=new THREE.Mesh(new THREE.BoxGeometry(6,3.2,.22));
@@ -21,7 +21,11 @@ function project(kind,obstacle){
   const random=Math.random;
   try{
     Math.random=()=>kind==='seal'?0:.99;
-    tick({zoneGroup},'fixture',camera,5,'17:00');
+    const zone={zoneGroup};
+    // Let the floor entry grace period elapse before testing projection.
+    for(let i=0;i<220&&!zoneGroup.getObjectByName('ShiftHaunt_'+kind);i++){
+      tick(zone,'fixture',camera,.1,'17:00');
+    }
   }finally{Math.random=random;}
   const mark=zoneGroup.getObjectByName('ShiftHaunt_'+kind);
   assert.ok(mark,'the event must still play');

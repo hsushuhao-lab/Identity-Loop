@@ -7,7 +7,13 @@ export function makeShiftWarning(lamp,sound){
   panel.innerHTML='<img alt=""><p><small>葉小滿</small>大哥哥，陪我玩嗎？</p>';
   document.body.append(panel);
   const portrait=panel.querySelector('img');
-  const load=()=>{if(enabled.checked&&!portrait.src)portrait.src=import.meta.env.BASE_URL+'assets/characters/xiaoman.webp';};
+  const load=()=>{
+    if(!enabled.checked||portrait.src)return;
+    portrait.decoding='async';
+    portrait.src=import.meta.env.BASE_URL+'assets/characters/xiaoman.webp';
+    // Decode while the previous warning is displayed, before the full-screen cut.
+    portrait.decode?.().catch(()=>{});
+  };
   let warning;
   function clear(){
     warning=null;lamp.value=1;panel.hidden=true;panel.classList.remove('at-the-glass');

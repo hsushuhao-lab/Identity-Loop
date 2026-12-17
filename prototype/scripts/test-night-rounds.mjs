@@ -15,17 +15,29 @@ try{
     const device=touch?'touch':'desktop';
     const page=await browser.newPage({isMobile:touch,hasTouch:touch,viewport:touch?{width:844,height:390}:{width:1080,height:640}});
     page.on('pageerror',e=>errors.push(e.message));
+    // Keep input and game updates live, but draw stills on demand so
+    // software WebGL does not queue more frames behind each screenshot.
+    await page.addInitScript(()=>{
+      localStorage.setItem('IdentityLoop_Quality_v1','performance');
+      function ready(){
+        const q=window.__storyQA?.qualitySettings;
+        if(!q||document.getElementById('asset-loading-mask'))return requestAnimationFrame(ready);
+        window.drawStill=q.render.bind(q);
+        q.render=()=>false;
+      }
+      requestAnimationFrame(ready);
+    });
     page.on('console',m=>{if(/Shader Error|GL_INVALID/.test(m.text()))errors.push(m.text());});
     const visit=async(id,key)=>{
-      await page.goto(base+'?qa=story&identity='+id,{waitUntil:'domcontentloaded'});
+      await page.goto(base+'?qa=story&entryOnly=1&identity='+id,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(key=>performance.getEntriesByName('remaster:'+key+':ready').length>0&&
-        window.__storyQA&&!document.querySelector('#asset-loading-mask'),key,{timeout:90000});
+        window.drawStill&&!document.querySelector('#asset-loading-mask'),key,{timeout:90000});
     };
     const shot=async name=>{
       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{
-        const q=window.__storyQA.qualitySettings;q.lastRender=0;q.render(performance.now());requestAnimationFrame(done);
+        const q=window.__storyQA.qualitySettings;q.lastRender=0;window.drawStill(performance.now());requestAnimationFrame(done);
       })));
-      return page.screenshot({path:out+'/'+device+'-'+name+'.png'});
+      return page.screenshot({timeout:90000,path:out+'/'+device+'-'+name+'.png'});
     };
     await visit('LI','room316');
     const door=()=>page.evaluate(()=>{
@@ -44,7 +56,9 @@ try{
         await page.locator('#quality-settings summary').tap();
       }else await page.keyboard.press('f');
     };
-    const active=()=>page.evaluate(()=>!!window.__storyQA.controller.camera.getObjectByName('RoundsTorch'));
+    const active=()=>page.evaluate(()=>window.__storyQA.controller.camera.getObjectByName('RoundsTorch')?.intensity>0);
+    assert.equal(await active(),true);
+    await toggle();
     assert.equal(await active(),false);
     assert.equal(await door(),'316_OFFICE_DOOR');
     const before=await shot('door');

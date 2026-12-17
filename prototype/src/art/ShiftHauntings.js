@@ -151,7 +151,13 @@ export function behindPlayer(zone,camera,controller){
     if(ground===null||Math.abs(ground)>.05||controller.checkCollision(p.x,p.z))return;
   }
   const heading=Math.atan2(back.x,back.z);
-  const {root,animate,head}=makePatrolGuard(p.x,p.z,heading);
+  const {root,animate,head}=zone.scareCast?.guard??makePatrolGuard(p.x,p.z,heading);
+  root.position.set(p.x,0,p.z);root.rotation.y=heading;
+  animate(0,camera.position,heading);
+  const release=()=>{
+    root.removeFromParent();
+    if(!zone.scareCast)disposeZoneArt(root);
+  };
   zone.zoneGroup.add(root);
   occupyHall(zone,root);
   root.name='NightShift_Double';
@@ -164,7 +170,7 @@ export function behindPlayer(zone,camera,controller){
     toDouble.set(root.position.x-camera.position.x,0,root.position.z-camera.position.z);
     const dist=toDouble.length();
     if(!enabled||dist>16||!root.parent){
-      root.removeFromParent();disposeZoneArt(root);return false;
+      release();return false;
     }
     const distance=.83*THREE.MathUtils.smoothstep(age,0,1.45);
     root.position.copy(p).addScaledVector(back,-distance);root.position.y=0;
@@ -196,7 +202,7 @@ export function behindPlayer(zone,camera,controller){
     }
     if(seenElapsed>=.45&&gaze<.12){
       soundManager.playGuardVanishCue();
-      root.removeFromParent();disposeZoneArt(root);return false;
+      release();return false;
     }
     return true;
   };

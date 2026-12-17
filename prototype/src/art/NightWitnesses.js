@@ -25,7 +25,7 @@ function mesh(parent,geo,color,x,y,z){
 }
 function identify(zone,root,id,name){
  root.userData={...root.userData,interactable:true,id:'staff:'+id,type:id==='admin'?'secretary':'witness',label:'交談　'+name};
- zone.interactables.push(root);
+ zone?.interactables.push(root);
 }
 // Check the whole approach once, including low furniture outside the player's collision map.
 function rushLane(zone,actor,body,home,player){
@@ -136,8 +136,8 @@ export function addRestingGuard(zone){
 }
 
 // The two guard encounters share a face and uniform, but own their timing and movement.
-export function makePatrolGuard(x=0,z=0,heading=0){
- const pose={apparition:true,distance:0,heading};
+export function makePatrolGuard(x=0,z=0,heading=0,onFaceReady){
+ const pose={apparition:true,distance:0,heading,onFaceReady};
  const tick=addStaff(null,['patrol','','巡夜警衛',x,z,heading,0x24374a],false,0,pose);
  const {root,head}=pose;
  return {root,head,animate(dt,eye,yaw,distance=0){
@@ -344,14 +344,14 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    root.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});
  }else identify(zone,root,id,name+'・'+job);
  // The sofa already blocks the seat. Only the shins protrude into the aisle.
- const body=pose.apparition?null:pose.seated?CollisionFactory.addBox(zone.colliders,x,.38,z+.43,.48,.76,.36):
+ const body=pose.apparition?null:pose.pushing&&!zone?new T.Box3():pose.seated?CollisionFactory.addBox(zone.colliders,x,.38,z+.43,.48,.76,.36):
    CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
  if(pose.pushing)Object.assign(pose,{root,body});
  const home=root.position.clone();
  const stroll=patrol(zone,id,home,body,yaw);
  const canRush=interview&&['cleaner','history','er'].includes(id);
  let lane;
- const expression=fitWitnessFace(rig.head,id,faceId);
+ const expression=fitWitnessFace(rig.head,id,faceId,pose.onFaceReady);
  const mask=root.getObjectByName('Attendant_FittedMask');
  const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
  const [incline,hand,tilt,tempo]=({
@@ -550,8 +550,8 @@ export function installWitnesses(zone,floor,patientOnly=false){
 }
 
 // The cuff enters from the left shoulder, taps twice and withdraws.
-export function shoulderTap(zone,camera){
- const hand=new T.Group();zone.zoneGroup.add(hand);
+export function buildTapHand(){
+ const hand=new T.Group();
  const glove=0x776c54;
  const sleeve=mesh(hand,new T.CylinderGeometry(.057,.067,.23,16),0x19282e,-.15,0,0);
  sleeve.rotation.z=-Math.PI/2;
@@ -562,23 +562,32 @@ export function shoulderTap(zone,camera){
    finger.rotation.z=1.18+i*.045;
  }
  mesh(hand,new T.CapsuleGeometry(.015,.042,5,10),glove,.025,-.022,.047).rotation.z=1;
- return t=>{
+ hand.traverse(node=>{node.raycast=()=>{};});
+ return hand;
+}
+
+export function shoulderTap(zone,camera){
+ const hand=zone.scareCast?.hand??buildTapHand();
+ zone.zoneGroup.add(hand);
+ function tick(t){
    const reach=T.MathUtils.smoothstep(t,0,.155)-T.MathUtils.smoothstep(t,.49,.77);
    const dip=Math.sin(Math.PI*T.MathUtils.clamp((t-.14)/.36,0,1)*2)**2;
    hand.position.set(-.21*camera.aspect-.19+.21*reach,-.25+.105*reach-.027*dip,-.31).applyQuaternion(camera.quaternion).add(camera.position);
    hand.quaternion.copy(camera.quaternion);hand.rotateZ(.33-.13*dip);
    hand.visible=t<.77;
- };
+   if(!hand.visible&&zone.scareCast)hand.removeFromParent();
+ }
+ tick(0);
+ return tick;
 }
 
-// The apparition is attached to the current floor so its materials leave with it.
 export function revealAnnie(zone,camera){
- const mannequin=createAnnieCharacter(zone.zoneGroup,{posture:'standing',contactShadow:false});
+ const mannequin=zone.scareCast?.annie??createAnnieCharacter(null,{posture:'standing',contactShadow:false});
+ zone.zoneGroup.add(mannequin);
  const view=new T.Vector3();camera.getWorldDirection(view);view.y=0;view.normalize();
  mannequin.position.copy(camera.position).addScaledVector(view,.89);mannequin.position.y=0;
  mannequin.rotation.y=Math.atan2(-view.x,-view.z);
- mannequin.userData.rig.head.rotation.z=-.24;
- return t=>{
+ function tick(t){
    mannequin.scale.setScalar(1.035+Math.min(1,t*12)*.055);
    const {head,upperBody}=mannequin.userData.rig;
    const snap=T.MathUtils.smoothstep(t,.17,.31);
@@ -587,5 +596,8 @@ export function revealAnnie(zone,camera){
    head.rotation.x=.2-.32*snap;
    upperBody.rotation.x=-.13*T.MathUtils.smoothstep(t,.25,.6);
    mannequin.visible=t<.78;
- };
+   if(!mannequin.visible&&zone.scareCast)mannequin.removeFromParent();
+ }
+ tick(0);
+ return tick;
 }

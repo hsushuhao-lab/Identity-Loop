@@ -118,13 +118,8 @@ export function buildCornerStalkerMesh() {
     root.add(eye);
   }
 
-  const burnLight = new THREE.PointLight(0xaad5c7, 0.35, 2.8, 2);
-  burnLight.position.set(0, 1.45, 0.42);
-  root.add(burnLight);
-
   root.userData.bodyMat = bodyMat;
   root.userData.eyeMat = eyeMat;
-  root.userData.burnLight = burnLight;
   root.traverse(obj => {
     obj.raycast = () => {};
   });
@@ -529,9 +524,9 @@ export class NightThreatDirector {
         if (threat.mesh.userData.bodyMat) {
           threat.mesh.userData.bodyMat.emissiveIntensity = 0.22 + threat.banishProgress * 2.1;
         }
-        if (threat.mesh.userData.burnLight) {
-          threat.mesh.userData.burnLight.intensity = 0.35 + threat.banishProgress * 1.8;
-        }
+        // Brighten only the eyes and cloak as the beam drives it back.
+        threat.mesh.userData.eyeMat.color.setScalar(1 + threat.banishProgress * 1.8);
+        threat.mesh.userData.eyeMat.color.b *= .78;
       }
 
       if (threat.banishProgress >= 1) {

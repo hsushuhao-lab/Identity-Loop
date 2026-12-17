@@ -1474,6 +1474,14 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
   transform: translate(-50%, 0);
 }
 
+/* Let the first badge fade in without measuring the newly revealed HUD. */
+@starting-style {
+  #mainline-pulse.visible {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
 body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open], #shift-sheet[open], #identity-loop-panel.visible) #mainline-pulse {
   opacity: 0;
 }

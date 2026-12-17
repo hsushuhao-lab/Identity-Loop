@@ -1,0 +1,98 @@
+// Instrument the production WebGL path at a fixed viewpoint. Separate event
+// work from rendering. A one-pixel readback includes queued GPU work here only.
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+const preset=process.argv[2]||'performance';
+assert(['performance','quality','ultra'].includes(preset));
+const entry=(await readdir('dist/assets')).find(n=>/^index-.*\.js$/.test(n));
+const js=await readFile('dist/assets/'+entry,'utf8');
+const loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)[1];
+const server=await preview({preview:{host:'127.0.0.1',port:4286,strictPort:true}});
+const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+const page=await browser.newPage({viewport:{width:384,height:240}});
+const errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,400))});
+try {
+  await page.addInitScript(({name,preset})=>{
+    const raf=requestAnimationFrame.bind(window);
+    window.requestAnimationFrame=fn=>fn.name===name?0:raf(fn);
+    window.links=0;
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(program){window.links++;return link.call(this,program)};
+    localStorage.setItem('IdentityLoop_Quality_v1',preset);
+  },{name:loop,preset});
+  await page.goto('http://127.0.0.1:4286/?qa=story&entryOnly=1&identity=LI&openingShock=1',{timeout:90000});
+  await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:90000});
+  assert.equal(await page.evaluate(()=>__storyQA.qualitySettings.mode),preset);
+  await page.evaluate(async()=>{
+    const q=window.__storyQA;
+    await q.soundManager.ensureRunning();
+    q.controller.teleport(0,1.7,0,Math.PI/2);
+    q.worldRouter.update(.01);
+  });
+  // Let idle jobs run as they do during the opening grace period. No
+  // advancing the scene or rendering the guard between measured events.
+  await page.waitForFunction(()=>{
+    const q=window.__storyQA,cast=q.worldRouter.scareCast;
+    return cast.trainer&&cast.patrol.root.getObjectByName('WitnessFace_patrol').visible;
+  },null,{timeout:30000});
+  assert(await page.evaluate(()=>!!__storyQA.goldenOpeningShock.preparedBadge));
+  const results=await page.evaluate(()=>{
+    const q=window.__storyQA,w=q.worldRouter,zone=w.activeZoneInstance,id=w.activeZoneId,c=w.camera;
+    const {nightScareDirector:d,goldenOpeningShock:g,nightThreatDirector:t,controller:p,qualitySettings:quality}=q;
+    const renderer=quality.renderer,gl=renderer.getContext(),pixel=new Uint8Array(4);
+    const results=[];
+    const frame=(name,fn=()=>{})=>{
+      const before=window.links,start=performance.now();
+      if(fn()===false)throw Error('Unable to trigger '+name);
+      const cpu=performance.now();
+      quality.composer.render();
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      const finish=performance.now();
+      let lights=0;
+      w.scene.traverseVisible(o=>{if(o.isLight)lights++});
+      results.push({name,lights,linked:window.links-before,eventMs:+(cpu-start).toFixed(2),drawMs:+(finish-cpu).toFixed(2)});
+    };
+    const turn=()=>{p.yaw+=Math.PI;p.updateCameraRotation();c.updateMatrixWorld(true)};
+    frame('settle');frame('reverse',turn);frame('return',turn);frame('idle');
+    frame('badge',()=>g.triggerNow(zone,id,c,{force:true}));
+    frame('guard',()=>d.triggerBehindGuard(zone,c,p,{withTap:true}));
+    frame('stare',()=>{turn();d.updateStalkerOnly(.1,zone,c)});
+    if(d.stalker.state!=='SEEN_STARING')throw Error('guard did not react');
+    frame('badge exit',()=>g.clearActive());
+    frame('guard exit',()=>{turn();d.clearActive()});
+    frame('stalker',()=>t.triggerThreat('corner_stalker',zone,id,c,{force:true}));
+    frame('stalker exit',()=>t.clearActive());
+    const torch=c.getObjectByName('RoundsTorch'),spill=c.getObjectByName('RoundsTorchSpill');
+    frame('torch off',()=>document.getElementById('rounds-light').click());
+    if(torch.intensity||spill.intensity||torch.shadow.autoUpdate)throw Error('torch still casting light');
+    frame('torch on',()=>document.getElementById('rounds-light').click());
+    if(!torch.intensity||!spill.intensity||!torch.shadow.autoUpdate)throw Error('torch did not resume');
+    frame('guard again',()=>d.triggerBehindGuard(zone,c,p));
+    frame('stare again',()=>{turn();d.updateStalkerOnly(.1,zone,c)});
+    frame('clear',()=>{turn();d.clearActive()});
+    frame('slam',()=>{q.soundManager.playJumpScareSting('slam');d.triggerShock('slam');d.flickerNearestLight(zone)});
+    frame('idle after',()=>d.clearActive());
+    frame('Annie',()=>{
+      const random=Math.random;
+      try{
+        d.scareCount=2;d.lastKind='';Math.random=()=>.36;
+        d.triggerRandomScare(zone,id,c,'18:00');
+      }finally{Math.random=random}
+      if(!w.scareCast.trainer.parent)throw Error('Annie was not shown');
+    });
+    frame('Annie exit',()=>d.clearActive());
+    return results;
+  });
+  console.table(results);
+  assert.deepEqual(errors,[]);
+  const idle=results.find(r=>r.name==='idle');
+  for(const event of results.slice(4))assert.equal(event.lights,idle.lights,event.name+' changed shader light counts');
+  const changes=results.slice(4).reduce((sum,r)=>sum+r.linked,0);
+  console.log(preset,'additional program links',changes);
+  assert(changes<5,'relinked unrelated hospital materials on a scare');
+  console.log('PASS scare lighting and render transitions');
+}finally{await browser.close();await server.close()}
