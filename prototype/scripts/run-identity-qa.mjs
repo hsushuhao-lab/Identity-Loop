@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 const tests=[
+  'scripts/test-night-upgrade.mjs',
   'test_m1_handoff_checkpoint_qa.js',
   'test_identity_narrative_fairness_p0_qa.js',
   'test_zhou_guard_terminal_b1_qa.js',

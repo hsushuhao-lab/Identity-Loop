@@ -1,5 +1,6 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Box3, Vector3 } from 'three';
 import { getMaterials, materialForSurface } from '../src/art/MaterialRegistry.js';
@@ -22,7 +23,7 @@ for(const [key,file] of Object.entries(assetManifest)) {
     gltf.buffers[0].uri='data:application/octet-stream;base64,'+buffer.subarray(28+jsonLength).toString('base64');
     delete gltf.images;delete gltf.textures;delete gltf.materials;
     for(const mesh of gltf.meshes)for(const primitive of mesh.primitives)delete primitive.material;
-    scene=(await new GLTFLoader().parseAsync(JSON.stringify(gltf),'')).scene;
+    scene=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(JSON.stringify(gltf),'')).scene;
   } else scene=(await new GLTFLoader().parseAsync(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength),'')).scene;
   let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++;});
   if(meshes<(key==='campusTree'?3:10))throw new Error(`Insufficient asset detail ${key}`);

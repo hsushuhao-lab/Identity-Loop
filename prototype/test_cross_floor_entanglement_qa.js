@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {GameState} from './src/core/GameState.js';
@@ -10,7 +11,7 @@ manager.setPhase(GamePhase.AFTER_ARCHIVE);
 assert.equal(state.getGamePhase(),GamePhase.AFTER_ARCHIVE);
 
 const router=readFileSync('./src/world/WorldRouter.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const stateSource=readFileSync('./src/core/GameState.js','utf8');
 const floor3=readFileSync('./src/world/zones/FirstCampus3F.js','utf8');
 const floor2=readFileSync('./src/world/zones/FirstCampus2FER.js','utf8');

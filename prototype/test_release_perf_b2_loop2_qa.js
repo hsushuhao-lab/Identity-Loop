@@ -1,8 +1,9 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import { zoneAssetManifest } from './src/art/ZoneAssetManifest.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 const assets=readFileSync('./src/art/AssetRegistry.js','utf8');
 const materials=readFileSync('./src/art/MaterialRegistry.js','utf8');

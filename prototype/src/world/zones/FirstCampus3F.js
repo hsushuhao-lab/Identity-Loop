@@ -33,6 +33,7 @@ export class FirstCampus3F {
     this.colliders = [];
     this.walkables = [];
     this.interactables = [];
+    this.wingArt = [];
     this.zoneGroup = new THREE.Group();
     this.zoneGroup.name = 'FirstCampus3F_Zone';
     this.levelInstance = null;
@@ -394,10 +395,12 @@ export class FirstCampus3F {
     };
     galleryRoot.add(galleryFace);
     this.interactables.push(galleryFace);
-    void (isIdentityRouteMode()?buildSharedGalleryTexture():buildArchiveGalleryTexture()).then(texture=>{
-      if(!galleryFace.parent){texture.dispose();return;}
-      galleryMaterial.map=texture;galleryMaterial.color.setHex(0xffffff);galleryMaterial.needsUpdate=true;
-    }).catch(error=>console.warn('[artpass2] archive photo wall failed',error));
+    this.whenNearArt(galleryRoot.position.x,()=>{
+      void (isIdentityRouteMode()?buildSharedGalleryTexture():buildArchiveGalleryTexture()).then(texture=>{
+        if(!galleryFace.parent||!this.zoneGroup.parent){texture.dispose();return;}
+        galleryMaterial.map=texture;galleryMaterial.color.setHex(0xffffff);galleryMaterial.needsUpdate=true;
+      }).catch(error=>console.warn('[artpass2] archive photo wall failed',error));
+    });
     for(const x of [-1.45,1.45]){
       const lamp=new THREE.PointLight(0xffd99a,.32,3.8,2);lamp.position.set(x,.93,.58);galleryRoot.add(lamp);
       const shade=solid(galleryRoot,new THREE.MeshStandardMaterial({color:0x392b20,roughness:.7}),[x,.91,.05],[.48,.08,.12]);
@@ -667,8 +670,15 @@ export class FirstCampus3F {
     return false;
   }
 
+  whenNearArt(x,load){this.wingArt.push({x,load});}
+
   update(camera,delta=0) {
-    if(!camera||!this.levelInstance?.anneGroup)return;
+    if(!camera)return;
+    // Prepare each print as the player enters its wing, before it is legible.
+    for(let i=this.wingArt.length-1;i>=0;i--){
+      if(Math.abs(camera.position.x-this.wingArt[i].x)<12)this.wingArt.splice(i,1)[0].load();
+    }
+    if(!this.levelInstance?.anneGroup)return;
     this.threshold?.(camera,delta,this.levelInstance.officeDoorOpen);
     const p=camera.position;
     const insideStorage=p.x>11&&p.x<16&&p.z>2.5&&p.z<6.5;

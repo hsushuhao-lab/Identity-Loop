@@ -93,14 +93,18 @@ export function createMemoryEvidence(zone,placement){
 
   // Refine the wall photo once the lightweight generated memory atlas has decoded.
   // The atlas is visual-only; all names, timestamps and captions remain canonical data.
-  const loading=isIdentityRouteMode()?preloadSharedPhoto(sharedAlbum(sequence.id).frames[0].photo):preloadArtPass2Image('memoryFragments');
-  void loading.then(()=>{
-    if(!face.parent)return;
-    const previous=face.material.map;
-    face.material.map=drawFace(sequence);
-    face.material.needsUpdate=true;
-    previous?.dispose?.();
-  }).catch(error=>console.warn('[artpass2] memory photo refinement failed',placement.memoryId,error));
+  const load=()=>{
+    const loading=isIdentityRouteMode()?preloadSharedPhoto(sharedAlbum(sequence.id).frames[0].photo):preloadArtPass2Image('memoryFragments');
+    void loading.then(()=>{
+      if(!face.parent||!zone.zoneGroup.parent)return;
+      const previous=face.material.map;
+      face.material.map=drawFace(sequence);
+      face.material.needsUpdate=true;
+      previous?.dispose?.();
+    }).catch(error=>console.warn('[artpass2] memory photo refinement failed',placement.memoryId,error));
+  };
+  if(zone.whenNearArt)zone.whenNearArt(placement.x,load);
+  else load();
   return root;
 }
 export function installMemoryEvidence(zone,zoneId){

@@ -1,3 +1,4 @@
+import {eliminateOthers} from './mark-case-files.mjs';
 // Exercise the production menu, save loader, hit tests and normal interaction
 // handlers. We move to known clear positions to avoid replaying a whole shift.
 import {chromium} from 'playwright';
@@ -186,8 +187,8 @@ async function fresh(){
  console.log('PASS fresh intro');
  await p.close();
 }
-async function terminal(){
- await start('LI',false,true);
+async function terminal(mismatch=false){
+ await start('LI',mismatch,true);
  const target=await p.evaluate(()=>{
     const w=worldRouter, c=w.controller;
     w.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
@@ -210,13 +211,37 @@ async function terminal(){
  assert.match(await p.locator('#subtitle-text').innerText(),/自己的名字/);
  await press();
  const binder=p.locator('.m9-open .identity-case-binder');
- await binder.locator('summary').click();
  assert.equal(await binder.locator('li').count(),2);
  assert.match(await binder.innerText(),/最早的記憶.*316/);
  assert.match(await binder.innerText(),/手還記得/);
+ if(mismatch){
+   await p.locator('[name=m9-name][value=ZHANG]').tap();
+   await eliminateOthers(p,'ZHANG',true);
+   await shot('mobile-seal');
+   await p.locator('.identity-entry-submit').tap();
+   const result=await run();
+   assert.equal(result.m9CommittedChoice,'ZHANG');
+   assert(result.runEnded);
+   assert.match(await p.locator('.case-conflict').textContent(),/316.*張守恆.*408C/);
+   await p.locator('#btn-loop-skip').tap();
+   for(let i=0;i<16;i++){
+     if(await p.locator('.fph-choice.visible').count())break;
+     await p.locator('.fph-stage.visible, .fph-choice.visible').first().waitFor();
+     if(await p.locator('.fph-choice.visible').count())break;
+     await p.locator('.fph-stage').tap();
+     await p.waitForTimeout(260);
+   }
+   await p.locator('.fph-choice.visible').waitFor();
+   assert.match(await p.locator('.fph-choice.visible p').innerText(),/316.*張守恆.*408C/);
+   await checkActions('.fph-buttons button');
+   await shot('conflict');
+   console.log('PASS touch exclusion and wrong-memory explanation at 316');
+   await p.close();
+   return;
+ }
  await shot('signout');
- await binder.locator('summary').click();
  await p.locator('[name=m9-name][value=LI]').check();
+ await eliminateOthers(p,'LI');
  await p.locator('.identity-entry-submit').click();
  const result=await run();
  assert(result.runEnded);
@@ -253,11 +278,12 @@ async function nurse(){
  await p.close();
 }
 try{
- for(const mode of process.argv.slice(2).length?process.argv.slice(2):['fresh','desktop','mobile','ignore','terminal','nurse']){
+ for(const mode of process.argv.slice(2).length?process.argv.slice(2):['fresh','desktop','mobile','ignore','terminal','mismatch','nurse']){
     scenario=mode;
     if(mode==='fresh')await fresh();
     else if(mode==='nurse')await nurse();
     else if(mode==='terminal')await terminal();
+    else if(mode==='mismatch')await terminal(true);
     else if(mode==='ignore')await ignore();
     else if(mode==='desktop'||mode==='mobile')await office(mode==='mobile');
     else throw Error('Unknown scenario '+mode);

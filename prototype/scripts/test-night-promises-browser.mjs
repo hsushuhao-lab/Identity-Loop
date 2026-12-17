@@ -1,3 +1,4 @@
+import {eliminateOthers} from './mark-case-files.mjs';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -110,6 +111,7 @@ try{
       }
       await page.keyboard.press('KeyE');await read();
       await page.locator('input[name="m9-name"][value="LI"]').check();
+      await eliminateOthers(page,'LI');
       await page.locator('.identity-entry-submit').click();
       const letter=page.locator('.night-letter');
       assert.match(await letter.textContent(),/手電筒/);

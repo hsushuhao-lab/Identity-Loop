@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {CHARACTER_PROFILES,getCharacterProfile,getCorePersonnelProfiles} from './src/story/CharacterBible.js';
@@ -28,7 +29,7 @@ const portrait=readFileSync('./src/art/CharacterPortraitArt.js','utf8');
 const memory=readFileSync('./src/story/MemoryInstallations.js','utf8');
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 const floor3=readFileSync('./src/world/zones/FirstCampus3F.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 
 assert(portrait.includes('drawCharacterFigure')&&portrait.includes('drawCharacterStrip'),'procedural character portrait renderer missing');
 assert(memory.includes("drawCharacterStrip")&&memory.includes("CharacterPortraitArt"),'wall memory evidence must use character-specific portraits');

@@ -80,10 +80,10 @@ The original is a genuine branched broadleaf tree with an integral trunk and can
 
 - Source geometry: **1,072,213 triangles**.
 - Derived geometry: **136,564 triangles (12.7366%)**, meshoptimizer simplify target .13 and relative error .008, with glTF Transform weld/dedup/prune.
-- Delivered GLB: **16,433,736 bytes**; SHA-256 `58ec0d84132ea3531a8c767da26ebf73fdfb7807d1c3624a367830db5c462e1d`.
-- Plain GLB geometry, no Draco/meshopt runtime extension or added project dependency. The tools reside in isolated `.visual-work/tree-tools/`.
+- Initial derivative GLB: **16,433,736 bytes**; SHA-256 `58ec0d84132ea3531a8c767da26ebf73fdfb7807d1c3624a367830db5c462e1d`.
+- The deployed tree uses the texture-optimized 7,957,412 byte derivative and Meshopt geometry compression with `gltfpack 1.3.0 -cc -kn -km -ke`. It retains 136,564 triangles in 2,444,920 bytes. The decoder bundled with Three.js loads on demand. See the release checksum in `campus-tree-provenance.json`.
 - 2K maps preserved in resolution; JPEG encoding quality88/4:4:4. Official leaf alpha is packed into the embedded diffuse PNG, keeping the existing texture transform and MASK material.
-- Runtime key `campusTree`; normalized dimensions **4.207745 × 3.406225 × 4.070432 m**, horizontal bounding-box centre at x=z=0, lowest point y=0. Its original trunk is included; do not add another trunk.
+- Runtime key `campusTree`; normalized dimensions **4.207746 × 3.406160 × 4.070338 m**, horizontal bounding-box centre at x=z=0, lowest point y=0. Its original trunk is included; do not add another trunk.
 
 A real Chrome render on isolated port4175 compared the original source and derivative at identical camera/light settings. Both showed a complete canopy; the derivative preserved the overall outline and branch structure. Screenshots are retained in `.visual-work/tree-review/original.png` and `derived.png`; runtime report records zero page errors, exact normalized dimensions and minY0. Due to double-sided material passes, renderer triangle submissions were 1,786,957 original versus 229,480 derivative, both 4 draws. Use a modest number of trees and separately assess whole-scene performance; this isolated asset check is not VISUAL_LOCK.
 

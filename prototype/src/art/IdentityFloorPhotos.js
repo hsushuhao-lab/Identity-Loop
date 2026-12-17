@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SHARED_PHOTOS, FLOOR_PHOTO_KEYS } from '../story/SharedMedia.js';
+import { preloadSharedPhoto } from './SharedMediaArt.js';
 
 const PHOTO_ZONES = Object.freeze({
   first_campus_2f: { cell: 0, x: 15.78, y: 1.62, z: -8.8, rotationY: -Math.PI / 2 },
@@ -51,23 +52,24 @@ export function installIdentityFloorPhoto(zone, zoneId) {
 
   const canLoadImage=typeof document!=='undefined'&&typeof document.createElementNS==='function';
   if(canLoadImage){
-    const baseUrl=import.meta.env?.BASE_URL||'./';
-    const sheetUrl = `${baseUrl}assets/identity-v03/floor-photo-contact-sheet.png`;
-    new THREE.TextureLoader().load(sheetUrl, (sheet) => {
-      if (!face.parent) { sheet.dispose(); return; }
-      const texture = sheet.clone();
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      const column = placement.cell % 4;
-      const row = Math.floor(placement.cell / 4);
-      texture.repeat.set(.24, .48);
-      texture.offset.set(column * .25 + .005, .5 - row * .5 + .01);
-      texture.needsUpdate = true;
-      face.material.map = texture;
-      face.material.needsUpdate = true;
-      sheet.dispose();
-    }, undefined, (error) => console.warn('[identity-photo] photo atlas failed to load', error));
+    const load=()=>{
+      void preloadSharedPhoto(FLOOR_PHOTO_KEYS[placement.cell]).then(image=>{
+        if(!face.parent||!root.parent||!zone.zoneGroup.parent)return;
+        const texture=new THREE.Texture(image);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        const column = placement.cell % 4;
+        const row = Math.floor(placement.cell / 4);
+        texture.repeat.set(.24, .48);
+        texture.offset.set(column * .25 + .005, .5 - row * .5 + .01);
+        texture.needsUpdate = true;
+        face.material.map = texture;
+        face.material.needsUpdate = true;
+      }).catch(error=>console.warn('[identity-photo] photo atlas failed to load',error));
+    };
+    if(zone.whenNearArt)zone.whenNearArt(placement.x,load);
+    else load();
   }
 
   return root;

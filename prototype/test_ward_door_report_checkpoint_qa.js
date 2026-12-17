@@ -1,9 +1,10 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {FPSController} from './src/player/FPSController.js';
 import * as THREE from 'three';
 
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const ward=readFileSync('./src/world/shared/WardFloorplan.js','utf8');
 const floor3=readFileSync('./src/world/zones/FirstCampus3F.js','utf8');
 

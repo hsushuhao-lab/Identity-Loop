@@ -102,6 +102,7 @@ export class FPSController {
     this._enabled = value;
     if (value) this.resumeLook();
     else this.pauseLook();
+    this.onInputState?.();
   }
 
   pauseLook() {
@@ -358,6 +359,15 @@ export class FPSController {
     }else this.onEmptyInteract?.();
   }
 
+  turnBack(){
+    if(!this.enabled||this.tapNavigationBlocked?.())return;
+    this.cancelAutoMove();
+    this.yaw+=Math.PI;
+    this.pitch=0;
+    this.updateCameraRotation();
+    this.updateRaycast();
+  }
+
   lookBy(x, y, sensitivity = this.mouseSensitivity) {
     if (!this.enabled) return;
     const zoomFactor = this.baseFov && this.camera.fov !== this.baseFov ? (this.camera.fov / this.baseFov) : 1;
@@ -392,9 +402,11 @@ export class FPSController {
   }
 
   cancelAutoMove() {
+    const wasWalking=this.autoMoveOrigin==='touch';
     this.autoMoveTarget = null;
     this.tabletopPath=null;
     this.autoMoveFocus=null;this.autoMoveOrigin=null;this.autoMoveElapsed=0;
+    if(wasWalking)this.onInputState?.();
   }
 
   faceTapTarget(){
@@ -633,7 +645,7 @@ export class FPSController {
     const candidates=this.interactables.filter(o=>o?.isObject3D&&o.userData?.interactable);
     for(const leaf of this.readerDoors||[])if(leaf.tapDoorHandles)candidates.push(leaf);
     const potential=this.raycaster.intersectObjects(candidates,true).find(h=>visibleInWorld(h.object));
-    let foundInteractable=null;
+    let foundInteractable=null,litSurface=null;
     if(potential){
       const reach=this.raycaster.far;
       this.raycaster.far=Math.min(reach,potential.distance+.001);
@@ -642,6 +654,9 @@ export class FPSController {
       if(surface){
         const target=surface.object?surface:doorHardwareSurface(this,surface,this.raycaster.ray.origin,reach);
         foundInteractable=target.object?.userData||null;
+        if(foundInteractable&&!/^(staff:|IDENTITY_.*NURSE)/.test(foundInteractable.id||'')){
+          litSurface=target.hit?.object;
+        }
       }
     }
 
@@ -682,6 +697,7 @@ export class FPSController {
       foundInteractable = nearest;
     }
 
+    this.highlightSurface?.(litSurface);
     if (foundInteractable !== this.currentInteractable) {
       this.cancelInteraction();
       this.currentInteractable = foundInteractable;
@@ -700,6 +716,7 @@ export class FPSController {
     if (ground !== null) this.position.y = ground + this.eyeHeight;
     this.camera.position.copy(this.position);
     this.currentInteractable = null;
+    this.highlightSurface?.(null);
     this.onHoverChange?.(null);
     this.yaw = yaw;
     this.aimChanged = true;

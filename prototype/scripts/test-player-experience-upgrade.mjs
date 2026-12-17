@@ -1,3 +1,4 @@
+import {runtimeSource} from './runtime-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -383,7 +384,7 @@ function installDomEnv() {
 }
 
 test('Static regression guards on main.js, QualitySettings.js, and CSS files', () => {
-  const mainSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/main.js'), 'utf8');
+  const mainSrc = runtimeSource;
   assert.doesNotMatch(mainSrc, /showSubtitle\([^;]*\\\\n/, 'showSubtitle calls must not contain escaped \\\\n literals');
   assert.doesNotMatch(mainSrc, /soundManager\.muted\b/, 'main.js must read soundManager.isMuted, not soundManager.muted');
   assert.match(mainSrc, /function animate\(\)\s*\{\s*requestAnimationFrame\(animate\);/, 'animate() header must stay intact for browser QA');

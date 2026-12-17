@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile,readdir,readFile} from 'node:fs/promises';
 
-// A fresh HTML fingerprint can arrive before the new WebP files have
+// A fresh HTML fingerprint can arrive before the new assets have
 // propagated. Compare the published bytes to this checkout, four at a time.
-async function verifyPaintedAssets(base,commit){
+async function verifyReleaseAssets(base,commit){
  const assets=new URL('../public/assets/',import.meta.url);
- const files=['characters/night-shift.webp','characters/xiaoman.webp'];
+ const files=['characters/night-shift.webp','characters/xiaoman.webp','models/campusTree.glb'];
  for(const folder of ['gallery','characters/witnesses']){
   for(const name of await readdir(new URL(folder+'/',assets))){
    if(name.endsWith('.webp'))files.push(folder+'/'+name);
@@ -42,8 +42,8 @@ for(let attempt=1;attempt<=30;attempt++){
    assert(entry,'No production module script found');
    const module=await fetch(new URL(entry[1],base),{signal:AbortSignal.timeout(15000)});assert(module.ok,'Production module unavailable');
    assert((await module.text()).length>1000,'Production module is empty');
-   const paintedAssets=await verifyPaintedAssets(base,expected);
-   const result={verdict:'PASS',expected,observed,documentCommit,paintedAssets,attempt,url:base,verifiedAt:new Date().toISOString()};
+   const verifiedAssets=await verifyReleaseAssets(base,expected);
+   const result={verdict:'PASS',expected,observed,documentCommit,verifiedAssets,attempt,url:base,verifiedAt:new Date().toISOString()};
    await writeFile('qa-results/live-build.json',JSON.stringify(result,null,2));
    console.log(JSON.stringify(result));
    verified=true;

@@ -1,3 +1,4 @@
+import {vibrateShift} from './ShiftFeedback.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 
@@ -244,6 +245,7 @@ export class GoldenOpeningShock {
     this.zone = zone;
     this.zoneId = zoneId;
     this.baseY = baseY;
+    vibrateShift('shock');
     this.active = true;
     this.phase = 'phaseA';
     this.elapsed = 0;

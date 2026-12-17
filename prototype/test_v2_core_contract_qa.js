@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]|
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context})};
 
 const wardSource=readFileSync('./src/world/shared/WardFloorplan.js','utf8');
-const mainSource=readFileSync('./src/main.js','utf8');
+const mainSource=runtimeSource;
 const routerSource=readFileSync('./src/world/WorldRouter.js','utf8');
 const uiSource=readFileSync('./src/ui/UIManager.js','utf8');
 const router=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),null);

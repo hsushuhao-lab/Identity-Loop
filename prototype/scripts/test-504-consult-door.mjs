@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {Group,MeshBasicMaterial} from 'three';
 import {KeyedKnobDoor} from '../src/world/shared/KeyedKnobDoor.js';
 
-const code=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+const code=readFileSync(new URL('../src/InteractionRouter.js',import.meta.url),'utf8');
 const start=code.indexOf('const borrowedWardSpareKey=');
 const end=code.indexOf("} else if (['admin_roster_3f'",start);
 assert.ok(start>=0&&end>start);

@@ -50,7 +50,7 @@ export function solidGeometry(material, size, radius = 0.012) {
 export function solid(parent, material, position, size, radius = 0.012) {
   const mesh = new THREE.Mesh(solidGeometry(material, size, radius), material);
   mesh.position.set(...position);
-  mesh.castShadow = true;
+  mesh.castShadow = Math.max(...size)>.8||position[1]-size[1]/2<.04;
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
@@ -102,7 +102,7 @@ export function monitor(parent, materials, x, y, z, yaw = 0, {sharedScreen = fal
   solid(root, materials.metal, [0, 0.015, 0.27], [0.43, 0.03, 0.15]);
   const keys = new THREE.InstancedMesh(solidGeometry(materials.wallDark, [0.029, 0.005, 0.026], 0.001), materials.wallDark, 48);
   keys.name = 'WorkstationKeyboardKeys';
-  keys.castShadow = keys.receiveShadow = true;
+  keys.receiveShadow = true;
   const matrix = new THREE.Matrix4();
   for (let row = 0; row < 4; row++) for (let col = 0; col < 12; col++)
     keys.setMatrixAt(row * 12 + col, matrix.makeTranslation(-0.195 + col * 0.035, 0.0325, 0.215 + row * 0.032));
@@ -149,7 +149,7 @@ export function wallTrim(parent, materials) {
       const z = p.z + (alongX ? side * (depth / 2 + 0.012) : 0);
       const strip = new THREE.Mesh(strips.get(key), materials.wallBumper);
       strip.position.set(x, 0.055, z);
-      strip.castShadow = strip.receiveShadow = true;
+      strip.receiveShadow = true;
       root.add(strip);
     }
   }

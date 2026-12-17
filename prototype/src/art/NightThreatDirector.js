@@ -1,3 +1,4 @@
+import {vibrateShift} from './ShiftFeedback.js';
 import {hallOccupied,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
@@ -296,7 +297,8 @@ export class NightThreatDirector {
         zoneId
       };
 
-      this.soundManager?.playThreatApproach?.('patrol');
+      vibrateShift('warning');
+      this.soundManager?.playThreatApproach?.('patrol',this.activeThreat.mesh?.position);
       this.updateCue({
         visible: true,
         state: 'danger',
@@ -328,7 +330,8 @@ export class NightThreatDirector {
       zoneId
     };
 
-    this.soundManager?.playThreatApproach?.('stalker');
+    vibrateShift('warning');
+    this.soundManager?.playThreatApproach?.('stalker',mesh.position);
     this.updateCue({
       visible: true,
       state: 'danger',
@@ -344,6 +347,7 @@ export class NightThreatDirector {
     const threat = this.activeThreat;
     if (!threat) return;
     const zone = threat.zone;
+    const point=threat.mesh?.position;
     this.disposeThreatMesh(threat);
     this.activeThreat = null;
     this.lampLevel = 1;
@@ -367,8 +371,9 @@ export class NightThreatDirector {
     this.caughtCount += 1;
     this.cooldown = 75;
     if (kind === 'patrol_sweep') {
+      vibrateShift('overload');
       this.torchOverload = 3.2;
-      this.soundManager?.playJumpScareSting?.('guard');
+      this.soundManager?.playJumpScareSting?.('guard',point);
       this.soundManager?.playThreatResolve?.(false);
       this.controller?.triggerCameraJolt?.(0.068);
       this.nightScareDirector?.triggerShock?.('guard', 1.0);
@@ -386,7 +391,7 @@ export class NightThreatDirector {
         autoHideMs: 2600
       });
     } else {
-      this.soundManager?.playJumpScareSting?.('flash');
+      this.soundManager?.playJumpScareSting?.('flash',point);
       this.controller?.triggerCameraJolt?.(0.072);
       this.nightScareDirector?.triggerShock?.('flash', 1.0);
       this.updateCue({
@@ -401,7 +406,7 @@ export class NightThreatDirector {
     }
   }
 
-  update(dt, zone, zoneId, camera) {
+  update(dt, zone, zoneId, camera, pace=1) {
     const stepDt = Number.isFinite(dt) ? Math.max(0, Math.min(0.15, dt)) : 0;
 
     if (zone !== this.previousZone) {
@@ -435,7 +440,7 @@ export class NightThreatDirector {
         const total = threat.telegraphDur + threat.resolveDur;
         if (!threat.secondPulseSent && threat.elapsed >= 2.1) {
           threat.secondPulseSent = true;
-          this.soundManager?.playThreatApproach?.('patrol');
+          this.soundManager?.playThreatApproach?.('patrol',this.activeThreat.mesh?.position);
         }
 
         const speed = stepDt > 1e-4 ? Math.hypot(px - threat.lastX, pz - threat.lastZ) / stepDt : 0;
@@ -511,6 +516,10 @@ export class NightThreatDirector {
       }
 
       if (threat.mesh) {
+        if(!threat.breathed&&threat.elapsed>=2.45){
+          threat.breathed=true;
+          this.soundManager?.playThreatApproach?.('breath',threat.mesh.position);
+        }
         const creep = Math.min(0.45, (threat.elapsed / threat.telegraphDur) * 0.45) * (1 - threat.banishProgress);
         threat.mesh.position.x = threat.originX + (px - threat.originX) * creep;
         threat.mesh.position.z = threat.originZ + (pz - threat.originZ) * creep;
@@ -549,7 +558,7 @@ export class NightThreatDirector {
 
     if (!zone || !ELIGIBLE_THREAT_ZONES.has(zoneId) || this.isBlocked?.()) return;
 
-    this.cooldown -= stepDt;
+    this.cooldown -= stepDt*pace;
     if (this.cooldown <= 0) {
       const triggered = this.triggerThreat(null, zone, zoneId, camera);
       if (!triggered) this.cooldown = 12;

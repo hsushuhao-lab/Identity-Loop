@@ -1,8 +1,9 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildVictimMap} from './src/story/B2FireRecapDirector.js';
 
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 const gameState=readFileSync('./src/core/GameState.js','utf8');
 const director=readFileSync('./src/story/B2FireRecapDirector.js','utf8');

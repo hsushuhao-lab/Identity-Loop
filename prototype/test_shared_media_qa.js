@@ -36,7 +36,7 @@ for(const sequence of Object.values(IDENTITY_M6_MEMORIES)){
 }
 for(const key of FLOOR_PHOTO_KEYS){const r=photoRect({width:1536,height:1024},key);assert.ok(Math.abs(r[2]/r[3]-.75)<1e-12);const d=containRect(r[2],r[3],0,0,1236,656);assert.ok(Math.abs(d[2]/d[3]-.75)<1e-12);}
 const landscape=containRect(1536,1024,0,0,600,800);assert.equal(landscape[2]/landscape[3],1.5);
-const ui=readFileSync('./src/ui/UIManager.js','utf8'),main=readFileSync('./src/main.js','utf8'),art=readFileSync('./src/art/SharedMediaArt.js','utf8');
+const ui=readFileSync('./src/ui/UIManager.js','utf8'),main=readFileSync('./src/InteractionRouter.js','utf8'),art=readFileSync('./src/art/SharedMediaArt.js','utf8');
 assert.match(ui,/if\(this\.memoryPresentation\)\{renderSharedMemory/);
 assert.match(ui,/院內公告／版本與適用範圍待核/);
 assert.match(ui,/const restricted=!!context&&personnel&&!rosterReady/);

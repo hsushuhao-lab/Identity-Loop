@@ -1,3 +1,4 @@
+import {eliminateOthers} from './mark-case-files.mjs';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
@@ -86,6 +87,7 @@ try{
   const reopened=await page.evaluate(()=>{const q=window.__storyQA,o=q.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.type==='legacy_terminal_316');return q.lookAt(o.getWorldPosition(q.controller.position.clone()).toArray()).current;});assert.equal(reopened,'316_LEGACY_TERMINAL');await interact();await dialogue();await page.locator('.identity-entry-defer').waitFor();
   assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.m9CommittedChoice),null);
   const radio=page.locator(`input[name="m9-name"][value="${identity}"]`);if(mobile)await radio.tap();else await radio.check();assert(await radio.isChecked());
+  await eliminateOthers(page,identity,mobile);
   assert.equal(await page.locator('input[name="m9-employee"]').count(),0);
   await page.locator('.identity-entry-submit')[mobile?'tap':'click']();
   const committed=await page.evaluate(identity=>{const q=window.__storyQA;return {ended:q.identityManager.runSave.runEnded,name:q.identityManager.runSave.m9CommittedChoice,second:q.identityManager.commitM9(identity),staleDefer:q.identityLoopPanel.deferM9(),enabled:q.controller.enabled};},identity);

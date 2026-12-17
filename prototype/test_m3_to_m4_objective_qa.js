@@ -1,7 +1,8 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 const state=readFileSync('./src/core/GameState.js','utf8');
 

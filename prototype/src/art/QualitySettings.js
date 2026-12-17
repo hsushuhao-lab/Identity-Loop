@@ -44,7 +44,13 @@ export class QualitySettings {
     scares.onchange=()=>{try{localStorage.setItem(scares.id,String(scares.checked))}catch{}};
     for (const [key,preset] of Object.entries(QUALITY_PRESETS)) { const option = new Option(preset.label,key); select.add(option); }
     select.value = this.mode; select.onchange = () => this.apply(select.value);
-    root.querySelector('#haptic-enabled').disabled = typeof navigator.vibrate !== 'function';
+    const haptic=root.querySelector('#haptic-enabled');
+    haptic.disabled=typeof navigator.vibrate!=='function';
+    try{haptic.checked=!haptic.disabled&&localStorage.getItem(haptic.id)==='1';}catch{}
+    haptic.onchange=()=>{
+      try{localStorage.setItem(haptic.id,haptic.checked?'1':'0');}catch{}
+      if(!haptic.checked)navigator.vibrate?.(0);
+    };
     const build = document.querySelector('meta[name="identity-loop-build"]')?.content;
     if (build) installReleaseCheck(root, build);
     document.body.append(root);

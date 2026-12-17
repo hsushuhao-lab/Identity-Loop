@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+const source=readFileSync(new URL('../src/InteractionRouter.js',import.meta.url),'utf8');
 const start=source.indexOf("}else if(gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING')){");
 const end=source.indexOf("}else if(gameState.getFlag('PHONE_RING_ACTIVE')",start);
 assert.ok(start>=0&&end>start);

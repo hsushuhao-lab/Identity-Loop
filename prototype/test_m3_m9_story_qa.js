@@ -1,10 +1,12 @@
+import {prepareFloor} from './src/world/ZoneModules.js';
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PersistentMemory,TRUE_NAME_CANON} from './src/core/PersistentMemory.js';
 
 assert.equal(TRUE_NAME_CANON,'張守恆');
 
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const er=readFileSync('./src/world/zones/FirstCampus2FER.js','utf8');
 const level3=readFileSync('./src/world/Level3FBlockout.js','utf8');
 const ward=readFileSync('./src/world/shared/WardFloorplan.js','utf8');
@@ -12,7 +14,7 @@ const bridge=readFileSync('./src/world/zones/Skybridge.js','utf8');
 const pond=readFileSync('./src/world/zones/EcologyPond.js','utf8');
 const floor6=readFileSync('./src/world/zones/Phantom6F.js','utf8');
 const b2=readFileSync('./src/world/zones/B2Archive.js','utf8');
-const router=readFileSync('./src/world/WorldRouter.js','utf8');
+const router=readFileSync('./src/world/WorldRouter.js','utf8')+readFileSync('./src/world/ZoneModules.js','utf8');
 const routes=readFileSync('./src/world/shared/WorldRoutes.js','utf8');
 const html=readFileSync('./index.html','utf8');
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
@@ -54,7 +56,7 @@ assert(main.includes("frag_givenName_2','恆'"),'M5 true-name fragment missing')
 assert(!bridge.includes("type:'true_name_clue_2'")&&floor6.includes("type:'floor6_stethoscope_search'")&&floor6.includes("type:'floor6_stethoscope_inspect'")&&main.includes("FLOOR6_STETHOSCOPE_INSPECTED"),'the physical name clue must be searched and inspected on 6F');
 
 assert(floor6.includes("type:'floor6_safe_return'")&&!floor6.includes("type:'floor6_chase'"),'M6 must retain safe return and remove the obsolete white-coat chase');
-assert(router.includes("'phantom_6f': Phantom6F")&&routes.includes("phantom_6f_lift"),'M6 route registration missing');
+assert((await prepareFloor('phantom_6f')).name==='Phantom6F'&&routes.includes("phantom_6f_lift"),'M6 route registration missing');
 assert(floor6.includes("title:'臨床技能中心'")&&floor6.includes('Floor6_MedicationCart')&&floor6.includes('Floor6_CrashCart')&&floor6.includes('Floor6_IV_Stand')&&floor6.includes('Floor6_VitalMonitor'),'M6 scene must read as a clinical skills center with medical teaching equipment');
 assert(!floor6.includes("title:'異常檔案區'"),'M6 obsolete rear green board must be removed');
 assert(main.includes("M6_FLOOR6_RESOLVED")&&!main.includes("interactable.type === 'floor6_chase'")&&!memorySource.includes('neverChaseFloor6'),'M6 safe resolution must remain without the obsolete chase override');
@@ -67,7 +69,7 @@ assert(main.includes("gameState.setFlag('B2_IDENTITY_INCOMPLETE',true)")&&main.i
 assert(main.includes("先啟動 B2 封存終端")&&main.includes("B2_FIRE_RECAP_SEEN"),'B2 exit must remain locked until the fire-history recap has been viewed');
 assert(main.includes("火災封存紀錄已播放。資料仍不完整：")&&main.includes("身分矩陣為選擇性比對；可直接離開 B2 返回 316"),'B2 evidence gaps may offer an optional post-recap identity comparison but must never block return to 316');
 assert(main.includes("completeFinalIdentityAt316")&&main.includes("gameState.getFlag('B2_FIRE_RECAP_SEEN')"),'316 final authorization must unlock after the B2 fire recap even if B2 identity reconstruction was incomplete');
-assert(router.includes("'b2_archive': B2Archive")&&routes.includes("b2_archive_entry")&&routes.includes("first_1f_guard_back")&&!routes.includes("b2_archive_lift"),'M7 B2 entry and 1F guard-back exit route registration missing');
+assert((await prepareFloor('b2_archive')).name==='B2Archive'&&routes.includes("b2_archive_entry")&&routes.includes("first_1f_guard_back")&&!routes.includes("b2_archive_lift"),'M7 B2 entry and 1F guard-back exit route registration missing');
 assert(main.includes("M7_B2_RESOLVED")&&main.includes("02:17｜警衛台後方 B-Panel"),'M7 02:17/B2 logic missing');
 
 assert(main.includes("M8_IDENTITY_BATTLE_ACTIVE")&&main.includes("LAST_CALL_SEEN"),'M8 identity battle/last call missing');

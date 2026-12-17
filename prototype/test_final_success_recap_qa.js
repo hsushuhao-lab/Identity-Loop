@@ -1,9 +1,10 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PersistentMemory} from './src/core/PersistentMemory.js';
 
 const director=readFileSync('./src/story/FinalSuccessDirector.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const act=readFileSync('./src/story/ActPresentationDirector.js','utf8');
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 

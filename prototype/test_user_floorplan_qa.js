@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {preloadAssetNames} from './src/art/AssetRegistry.js';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]|
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context})};
 
 const bridge=readFileSync('./src/world/zones/FirstCampus8FBridgeEntry.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 // Mirror production's essential-model readiness before measuring workstation bounds.
 const originalLoad=GLTFLoader.prototype.loadAsync;
 GLTFLoader.prototype.loadAsync=async function(url){

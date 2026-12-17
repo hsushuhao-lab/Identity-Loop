@@ -1,3 +1,4 @@
+import {groupContactShadows} from '../art/ShadowBudget.js';
 import {installGardens} from '../art/HospitalGardens.js';
 // WorldRouter.js - Milestone M13: Central Scene/Zone Router, Traversal Verification & Debug Spawns
 import * as THREE from 'three';
@@ -29,19 +30,11 @@ import {installNightLitter} from '../art/NightLitter.js';
 import {installRuins} from '../art/Ruins.js';
 import {installFlaskKeepsakes} from '../art/FlaskKeepsakes.js';
 
-import { FirstCampus3F } from './zones/FirstCampus3F.js';
-import { FirstCampus4F } from './zones/FirstCampus4F.js';
-import { FirstCampus2FER } from './zones/FirstCampus2FER.js';
-import { FirstCampus1F } from './zones/FirstCampus1F.js';
-import { FirstCampus8FBridgeEntry } from './zones/FirstCampus8FBridgeEntry.js';
-import { Skybridge } from './zones/Skybridge.js';
-import { SecondCampus2F } from './zones/SecondCampus2F.js';
-import { SecondCampusStandardFloor } from './zones/SecondCampusStandardFloor.js';
-import { SecondCampus1F } from './zones/SecondCampus1F.js';
-import { Phantom6F } from './zones/Phantom6F.js';
-import { B2Archive } from './zones/B2Archive.js';
-import { B1DispatchHub } from './zones/B1DispatchHub.js';
-import {WardServiceAnnex,annexDoor} from './zones/WardServiceAnnex.js';
+import {annexDoor} from './shared/AnnexDoor.js';
+import {zoneFactories,prepareAllFloors} from './ZoneModules.js';
+
+// Geometry tests build scenes synchronously outside Vite. Browser QA opts in from main.
+if(import.meta.env?.MODE===undefined)await prepareAllFloors();
 
 export class WorldRouter {
   constructor(scene, camera, controller) {
@@ -64,23 +57,7 @@ export class WorldRouter {
       }
     });
 
-    this.zones = {
-      'first_campus_3f': FirstCampus3F,
-      'first_campus_4f': FirstCampus4F,
-      'first_campus_2f': FirstCampus2FER,
-      'first_campus_1f': FirstCampus1F,
-      'first_campus_8f': FirstCampus8FBridgeEntry,
-      'skybridge': Skybridge,
-      'second_campus_2f': SecondCampus2F,
-      'second_campus_4f_story': SecondCampusStandardFloor,
-      'second_campus_5f': SecondCampusStandardFloor,
-      'second_campus_std': SecondCampusStandardFloor,
-      'second_campus_1f': SecondCampus1F,
-      'phantom_6f': Phantom6F,
-      'b2_archive': B2Archive,
-      'b1_dispatch_hub': B1DispatchHub
-      ,'ward_service_annex':WardServiceAnnex
-    };
+    this.zones = zoneFactories;
 
     this.zoneLabels = {
       'first_campus_3f': '第一院區 3F 行政辦公室與文史館',
@@ -148,12 +125,11 @@ export class WorldRouter {
    * Loads a specific zone by ID and teleports player to a designated spawn point.
    */
   loadZone(zoneId, spawnId = null) {
+    // A failed import must never tear down the current room.
+    if(!this.zones[zoneId])throw new Error('Floor is not prepared: '+zoneId);
     soundManager.stopSpatialCue();
+    this.controller?.highlightSurface?.(null);
     this.beforeZoneChange?.();
-    if (!this.zones[zoneId]) {
-      console.warn(`[WorldRouter] Unknown zone: ${zoneId}, defaulting to first_campus_3f`);
-      zoneId = 'first_campus_3f';
-    }
 
     this.hospitalSimulation?.save();
     // Clean up current zone
@@ -220,6 +196,7 @@ export class WorldRouter {
     if (zoneId === 'first_campus_1f') {
       this.activeZoneInstance.setEntranceClosed(true);
     }
+    groupContactShadows(root);
     this.activeZoneId = zoneId;
 
     // Connect zone colliders, walkables, and interactables to the controller

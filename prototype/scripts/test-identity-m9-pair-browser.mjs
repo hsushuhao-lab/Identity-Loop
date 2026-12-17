@@ -1,3 +1,4 @@
+import {eliminateOthers} from './mark-case-files.mjs';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
@@ -50,6 +51,7 @@ async function start(identity,width=1280){
 }
 async function choose(name){
  await page.locator(`input[name="m9-name"][value="${name}"]`).check();
+ await eliminateOthers(page,name);
  assert.equal(await page.locator('.identity-entry-submit').isEnabled(),true);
 }
 async function check(name,fn){const details=await fn();report.checks.push({name,status:'PASS',details});await save();console.log('M9_PASS',name);}
@@ -58,12 +60,10 @@ try{
  for(const [i,id]of ['LI','ZHANG','ZHOU','CHEN'].entries()){
   const width=i===3?390:1280;const hit=await start(id,width);
   await check(`${id}: four names start unselected, clue list is readable`,async()=>{
-   const hint=page.locator('.identity-selection-form .puzzle-hint');
-   await hint.locator('summary').click();
-   assert.equal(await hint.locator('li').count(),4);
-   assert(!/MED-|員編/.test(await hint.innerText()));
+   const hint=page.locator('.identity-selection-form .case-file');
+   assert.equal(await hint.count(),4);
+   assert(!/MED-|員編/.test((await hint.allInnerTexts()).join('')));
    await shot(`${id}-M9-clues-${width}`);
-   await hint.locator('summary').click();
    await choose(id);await page.evaluate(()=>window.__m9WorldFrame?.());await shot(`${id}-M9-choice-name-${width}`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    return {hit,width,selectedName:IDENTITY_PROFILES[id].name};

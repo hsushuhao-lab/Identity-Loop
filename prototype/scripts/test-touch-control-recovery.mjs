@@ -22,14 +22,14 @@ function fixture(run) {
   const controller = { enabled: false, domElement: element(), touchMove: { x: 0, z: 0 }, resetInput() { resets++; } };
   const controls = new TouchControls(controller, { blocked: () => blocked, hasDialogue: () => dialogue,
     inspect() {}, journal() {}, continueDialogue() {} });
-  try { run({ controls, controller, root, children, classes, tick: () => tick(),
+  try { run({ controls, controller, root, children, classes, tick: () => controller.onInputState(),
     setBlocked: value => blocked = value, setDialogue: value => dialogue = value,
     get interval() { return interval; }, get cleared() { return cleared; }, get observer() { return observer; }, get resets() { return resets; } }); }
   finally { controls.dispose(); for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; } }
 }
 
 test('controls recover after async dialogue completion without another DOM event or objective tap', () => fixture(f => {
-  assert.equal(f.interval, 100);
+  assert.equal(f.interval,undefined);
   assert.equal(f.classes.has('input-blocked'), true);
   assert.equal(f.children.get('#touch-continue').hidden, false);
   f.setDialogue(false); f.controller.enabled = true; f.tick();
@@ -53,9 +53,9 @@ test('dialogue continue is updated when dialogue state changes without DOM class
   assert.equal(f.children.get('#touch-continue').hidden, false);
 }));
 
-test('disposing controls clears the recovery timer and observer', () => fixture(f => {
+test('disposing controls unhooks the controller and observer', () => fixture(f => {
   f.controls.dispose();
-  assert.equal(f.cleared, 42);
+  assert.equal(f.controller.onInputState,null);
   assert.equal(f.observer.disconnected, true);
   assert.equal(f.root.removed, true);
   assert.equal(f.resets, 1);

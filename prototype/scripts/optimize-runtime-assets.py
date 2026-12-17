@@ -58,6 +58,12 @@ def optimize_campus_tree(path: str) -> None:
         raise ValueError("Missing JSON chunk")
     gltf = json.loads(data[20 : 20 + json_len].decode("utf-8"))
 
+    # Meshopt streams use extension offsets into the original binary chunk.
+    # Repacking individual views would corrupt an already optimized release.
+    if "EXT_meshopt_compression" in gltf.get("extensionsUsed", []):
+        print("campusTree.glb already uses Meshopt, keeping encoded geometry and textures")
+        return
+
     bin_hdr = 20 + json_len
     bin_len, bin_type = struct.unpack("<II", data[bin_hdr : bin_hdr + 8])
     if bin_type != 0x004E4942:

@@ -100,6 +100,7 @@ export default defineConfig({
           const worldSharedLow = new Set(['CollisionFactory.js', 'SignAnchor.js', 'AnnieMannequin.js']);
 
           if (norm.endsWith('/src/art/OpeningArtPack.js')) return 'opening-pack';
+          if (file==='meshopt_decoder.module.js')return 'tree-decoder';
           if (norm.includes('/node_modules/three/')) return 'three-vendor';
           if (norm.includes('/src/core/')) return 'story-data';
           if (norm.includes('/src/story/') && !storyNonLeaf.has(file)) return 'story-data';
@@ -111,12 +112,11 @@ export default defineConfig({
           ) {
             return 'world-art';
           }
+          if (norm.includes('/src/world/zones/')||['Level3FBlockout.js','WardFloorplan.js','CollisionHotfix.js'].includes(file))return;
           if (norm.includes('/src/art/') && !artLazy.has(file)) return 'world-art';
           if (norm.includes('/src/world/shared/') && worldSharedLow.has(file)) return 'world-art';
           if (
-            norm.includes('/src/world/zones/') ||
             norm.includes('/src/world/shared/') ||
-            norm.endsWith('/src/world/Level3FBlockout.js') ||
             norm.endsWith('/src/world/CollisionHotfix.js')
           ) {
             return 'world-zones';

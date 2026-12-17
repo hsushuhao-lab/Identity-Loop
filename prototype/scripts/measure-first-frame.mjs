@@ -103,7 +103,7 @@ try {
           observer.observe(document,{childList:true,subtree:true});
         });
         try{
-          const documentResponse=await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded',timeout:150000});
+          const documentResponse=await page.goto(url+'?qa=story&entryOnly=1&identity='+identity,{waitUntil:'domcontentloaded',timeout:150000});
           if(!documentResponse?.ok())throw Error('Opening document returned HTTP '+documentResponse?.status());
           await page.waitForFunction(()=>window.openingTrace.frame&&window.__storyQA?.worldRouter.activeZoneInstance,null,{timeout:150000});
         }catch(error){

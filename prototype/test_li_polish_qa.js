@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
@@ -9,7 +10,7 @@ const scenes=readFileSync('./src/story/IdentityRouteScenes.js','utf8');
 const director=readFileSync('./src/story/IdentityRouteDirector.js','utf8');
 const floor3=readFileSync('./src/world/zones/FirstCampus3F.js','utf8');
 const ward=readFileSync('./src/world/shared/WardFloorplan.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 
 // Bureaucratic temptation is visibly marked as the standard workflow, but requires a second confirmation.
 assert.match(ui,/systemTrap=null/);

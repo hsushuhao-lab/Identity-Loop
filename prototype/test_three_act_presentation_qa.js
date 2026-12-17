@@ -1,8 +1,9 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const director=readFileSync('./src/story/ActPresentationDirector.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 
 assert(director.includes("ACT II · 21:17 之後"),'Act II title card missing');
 assert(director.includes("ACT III · 紀錄覆寫"),'Act III title card missing');

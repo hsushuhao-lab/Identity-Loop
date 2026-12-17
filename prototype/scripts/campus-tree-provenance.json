@@ -95,5 +95,12 @@
       "bytes": 139077,
       "sha256": "30c36ae0d9023400035f0af9d336ed5f73a84bf8a88c8e2bec8faa07d725992b"
     }
-  ]
+  ],
+  "release": {
+    "inputBytes": 7957412,
+    "compressor": "gltfpack 1.3.0 -cc -kn -km -ke",
+    "bytes": 2444920,
+    "sha256": "a71347deef905f9a21b78d90b73714629cfd46d68412618f7590c966d9082190",
+    "triangles": 136564
+  }
 }

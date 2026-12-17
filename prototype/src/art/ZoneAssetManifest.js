@@ -1,3 +1,4 @@
+import {prepareFloor} from '../world/ZoneModules.js';
 import { preloadAssetNames } from './AssetRegistry.js';
 import { preloadMaterialSurfaces } from './MaterialRegistry.js';
 import {preloadAnnieArt} from './AnnieArt.js';
@@ -45,7 +46,7 @@ export async function preloadZoneEssential(zoneId,{routeStep}={}) {
     (zoneId==='first_campus_3f' && routeStep==='M1');
   const needsAnnie=annieZones.has(zoneId) && !deferredTrainer;
   for(let attempt=0;attempt<3;attempt++) {
-    try {return await Promise.all([preloadEntries(manifest.essential),needsAnnie?preloadAnnieArt():null]);}
+    try {return await Promise.all([preloadEntries(manifest.essential),needsAnnie?preloadAnnieArt():null,prepareFloor(zoneId)]);}
     catch(error) {
       if(attempt===2)throw error;
       await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));

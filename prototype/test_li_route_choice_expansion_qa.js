@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {IDENTITY_ROUTES,ROUTE_STEPS} from './src/story/IdentityRoutes.js';
@@ -10,7 +11,7 @@ for(const step of IDENTITY_ROUTES.LI)assert.ok(ROUTE_STEPS[step],step);
 
 const scenes=readFileSync('./src/story/IdentityRouteScenes.js','utf8');
 const director=readFileSync('./src/story/IdentityRouteDirector.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 
 assert.match(scenes,/LI_DUTY_CALL_2000:[\s\S]*值班室電話/);

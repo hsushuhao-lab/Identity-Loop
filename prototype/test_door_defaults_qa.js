@@ -5,7 +5,7 @@ const ward=readFileSync('./src/world/shared/WardFloorplan.js','utf8');
 const access=readFileSync('./src/world/shared/AccessDoor.js','utf8');
 const keyed=readFileSync('./src/world/shared/KeyedKnobDoor.js','utf8');
 const router=readFileSync('./src/world/WorldRouter.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=readFileSync('./src/InteractionRouter.js','utf8');
 
 assert.match(ward,/narrowStationStrip:false/);
 assert.doesNotMatch(ward,/^\s*walls\.line\('x',-6,3\.8,12\);/m);

@@ -1,9 +1,10 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {GameState} from './src/core/GameState.js';
 import {PersistentMemory} from './src/core/PersistentMemory.js';
 
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 const memorySource=readFileSync('./src/core/PersistentMemory.js','utf8');
 

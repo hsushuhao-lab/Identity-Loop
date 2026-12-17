@@ -9,7 +9,7 @@ export class TouchControls {
     this.root.id = 'touch-controls';
     this.root.innerHTML = `<div id="touch-move" aria-label="左側拖曳移動"><span></span></div>
       <button id="touch-interact" aria-label="互動，長按觀察">互動</button>
-      <button id="touch-run">快走</button><button id="touch-journal">紀錄</button>
+      <button id="touch-turn" aria-label="回頭 180 度">回頭</button><button id="touch-run">快走</button><button id="touch-journal">紀錄</button>
       <button id="touch-continue">繼續</button><button id="touch-objective">待辦任務</button>
       <button id="touch-torch" aria-label="巡房手電筒" aria-pressed="false">照明</button>
       <button id="touch-fullscreen">全螢幕</button><button id="touch-cancel-move" hidden>停止前進</button>
@@ -140,6 +140,9 @@ export class TouchControls {
         this.pendingClick=false;clearTimeout(this.pendingInteractionTimer);this.pendingInteractionTimer=null;
       }
     });
+    this.root.querySelector('#touch-turn').onclick=()=>{
+      if(!this.navigationBlocked()&&controller.enabled)controller.turnBack?.();
+    };
     const run=this.root.querySelector('#touch-run');
     run.addEventListener('pointerdown',e=>{
       e.preventDefault();
@@ -163,12 +166,27 @@ export class TouchControls {
     window.addEventListener('resize',reset);
     window.addEventListener('orientationchange',reset);
     document.addEventListener('visibilitychange', reset);
-    // Cover a modal opening while a finger is held down.
-    this.observer = new MutationObserver(() => { if (this.blocked() || !controller.enabled) this.reset(); this.refresh(); });
-    this.observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class','open'] });
-    // Route completion can restore controller.enabled after the final DOM mutation.
-    // Keep the visible controls in sync with that asynchronous state as well.
-    this.refreshTimer = setInterval(() => this.refresh(), 100);
+    // The controller emits state transitions even when the DOM stays still.
+    // Watch only blocking overlays, not the entire changing scene or HUD.
+    this.syncInput=()=>{
+      if((this.navigationBlocked()||!controller.enabled)&&(this.points.size||this.press||this.runId!=null||this.pendingClick))this.reset();
+      this.refresh();
+    };
+    controller.onInputState=this.syncInput;
+    const blockers='.modal-overlay,.cutscene-overlay,#identity-loop-panel,#quality-settings,#subtitle-box,dialog.ward-card';
+    this.observer=new MutationObserver(records=>{
+      for(const record of records||[]){
+        for(const node of record.addedNodes||[]){
+          if(node.matches?.(blockers))watch(node);
+        }
+      }
+      this.syncInput();
+    });
+    const watch=node=>this.observer.observe(node,{attributes:true,attributeFilter:['class','open']});
+    for(const node of document.querySelectorAll?.(blockers)||[])watch(node);
+    this.observer.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
+    const mask=document.querySelector?.('#asset-loading-mask');
+    if(mask?.parentNode&&mask.parentNode!==document.body)this.observer.observe(mask.parentNode,{childList:true});
     this.refresh();
   }
   setActive(active) {
@@ -208,7 +226,7 @@ export class TouchControls {
   dispose() {
     document.removeEventListener?.('pointerdown', this.clearReleasedInteraction, true);
     document.removeEventListener?.('click', this.guardReleasedClick, true);
-    clearInterval(this.refreshTimer);
+    if(this.controller.onInputState===this.syncInput)this.controller.onInputState=null;
     this.observer.disconnect();
     this.fullscreen.dispose();
     window.removeEventListener?.('blur',this.resetHandler);

@@ -1,3 +1,4 @@
+import {vibrateShift} from './ShiftFeedback.js';
 import {hallFright} from './HallFrights.js';
 import {hallOccupied,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
@@ -157,7 +158,8 @@ export class BehindGuardStalker {
     zone.zoneGroup.add(this.root);
     occupyHall(zone,this.root);
 
-    soundManager.playBehindFootstepHalt();
+    soundManager.playBehindFootstepHalt(this.root.position);
+    this.breathAt=.74;
     return true;
   }
 
@@ -188,6 +190,10 @@ export class BehindGuardStalker {
     if (this.state === 'WAITING_BEHIND') {
       // Never auto-despawn while standing behind the player. Wait patiently until the player turns to look.
       this.waitDuration += stepDt;
+      if(this.waitDuration>=this.breathAt){
+        soundManager.playThreatApproach('breath',this.root.position);
+        this.breathAt=this.waitDuration+4.8;
+      }
       if (gaze > 0.60 && dist < 8.5) {
         this.state = 'SEEN_STARING';
         this.seenDuration = 0;
@@ -197,7 +203,7 @@ export class BehindGuardStalker {
           this.rig.head.rotation.x = 0.05;
           this.rig.head.rotation.z = -0.14;
         }
-        soundManager.playJumpScareSting('guard');
+        soundManager.playJumpScareSting('guard',this.root.position);
         controller?.triggerCameraJolt?.(0.055);
         onJumpScare?.('guard', this.root);
       }
@@ -220,10 +226,11 @@ export class BehindGuardStalker {
 
       if (this.seenElapsed >= 0.45 && gaze < 0.12) {
         // Player turned away after seeing him: vanish cleanly out of sight.
+        soundManager.playGuardVanishCue(this.root.position);
         this.state = 'VANISHED';
         this.clearMesh();
         this.zone = null;
-        soundManager.playGuardVanishCue();
+
         onVanish?.();
       }
     }
@@ -295,6 +302,7 @@ export class NightScareDirector {
   }
 
   triggerShock(kind = 'guard', intensity = 1.0) {
+    vibrateShift(intensity>=.6?'shock':'warning');
     this.shockKind = kind;
     this.shockLevel = Math.max(this.shockLevel, Math.max(0, Math.min(1, Number(intensity) || 1)));
     const overlay = globalThis.document?.getElementById?.('scare-overlay');

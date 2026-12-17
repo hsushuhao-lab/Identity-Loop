@@ -1,3 +1,4 @@
+import {transferMap} from './TransferMap.js';
 import { mediaPresentation, sharedPosterCommentary } from '../story/SharedMedia.js';
 import { preloadSharedSequence, renderSharedMemory, drawSharedPhoto, preloadSharedPhoto } from '../art/SharedMediaArt.js';
 import { drawIdentityM6Memory } from '../art/IdentityM6MemoryArt.js';
@@ -1812,6 +1813,8 @@ export class UIManager {
     guide.hidden=true;
     headerEl.append(button);
     listEl.append(guide);
+    let map;
+
     panel.scrollTop=0;
     let timer;
     const update=()=>{
@@ -1823,6 +1826,7 @@ export class UIManager {
       clearInterval(timer);
       guide.hidden=true;
       guide.textContent='';
+      map?.remove();
       button.setAttribute('aria-expanded','false');
     };
     button.onclick=()=>{
@@ -1830,6 +1834,10 @@ export class UIManager {
       if(!guide.hidden)return this.closeTaskGuide();
       update();
       guide.hidden=false;
+      if(item.from&&item.to){
+        map=transferMap(item.from,item.to);
+        guide.before(map);
+      }
       button.setAttribute('aria-expanded','true');
       timer=setInterval(update,300);
     };

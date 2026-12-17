@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import { IdentityManager, IDENTITY_STORAGE_KEY } from './src/core/IdentityManager.js';
 import { IDENTITY_ROUTES, ROUTE_STEPS } from './src/story/IdentityRoutes.js';
@@ -67,7 +68,7 @@ assert.match(routeDirectorSource,/this\.gameState\.getFlag\('OPENED_316'\)/);
 assert.match(routeDirectorSource,/p\.x>3\.2&&p\.x<10\.8&&p\.z>2\.8&&p\.z<8\.2/);
 assert.match(routeDirectorSource,/取得 316 備援鑰匙/);
 assert.match(routeDirectorSource,/走進 316 辦公室，開始正式交班/);
-const mainSourceFor316=readFileSync(new URL('./src/main.js',import.meta.url),'utf8');
+const mainSourceFor316=runtimeSource;
 assert.match(mainSourceFor316,/identityLoopMode[\s\S]*門開了。進去 316，完成今晚的交接。/);
 console.log('PASS M1 regression: starts outside locked 316; physical entry starts handoff, which completes only after log/HIS/key-card');
 
@@ -278,10 +279,10 @@ assert.match(mainSourceFor316,/面對螢幕右轉。沿黃線進原始卷宗覆�
 assert.match(mainSourceFor316,/hiddenIdentity:identityLoopMode\?identityManager\?\.currentIdentity:null/);
 assert.match(mainSourceFor316,/CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••/);
 const identityPanelSource=readFileSync(new URL('./src/ui/IdentityLoopPanel.js',import.meta.url),'utf8');
-assert.match(identityPanelSource,/選擇這一輪值夜班的姓名/);
-assert.match(identityPanelSource,/比對四人的夜班記憶/);
+assert.match(identityPanelSource,/留下一位「符合」的醫師/);
+assert.match(identityPanelSource,/比對本輪紀錄，將三人標為「排除」/);
 assert.match(identityPanelSource,/identity-entry-form/);
-assert.match(identityPanelSource,/正式提交交班/);
+assert.match(identityPanelSource,/蓋章簽退/);
 assert.match(identityPanelSource,/input.type='radio'/);
 assert.doesNotMatch(identityPanelSource,/name.type='text'|employeeId.type='text'/);
 const level3Source=readFileSync(new URL('./src/world/Level3FBlockout.js',import.meta.url),'utf8');

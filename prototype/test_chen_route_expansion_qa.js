@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {IDENTITY_ROUTES,ROUTE_STEPS} from './src/story/IdentityRoutes.js';
@@ -18,7 +19,7 @@ const sound=readFileSync('./src/audio/SoundManager.js','utf8');
 const router=readFileSync('./src/world/WorldRouter.js','utf8');
 const routes=readFileSync('./src/world/shared/WorldRoutes.js','utf8');
 const dispatch=readFileSync('./src/world/zones/B1DispatchHub.js','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const endings=readFileSync('./src/story/IdentityLoopEndings.js','utf8');
 
 assert.match(scenes,/CHEN_OPEN_SKYBRIDGE:[\s\S]*504B 胸痛/);

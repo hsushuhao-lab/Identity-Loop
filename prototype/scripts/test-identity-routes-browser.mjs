@@ -1,3 +1,4 @@
+import {eliminateOthers} from './mark-case-files.mjs';
 import {spawnSync} from 'node:child_process';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
@@ -208,6 +209,7 @@ async function walk(identity,{wrong=false,mobile=false}={}){
       assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),4,'M9 offers only four names');
       const selected=wrong?Object.keys(IDENTITY_PROFILES).find(x=>x!==identity):identity;
       await page.locator(`input[name="m9-name"][value="${selected}"]`).check();
+      await eliminateOthers(page,selected,mobile);
       await shot(`${identity}${wrong?'-wrong':''}${mobile?'-mobile':''}-choice-name`);
       await page.locator('.identity-entry-submit').click();
       await page.waitForFunction(()=>window.__storyQA.identityManager.snapshot().runSave.runEnded===true,{},{timeout:30000});

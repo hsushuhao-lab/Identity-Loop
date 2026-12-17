@@ -113,7 +113,10 @@ export class FinalPatientizationDirector{
       '.fph-dot{height:3px;flex:1;background:#28312b}.fph-dot.done{background:#819989}.fph-dot.current{background:#c2a276}',
       '.fph-help{position:absolute;right:8vw;bottom:2.3vh;color:#6f7972;font:12px monospace;letter-spacing:.08em}',
       '.fph-choice{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:8vh 8vw;text-align:center}',
-      '.fph-choice.visible{display:flex}',
+      '.fph-choice.visible{display:flex;justify-content:safe center;overflow-y:auto;touch-action:pan-y}',
+      '.fph-choice>*{flex-shrink:0;white-space:pre-line}',
+      '.fph-stage{overflow-y:auto;touch-action:pan-y}',
+      '@media(max-width:760px),(max-height:480px){.fph-choice.visible h2,.fph-stage.visible .fph-title{font-size:28px}.fph-stage.visible .fph-body,.fph-choice.visible p{font-size:16px;line-height:1.65}}',
       '.fph-choice h2{font-family:Georgia,"Noto Serif TC","PMingLiU",serif;font-size:clamp(38px,5vw,76px);font-weight:500;letter-spacing:.05em;margin:0 0 18px}',
       '.fph-choice p{max-width:850px;font-size:clamp(17px,1.4vw,23px);line-height:1.9;color:#cbc8bf;margin:0 0 30px}',
       '.fph-buttons{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}',
@@ -136,6 +139,7 @@ export class FinalPatientizationDirector{
       '<div class="fph-help">E / SPACE：繼續</div>',
       '<div class="fph-choice"></div>'
     ].join('');
+    root.querySelector('.fph-stage').addEventListener('click',()=>this.advanceResolve?.());
     document.body.appendChild(root);
     return root;
   }
@@ -196,7 +200,7 @@ export class FinalPatientizationDirector{
     await wait(220);
   }
 
-  #showChoice({onAccept,onEscape}){
+  #showChoice({onAccept,onEscape,conflict}){
     this.choiceVisible=true;
     const choice=this.root.querySelector('.fph-choice');
     const stage=this.root.querySelector('.fph-stage');
@@ -212,6 +216,10 @@ export class FinalPatientizationDirector{
     const body=document.createElement('p');
     body.textContent='現在系統只承認你是 409-A 的病人。你可以接受這份紀錄，讓這次重演永遠停在病房；也可以利用床旁仍在線的舊終端，嘗試覆寫自己的病歷欄位，重新打開 316 的權限驗證。';
 
+    if(conflict){
+      title.textContent='簽退紀錄不符';
+      body.textContent=conflict+'\n名冊把我改成了 409-A 的病人。';
+    }
     const buttons=document.createElement('div');buttons.className='fph-buttons';
     const accept=document.createElement('button');accept.className='accept';accept.textContent='從此住院（結束遊戲）';
     const escape=document.createElement('button');escape.className='escape';escape.textContent='嘗試逃離（嘗試覆寫紀錄）';
@@ -245,14 +253,14 @@ export class FinalPatientizationDirector{
     choice.classList.add('visible');
   }
 
-  async play({fullRecap=true,onAccept,onEscape}={}){
+  async play({fullRecap=true,onAccept,onEscape,conflict=''}={}){
     if(this.active)return false;
     this.active=true;
     this.choiceVisible=false;
     document.exitPointerLock?.();
     this.root.classList.add('active');
     this.root.querySelector('.fph-choice')?.classList.remove('visible');
-    this.root.querySelector('.fph-help').textContent='E / SPACE：繼續';
+    this.root.querySelector('.fph-help').textContent=document.body.classList.contains('touch-mode')?'點一下繼續':'E / SPACE：繼續';
 
     const beats=fullRecap?HISTORY_BEATS:[
       Object.freeze({
@@ -266,7 +274,7 @@ export class FinalPatientizationDirector{
     ];
 
     for(let i=0;i<beats.length;i++)await this.#showBeat(beats[i],i,beats.length);
-    this.#showChoice({onAccept,onEscape});
+    this.#showChoice({onAccept,onEscape,conflict});
     return true;
   }
 

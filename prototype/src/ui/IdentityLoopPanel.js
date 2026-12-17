@@ -1,5 +1,5 @@
 import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFireMemory.js';
-import {nameTrail} from '../story/NameTrail.js';
+import {shiftEvidence,signatureConflict} from '../story/ShiftEvidence.js';
 import {chalkEnding} from '../story/ShiftStory.js';
 import {ruleEnding} from '../story/HospitalRules.js';
 import {archiveEnding} from '../story/WardTape.js';
@@ -82,24 +82,16 @@ export class IdentityLoopPanel{
     this.root.classList.add('visible','m9-open');
     this.root.classList.remove('archive-open','ending-open');
     const review=this.manager.runSave.evidence?.['archive:verdict'];
-    this.root.querySelector('[data-identity-detail]').textContent=review
-      ? '選擇這一輪值夜班的姓名。只需比對自己最初醒來的地點和手上記得的動作。正式提交只有一次。'
-      : '選擇這一輪值夜班的姓名。展開提示，比對開局地點與記得的物件。也可回文史館查閱「1998 夜班核心人員名錄」。正式提交只有一次。';
+    this.root.querySelector('[data-identity-detail]').textContent='1998 夜班核心人員名錄　／　比對本輪紀錄，將三人標為「排除」，留下一位「符合」的醫師。蓋章後無法更改。';
     const choices=this.root.querySelector('[data-identity-choices]');choices.replaceChildren();
-    const form=document.createElement('form');form.className='identity-entry-form identity-selection-form';
+    const form=document.createElement('form');form.className='identity-entry-form identity-selection-form case-board';
     const candidates=getM9Candidates();
-    const roster=document.createElement('details');roster.className='puzzle-hint';
-    const rosterTitle=document.createElement('summary');rosterTitle.textContent='提示｜比對四人的夜班記憶';roster.append(rosterTitle);
-    const rosterList=document.createElement('ul');
-    for(const {name,role,clue} of candidates){
-      const li=document.createElement('li');li.textContent=`${name}（${role}）｜${clue}`;rosterList.append(li);
-    }
-    roster.append(rosterList);
-
+    const {lines,notes}=shiftEvidence(this.manager.runSave);
     const binder=document.createElement('details');binder.className='identity-case-binder';
+    binder.open=true;
     const binderTitle=document.createElement('summary');binderTitle.textContent='回想自己的值班記憶（唯讀）';binder.append(binderTitle);
     const binderList=document.createElement('ul');
-    for(const text of nameTrail(this.manager.runSave,{signing:true})){
+    for(const text of lines){
       const li=document.createElement('li');
       li.textContent='身分線索　'+text;
       binderList.append(li);
@@ -129,39 +121,67 @@ export class IdentityLoopPanel{
       this.deferM9();
     });
     const references=document.createElement('div');references.className='identity-references';
-    roster.name=binder.name='m9-reference';
-    references.append(roster,binder,defer);form.append(references);
+    const exhibits=document.createElement('dl');
+    for(const {kind,text} of notes){
+      const tag=document.createElement('dt'),note=document.createElement('dd');
+      tag.textContent=kind;note.textContent=text;exhibits.append(tag,note);
+    }
+    references.append(binder,exhibits,defer);form.append(references);
 
     const status=document.createElement('div');status.className='identity-entry-status';status.setAttribute('aria-live','polite');
     const summary=document.createElement('p');summary.className='identity-selection-summary';summary.setAttribute('aria-live','polite');
-    const submit=document.createElement('button');submit.type='submit';submit.className='identity-entry-submit';submit.textContent='正式提交交班（不可更改）';submit.disabled=true;
-    let selectedIdentity;
+    const submit=document.createElement('button');submit.type='submit';submit.className='identity-entry-submit';submit.disabled=true;
     const group=document.createElement('fieldset');group.dataset.identityGroup='name';
-    const legend=document.createElement('legend');legend.textContent='姓名';group.append(legend);
-    for(const {identity,name,role,clue} of candidates){
-      const label=document.createElement('label');label.className='identity-selection-option';
-      const input=document.createElement('input');input.type='radio';input.name='m9-name';input.value=identity;input.required=true;
-      const text=document.createElement('span');text.textContent=name;
-      input.addEventListener('change',()=>{
-        selectedIdentity=identity;
-        summary.textContent=`已選擇 ${name}　${role}　／　${clue}`;
-        submit.disabled=false;
-        soundManager.playClick();
-      });
-      label.append(input,text);group.append(label);
+    const legend=document.createElement('legend');legend.textContent='交班資料夾　／　04:09';group.append(legend);
+    const excluded=new Set(),cards=[];
+    let selectedIdentity;
+    function refresh(){
+      const match=candidates.find(c=>c.identity===selectedIdentity);
+      for(const {identity,card,exclude,input} of cards){
+        const out=excluded.has(identity);
+        card.dataset.mark=out?'out':identity===selectedIdentity?'match':'open';
+        input.checked=selectedIdentity===identity;
+        exclude.setAttribute('aria-pressed',String(out));
+        exclude.textContent=out?'撤銷排除':'排除';
+      }
+      submit.disabled=!match||excluded.size!==candidates.length-1;
+      summary.textContent='已排除 '+excluded.size+' / 3　・　'+(match?'符合　'+match.name:'尚未標記符合者');
+      submit.textContent=submit.disabled?'待核　／　簽退章':'蓋章簽退　'+match.name;
     }
-    form.append(group);
+    for(const {identity,name,role,clue} of candidates){
+      const card=document.createElement('section');card.className='case-file';card.dataset.person=identity;
+      const title=document.createElement('h3');title.textContent=name;
+      const position=document.createElement('small');position.textContent=role;
+      const record=document.createElement('p');record.textContent=clue;
+      const actions=document.createElement('div');
+      const label=document.createElement('label');
+      const input=document.createElement('input');input.type='radio';input.name='m9-name';input.value=identity;input.required=true;
+      input.setAttribute('aria-label',name+' 符合');
+      input.addEventListener('change',()=>{
+        excluded.delete(identity);selectedIdentity=identity;refresh();soundManager.playClick();
+      });
+      label.append(input,'符合');
+      const exclude=document.createElement('button');exclude.type='button';exclude.setAttribute('aria-label',name+' 排除');
+      exclude.addEventListener('click',()=>{
+        if(excluded.has(identity))excluded.delete(identity);else excluded.add(identity);
+        if(selectedIdentity===identity)selectedIdentity=null;
+        refresh();soundManager.playClick();
+      });
+      cards.push({identity,card,exclude,input});
+      actions.append(label,exclude);card.append(position,title,record,actions);group.append(card);
+    }
+    form.append(group);refresh();
     let submitting=false;
     form.addEventListener('submit',event=>{
       event.preventDefault();
-      if(submitting||!selectedIdentity)return;
+      if(submitting||!selectedIdentity||excluded.has(selectedIdentity)||excluded.size!==3)return;
       submitting=true;
       for(const input of form.querySelectorAll('input,button'))input.disabled=true;
       const result=this.commit(selectedIdentity);
       if(!result.ok){status.textContent='此回合無法再次提交。';}
     });
-    summary.textContent='尚未選擇姓名';
-    form.append(summary,submit,status);choices.append(form);this.root.scrollTop=0;this.render();
+    const seal=document.createElement('footer');seal.append(summary,submit,status);
+    form.append(seal);choices.append(form);this.root.scrollTop=0;this.render();
   }
   commit(identity){const result=this.manager.commitM9(identity);if(!result.ok)return result;this.root?.classList.remove('m9-open');this.root?.querySelector('[data-identity-choices]')?.replaceChildren();this.render();this.showEnding(result);this.onCommit?.(result);return result;}
   showEnding(result){
@@ -169,6 +189,12 @@ export class IdentityLoopPanel{
     this.root.classList.add('visible','ending-open');
     const body=this.root.querySelector('[data-identity-detail]');body.replaceChildren();
     const title=document.createElement('h3');title.textContent=result.type==='GOOD_END'?getGoodEnding(result.identity).title:'WRONG MEMORY';body.append(title);
+    if(result.type==='WRONG_MEMORY_BAD_END'){
+      const mismatch=document.createElement('p');
+      mismatch.className='case-conflict';
+      mismatch.textContent=signatureConflict(this.manager.runSave,result.selectedIdentity);
+      body.append(mismatch);
+    }
     const lines=result.type==='GOOD_END'?getGoodEnding(result.identity).lines:WRONG_MEMORY_LINES;for(const line of lines){const p=document.createElement('p');p.textContent=line;body.append(p);}
     const fate=document.createElement('blockquote');
     fate.className='night-letter shift-fate';

@@ -1,8 +1,9 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const index=readFileSync('./index.html','utf8');
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
 const art=readFileSync('./src/art/FirstFloorArt.js','utf8');
 const floor=readFileSync('./src/world/zones/FirstCampus3F.js','utf8');

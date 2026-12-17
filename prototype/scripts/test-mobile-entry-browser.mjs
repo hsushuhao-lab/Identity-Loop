@@ -20,11 +20,17 @@ try{
   await p.locator('#shift-sheet button').tap();
   await p.waitForFunction(()=>window.worldRouter?.controller&&!document.querySelector('#asset-loading-mask'));
   const next=p.locator('#touch-continue');
-  for(let i=0;i<20;i++){
-    if(await next.isVisible())await next.tap({timeout:5000});
-    if(await p.evaluate(()=>worldRouter.controller.enabled&&!worldRouter.controller.tapNavigationBlocked()))break;
+  // The bridge starts an automatic call after the briefing. A controller
+  // transition can be observed between the two, before the call is visible.
+  let readyFrames=0;
+  for(let i=0;i<30&&readyFrames<2;i++){
+    if(await next.isVisible())await next.tap();
     await p.waitForTimeout(350);
+    const ready=await p.evaluate(()=>worldRouter.controller.enabled&&!worldRouter.controller.tapNavigationBlocked()&&
+      !document.querySelector('#subtitle-box.dialogue-clickable.visible')&&document.getElementById('touch-continue').hidden);
+    readyFrames=ready?readyFrames+1:0;
   }
+  assert.equal(readyFrames,2,'opening dialogue must release the joystick');
   await p.locator('#touch-interact').waitFor();
   assert.equal(await p.evaluate(()=>typeof window.__storyQA),'undefined');
   const box=await p.locator('#touch-interact').boundingBox();

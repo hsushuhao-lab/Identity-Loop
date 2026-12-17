@@ -1,3 +1,4 @@
+import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {GameState} from './src/core/GameState.js';
@@ -38,7 +39,7 @@ assert.equal(state.gameTime,'21:17');
 assert.equal(state.getDisplayTime(),'21:17');
 assert.equal(state.getFlag('GHOST_REGISTRATION_AVAILABLE'),false);
 
-const main=readFileSync('./src/main.js','utf8');
+const main=runtimeSource;
 const workflow=readFileSync('../.github/workflows/deploy-pages.yml','utf8');
 assert(main.includes("callKind==='ER_JANE_2005'")&&main.includes("callKind==='ER_GHOST_0033'"),'20:05 and 00:33 story triggers must be phone-answer branches');
 assert(main.includes("callKind==='NIGHT_PATROL_2115'"),'21:15 return mission must be a phone-answer branch');

@@ -108,3 +108,59 @@ export function startFoley(ctx, kind, position, camera, done, destination = ctx.
     release();
   }};
 }
+
+// Short procedural effects share a mono input. Track the actor, not the
+// camera's initial bearing. Even when it vanishes the last position remains.
+export function movingCue(ctx, camera, point, destination, seconds, height=0) {
+  const input=ctx.createGain(),nodes=[input];
+  input.channelCount=1;
+  input.channelCountMode='explicit';
+  const paths=[];
+  const end=ctx.currentTime+seconds+.12;
+  const close=()=>{for(const n of nodes)n.disconnect?.();};
+  try{
+    if(!ctx.createPanner||!ctx.listener)throw Error('No 3D listener');
+    orientListener(ctx,camera);
+    const eye=camera.matrixWorld.elements;
+    const dx=eye[12]-point.x,dz=eye[14]-point.z;
+    const sideX=Math.abs(dx)<Math.abs(dz);
+    for(const echo of [false,true]){
+      if(echo&&!ctx.createDelay)break;
+      const pan=ctx.createPanner();nodes.push(pan);
+      pan.panningModel=echo?'equalpower':'HRTF';
+      pan.distanceModel='inverse';pan.refDistance=2.4;pan.rolloffFactor=.32;
+      if(echo){
+        const delay=ctx.createDelay(.1),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+        nodes.push(delay,filter,gain);
+        delay.delayTime.value=.037;filter.type='lowpass';filter.frequency.value=1050;gain.gain.value=.22;
+        input.connect(delay);delay.connect(filter);filter.connect(gain);gain.connect(pan);
+      }else input.connect(pan);
+      pan.connect(destination);
+      paths.push({pan,x:echo&&sideX?Math.sign(dx||1)*4:0,z:echo&&!sideX?Math.sign(dz||1)*4:0});
+    }
+    function update(){
+      for(const {pan,x,z} of paths){
+        if(pan.positionX){
+          pan.positionX.value=point.x+x;pan.positionY.value=point.y+height;pan.positionZ.value=point.z+z;
+        }else pan.setPosition(point.x+x,point.y+height,point.z+z);
+      }
+    }
+    update();
+    return {input,update,close,end,hrtf:true};
+  }catch{
+    close();
+    // Safari versions without an AudioListener implementation can still
+    // project onto the current right axis. Mono is the last resort.
+    if(!ctx.createStereoPanner)return null;
+    const pan=ctx.createStereoPanner();nodes.push(pan);
+    input.connect(pan);pan.connect(destination);
+    function update(){
+      camera.updateWorldMatrix(true,false);
+      const e=camera.matrixWorld.elements;
+      const dx=point.x-e[12],dz=point.z-e[14];
+      pan.pan.value=Math.max(-1,Math.min(1,(dx*e[0]+dz*e[2])/Math.max(.3,Math.hypot(dx,dz))));
+    }
+    update();
+    return {input,update,close,end,hrtf:false};
+  }
+}

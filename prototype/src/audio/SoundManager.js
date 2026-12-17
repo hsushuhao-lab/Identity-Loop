@@ -1,5 +1,5 @@
 import {HospitalScore} from './HospitalScore.js';
-import {orientListener, startFoley} from './SpatialFoley.js';
+import {orientListener, startFoley, movingCue} from './SpatialFoley.js';
 const AUDIO_PREFS_KEY = 'IdentityLoop_Audio_v1';
 
 // SoundManager.js - Procedural Web Audio synthesizer for hospital ambience and interactions
@@ -16,6 +16,7 @@ export class SoundManager {
     this.phoneRingTimer = null;
     this.phoneOscillators = new Set();
     this.phoneRingActive = false;
+    this.movingCues=new Set();
     this.debugCounters = {phoneBurst:0};
     this.pendingRouteTheme=null;
     this.routeTheme=null;
@@ -99,12 +100,17 @@ export class SoundManager {
 
   updateSpatialListener(camera) {
     this.spatialCamera=camera;
-    if(!this.spatialVoice)return;
+    if(!this.spatialVoice&&!this.movingCues.size)return;
     if(this.isMuted || this.ctx.state!=='running' || globalThis.document?.hidden) {
       this.stopSpatialCue();
       return;
     }
-    orientListener(this.ctx,camera);
+    let orient=!!this.spatialVoice;
+    for(const cue of this.movingCues){
+      if(this.ctx.currentTime>=cue.end){cue.close();this.movingCues.delete(cue);}
+      else{cue.update();orient ||= cue.hrtf;}
+    }
+    if(orient)orientListener(this.ctx,camera);
   }
 
   playSpatialCue(kind,position) {
@@ -114,7 +120,40 @@ export class SoundManager {
     return true;
   }
 
-  stopSpatialCue() { this.spatialVoice?.stop(); }
+  stopSpatialCue() {
+    this.spatialVoice?.stop();
+    for(const cue of this.movingCues)cue.close();
+    this.movingCues.clear();
+  }
+
+  incidentBus(point,duration,height=0){
+    if(point&&this.spatialCamera){
+      try{
+        const cue=movingCue(this.ctx,this.spatialCamera,point,this.destinationNode,duration,height);
+        if(cue){this.movingCues.add(cue);return cue.input;}
+      }catch{/* Unavailable panning must not silence the warning. */}
+    }
+    return this.destinationNode;
+  }
+
+  nightPulse(level){
+    if(!level||!this.userUnlocked||!this.isAudioReady()||globalThis.document?.hidden)return;
+    const ctx=this.ctx,t=ctx.currentTime;
+    if(t<(this.nextPulse||0))return;
+    this.nextPulse=t+(level>.02?1.03:1.42);
+    for(const offset of [0,.17]){
+      const start=t+offset,osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.frequency.setValueAtTime(offset?63:76,start);
+      osc.frequency.exponentialRampToValueAtTime(39,start+.14);
+      gain.gain.setValueAtTime(.0001,start);
+      gain.gain.linearRampToValueAtTime(level*(offset ? .63 : 1),start+.023);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+.18);
+      osc.connect(gain);gain.connect(this.destinationNode);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();};
+      osc.start(start);osc.stop(start+.19);
+    }
+  }
+
 
   async ensureRunning() {
     if(this.resumePromise)return this.resumePromise;
@@ -812,11 +851,11 @@ export class SoundManager {
     } catch (e) {}
   }
 
-  playBehindFootstepHalt() {
+  playBehindFootstepHalt(point=null) {
     if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
-      const dest = this.destinationNode;
+      const dest = this.incidentBus(point,.8,.13);
       for (const [offset, f0, f1, level] of [
         [0, 82, 31, 0.11],
         [0.36, 74, 28, 0.13]
@@ -879,11 +918,11 @@ export class SoundManager {
     } catch (e) {}
   }
 
-  playJumpScareSting(kind = 'guard') {
+  playJumpScareSting(kind = 'guard', point=null) {
     if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
-      const dest = this.destinationNode;
+      const dest = this.incidentBus(point,1.2,1.3);
       let sink = dest;
       let limiter = null;
       if (typeof this.ctx.createDynamicsCompressor === 'function') {
@@ -974,11 +1013,11 @@ export class SoundManager {
     } catch (e) {}
   }
 
-  playGuardVanishCue() {
+  playGuardVanishCue(point=null) {
     if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
-      const dest = this.destinationNode;
+      const dest = this.incidentBus(point,.45,1.4);
       for (const [offset, f0, f1, level, type, dur] of [
         [0, 1840, 620, 0.032, 'square', 0.04],
         [0.09, 78, 32, 0.045, 'triangle', 0.13]
@@ -1063,11 +1102,22 @@ export class SoundManager {
     } catch (e) {}
   }
 
-  playThreatApproach(kind = 'patrol') {
+  playThreatApproach(kind = 'patrol', point=null) {
     if (!this.isAudioReady()) return;
     try {
       const now = this.ctx.currentTime;
-      const dest = this.destinationNode;
+      const dest = this.incidentBus(point,1.25,kind==='patrol' ? .12 : 1.44);
+      if(kind==='breath'){
+        const filter=this.ctx.createBiquadFilter(),gain=this.ctx.createGain();
+        const voice=this.ctx.createBufferSource(),buf=this.ctx.createBuffer(1,23040,24000);
+        const data=buf.getChannelData(0);
+        for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/data.length)*(.58+.35*Math.sin(i*.00084));
+        voice.buffer=buf;filter.type='bandpass';filter.frequency.setValueAtTime(1370,now);
+        filter.frequency.exponentialRampToValueAtTime(480,now+.91);gain.gain.value=.14;
+        voice.connect(filter);filter.connect(gain);gain.connect(dest);
+        voice.onended=()=>{voice.disconnect();filter.disconnect();gain.disconnect();};
+        voice.start(now);return;
+      }
       if (kind === 'patrol') {
         for (const offset of [0, 0.42, 0.84]) {
           const t = now + offset;

@@ -1,3 +1,4 @@
+import {runtimeSource} from './runtime-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -704,7 +705,7 @@ test('Neutral shift tasks, spoiler scrubbing, WardDialogue de-escalation, and CS
   const uiSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/ui/UIManager.js'), 'utf8');
   assert.doesNotMatch([indexHtml, shiftSheetSrc, wardSrc, directorSrc, opening, uiSrc].join(' '), /主線|支線|選查|找回名字・脫離輪迴/);
 
-  const mainSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/main.js'), 'utf8');
+  const mainSrc = runtimeSource;
   assert.match(mainSrc, /function animate\(\)\s*\{\s*requestAnimationFrame\(animate\);/);
   assert.doesNotMatch(mainSrc, /\?mode=explore/);
   assert.match(mainSrc, /paintNight\(output\)/);

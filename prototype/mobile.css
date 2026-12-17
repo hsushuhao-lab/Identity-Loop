@@ -170,3 +170,13 @@ body.touch-mode.touch-objective-open #task-panel {
   transform: none;
 }
 
+
+#touch-controls #touch-turn {
+  right:calc(var(--thumb-right) + 82px); bottom:calc(var(--thumb-bottom) + 72px);
+  color:#f1dfba; border-color:#bda57d; background:#243730da;
+}
+#touch-controls.input-blocked #touch-turn,
+#touch-controls:has(#touch-cancel-move:not([hidden])) #touch-turn { visibility:hidden; }
+@media(max-height:360px){
+  .touch-mode:has(#guard-handset:not([hidden])) #touch-controls #touch-torch {right:var(--thumb-right)}
+}

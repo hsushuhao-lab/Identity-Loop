@@ -717,13 +717,13 @@ export class Level3FBlockout {
     // South wall handrail (continuous along window wall)
     const railSouth = new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.10, 0.10), railMat);
     railSouth.position.set(6, 1.05, -2.31);
-    railSouth.castShadow = true;
+    railSouth.castShadow = false;
     this.scene.add(railSouth);
 
     // North wall handrail: West of office door (x: -3.5 to 1.6, length 5.1, center -0.95)
     const railNorthWest = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.10, 0.10), railMat);
     railNorthWest.position.set(-0.95, 1.05, 2.31);
-    railNorthWest.castShadow = true;
+    railNorthWest.castShadow = false;
     this.scene.add(railNorthWest);
 
     // North wall handrail is split around the CPR equipment-room doorway.
@@ -731,13 +731,13 @@ export class Level3FBlockout {
     const railNorthEastWest = new THREE.Mesh(new THREE.BoxGeometry(9.55, 0.10, 0.10), railMat);
     railNorthEastWest.name='RailNorthEast_WestOfStorage';
     railNorthEastWest.position.set(7.975, 1.05, 2.31);
-    railNorthEastWest.castShadow = true;
+    railNorthEastWest.castShadow = false;
     this.scene.add(railNorthEastWest);
 
     const railNorthEastEast = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.10, 0.10), railMat);
     railNorthEastEast.name='RailNorthEast_EastOfStorage';
     railNorthEastEast.position.set(14.875, 1.05, 2.31);
-    railNorthEastEast.castShadow = true;
+    railNorthEastEast.castShadow = false;
     this.scene.add(railNorthEastEast);
     const railBracket=new THREE.BoxGeometry(.055,.055,.18);
     for(const x of [3.55,6.3,9.3,12.4,14.5,15.28]){

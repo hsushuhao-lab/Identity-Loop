@@ -1,3 +1,4 @@
+import {anticipateFloor} from '../world/ZoneModules.js';
 import * as THREE from 'three';
 import {nameCard} from './NameTrail.js';
 import {doubleShift,returnTicket,chalkScenes} from './ShiftStory.js';
@@ -1975,6 +1976,7 @@ export class IdentityRouteDirector {
     const family=this.objectiveZone==='first_campus_4f'&&familyLead(this.manager.runSave);
     // Keep route instructions, solutions and directions behind the player's hint request.
     const place=this.awaitingZone||home;
+    if(this.awaitingZone&&typeof window!=='undefined'&&!document.getElementById?.('asset-loading-mask'))anticipateFloor(place);
     const desk=['316 總醫師辦公室','316 值班簿','316 活動櫃','316 HIS 工作站','316 電子櫃','316 值班鑰匙'];
     const handoff={
       M8:'身分覆核',ZHOU_1F_WARNING_CALL:'警衛台・折起的便條',ZHOU_2F_WARNING_READBACK:'檢傷櫃台・通話紀錄',
@@ -2002,7 +2004,7 @@ export class IdentityRouteDirector {
       {
         id: 'identity-route-objective',
         state: 'active',
-        text:entry,card:nameCard(this.manager.runSave),
+        text:entry,card:nameCard(this.manager.runSave),from:this.worldRouter.activeZoneId,to:place,
         guide:()=>[hint,detour?'天橋連接一院八樓和二院二樓。':
           !hint&&((this.awaitingZone||(!binding.auto&&!binding.proximityBridge))&&this.taskGuide(binding,beat)||objective),family&&familyDirection(this.manager.runSave)].filter(Boolean).join('\n')
       },
@@ -2263,6 +2265,7 @@ export class IdentityRouteDirector {
     const beat = this.beats[this.beatIndex];
     const route = ROUTE_STEPS[this.step];
     const targetZone = this.awaitingZone;
+    await this.prepareZone(targetZone);
     this.worldRouter.loadZone(targetZone, beat?.spawn || route?.spawn);
     await this.onArriveTargetZone();
     return true;
