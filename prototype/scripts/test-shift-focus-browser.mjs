@@ -111,9 +111,9 @@ try{
  await aim([-17.5,1.7,8.86],[-19.55,1.2,5.32]);
  await shot('desk');
  await q(()=>window.__storyQA.worldRouter.activeZoneInstance.unlock302());
- await aim([-8.6,1.7,-4.36],[-8.72,.4,-5.82],'MUSEUM_KEY_302');
+ await aim([-8.6,1.7,-4.36],[-8.72,.4,-5.82],'302_CLAIM_SLIP');
  await shot('archive');
- console.log('PASS administrative staff portrait, both desks and physical archive key');
+ console.log('PASS administrative staff portrait, both desks and numbered claim slip');
  await q(()=>{
    const q=window.__storyQA,m=q.identityManager;
    m.recordEvidence({id:'rule:shadow',category:'route',visibleText:'點名'});

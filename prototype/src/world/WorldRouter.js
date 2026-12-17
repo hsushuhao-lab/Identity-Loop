@@ -83,9 +83,9 @@ export class WorldRouter {
     };
 
     this.zoneLabels = {
-      'first_campus_3f': '第一院區 3F 行政辦公室與文史室',
+      'first_campus_3f': '第一院區 3F 行政辦公室與文史館',
       'first_campus_4f': '第一院區 4F 病房',
-      'first_campus_2f': '第一院區 2F 急診',
+      'first_campus_2f': '第一院區 2F 急診與門診',
       'first_campus_1f': '第一院區 1F 公共服務大廳',
       'first_campus_8f': '第一院區 8F 院史展與天橋前廳',
       'skybridge': '跨院區封閉連通道',

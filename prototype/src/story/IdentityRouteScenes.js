@@ -215,9 +215,9 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
     LI_3F_EVIDENCE: [
       event('三樓交叉核對', [
         {speaker:'內心',text:'B2 只證明四種職務都和事故有關，沒有替我決定我是誰。'},
-        {speaker:'內心',text:'回到三樓。行政辦公室與文史室各還留著一個來源，兩個房間都要確認。'},
+        {speaker:'內心',text:'回到三樓。行政辦公室與文史館各還留著一個來源，兩個房間都要確認。'},
         {speaker:'內心',text:'兩個房間都確認過，就回 316。'}
-      ], '打開行政辦公室與文史室後回 316', { evidenceSweep:true })
+      ], '打開行政辦公室與文史館後回 316', { evidenceSweep:true })
     ],
     M3: [
       event('急診無名掛號', [

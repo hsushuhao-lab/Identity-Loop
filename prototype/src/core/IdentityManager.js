@@ -76,6 +76,7 @@ export class IdentityManager{
     }
     if(runSave.currentIdentity==='ZHOU')runSave.zhouRouteRevision=2;
     if(runSave.currentIdentity&&runSave.runSeed==null){runSave.runSeed=Math.floor(this.rng()*0x1_0000_0000)>>>0;}
+    if(!runSave.completedStoryModules?.includes('B2'))runSave.archiveLoanRequired=true;
     runSave.currentMilestone=IDENTITY_ROUTES[runSave.currentIdentity]?.[runSave.currentRouteStep]||(runSave.runEnded?'M9':metaSave.m10Unlocked?'M10':null);
     runSave.m1HandoffCheckpoint=runSave.currentMilestone==='M1'?validateM1Checkpoint(runSave.m1HandoffCheckpoint,runSave):null;
     // Old released builds accepted only a matched personnel record. Preserve those
@@ -115,7 +116,7 @@ export class IdentityManager{
     const currentIdentity=forceIdentity||this.drawIdentity();
     if(!validIdentity(currentIdentity))throw new Error('Unknown identity seed');
     const runSeed=Math.floor(this.rng()*0x1_0000_0000)>>>0;
-    this.state.runSave={...freshRun(),currentIdentity,currentMilestone:IDENTITY_ROUTES[currentIdentity][0],runSeed,...(currentIdentity==='CHEN'?{chenRouteRevision:1}:{}),...(currentIdentity==='ZHANG'?{zhangRouteRevision:1}:{}),...(currentIdentity==='ZHOU'?{zhouRouteRevision:2}:{})};
+    this.state.runSave={...freshRun(),archiveLoanRequired:true,currentIdentity,currentMilestone:IDENTITY_ROUTES[currentIdentity][0],runSeed,...(currentIdentity==='CHEN'?{chenRouteRevision:1}:{}),...(currentIdentity==='ZHANG'?{zhangRouteRevision:1}:{}),...(currentIdentity==='ZHOU'?{zhouRouteRevision:2}:{})};
     return this.save();
   }
 

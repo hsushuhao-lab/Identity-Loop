@@ -47,7 +47,7 @@ function nextEvidence(seen,at){
   if(at==='FLASK_STATION'&&!seen('FLASK_401')&&!seen('FLASK_316'))return '下聯上被劃掉的「401」還看得清楚。查房時可以去那裡看看，床頭有一張河岸明信片。醫師值班室的鑰匙，要到三樓 316 交班時才能領。';
   if(!seen('FLASK_316'))return '三樓 316 的電話旁有一張摺過的接線紙。去看看誰還在等消息。';
   if(!seen('FLASK_STATION'))return '到四樓護理站，查看電腦旁夾著半枚紅章的寄物下聯。';
-  if(!seen('FLASK_302'))return '到三樓 302 行政主管辦公室，在桌面找寄物上聯。門旁的黃紙留有電子鎖線索。';
+  if(!seen('FLASK_302'))return '到三樓 302 夜間寄物室，在桌面找寄物上聯。門旁的黃紙留有電子鎖線索。';
   if(!seen('FLASK_401'))return '到四樓 401，兩張病床中間的床頭櫃上有一張河岸明信片。';
   if(!seen('FLASK_DUTY'))return '到四樓醫師值班室，舊夜班合照下面放著青色熱水瓶。';
   return findings;

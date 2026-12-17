@@ -94,6 +94,8 @@ const models={
  }
 };
 
+export const rainBoots=models.cleaner;
+
 // Most of the small props have a dedicated tabletop. The others sit on the
 // actual bench seat in the lift lobby, independent of the relief above it.
 const tops={

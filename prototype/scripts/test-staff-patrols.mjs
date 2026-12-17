@@ -5,6 +5,8 @@ import {WorldRouter} from '../src/world/WorldRouter.js';
 import {addClinicStaff,postWitness,installWitnesses} from '../src/art/NightWitnesses.js';
 import {people} from '../src/story/NightInterviews.js';
 import {FPSController} from '../src/player/FPSController.js';
+import {BehindGuardStalker} from '../src/art/NightScareDirector.js';
+import {behindPlayer} from '../src/art/ShiftHauntings.js';
 import {nightTransfer} from '../src/art/NightTransfer.js';
 import {porterAccount,porterStops} from '../src/story/NightPorter.js';
 import {clinicStaff} from '../src/story/WardWitnesses.js';
@@ -109,10 +111,18 @@ assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
      }
    }
  };
+ const guard=new BehindGuardStalker();
+ const otherTick=nightTransfer(zone,porterStops.second_campus_2f,c,{playSpatialCue(){}},()=>.01);
+ assert(guard.spawn(zone,camera,c));
+ for(let i=0;i<180;i++)otherTick(.1,true,true);
+ assert(!actor(),'no porter during a patrol apparition');
+ guard.clear();
  advance(200,false);advance(39);
  assert(!actor(),'no instant appearance or timer during a conversation');
  advance(4);
  const porter=actor();
+ assert.equal(guard.spawn(zone,camera,c),false,'no ambient guard alongside a porter');
+ assert(!behindPlayer(zone,camera,c),'even a forced breach cannot spawn a guard alongside a porter');
  assert(porter?.visible&&porter.position.x<c.position.x,'appears behind player');
  const start=porter.position.clone();
  advance(12);

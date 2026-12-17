@@ -1,16 +1,17 @@
+import {openingBasket,vendingMachine} from './WaitingRoom.js';
 import * as T from 'three';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {addModel} from './NightFurnishings.js';
 
 // The long axis is local X. The brass rail faces the waiting area.
 const places={
- first_campus_1f:[['tank',-6.3,7.28,2],['garden',4.4,-7.22,0],['flowers',-12.8,-6.95],['flowers',7.24,7.28]],
- first_campus_2f:[['garden',-4.6,-2.84,0],['flowers',-11.16,1.85],['flowers',20.7,2.58]],
- first_campus_3f:[['flowers',-4.43,1.78],['flowers',9.98,-1.60],['flowers',-16.56,9.62]],
+ first_campus_1f:[['basket',8.64,6.95,2],['basket',-1.02,5.64,2],['drinks',16.67,7.22,2],['tank',-6.3,7.28,2],['garden',4.4,-7.22,0],['flowers',-12.8,-6.95],['flowers',7.24,7.28]],
+ first_campus_2f:[['drinks',-23.39,.87,1],['flowers',-18,2.63],['flowers',-12.81,-1.58],['flowers',-23.31,-1.44],['garden',-4.6,-2.84,0],['flowers',-11.16,1.85],['flowers',20.7,2.58]],
+ first_campus_3f:[['basket',-15.23,6.02,1],['flowers',-4.43,1.78],['flowers',9.98,-1.60],['flowers',-16.56,9.62]],
  first_campus_4f:[['tank',8.88,5.48,1],['flowers',12.03,2.58],['flowers',15.48,5.39],['garden',4.28,9.38,2],['flowers',-6.92,-14.79]],
- first_campus_8f:[['garden',-15.49,7.36,1],['flowers',-1,5],['flowers',-9.3,-2.62]],
- second_campus_1f:[['garden',65.36,5.78,1],['flowers',66.91,-6.66],['flowers',78.69,8.83]],
- second_campus_2f:[['flowers',78.92,3.52],['garden',69.38,-3.52,0],['flowers',76.47,-2.89]],
+ first_campus_8f:[['basket',-13.4,10.75,2],['basket',-11.96,10.75,2],['garden',-15.49,7.36,1],['flowers',-1,5],['flowers',-9.3,-2.62]],
+ second_campus_1f:[['drinks',79.35,5.58,3],['basket',78.97,3.36,3],['garden',65.36,5.78,1],['flowers',66.91,-6.66],['flowers',78.69,8.83]],
+ second_campus_2f:[['drinks',64.62,9.06,1],['tank',64.63,6.41,1,1.53],['flowers',67.32,5.34],['flowers',78.92,3.52],['garden',69.38,-3.52,0],['flowers',76.47,-2.89]],
  second_campus_5f:[['tank',65.08,6.13,1],['flowers',78.2,3.69],['flowers',65.12,-14.98]],
  ward_service_annex:[['flowers',-5.18,2.8]]
 };
@@ -18,7 +19,7 @@ const turn=Math.PI*2;
 const green=[0x316757,0x60834b,0x759448,0x285e4d,0x43795a];
 const brass=0xc5a56a;
 // Curved blades, folded veins and layered petals share one indexed surface.
-function foliage(root,kind){
+export function foliage(root,kind){
  const water=kind==='tank',long=kind==='garden',position=[],color=[],index=[];
  function blade(x,y,z,angle,rise,span,bend,width,tint){
    const base=position.length/3,c=new T.Color(tint);
@@ -63,7 +64,7 @@ function foliage(root,kind){
  g.setAttribute('color',new T.Float32BufferAttribute(color,3));
  g.computeVertexNormals();
  const plant=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.73}));
- plant.name='Garden_Foliage';root.add(plant);
+ plant.name='Garden_Foliage';root.add(plant);return plant;
 }
 
 function tank(root){
@@ -134,11 +135,14 @@ function tank(root){
 }
 
 export function installGardens(zone,id){
- for(const [kind,x,z,turns=0] of places[id]||[]){
+ for(const [kind,x,z,turns=0,span=1] of places[id]||[]){
    const root=new T.Group();root.name='Garden_'+kind;
    root.position.set(x,0,z);root.rotation.y=turns*Math.PI/2;
    zone.zoneGroup.add(root);
-   if(kind==='tank'){
+   if(kind==='drinks')vendingMachine(root,zone,id);
+   else if(kind==='basket')openingBasket(root);
+   else if(kind==='tank'){
+     if(span>1)root.scale.set(span,1.34,1.12);
      zone.swim=tank(root);
      zone.swim(0); // Position and scale the bubbles before measuring the cabinet.
    }
@@ -157,6 +161,6 @@ export function installGardens(zone,id){
    // Only the solid planter or cabinet blocks the player and walking staff.
    const box=CollisionFactory.addFurniture(zone.colliders,root);
    root.userData.footprint=box;
-   foliage(root,kind);
+   if(kind!=='drinks'&&kind!=='basket')foliage(root,kind);
  }
 }

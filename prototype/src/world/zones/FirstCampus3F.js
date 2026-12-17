@@ -66,6 +66,10 @@ export class FirstCampus3F {
     this.gf.buildCeilingLight(this.zoneGroup,-19,3.15,7.5,.72,7);
 
     const adminDeskSurface=.82;
+    this.loanKey=hospitalKey('AdminArchiveLoan','文史',{desk:true});
+    this.loanKey.position.set(-18.86,adminDeskSurface+.004,5.49);
+    this.loanKey.userData={interactable:true,id:'ADMIN_ARCHIVE_LOAN',type:'secretary',label:'向林佩文借文史館鑰匙'};
+    this.zoneGroup.add(this.loanKey);this.interactables.push(this.loanKey);
     const officeDeskTop=solid(this.zoneGroup,m.floorWood,[-19.25,.78,5.35],[2.25,.08,.85]);
     officeDeskTop.name='AdminDesk_Surface';
     solid(this.zoneGroup,m.metal,[-20.10,.37,5.35],[.08,.74,.08]);
@@ -166,7 +170,7 @@ export class FirstCampus3F {
       interactable:true,id:'3F_ADMIN_DRAWER_MANUAL',type:'admin_drawer_manual_3f',label:'打開最下層抽屜',
       documentTitle:'科秘書備忘錄',
       pages:[
-        '夜間行政備援：若 302 電子門禁於週一重設，請依「行政主管代號＋夜間備援代號」輸入四碼。',
+        '夜間行政備援：若 302 夜間寄物室電子門禁於週一重設，請依「行政主管代號＋夜間備援代號」輸入四碼。',
         '另註：夜間值勤名冊若漏登，以「最後完成電子交班」之紀錄為準。\n\n這句話被紅筆重重畫了兩次。'
       ]
     };
@@ -208,8 +212,16 @@ export class FirstCampus3F {
     this.gf.buildCeilingLight(this.zoneGroup,20,3.15,-4.5,.7,6);
 
     this.accessDoors??={};this.keyedDoors??={};
-    this.archiveDoor=new KeyedKnobDoor(this,{id:'3F_ARCHIVE_DOOR',x:19,z:-1.8,width:1.6,title:'無門牌房間'});
+    this.archiveDoor=new KeyedKnobDoor(this,{id:'3F_ARCHIVE_DOOR',x:19,z:-1.8,width:1.6,title:'文史館'});
     this.archiveDoor.setClosed(true);
+    SignAnchor.buildWallPlaque({scene:this.archiveDoor.hinge,x:.8,y:1.65,z:.056,
+      width:.94,height:.36,code:'3F',title:'文史館',header:'院史典藏　｜　HOSPITAL ARCHIVES',subtitle:'鑰匙借用・行政辦公室　林佩文'});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:19,y:2.81,z:-1.63,rotationY:0,
+      width:2.12,height:.61,code:'3F',title:'文史館',header:'院史典藏　｜　檔案閱覽',subtitle:'借鑰匙請洽行政辦公室・林佩文'});
+    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:-7.4,y:2.78,z:0,width:3.4,
+      text:'← 行政辦公室　｜　316・文史館 →',reverseText:'← 文史館・316　｜　行政辦公室 →'});
+    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:11,y:2.78,z:0,rotationY:-Math.PI/2,
+      text:'文史館　↑　查哨點對面',reverseText:'↑　316・行政辦公室・電梯'});
 
     // Night guard patrol checkpoint opposite the museum wall. The 316 spare key is hidden here.
     this.setGalleryTime = installPatrolGallery(this.zoneGroup, m);
@@ -435,12 +447,6 @@ export class FirstCampus3F {
     if(gameState.getFlag('OPENED_316'))this.levelInstance.open316Door();
     if(gameState.getFlag('LOCKER_OPENED'))this.levelInstance.markLockerOpen(!gameState.isTaskComplete('KEY_PICKUP'));
     if(gameState.getFlag('OFFICE_302_UNLOCKED'))this.levelInstance.unlock302();
-    if(gameState.getFlag('ARCHIVE_ACCESS_KEY')){
-      if(this.levelInstance.museumKey302){
-        this.levelInstance.museumKey302.userData.interactable=false;
-        if(this.levelInstance.museumKey302.userData.targetGroup)this.levelInstance.museumKey302.userData.targetGroup.visible=false;
-      }
-    }
     const storageVisits=Number(gameState.getFlag('STORAGE_ANNE_VISIT_COUNT')||0);
     if(storageVisits>0)this.levelInstance.setAnneStage(Math.min(storageVisits-1,2));
     if(gameState.getFlag('GUARD_FUTURE_ENTRY'))this.setPatrolFutureEntry();

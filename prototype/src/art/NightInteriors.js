@@ -18,12 +18,14 @@ const rooms={
   first_campus_4f:[
     {x:-7.86,z:-6.25,yaw:pi/2,w:3.75,prints:[3,2],furniture:'bench'},
     {x:6.875,z:-11.66,yaw:-pi/2,w:1.05,prints:[0]},
-    {x:6.875,z:-15.67,yaw:-pi/2,w:1.25,prints:[1]}
+    // The wall beside 407 already carries its room number. Hang the entire
+    // bay, including the lamp and shadow, between the 406 jamb and the corner.
+    {x:6.13,z:-15.87,yaw:0,w:1.36,prints:[1]}
   ],
   second_campus_5f:[
     {x:64.14,z:-6.25,yaw:pi/2,w:3.75,prints:[0,1],furniture:'bench'},
     {x:78.875,z:-11.66,yaw:-pi/2,w:1.05,prints:[3]},
-    {x:78.875,z:-15.67,yaw:-pi/2,w:1.25,prints:[2]}
+    {x:78.13,z:-15.87,yaw:0,w:1.36,prints:[2]}
   ],
   first_campus_2f:[
     {x:-8.35,z:-3.28,yaw:0,w:4.9,prints:[1,3],furniture:'chairs'},

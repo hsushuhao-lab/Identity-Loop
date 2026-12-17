@@ -62,7 +62,9 @@ export class KeyedKnobDoor {
     const i=this.zone.colliders.indexOf(this.closedBox);
     if(closed&&i<0)this.zone.colliders.push(this.closedBox);
     if(!closed&&i>=0)this.zone.colliders.splice(i,1);
-    this.interactionData.label=this.interactionData.type==='bathroom_door'?(closed?'開啟淋浴間門':'關閉淋浴間門'):(closed?'喇叭鎖：鑰匙開門':'喇叭鎖：關門');
+    if(this.id==='3F_ARCHIVE_DOOR')this.interactionData.label=closed?'使用鑰匙打開文史館':'關閉文史館門';
+    else if(this.id==='3F_ADMIN_OFFICE_DOOR')this.interactionData.label=closed?'開啟行政辦公室・科秘書林佩文':'關閉行政辦公室門';
+    else this.interactionData.label=this.interactionData.type==='bathroom_door'?(closed?'開啟淋浴間門':'關閉淋浴間門'):(closed?'喇叭鎖：鑰匙開門':'喇叭鎖：關門');
     this.root.updateWorldMatrix(true,true);
   }
 

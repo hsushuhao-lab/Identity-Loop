@@ -856,7 +856,6 @@ function activateB2OverwriteRoute(){
   gameState.setFlag('B2_HISTORY_FALLBACK_ACTIVE',false);
   gameState.setFlag('ARCHIVE_PERSONNEL_OBJECTIVE',zhangIdentityRoute);
   gameState.setFlag('CHEN_B1_DISPATCH_ACCESS',chenDispatchRoute);
-  if(zhangIdentityRoute)gameState.setFlag('ARCHIVE_ACCESS_KEY',true);
   persistentMemory.resolveLegend('lastCall');
   const postB2Objective=identityLoopMode?'面對封存終端右轉，沿黃線到原始卷宗覆核室比對兩份文件。':'返回 316 完成核對。';
   persistentMemory.addJournalNote(
@@ -1203,7 +1202,7 @@ async function handleRule(target,stop){
 }
 controller.onHoverChange = (interactable) => {
   if (interactable) {
-    const key=['key','spare_key_316','museum_key_302','station_key'].includes(interactable.type);
+    const key=interactable.id==='ADMIN_ARCHIVE_LOAN'||['key','spare_key_316','station_key'].includes(interactable.type);
     uiManager.promptEl.classList.toggle('key-pickup',key);
     const action=sightings?.action();
     const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
@@ -1285,6 +1284,16 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 
 controller.onInteract = async (interactable) => {
   flaskPhone.cancelExtension?.();
+  if(interactable.type==='rain_boots'){
+    if(!controller.enabled||!interactable.interactable)return;
+    controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
+    const trace='鞋裡是乾的。地上的紅腳印卻一雙雙朝我走來，最後一對正好停在我腳下。';
+    const note=sightings?readKeepsake(identityManager,'cleaner'):null;
+    soundManager.playPaperSign();
+    uiManager.openArchiveDocument({title:'走廊　／　小紅雨鞋',pages:[trace,...(note?.pages||[])]});
+    if(note)identityRouteDirector.renderObjective();
+    return;
+  }
   if(sightings&&interactable.type==='keepsake'){
     if(!canInspectFlask())return;
     controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
@@ -1439,7 +1448,7 @@ controller.onInteract = async (interactable) => {
       }
     }finally{
       controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
-      identityRouteDirector.renderObjective();
+      if(identityLoopMode&&!exploring)identityRouteDirector.renderObjective();
     }
     return;
   }
@@ -1604,7 +1613,7 @@ controller.onInteract = async (interactable) => {
       }
       if(interactable.doorId==='3F_ARCHIVE_DOOR'&&!gameState.getFlag('ARCHIVE_ACCESS_KEY')){
         soundManager.playClick();
-        uiManager.showSubtitle('值班醫師','「文史館？今晚的正常交班流程沒有提到這裡。先把 316 的交班做完。」',3200);
+        uiManager.showSubtitle('值班醫師','「到電梯廳西側行政辦公室，向林佩文借文史館鑰匙。」',3200);
         return;
       }
       if(!identityLoopMode&&!gameState.getFlag('STAFF_ACCESS_CARD')){
@@ -1659,7 +1668,7 @@ controller.onInteract = async (interactable) => {
           gameState.setFlag('ADMIN_OFFICE_ENTERED',true);
           if(identityLoopMode&&identityRouteDirector.step==='LI_3F_EVIDENCE'){
             identityRouteDirector.renderObjective();
-            uiManager.showSubtitle('值班醫師',gameState.getFlag('ARCHIVE_ROOM_ENTERED')?'「名冊和文史室的紀錄對上了。回 316。」':'「今晚的名冊上也有那個名字。還得去查哨點對面的文史室核對。」',3800);
+            uiManager.showSubtitle('值班醫師',gameState.getFlag('ARCHIVE_ROOM_ENTERED')?'「名冊和文史館的紀錄對上了。回 316。」':'「今晚的名冊上也有那個名字。先跟林佩文確認文史館的鑰匙，再去核對。」',3800);
           }else uiManager.showSubtitle('值班醫師','「行政辦公室還沒鎖。順便核對一下今晚的值勤名冊。」',3000);
         }
       }else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
@@ -1673,7 +1682,8 @@ controller.onInteract = async (interactable) => {
       if(!gameState.getFlag('ARCHIVE_ACCESS_KEY')){
         gameState.setFlag('ARCHIVE_LOCKED_SEEN',true);
         soundManager.playDoorLockClack();
-        uiManager.showSubtitle('值班醫師','「打不開……鑰匙呢？」',2600);
+        if(identityLoopMode&&!exploring)identityRouteDirector.renderObjective();
+        uiManager.showSubtitle('文史館','鑰匙請洽電梯廳西側行政辦公室，找科秘書林佩文。',4600);
         return;
       }
       const wasClosed=keyedDoor.closed;
@@ -1682,8 +1692,8 @@ controller.onInteract = async (interactable) => {
         soundManager.playClick();
         if(wasClosed&&!keyedDoor.closed&&!gameState.getFlag('ARCHIVE_ROOM_ENTERED')){
           gameState.setFlag('ARCHIVE_ROOM_ENTERED',true);
-          if(identityLoopMode&&identityManager?.currentIdentity==='LI'){
-            identityRouteDirector.renderObjective();
+          if(identityLoopMode&&!exploring)identityRouteDirector.renderObjective();
+          if(identityLoopMode&&identityManager.currentRouteStep==='LI_3F_EVIDENCE'){
             uiManager.showSubtitle('內心',gameState.getFlag('ADMIN_OFFICE_ENTERED')?'「兩邊都確認過了。回 316。」':'「還差一份名冊，在電梯旁的行政辦公室。」',3200);
           }
         }
@@ -1867,17 +1877,6 @@ controller.onInteract = async (interactable) => {
     }
     controller.enabled=false;
     uiManager.open302Keypad();
-  } else if (interactable.type === 'museum_key_302') {
-    if(!gameState.getFlag('OFFICE_302_UNLOCKED'))return;
-    if(!gameState.getFlag('ARCHIVE_ACCESS_KEY')){
-      gameState.setFlag('ARCHIVE_ACCESS_KEY',true);
-      gameState.markTaskComplete('ARCHIVE_KEY_FOUND');
-      if(interactable.targetGroup)interactable.targetGroup.visible=false;
-      interactable.interactable=false;
-      soundManager.playKeyPickup();
-      uiManager.showSubtitle('值班醫師','「黃銅牌只刻了兩個字：『文史』……」',3000);
-      uiManager.showPrompt(null);
-    }
   } else if (interactable.type === 'office_phone_316') {
     if(gameState.getFlag('FAST_PATH_3F')&&gameState.getFlag('PHONE_RING_ACTIVE')&&gameState.getFlag('PHONE_CALL_KIND')==='FAST_PATH_316'&&!gameState.getFlag('FAST_PATH_316_CALL_DONE')){
       gameState.setFlag('PHONE_RING_ACTIVE',false);
@@ -2326,7 +2325,7 @@ controller.onInteract = async (interactable) => {
           : exitIdentity==='ZHANG'
             ? '封存層永久關閉；前往 3F 文史館，在系統核銷前完成最後歷史核對。'
             : exitIdentity==='LI'
-              ? '封存層永久關閉；回 3F 行政辦公室與文史室取得兩個獨立來源。'
+              ? '封存層永久關閉；回 3F 行政辦公室與文史館取得兩個獨立來源。'
               : '封存層永久關閉；繼續目前身分路線的最後核對。';
         persistentMemory.addJournalNote('B2_EXIT_RESOLVED',`B2 火災回放已完成。${nextEvidence}`);
       }
@@ -2340,7 +2339,7 @@ controller.onInteract = async (interactable) => {
           : identity==='ZHANG'
             ? {zone:'first_campus_3f',spawn:'m0_3f_corridor',message:'「04:09 系統資料總核銷即將封存。立即前往文史館取得最後歷史拼圖。」'}
             : identity==='LI'
-              ? {zone:'first_campus_3f',spawn:'m0_3f_corridor',message:'「返回 3F：打開行政辦公室與文史室確認後，回 316。」'}
+              ? {zone:'first_campus_3f',spawn:'m0_3f_corridor',message:'「返回 3F：打開行政辦公室與文史館確認後，回 316。」'}
               : identity==='ZHOU'
                 ? {zone:'first_campus_4f',spawn:'m3_4f_nursing_station',message:'「IDENTITY REJECTION ACTIVE。值班身分正在被重新分類。」'}
                 : {zone:'first_campus_3f',spawn:'m0_316_office',message:'「RECORD OVERWRITE ACTIVE。請立即返回 316。」'};
@@ -2834,8 +2833,9 @@ function animate() {
       }
     }
   }
-  if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_3f'){
+  if(worldRouter.activeZoneId==='first_campus_3f'){
     const office=worldRouter.activeZoneInstance;
+    office.loanKey.visible=office.loanKey.userData.interactable=!gameState.getFlag('ARCHIVE_ACCESS_KEY');
     if(!office.secretary&&!office.adminOfficeDoor.closed){
       office.secretary=addStaff(office,['admin','林佩文','科秘書',-20.55,7.58,-Math.PI/2,0xead9bc]);
 

@@ -1,3 +1,4 @@
+import {hallOccupied,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 
@@ -268,12 +269,14 @@ export class NightThreatDirector {
     const touch = Boolean(this.isTouchMode?.());
 
     if (resolvedKind === 'patrol_sweep') {
+      if (hallOccupied(zone)) return false;
       const spot = findForwardFloorSpot(this.controller, camera, [6.2, 5.2, 4.2, 3.2]);
       let mesh = null;
       if (spot && zone.zoneGroup) {
         mesh = buildPatrolShadowMesh();
         mesh.position.set(spot.x, spot.y, spot.z);
         zone.zoneGroup.add(mesh);
+        occupyHall(zone,mesh);
       }
 
       this.activeThreat = {

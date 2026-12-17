@@ -118,6 +118,7 @@ export class SignAnchor {
       depth = 0.05,
       rotationY = 0,
       text = '◀ 3F 電梯大廳 ｜ 2F 急診・4F 病房區 ▶',
+      reverseText = text,
       bgColor = '#234a36',
       borderColor = '#b6d3c3'
     } = options;
@@ -132,27 +133,29 @@ export class SignAnchor {
     );
     group.add(box);
 
-    // 2. High-res Canvas for front and back
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, 512, 128);
-    ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(6, 6, 500, 116);
+    function signFace(message){
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, 500, 116);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim(), 256, 64, 464);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(message.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim(), 256, 64, 464);
 
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
 
-    const signMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+      return new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+    }
+    const signMat=signFace(text);
 
     // Front face
     const frontMesh = new THREE.Mesh(
@@ -165,7 +168,7 @@ export class SignAnchor {
     // Back face
     const backMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(width - 0.02, height - 0.02),
-      signMat
+      reverseText===text?signMat:signFace(reverseText)
     );
     backMesh.rotation.y = Math.PI;
     backMesh.position.set(0, 0, -depth / 2 - 0.002);

@@ -1,3 +1,4 @@
+import {installClinicWing} from '../../art/ClinicWing.js';
 import {wardrobe} from '../../art/NightCabinets.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 import {worldNarrative,isIdentityRouteMode} from '../../story/IdentityPrivacy.js';
@@ -42,7 +43,7 @@ export class FirstCampus2FER {
     this.gf.buildFloor(this.zoneGroup, this.walkables, -8, 0, 0, 8, 7, this.gf.materials.floorTile);
     this.gf.buildCeiling(this.zoneGroup, -8, 3.2, 0, 8, 7);
 
-    this.gf.buildWall(this.zoneGroup, this.colliders, -12, 1.6, 0, 0.4, 3.2, 7); // West perimeter wall
+    installClinicWing(this);
     for(const x of [-10.8,-5.2])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,3.5,2.4,3.2,.4);  // North wall of arrival lobby
     this.gf.buildWall(this.zoneGroup, this.colliders, -8, 1.6, -3.5, 8, 3.2, 0.4); // South wall of arrival lobby
 
@@ -609,7 +610,7 @@ export class FirstCampus2FER {
       add(m.bedSheet,[x,1.66,-9.151],[.06,.15,.005]);
     }
     // Threshold and floor expansion joint details follow the existing exterior slab.
-    add(m.stainless,[-11.598,1.25,0],[.012,2.3,.012]);
+    add(m.stainless,[-12,.008,0],[.17,.016,2.8]);
     add(m.stainless,[22,.012,0],[.22,.024,2.32]);
     [-3.65,3.65].forEach(z=>add(m.metal,[26,.008,z],[7.8,.016,.09]));
     for(let x=22.2;x<30;x+=.18) {

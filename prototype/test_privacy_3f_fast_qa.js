@@ -25,7 +25,7 @@ assert(ui.includes("p==='QL1700'"),'HIS password verifier must match the duty bo
 assert(floor.includes('夜間醫師值勤名冊'),'Physician roster must exist inside the 3F administrative office');
 assert(!art.includes('夜間醫師值勤名冊'),'Corridor roster must be removed so the storage-room doorway stays visible');
 assert(!art.includes("13.15])asset('bench'"),'No bench may sit in front of the storage-room doorway');
-assert(floor.includes("title:'無門牌房間'")&&floor.includes("requires:'ARCHIVE_ACCESS_KEY'"));
+assert(floor.includes("title:'文史館'")&&floor.includes("requires:'ARCHIVE_ACCESS_KEY'"));
 assert(floor.includes("bookshelfCount:4")&&floor.includes("type:'archive_document'"));
 assert(floor.includes("ARCHIVE_UNINDEXED_HANDOFF"),'Unindexed handoff clue missing');
 assert(!floor.includes('buildRoomWing'),'Generic archive wing must not reintroduce the stray partition');
@@ -41,9 +41,9 @@ assert(!main.includes('ContactShadows'),'3F floor-ring SSAO artifact path must b
 assert(!art.includes("box(-8.25,.47"),'Lobby benches must not sit in the 302/core doorway axes');
 assert(!art.includes("box(-6.35,1.72,-3.27"),'Legacy duplicate 3F bulletin overlay must be removed');
 assert(level.includes("type:'office_302_inspect'")&&level.includes("caseBack.position.set(-6.35,1.73,-3.28)"),'302 clue must be a wall-mounted inspectable bulletin case');
-assert(main.includes("ARCHIVE_ACCESS_KEY"),'Museum door must require the dedicated 4F key');
-assert(main.includes("office_302_keypad")&&main.includes("office_302_inspect")&&main.includes("museum_key_302"),'302 keypad/inspect/museum-key interactions missing');
-assert(level.includes("code:'3082'")&&level.includes("MUSEUM_KEY_302"),'302 code puzzle or brass key missing');
+assert(main.includes("ARCHIVE_ACCESS_KEY"),'Museum door must require the secretary loan');
+assert(main.includes("office_302_keypad")&&main.includes("office_302_inspect")&&!main.includes("museum_key_302"),'302 keypad/inspect/deposit interactions missing');
+assert(level.includes("code:'3082'")&&level.includes("302_CLAIM_SLIP")&&!level.includes("MUSEUM_KEY_302"),'302 code puzzle or claim slip missing');
 assert(index.includes('inspect302-modal')&&ui.includes('open302Inspect'),'302 inspect-mode UI missing');
 assert(ui.includes("FOUND_302_CODE")&&ui.includes("……3082 嗎？"),'302 inspect discovery feedback missing');
 assert(level.includes('每週一重設')&&level.includes('夜間告示'),'302 keypad note must direct player to the opposite bulletin');

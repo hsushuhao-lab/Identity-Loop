@@ -1,3 +1,4 @@
+import { borrowArchiveKey } from '../core/ArchiveAccessRecovery.js';
 import {mountQuestions,speakerRole} from './AskWitness.js';
 import {familyScene,familyLead,recordFamily} from '../story/FamilyRound.js';
 import {redThread} from '../story/NameTrail.js';
@@ -405,14 +406,20 @@ export function talkToSecretary(manager,state,objective,sound){
      '「你來得正好。院方要我把昨晚的值勤表抽掉。你看，日期怎麼跟今天一樣？」';
    card.render('三樓行政辦公室　／　科秘書','林佩文',cue,'夜間交接',portraitImage,[
      ['查班表，我接著去哪裡？','next'],['比對兩張值勤表','compare'],
-     ['布告欄上那張畫是誰的？','child'],...threadTopic(manager,'admin'),['先去值班','leave']
+     ['布告欄上那張畫是誰的？','child'],...threadTopic(manager,'admin'),
+     [state.getFlag('ARCHIVE_ACCESS_KEY')?'再問一次文史館怎麼走':'借用文史館鑰匙','borrow'],['先去值班','leave']
    ],answer);
  }
  function answer(choice){
    if(choice==='keepsake')return askAboutChild(card,manager,'admin',sound);
    if(choice==='leave'){card.close();return;}
    let reply;
-   if(choice==='next')reply='「我幫你看過班表了。先辦這件事。」\n'+next;
+   if(choice==='borrow'){
+     const issued=borrowArchiveKey(manager,state);
+     if(issued)playCue(sound,'playKeyPickup');
+     reply=(issued?'林佩文把一把黃銅鑰匙放進你手裡。\n「借用簿先別簽。你看，今晚這一欄……已經有你的筆跡了。」':'「鑰匙在你身上，別再借第二次了。」')+
+       '\n「經過 316 往東走。走廊盡頭，查哨點正對面那扇門就是文史館。」';
+   }else if(choice==='next')reply='「我幫你看過班表了。先辦這件事。」\n'+next;
    else if(choice==='child'){
      const seen=e['rule:chalk:office'];
      reply=seen?'「那是小滿小時候的字。她長大後回來值夜班，還在守則上畫了同樣的格子。」\n她翻過畫紙，背面寫著：「媽媽，今天換我接妳。」':

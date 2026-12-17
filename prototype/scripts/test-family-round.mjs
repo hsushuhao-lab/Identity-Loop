@@ -58,6 +58,29 @@ for(const floor of floors){
    assert.notEqual(c.supportedHeight(o.position.x,o.position.z),null);
    assert(!zone.colliders.some(v=>v!==box&&v.intersectsBox(box)),floor+' occupied '+o.position.toArray());
  }
+ if(floor==='first_campus_2f'){
+   for(let i=0;i<=65;i++){
+     const x=-8-i*.2;
+     assert(!c.checkCollision(x,0)&&c.supportedHeight(x,0)!==null,'access to west wing');
+   }
+   for(const x of [-15,-21])for(let i=0;i<=22;i++){
+     assert(!c.checkCollision(x,-i*.2)&&c.supportedHeight(x,-i*.2)!==null,'clear clinic doorway');
+   }
+ }
+ if(floor==='first_campus_4f'||floor==='second_campus_5f'){
+   const art=zone.zoneGroup.getObjectByName('NightWardJoinery');
+   const prints=art.children.find(o=>o.material?.name==='hospital/framed-night-print');
+   const points=prints.geometry.attributes.position;
+   let corner=0;
+   for(let i=0;i<points.count;i++){
+     const x=points.getX(i)-zone.planOrigin,z=points.getZ(i);
+     if(x<4||z>-14)continue;
+     // Clearance for the mat, timber frame, corner wall and door jamb.
+     assert(x>5.49&&x<6.79&&z>-15.79&&z<-15.7,'ward print clips through corner or door');
+     corner++;
+   }
+   assert.equal(corner,4,'all corners of the print beside room 06');
+ }
  if(!['first_campus_2f','first_campus_4f','second_campus_5f'].includes(floor))continue;
  const tick=addShiftCast(zone,floor);
  if(zone.keyedDoors?.room_404)zone.keyedDoors.room_404.setClosed(false);

@@ -1,3 +1,4 @@
+import {restoreEarnedArchiveAccess} from '../core/ArchiveAccessRecovery.js';
 import {leads,kinds,register,chapter,zones,signals,serviceFloors} from './OpenCase.js';
 import {CaseMap} from '../ui/CaseMap.js';
 import {showTraceMark} from '../ui/TraceMark.js';
@@ -63,7 +64,7 @@ export class OpenRounds{
      const d=o.userData||o,l=this.lookup(d);
      if(l&&d.interactable!==false&&d.type!=='witness')d.label=l.label;
      if(d.type==='office_316_door')d.label='開啟 316 辦公室';
-     if(d.id==='302_CODE_BOARD')d.label='讀行政室公告';
+     if(d.id==='302_CODE_BOARD')d.label='查看寄物室夜間門禁公告';
    }
    this.save();
    this.map.update();
@@ -72,7 +73,7 @@ export class OpenRounds{
  start(openingZone,spawn){
    this.state.setFlag('STAFF_ACCESS_CARD',true);
 
-   this.state.setFlag('ARCHIVE_ACCESS_KEY',true);
+   restoreEarnedArchiveAccess(this.state,this.manager.runSave);
    this.state.setFlag('CHEN_DISPATCH_LOG_VERIFIED',true);
    this.world.loadZone(zones[this.data.floor]||openingZone,spawn);
    this.enter();this.controller.enabled=true;
@@ -93,7 +94,6 @@ export class OpenRounds{
      return true;
    }
    const detail={
-     '302_CODE_BOARD':'公告下方貼了一張便條。「火警後的名冊更正，請用複寫紙。正本交 316，底聯送 B2。」',
      BED33_BOARD:'登記板只排到 408。第 33 格背面，一條舊電線接到值班廣播。',
      SIGNAL_LEDGER_FOLDER:'把複寫底板斜過來，讀出一行壓痕。「留守人員改列轉院，不列失蹤。」',
      HOSPITAL_TERMINAL:'最後一筆列印工作來自 B2。檔名是「留守名冊」，紙匣卻裝著轉院單。',
@@ -107,6 +107,7 @@ export class OpenRounds{
    if(d.id==='CHEN_DISPATCH_LOCKER_READER'){
      this.state.setFlag('CHEN_DISPATCH_LOCKER_OPENED',true);zone.syncStoryState();audio.playDoorLockClack();return true;
    }
+   if(d.doorId==='3F_ARCHIVE_DOOR'||d.type==='office_302_inspect'||d.type==='office_302_keypad')return false;
    if(d.type==='duty_door'){
      const door=zone.keyedDoors?.[d.doorId]||zone.dutyDoor;
      if(door?.toggle(controller.position))audio.playDoorLockClack();

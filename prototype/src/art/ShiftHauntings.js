@@ -1,3 +1,4 @@
+import {hallOccupied,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
 import {face,printed,wetSole,wallVisitor,sealDesign,torchHits} from './LiftLanding.js';
 import {makePatrolGuard} from './NightWitnesses.js';
@@ -138,6 +139,7 @@ function project(zone,camera,controller,kind,design){
 // A second attendant walks up behind the player after a breach. Only spawn
 // on continuous walkable floor. This echo never blocks movement or an E ray.
 export function behindPlayer(zone,camera,controller){
+  if(hallOccupied(zone))return;
   const back=camera.getWorldDirection(new THREE.Vector3()).negate();
   back.y=0;
   if(back.lengthSq()<.1)return;
@@ -151,6 +153,7 @@ export function behindPlayer(zone,camera,controller){
   const heading=Math.atan2(back.x,back.z);
   const {root,animate,head}=makePatrolGuard(p.x,p.z,heading);
   zone.zoneGroup.add(root);
+  occupyHall(zone,root);
   root.name='NightShift_Double';
   soundManager.playSpatialCue('step',root.position);
   let age=0,seen=false,seenElapsed=0;

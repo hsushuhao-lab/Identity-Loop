@@ -39,12 +39,12 @@ assert.match(lost.userData.pages[1],/東廊盡頭/);
 assert.match(nightNote?.userData.documentTitle??'',/備鑰借用簿/);
 assert.match(nightNote.userData.pages[1],/兩行一樣的簽名/);
 const docs=documents.filter(o=>![teaNote,windowNote,liftNote,lost,nightNote].includes(o));
-assert.equal(docs.length,11,'3F must expose five museum files, the interactive history-photo wall, two office secrets and three 1F hint files');
+assert.equal(docs.length,12,'3F must expose a claim slip, five museum files, the interactive history-photo wall, two office secrets and three 1F hint files');
 assert.deepEqual(new Set(docs.map(o=>o.userData.id)),new Set([
   '316_HINT_1F_SECURITY','316_HINT_1F_SERVICE','316_HINT_OLD_ROUTE',
   'ARCHIVE_NIGHT_RECORD','ARCHIVE_BUILDING_NOTE','ARCHIVE_PHOTO_ENVELOPE',
   'ARCHIVE_UNINDEXED_HANDOFF','ARCHIVE_PERSONNEL_1998','ARCHIVE_HISTORY_PHOTO_WALL',
-  '316_DRAWER_NOTE','316_OLD_SHIFT_MEMO'
+  '316_DRAWER_NOTE','316_OLD_SHIFT_MEMO','302_CLAIM_SLIP'
 ]));
 assert.equal(zone.officeSecrets?.count,2,'316 must contain two optional secret clues');
 assert(zone.secretArchive?.documentIds.includes('ARCHIVE_PERSONNEL_1998'),'3F archive must include the 1998 4+3 personnel file');
@@ -59,7 +59,8 @@ assert.equal(zone.levelInstance?.office302?.code,'3082');
 assert.equal(zone.levelInstance?.office302Keypad?.userData?.type,'office_302_keypad');
 assert.equal(zone.levelInstance?.office302Clue?.userData?.type,'office_302_inspect');
 assert.deepEqual(zone.levelInstance?.office302?.bulletin,[-6.35,1.73,-3.18]);
-assert.equal(zone.levelInstance?.museumKey302?.userData?.type,'museum_key_302');
+assert.equal(zone.levelInstance.claimSlip302.userData.interactable,false);
+assert.equal(zone.levelInstance.claimSlip302.userData.type,'archive_document');
 assert.equal(zone.levelInstance?.storageRoom?.anne,true);
 assert.equal(zone.levelInstance?.anneStage,0);
 assert(zone.levelInstance?.storageDoor,'Storage-room door missing');
@@ -94,6 +95,7 @@ assert.deepEqual(zone.coreOffice3F?.bounds,[-22,3.5,-16,11.5]);
 assert.deepEqual(zone.coreOffice3F?.door,[-16,1.7,7.5]);
 
 zone.levelInstance.unlock302();
+assert.equal(zone.levelInstance.claimSlip302.userData.interactable,true);
 const doorway302=new THREE.Box3(new THREE.Vector3(-9.82,.10,-4.05),new THREE.Vector3(-9.18,1.8,-3.28));
 const blockers302=zone.colliders.filter(c=>c.intersectsBox(doorway302));
 console.log('302 doorway blockers',blockers302.map(b=>({min:b.min.toArray(),max:b.max.toArray()})));

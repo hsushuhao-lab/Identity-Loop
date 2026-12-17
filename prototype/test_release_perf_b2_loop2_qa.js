@@ -60,7 +60,7 @@ for(const zone of ['first_campus_3f','first_campus_4f','first_campus_2f','first_
 assert(b2.includes("type:'b2_exit_door'")&&!b2.includes('B2_EscapeStairwell'),'B2 must have a door exit and no stairwell');
 assert(main.includes("identity==='CHEN'")&&main.includes("zone:'b1_dispatch_hub',spawn:'chen_b1_dispatch'"),'Chen must leave B2 for the B1 dispatch route');
 assert(main.includes("identity==='ZHANG'")&&main.includes("zone:'first_campus_3f',spawn:'m0_3f_corridor'"),'Zhang must leave B2 for the 3F archive route');
-assert(main.includes("identity==='LI'")&&main.includes("返回 3F：打開行政辦公室與文史室確認後，回 316。"),'Li must leave B2 for the 3F evidence sweep');
+assert(main.includes("identity==='LI'")&&main.includes("返回 3F：打開行政辦公室與文史館確認後，回 316。"),'Li must leave B2 for the 3F evidence sweep');
 assert(main.includes("identity==='ZHOU'")&&main.includes("zone:'first_campus_4f',spawn:'m3_4f_nursing_station'"),'Zhou must leave B2 for M8 identity rejection on 4F');
 assert(main.includes("worldRouter.loadZone(destination.zone,destination.spawn)"),'B2 exit must load the route-specific destination rather than a stale hard-coded floor');
 assert(main.includes("B2_EXITED_PERMANENTLY"),'B2 one-way exit lockout missing');

@@ -1,3 +1,4 @@
+import {hallOccupied,occupyHall} from './HallEncounter.js';
 import * as T from 'three';
 import {addModel} from './NightFurnishings.js';
 import {addStaff} from './NightWitnesses.js';
@@ -102,6 +103,7 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
    if(!playing)return;
    if(!dir){
      if((wait-=dt)>0||Math.hypot(player.x-stop.at[0],player.z-stop.at[1])>14)return;
+     if(hallOccupied(zone)){wait=5+random()*6;return;}
      updateView();
      const lane=findLane(controller,view,random);
      if(!lane){wait=1.4+random()*2;return;}
@@ -113,6 +115,7 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
      }
      pose.root.position.copy(lane.start);
      pose.root.visible=pose.root.userData.interactable=true;
+     occupyHall(zone,pose.root);
      pose.yaw=Math.atan2(-dir.x,-dir.z);
      bounds(pose.body,pose.root.position,dir);
      age=pose.distance=0;

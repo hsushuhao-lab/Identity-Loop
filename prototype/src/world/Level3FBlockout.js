@@ -165,7 +165,7 @@ export class Level3FBlockout {
 
     const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.02,2.30,.08),doorMat);
     leaf.position.set(-9.5,1.15,-3.47);leaf.castShadow=true;
-    leaf.userData={interactable:true,id:'302_KEYPAD_DOOR',type:'office_302_keypad',label:'302 行政主管／科秘書辦公室｜電子鎖'};
+    leaf.userData={interactable:true,id:'302_KEYPAD_DOOR',type:'office_302_keypad',label:'302 夜間寄物室｜電子鎖'};
     this.scene.add(leaf);this.interactables.push(leaf);this.office302Door=leaf;this.office302Open=false;
 
     // Narrow frosted vision panel keeps the office visually private while making the door feel real.
@@ -180,8 +180,8 @@ export class Level3FBlockout {
     // Room plaque above the door.
     const signCanvas=document.createElement('canvas');signCanvas.width=720;signCanvas.height=190;const sctx=signCanvas.getContext('2d');
     sctx.fillStyle='#edf2ee';sctx.fillRect(0,0,720,190);sctx.fillStyle='#24513a';sctx.fillRect(0,0,720,44);
-    sctx.fillStyle='#173127';sctx.font='bold 34px sans-serif';sctx.fillText('302 行政主管／科秘書辦公室',28,112);
-    sctx.fillStyle='#5b6b62';sctx.font='18px sans-serif';sctx.fillText('ADMINISTRATION / SECRETARY OFFICE',30,154);
+    sctx.fillStyle='#173127';sctx.font='bold 34px sans-serif';sctx.fillText('302 夜間寄物室',28,112);
+    sctx.fillStyle='#5b6b62';sctx.font='18px sans-serif';sctx.fillText('NIGHT DEPOSIT / LOST PROPERTY',30,154);
     const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.44),new THREE.MeshBasicMaterial({map:signTex}));
     sign.position.set(-9.5,2.68,-3.385);this.scene.add(sign);
@@ -214,17 +214,24 @@ export class Level3FBlockout {
     const note=new THREE.Mesh(new THREE.PlaneGeometry(.32,.23),new THREE.MeshBasicMaterial({map:noteTex}));
     note.position.set(-8.48,1.53,-3.375);this.scene.add(note);
 
-    // A small desk and bottom drawer containing the brass museum key.
+    // The numbered claim card stays in the drawer even after the stamped return.
     const desk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.78),this.materials.wood);desk.position.set(-9.4,.78,-6.35);this.scene.add(desk);
     for(const x of [-10.15,-8.65]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.72,.08),this.materials.fixture);leg.position.set(x,.38,-6.35);this.scene.add(leg);}
     const drawer=new THREE.Mesh(new THREE.BoxGeometry(.62,.55,.62),this.materials.wall);drawer.position.set(-8.72,.30,-6.15);this.scene.add(drawer);
-    const keyGroup=hospitalKey('MuseumBrassKey_302','文史');
-    // Hang it on the exposed drawer face, clear of the desktop.
-    keyGroup.position.set(-8.72,.50,-5.824);keyGroup.visible=false;this.scene.add(keyGroup);
-    const keyHit=new THREE.Mesh(new THREE.BoxGeometry(.68,.62,.74),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-    keyHit.position.set(-8.72,.32,-6.15);
-    keyHit.userData={interactable:false,id:'MUSEUM_KEY_302',type:'museum_key_302',label:'拿取 302 抽屜上的文史室鑰匙',targetGroup:keyGroup};
-    this.scene.add(keyHit);this.interactables.push(keyHit);this.museumKey302=keyHit;
+    const tag=document.createElement('canvas');tag.width=384;tag.height=216;
+    const ink=tag.getContext('2d');
+    ink.fillStyle='#f6e5bc';ink.fillRect(0,0,384,216);
+    ink.strokeStyle=ink.fillStyle='#8d2b1d';ink.lineWidth=5;ink.strokeRect(10,10,364,196);
+    ink.textAlign='center';ink.font='bold 45px sans-serif';ink.fillText('寄　物　卡',192,68);
+    ink.font='bold 98px monospace';ink.fillText('№ 07',192,172);
+    const map=new THREE.CanvasTexture(tag);map.colorSpace=THREE.SRGBColorSpace;
+    const slip=new THREE.Mesh(new THREE.PlaneGeometry(.5,.28),new THREE.MeshBasicMaterial({map}));
+    slip.position.set(-8.72,.38,-5.825);slip.rotation.z=-.05;
+    slip.userData={interactable:false,id:'302_CLAIM_SLIP',type:'archive_document',label:'翻閱七號寄物卡，比對領回紀錄',
+      documentTitle:'夜間寄物室　／　七號抽屜',
+      pages:['18:10　收青色熱水瓶。提把纏白線，壺蓋有三處凹痕。\n23:40　桌上存根蓋了「已領回」。\n23:42　我拉開七號抽屜。領物牌還在，摸起來是熱的。',
+        '把領物牌翻過來，背面刻著一行小字。\n「媽媽手沒力。誰來領，請他當面把壺蓋旋開。」\n\n四樓護理站收了下聯。找出那半個「回」字，就知道瓶子送去了哪裡。']};
+    this.scene.add(slip);this.interactables.push(slip);this.claimSlip302=slip;
 
     // Real wall-mounted acrylic bulletin case on the solid south-wall segment.
     const caseBack=new THREE.Mesh(new THREE.BoxGeometry(3.55,1.72,.09),new THREE.MeshStandardMaterial({color:0x735b45,roughness:.7}));
@@ -267,12 +274,9 @@ export class Level3FBlockout {
     this.office302Open=true;
     const i=this.colliders.indexOf(this.office302Collider);if(i>=0)this.colliders.splice(i,1);
     this.office302Door.rotation.y=-Math.PI/2;this.office302Door.position.set(-10.0,1.15,-3.95);
-    this.office302Door.userData.label='302 行政主管／科秘書辦公室｜已解鎖';
+    this.office302Door.userData.label='302 夜間寄物室｜已解鎖';
     if(this.office302Led)this.office302Led.material.color.setHex(0x38a45c);
-    if(this.museumKey302){
-      this.museumKey302.userData.interactable=true;
-      if(this.museumKey302.userData.targetGroup)this.museumKey302.userData.targetGroup.visible=true;
-    }
+    this.claimSlip302.userData.interactable=true;
     return true;
   }
 

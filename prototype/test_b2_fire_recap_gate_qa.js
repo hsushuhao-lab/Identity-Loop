@@ -53,7 +53,7 @@ assert(main.includes("gameState.setFlag('B2_FIRE_RECAP_SEEN',true)"),'B2 recap c
 assert(main.includes("gameState.setFlag('RECORD_OVERWRITE_ACTIVE',true)"),'B2 recap must activate overwrite pressure');
 assert(main.includes("hiddenIdentity:identityLoopMode?identityManager?.currentIdentity:null"),'Legacy B2 call contract may still pass the seed, but visible physician redaction must remain seed-neutral');
 assert(main.includes("const genericIdentityBattle=!identityLoopMode"),'B2 review must not trigger the old chase');
-assert(main.includes("ARCHIVE_ACCESS_KEY',true"),'Zhang post-B2 route must grant the archive access needed for the final evidence pass');
+assert(!main.includes("ARCHIVE_ACCESS_KEY',true")&&main.includes('林佩文借文史館鑰匙'),'B2 must leave archive lending to the secretary');
 assert(main.includes('CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••'),'repeat Zhang B2 terminal use must stay redacted');
 assert(main.includes("先啟動 B2 封存終端"),'B2 one-way exit must remain blocked before terminal recap');
 assert(ui.includes('啟動封存驗證終端，讀取當年火災與人員封存紀錄'),'B2 task board must explicitly request the fire recap');

@@ -7,8 +7,8 @@ import {soundManager} from '../audio/SoundManager.js';
 
 const oak=0x594233,brass=0xa18452,iron=0x33413c;
 const headings={
-  first_campus_1f:'掛號大廳　／　警衛台',first_campus_2f:'急診　／　檢傷站',
-  first_campus_3f:'316 總醫師辦公室・文史封存室',first_campus_4f:'護理站　／　401 – 409',
+  first_campus_1f:'掛號大廳　／　警衛台',first_campus_2f:'急診檢傷　／　201・202 門診',
+  first_campus_3f:'316 總醫師辦公室・文史館',first_campus_4f:'護理站　／　401 – 409',
   first_campus_8f:'院史展　／　跨院天橋',second_campus_1f:'夜間出入口　／　警衛台',
   second_campus_5f:'護理站　／　五樓病房',second_campus_2f:'連通道　／　監控室 202',phantom_6f:'臨床技能中心',
   b1_dispatch_hub:'後勤工務　／　電梯'
@@ -153,7 +153,7 @@ export function dressLanding(zone,id){
     });
     directory.position.set(compact?2.86:3.37,1.72,3.852);directory.rotation.y=Math.PI;
     const floors=second?[[5,'病房・護理站'],[2,'天橋・監控室'],[1,'山側大廳']]:
-      [[8,'院史展・天橋'],[4,'病房・護理站'],[3,'316・文史封存'],[2,'急診・檢傷'],[1,'掛號・批價']];
+      [[8,'院史展・天橋'],[4,'病房・護理站'],[3,'316・文史館'],[2,'急診・門診'],[1,'掛號・批價']];
     face(directory,printed(400,492,c=>{
       c.fillStyle=second?'#422d26':'#17332f';c.fillRect(0,0,400,492);
       c.font='bold 36px serif';c.fillStyle='#dfce9e';c.fillText('青 嶺　樓 層 索 引',36,61);

@@ -1,3 +1,5 @@
+import {hallFright} from './HallFrights.js';
+import {hallOccupied,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { makePatrolGuard, revealAnnie, shoulderTap } from './NightWitnesses.js';
@@ -133,6 +135,7 @@ export class BehindGuardStalker {
 
   spawn(zone, camera, controller) {
     if (!zone?.zoneGroup || !controller?.position) return false;
+    if (hallOccupied(zone)) return false;
     const spot = findBehindFloorSpot(controller, camera);
     if (!spot) return false;
 
@@ -152,6 +155,7 @@ export class BehindGuardStalker {
     this.rig.animate(0, controller.position, spot.yaw);
     this.root.updateMatrixWorld?.(true);
     zone.zoneGroup.add(this.root);
+    occupyHall(zone,this.root);
 
     soundManager.playBehindFootstepHalt();
     return true;
@@ -365,14 +369,32 @@ export class NightScareDirector {
   triggerRandomScare(zone, zoneId, camera, storyTime = '18:00') {
     if (!zone || !this.isEnabled() || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return false;
 
+    if(hallOccupied(zone))return false;
     const hour = Number(String(storyTime || '18:00').slice(0, 2));
     const lateNight = hour < 7 || hour >= 22;
     const candidates = this.scareCount === 0
       ? ['behind_guard', 'shoulder_tap_guard']
-      : ['behind_guard', 'shoulder_tap_guard', 'corridor_flash_annie', 'door_slam_flicker'].filter(k => k !== this.lastKind);
+      : ['behind_guard', 'shoulder_tap_guard', 'corridor_flash_annie', 'door_slam_flicker', 'rain_boots', 'falling_pot'].filter(k => k !== this.lastKind);
 
     const choice = candidates[Math.floor(Math.random() * candidates.length)] || 'behind_guard';
     this.lastKind = choice;
+
+    if (choice==='rain_boots'||choice==='falling_pot'){
+      this.clearTransient();
+      const fright=hallFright(zone,camera,this.controller,choice,this.audio,()=>{
+        this.triggerShock('slam',.65);
+        this.audio.playJumpScareSting('slam');
+        this.controller.triggerCameraJolt?.(.032);
+      });
+      if(fright){
+        this.transientZone=zone;
+        this.transientDuration=fright.duration;
+        this.transientRunner=fright.tick;
+        this.scareCount++;
+        this.cooldown=(lateNight?42:55)+Math.random()*24;
+        return true;
+      }
+    }
 
     if (choice === 'behind_guard') {
       const ok = this.triggerBehindGuard(zone, camera, this.controller, {

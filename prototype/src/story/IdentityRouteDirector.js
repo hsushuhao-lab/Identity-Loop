@@ -307,7 +307,6 @@ export class IdentityRouteDirector {
 
     if(this.manager.currentIdentity==='LI'){
       this.gameState.setFlag('LI_2117_PATROL_ACTIVE',this.step==='LI_2117_PATROL');
-      if(this.step==='LI_3F_EVIDENCE')this.gameState.setFlag('ARCHIVE_ACCESS_KEY',true);
     }
 
     // GameState is rebuilt on refresh. Restore this physical item only when
@@ -319,7 +318,6 @@ export class IdentityRouteDirector {
     }
 
     if(this.step==='ZHANG_3F_ARCHIVE'){
-      this.gameState.setFlag('ARCHIVE_ACCESS_KEY',true);
       this.startZhangArchivePressure();
     }else if(this.step==='M9'&&this.manager.currentIdentity==='ZHANG'&&!this.manager.runSave.evidence['archive:verdict']&&this.gameState.getFlag('B2_FIRE_RECAP_SEEN')){
       this.startZhangArchivePressure();
@@ -1840,9 +1838,10 @@ export class IdentityRouteDirector {
       return beat.review||beat.label;
     }
     if(binding.id==='GUARD_SIGN_2117')return '從電梯直走，對準白色「夜間聯絡」板按 E，翻看查哨副聯。也可沿長廊到查哨點核對正本。';
+    if((binding.evidenceSweep||this.step==='ZHANG_3F_ARCHIVE')&&!this.gameState.getFlag('ARCHIVE_ACCESS_KEY'))return '進入電梯廳西側的行政辦公室，與科秘書林佩文交談，借用文史館鑰匙。';
     if(binding.evidenceSweep){
       if(!this.gameState.getFlag('ADMIN_OFFICE_ENTERED'))return '沿走廊往電梯走，在電梯廳找行政辦公室。對門按 E 即可核對名冊。';
-      if(!this.gameState.getFlag('ARCHIVE_ROOM_ENTERED'))return '從電梯廳回走廊，經過 316 往查哨點走。對面靠近坐著的人偶處就是文史室，對門按 E。';
+      if(!this.gameState.getFlag('ARCHIVE_ROOM_ENTERED'))return '從電梯廳回走廊，經過 316 往查哨點走。對面靠近坐著的人偶處就是文史館，對門按 E。';
       return '回到 316，找黑底綠字的終端機。';
     }
     if(binding.officeEntry){
@@ -1931,8 +1930,9 @@ export class IdentityRouteDirector {
       const admin=this.gameState.getFlag('ADMIN_OFFICE_ENTERED');
       const archive=this.gameState.getFlag('ARCHIVE_ROOM_ENTERED');
       objective=this.awaitingZone
-        ? (this.worldRouter.activeZoneId==='b2_archive'?'離開 B2，返回 3F 行政辦公室與文史室':'前往第一院區 3F 行政辦公室與文史室')
-        : admin&&archive?'回 316 辦公室':!admin?'打開行政辦公室':'打開文史室';
+        ? (this.worldRouter.activeZoneId==='b2_archive'?'離開 B2，返回 3F 行政辦公室與文史館':'前往第一院區 3F 行政辦公室與文史館')
+        : admin&&archive?'回 316 辦公室':!admin?'打開行政辦公室':
+          this.gameState.getFlag('ARCHIVE_ACCESS_KEY')?'打開文史館':'向行政辦公室的科秘書林佩文借文史館鑰匙';
     }else if(this.step==='M6'&&this.awaitingZone==='phantom_6f'){
       objective=['ZHANG','CHEN'].includes(this.manager.currentIdentity)?'搭一般電梯到一樓找警衛查門禁':'搭一般電梯回四樓值班室';
     }else if(this.step==='M1'&&!this.awaitingZone&&this.beatIndex>0&&this.beatIndex<6){
@@ -1979,7 +1979,7 @@ export class IdentityRouteDirector {
     const handoff={
       M8:'身分覆核',ZHOU_1F_WARNING_CALL:'警衛台・折起的便條',ZHOU_2F_WARNING_READBACK:'檢傷櫃台・通話紀錄',
       CHEN_2F_HANDOFF_RECEIPT:'急診交接單',CHEN_3F_ROUTE_RECONCILE:'316・轉送紀錄',
-      LI_3F_EVIDENCE:'行政辦公室與文史室',LI_OUTBOUND_8F:'天橋門禁',ZHANG_OUTBOUND_8F:'天橋門禁'
+      LI_3F_EVIDENCE:'行政辦公室與文史館',LI_OUTBOUND_8F:'天橋門禁',ZHANG_OUTBOUND_8F:'天橋門禁'
     };
     const note=this.step==='M1'&&desk[this.beatIndex]||binding.dutyRoomEntry&&'值班室・交班紀錄'||({
       IDENTITY_4F_NURSE_STATION:this.step==='M2'||this.step==='ZHANG_OPEN_4F'?'護理站・408C 呼叫':'護理站・接收紀錄', '408C_BED_PLAQUE':'408 C 床查房',
@@ -2006,6 +2006,9 @@ export class IdentityRouteDirector {
         guide:()=>[hint,detour?'天橋連接一院八樓和二院二樓。':
           !hint&&((this.awaitingZone||(!binding.auto&&!binding.proximityBridge))&&this.taskGuide(binding,beat)||objective),family&&familyDirection(this.manager.runSave)].filter(Boolean).join('\n')
       },
+      ...(this.worldRouter.activeZoneId==='first_campus_3f'&&!this.gameState.getFlag('ARCHIVE_ROOM_ENTERED')&&
+        (this.gameState.getFlag('ARCHIVE_LOCKED_SEEN')||this.gameState.getFlag('ARCHIVE_ACCESS_KEY')||this.step==='ZHANG_3F_ARCHIVE'||binding.evidenceSweep)
+        ?[{id:'archive-loan',state:'optional',text:this.gameState.getFlag('ARCHIVE_ACCESS_KEY')?'經過 316，前往東廊查哨點對面的文史館':'電梯廳西側行政辦公室・向科秘書林佩文借文史館鑰匙'}]:[]),
       ...(family?[{id:'ward-family',state:'optional',text:family}]:[]),
       ...(chalk?[{id:'chalk-story',state:'optional',text:chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
       ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
@@ -2109,7 +2112,6 @@ export class IdentityRouteDirector {
         this.gameState.setFlag('B2_TERMINAL_CONTACTED', true);
         this.gameState.setFlag('B2_FIRE_RECAP_SEEN', true);
         this.gameState.setFlag('RECORD_OVERWRITE_ACTIVE', true);
-        if(['ZHANG','LI'].includes(this.manager.currentIdentity))this.gameState.setFlag('ARCHIVE_ACCESS_KEY',true);
         if(this.manager.currentIdentity==='CHEN')this.gameState.setFlag('CHEN_B1_DISPATCH_ACCESS',true);
       }
 

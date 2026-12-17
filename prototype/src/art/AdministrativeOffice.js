@@ -79,10 +79,9 @@ export function furnishAdministration(zone){
   }),.667,.388,-19.25,1.29,5.213);
   screen.name='AdminDesk_RosterTerminal';
 
-  // The smaller locked office holds the originals. Leave the key face and
-  // the standing area between the drawer and door completely clear.
-  bulletin(room,-9.4,1.89,-7.354,'科秘書室　／　文史室原件');
-  addModel(room,'secretary-worktop',s=>{
+  // Keep the numbered deposit drawer clear of the desk lamp and paperwork.
+  bulletin(room,-9.4,1.89,-7.354,'夜間寄物室　／　逾期未領');
+  addModel(room,'deposit-worktop',s=>{
     light(s,-9.98,.82,-6.51);
     for(let i=0;i<4;i++){
       s.box(-9.49,.838+i*.036,-6.31,.35,.035,.27,i%2?steel:wood,0,i*.045);
