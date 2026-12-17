@@ -77,6 +77,8 @@
 | **Shift** | 快走 |
 | **E** | 與準星指向的物件互動，對話中按 E 繼續 |
 | **長按 E** | 對話中快讀到下一個選擇。對準出現「長按 E」提示的物件，可翻閱現場紀錄。手機可直接點選提示 |
+| **Q / T** | 對話中追問或出示線索。手機可直接點選問題 |
+| **Y / N** | 接聽警衛室來電／拒接或掛斷。也可以繼續走，讓鈴聲自己停下 |
 | **H** | 顯示待辦任務的方向提示 |
 | **F** | 開關手電筒 |
 | **1–4** | 依人物對話框上的數字回應。四樓杯沿暗號用 1 敲短音、2 敲長音，Backspace 退一格。也可直接點按選項。 |
@@ -143,9 +145,11 @@
 
 <a id="updates"></a>
 
-## 本版整理｜2026-12-16
+## 本版整理｜2026-12-17
 
-右上角的「待辦任務」最多顯示三筆，夜班筆記列出完整清單。需要方向時可按 **H**。
+右上角的「待辦任務」會留著名牌的痕跡、下一站和一件現場線索。需要方向時按 **H**。在夜班筆記選「我的姓名」，可回想自己從哪裡上班、手上記得哪些動作。簽退前還能再看一次。
+
+小滿要你遮住名字，憑動作認人。先問夜班人員或先看紅線物件都可以。聽過的證詞會留在筆記裡，回去可以追問。靠近部分守則現場時，警衛室會來電。可以接聽、拒接或繼續走，現場的線索仍會保留。
 
 四樓病房入口的兩道門之間有一條走廊，通往家屬區。留意魚缸、退藥盤和停用貨梯，聽聽家屬在等誰。對準 404 A 床的病人、急診檢傷台和二院五樓的護理師按 **E** 就能交談。兩院的等候區也多了花架、盆栽與水族箱。
 
@@ -263,6 +267,7 @@ npm run dev
 
 ```bash
 npm run test:identity
+npm run test:name
 npm run build
 ```
 
@@ -272,6 +277,7 @@ npm run build
 
 ```bash
 npx playwright install --with-deps chromium
+npm run test:name:browser
 node scripts/test-clinical-interactions-browser.mjs qa-results/clinical-v2/clinical
 node scripts/test-first-duty-bathroom-browser.mjs qa-results/clinical-v2/first-bathroom
 node scripts/test-identity-m6-cg-browser.mjs qa-results/clinical-v2/m6

@@ -18,6 +18,8 @@
     "test:echo:browser": "node scripts/test-echo-survey-browser.mjs",
     "test:exploration": "node scripts/test-hospital-side-case.mjs && node scripts/test-signal-ledger-quest.mjs && node scripts/test-hospital-surface-kit.mjs && node scripts/test-metric-surface.mjs",
     "test:checkpoint:browser": "node scripts/test-m1-recovery-browser.mjs",
+    "test:name": "node scripts/test-name-trail.mjs",
+    "test:name:browser": "node scripts/test-name-trail-browser.mjs",
     "test:family-round:browser": "node scripts/test-family-round-browser.mjs",
     "test:shift-rpg": "node scripts/test-family-round.mjs && node scripts/test-xiaoman.mjs && node scripts/test-staff-patrols.mjs && node scripts/test-hospital-rules.mjs && node scripts/test-ward-tape.mjs && node scripts/test-note-bays.mjs && node scripts/test-witness-posts.mjs",
     "test:paint": "node scripts/test-painted-night.mjs",

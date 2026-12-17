@@ -94,7 +94,7 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    // An ambient sound must never take a keypress from an unrelated object.
    if(item&&!['CPR_ANNE','SECOND_5F_STORAGE_ANNIE'].includes(item.id))return;
    if(e['rule:glass']&&!e['rule:annie']&&facingAnnie(zone,id,camera,item))return {stop:'annie',hint:'她把左手伸了出來。按 E 查看。'};
-   if(!item&&mark?.zone===zone)return {stop:'mark',hint:rulesByMark[mark.kind]};
+   if(!item&&mark?.zone===zone)return {stop:'mark',kind:mark.kind,hint:rulesByMark[mark.kind]};
  }
  function tick(dt,playing){
    const zone=world.activeZoneInstance,run=manager.runSave,e=run.evidence;
@@ -165,5 +165,24 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    zone.ruleBreach=0;
    warning?.start(zone,'answer');
  }
- return {tick,observe,action,listen,breach,visit};
+ // Keep the same aim and occlusion rules for the optional reminder. A player
+ // walking past a drawing need not aim at the exact centre of its hit box.
+ function nearby(){
+   const item=controller.currentInteractable;
+   if(item)return reserved(item)?null:{item,action:action()};
+   const cue=action();
+   if(cue)return {action:cue};
+   const zone=world.activeZoneInstance;
+   if(!zone)return;
+   camera.getWorldDirection(look);
+   for(const obj of [zone.chalkPage,...(zone.keepsakes||[]).map(v=>v.root)]){
+     if(!obj?.visible)continue;
+     obj.getWorldPosition(target).sub(camera.position);
+     const d=target.length();
+     if(d>2.65||d<.1||look.dot(target.normalize())<.43)continue;
+     ray.set(camera.position,target);
+     if(!blocked(zone,camera.position,d,.32))return {item:obj.userData};
+   }
+ }
+ return {tick,observe,action,listen,breach,visit,nearby};
 }

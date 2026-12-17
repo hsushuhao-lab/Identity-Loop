@@ -256,7 +256,7 @@ export class GoldenOpeningShock {
     this.uiManager?.showSubtitle?.('值班醫師', line, 4600);
     this.uiManager?.showMainlinePulse?.(
       '名牌背面',
-      '照片是我。姓名欄像被人用指甲刮過。',
+      '照片是我。姓名被刮掉了。背面寫著「請以本名簽退」。',
       5600
     );
     this.persistentMemory?.addJournalNote?.(

@@ -11,9 +11,13 @@ export class FlaskPhone{
   update(now){
     if(now<this.checkAt)return;
     this.checkAt=now+240;
+    this.updateDesk(now);
+    this.updateExtension?.(now,!this.label);
+  }
+  updateDesk(now){
     const level=this.world.activeZoneInstance?.levelInstance;
     const phone=level?.phoneMesh?.userData;
-    if(!phone){this.level=null;return;}
+    if(!phone){this.level=null;this.label=null;return;}
     if(level!==this.level){this.level=level;this.announced='';this.nextRing=0;}
     const reserved=this.reserved(phone);
     if(reserved&&this.respond&&this.ui.storyChoiceHandlers?.primary===this.respond){
@@ -28,6 +32,7 @@ export class FlaskPhone{
       this.label=label;
       if(this.controller.currentInteractable===phone)this.controller.onHoverChange?.(phone);
     }
+    if(ringing)this.sound.stopPhoneRing?.('guard');
     if(ringing&&now>=this.nextRing){
       this.lastRing=now;this.nextRing=now+9600;
       this.sound.playPhoneRingPattern({singlePair:true});

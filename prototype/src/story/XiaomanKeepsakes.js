@@ -1,13 +1,17 @@
+import {posts} from './NightInterviews.js';
+import {redThread} from './NameTrail.js';
+
+export const invitation='小滿把名字遮起來，要人憑習慣認出對方。她說，答對一件，就教我認回自己。';
 // A child waited for her mother after the last bus. Each person remembers a
 // different part of that evening. A player can find the object or ask first.
 export const keepsakes={
  clerk:{
    floor:'first_campus_1f',person:'方秀蘭',place:'大廳志工服務台',item:'紅色玩具電話',
-   topic:'問起十七號那通電話',
+   topic:'問起小滿的玩具電話',
    question:'「最後一個病人走了，那孩子還抱著玩具電話。鈴一響，她就叫我猜，這次是不是媽媽。」\n方秀蘭把手指搭在聽筒上。「聽見什麼，才可以把電話給她？」',
    clue:'撥盤底下有把小小的發條。鬆手，聽筒先嗚了很長一聲，再短短地啾一下。貼紙上寫著「媽媽到」。',
    answers:['先短後長的口哨','一聲長，接一聲短','有人叫她的全名'],right:1,
-   memory:'「對。她媽媽推著清潔車，兩隻手都沒空，只能吹口哨叫她。後來每晚都有電話學著吹。」'
+   memory:'「十七號等爸爸，小滿等媽媽。兩個孩子借用同一段哨音。後來電話也會吹了，她們才改猜握車把的手勢。」'
  },
  er:{
    floor:'first_campus_2f',person:'徐明哲',place:'急診走廊的備用毯上',item:'玩具救護車',
@@ -81,7 +85,9 @@ export const memoryKey=id=>'rule:voice:'+id;
 
 export function readKeepsake(manager,id){
  const k=keepsakes[id];
- const text=k.clue+'\n\n紅線上繫著一張小紙條。「去問'+k.person+'，還記不記得那天我說的話。」';
+ const known=manager.runSave.evidence[memoryKey(id)];
+ const where=posts[id]?.[0]||({log:'二院二樓的警衛休息室',admin:'行政辦公室的書桌旁'})[id];
+ const text=k.clue+(known?'\n\n'+k.person+'已經認出來了。'+redThread(manager.runSave):'\n'+invitation+'\n\n紅線上繫著一張小紙條。「去'+where+'問'+k.person+'，還記不記得那天我說的話。」');
  if(!manager.runSave.evidence[clueKey(id)])manager.recordEvidence({id:clueKey(id),category:'route',milestone:manager.currentRouteStep,visibleText:k.item+'　'+text});
  return {title:k.item+'　／　'+k.place,pages:[text]};
 }
@@ -102,7 +108,7 @@ export function answerKeepsake(manager,id,answer){
  const voices=Object.keys(keepsakes).filter(key=>e[memoryKey(key)]).length;
  if(voices===4&&!e['rule:homecoming']){
    record('rule:homecoming',ending);
-   return {reply:k.memory+'\n\n'+ending,correct:true};
+   return {reply:k.memory+'\n\n'+ending+'\n'+redThread(run),correct:true};
  }
- return {reply:k.memory,correct:true};
+ return {reply:k.memory+'\n\n'+redThread(run),correct:true};
 }

@@ -5,7 +5,10 @@ import {readKeepsake} from './story/XiaomanKeepsakes.js';
 import {installChalkPage} from './art/ChalkPages.js';
 import {chooseShift} from './ui/ShiftMenu.js';
 import {showShiftSheet} from './ui/ShiftSheet.js';
-import {shiftChapter,doubleShift,returnTicket} from './story/ShiftStory.js';
+import {enableQuestionKeys} from './ui/AskWitness.js';
+import {guardTopic} from './story/GuardCall.js';
+import {guardHandset} from './ui/GuardHandset.js';
+import {shiftChapter} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';
 import {ruleSightings} from './art/RuleSightings.js';
 import {shiftHauntings} from './art/ShiftHauntings.js';
@@ -52,10 +55,12 @@ import './ui/rounds.css';
 import {withLoadDeadline} from './art/LoadDeadline.js';
 const query=new URLSearchParams(location.search);
 const exploring=query.get('mode')==='explore';
-import {identityNotes,nightEntries} from './story/NightPromises.js';
+import {nameTrail,nameReason} from './story/NameTrail.js';
+import {nightEntries} from './story/NightPromises.js';
 import {animateCabinets,toggleCabinet} from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import './ui/ward-dialogue.css';
+import './ui/night-dialogue.css';
 import {addShiftCast} from './art/ShiftCast.js';
 import {familyLead} from './story/FamilyRound.js';
 import {wardLead} from './story/WardTape.js';
@@ -382,7 +387,7 @@ if (identityLoopMode && !exploring) {
   identityManager.recordEvidence = evidence => {
     const alreadyKnown = Boolean(evidence?.id && identityManager.runSave?.evidence?.[evidence.id]);
     const recorded = baseRecordEvidence(evidence);
-    if (recorded && !alreadyKnown && !loadingMask?.isConnected && !/^(rule:|4b:|route:M1:[1-4]$)/.test(evidence.id)) {
+    if (recorded && !alreadyKnown && !loadingMask?.isConnected && !/^(asked:|rule:|4b:|route:M1:[1-4]$)/.test(evidence.id)) {
       const label = evidence?.label || evidence?.summary || String(evidence?.visibleText || '').split('｜')[0] || '';
       uiManager.showEvidenceToast?.(label);
     }
@@ -399,6 +404,8 @@ if(identityLoopMode&&!exploring){
   sheetButton.hidden=false;
   sheetButton.onclick=()=>showShiftSheet(false,()=>sheetButton.focus());
   uiManager.currentShift=chapter;
+  uiManager.shiftManager=identityManager;
+  enableQuestionKeys();
   uiManager.updateTime();
 }
 uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep,zoneId:worldRouter.activeZoneId}:null;
@@ -428,15 +435,15 @@ uiManager.openFieldNotes = () => {
     }
     return { text, group, groupLabel };
   });
-  const stage=chapter();
-  if(stage.revealed){
-    const recent=[...identityNotes(identityManager.runSave),doubleShift];
-    if(identityManager.runSave.completedStoryModules.includes('M6'))recent.push(returnTicket);
-    structuredEntries.unshift(...recent.map(text=>({text,group:'main',groupLabel:'身分線索'})));
-  }
-  structuredEntries.unshift(...(uiManager.fieldLeads||[]).map(item=>({
+  structuredEntries.unshift(...(uiManager.fieldLeads||[]).filter(item=>!item.card).map(item=>({
     text:item.text,group:'todo',groupLabel:'待辦任務'
   })));
+  const memories=nameTrail(identityManager.runSave);
+  if(memories.length){
+    const next=uiManager.fieldLeads?.find(item=>item.card);
+    const lines=[nameReason,...(next?['下一站　'+next.text]:[]),...memories];
+    structuredEntries.unshift(...lines.map(text=>({text,group:'name',groupLabel:'我的姓名'})));
+  }
   const entries = structuredEntries.map(item => item.text);
   uiManager.openJournal(entries, {
     metaText:'',
@@ -444,7 +451,7 @@ uiManager.openFieldNotes = () => {
   });
   return true;
 };
-const hospitalPanel = new HospitalPanel({ simulation: hospitalSimulation, controller, worldRouter,
+const hospitalPanel = new HospitalPanel({ manager:uiManager.shiftManager, simulation: hospitalSimulation, controller, worldRouter,
   context: () => ({ identity: identityManager.currentIdentity, seed: identityManager.runSave.runSeed, time: gameState.gameTime }),
   onClose: soundCaption => {
     controller.requestPointerLock();
@@ -1137,6 +1144,24 @@ function canInspectFlask(){
     (!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'));
 }
 if(sightings){
+  const available=()=>!document.hidden&&!isBaseScareBlocked()&&!controller.mouseLookBlocked()&&
+    !identityManager.runSave.runEnded&&!identityRouteDirector.bindingFor()?.auto&&
+    !gameState.getFlag('PHONE_RING_ACTIVE')&&!gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING')&&
+    !flaskPhone.label&&!goldenOpeningShock.active&&!nightThreatDirector.active&&
+    !uiManager.subtitleEl.classList.contains('visible')&&!document.querySelector('#mainline-pulse.visible');
+  const guard=guardHandset(soundManager,uiManager,available);
+  flaskPhone.cancelExtension=()=>guard.cancel();
+  // Share the desk line's polling, ringer, preemption and floor changes.
+  flaskPhone.updateExtension=(now,free)=>{
+    const ok=free&&available();
+    const near=ok&&sightings.nearby();
+    guard.update(now,worldRouter.activeZoneInstance,near&&guardTopic(identityManager.runSave,near.item,near.action),ok);
+  };
+  gameState.addListener((event,data)=>{
+    if(event==='loop_reset'||event==='flag_changed'&&data.flag==='PHONE_RING_ACTIVE'&&data.val)guard.cancel();
+  });
+  const before=worldRouter.beforeZoneChange;
+  worldRouter.beforeZoneChange=(...args)=>{guard.cancel();before?.(...args);};
   document.getElementById('rule-prompt').addEventListener('click',()=>handleRule());
   controller.onEmptyInteract=()=>handleRule();
   controller.holdAction=target=>{
@@ -1160,6 +1185,7 @@ async function handleRule(target,stop){
   const action=sightings.action();
   if(!action||(target&&(controller.currentInteractable!==target||stop!==action.stop)))return;
   controller.cancelAutoMove();controller.resetInput();
+  flaskPhone.cancelExtension?.();
   if(action.stop==='gallery')return listenAtGallery();
   if(action.stop==='mark'){
     sightings.listen(torchSwitch.checked);
@@ -1258,13 +1284,15 @@ function noticeNightStation(station, inspecting=false, eastBank=false) {
 }
 
 controller.onInteract = async (interactable) => {
+  flaskPhone.cancelExtension?.();
   if(sightings&&interactable.type==='keepsake'){
-    if(!canInspectFlask()||gameState.getFlag('PHONE_RING_ACTIVE'))return;
+    if(!canInspectFlask())return;
     controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
     const prop=worldRouter.activeZoneInstance.keepsakes.find(item=>item.root.userData===interactable);
     if(prop)prop.gleam.visible=false;
     soundManager.playPaperSign();
     uiManager.openArchiveDocument(readKeepsake(identityManager,interactable.keeper));
+    identityRouteDirector.renderObjective();
     return;
   }
   if(sightings&&interactable===controller.currentInteractable&&sightings.action()?.stop==='annie'){
@@ -2802,7 +2830,7 @@ function animate() {
           controller.enabled&&!voice&&!identityRouteDirector.busy&&!gameState.getFlag('PHONE_RING_ACTIVE')){
         zone.familyWelcome=true;
         const lead=familyLead(identityManager.runSave);
-        if(lead)uiManager.showSubtitle('404・母親','「請別替他接那通電話。」　'+lead,5200);
+        if(lead)uiManager.showSubtitle('404・母親','「紅燈只錄音，別回話。出院單說我兒子走了，我卻還聽得到他敲杯子。」　'+lead,6400);
       }
     }
   }
@@ -3030,7 +3058,7 @@ if(introduction){
     if(identityRouteDirector.bindingFor()?.auto)identityRouteDirector.inspect();
     else {
       soundManager.playPaperSign();
-      uiManager.showSubtitle('晚班護理師','「守則收好。今晚第一站，'+identityRouteDirector.currentObjective+'。」',5000);
+      uiManager.showSubtitle('晚班護理師','「守則收好。簽退得用真名，別忘了。今晚第一站，'+identityRouteDirector.currentObjective+'。」',5000);
     }
   });
 }

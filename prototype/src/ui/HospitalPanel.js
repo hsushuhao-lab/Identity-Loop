@@ -1,8 +1,9 @@
+import {mountQuestions} from './AskWitness.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 export class HospitalPanel {
-  constructor({ simulation, context, controller, worldRouter, onClose }) {
-    Object.assign(this, { simulation, context, controller, worldRouter, onClose });
+  constructor({ manager, simulation, context, controller, worldRouter, onClose }) {
+    Object.assign(this, { manager, simulation, context, controller, worldRouter, onClose });
     this.root = document.createElement('section'); this.root.id = 'hospital-panel';
     this.root.className = 'modal-overlay'; this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-label', '護理站夜間設備');
@@ -67,6 +68,7 @@ export class HospitalPanel {
     } else if (tab === 'patrol') {
       content.innerHTML = `<h3>器材巡查</h3><p>巡查員透過 708 分機回報。這支分機的聲音，總比紀錄慢一拍。</p><p data-patrol></p><button data-ask>詢問巡查情況</button>${status}`;
       content.querySelector('[data-patrol]').textContent = this.simulation.staffStatus();
+      mountQuestions(content,this.manager,'staff');
       content.querySelector('[data-ask]').onclick = () => this.status(this.simulation.staffReply(this.context()));
     } else if (tab === 'cctv') {
       content.innerHTML = `<h3>4F 器材區位置監看</h3><p>● 值班醫師　□ 輪椅　▲ 708 回報位置<br>平面位置示意，依目前現場更新。雙指縮放，雙點還原。</p><div class="hospital-map-frame"><canvas class="hospital-map" width="420" height="420" aria-label="4F 即時位置示意"></canvas></div>`;

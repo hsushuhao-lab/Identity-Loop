@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {nameCard} from './NameTrail.js';
 import {doubleShift,returnTicket,chalkScenes} from './ShiftStory.js';
 import { playIdentityM6Memory } from './IdentityM6Memories.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
@@ -359,8 +360,8 @@ export class IdentityRouteDirector {
     const isOpening = this.manager?.route?.[0] === step && ['ZHANG_OPEN_4F', 'ZHOU_OPEN_8F', 'CHEN_OPEN_SKYBRIDGE', 'M1'].includes(step);
     const pulses = {
       OPEN: {
-        title: '值班簿有一處塗改',
-        body: '墨水還沒乾。今天這一欄，已經有人簽過了。'
+        title: '簽退欄只剩一道刮痕',
+        body: '名牌空了。簽退得用自己的名字。記得你最先在哪裡上班嗎？'
       },
       M2: {
         title: '四樓護理站',
@@ -1992,20 +1993,20 @@ export class IdentityRouteDirector {
       OLD_GUARD_POST:this.step==='CHEN_1F_TRANSIT_LOG'?'警衛台・跨院出入簿':'警衛台・值勤交接',
       '1F_HIDDEN_SERVICE_DOOR':beat.puzzle?'B-Panel 備援面板':'警衛台後方・工務紀錄'
     })[binding.id]||handoff[this.step]||beat.label||ROUTE_STEPS[this.step].label;
-    const entry=this.step==='M6'?'夜間電梯・樓層顯示':binding.proximityBridge?'天橋・回程':
+    const entry=this.step==='M6'&&this.awaitingZone?'夜間電梯・樓層顯示':binding.proximityBridge?'天橋・回程':
       [this.awaitingZone&&this.objectiveZone==='b2_archive'?'離開 B2':null,detour?'返回'+zoneLabels[place]:zoneLabels[place],this.step==='M9'?'316 簽退':
       this.step==='M1'&&this.awaitingZone?'316 補交班':note].filter(Boolean).join('・');
     this.currentObjective=entry;
     this.uiManager.updateTime?.();
     this.uiManager.renderTaskBoard('待辦任務', [
-      ...(family?[{id:'ward-family',state:'optional',text:family}]:[]),
       {
         id: 'identity-route-objective',
         state: 'active',
-        text:entry,
-        guide:()=>[family&&familyDirection(this.manager.runSave),hint,detour?'天橋連接一院八樓和二院二樓。':
-          !hint&&((this.awaitingZone||(!binding.auto&&!binding.proximityBridge))&&this.taskGuide(binding,beat)||objective)].filter(Boolean).join('\n')
+        text:entry,card:nameCard(this.manager.runSave),
+        guide:()=>[hint,detour?'天橋連接一院八樓和二院二樓。':
+          !hint&&((this.awaitingZone||(!binding.auto&&!binding.proximityBridge))&&this.taskGuide(binding,beat)||objective),family&&familyDirection(this.manager.runSave)].filter(Boolean).join('\n')
       },
+      ...(family?[{id:'ward-family',state:'optional',text:family}]:[]),
       ...(chalk?[{id:'chalk-story',state:'optional',text:chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
       ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
       ...(ward?[{id:'ward-mystery',state:'optional',text:ward.text}]:[]),

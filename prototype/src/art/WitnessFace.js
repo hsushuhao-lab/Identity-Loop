@@ -64,7 +64,7 @@ function sculpt(id){
       // Follow the line of the pupils, tapering the tilt before the chin.
       const slope=(ry-ly)*side/.78*w/.085;
       uv.push((u+Math.sign(side)*px*w/.085)/414,1-(v+slope*(.45+.55*bell(y-.013,.056)))/414);
-      const shade=1-.21*across**6-.32*bell(y+.11,.013)-.08*bell(y-.066,.022)+.12*socket;
+      const shade=1-(id==='patrol'?.26*bell(y-.042,.038):0)-.21*across**6-.32*bell(y+.11,.013)-.08*bell(y-.066,.022)+.12*socket;
       const flush=cheek*7+lips*.035;
       tones.push(shade*(1+flush),shade*(1-.45*flush),shade*(1-.28*flush));
       blink.push(0,(.012-y)*eye*bell(y-.013,.012)*1.09,-.002*socket);
@@ -89,6 +89,7 @@ function sculpt(id){
 }
 export function fitWitnessFace(head,id,source=id){
   const skin=new T.MeshStandardMaterial({roughness:.72,vertexColors:true,color:new T.Color(1.19,1.14,1.09)});
+  if(id==='patrol')skin.color.setRGB(.83,.82,.82);
   const portrait=new T.Mesh(sculpt(source),skin);
   portrait.name='WitnessFace_'+id;
   portrait.visible=false;

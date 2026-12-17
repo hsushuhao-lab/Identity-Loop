@@ -150,14 +150,20 @@ export class SoundManager {
     });
   }
 
-  startPhoneRing() {
-    if(this.phoneRingActive)return;
+  startPhoneRing(owner='desk') {
+    if(this.phoneRingActive){
+      if(owner==='guard'||this.phoneRingOwner!=='guard')return;
+      this.stopPhoneRing('guard');
+    }
+    this.phoneRingOwner=owner;
     this.phoneRingActive=true;
     this.playPhoneRingPattern();
     this.phoneRingTimer=setInterval(()=>this.playPhoneRingPattern(),4200);
   }
 
-  stopPhoneRing() {
+  stopPhoneRing(owner) {
+    if(owner&&this.phoneRingOwner!==owner)return;
+    this.phoneRingOwner=null;
     this.phoneRingActive=false;
     clearInterval(this.phoneRingTimer);this.phoneRingTimer=null;
     for(const oscillator of this.phoneOscillators){try{oscillator.stop();}catch{}}

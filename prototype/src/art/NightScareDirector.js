@@ -29,7 +29,7 @@ export function buildBehindGuardRig() {
   root.name = 'BehindGuardStalker';
   // Subtle cold face-rim light activated when the player turns to stare
   const rimLight = new THREE.PointLight(0xb2d8d2, 0, 3.0, 2);
-  rimLight.position.set(0, 1.66, -0.42);
+  rimLight.position.set(-0.47, 1.81, -0.31);
   root.add(rimLight);
 
   root.traverse(obj => {
@@ -188,7 +188,7 @@ export class BehindGuardStalker {
         this.state = 'SEEN_STARING';
         this.seenDuration = 0;
         this.seenElapsed = 0;
-        if (this.rimLight) this.rimLight.intensity = 2.6;
+        if (this.rimLight) this.rimLight.intensity = 2.35;
         if (this.rig.head?.rotation) {
           this.rig.head.rotation.x = 0.05;
           this.rig.head.rotation.z = -0.14;
@@ -203,7 +203,7 @@ export class BehindGuardStalker {
     if (this.state === 'SEEN_STARING') {
       this.seenElapsed += stepDt;
       if (this.rimLight) {
-        this.rimLight.intensity = THREE.MathUtils.damp(this.rimLight.intensity, 0.58, 4.5, stepDt);
+        this.rimLight.intensity = THREE.MathUtils.damp(this.rimLight.intensity, 0.26, 4.5, stepDt);
       }
       if (gaze >= 0.15) {
         // Player is still looking at (or shining the flashlight toward) the guard: NEVER disappear while watched.

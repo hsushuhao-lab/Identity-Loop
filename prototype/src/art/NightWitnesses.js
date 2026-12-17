@@ -180,7 +180,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    const hand=root.getObjectByName('Attendant_Hand_'+s);
    const fingers=[.054,.061,.056,.043].map((length,i)=>{
      const g=profileGeometry([[-length,.003,.004],[-length+.006,.006,.007],[-.023,.007,.008],[.004,.008,.01]],{
-       segments:8,color:()=>[1,.96,.93],warp:p=>{p[2]-=p[1]*p[1]*4;return p;}
+       segments:8,color:()=>[1,.96,.93],warp:p=>{p[2]-=p[1]*p[1]*(id==='patrol'?8:4);return p;}
      });
      g.translate(s*(.021-.014*i),-.087,0);
      return g;
@@ -188,7 +188,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    mergedCharacterMesh(hand.parent,fingers,hand.material,'Witness_Fingers_'+s);
  }
  const skin=root.getObjectByName('Attendant_AdultFace').material;
- skin.color.setHex(({patient:0x996f5e,watch:0x906655,er:0xa87962,cleaner:0x996e57})[id]||0xb2846c);
+ skin.color.setHex(({patient:0x996f5e,patrol:0x825c4d,watch:0x906655,er:0xa87962,cleaner:0x996e57})[id]||0xb2846c);
  skin.roughness=.92;
  root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x99aaa3);
  hair.color.setHex(({patient:0x65615b,history:0x514e4a,log:0x403934,monitor:0x504e4a,volunteer:0x514941})[id]||0x272221);
@@ -198,6 +198,29 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  dressWitness(root,rig,outfit);
  if(outfit!==id)root.getObjectByName('Witness_Coat_'+outfit).material.color.setHex(color);
  if(id==='watch'||id==='clerk')root.scale.x*=1.13;
+ if(id==='patrol'){
+   root.scale.x*=1.09;
+   // A lapel mic on the same side as the belt radio, with a ridged grille.
+   const mic=mesh(rig.torso,new T.BoxGeometry(.061,.083,.034),0x141c20,-.106,.396,-.105);
+   mic.name='Patrol_ShoulderMic';
+   mic.rotation.set(-.06,.28,.15);
+   const grille=[];
+   for(let row=0;row<6;row++){
+     const rib=new T.BoxGeometry(.041,.003,.003);
+     rib.translate(0,.016-row*.007,-.018);
+     grille.push(rib);
+   }
+   mergedCharacterMesh(mic,grille,new T.MeshStandardMaterial({color:0x606565}),'Patrol_Grille');
+   const light=mesh(mic,new T.SphereGeometry(.003,6,5),0xff8965,.018,.029,-.019);
+   light.material.emissive.setHex(0x991a0c);
+   mesh(rig.torso,strokeGeometry([[-.116,.362,-.123],[-.16,.321,-.09],[-.177,.223,-.061],[-.146,.182,-.094]],.005),0x10151d,0,0,0);
+   // The fingers on the free hand turn towards the trouser seam.
+   for(const side of [-1,1]){
+     const wrist=root.getObjectByName('Attendant_Hand_'+side).parent;
+     wrist.rotation.y=side*1.16;
+     wrist.rotation.x=side===1?.12:-.21;
+   }
+ }
  if(id==='mother'){
    const scarf=root.getObjectByName('Witness_WoolScarf');
    scarf.material.color.setHex(0x553549);
@@ -404,14 +427,19 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
      expression[2]+=.13*(1+scan);
    }
    if(pose.apparition){
-     const settle=T.MathUtils.smoothstep(time,1.05,1.8);
-     rig.torso.rotation.x=-.055+.013*Math.sin(time*2.4);
-     rig.head.rotation.z=-.07*settle+.014*Math.sin(2.2*time);
-     rig.arms[0].rotation.x=.21+.12*settle;
-     rig.elbows[0].rotation.x=.78+.75*settle;
-     rig.elbows[0].rotation.y=-.42;
-     rig.elbows[1].rotation.x=.18+.14*phrase;
-     rig.arms[1].rotation.x=.11-.14*settle;
+     // The right hand rises to the shoulder as his step ends. The head
+     // follows the player while the torso remains turned and slightly stooped.
+     const settle=T.MathUtils.smoothstep(time,.47,1.27);
+     const breath=Math.sin(time*2.13);
+     rig.torso.rotation.set(-.079+.014*breath,.18+.022*Math.sin(time*.64),-.039+.012*breath);
+     const eyeAngle=Math.atan2(root.position.x-p.x,root.position.z-p.z)-root.rotation.y;
+     rig.head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(eyeAngle),Math.cos(eyeAngle)),-.5,.5)-rig.torso.rotation.y;
+     rig.head.rotation.z=-.035-.055*settle+.011*breath;
+     rig.head.rotation.x=.082+.014*breath;
+     rig.arms[0].rotation.set(.095-.03*settle,0,-.101-.034*settle);
+     rig.elbows[0].rotation.set(1.05+1.48*settle+.02*breath,-.2,-.03+.25*settle);
+     rig.arms[1].rotation.set(-.13+.045*breath,0,.089);
+     rig.elbows[1].rotation.set(.35+.12*phrase,.16,-.07);
      expression[2]=.23+.51*settle;
    }
    if(pose.pushing){

@@ -1,0 +1,103 @@
+/* The reverse of the badge stays with the shift, even between floors. */
+#task-panel.shift-tasks .name-slip {
+  padding: 6px 9px; background: #c8af7414; border-left: 2px solid #ccac70;
+  font: 14px/1.55 system-ui,sans-serif; color: #e1e0d5;
+}
+.name-slip b { display:block; font-weight:600; color:#ffe3ac; margin-bottom:3px }
+#task-panel.shift-tasks #identity-route-objective .task-text { color:#c6f5e2; font-weight:600; }
+#task-panel.shift-tasks #identity-route-objective .status-box { border-color:#95d2ba; background:#95d2ba; }
+#task-panel.shift-tasks #identity-route-objective { padding-bottom:6px; border-bottom:1px solid #ccc3a533 }
+#task-panel.shift-tasks #identity-route-objective:last-child { border:0; padding-bottom:0 }
+#subtitle-box.dialogue-clickable:has(.ask-witness) {
+  width:min(760px,90vw); max-height:82dvh; overflow:auto; overscroll-behavior:contain;
+}
+.ask-witness { grid-column:1/-1; min-width:0; text-align:left; margin-top:10px; cursor:auto; flex-basis:100%; }
+.ask-witness > div:first-child { display:flex; flex-wrap:wrap; gap:7px; }
+body .ask-witness button, #guard-handset button {
+  display:flex; align-items:center; justify-content:flex-start; gap:9px; min-height:44px;
+  max-width:100%; margin:0; padding:8px 12px; cursor:pointer; touch-action:manipulation;
+  border:1px solid #739990; border-radius:3px; color:#dcf6ed; background:#203c36;
+  text-align:left; font:500 15px/1.45 system-ui,sans-serif; letter-spacing:normal;
+}
+.ask-witness kbd, #guard-handset kbd { font:14px monospace; padding:2px 6px; color:#dbf2dd; border:1px solid #81978c; border-radius:3px; }
+body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hover,:focus-visible) { background:#35574e; border-color:#e3cb90; outline:1px solid #e3cb90; }
+.ask-witness [role=status]:not(:empty) {
+  color:#fff0c9; border-left:2px solid #cda36c; margin-top:10px; padding:4px 10px;
+  font:500 16px/1.65 var(--night-serif,serif); white-space:normal;
+}
+.ward-inquiry:not(:empty) { margin-bottom:16px }
+.story-conversation .bed33-form:has(.ask-witness) { max-height:90dvh; overflow:auto; }
+.ward-card nav button { min-height:44px; touch-action:manipulation; }
+#guard-handset[hidden], #guard-handset [hidden] { display:none; }
+#guard-handset {
+  position:fixed; z-index:135; top:max(62px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  width:min(325px,calc(100vw - 32px)); padding:13px 17px; box-sizing:border-box;
+  color:#f5efdf; background:linear-gradient(130deg,#203633fa,#101917fc); border:1px solid #a09577;
+  box-shadow:0 8px 36px #0008; border-radius:4px; font:16px/1.55 system-ui,sans-serif;
+}
+#guard-handset strong { display:flex; align-items:center; gap:9px; font-size:14px; color:#f4d59e; letter-spacing:.14em; }
+#guard-handset strong::before { content:''; width:8px; height:8px; border-radius:50%; background:#ffc16b; box-shadow:0 0 10px #ffc16b; }
+#guard-handset.answered strong::before { background:#9adebc; box-shadow:0 0 10px #9adebc; }
+#guard-handset p { margin:4px 0 11px }
+#guard-handset footer { display:flex; gap:9px; }
+#guard-handset button { justify-content:center; flex:1; }
+#guard-handset button:last-child { background:#2c302e; border-color:#858375; color:#e6dac2; }
+.touch-mode :is(.ask-witness,#guard-handset) kbd { display:none; }
+.touch-mode #guard-handset { top:calc(122px + env(safe-area-inset-top)); }
+@media(max-width:720px){
+  .ward-card:has(.ask-witness) aside { min-height:112px; }
+  .ward-card:has(.ask-witness) aside span { bottom:6px; left:14px; font-size:14px; }
+  .ward-card:has(.ask-witness) section { padding:13px 15px; }
+  .ward-card:has(.ask-witness) h2 { margin:7px 0; }
+  .ward-card:has(.ask-witness) p { margin:0 0 10px; line-height:1.6; }
+  .ward-card .ward-inquiry:not(:empty) { margin-bottom:11px; }
+  .ask-witness button { flex:1 1 auto; }
+  #subtitle-box.dialogue-clickable:has(.ask-witness) { align-items:flex-start; }
+}
+@media(max-height:510px) {
+  .touch-mode #guard-handset { top:max(10px,env(safe-area-inset-top)); }
+  .ward-card:has(.ask-witness) section { padding:14px 18px; }
+}
+@media(max-width:720px){
+  .ward-card:has(.ask-witness) aside:has(.ward-still img) {
+    min-height:126px; background:radial-gradient(ellipse at 60% 35%,#324136,#101919 72%);
+  }
+  .ward-card:has(.ask-witness) .ward-still:has(img) { left:auto; right:0; width:51%; }
+  .ward-card:has(.ask-witness) .ward-still img { object-position:50% 42%; }
+  .ward-card:has(.ask-witness) .ward-still:has(img)::after {
+    background:linear-gradient(90deg,#15201c,transparent 23%),linear-gradient(0deg,#101818,transparent 18%);
+  }
+  .ward-card:has(.ask-witness) aside:has(img) span { max-width:43%; bottom:16px; }
+  .touch-mode .ward-card nav kbd { display:none; }
+}
+@media(orientation:portrait) and (min-height:580px) {
+  .touch-mode #guard-handset { top:calc(178px + env(safe-area-inset-top)); }
+}
+@media(orientation:portrait) and (max-height:690px) {
+  .touch-mode #guard-handset { top:calc(116px + env(safe-area-inset-top)); left:12px; transform:none; width:calc(100vw - 85px); }
+}
+.touch-mode.touch-objective-open #interaction-prompt { visibility:hidden; }
+.ask-witness [role=status] small { display:block; color:#b2cebe; font:500 14px/1.6 system-ui,sans-serif; }
+/* Name, portrait and skip control share one row. Dialogue and follow-ups
+   use the full screen width, including when the player rotates the phone. */
+@media (max-width:760px), (max-height:510px) {
+  body.touch-mode #subtitle-box.dialogue-clickable:has(.subtitle-action:not([hidden])) {
+    display:grid; grid-template-columns:64px minmax(0,1fr) auto; align-items:center;
+    gap:9px; padding:12px 12px 62px; max-height:83dvh; overflow-y:auto; touch-action:pan-y;
+    max-width:calc(100vw - 32px); width:min(580px,calc(100vw - 32px));
+  }
+  .touch-mode #subtitle-box.dialogue-clickable .subtitle-copy { display:contents; }
+  .touch-mode #subtitle-box #subtitle-speaker { grid-column:2; grid-row:1; margin:0; }
+  .touch-mode #subtitle-box #subtitle-text { grid-column:1/-1; grid-row:2; font-size:16px; line-height:1.58; }
+  .touch-mode #subtitle-box .ask-witness { margin-top:0; grid-row:3; }
+  .touch-mode #subtitle-box .subtitle-action { grid-column:3; grid-row:1; align-self:center; }
+  body.touch-mode #subtitle-box.dialogue-clickable:has(.subtitle-action:not([hidden])) #subtitle-progress {
+    position:static; font-size:13px; letter-spacing:.08em;
+  }
+  .touch-mode #subtitle-box #subtitle-skip { margin:0; font-size:14px; padding:6px; }
+}
+@media (max-height:510px) and (min-width:600px) {
+  body.touch-mode #subtitle-box.dialogue-clickable:has(.subtitle-action:not([hidden])) {
+    width:calc(100vw - 192px); padding-bottom:12px; max-height:90dvh;
+  }
+}

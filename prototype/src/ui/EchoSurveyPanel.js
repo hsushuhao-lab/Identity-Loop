@@ -1,3 +1,4 @@
+import {mountQuestions} from './AskWitness.js';
 import {ECHO_STATIONS} from '../optional/EchoSurvey.js';
 
 export class EchoSurveyPanel {
@@ -31,6 +32,7 @@ export class EchoSurveyPanel {
     get('[data-echo-text]').textContent=point?point.description: this.target==='technician'?v.npcLine:'儲藏室後方的檢修廊，留著三處獨立收音接點。可任意順序調查、只錄取不回送，也可隨時返回病房。入口的夜間技師保管記錄器。';
     const button=(label,key,fn,disabled=false)=>{const b=document.createElement('button');b.dataset.echoAction=key;b.textContent=label;b.disabled=disabled;b.onclick=fn;actions.append(b);return b;};
     if(this.target==='technician'){
+      mountQuestions(actions,this.uiManager.shiftManager,'technician');
       button(v.recorder?'詢問記錄器用法':'借用調頻記錄器','borrow',()=>this.apply('borrow'));
       button(v.filter?'詢問隔離插片用法':'領取可移接的隔離插片','filter',()=>this.apply('takeFilter'),v.recordedCount<2);
       button(v.filed?'查看已歸檔巡檢':'交回三份巡檢紀錄','file',()=>this.apply('file'),v.recordedCount<3);

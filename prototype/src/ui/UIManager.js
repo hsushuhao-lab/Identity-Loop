@@ -11,6 +11,7 @@ import { drawCharacterStrip } from '../art/CharacterPortraitArt.js';
 import { getCharacterProfile } from '../story/CharacterBible.js';
 import {drawMemoryFragment,drawPersonnelRosterBackdrop,preloadArtPass2Image} from '../art/ArtPass2Assets.js';
 import { renderDutyLogStatus } from './DutyLogStatus.js';
+import {mountQuestions,speakerRole} from './AskWitness.js';
 import { nightGuardOnDuty } from '../story/NightGuardPresence.js';
 
 import {setPortrait} from './DialoguePortrait.js';
@@ -484,6 +485,10 @@ export class UIManager {
     this.subtitleSpeakerEl.textContent=shownSpeaker;
     this.subtitleTextEl.textContent=shownText;
     this.recordDialogueHistory(shownSpeaker,shownText);
+    if(this.shiftManager){
+      mountQuestions(this.subtitleEl.querySelector('.subtitle-copy'),this.shiftManager,sequence?speakerRole(photoSpeaker):null);
+      this.subtitleEl.scrollTop=0;
+    }
   }
 
   showSubtitle(speaker, text, duration = 6500) {
@@ -1024,7 +1029,7 @@ export class UIManager {
     if (structured?.length) {
       if (filtersEl) {
         filtersEl.replaceChildren();
-        const groups = ['todo','main', 'rumor', 'witness', 'field'].filter(g => structured.some(item => item.group === g));
+        const groups = ['name','todo','main', 'rumor', 'witness', 'field'].filter(g => structured.some(item => item.group === g));
         if (groups.length > 0) {
           filtersEl.hidden = false;
           const makeFilterBtn = (filterKey, label) => {
@@ -1065,7 +1070,7 @@ export class UIManager {
       for (const item of visibleItems) {
         const row = document.createElement('div');
         row.className = 'journal-note';
-        if (item.groupLabel==='身分線索')row.classList.add('identity-note');
+        if (item.group==='name'||item.groupLabel==='身分線索')row.classList.add('identity-note');
         if (item.group==='rumor')row.classList.add('rumor-note');
         if (item.groupLabel) {
           const tag = document.createElement('span');
@@ -1214,6 +1219,10 @@ export class UIManager {
     if(primary)primary.textContent=primaryText;
     if(secondary)secondary.textContent=secondaryText;
     setPortrait(document.getElementById('choice-portrait'),conversation?title:'',conversation?7:undefined);
+    if(this.shiftManager){
+      mountQuestions(this.storyChoiceModal.querySelector('.bed33-form-body'),this.shiftManager,conversation?speakerRole(title):null);
+      this.storyChoiceModal.querySelector('.bed33-form').scrollTop=0;
+    }
     this.storyChoiceHandlers={primary:onPrimary,secondary:onSecondary};
     this.storyChoiceGuardedSide=systemTrap;
     this.storyChoiceArmedSide=null;
@@ -1746,8 +1755,21 @@ export class UIManager {
     const shift=items.some(item=>item.id==='identity-route-objective');
     panel.classList.toggle('shift-tasks',shift);
     this.fieldLeads=shift?items:[];
+    const lead=items.find(item=>item.card);
+    const touch=document.getElementById('touch-objective');
+    if(touch)touch.textContent='待辦任務';
+    if(lead){
+      const file=document.createElement('div');
+      file.className='name-slip';
+      const title=document.createElement('b'),memory=document.createElement('div');
+      title.textContent=lead.card.reason;
+      memory.textContent=lead.card.memory;
+      file.append(title,memory);
+      listEl.append(file);
+    }
     // Keep the overlay compact. The notebook lists the complete set.
-    for (const item of shift?items.slice(0,3):items) {
+    const cap=lead?2:3;
+    for (const item of shift?items.slice(0,cap):items) {
       const row = document.createElement('div');
       row.id = item.id;
       row.className = shift?'task-item active':`task-item ${item.state}`;
@@ -1755,7 +1777,7 @@ export class UIManager {
       box.className = 'status-box';
       const label = document.createElement('span');
       label.className = 'task-text';
-      label.appendChild(document.createTextNode(item.text));
+      label.appendChild(document.createTextNode((item.card?'下一站　':'')+item.text));
       if(item.hint){
         const help=document.createElement('small');
         help.className='task-hint';
@@ -1770,7 +1792,7 @@ export class UIManager {
       row.append(box, label);
       listEl.appendChild(row);
     }
-    if(shift&&items.length>3){
+    if(shift&&items.length>cap){
       const more=document.createElement('div');
       more.className='task-list-more';
       more.textContent='共 '+items.length+' 項　·　夜班筆記可查看全部';

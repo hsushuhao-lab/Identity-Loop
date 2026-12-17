@@ -1,6 +1,6 @@
 // Keep old saves intact, but don't present retired errands as active evidence.
 export function nightEntries(evidence){
-  return Object.values(evidence).filter(item=>/^(4b:|rule:|ally:|silence:|found:|intake:|stairs:|linked:|clinic:|CLINIC_|archive:)/.test(item.id)||!(/^(seat:|promise:(ears|taps|voice|ticket)$)/.test(item.id)||/小滿|車票|回到 408C 聽完證詞|回訪 408C/.test(item.visibleText)));
+  return Object.values(evidence).filter(item=>/^(4b:|rule:|asked:|ally:|silence:|found:|intake:|stairs:|linked:|clinic:|CLINIC_|archive:)/.test(item.id)||!(/^(seat:|promise:(ears|taps|voice|ticket)$)/.test(item.id)||/小滿|車票|回到 408C 聽完證詞|回訪 408C/.test(item.visibleText)));
 }
 // Derive this page from earned shift evidence so it also works for earlier saves.
 const firstMemory={

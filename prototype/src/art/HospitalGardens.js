@@ -86,16 +86,26 @@ function tank(root){
  glass.position.y=1.19;root.add(glass);
  const glow=new T.Mesh(new T.BoxGeometry(1.86,.022,.57),new T.MeshBasicMaterial({color:0xc4ffea}));
  glow.position.y=1.571;root.add(glow);
+ // Two slow streams from the air stone share a single draw call.
+ const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,7,5),
+   new T.MeshBasicMaterial({color:0xd0fff8,transparent:true,opacity:.45,depthWrite:false}),32);
+ bubbles.frustumCulled=false;
+ bubbles.raycast=()=>{};
+ const pose=new T.Matrix4();
+ root.add(bubbles);
  const fish=[];
  for(let i=0;i<5;i++){
    const carp=new T.Group();root.add(carp);
    const body=addModel(carp,'garden-fish-'+i%2,s=>{
      const orange=i%2?0xff9946:0xe85c26;
-     s.cloth([[-.09,0],[-.046,.037],[.018,.045],[.073,.021],[.096,0],[.063,-.025],[.01,-.039],[-.05,-.025]],-.01,orange);
+     // Rounded backs catch the overhead light on both halves of a turn.
+     s.oval(.004,0,0,.089,.042,.029,orange,(x,y,z)=>.76+y*6+Math.abs(z)*4);
+     s.oval(-.008,-.001,0,.014,.042,.030,0xffe6c5,(x,y)=>.78+y*4);
      s.cloth([[-.056,.02],[-.046,.061],[.032,.041],[.03,.025]],-.008,0xffbb7c);
      for(const side of [-1,1]){
-       s.box(.056,.009,.013*side,.014,.014,.006,0x1b2322);
-       s.box(-.01,0,.014*side,.024,.066,.005,0xffe6c5,.28);
+       s.oval(.059,.009,.022*side,.006,.006,.003,0x192021);
+       s.oval(.059,.011,.025*side,.002,.002,.001,0xffffff);
+       s.oval(.017,-.015,.027*side,.018,.008,.006,0xf8a563);
      }
    });
    const tail=addModel(carp,'garden-fin',s=>s.cloth([[.01,0],[-.061,.05],[-.042,0],[-.061,-.043]],-.01,0xffbc77));
@@ -107,10 +117,17 @@ function tank(root){
  let t=0;
  return dt=>{
    t+=dt;
+   for(let i=0;i<bubbles.count;i++){
+     const rise=(i*.38197+t*(.32+.028*(i%4)))%1,r=.0035+.006*(i%5)/4;
+     pose.makeScale(r,r,r).setPosition((i%2?.57:-.68)+.026*Math.sin(i+rise*10),.88+.659*rise,.19+.058*Math.cos(i));
+     bubbles.setMatrixAt(i,pose);
+   }
+   bubbles.instanceMatrix.needsUpdate=true;
    fish.forEach(({carp,tail},i)=>{
      const a=t*(.32+.026*i)+i*2.45;
      carp.position.set(.73*Math.sin(a),1.01+i*.095+.041*Math.sin(a*3),.077+.122*Math.cos(a));
      carp.rotation.y=Math.atan2(.122*Math.sin(a),.73*Math.cos(a));
+     carp.rotation.z=.12*Math.cos(a*3);
      tail.rotation.y=.52*Math.sin(7*t+i);
    });
  };
@@ -121,7 +138,10 @@ export function installGardens(zone,id){
    const root=new T.Group();root.name='Garden_'+kind;
    root.position.set(x,0,z);root.rotation.y=turns*Math.PI/2;
    zone.zoneGroup.add(root);
-   if(kind==='tank')zone.swim=tank(root);
+   if(kind==='tank'){
+     zone.swim=tank(root);
+     zone.swim(0); // Position and scale the bubbles before measuring the cabinet.
+   }
    else addModel(root,'garden-'+kind,s=>{
      if(kind==='garden'){
        s.rounded(0,.23,0,2.36,.42,.79,.045,0x3c6058);
@@ -139,5 +159,4 @@ export function installGardens(zone,id){
    root.userData.footprint=box;
    foliage(root,kind);
  }
- zone.swim?.(0);
 }

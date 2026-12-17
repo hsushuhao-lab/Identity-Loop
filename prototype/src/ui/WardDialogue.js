@@ -1,5 +1,7 @@
+import {mountQuestions,speakerRole} from './AskWitness.js';
 import {familyScene,familyLead,recordFamily} from '../story/FamilyRound.js';
-import {keepsakes,clueKey,memoryKey,answerKeepsake} from '../story/XiaomanKeepsakes.js';
+import {redThread} from '../story/NameTrail.js';
+import {invitation,keepsakes,clueKey,memoryKey,answerKeepsake} from '../story/XiaomanKeepsakes.js';
 import {secretaryReply} from '../story/Administration.js';
 import {fileChalk,chalkScenes,chalkEnding} from '../story/ShiftStory.js';
 import {interviewTopic,interviewLead} from '../story/NightInterviews.js';
@@ -15,13 +17,13 @@ function playCue(sound,method,...args){
  catch(error){console.warn('[WardDialogue] sound unavailable',method,error);}
 }
 
-function openCard(){
+function openCard(manager){
  document.exitPointerLock?.();
  const d=document.createElement('dialog');
  d.className='ward-card';d.setAttribute('aria-labelledby','ward-title');
  d.innerHTML=`<aside><div class="ward-still"></div><span></span></aside><section>
  <header><span></span><button type="button">醫院守則　E</button></header>
- <div class="dialogue-face"><img alt="" hidden></div><h2 id="ward-title"></h2><p aria-live="polite"></p><nav></nav>
+ <div class="dialogue-face"><img alt="" hidden></div><h2 id="ward-title"></h2><p aria-live="polite"></p><div class="ward-inquiry"></div><nav></nav>
  </section>
  <article hidden><small>值班紀錄　／　林婉真保管　／　葉小滿手寫</small><h2>四樓病房夜班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
  <button type="button">收起守則　E</button></article>`;
@@ -44,7 +46,7 @@ function openCard(){
      else if(['secretary','chalk','rest'].includes(d.dataset.cut))close('leave');
    }else if(!paper.hidden)return;
    else if(event.code==='Backspace'&&d.dataset.keypad)nav.children[2]?.click();
-   else if(/^[1-6]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
+   else if(/^[1-9]$/.test(event.key))nav.children[Number(event.key)-1]?.click();
  }
  const result=new Promise(resolve=>d.onclose=()=>{window.removeEventListener('keydown',key,true);d.remove();resolve(d.returnValue);});
  function close(value){d.close(value);}
@@ -52,6 +54,8 @@ function openCard(){
    d.querySelector('header span').textContent=kicker;
    const actor={ring:'護理站',mother:d.dataset.keypad?'408C':'母親',order:'林主任',board:'護理師',lift:'白袍',gallery:'聲音',annie:'安妮'};
    setPortrait(d.querySelector('.dialogue-face img'),actor[d.dataset.cut]);
+   const who=d.dataset.witness||speakerRole(actor[d.dataset.cut]);
+   mountQuestions(d.querySelector('.ward-inquiry'),manager,who);
    d.querySelector('h2').textContent=title;
    d.querySelector('p').textContent=body;
    d.querySelector('aside span').textContent=caption;
@@ -87,11 +91,11 @@ function askAboutChild(card,manager,id,sound){
  const draw=(body,options,choose)=>card.render('小滿的紅線　／　'+k.item,k.person,body,'夜班訪談',portrait(id),options,choose);
  const leave=['先去值班','leave'];
  function done(text){draw(text,[['回去值班','leave']],()=>card.close('leave'));}
- if(e[memoryKey(id)])return done(k.memory);
+ if(e[memoryKey(id)])return done(k.memory+'\n'+redThread(manager.runSave));
  const found=e[clueKey(id)];
  const hint=found?'我想起了'+k.item+'。'+k.clue:'「去看看'+k.place+'的'+k.item+'。她把答案留在那裡。」';
  function ask(){
-   draw(k.question+'\n'+hint,[...k.answers.map((text,i)=>[text,i]),leave],answer);
+   draw(invitation+'\n'+k.question+'\n'+hint,[...k.answers.map((text,i)=>[text,i]),leave],answer);
  }
  function answer(value){
    if(value==='leave')return card.close('leave');
@@ -110,7 +114,7 @@ function askAboutChild(card,manager,id,sound){
 }
 
 export function talkToWitness(zone,manager,sound){
- const card=openCard(),p=conversation(zone,manager.runSave);
+ const card=openCard(manager),p=conversation(zone,manager.runSave);
  const e=manager.runSave.evidence;
  const topic=interviewTopic(zone,manager.currentIdentity,e);
  const follow=topic?[[topic,'case']]:[];
@@ -157,7 +161,7 @@ export function talkToWitness(zone,manager,sound){
 }
 
 export function talkToClinic(id,manager,sound){
- const card=openCard();
+ const card=openCard(manager);
  card.d.dataset.witness=id;
  card.tab.hidden=true;
  function draw(choice){
@@ -173,7 +177,7 @@ export function talkToClinic(id,manager,sound){
 }
 
 export function compareFinds(manager,pair,doc,sound,canListen=false){
- const card=openCard();
+ const card=openCard(manager);
  card.tab.hidden=true;
  playCue(sound,'playPaperSign');
  const art=still({stage:pair.key==='clinic'?'mother':'evidence'});
@@ -246,7 +250,7 @@ function still(t){
  <path fill="url(#hall)" d="M0 0h300v450H0Z"/><path d="M12 0V450M286 0V450M35 64H264" stroke="#182422" stroke-width="17"/><path d="M86 44H220" stroke="#c8dacf" stroke-width="6"/>${art[time]||(['cold','tray','cooler'].includes(time)?bottles:paper)}</svg>`;
 }
 export function askAnnie(manager,sound){
- const card=openCard(),memory=annieStory(manager.currentIdentity,manager.runSave.evidence);
+ const card=openCard(manager),memory=annieStory(manager.currentIdentity,manager.runSave.evidence);
  card.tab.hidden=true;
  let told=false;
  card.d.dataset.cut='annie';
@@ -268,7 +272,7 @@ export function askAnnie(manager,sound){
 }
 
 export async function talkToRoundStaff(id,manager,sound,binding){
- const card=openCard();
+ const card=openCard(manager);
  card.d.dataset.witness=id;
  const e=manager.runSave.evidence;
  const family=id==='mother'||id==='bed-404';
@@ -307,7 +311,7 @@ export async function onWardFloor(manager,stop,sound){
  if(run.evidence['4b:'+stop]||run.evidence['4b:tape']&&!['cooler','lift','news'].includes(stop))return;
  let violation=false;
  const beat=wardScene(stop,run);
- const card=openCard();
+ const card=openCard(manager);
  const art=still({stage:stop,blue:!!(run.runSeed&128)});
  card.d.dataset.cut=stop;
  playCue(sound,beat.sound,.22);
@@ -350,7 +354,7 @@ export async function onWardFloor(manager,stop,sound){
  return violation;
 }
 export async function reviewArchive(manager,sound){
- const card=openCard(),run=manager.runSave;
+ const card=openCard(manager),run=manager.runSave;
  const {body,corroborated}=reviewDossier(run);
  card.tab.hidden=true;
  playCue(sound,'playPaperSign');
@@ -369,7 +373,7 @@ export async function reviewArchive(manager,sound){
 
 export async function galleryEncounter(zone,manager,sound){
  const [rule,body,keep,breakIt,safe,unsafe]=galleryRules[zone];
- const card=openCard();
+ const card=openCard(manager);
  card.tab.hidden=true;
  card.d.dataset.cut='gallery';
  const art=still({stage:'gallery'});
@@ -389,7 +393,7 @@ export async function galleryEncounter(zone,manager,sound){
 }
 
 export function talkToSecretary(manager,state,objective,sound){
- const card=openCard(),run=manager.runSave,e=run.evidence;
+ const card=openCard(manager),run=manager.runSave,e=run.evidence;
  const portraitImage=portrait('admin');
  card.tab.hidden=true;
  card.d.dataset.witness='admin';
@@ -412,7 +416,7 @@ export function talkToSecretary(manager,state,objective,sound){
    else if(choice==='child'){
      const seen=e['rule:chalk:office'];
      reply=seen?'「那是小滿小時候的字。她長大後回來值夜班，還在守則上畫了同樣的格子。」\n她翻過畫紙，背面寫著：「媽媽，今天換我接妳。」':
-       '「小滿畫的。她把跳房子畫成了班表。」\n「我把一張釘在印表機上方。一樓大廳的告示架、四樓護理站呼叫盤下，也各有一張。別填最後那格。」';
+       '「小滿小時候把跳房子畫成班表，長大值夜班，才發現有人照著格子替人簽退。她故意空一格，讓你看下面的筆跡。」\n「我把一張釘在印表機上方。一樓大廳的告示架、四樓護理站呼叫盤下，也各有一張。別填最後那格。」';
      if(!e['rule:secretary'])manager.recordEvidence({id:'rule:secretary',category:'route',milestone:manager.currentRouteStep,visibleText:'科秘書・林佩文　'+reply});
    }else reply=secretaryReply(manager,state,next,true);
    playCue(sound,'playPaperSign');
@@ -424,7 +428,7 @@ export function talkToSecretary(manager,state,objective,sound){
 }
 
 export function talkToRestingGuard(step,identity,sound,manager){
- const card=openCard();
+ const card=openCard(manager);
  card.tab.hidden=true;
  card.d.dataset.witness='log';
  card.d.dataset.cut='rest';
@@ -449,7 +453,7 @@ export function talkToRestingGuard(step,identity,sound,manager){
 }
 
 export async function readChalk(manager,key,sound,page){
- const card=openCard(),e=manager.runSave.evidence,scene=chalkScenes[key];
+ const card=openCard(manager),e=manager.runSave.evidence,scene=chalkScenes[key];
  card.tab.hidden=true;
  card.d.dataset.cut='chalk';
  const render=(title,body,options,choose)=>{
@@ -457,11 +461,11 @@ export async function readChalk(manager,key,sound,page){
    card.d.querySelector('canvas').getContext('2d').drawImage(page.material.map.image,0,0);
  };
  const saved=e['rule:chalk:'+key];
- const finish=text=>render(scene.title,text+(chalkEnding(e)?'\n\n三張背面拼成一句話：「媽媽，這次換我等妳下班。」':''),[['把畫放回原處','done']],card.close);
+ const finish=text=>render(scene.title,text+(redThread(manager.runSave)?'\n\n'+redThread(manager.runSave):'')+(chalkEnding(e)?'\n\n三張背面拼成一句話：「媽媽，這次換我等妳下班。」':''),[['把畫放回原處','done']],card.close);
  let violation=false;
  if(saved)finish(saved.visibleText.replace(scene.title+'　',''));
  else if(e['archive:verdict'])finish('鉛筆印褪了，紙上只剩一扇開著的門。');
- else render(scene.title,scene.story,[[scene.safe,'kept'],[scene.risk,'broken'],['先去值班','leave']],choice=>{
+ else render(scene.title,'「蓋住名字，你還認得自己嗎？」小滿把複寫紙墊進畫裡。\n'+scene.story,[[scene.safe,'kept'],[scene.risk,'broken'],['先去值班','leave']],choice=>{
    if(choice==='leave'){card.close();return;}
    violation=fileChalk(manager,key,choice)&&choice==='broken';
    playCue(sound,violation?'playIntercomBurst':'playPaperSign');

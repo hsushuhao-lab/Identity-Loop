@@ -1,0 +1,241 @@
+// Exercise the production menu, save loader, hit tests and normal interaction
+// handlers. We move to known clear positions to avoid replaying a whole shift.
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+import assert from 'node:assert/strict';
+import {readdir,readFile,mkdir} from 'node:fs/promises';
+import {IdentityManager,IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
+const out='qa-results/name';
+await mkdir(out,{recursive:true});
+
+const files=await readdir('dist/assets');
+const js=await readFile('dist/assets/'+files.find(f=>/^index-.*\.js$/.test(f)),'utf8');
+const loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)[1];
+const server=await preview({preview:{host:'127.0.0.1',port:4742,strictPort:true}});
+const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const errors=[];
+let p,scenario;
+async function start(identity,mobile=false,final=false){
+ p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:720},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
+ p.setDefaultTimeout(30000);
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+ p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
+ let save;
+ if(identity){
+    const m=IdentityManager.createForTest(identity);
+    m.runSave.inducted=true;m.runSave.openingHookSeen=true;
+    if(final){
+      while(m.currentRouteStep!=='M9')assert(m.completeRouteStep(m.currentRouteStep));
+    }
+    save=m.save();
+ }
+ await p.addInitScript(([key,save,loop])=>{
+   // Step the 3D renderer between actions, leaving DOM, timers and input live.
+   const raf=requestAnimationFrame.bind(window);
+   window.requestAnimationFrame=fn=>{if(fn.name===loop){window.frame=fn;return 0}return raf(fn)};
+   if(save&&!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save));
+   localStorage.setItem('IdentityLoop_Quality_v1','performance');
+ },[IDENTITY_STORAGE_KEY,save,loop]);
+ await p.goto('http://127.0.0.1:'+server.httpServer.address().port+'/',{timeout:90000});
+ if(identity)await p.locator('#shift-continue')[mobile?'tap':'click']();
+ else{
+   await p.locator('#shift-restart').click();
+   assert.equal(await p.locator('#shift-sheet li').count(),5);
+   await p.locator('#shift-sheet button').click();
+ }
+ await p.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
+ assert.equal(await p.evaluate(()=>typeof window.__storyQA),'undefined');
+}
+async function aim(pos,target,id){
+ const hit=await p.evaluate(([pos,to])=>{
+   const w=worldRouter,c=w.controller;
+   w.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
+   if(c.checkCollision(pos[0],pos[2])||c.supportedHeight(pos[0],pos[2])===null)throw Error('blocked '+pos);
+   const dx=to[0]-pos[0],dy=to[1]-pos[1],dz=to[2]-pos[2];
+   c.teleport(...pos,Math.atan2(-dx,-dz));
+   c.pitch=Math.atan2(dy,Math.hypot(dx,dz));c.updateCameraRotation();
+   w.camera.updateMatrixWorld(true);c.updateRaycast();
+   return c.currentInteractable?.id;
+ },[pos,target]);
+ assert.equal(hit,id);
+}
+const shot=name=>p.screenshot({path:out+'/'+name+'.png',timeout:25000});
+const run=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).runSave,IDENTITY_STORAGE_KEY);
+const press=()=>p.keyboard.press('e');
+const admin=()=>aim([-18.37,1.7,7.68],[-20.55,1.54,7.58],'staff:admin');
+const item=()=>aim([-19.78,1.7,6.7],[-19.78,.9,5.52],'keepsake:admin');
+async function waitRing(){
+ for(let i=0;i<16;i++){
+   await p.waitForTimeout(420);
+   if(await p.evaluate(()=>{window.frame();return !document.getElementById('guard-handset').hidden}))return;
+ }
+ throw Error('No ring');
+}
+const guard=()=>p.locator('#guard-handset');
+const card=()=>p.locator('dialog.ward-card[open]');
+const ready=()=>p.waitForFunction(()=>worldRouter.controller.enabled&&!document.querySelector('dialog[open],.modal-overlay.active'));
+async function enterOffice(interact){
+ await aim([-14.65,1.7,7.5],[-16,1.3,7.5],'3F_ADMIN_OFFICE_DOOR');
+ await interact();
+ await p.waitForFunction(()=>!worldRouter.activeZoneInstance.adminOfficeDoor.closed);
+ await p.evaluate(()=>window.frame());
+ await item();
+ await waitRing();
+}
+async function office(mobile=false){
+ await start('LI',mobile);
+ const interact=()=>mobile?p.locator('#touch-interact').tap():press();
+ const act=sel=>p.locator(sel)[mobile?'tap':'click']();
+ const path=mobile?'mobile':'desktop';
+ if(mobile){
+   await act('#touch-objective');await shot('mobile-task');await act('#touch-objective');
+ }
+ await enterOffice(interact);
+ if(mobile){
+    await shot(path+'-ring');
+    await act('#guard-handset button:last-child');
+ }else{
+    await p.keyboard.press('y');
+    await p.locator('#guard-handset.answered').waitFor();
+    assert.match(await guard().innerText(),/紅線/);
+    await shot('answered');await p.keyboard.press('n');
+ }
+ assert(!await guard().isVisible());
+ await interact();
+ await p.locator('#archive-modal.active').waitFor();
+ assert.match(await p.locator('#archive-modal').innerText(),/小滿.*名字/);
+ await act('#btn-close-archive');
+ await ready();
+ await admin();
+ await p.evaluate(()=>window.frame());
+ await interact();
+ await card().waitFor();
+ assert.match(await card().innerText(),/林佩文/);
+ const inquiry=card().locator('.ask-witness');
+ assert.match(await inquiry.innerText(),/出示木柄日期章/);
+ if(mobile)await act('[data-ask-key=Q]');
+ else await p.keyboard.press('q');
+ assert.match(await inquiry.innerText(),/補發過/);
+ await shot(path+'-admin');
+ if(mobile)await act('[data-ask-key=T]');
+ else await p.keyboard.press('t');
+ assert.match(await inquiry.innerText(),/印泥盒/);
+ await card().locator('.thread-question')[mobile?'tap':'click']();
+ await card().locator('nav button').nth(2)[mobile?'tap':'click']();
+ assert.match(await card().innerText(),/反握/);
+ assert((await run()).evidence['rule:voice:admin']);
+ await shot(path+'-thread');
+ await card().locator('nav button').first()[mobile?'tap':'click']();
+ await ready();
+ if(mobile)await act('#touch-journal');else await p.keyboard.press('Tab');
+ await p.locator('#journal-modal.active').waitFor();
+ assert.match(await p.locator('#journal-modal').innerText(),/最早的記憶/);
+ assert.equal((await run()).currentRouteStep,0);
+ await shot(path+'-notes');
+ console.log('PASS',path,'ring, stamp, two questions, object, name memory and journal');
+ await p.close();
+}
+async function ignore(){
+ await start('LI');
+ await enterOffice(press);
+ await p.waitForTimeout(9100);await p.evaluate(()=>window.frame());
+ assert(!await guard().isVisible());
+ await press();
+ await p.locator('#archive-modal.active').waitFor();
+ assert((await run()).evidence['rule:keepsake:admin']);
+ console.log('PASS no answer, read original clue');
+ await p.close();
+}
+async function fresh(){
+ await start();
+ const board=p.locator('#task-panel');
+ assert.match(await board.innerText(),/找回自己的名字/);
+ assert.doesNotMatch(await board.innerText(),/主線|支線|怪談/);
+ await shot('start');
+ console.log('PASS fresh intro');
+ await p.close();
+}
+async function terminal(){
+ await start('LI',false,true);
+ const target=await p.evaluate(()=>{
+    const w=worldRouter, c=w.controller;
+    w.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
+    const station=c.interactables.find(o=>o.userData?.type==='legacy_terminal_316');
+    const goal=station.getWorldPosition(c.position.clone());
+    for(const d of [.85,1.15,1.5,1.9])for(let i=0;i<24;i++){
+      const x=goal.x+d*Math.cos(i*Math.PI/12),z=goal.z+d*Math.sin(i*Math.PI/12);
+      if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;
+      c.teleport(x,1.7,z,Math.atan2(x-goal.x,z-goal.z));
+      c.pitch=Math.atan2(goal.y-1.7,d);c.updateCameraRotation();c.updateRaycast();
+      if(c.currentInteractable?.id===station.userData.id)return station.userData.id;
+    }
+ });
+ assert.equal(target,'316_LEGACY_TERMINAL');
+ await p.evaluate(()=>window.frame());
+ await press();
+ await p.locator('#subtitle-box.dialogue-clickable.visible').waitFor();
+ assert.match(await p.locator('#subtitle-text').innerText(),/簽退/);
+ await press();
+ assert.match(await p.locator('#subtitle-text').innerText(),/自己的名字/);
+ await press();
+ const binder=p.locator('.m9-open .identity-case-binder');
+ await binder.locator('summary').click();
+ assert.equal(await binder.locator('li').count(),2);
+ assert.match(await binder.innerText(),/最早的記憶.*316/);
+ assert.match(await binder.innerText(),/手還記得/);
+ await shot('signout');
+ await binder.locator('summary').click();
+ await p.locator('[name=m9-name][value=LI]').check();
+ await p.locator('.identity-entry-submit').click();
+ const result=await run();
+ assert(result.runEnded);
+ assert.equal(result.m9CommittedChoice,'LI');
+ assert(!result.evidence['rule:homecoming']);
+ console.log('PASS 316 review and sign-out without keepsakes');
+ await p.close();
+}
+async function nurse(){
+ await start('ZHANG',true);
+ await aim([-3.3,1.7,-3.58],[-3.35,1.12,-2.35],'IDENTITY_4F_NURSE_STATION');
+ await p.evaluate(()=>window.frame());
+ await p.locator('#touch-interact').tap();
+ const box=p.locator('#subtitle-box.visible.dialogue-clickable');
+ await box.waitFor();
+ const line=await box.locator('#subtitle-text').innerText();
+ await box.locator('[data-ask-key=Q]').tap();
+ assert.equal(await box.locator('#subtitle-text').innerText(),line);
+ assert.match(await box.locator('.ask-witness [role=status]').innerText(),/床號/);
+ assert((await box.locator('#subtitle-text').boundingBox()).width>260);
+ await p.waitForTimeout(380);
+ await shot('nurse-ask');
+ await p.setViewportSize({width:844,height:390});
+ assert((await box.locator('#subtitle-text').boundingBox()).width>440);
+ await shot('nurse-landscape');
+ await p.setViewportSize({width:390,height:844});
+ await p.locator('#touch-continue').tap();
+ assert.notEqual(await box.locator('#subtitle-text').innerText(),line);
+ await box.locator('#subtitle-skip').tap();
+ await ready();
+ assert((await run()).evidence['asked:lin:first']);
+ assert((await run()).completedStoryModules.includes('ZHANG_OPEN_4F'));
+ console.log('PASS nurse follow-up stays on the same line and touch advance completes the handoff');
+ await p.close();
+}
+try{
+ for(const mode of process.argv.slice(2).length?process.argv.slice(2):['fresh','desktop','mobile','ignore','terminal','nurse']){
+    scenario=mode;
+    if(mode==='fresh')await fresh();
+    else if(mode==='nurse')await nurse();
+    else if(mode==='terminal')await terminal();
+    else if(mode==='ignore')await ignore();
+    else if(mode==='desktop'||mode==='mobile')await office(mode==='mobile');
+    else throw Error('Unknown scenario '+mode);
+ }
+ assert.deepEqual(errors,[]);
+}catch(e){
+ if(p&&!p.isClosed()){
+   console.log(await p.locator('body').innerText().then(t=>t.slice(-520)));
+   await shot('failure-'+scenario);
+ }
+ throw e;
+}finally{await browser.close();await server.close()}

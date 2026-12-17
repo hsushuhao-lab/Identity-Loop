@@ -1,4 +1,5 @@
 import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFireMemory.js';
+import {nameTrail} from '../story/NameTrail.js';
 import {chalkEnding} from '../story/ShiftStory.js';
 import {ruleEnding} from '../story/HospitalRules.js';
 import {archiveEnding} from '../story/WardTape.js';
@@ -7,7 +8,7 @@ import {interviewEnding} from '../story/NightInterviews.js';
 import { getGoodEnding, getM9Candidates, WRONG_MEMORY_LINES } from '../story/IdentityLoopEndings.js';
 import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
-import { nightLetter, nightEntries, identityNotes } from '../story/NightPromises.js';
+import { nightLetter, nightEntries } from '../story/NightPromises.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 export function resumeM9WorldInput(controller,manager,uiManager){
@@ -98,7 +99,7 @@ export class IdentityLoopPanel{
     const binder=document.createElement('details');binder.className='identity-case-binder';
     const binderTitle=document.createElement('summary');binderTitle.textContent='回想自己的值班記憶（唯讀）';binder.append(binderTitle);
     const binderList=document.createElement('ul');
-    for(const text of identityNotes(this.manager.runSave)){
+    for(const text of nameTrail(this.manager.runSave,{signing:true})){
       const li=document.createElement('li');
       li.textContent='身分線索　'+text;
       binderList.append(li);
