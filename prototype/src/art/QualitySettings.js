@@ -9,9 +9,10 @@ export class QualitySettings {
     Object.assign(this, { renderer, composer }); this.samples = []; this.lastRender = 0; this.lastSample = 0;
     this.staticModals = document.querySelectorAll('#archive-modal, #story-choice-modal');
     this.heldBackdrop = false;
+    this.coarse=matchMedia('(pointer: coarse)').matches;
     window.addEventListener('resize', () => { this.lastRender = 0; });
     let stored; try { stored = localStorage.getItem('IdentityLoop_Quality_v1'); } catch {}
-    this.apply(QUALITY_PRESETS[stored] ? stored : matchMedia('(pointer: coarse)').matches ? 'performance' : 'quality');
+    this.apply(QUALITY_PRESETS[stored] ? stored : this.coarse ? 'performance' : 'quality');
     const root = document.createElement('details'); root.id = 'quality-settings';
     root.innerHTML = `<summary>設定</summary><label>畫質 <select aria-label="畫質模式"></select></label>
       <label><input type="checkbox" id="rounds-light">巡房手電筒 · F</label>
@@ -50,7 +51,7 @@ export class QualitySettings {
   }
   fit(width,height){
     const limit=this.mode==='ultra'?4200000:this.mode==='quality'?2100000:1200000;
-    const ratio=Math.min(devicePixelRatio||1,this.preset.pixelRatio,Math.sqrt(limit/(width*height)));
+    const ratio=Math.min(devicePixelRatio||1,this.preset.pixelRatio,Math.sqrt(limit/(width*height)),this.mobileScale ?? Infinity);
     if(ratio!==this.renderer.getPixelRatio()){
       this.renderer.setPixelRatio(ratio);
       this.composer.setPixelRatio(ratio);
@@ -58,10 +59,24 @@ export class QualitySettings {
   }
   apply(mode) {
     this.mode = QUALITY_PRESETS[mode] ? mode : 'performance'; this.preset = QUALITY_PRESETS[this.mode];
+    this.mobileScale=this.coarse && this.mode==='performance' ? 0.94 : Infinity;
+    this.slowFrames=this.fastFrames=0;
     this.fit(window.innerWidth,window.innerHeight);
     this.lastRender = 0;
     this.renderer.shadowMap.enabled = this.preset.shadows; this.renderer.shadowMap.needsUpdate = true;
     try { localStorage.setItem('IdentityLoop_Quality_v1', this.mode); } catch {}
+  }
+  // Lower the 3D buffer only after sustained pressure. Text and controls are DOM
+  // overlays, and stay at device resolution even when the scene is downscaled.
+  tuneMobileFrame(ms){
+    if(!this.coarse||this.mode!=='performance')return;
+    this.slowFrames=ms>49?this.slowFrames+1:0;
+    this.fastFrames=ms<39?this.fastFrames+1:0;
+    const next=this.slowFrames>=10 ? 0.78 : this.fastFrames>=120 ? 1 : this.mobileScale;
+    if(next===this.mobileScale)return;
+    this.mobileScale=next;
+    this.slowFrames=this.fastFrames=0;
+    this.fit(window.innerWidth,window.innerHeight);
   }
   render(now) {
     if (document.hidden || (this.preset.targetFPS < 60 && now - this.lastRender < 1000 / this.preset.targetFPS - 1)) return false;
@@ -70,7 +85,13 @@ export class QualitySettings {
       for (const modal of this.staticModals) {
         if (modal.classList.contains('active')) { this.heldBackdrop = true; return false; }
       }
-      if (!this.heldBackdrop) this.samples.push(now - this.lastRender);
+      if(this.coarse&&document.querySelector('dialog.ward-card[open],#journal-modal.active')){
+        this.heldBackdrop=true;return false;
+      }
+      if (!this.heldBackdrop) {
+        this.samples.push(now-this.lastRender);
+        this.tuneMobileFrame(now-this.lastRender);
+      }
     }
     this.heldBackdrop = false;
     if (this.samples.length > 120) this.samples.shift();

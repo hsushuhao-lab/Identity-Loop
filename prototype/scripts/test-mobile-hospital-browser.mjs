@@ -8,7 +8,7 @@ const out=process.argv[2]||'../../qa-evidence/mobile-hospital';await mkdir(out,{
 const server=await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4197,strictPort:true}});
 const base='http://127.0.0.1:4197/';
 const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.find(x=>/^index-.*\.js$/.test(x)),'utf8');
-const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={bundleSHA256:createHash('sha256').update(js).digest('hex'),method:'Production build with explicit story checkpoints and standing/aim fixtures; native CDP multi-touch events, real keyboard/UI handlers; rendering sampled on demand. No physical-device FPS acceptance.',checks:[],errors:[],screenshots:[],performance:[]};
 let page,context,cdp;
@@ -39,7 +39,7 @@ async function shot(name){
 }
 async function aim(id){return page.evaluate(id=>{
  const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance,o=z.interactables.find(o=>o.userData?.id===id);if(!o)throw Error('Missing '+id);
- z.zoneGroup.updateMatrixWorld(true);const center=o.getWorldPosition(c.position.clone()),ray=new c.raycaster.constructor();if(id==='HOSPITAL_STAFF')center.y+=1.1;
+ z.zoneGroup.updateMatrixWorld(true);const center=o.getWorldPosition(c.position.clone()),ray=new c.raycaster.constructor();
  if(id==='HOSPITAL_WHEELCHAIR')center.y+=.46;
  const visible=o=>{for(let n=o;n;n=n.parent)if(!n.visible)return false;return true;};
  for(const radius of [1.5,1.1,.8,1.9,2.3,2.8])for(let i=0;i<64;i++){
@@ -81,7 +81,9 @@ try{
   await touch('touchCancel',[]);assert.deepEqual(await page.evaluate(()=>window.__storyQA.controller.touchMove),{x:0,z:0});return {before,after};
  });
  await check('long press observes once without opening an interaction',async()=>{
-  await aim('HOSPITAL_BADGE');await touch('touchStart',[[1,195,422]]);await page.waitForTimeout(650);await touch('touchEnd',[]);
+  await aim('HOSPITAL_BADGE');
+  const b=await page.locator('#touch-interact').boundingBox();
+  await touch('touchStart',[[1,b.x+b.width/2,b.y+b.height/2]]);await page.waitForTimeout(650);await touch('touchEnd',[]);
   assert.equal(await page.locator('#hospital-panel').evaluate(el=>el.classList.contains('active')),false);
   assert.match(await page.locator('#subtitle-text').innerText(),/門禁/);return {observed:true};
  });
@@ -114,27 +116,32 @@ try{
   await page.locator('#touch-objective').tap();
   await aim('HOSPITAL_PHONE');await tap();assert.equal(await page.locator('#touch-move').isVisible(),false);await page.locator('[data-close]').click();return {continued:true,inputSuspended:true};
  });
- await check('staff noise response, player yielding and unloaded simulation persist',async()=>{
-  await aim('HOSPITAL_STAFF');await tap();assert.equal(await page.locator('[data-ask]').isVisible(),true);await page.locator('[data-ask]').click();await shot('mobile-patrol-panel');
-  assert.equal(await page.evaluate(()=>{const q=window.__storyQA,z=q.hospitalSimulation.data.staff.z;q.worldRouter.update(.1);return q.hospitalSimulation.data.staff.z===z;}),true,'modal pauses staff');await page.locator('[data-close]').click();
-  const before=await page.evaluate(()=>window.__storyQA.identityManager.snapshot());
-  const outcome=await page.evaluate(()=>{
-   const q=window.__storyQA,s=q.hospitalSimulation,c=q.controller,z=q.worldRouter.activeZoneInstance;
-   c.teleport(5.65,1.7,s.data.staff.z+.5);c.enabled=true;const stop=s.data.staff.z;for(let i=0;i<8;i++)q.worldRouter.update(.1);if(s.data.staff.z!==stop)throw Error('Staff did not yield to player');
-   c.teleport(0,1.7,-12);s.moveWheelchair();z.hospitalSystems.synchronize();
-   for(let i=0;i<450;i++)q.worldRouter.update(.1);
-   if(s.data.staff.investigated!==1)throw Error('Staff investigation did not complete: '+JSON.stringify(s.data.staff));
-   const afterNoise=s.snapshot();q.load('first_campus_3f');c.enabled=true;for(let i=0;i<20;i++)q.worldRouter.update(.1);
-   const unloaded=s.snapshot();if(unloaded.staff.z===afterNoise.staff.z)throw Error('Unloaded staff did not continue');
-   q.load('first_campus_4f');const systems=q.worldRouter.activeZoneInstance.hospitalSystems;
-   if(!c.checkCollision(5.65,s.data.staff.z))throw Error('Staff collider absent');
-   if(systems.staff.position.z!==unloaded.staff.z)throw Error('Staff mesh did not restore');
-   if(q.worldRouter.activeZoneInstance.zoneGroup.getObjectsByProperty('name','HospitalSystems_EquipmentAttendant').length!==1)throw Error('Duplicate staff');
-   return {afterNoise,unloaded,staffPosition:systems.staff.position.toArray(),collider:systems.staffCollider.min.toArray()};
-  });
-  assert.deepEqual(await page.evaluate(()=>window.__storyQA.identityManager.snapshot()),before);
-  await aim('HOSPITAL_STAFF');await shot('mobile-patrol-world');return outcome;
- });
+ // The old equipment attendant was retired with the ward redesign. Use
+ // the family room witness for the actual portrait and movement lock checks.
+ async function visitFamilyRoom(mobile){
+   const before=await page.evaluate(()=>{
+     const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance;
+     const witness=z.interactables.find(o=>o.userData?.id==='staff:mother');
+     z.zoneGroup.updateMatrixWorld(true);
+     c.teleport(11.96,1.7,3.45);
+     if(c.checkCollision(11.96,3.45)||c.supportedHeight(11.96,3.45)===null)throw Error('No approach to family room');
+     const target=witness.getWorldPosition(c.position.clone()).setY(1.45);
+     return {focus:q.lookAt(target.toArray()).current,step:q.identityManager.currentRouteStep};
+   });
+   assert.equal(before.focus,'staff:mother');
+   if(mobile)await tap();else await page.keyboard.press('KeyE');
+   const card=page.locator('dialog.ward-card[open]');
+   await card.waitFor({timeout:6000});
+   await card.locator('.ward-still img').evaluate(img=>img.decode());
+   assert.match(await card.locator('.ward-still img').getAttribute('src'),/mother\.webp$/);
+   assert.equal(await page.locator('#touch-move').isVisible(),false);
+   await shot(mobile?'mobile-family-room':'desktop-family-room');
+   if(mobile)await card.locator('nav button').last().tap();else await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>window.__storyQA.controller.enabled&&!document.querySelector('dialog[open]'));
+   assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.currentRouteStep),before.step);
+   return before;
+ }
+ await check('family room portrait, movement lock and return to current shift',()=>visitFamilyRoom(true));
  await check('portrait/landscape controls, quality persistence and budgets',async()=>{
   await page.waitForFunction(()=>{const q=window.__storyQA;q.worldRouter.update(.1);return q.worldRouter.activeZoneInstance.staticBedBatchComplete;});
   const batches=await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.staticBedBatchStats);assert.equal(batches.beds,32);assert(batches.originals>batches.batches*10);
@@ -158,8 +165,9 @@ try{
   assert.match(await page.locator('.hospital-map').getAttribute('style'),/scale\(2/);await page.locator('[data-close]').click();return {zoomed:true};
  });
  await start('LI',false);
- await check('desktop E-key physically reaches four props and the staff member',async()=>{
-  const hits=[];for(const id of ['HOSPITAL_TERMINAL','HOSPITAL_PHONE','HOSPITAL_BADGE','HOSPITAL_WHEELCHAIR','HOSPITAL_STAFF']){hits.push(await aim(id));await page.keyboard.press('KeyE');assert.equal(await page.locator('#hospital-panel').evaluate(el=>el.classList.contains('active')),true);if(id==='HOSPITAL_TERMINAL')await shot('desktop-terminal');await page.locator('[data-close]').click();}
+ await check('desktop E-key physically reaches four props and the family room',async()=>{
+  const hits=[];for(const id of ['HOSPITAL_TERMINAL','HOSPITAL_PHONE','HOSPITAL_BADGE','HOSPITAL_WHEELCHAIR']){hits.push(await aim(id));await page.keyboard.press('KeyE');assert.equal(await page.locator('#hospital-panel').evaluate(el=>el.classList.contains('active')),true);if(id==='HOSPITAL_TERMINAL')await shot('desktop-terminal');await page.locator('[data-close]').click();}
+  hits.push(await visitFamilyRoom(false));
   await aim('HOSPITAL_TERMINAL');await shot('desktop-world');report.performance.push(await page.evaluate(()=>window.__storyQA.qualitySettings.snapshot()));return hits;
  });
  await check('cancel failed elevator preload retains zone and restores controls',async()=>{
@@ -184,7 +192,7 @@ try{
   return {icons:manifest.icons.map(icon=>icon.sizes),offline:false,installedOnDevice:false};
  });
  await check('WebGL unavailable gives retry UI',async()=>{
-  const unsupported=await browser.newPage({viewport:{width:390,height:844}});
+  const unsupported=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await unsupported.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl2')return null;return original.call(this,type,...args);};});
   await unsupported.goto(base,{timeout:120000});
   await unsupported.locator('#shift-restart').tap();

@@ -80,6 +80,19 @@ for(const floor of floors){
      corner++;
    }
    assert.equal(corner,4,'all corners of the print beside room 06');
+   // A visible canvas alone can miss a lamp, a frame or a shadow cut off
+   // by the adjoining wall. Check all of the joinery in the 06/07 corner.
+   let lamp=false;
+   for(const piece of art.children){
+     const vertices=piece.geometry.attributes.position;
+     for(let i=0;i<vertices.count;i++){
+       const x=vertices.getX(i)-zone.planOrigin,z=vertices.getZ(i);
+       if(x<4||z>-14)continue;
+       assert(x>5.4&&x<6.9&&z>-15.9&&z<-15.5,floor+' 06/07 frame, trim or light crosses the wall');
+       if(vertices.getY(i)>2.3&&z>-15.7)lamp=true;
+     }
+   }
+   assert(lamp,floor+' corner picture light is mounted above the frame');
  }
  if(!['first_campus_2f','first_campus_4f','second_campus_5f'].includes(floor))continue;
  const tick=addShiftCast(zone,floor);

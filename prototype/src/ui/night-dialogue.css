@@ -43,7 +43,6 @@ body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hov
 #guard-handset button { justify-content:center; flex:1; }
 #guard-handset button:last-child { background:#2c302e; border-color:#858375; color:#e6dac2; }
 .touch-mode :is(.ask-witness,#guard-handset) kbd { display:none; }
-.touch-mode #guard-handset { top:calc(122px + env(safe-area-inset-top)); }
 @media(max-width:720px){
   .ward-card:has(.ask-witness) aside { min-height:112px; }
   .ward-card:has(.ask-witness) aside span { bottom:6px; left:14px; font-size:14px; }
@@ -55,7 +54,6 @@ body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hov
   #subtitle-box.dialogue-clickable:has(.ask-witness) { align-items:flex-start; }
 }
 @media(max-height:510px) {
-  .touch-mode #guard-handset { top:max(10px,env(safe-area-inset-top)); }
   .ward-card:has(.ask-witness) section { padding:14px 18px; }
 }
 @media(max-width:720px){
@@ -70,11 +68,23 @@ body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hov
   .ward-card:has(.ask-witness) aside:has(img) span { max-width:43%; bottom:16px; }
   .touch-mode .ward-card nav kbd { display:none; }
 }
-@media(orientation:portrait) and (min-height:580px) {
-  .touch-mode #guard-handset { top:calc(178px + env(safe-area-inset-top)); }
+/* Put calls between the HUD and the controls, even on short screens. */
+.touch-mode #guard-handset {
+  z-index:200; top:max(72px,calc(65px + env(safe-area-inset-top)));
+  left:max(10px,env(safe-area-inset-left)); transform:none;
+  width:min(340px,calc(100vw - 84px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height:calc(100dvh - 244px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow:auto; overscroll-behavior:contain; padding:11px 13px;
 }
-@media(orientation:portrait) and (max-height:690px) {
-  .touch-mode #guard-handset { top:calc(116px + env(safe-area-inset-top)); left:12px; transform:none; width:calc(100vw - 85px); }
+.touch-mode #guard-handset footer { position:sticky; bottom:0; background:#14261f; }
+.touch-mode #guard-handset p { margin:4px 0 8px; font-size:15px; }
+@media(orientation:landscape) {
+  .touch-mode #guard-handset {
+    top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    width:min(320px,calc(100vw - 364px)); min-width:220px;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .touch-mode:has(#guard-handset:not([hidden])) :is(#hospital-hud-bar,#touch-fullscreen,#quality-settings,#touch-cancel-move) {visibility:hidden;}
 }
 .touch-mode.touch-objective-open #interaction-prompt { visibility:hidden; }
 .ask-witness [role=status] small { display:block; color:#b2cebe; font:500 14px/1.6 system-ui,sans-serif; }
@@ -100,4 +110,35 @@ body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hov
   body.touch-mode #subtitle-box.dialogue-clickable:has(.subtitle-action:not([hidden])) {
     width:calc(100vw - 192px); padding-bottom:12px; max-height:90dvh;
   }
+}
+
+/* Keep the conversation in one scroll area with a compact portrait. */
+.touch-mode .ward-card[open] {
+  box-sizing:border-box; overscroll-behavior:contain; touch-action:pan-y;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+.touch-mode .ward-card section { min-width:0; }
+.touch-mode .ward-card nav button { min-height:46px; padding:9px 12px; font-size:16px; line-height:1.4; overflow-wrap:anywhere; }
+.touch-mode .ward-card nav button:active { border-color:#ecc481; background:#405748; }
+@media(max-width:720px) and (orientation:portrait) {
+  .touch-mode .ward-card[open]:has(.ward-still img) aside {
+    min-height:0; height:clamp(88px,16dvh,138px);
+    background:linear-gradient(105deg,#11211e,#273930);
+  }
+  .touch-mode .ward-card aside:has(img) .ward-still { left:auto; right:0; width:47%; }
+  .touch-mode .ward-card aside:has(img) .ward-still img { object-position:50% 34%; }
+  .touch-mode .ward-card aside:has(img) span { bottom:14px; left:14px; max-width:44%; font-size:15px; }
+  .touch-mode .ward-card[open] section { padding:12px 14px 16px; }
+  .touch-mode .ward-card[open] h2 { margin:4px 0; }
+  .touch-mode .ward-card[open] p { line-height:1.55; margin:0 0 10px; }
+  .touch-mode .ward-card header { font-size:12px; letter-spacing:.04em; }
+}
+@media(orientation:landscape) and (max-height:510px) {
+  .touch-mode .ward-card[open] { grid-template-columns:26% minmax(0,1fr); }
+  .touch-mode .ward-card[open] aside { position:sticky; top:0; min-height:0; height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .touch-mode .ward-card[open] aside .ward-still { inset:0; width:100%; }
+  .touch-mode .ward-card[open] aside:has(img) span { max-width:85%; left:10px; font-size:14px; }
+  .touch-mode .ward-card[open] section { padding:12px 16px; }
+  .touch-mode .ward-card[open] h2,.touch-mode .ward-card[open] p { margin:4px 0 8px; line-height:1.5; }
 }

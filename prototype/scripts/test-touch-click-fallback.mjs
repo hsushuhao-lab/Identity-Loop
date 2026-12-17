@@ -25,3 +25,29 @@ test('cancelled press never interacts',()=>fixture(f=>{f.emit('pointerdown');f.e
 test('long hold only inspects',()=>fixture(f=>{f.emit('pointerdown');f.flush(550);f.emit('pointerup');f.flush(60);f.emit('click');assert.equal(f.inspections,1);assert.equal(f.calls.length,0);}));
 test('new modal or disabled controller prevents pending recovery',()=>fixture(f=>{f.emit('pointerdown');f.emit('pointerup');f.setBlocked(true);f.flush(60);assert.equal(f.calls.length,0);f.setBlocked(false);f.emit('pointerdown');f.emit('pointerup');f.c.enabled=false;f.flush(60);assert.equal(f.calls.length,0);}));
 test('reset cancels a pending recovery before scene changes',()=>fixture(f=>{f.emit('pointerdown');f.emit('pointerup');f.controls.reset();f.flush(60);assert.equal(f.calls.length,0);}));
+
+test('sliding off the button cancels a tap and its hold action even after moving back',()=>fixture(f=>{
+  const at=x=>Object.assign(f.event(),{clientX:x,clientY:650});
+  f.emit('pointerdown',at(311));
+  f.emit('pointermove',at(270));
+  f.emit('pointermove',at(305));
+  f.flush(550);
+  f.emit('pointerup',at(310));
+  f.emit('click');f.flush(60);
+  assert.equal(f.inspections,0);
+  assert.equal(f.calls.length,0);
+}));
+test('a turn while pressing cannot transfer a tap or a hold to the next character',()=>fixture(f=>{
+  f.c.refreshAim=()=>{f.c.currentInteractable={id:'another person'};};
+  f.emit('pointerdown');f.emit('pointerup');f.emit('click');f.flush(60);
+  f.emit('pointerdown');f.flush(550);f.emit('pointerup');f.flush(60);
+  assert.equal(f.inspections,0);
+  assert.equal(f.calls.length,0);
+}));
+test('a second thumb cannot cancel or release an interaction owned by the first',()=>fixture(f=>{
+  const other=()=>Object.assign(f.event(),{pointerId:9});
+  f.emit('pointerdown');f.emit('pointerdown',other());f.emit('pointerup',other());
+  f.flush(60);assert.equal(f.calls.length,0);
+  f.emit('pointerup');f.flush(60);f.emit('click');
+  assert.deepEqual(f.calls,[f.target]);
+}));

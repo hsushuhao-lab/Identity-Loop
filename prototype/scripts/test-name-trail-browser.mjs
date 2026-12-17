@@ -82,16 +82,39 @@ async function enterOffice(interact){
  await item();
  await waitRing();
 }
+// Verify real hit testing at each button's centre, including options below
+// the first screen of a scrolling conversation.
+async function checkActions(selector){
+ const buttons=p.locator(selector);
+ assert(await buttons.count()>0,selector);
+ for(const button of await buttons.all()){
+   await button.scrollIntoViewIfNeeded();
+   const hit=await button.evaluate(el=>{
+     const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+     return b.height>=42&&b.width>=42&&el.contains(document.elementFromPoint(x,y));
+   });
+   assert(hit,'Covered touch action: '+await button.innerText());
+ }
+}
 async function office(mobile=false){
  await start('LI',mobile);
  const interact=()=>mobile?p.locator('#touch-interact').tap():press();
  const act=sel=>p.locator(sel)[mobile?'tap':'click']();
  const path=mobile?'mobile':'desktop';
  if(mobile){
-   await act('#touch-objective');await shot('mobile-task');await act('#touch-objective');
+   await act('#touch-objective');await shot('mobile-task');
+   await p.setViewportSize({width:320,height:568});
+   await checkActions('#task-guide,#task-fold');
+   await shot('small-task');await act('#touch-objective');
  }
  await enterOffice(interact);
  if(mobile){
+    await checkActions('#guard-handset button');
+    await shot('small-ring');
+    await p.setViewportSize({width:568,height:320});
+    await checkActions('#guard-handset button');
+    await shot('small-ring-turned');
+    await p.setViewportSize({width:390,height:844});
     await shot(path+'-ring');
     await act('#guard-handset button:last-child');
  }else{
@@ -117,7 +140,15 @@ async function office(mobile=false){
  else await p.keyboard.press('q');
  assert.match(await inquiry.innerText(),/補發過/);
  await shot(path+'-admin');
- if(mobile)await act('[data-ask-key=T]');
+ if(mobile){
+   for(const [width,height] of [[320,568],[568,320]]){
+     await p.setViewportSize({width,height});
+     await checkActions('dialog.ward-card[open] :is(.ask-witness,nav) button:visible');
+     await shot('small-admin-'+width);
+   }
+   await p.setViewportSize({width:390,height:844});
+   await act('[data-ask-key=T]');
+ }
  else await p.keyboard.press('t');
  assert.match(await inquiry.innerText(),/印泥盒/);
  await card().locator('.thread-question')[mobile?'tap':'click']();

@@ -450,18 +450,21 @@ export class FPSController {
     const moveSpeed = sprinting ? 3.35 : 2.15;
     const damping = 12.0;
 
-    this.velocity.x -= this.velocity.x * damping * delta;
-    this.velocity.z -= this.velocity.z * damping * delta;
+    // Touch frames can arrive more than 83 ms apart. Linear damping would
+    // reverse the velocity on the frame the player releases the joystick.
+    const blend=this.touchMode ? -Math.expm1(-damping*delta) : damping*delta;
+    this.velocity.x -= this.velocity.x * blend;
+    this.velocity.z -= this.velocity.z * blend;
 
     this.direction.z = Number(this.keys.forward) - Number(this.keys.backward) + this.touchMove.z;
     this.direction.x = Number(this.keys.right) - Number(this.keys.left) + this.touchMove.x;
     if (this.direction.length() > 1) this.direction.normalize();
 
     if (this.direction.z) {
-      this.velocity.z += this.direction.z * moveSpeed * 34.0 * delta;
+      this.velocity.z += this.direction.z * moveSpeed * 34.0 * (blend/damping);
     }
     if (this.direction.x) {
-      this.velocity.x += this.direction.x * moveSpeed * 34.0 * delta;
+      this.velocity.x += this.direction.x * moveSpeed * 34.0 * (blend/damping);
     }
 
     // World-space displacement for manual movement.
@@ -545,7 +548,11 @@ export class FPSController {
       this.updateCameraRotation();
     }
 
-    this.updateRaycast();
+    // Check an idle, stationary view less often, but never delay a turn,
+    // movement, a changed floor or the final aim check on a button press.
+    this.idleRayTime=(this.idleRayTime||0)+delta;
+    if(!this.touchMode||this.aimChanged||actualDist>.0001||this.joltIntensity||
+       this.rayRoot!==this.navigationRoot||this.idleRayTime>=.08)this.updateRaycast();
   }
 
   groundHeightAt(x, z, feetY, stepLimit = .35) {
@@ -617,6 +624,7 @@ export class FPSController {
   checkCollision(x,z){return Boolean(this.collisionAt(x,z));}
 
   updateRaycast() {
+    this.idleRayTime=0;this.rayRoot=this.navigationRoot;
     this.aimChanged = false;
     this.camera.updateMatrixWorld(true);
     this.raycaster.setFromCamera(this._centerNdc, this.camera);
@@ -694,6 +702,7 @@ export class FPSController {
     this.currentInteractable = null;
     this.onHoverChange?.(null);
     this.yaw = yaw;
+    this.aimChanged = true;
     this.pitch = 0;
     this.updateCameraRotation();
   }

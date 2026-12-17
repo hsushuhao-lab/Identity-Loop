@@ -30,3 +30,23 @@ test('reading and story choices keep their last backdrop frame and resume live r
     delete globalThis.document;
   }
 });
+
+test('only touch performance mode adjusts scene resolution after sustained load and recovery',()=>{
+  const ratios=[];
+  const q=Object.assign(Object.create(QualitySettings.prototype),{
+    renderer:{shadowMap:{}},coarse:true,fit(){ratios.push(this.mobileScale);}
+  });
+  globalThis.window={innerWidth:360,innerHeight:740};
+  try{
+    const frames=(count,ms)=>{for(let i=0;i<count;i++)q.tuneMobileFrame(ms);};
+    q.apply('performance');
+    frames(9,60);frames(1,33);frames(9,55);
+    assert.deepEqual(ratios,[.94]);
+    frames(1,55);frames(119,34);
+    assert.deepEqual(ratios,[.94,.78]);
+    frames(1,34);assert.deepEqual(ratios,[.94,.78,1]);
+    q.apply('ultra');frames(60,80);
+    q.coarse=false;q.apply('performance');frames(60,80);
+    assert.deepEqual(ratios,[.94,.78,1,Infinity,Infinity]);
+  }finally{delete globalThis.window;}
+});

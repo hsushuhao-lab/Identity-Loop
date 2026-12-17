@@ -182,6 +182,8 @@ catch {
   loadingRetry.hidden=false; loadingRetry.onclick=()=>location.reload();
   await new Promise(()=>{});
 }
+// Start reading the packed lighting data before model decoding takes the main thread.
+const openingReflection=readRoomReflection();
 const openingAssetsReady=prepareOpeningAssets();
 // Dispatch the asset queue's microtasks before lighting and reflections take the main thread.
 await new Promise(resolve=>setTimeout(resolve,0));
@@ -198,7 +200,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 container.appendChild(renderer.domElement);
-const reflection=await readRoomReflection();
+const reflection=await openingReflection;
 if(reflection){
   scene.environment=new THREE.DataTexture(reflection,384,512,THREE.RGBAFormat,THREE.HalfFloatType,
     THREE.CubeUVReflectionMapping,THREE.ClampToEdgeWrapping,THREE.ClampToEdgeWrapping,THREE.LinearFilter,THREE.LinearFilter);
@@ -3063,13 +3065,18 @@ if(introduction){
   });
 }
 requestAnimationFrame(() => setTimeout(() => {
-  void worldRouter.activeZoneInstance?.refineStorageTrainers?.();
-  if(qualitySettings.mode!=='performance')void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));
   // The player can turn around as soon as the first footsteps sound.
   const patrolFace=new Image();
   patrolFace.crossOrigin='anonymous';
   patrolFace.src=import.meta.env.BASE_URL+'assets/characters/witnesses/patrol.webp';
-  if(!exploring)void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
-  void preloadZoneOptional(worldRouter.activeZoneId).catch(error => console.warn('[art] optional opening zone assets failed', error));
+  const refineOpening=()=>{
+    void worldRouter.activeZoneInstance?.refineStorageTrainers?.();
+    if(qualitySettings.mode!=='performance')void refineIndoorSurfaces().catch(error => console.warn('[art] full-resolution surfaces unavailable', error));
+    if(!exploring)void preloadArtPass2().catch(error=>console.warn('[artpass2] background preload failed',error));
+    void preloadZoneOptional(worldRouter.activeZoneId).catch(error => console.warn('[art] optional opening zone assets failed', error));
+  };
+  // Leave the first turns and footsteps free on a busy phone. Safari may lack requestIdleCallback.
+  if(qualitySettings.coarse && window.requestIdleCallback)window.requestIdleCallback(refineOpening,{timeout:2000});
+  else refineOpening();
 }, 1000));
 console.log('Night Corridor - Full World Modeling System Initialized.');

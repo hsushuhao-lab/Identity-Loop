@@ -8,7 +8,7 @@ export class TouchControls {
     this.root = document.createElement('div');
     this.root.id = 'touch-controls';
     this.root.innerHTML = `<div id="touch-move" aria-label="左側拖曳移動"><span></span></div>
-      <button id="touch-interact" aria-label="互動；長按觀察">●</button>
+      <button id="touch-interact" aria-label="互動，長按觀察">互動</button>
       <button id="touch-run">快走</button><button id="touch-journal">紀錄</button>
       <button id="touch-continue">繼續</button><button id="touch-objective">待辦任務</button>
       <button id="touch-torch" aria-label="巡房手電筒" aria-pressed="false">照明</button>
@@ -17,38 +17,52 @@ export class TouchControls {
     document.body.append(this.root);
     this.setActive(this.active);
     const canvas = controller.domElement, move = this.root.querySelector('#touch-move');
+    this.stick = move.querySelector?.('span');
     const reset = () => this.reset();
     this.navigationBlocked=()=>this.blocked()||this.hasDialogue();
     controller.tapNavigationBlocked=this.navigationBlocked;
     this.fullscreen=new FullscreenToggle(this.root.querySelector('#touch-fullscreen'),this.root.querySelector('#touch-control-status'),{onChange:reset});
     this.root.querySelector('#touch-cancel-move').onclick=()=>{controller.cancelAutoMove?.();this.refresh();};
+    // A pointer owns one control until lift/cancel, even when crossing the screen.
     for (const target of [move, canvas]) {
       target.addEventListener('pointerdown', e => {
-        if (e.pointerType !== 'touch' || this.blocked() || !controller.enabled) return;
-        controller.cancelAutoMove?.();
-        this.setActive(true); e.preventDefault(); target.setPointerCapture(e.pointerId);
+        if (e.pointerType !== 'touch' || this.navigationBlocked() || !controller.enabled) return;
+        this.setActive(true);
+        e.preventDefault();
         const mode = target === move || e.clientX < innerWidth * .42 ? 'move' : 'look';
-        const multi=this.points.size>0;
-        if(multi)for(const point of this.points.values())point.multi=true;
-        this.points.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, mode,target,multi,started:performance.now(),dragged:false });
+        for (const point of this.points.values()) point.multi = true;
+        if ([...this.points.values()].some(p => p.mode === mode)) return;
+        target.setPointerCapture(e.pointerId);
+        controller.cancelAutoMove?.();
+        this.points.set(e.pointerId, {
+          x:e.clientX, y:e.clientY, startX:e.clientX, startY:e.clientY, mode, target,
+          multi:this.points.size>0 || !!this.press || controller.touchRun, started:performance.now(), dragged:false
+        });
       });
       target.addEventListener('pointermove', e => {
         const point = this.points.get(e.pointerId);
-        if (!point) return;
-        if (this.blocked() || !controller.enabled) { this.reset(); return; }
+        if (!point || point.target !== target) return;
+        if (this.navigationBlocked() || !controller.enabled) { this.reset(); return; }
         e.preventDefault();
-        if(Math.hypot(e.clientX-point.startX,e.clientY-point.startY)>10)point.dragged=true;
-        if (point.dragged&&point.mode === 'move') {
-          controller.touchMove.x = Math.max(-1, Math.min(1, (e.clientX - point.startX) / 48));
-          controller.touchMove.z = Math.max(-1, Math.min(1, (point.startY - e.clientY) / 48));
-        } else if(point.dragged)controller.lookBy(e.clientX - point.x, e.clientY - point.y, controller.touchSensitivity || .003);
-        point.x = e.clientX; point.y = e.clientY;
+        const dx=e.clientX-point.startX, dy=e.clientY-point.startY;
+        const distance=Math.hypot(dx,dy);
+        if (!point.dragged && distance <= 8) return;
+        point.dragged=true;
+        if (point.mode === 'move') {
+          const scale=Math.min(1,Math.max(0,(distance-6)/38))/(distance||1);
+          this.moveStick(dx*scale,-dy*scale);
+        } else {
+          controller.lookBy(e.clientX-point.x,e.clientY-point.y,controller.touchSensitivity||.003);
+        }
+        point.x=e.clientX;point.y=e.clientY;
       });
-      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) target.addEventListener(type, e => {
+      for (const type of ['pointerup','pointercancel','lostpointercapture']) target.addEventListener(type,e=>{
         const point=this.points.get(e.pointerId);
-        if (point?.mode === 'move') controller.touchMove.x = controller.touchMove.z = 0;
+        if (!point || point.target!==target) return;
+        if (point.mode==='move') this.moveStick(0,0);
         this.points.delete(e.pointerId);
-        if(type==='pointerup'&&point?.target===canvas&&!point.dragged&&!point.multi&&performance.now()-point.started<400&&!this.navigationBlocked()&&controller.enabled){
+        if(type==='pointerup'&&target===canvas&&!point.dragged&&!point.multi&&performance.now()-point.started<400&&
+           Math.hypot(e.clientX-point.startX,e.clientY-point.startY)<=8&&!this.navigationBlocked()&&controller.enabled){
           if(!controller.handleTap?.(e))this.notify('請點看得見的地面或物件。門擋在前面時，先點門把或感應器。');
           this.refresh();
         }
@@ -59,14 +73,20 @@ export class TouchControls {
       clearTimeout(this.pendingInteractionTimer); this.pendingInteractionTimer = null;
       const pending = this.pendingClick, gesture = this.releasedInteraction;
       this.pendingClick = false;
-      if (pending && gesture && !this.blocked() && controller.enabled) {
+      if (pending && gesture && !this.navigationBlocked() && controller.enabled && gesture.target?.interactable!==false) {
         gesture.applied = true;
         if (!gesture.target) controller.onEmptyInteract?.();
         else if (controller.onInteract) controller.onInteract(gesture.target);
         else controller.interact();
       }
     };
-    this.clearReleasedInteraction = e => { this.releasedInteraction = null;if(e?.target!==canvas&&e?.target!==move)controller.cancelAutoMove?.(); };
+    this.clearReleasedInteraction = e => {
+      if(e?.target!==canvas&&e?.target!==move){
+        controller.cancelAutoMove?.();
+        for(const point of this.points.values())point.multi=true;
+      }
+      if(!this.pendingClick || e?.pointerId===this.releasedInteraction?.pointerId)this.releasedInteraction=null;
+    };
     this.guardReleasedClick = e => {
       const gesture = this.releasedInteraction;
       if (gesture?.applied && e.pointerId === gesture.pointerId && e.target !== interact) {
@@ -75,36 +95,69 @@ export class TouchControls {
     };
     document.addEventListener('pointerdown', this.clearReleasedInteraction, true);
     document.addEventListener('click', this.guardReleasedClick, true);
+    // Never transfer a gesture to a different NPC if the other thumb turns the camera.
+    const validPress = (e,press) => press && press.id===e.pointerId &&
+      Math.hypot((e.clientX??0)-press.x,(e.clientY??0)-press.y)<=16 &&
+      press.target===controller.currentInteractable && !this.navigationBlocked() && controller.enabled;
+    const dropPress=()=>{
+      clearTimeout(this.holdTimer); this.holdTimer=null; this.press=null;
+    };
     interact.addEventListener('pointerdown', e => {
-      if (this.blocked() || !controller.enabled) return;
+      if (this.press || this.navigationBlocked() || !controller.enabled) return;
       clearTimeout(this.pendingInteractionTimer); this.pendingInteractionTimer = null;
-      e.preventDefault(); interact.setPointerCapture(e.pointerId); this.held = false; this.pendingClick = false;
-      this.holdTimer = setTimeout(() => {
-        this.holdTimer = null; this.held = true;
-        if (!this.blocked() && controller.enabled) this.inspect(controller.currentInteractable);
-      }, 550);
+      e.preventDefault(); interact.setPointerCapture(e.pointerId); this.pendingClick=false;
+      controller.updateRaycast?.();
+      const press=this.press={id:e.pointerId,x:e.clientX??0,y:e.clientY??0,target:controller.currentInteractable};
+      this.holdTimer=setTimeout(()=>{
+        if(this.press!==press)return;
+        controller.refreshAim?.();
+        dropPress();
+        if(validPress(e,press))this.inspect(press.target);
+      },550);
+    });
+    interact.addEventListener('pointermove', e=>{
+      if(this.press?.id===e.pointerId&&!validPress(e,this.press))dropPress();
     });
     interact.addEventListener('pointerup', e => {
-      e.preventDefault(); const pending = this.holdTimer;
-      clearTimeout(this.holdTimer); this.holdTimer = null;
-      this.pendingClick = Boolean(pending && !this.held);
-      this.releasedInteraction = { pointerId: e.pointerId, target: controller.currentInteractable, applied: false };
-      // Some touch browsers omit click after a drag. Give the normal click first
-      // chance, then recover the short press using its original target.
-      if (this.pendingClick) this.pendingInteractionTimer = setTimeout(activateInteraction, 60);
+      if(this.press?.id!==e.pointerId)return;
+      e.preventDefault();
+      const press=this.press;
+      controller.refreshAim?.();
+      dropPress();
+      if(!validPress(e,press))return;
+      this.pendingClick=true;
+      this.releasedInteraction={pointerId:e.pointerId,target:press.target,applied:false};
+      this.pendingInteractionTimer=setTimeout(activateInteraction,60);
     });
     // Open the modal after the browser has selected the click target. Opening it
     // during pointerup can send the synthesized touch click to a new answer button.
     interact.addEventListener('click', e => {
       e.preventDefault(); e.stopPropagation(); activateInteraction();
     });
-    for (const type of ['pointercancel', 'lostpointercapture']) interact.addEventListener(type, e => { clearTimeout(this.holdTimer); this.holdTimer = null; if(type==='pointercancel'){this.pendingClick=false;clearTimeout(this.pendingInteractionTimer);this.pendingInteractionTimer=null;} });
-    const run = this.root.querySelector('#touch-run');
-    run.addEventListener('pointerdown', e => { e.preventDefault(); if (!this.blocked()) { run.setPointerCapture(e.pointerId); controller.touchRun = true; } });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) run.addEventListener(type, () => { controller.touchRun = false; });
+    for (const type of ['pointercancel','lostpointercapture'])interact.addEventListener(type,e=>{
+      if(this.press?.id===e.pointerId)dropPress();
+      if(type==='pointercancel'&&e.pointerId===this.releasedInteraction?.pointerId){
+        this.pendingClick=false;clearTimeout(this.pendingInteractionTimer);this.pendingInteractionTimer=null;
+      }
+    });
+    const run=this.root.querySelector('#touch-run');
+    run.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      if(this.runId!=null||this.navigationBlocked()||!controller.enabled)return;
+      run.setPointerCapture(e.pointerId);this.runId=e.pointerId;controller.touchRun=true;
+    });
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])run.addEventListener(type,e=>{
+      if(this.runId===e.pointerId){this.runId=null;controller.touchRun=false;}
+    });
     this.root.querySelector('#touch-journal').onclick = () => { if (!this.blocked()) this.journal(); };
     this.root.querySelector('#touch-continue').onclick = () => this.continueDialogue();
-    this.root.querySelector('#touch-objective').onclick = () => document.body.classList.toggle('touch-objective-open');
+    this.objective=this.root.querySelector('#touch-objective');
+    this.objective.setAttribute?.('aria-expanded','false');
+    this.objective.setAttribute?.('aria-controls','task-panel');
+    this.objective.onclick=()=>{
+      const open=document.body.classList.toggle('touch-objective-open');
+      this.objective.setAttribute?.('aria-expanded',String(open));
+    };
     this.resetHandler=reset;
     window.addEventListener('blur', reset);
     window.addEventListener('resize',reset);
@@ -126,8 +179,13 @@ export class TouchControls {
     }
     document.body.classList.toggle('touch-mode', active);
   }
+  moveStick(x,z){
+    this.controller.touchMove.x=x||0;
+    this.controller.touchMove.z=z||0;
+    if(this.stick)this.stick.style.transform=x||z?`translate3d(${x*34}px,${-z*34}px,0)`:'';
+  }
   reset() {
-    this.points.clear(); this.controller.touchMove.x = this.controller.touchMove.z = 0;
+    this.points.clear();this.moveStick(0,0);this.runId=null;this.press=null;
     this.controller.touchRun = false; this.controller.resetInput();
     clearTimeout(this.holdTimer); this.holdTimer = null;
     this.pendingClick = false;
@@ -135,7 +193,15 @@ export class TouchControls {
   }
   refresh() {
     if(this.controller.autoMoveOrigin==='touch'&&(this.navigationBlocked()||!this.controller.enabled))this.controller.cancelAutoMove?.();
-    this.root.classList.toggle('input-blocked', this.blocked() || !this.controller.enabled);
+    const blocked=this.navigationBlocked()||!this.controller.enabled;
+    this.root.classList.toggle('input-blocked',blocked);
+    if(blocked&&document.body.classList.contains?.('touch-objective-open')){
+      document.body.classList.toggle('touch-objective-open',false);
+      this.objective.setAttribute?.('aria-expanded','false');
+    }
+    if(this.active&&this.press&&this.press.target!==this.controller.currentInteractable){
+      clearTimeout(this.holdTimer);this.holdTimer=null;this.press=null;
+    }
     this.root.querySelector('#touch-continue').hidden = !this.hasDialogue();
     this.root.querySelector('#touch-cancel-move').hidden=!(this.controller.autoMoveTarget&&this.controller.autoMoveOrigin==='touch');
   }

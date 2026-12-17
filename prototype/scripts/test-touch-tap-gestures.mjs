@@ -19,3 +19,28 @@ test('short canvas taps navigate exactly once; repeated tap may replace the goal
 test('look drag and left drag retain manual controls and never become taps',()=>fixture(f=>{f.emit(f.canvas,'pointerdown');f.emit(f.canvas,'pointermove',310,420);f.emit(f.canvas,'pointerup',310,420);assert.equal(f.looks.length,1);assert.equal(f.calls.length,0);f.emit(f.canvas,'pointerdown',50,420);f.emit(f.canvas,'pointermove',80,400);assert(f.c.touchMove.x>0);f.emit(f.canvas,'pointerup',80,400);assert.deepEqual(f.c.touchMove,{x:0,z:0});assert.equal(f.calls.length,0);}));
 test('multitouch, cancellation and long stationary presses cannot navigate',()=>fixture(f=>{f.emit(f.canvas,'pointerdown',50,420,1);f.emit(f.canvas,'pointerdown',300,420,2);f.emit(f.canvas,'pointerup',50,420,1);f.emit(f.canvas,'pointerup',300,420,2);assert.equal(f.calls.length,0);f.emit(f.canvas,'pointerdown');f.emit(f.canvas,'pointercancel');f.emit(f.canvas,'pointerup');assert.equal(f.calls.length,0);f.emit(f.canvas,'pointerdown');f.time(500);f.emit(f.canvas,'pointerup');assert.equal(f.calls.length,0);}));
 test('UI, modal and dialogue input stop goals and do not leak into the canvas',()=>fixture(f=>{f.c.autoMoveTarget={};f.doc.listeners.get('pointerdown')({target:f.children.get('#touch-objective')});assert.equal(f.c.autoMoveTarget,null);f.emit(f.canvas,'pointerdown');f.block(true);f.emit(f.canvas,'pointerup');assert.equal(f.calls.length,0);f.block(false);f.emit(f.canvas,'pointerdown');f.dialogue(true);f.emit(f.canvas,'pointerup');assert.equal(f.calls.length,0);}));
+
+test('stick, sprint and look keep independent owners through crossovers and cancellation',()=>fixture(f=>{
+  const run=f.children.get('#touch-run');
+  f.emit(f.move,'pointerdown',75,650,1);
+  f.emit(f.move,'pointermove',75,646,1);
+  assert.deepEqual(f.c.touchMove,{x:0,z:0});
+  f.emit(f.move,'pointermove',75,583,1);
+  f.emit(f.canvas,'pointerdown',305,280,2);
+  f.emit(f.canvas,'pointermove',80,292,2);
+  assert.equal(f.c.touchMove.z,1);
+  assert.deepEqual(f.looks[0].slice(0,2),[-225,12]);
+  f.emit(run,'pointerdown',260,633,3);
+  f.emit(f.canvas,'pointerdown',50,190,4);
+  f.emit(f.canvas,'pointerup',50,190,4);
+  f.emit(run,'pointerdown',260,633,5);
+  f.emit(run,'pointerup',260,633,5);
+  f.emit(f.canvas,'pointercancel',80,292,2);
+  assert(f.c.touchRun);
+  assert.equal(f.c.touchMove.z,1);
+  f.emit(run,'lostpointercapture',260,633,3);
+  assert.equal(f.c.touchRun,false);
+  f.emit(f.move,'pointerup',75,583,1);
+  assert.deepEqual(f.c.touchMove,{x:0,z:0});
+  assert.deepEqual(f.calls,[]);
+}));

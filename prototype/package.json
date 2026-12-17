@@ -13,6 +13,7 @@
     "test:character:browser": "node scripts/test-annie-integration-browser.mjs",
     "test:hospital": "node scripts/test-hospital-simulation.mjs",
     "test:mobile": "node scripts/test-mobile-hospital-browser.mjs",
+    "test:mobile:entry": "node scripts/test-mobile-entry-browser.mjs",
     "test:mobile:navigation": "node scripts/test-mobile-navigation-browser.mjs",
     "test:echo": "node scripts/test-echo-survey.mjs && node scripts/test-echo-acoustics.mjs",
     "test:echo:browser": "node scripts/test-echo-survey-browser.mjs",
