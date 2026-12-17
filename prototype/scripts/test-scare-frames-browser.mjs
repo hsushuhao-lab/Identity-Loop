@@ -37,7 +37,7 @@ try {
   // advancing the scene or rendering the guard between measured events.
   await page.waitForFunction(()=>{
     const q=window.__storyQA,cast=q.worldRouter.scareCast;
-    return cast.trainer&&cast.patrol.root.getObjectByName('WitnessFace_patrol').visible;
+    return cast.glove&&cast.patrol?.root.getObjectByName('WitnessFace_patrol').visible;
   },null,{timeout:30000});
   assert(await page.evaluate(()=>!!__storyQA.goldenOpeningShock.preparedBadge));
   const results=await page.evaluate(()=>{
@@ -59,32 +59,29 @@ try {
     const turn=()=>{p.yaw+=Math.PI;p.updateCameraRotation();c.updateMatrixWorld(true)};
     frame('settle');frame('reverse',turn);frame('return',turn);frame('idle');
     frame('badge',()=>g.triggerNow(zone,id,c,{force:true}));
+    w.scareCast.schedule.tick(60,zone);
     frame('guard',()=>d.triggerBehindGuard(zone,c,p,{withTap:true}));
     frame('stare',()=>{turn();d.updateStalkerOnly(.1,zone,c)});
     if(d.stalker.state!=='SEEN_STARING')throw Error('guard did not react');
     frame('badge exit',()=>g.clearActive());
     frame('guard exit',()=>{turn();d.clearActive()});
-    frame('stalker',()=>t.triggerThreat('corner_stalker',zone,id,c,{force:true}));
-    frame('stalker exit',()=>t.clearActive());
+    frame('wet trail',()=>t.triggerThreat('wet_trace',zone,id,c,{force:true}));
+    frame('trail exit',()=>t.clearActive());
     const torch=c.getObjectByName('RoundsTorch'),spill=c.getObjectByName('RoundsTorchSpill');
     frame('torch off',()=>document.getElementById('rounds-light').click());
     if(torch.intensity||spill.intensity||torch.shadow.autoUpdate)throw Error('torch still casting light');
     frame('torch on',()=>document.getElementById('rounds-light').click());
     if(!torch.intensity||!spill.intensity||!torch.shadow.autoUpdate)throw Error('torch did not resume');
+    if(d.triggerBehindGuard(zone,c,p))throw Error('no quiet interval');
+    w.scareCast.schedule.tick(160,zone);
     frame('guard again',()=>d.triggerBehindGuard(zone,c,p));
     frame('stare again',()=>{turn();d.updateStalkerOnly(.1,zone,c)});
     frame('clear',()=>{turn();d.clearActive()});
-    frame('slam',()=>{q.soundManager.playJumpScareSting('slam');d.triggerShock('slam');d.flickerNearestLight(zone)});
-    frame('idle after',()=>d.clearActive());
-    frame('Annie',()=>{
-      const random=Math.random;
-      try{
-        d.scareCount=2;d.lastKind='';Math.random=()=>.36;
-        d.triggerRandomScare(zone,id,c,'18:00');
-      }finally{Math.random=random}
-      if(!w.scareCast.trainer.parent)throw Error('Annie was not shown');
-    });
-    frame('Annie exit',()=>d.clearActive());
+    w.scareCast.schedule.tick(160,zone);
+    frame('patrol',()=>t.triggerThreat('patrol_sweep',zone,id,c));
+    if(t.activeThreat.mesh.children.length)throw Error('unexpected patrol mannequin');
+    frame('patrol exit',()=>t.clearActive());
+    if(w.scareCast.trainer||zone.zoneGroup.getObjectByName('ThreatCornerStalker'))throw Error('unexpected mannequin');
     return results;
   });
   console.table(results);

@@ -53,27 +53,22 @@ try{
    await aim([5.32,1.7,-13],[7,1.2,-13],'room_407');
    console.log('PASS 406 and 407 doors');
    await aim([.2,1.7,-13],[4,1.7,-13]);
-   const scare=async roll=>page.evaluate(roll=>{
-     const q=window.__storyQA,w=q.worldRouter,d=q.nightScareDirector;
-     d.clearActive();d.scareCount=2;d.lastKind='';
-     const old=Math.random;
-     try{
-       Math.random=()=>roll;
-       if(!d.triggerRandomScare(w.activeZoneInstance,w.activeZoneId,w.camera))throw Error('no event');
-     }finally{Math.random=old}
-     for(let i=0;i<29;i++)d.updateStalkerOnly(.1,w.activeZoneInstance,w.camera);
-     return d.lastKind;
-   },roll);
-   assert.equal(await scare(.74),'rain_boots');
-   await aim([.2,1.7,-13],[-1.45,.22,-13],'WET_RED_BOOTS');await shot('boots');
+   const at=await q(()=>{
+     const q=window.__storyQA,w=q.worldRouter,t=q.nightThreatDirector;
+     q.nightScareDirector.clearActive();
+     if(!t.triggerThreat('wet_trace',w.activeZoneInstance,w.activeZoneId,w.camera,{force:true}))throw Error('no trace');
+     const spot=t.activeThreat.mesh.position.toArray();
+     for(let i=0;i<14;i++)t.update(.1,w.activeZoneInstance,w.activeZoneId,w.camera);
+     return spot;
+   });
+   await aim([at[0]-1.45,1.7,at[2]],[at[0],.22,at[2]],'WET_RED_BOOTS');await shot('boots');
    await press();
    assert(await q(()=>!!window.__storyQA.identityManager.runSave.evidence['rule:keepsake:cleaner']));
    await q(()=>window.__storyQA.uiManager.closeArchiveDocument());
    await aim([.2,1.7,-13],[4,.4,-13]);
-   assert.equal(await scare(.94),'falling_pot');
-   await shot('shards');
+   await q(()=>window.__storyQA.nightThreatDirector.clearActive());
    assert(await q(()=>!window.__storyQA.controller.interactables.some(o=>o.userData?.id==='WET_RED_BOOTS')));
-   console.log('PASS temporary boot clue, shards and cleanup');
+   console.log('PASS footprint clue, boots and cleanup');
  }
  await aim([18.9,1.7,.22],[19,1.4,-1.8],'3F_ARCHIVE_DOOR');
  await shot('museum');await press();

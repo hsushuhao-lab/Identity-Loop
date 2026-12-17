@@ -67,7 +67,7 @@ assert(!porterStops.skybridge);
 {
  const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone('skybridge');
  installWitnesses(zone,'B');
- assert(zone.annie&&!zone.interactables.some(o=>o.userData?.id?.startsWith('staff:')));
+ assert(!zone.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST')&&!zone.interactables.some(o=>o.userData?.id?.startsWith('staff:')));
 }
 for(const [key,stop] of Object.entries(porterStops)){
  const camera=new PerspectiveCamera(70,1.6,.05,100);
@@ -79,7 +79,7 @@ for(const [key,stop] of Object.entries(porterStops)){
  let porter;
  for(let i=0;i<4&&!porter;i++){
    c.teleport(stop.at[0],1.7,stop.at[1],-Math.PI/2*i);
-   for(let t=0;t<42&&!porter;t++){
+   for(let t=0;t<380&&!porter;t++){
      tick(.1,true,false);
      porter=zone.interactables.find(o=>o.userData.type==='porter');
    }
@@ -102,6 +102,7 @@ assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
  const original=zone.colliders.slice(),cues=[];
  const cast=new ScareCast({enabled:()=>false});
  cast.enter(zone,'second_campus_2f');
+ cast.schedule.tick(60,zone);
  const waiting=cast.porter.pose.root;
  assert(!waiting.parent&&!zone.interactables.includes(waiting));
  assert.equal(zone.colliders.length,original.length);
@@ -109,6 +110,7 @@ assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
  const actor=()=>zone.interactables.find(o=>o.userData.type==='porter');
  const advance=(count,playing=true,scares=true)=>{
    for(let i=0;i<count;i++){
+     if(playing)cast.schedule.tick(.1,zone);
      tick(.1,playing,scares);
      if(actor()?.visible){
        const body=zone.colliders.at(-1);
@@ -120,12 +122,14 @@ assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
  const guard=new BehindGuardStalker();
  const otherTick=nightTransfer(zone,porterStops.second_campus_2f,c,{playSpatialCue(){}},()=>.01);
  assert(guard.spawn(zone,camera,c));
- for(let i=0;i<180;i++)otherTick(.1,true,true);
+ for(let i=0;i<450;i++)otherTick(.1,true,true);
  assert(!actor(),'no porter during a patrol apparition');
  guard.clear();
- advance(200,false);advance(39);
+ advance(600,false);advance(360);
  assert(!actor(),'no instant appearance or timer during a conversation');
- advance(4);
+ advance(10);
+ assert(!actor(),'the guard and porter must share a long quiet interval');
+ for(let i=0;i<1700&&!actor();i++)advance(1);
  const porter=actor();
  assert.equal(porter,waiting);
  assert.equal(guard.spawn(zone,camera,c),false,'no ambient guard alongside a porter');
@@ -140,15 +144,15 @@ assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
  assert(porter.position.equals(stopped),'stops when addressed');
  c.currentInteractable=null;
  camera.lookAt(porter.position);
- advance(160);
+ advance(240);
  assert(porter.visible,'no visible despawn');
  assert.deepEqual(cues,['wheel','knock']);
  c.teleport(69,1.7,0,-Math.PI/2);
  advance(2);
  assert(!porter.visible&&!porter.userData.interactable&&zone.colliders.at(-1).isEmpty());
- advance(250);
+ advance(1100);
  assert(!porter.visible,'cooldown');
- advance(110,true,false);
+ for(let i=0;i<600&&!porter.visible;i++)advance(1,true,false);
  assert(porter.visible&&actor()===porter);
  assert.equal(zone.colliders.length,original.length+1);
  assert.deepEqual(cues,['wheel','knock'],'respect disabled scares');

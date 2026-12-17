@@ -6,7 +6,6 @@ import {profileGeometry,mergedCharacterMesh,strokeGeometry} from './ClinicalChar
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
 import {addBedsidePatient} from './BedsidePatient.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
-import {createAnnieCharacter} from './AnnieCharacter.js';
 import {people,posts} from '../story/NightInterviews.js';
 import {firstWorldSurface} from '../player/TapDestination.js';
 
@@ -576,27 +575,6 @@ export function shoulderTap(zone,camera){
    hand.quaternion.copy(camera.quaternion);hand.rotateZ(.33-.13*dip);
    hand.visible=t<.77;
    if(!hand.visible&&zone.scareCast)hand.removeFromParent();
- }
- tick(0);
- return tick;
-}
-
-export function revealAnnie(zone,camera){
- const mannequin=zone.scareCast?.annie??createAnnieCharacter(null,{posture:'standing',contactShadow:false});
- zone.zoneGroup.add(mannequin);
- const view=new T.Vector3();camera.getWorldDirection(view);view.y=0;view.normalize();
- mannequin.position.copy(camera.position).addScaledVector(view,.89);mannequin.position.y=0;
- mannequin.rotation.y=Math.atan2(-view.x,-view.z);
- function tick(t){
-   mannequin.scale.setScalar(1.035+Math.min(1,t*12)*.055);
-   const {head,upperBody}=mannequin.userData.rig;
-   const snap=T.MathUtils.smoothstep(t,.17,.31);
-   head.rotation.z=-.34+snap*.42;
-   head.rotation.y=.42*(1-snap);
-   head.rotation.x=.2-.32*snap;
-   upperBody.rotation.x=-.13*T.MathUtils.smoothstep(t,.25,.6);
-   mannequin.visible=t<.78;
-   if(!mannequin.visible&&zone.scareCast)mannequin.removeFromParent();
  }
  tick(0);
  return tick;

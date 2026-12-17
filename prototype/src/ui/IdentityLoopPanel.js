@@ -82,7 +82,9 @@ export class IdentityLoopPanel{
     this.root.classList.add('visible','m9-open');
     this.root.classList.remove('archive-open','ending-open');
     const review=this.manager.runSave.evidence?.['archive:verdict'];
-    this.root.querySelector('[data-identity-detail]').textContent='1998 夜班核心人員名錄　／　比對本輪紀錄，將三人標為「排除」，留下一位「符合」的醫師。蓋章後無法更改。';
+    const slip=this.manager.runSave.evidence?.['porter:imprint'];
+    const detail=slip?'名牌背面的編號和回程聯重合了。這次，我要親手簽上名字。':'1998 夜班核心人員名錄　／　';
+    this.root.querySelector('[data-identity-detail]').textContent=detail+'比對本輪紀錄，將三人標為「排除」，留下一位「符合」的醫師。蓋章後無法更改。';
     const choices=this.root.querySelector('[data-identity-choices]');choices.replaceChildren();
     const form=document.createElement('form');form.className='identity-entry-form identity-selection-form case-board';
     const candidates=getM9Candidates();

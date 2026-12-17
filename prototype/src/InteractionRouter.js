@@ -204,7 +204,7 @@ export function installInteractions(runtime,events) {
     if(interactable.type==='rain_boots'){
       if(!controller.enabled||!interactable.interactable)return;
       controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
-      const trace='鞋裡是乾的。地上的紅腳印卻一雙雙朝我走來，最後一對正好停在我腳下。';
+      const trace='鞋裡是乾的。鞋底黏著半張回程聯，時間是 04:09。有人用紅蠟筆把「空床」圈了起來，旁邊寫著「那為什麼叔叔要推得那麼用力？」';
       const note=sightings?readKeepsake(identityManager,'cleaner'):null;
       soundManager.playPaperSign();
       uiManager.openArchiveDocument({title:'走廊　／　小紅雨鞋',pages:[trace,...(note?.pages||[])]});
@@ -343,13 +343,14 @@ export function installInteractions(runtime,events) {
       return;
     }
     if(interactable.type==='porter'){
-      if(exploring||!identityLoopMode){
+      if(!identityLoopMode){
         uiManager.showSubtitle('夜班推床員',porterStops[worldRouter.activeZoneId].opening,5500);
         return;
       }
-      if(!canInspectFlask()||identityManager.runSave.runEnded)return;
+      const ready=exploring?runtime.rounds?.canAct():canInspectFlask();
+      if(!ready||identityManager.runSave.runEnded)return;
       controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
-      talkToPorter(worldRouter.activeZoneId,identityManager,uiManager,identityRouteDirector.currentObjective);
+      talkToPorter(worldRouter.activeZoneId,identityManager,uiManager,exploring?'':identityRouteDirector.currentObjective);
       return;
     }
     if(interactable.type==='secretary'||interactable.type==='chalk_page'){

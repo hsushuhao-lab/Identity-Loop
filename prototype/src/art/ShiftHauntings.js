@@ -1,4 +1,5 @@
-import {hallOccupied,occupyHall} from './HallEncounter.js';
+import {findBehindFloorSpot,guardFits,pathClear} from './HallClearance.js';
+import {hallReady,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
 import {face,printed,wetSole,wallVisitor,sealDesign,torchHits} from './LiftLanding.js';
 import {makePatrolGuard} from './NightWitnesses.js';
@@ -139,20 +140,14 @@ function project(zone,camera,controller,kind,design){
 // A second attendant walks up behind the player after a breach. Only spawn
 // on continuous walkable floor. This echo never blocks movement or an E ray.
 export function behindPlayer(zone,camera,controller){
-  if(hallOccupied(zone))return;
-  const back=camera.getWorldDirection(new THREE.Vector3()).negate();
-  back.y=0;
-  if(back.lengthSq()<.1)return;
-  back.normalize();
-  const p=new THREE.Vector3();
-  for(let i=1;i<=12;i++){
-    p.copy(camera.position).addScaledVector(back,i*.15);
-    const ground=controller.supportedHeight(p.x,p.z);
-    if(ground===null||Math.abs(ground)>.05||controller.checkCollision(p.x,p.z))return;
-  }
-  const heading=Math.atan2(back.x,back.z);
+  if(!hallReady(zone))return;
+  const spot=findBehindFloorSpot(controller,camera,[1.9,2.25,2.65],zone);
+  if(!spot)return;
+  const p=new THREE.Vector3(spot.x,spot.y,spot.z);
+  const heading=spot.yaw;
+  const back=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
   const {root,animate,head}=zone.scareCast?.guard??makePatrolGuard(p.x,p.z,heading);
-  root.position.set(p.x,0,p.z);root.rotation.y=heading;
+  root.position.copy(p);root.rotation.y=heading;
   animate(0,camera.position,heading);
   const release=()=>{
     root.removeFromParent();
@@ -167,13 +162,14 @@ export function behindPlayer(zone,camera,controller){
   return (dt,enabled)=>{
     const stepDt=Number.isFinite(dt)?Math.max(0,Math.min(.15,dt)):0;
     age+=stepDt;
+    const distance=.83*THREE.MathUtils.smoothstep(age,0,1.45);
+    root.position.copy(p).addScaledVector(back,-distance);
     toDouble.set(root.position.x-camera.position.x,0,root.position.z-camera.position.z);
     const dist=toDouble.length();
-    if(!enabled||dist>16||!root.parent){
+    if(!enabled||dist>16||!root.parent||!guardFits(zone,controller,root.position)||
+       !pathClear(zone.colliders??controller.colliders??[],camera.position,root.position,.02)){
       release();return false;
     }
-    const distance=.83*THREE.MathUtils.smoothstep(age,0,1.45);
-    root.position.copy(p).addScaledVector(back,-distance);root.position.y=0;
     const faceHeading=age>=1.45?Math.atan2(root.position.x-camera.position.x,root.position.z-camera.position.z):heading;
     animate(stepDt,camera.position,faceHeading,distance);
     if(typeof camera.getWorldDirection==='function'){
@@ -214,7 +210,7 @@ export function shiftHauntings(manager,controller,blocked,onMark){
     if(previous!==zone){
       previous=zone;area=null;active=null;follower=null;quiet=Math.max(quiet,9+Math.random()*12); // Zone disposal owns any remaining marks.
     }
-    // The crossing belongs to Annie. Never spawn an extra follower here.
+    // The crossing uses wheel sounds and lights only.
     if(id==='skybridge')return;
     if(follower&&!follower(dt,document.getElementById('rounds-scares')?.checked&&!blocked()))follower=null;
     // Keep consequences local to the floor and out of dialogue/cutscenes.
@@ -229,7 +225,6 @@ export function shiftHauntings(manager,controller,blocked,onMark){
           active=print;last='breach';elapsed=0;quiet=24;
           zone.ruleBreach=0;
           if(document.getElementById('rounds-scares')?.checked){
-            zone.flinch=.8;
             follower??=behindPlayer(zone,camera,controller);
             soundManager.playDoorLockClack();
           }
@@ -263,7 +258,7 @@ export function shiftHauntings(manager,controller,blocked,onMark){
     last=kind;elapsed=0;quiet=42+Math.random()*34;
     // A trail can have an owner even on a shift with no broken rules.
     if(kind==='trail'&&!follower&&!zone.hadFollower&&controller.enabled&&
-       document.getElementById('rounds-scares')?.checked&&Math.random()<.35){
+       document.getElementById('rounds-scares')?.checked&&Math.random()<.12){
       follower=behindPlayer(zone,camera,controller);
       if(follower)zone.hadFollower=true;
     }

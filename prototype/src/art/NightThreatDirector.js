@@ -1,5 +1,7 @@
 import {vibrateShift} from './ShiftFeedback.js';
-import {hallOccupied,occupyHall} from './HallEncounter.js';
+import {buildWetTrail} from './HallFrights.js';
+import {obstacles,pathClear} from './HallClearance.js';
+import {hallReady,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 
@@ -16,11 +18,6 @@ export const ELIGIBLE_THREAT_ZONES = new Set([
 ]);
 
 const _fwd = new THREE.Vector3();
-const _rayOrigin = new THREE.Vector3();
-const _rayDir = new THREE.Vector3();
-const _ray = new THREE.Ray();
-const _rayHit = new THREE.Vector3();
-
 function isReducedMotion() {
   return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 }
@@ -35,32 +32,14 @@ function horizontalForward(camera, controller, out) {
   return out.set(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
 }
 
-function isLineBlocked(colliders, fromX, y, fromZ, toX, toZ) {
-  if (!Array.isArray(colliders) || !colliders.length) return false;
-  const dx = toX - fromX;
-  const dz = toZ - fromZ;
-  const dist = Math.hypot(dx, dz);
-  if (dist <= 0.05) return false;
-  _rayOrigin.set(fromX, y, fromZ);
-  _rayDir.set(dx / dist, 0, dz / dist);
-  _ray.set(_rayOrigin, _rayDir);
-  for (const box of colliders) {
-    if (!box?.isBox3) continue;
-    if (_ray.intersectBox(box, _rayHit) && _rayHit.distanceTo(_rayOrigin) < dist - 0.1) {
-      return true;
-    }
-  }
-  return false;
-}
-
-export function findForwardFloorSpot(controller, camera, distances = [4.2, 3.4, 5.0, 2.8]) {
+export function findForwardFloorSpot(controller, camera, distances = [3.4, 2.8, 2.25],zone) {
   if (!controller?.position) return null;
   const fwd = horizontalForward(camera, controller, _fwd);
   const px = controller.position.x;
   const pz = controller.position.z;
   const py = controller.position.y || 1.7;
   const eye = controller.eyeHeight || 1.7;
-  const probeY = py - eye + 1.0;
+  const boxes=obstacles(zone,controller);
   const angles = [0, 0.28, -0.28, 0.48, -0.48];
 
   for (const angle of angles) {
@@ -74,77 +53,12 @@ export function findForwardFloorSpot(controller, camera, distances = [4.2, 3.4, 
       if (controller.checkCollision?.(x, z)) continue;
       const floorY = typeof controller.supportedHeight === 'function' ? controller.supportedHeight(x, z) : py - eye;
       if (floorY === null) continue;
-      if (isLineBlocked(controller.colliders, px, probeY, pz, x, z)) continue;
+      if (!pathClear(boxes,controller.position,{x,y:floorY,z},.25)) continue;
       return { x, y: floorY, z };
     }
   }
 
-  return {
-    x: px + fwd.x * 2.6,
-    y: py - eye,
-    z: pz + fwd.z * 2.6
-  };
-}
-
-export function buildCornerStalkerMesh() {
-  const root = new THREE.Group();
-  root.name = 'ThreatCornerStalker';
-
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0x0b1011,
-    roughness: 0.92,
-    emissive: 0x162925,
-    emissiveIntensity: 0.22
-  });
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xe9e1c4 });
-
-  const cloak = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.27, 1.38, 12), bodyMat);
-  cloak.position.y = 0.72;
-  root.add(cloak);
-
-  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), bodyMat);
-  shoulders.scale.set(1.15, 0.72, 0.85);
-  shoulders.position.y = 1.42;
-  root.add(shoulders);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), bodyMat);
-  head.position.set(0, 1.66, 0.04);
-  head.rotation.z = 0.24;
-  root.add(head);
-
-  for (const sx of [-0.042, 0.042]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), eyeMat);
-    eye.position.set(sx, 1.67, 0.145);
-    root.add(eye);
-  }
-
-  root.userData.bodyMat = bodyMat;
-  root.userData.eyeMat = eyeMat;
-  root.traverse(obj => {
-    obj.raycast = () => {};
-  });
-  return root;
-}
-
-export function buildPatrolShadowMesh() {
-  const root = new THREE.Group();
-  root.name = 'ThreatPatrolShadow';
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0x080d0e,
-    transparent: true,
-    opacity: 0.72,
-    depthWrite: false
-  });
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 1.44, 10), mat);
-  torso.position.y = 0.75;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), mat);
-  head.position.y = 1.62;
-  root.add(torso, head);
-  root.userData.shadowMat = mat;
-  root.traverse(obj => {
-    obj.raycast = () => {};
-  });
-  return root;
+  return null;
 }
 
 export class NightThreatDirector {
@@ -169,7 +83,7 @@ export class NightThreatDirector {
 
     this.lampLevel = 1;
     this.torchOverload = 0;
-    this.cooldown = 48;
+    this.cooldown = 90+Math.random()*54;
     this.activeThreat = null;
     this.lastKind = null;
     this.survivedCount = 0;
@@ -232,13 +146,28 @@ export class NightThreatDirector {
 
   disposeThreatMesh(threat = this.activeThreat) {
     if (!threat?.mesh) return;
-    if (threat.mesh.parent) threat.mesh.parent.remove(threat.mesh);
+    const {mesh,zone}=threat;
+    if(mesh.userData.interactable){
+      mesh.userData.interactable=false;
+      const i=zone.interactables?.indexOf(mesh)??-1;
+      if(i>=0)zone.interactables.splice(i,1);
+      if(this.controller?.currentInteractable===mesh.userData){
+        this.controller.currentInteractable=null;
+        this.controller.onHoverChange?.(null);
+      }
+    }
+    mesh.removeFromParent();
     disposeZoneArt(threat.mesh);
     threat.mesh = null;
   }
 
   clearActive({ keepBanner = false } = {}) {
+    if(this.clue)this.disposeThreatMesh(this.clue);
+    this.clue=null;
     if (this.activeThreat) {
+      // Do not replay an interrupted warning as soon as a menu closes.
+      this.activeThreat.zone.scareCast?.schedule.rest();
+      this.cooldown=Math.max(this.cooldown,90);
       this.disposeThreatMesh(this.activeThreat);
       this.activeThreat = null;
     }
@@ -252,28 +181,26 @@ export class NightThreatDirector {
     if (!zone?.zoneGroup || (!force && (!this.isEnabled() || !ELIGIBLE_THREAT_ZONES.has(zoneId)))) {
       return false;
     }
-    if (this.activeThreat) this.clearActive();
+    if(!hallReady(zone)&&!force)return false;
+    if (this.activeThreat||this.clue) this.clearActive();
     this.previousZone = zone;
 
-    const resolvedKind = kind === 'patrol_sweep' || kind === 'corner_stalker'
+    const resolvedKind = kind === 'patrol_sweep' || kind === 'wet_trace'
       ? kind
-      : this.lastKind === 'patrol_sweep' ? 'corner_stalker' : 'patrol_sweep';
-    this.lastKind = resolvedKind;
+      : this.lastKind === 'patrol_sweep' ? 'wet_trace' : 'patrol_sweep';
 
     const px = this.controller?.position?.x ?? 0;
     const pz = this.controller?.position?.z ?? 0;
     const touch = Boolean(this.isTouchMode?.());
 
     if (resolvedKind === 'patrol_sweep') {
-      if (hallOccupied(zone)) return false;
-      const spot = findForwardFloorSpot(this.controller, camera, [6.2, 5.2, 4.2, 3.2]);
-      let mesh = null;
-      if (spot && zone.zoneGroup) {
-        mesh = buildPatrolShadowMesh();
-        mesh.position.set(spot.x, spot.y, spot.z);
-        zone.zoneGroup.add(mesh);
-        occupyHall(zone,mesh);
-      }
+      this.lastKind=resolvedKind;
+      // Audible footsteps reserve the hall; a real guard only arrives on a missed roll call.
+      const mesh=new THREE.Group();
+      mesh.name='PatrolFootsteps';
+      mesh.position.copy(this.controller.position).addScaledVector(horizontalForward(camera,this.controller,_fwd),2);
+      zone.zoneGroup.add(mesh);
+      occupyHall(zone,mesh,false);
 
       this.activeThreat = {
         kind: 'patrol_sweep',
@@ -285,8 +212,6 @@ export class NightThreatDirector {
         secondPulseSent: false,
         lastX: px,
         lastZ: pz,
-        anchorX: spot?.x ?? px,
-        anchorZ: spot?.z ?? pz,
         mesh,
         zone,
         zoneId
@@ -297,23 +222,25 @@ export class NightThreatDirector {
       this.updateCue({
         visible: true,
         state: 'danger',
-        badge: '異常逼近',
-        title: '異常巡查逼近',
+        badge: '夜間巡查',
+        title: '警衛正在點名',
         hint: touch ? '點擊「手電筒」關閉照明，並原地靜止屏息' : '按 F 關閉手電筒，並原地靜止直到腳步遠去',
         progress: 1
       });
       return true;
     }
 
-    const spot = findForwardFloorSpot(this.controller, camera, [4.2, 3.4, 5.0, 2.8]);
+    const spot = findForwardFloorSpot(this.controller,camera,undefined,zone);
     if (!spot) return false;
-    const mesh = buildCornerStalkerMesh();
+    this.lastKind=resolvedKind;
+    const mesh = buildWetTrail();
     mesh.position.set(spot.x, spot.y, spot.z);
-    mesh.lookAt(px, spot.y + 1.4, pz);
+    mesh.lookAt(px,spot.y,pz);
     zone.zoneGroup.add(mesh);
+    occupyHall(zone,mesh,false);
 
     this.activeThreat = {
-      kind: 'corner_stalker',
+      kind: 'wet_trace',
       phase: 'telegraph',
       elapsed: 0,
       telegraphDur: 5.4,
@@ -326,13 +253,13 @@ export class NightThreatDirector {
     };
 
     vibrateShift('warning');
-    this.soundManager?.playThreatApproach?.('stalker',mesh.position);
+    this.soundManager?.playSpatialCue?.('step',mesh.position);
     this.updateCue({
       visible: true,
       state: 'danger',
-      badge: '強烈凝視',
-      title: '暗角窺視異象',
-      hint: touch ? '開啟「手電筒」並對準暗影照射驅散' : '按 F 開啟手電筒並直視暗影（約 1 秒）將其驅散',
+      badge: '水漬',
+      title: '地上有一串濕腳印',
+      hint: touch ? '打開手電筒，照著地上的腳印' : '按 F 開啟手電筒，照著腳印約一秒',
       progress: 0
     });
     return true;
@@ -342,21 +269,26 @@ export class NightThreatDirector {
     const threat = this.activeThreat;
     if (!threat) return;
     const zone = threat.zone;
-    const point=threat.mesh?.position;
-    this.disposeThreatMesh(threat);
+    if(survived&&kind==='wet_trace'){
+      this.clue=threat;
+      threat.elapsed=0;
+      threat.mesh.userData.interactable=true;
+      zone.interactables?.push(threat.mesh);
+    }else this.disposeThreatMesh(threat);
     this.activeThreat = null;
     this.lampLevel = 1;
 
     if (survived) {
       this.survivedCount += 1;
       this.soundManager?.playThreatResolve?.(true);
-      this.cooldown = kind === 'patrol_sweep' ? 72 : 68;
+      this.cooldown=165+Math.random()*65;
+      zone.scareCast?.schedule.rest();
       this.updateCue({
         visible: true,
         state: 'safe',
-        badge: kind === 'patrol_sweep' ? '安全通過' : '驅散成功',
-        title: kind === 'patrol_sweep' ? '已避開異常巡查' : '已用強光驅散暗角異象',
-        hint: kind === 'patrol_sweep' ? '走廊暫時恢復平靜' : '暗影被手電筒光束逼退回深處',
+        badge: kind === 'patrol_sweep' ? '安全通過' : '找到紅雨鞋',
+        title: kind === 'patrol_sweep' ? '警衛沒有停下腳步' : '腳印停在一雙小鞋前',
+        hint: kind === 'patrol_sweep' ? '有人替你答了「到」。聲音從床底傳來。' : '靠近查看鞋底，那裡黏著半張回程聯。',
         progress: null,
         autoHideMs: 2400
       });
@@ -364,37 +296,31 @@ export class NightThreatDirector {
     }
 
     this.caughtCount += 1;
-    this.cooldown = 75;
+    this.cooldown=165+Math.random()*65;
     if (kind === 'patrol_sweep') {
       vibrateShift('overload');
       this.torchOverload = 3.2;
-      this.soundManager?.playJumpScareSting?.('guard',point);
+      // No double scare: only the guard's first visible reaction gets a sting.
+      const arrived=this.nightScareDirector?.triggerBehindGuard?.(zone,camera,this.controller,{withTap:true});
+      if(!arrived)zone.scareCast?.schedule.rest();
       this.soundManager?.playThreatResolve?.(false);
-      this.controller?.triggerCameraJolt?.(0.068);
-      this.nightScareDirector?.triggerShock?.('guard', 1.0);
-      this.nightScareDirector?.triggerBehindGuard?.(zone, camera, this.controller, {
-        whisper: '「燈光太亮了……別回頭。」',
-        withTap: true
-      });
       this.updateCue({
         visible: true,
         state: 'danger',
         badge: '巡查鎖定',
         title: '手電筒過載短路',
-        hint: '身後傳來沉重皮鞋聲……別急著回頭',
+        hint: arrived?'兩下拍肩。有人在等你回頭。':'巡查簿翻過一頁。腳步聲遠了。',
         progress: null,
         autoHideMs: 2600
       });
     } else {
-      this.soundManager?.playJumpScareSting?.('flash',point);
-      this.controller?.triggerCameraJolt?.(0.072);
-      this.nightScareDirector?.triggerShock?.('flash', 1.0);
+      zone.scareCast?.schedule.rest();
       this.updateCue({
         visible: true,
         state: 'danger',
-        badge: '遭暗影撲襲',
-        title: '未能及時驅散暗影',
-        hint: '開啟手電筒直視暗角陰影即可將其驅離',
+        badge: '水漬已乾',
+        title: '腳印在原地消失了',
+        hint: '只剩輪子軋過濕地的聲音。',
         progress: null,
         autoHideMs: 2600
       });
@@ -416,6 +342,11 @@ export class NightThreatDirector {
     if (!this.isEnabled()) {
       this.clearActive();
       return;
+    }
+
+    if(this.clue){
+      if(!this.isBlocked?.())this.clue.elapsed+=stepDt;
+      if(this.clue.elapsed>18&&this.controller?.currentInteractable!==this.clue.mesh.userData)this.clearActive();
     }
 
     if (this.activeThreat) {
@@ -442,17 +373,6 @@ export class NightThreatDirector {
         threat.lastX = px;
         threat.lastZ = pz;
 
-        if (threat.mesh) {
-          const drift = Math.sin(threat.elapsed * 1.4) * 0.75;
-          threat.mesh.position.x = threat.anchorX + drift * 0.35;
-          threat.mesh.position.z = threat.anchorZ + drift * 0.35;
-          if (threat.mesh.userData.shadowMat) {
-            threat.mesh.userData.shadowMat.opacity = threat.elapsed < threat.telegraphDur
-              ? 0.45 + 0.35 * (threat.elapsed / threat.telegraphDur)
-              : 0.78;
-          }
-        }
-
         const dimTarget = reduced ? 0.86 : 0.42;
         const dimProgress = Math.min(1, threat.elapsed / 1.4);
         this.lampLevel = 1 - (1 - dimTarget) * dimProgress;
@@ -461,8 +381,8 @@ export class NightThreatDirector {
           this.updateCue({
             visible: true,
             state: 'danger',
-            badge: '異常逼近',
-            title: '異常巡查逼近',
+            badge: '夜間巡查',
+            title: '警衛正在點名',
             hint: touch ? '點擊「手電筒」關閉照明，並原地靜止屏息' : '按 F 關閉手電筒，並原地靜止直到腳步遠去',
             progress: Math.max(0, 1 - threat.elapsed / total)
           });
@@ -493,7 +413,7 @@ export class NightThreatDirector {
         return;
       }
 
-      // corner_stalker
+      // wet_trace
       this.lampLevel = reduced ? 0.90 : 0.62;
       const fwd = horizontalForward(camera, this.controller, _fwd);
       const mx = threat.mesh?.position?.x ?? threat.originX;
@@ -510,42 +430,24 @@ export class NightThreatDirector {
         threat.banishProgress = Math.max(0, threat.banishProgress - stepDt * 0.25);
       }
 
-      if (threat.mesh) {
-        if(!threat.breathed&&threat.elapsed>=2.45){
-          threat.breathed=true;
-          this.soundManager?.playThreatApproach?.('breath',threat.mesh.position);
-        }
-        const creep = Math.min(0.45, (threat.elapsed / threat.telegraphDur) * 0.45) * (1 - threat.banishProgress);
-        threat.mesh.position.x = threat.originX + (px - threat.originX) * creep;
-        threat.mesh.position.z = threat.originZ + (pz - threat.originZ) * creep;
-        threat.mesh.lookAt(px, threat.mesh.position.y + 1.4, pz);
-        const scale = Math.max(0.45, 1 - threat.banishProgress * 0.52);
-        threat.mesh.scale.setScalar(scale);
-        if (threat.mesh.userData.bodyMat) {
-          threat.mesh.userData.bodyMat.emissiveIntensity = 0.22 + threat.banishProgress * 2.1;
-        }
-        // Brighten only the eyes and cloak as the beam drives it back.
-        threat.mesh.userData.eyeMat.color.setScalar(1 + threat.banishProgress * 1.8);
-        threat.mesh.userData.eyeMat.color.b *= .78;
-      }
-
+      threat.mesh.userData.develop(threat.elapsed,threat.banishProgress);
       if (threat.banishProgress >= 1) {
-        this.finishThreat(true, camera, 'corner_stalker');
+        this.finishThreat(true, camera, 'wet_trace');
         return;
       }
       if (threat.elapsed >= threat.telegraphDur) {
-        this.finishThreat(false, camera, 'corner_stalker');
+        this.finishThreat(false, camera, 'wet_trace');
         return;
       }
 
       this.updateCue({
         visible: true,
         state: 'danger',
-        badge: litAndAimed ? '正在驅散' : '強烈凝視',
-        title: '暗角窺視異象',
+        badge: litAndAimed ? '腳印漸漸清楚' : '水漬',
+        title: '地上有一串濕腳印',
         hint: litAndAimed
-          ? '持續用強光照射暗影直到消散…'
-          : (touch ? '開啟「手電筒」並對準暗影照射驅散' : '按 F 開啟手電筒並直視暗影（約 1 秒）將其驅散'),
+          ? '保持光束照著腳印…'
+          : (touch ? '打開手電筒，照著地上的腳印' : '按 F 開啟手電筒，照著腳印約一秒'),
         progress: threat.banishProgress
       });
       return;
@@ -556,7 +458,7 @@ export class NightThreatDirector {
     this.cooldown -= stepDt*pace;
     if (this.cooldown <= 0) {
       const triggered = this.triggerThreat(null, zone, zoneId, camera);
-      if (!triggered) this.cooldown = 12;
+      if (!triggered) this.cooldown = 12+Math.random()*18;
     }
   }
 }

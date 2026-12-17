@@ -1212,42 +1212,23 @@ export class IdentityRouteDirector {
 
   playForcedBridgeReveal(onComplete){
     const bridge=this.worldRouter.activeZoneInstance;
-    const annie=bridge?.bridgeDoppelganger;
-    if(this.manager.currentIdentity==='CHEN'){
-      void soundManager.ensureRunning().then(ready=>{if(ready)soundManager.playWheelchairApproach();});
-    }
-    const startYaw=this.controller.yaw;
+    // Hold the player's heading. Only the sound crosses the bridge.
     this.busy=true;
-    const startX=annie?.position.x ?? 46;
-    const startZ=annie?.position.z ?? 0;
-    if(annie){
-      annie.visible=false;
-      annie.position.set(Math.max(35,startX),0,.65);
-    }
     this.controller.enabled=false;
+    const lamp=bridge?.bridgeAnomalyLight,base=lamp?.intensity;
     const start=performance.now();
-    const duration=1550;
-    const tick=(now)=>{
-      const t=Math.min(1,(now-start)/duration);
-      const turn=t<.48?Math.sin((t/.48)*Math.PI/2)*.72:Math.cos(((t-.48)/.52)*Math.PI/2)*.72;
-      this.controller.yaw=startYaw-turn;
-      this.controller.updateCameraRotation?.();
-      if(annie&&t>.28){
-        annie.visible=true;
-        const p=Math.min(1,(t-.28)/.42);
-        annie.position.x=Math.max(32.8,startX-(startX-33.5)*p);
-        annie.position.z=.65-.45*p;
-      }
-      if(bridge?.bridgeAnomalyLight)bridge.bridgeAnomalyLight.intensity=t>.28&&t<.82?.9:.18;
-      if(t<1){
-        requestAnimationFrame(tick);
-      }else{
-        this.controller.yaw=startYaw;
-        this.controller.updateCameraRotation?.();
-        if(annie){annie.position.x=Math.max(33.5,annie.position.x);annie.position.z=startZ;}
-        this.busy=false;
-        onComplete?.();
-      }
+    const enabled=document.getElementById('rounds-scares')?.checked;
+    if(enabled){
+      if(this.manager.currentIdentity==='CHEN')soundManager.playWheelchairApproach();
+      else soundManager.playTrolleyWheelPass();
+    }
+    const tick=now=>{
+      const t=Math.min(1,(now-start)/1550);
+      if(lamp&&enabled)lamp.intensity=base+.36*Math.sin(t*Math.PI);
+      if(t<1){requestAnimationFrame(tick);return;}
+      if(lamp)lamp.intensity=base;
+      this.busy=false;
+      onComplete?.();
     };
     requestAnimationFrame(tick);
   }
@@ -1746,7 +1727,9 @@ export class IdentityRouteDirector {
       if(beat.forcedBridgeReveal){
         this.playForcedBridgeReveal(()=>{
           this.uiManager.showDialogue([
-            bridgeReply(this.manager.runSave.evidence)||{speaker:'內心',text:'「不能回頭……可是我真的很想確認後面是不是有人。」'}
+            bridgeReply(this.manager.runSave.evidence)||{speaker:'內心',text:this.manager.runSave.evidence['porter:imprint']
+                ?'玻璃裡的推床單正往回飄。簽收欄那串編號，我已經認得了。身後的輪子還在轉。'
+                :'橋上的接縫一條接一條。輪子每過一道就響兩聲。我停下來，第三聲從腳跟下傳來。'}
           ],()=>this.openBridgeChoice());
         });
         return;

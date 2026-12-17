@@ -1,10 +1,12 @@
 import {vibrateShift} from './ShiftFeedback.js';
-import {hallFright} from './HallFrights.js';
-import {hallOccupied,occupyHall} from './HallEncounter.js';
+import {findBehindFloorSpot,guardFits,pathClear} from './HallClearance.js';
+import {hallReady,occupyHall} from './HallEncounter.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
-import { makePatrolGuard, revealAnnie, shoulderTap } from './NightWitnesses.js';
+import { makePatrolGuard, shoulderTap } from './NightWitnesses.js';
 import { soundManager } from '../audio/SoundManager.js';
+
+export {findBehindFloorSpot};
 
 const ELIGIBLE_SCARE_ZONES = new Set([
   'first_campus_1f',
@@ -21,11 +23,6 @@ const ELIGIBLE_SCARE_ZONES = new Set([
 
 const _dir = new THREE.Vector3();
 const _toGuard = new THREE.Vector3();
-const _rayOrigin = new THREE.Vector3();
-const _rayDir = new THREE.Vector3();
-const _ray = new THREE.Ray();
-const _rayHit = new THREE.Vector3();
-
 export function buildBehindGuardRig(rig=makePatrolGuard()) {
   const {root}=rig;
   root.name='BehindGuardStalker';
@@ -53,53 +50,6 @@ function horizontalViewDirection(camera, controller, out) {
   }
   const yaw = controller?.yaw || 0;
   return out.set(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
-}
-
-function isLineBlocked(colliders, fromX, y, fromZ, toX, toZ) {
-  if (!Array.isArray(colliders) || !colliders.length) return false;
-  const dx = toX - fromX;
-  const dz = toZ - fromZ;
-  const dist = Math.hypot(dx, dz);
-  if (dist <= 0.05) return false;
-  _rayOrigin.set(fromX, y, fromZ);
-  _rayDir.set(dx / dist, 0, dz / dist);
-  _ray.set(_rayOrigin, _rayDir);
-  for (const box of colliders) {
-    if (!box?.isBox3) continue;
-    if (_ray.intersectBox(box, _rayHit) && _rayHit.distanceTo(_rayOrigin) < dist - 0.1) {
-      return true;
-    }
-  }
-  return false;
-}
-
-export function findBehindFloorSpot(controller, camera, distances = [1.85, 2.25, 1.55, 2.65]) {
-  if (!controller?.position) return null;
-  const fwd = horizontalViewDirection(camera, controller, _dir);
-  const backX = -fwd.x;
-  const backZ = -fwd.z;
-  const offsets = [0, 0.24, -0.24, 0.48, -0.48];
-  const probeY = (controller.position.y || 1.7) - (controller.eyeHeight || 1.7) + 1.0;
-
-  for (const dist of distances) {
-    for (const angle of offsets) {
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      const rx = backX * cos - backZ * sin;
-      const rz = backX * sin + backZ * cos;
-      const x = controller.position.x + rx * dist;
-      const z = controller.position.z + rz * dist;
-
-      const ground = typeof controller.supportedHeight === 'function' ? controller.supportedHeight(x, z) : 0;
-      if (ground === null) continue;
-      if (controller.checkCollision?.(x, z)) continue;
-      if (isLineBlocked(controller.colliders, controller.position.x, probeY, controller.position.z, x, z)) continue;
-
-      const yaw = Math.atan2(x - controller.position.x, z - controller.position.z);
-      return { x, y: ground, z, yaw };
-    }
-  }
-  return null;
 }
 
 export class BehindGuardStalker {
@@ -140,8 +90,8 @@ export class BehindGuardStalker {
 
   spawn(zone, camera, controller) {
     if (!zone?.zoneGroup || !controller?.position) return false;
-    if (hallOccupied(zone)) return false;
-    const spot = findBehindFloorSpot(controller, camera);
+    if (!hallReady(zone)) return false;
+    const spot = findBehindFloorSpot(controller, camera, undefined, zone);
     if (!spot) return false;
 
     this.clear();
@@ -180,7 +130,8 @@ export class BehindGuardStalker {
 
     _toGuard.set(this.root.position.x - camPos.x, 0, this.root.position.z - camPos.z);
     const dist = _toGuard.length();
-    if (dist > 16) {
+    if (dist > 16 || !guardFits(zone,controller,this.root.position) ||
+        !pathClear(zone.colliders??controller.colliders??[],camPos,this.root.position,.02)) {
       this.clear();
       return;
     }
@@ -242,12 +193,13 @@ export class BehindGuardStalker {
 }
 
 export class NightScareDirector {
-  constructor({ soundManager: audio = soundManager, controller, uiManager, isEnabled = () => true, blocked = () => false } = {}) {
+  constructor({ soundManager: audio = soundManager, controller, uiManager, isEnabled = () => true, blocked = () => false, guardLine } = {}) {
     this.audio = audio;
     this.controller = controller;
     this.uiManager = uiManager;
     this.isEnabled = isEnabled;
     this.blocked = blocked;
+    this.guardLine=guardLine;
 
     this.stalker = new BehindGuardStalker();
     this.shockLevel = 0;
@@ -256,7 +208,7 @@ export class NightScareDirector {
 
     this.previousZone = null;
     this.previousZoneId = null;
-    this.cooldown = 24;
+    this.cooldown = 48+Math.random()*44;
     this.lastKind = '';
     this.scareCount = 0;
 
@@ -264,8 +216,6 @@ export class NightScareDirector {
     this.transientElapsed = 0;
     this.transientDuration = 0;
     this.transientRunner = null;
-    this.transientLight = null;
-    this.transientLightRestore = 0;
   }
 
   get activeBehindGuard() {
@@ -273,10 +223,6 @@ export class NightScareDirector {
   }
 
   clearTransient() {
-    if (this.transientLight) {
-      this.transientLight.intensity = this.transientLightRestore;
-      this.transientLight = null;
-    }
     if (this.transientRunner) {
       try { this.transientRunner(999); } catch {}
       this.transientRunner = null;
@@ -328,35 +274,12 @@ export class NightScareDirector {
   armOnZoneEnter(zoneId) {
     this.clearActive();
     this.previousZoneId = zoneId;
-    if (!ELIGIBLE_SCARE_ZONES.has(zoneId)) return;
-    const cap = this.scareCount === 0 ? 24 : 28;
-    if (this.cooldown > cap) {
-      this.cooldown = 16 + Math.random() * 12;
-    }
+    this.cooldown=Math.max(this.cooldown,18+Math.random()*14);
   }
 
   armAfterBeat() {
-    this.cooldown = Math.min(this.cooldown, 14 + Math.random() * 10);
-  }
-
-  flickerNearestLight(zone, dimFactor = 0.14) {
-    if (!zone?.zoneGroup?.traverse) return;
-    let nearest = null;
-    let bestSq = Infinity;
-    const lp = new THREE.Vector3();
-    zone.zoneGroup.traverse(obj => {
-      if (!obj.isPointLight) return;
-      obj.getWorldPosition(lp);
-      const sq = this.controller?.position ? lp.distanceToSquared(this.controller.position) : 0;
-      if (sq < bestSq) {
-        bestSq = sq;
-        nearest = obj;
-      }
-    });
-    if (!nearest) return;
-    this.transientLight = nearest;
-    this.transientLightRestore = nearest.intensity;
-    nearest.intensity = this.transientLightRestore * dimFactor;
+    // Let the player absorb a discovery without accelerating the next encounter.
+    this.cooldown=Math.max(this.cooldown,22);
   }
 
   triggerBehindGuard(zone, camera, controller = this.controller, { whisper = null, withTap = false } = {}) {
@@ -380,99 +303,12 @@ export class NightScareDirector {
   }
 
   triggerRandomScare(zone, zoneId, camera, storyTime = '18:00') {
-    if (!zone || !this.isEnabled() || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return false;
-
-    if(hallOccupied(zone))return false;
-    const hour = Number(String(storyTime || '18:00').slice(0, 2));
-    const lateNight = hour < 7 || hour >= 22;
-    const candidates = this.scareCount === 0
-      ? ['behind_guard', 'shoulder_tap_guard']
-      : ['behind_guard', 'shoulder_tap_guard', 'corridor_flash_annie', 'door_slam_flicker', 'rain_boots', 'falling_pot'].filter(k => k !== this.lastKind);
-
-    const choice = candidates[Math.floor(Math.random() * candidates.length)] || 'behind_guard';
-    this.lastKind = choice;
-
-    if (choice==='rain_boots'||choice==='falling_pot'){
-      this.clearTransient();
-      const fright=hallFright(zone,camera,this.controller,choice,this.audio,()=>{
-        this.triggerShock('slam',.65);
-        this.audio.playJumpScareSting('slam');
-        this.controller.triggerCameraJolt?.(.032);
-      });
-      if(fright){
-        this.transientZone=zone;
-        this.transientDuration=fright.duration;
-        this.transientRunner=fright.tick;
-        this.scareCount++;
-        this.cooldown=(lateNight?42:55)+Math.random()*24;
-        return true;
-      }
-    }
-
-    if (choice === 'behind_guard') {
-      const ok = this.triggerBehindGuard(zone, camera, this.controller, {
-        whisper: '……身後忽然傳來兩聲沉重的皮鞋落地聲，然後停住了。'
-      });
-      if (ok) {
-        this.cooldown = (lateNight ? 44 : 56) + Math.random() * 24;
-        return true;
-      }
-    }
-
-    if (choice === 'shoulder_tap_guard') {
-      const ok = this.triggerBehindGuard(zone, camera, this.controller, {
-        withTap: true,
-        whisper: '有人從背後輕拍了你的肩膀。「別回頭……」'
-      });
-      if (ok) {
-        this.cooldown = (lateNight ? 46 : 58) + Math.random() * 24;
-        return true;
-      }
-    }
-
-    if (choice === 'corridor_flash_annie' && camera && this.controller?.position) {
-      const fwd = horizontalViewDirection(camera, this.controller, _dir);
-      const clearAhead = !this.controller.checkCollision?.(
-        this.controller.position.x + fwd.x * 1.15,
-        this.controller.position.z + fwd.z * 1.15
-      ) && !isLineBlocked(
-        this.controller.colliders,
-        this.controller.position.x,
-        this.controller.position.y,
-        this.controller.position.z,
-        this.controller.position.x + fwd.x * 1.2,
-        this.controller.position.z + fwd.z * 1.2
-      );
-      if (clearAhead) {
-        try {
-          this.clearTransient();
-          this.transientZone = zone;
-          this.transientElapsed = 0;
-          this.transientDuration = 0.72;
-          this.transientRunner = revealAnnie(zone, camera);
-          this.flickerNearestLight(zone, 0.12);
-          this.audio.playJumpScareSting('flash');
-          this.controller.triggerCameraJolt?.(0.048);
-          this.triggerShock('flash', 0.95);
-          this.scareCount += 1;
-          this.cooldown = (lateNight ? 42 : 55) + Math.random() * 24;
-          return true;
-        } catch {}
-      }
-    }
-
-    // Fallback or door_slam_flicker
-    this.clearTransient();
-    this.transientZone = zone;
-    this.transientElapsed = 0;
-    this.transientDuration = 0.45;
-    this.flickerNearestLight(zone, 0.16);
-    this.audio.playJumpScareSting('slam');
-    this.controller?.triggerCameraJolt?.(0.05);
-    this.triggerShock('slam', 0.85);
-    this.uiManager?.showSubtitle?.('走廊', '身後某扇病房門像是被誰猛力甩上，門鎖跟著震響。', 2800);
-    this.scareCount += 1;
-    this.cooldown = (lateNight ? 42 : 55) + Math.random() * 24;
+    if (!zone || !this.isEnabled() || !ELIGIBLE_SCARE_ZONES.has(zoneId) || !hallReady(zone)) return false;
+    const withTap=this.lastKind!=='shoulder_tap_guard'&&
+      (this.lastKind==='behind_guard'||Math.random()<.3);
+    if(!this.triggerBehindGuard(zone,camera,this.controller,{withTap}))return false;
+    this.lastKind=withTap?'shoulder_tap_guard':'behind_guard';
+    this.cooldown=(storyTime<'07:00'||storyTime>='22:00'?118:145)+Math.random()*70;
     return true;
   }
 
@@ -502,7 +338,7 @@ export class NightScareDirector {
       this.stalker.update(stepDt, zone, camera, this.controller, {
         onJumpScare: () => {
           this.triggerShock('guard', 1.0);
-          this.uiManager?.showSubtitle?.('警衛', '「……原來你在這裡。別轉開。」', 2600);
+          this.uiManager?.showSubtitle?.('巡夜警衛',this.guardLine?.()??'「走廊裡只准一個人答到。剛剛那聲，是你嗎？」',4700);
         },
         onVanish: () => {
           this.cooldown = Math.max(this.cooldown, 45);
@@ -522,16 +358,19 @@ export class NightScareDirector {
       return;
     }
 
+    if(this.blocked?.()){
+      if(this.stalker.active||this.transientRunner)this.clearActive();
+      this.updateShock(dt);
+      return;
+    }
     this.updateStalkerOnly(dt, zone, camera);
-
     if (!zone || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return;
-    if (this.blocked?.()) return;
     if (this.stalker.active || this.transientRunner) return;
 
     this.cooldown -= Math.max(0, Math.min(0.15, Number(dt) || 0));
     if (this.cooldown <= 0) {
       const triggered = this.triggerRandomScare(zone, zoneId, camera, storyTime);
-      if (!triggered) this.cooldown = 8;
+      if (!triggered) this.cooldown = 15+Math.random()*24;
     }
   }
 }

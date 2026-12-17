@@ -125,22 +125,23 @@ export function createFrameLoop(runtime,helpers,linear) {
         if(mode!=='fixed'&&quiet&&witnessInView(zone,zone.interviewActor.actor,camera)){
           (run.encounters??=[]).push(id);
           identityManager.save();
-          if(mode==='startle'){
-            zone.flinch=.8;
-            soundManager.playDoorLockClack();
-          }else soundManager.playFootstep();
+          soundManager.playFootstep();
         }
       }
       if(zone.lookDelay>0)zone.lookDelay-=delta;
       const speaking=document.querySelector('.ward-card[data-witness]')?.dataset.witness===id||
         (uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent.endsWith('・'+name));
-      if(zone.flinch)zone.flinch=scares?Math.max(0,zone.flinch-delta):0;
-      zone.interviewActor.tick(delta,controller.position,speaking,!!evidence['silence:'+id]&&!evidence['ally:'+id]||protectedWitness(key,identityManager.currentIdentity,evidence),zone.flinch);
+      zone.interviewActor.tick(delta,controller.position,speaking,!!evidence['silence:'+id]&&!evidence['ally:'+id]||protectedWitness(key,identityManager.currentIdentity,evidence));
     }
     if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
       const zone=worldRouter.activeZoneInstance;
       zone.animateBedside??=installWitnesses(zone,'14',true);
       zone.animateBedside(delta,controller.position,uiManager.dialogueSequence&&identityRouteDirector.bindingFor().id==='408C_BED_PLAQUE'?'bed':null);
+    }
+    // A single countdown advances in playable time, never during a conversation.
+    if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&
+       !controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE')){
+      worldRouter.scareCast?.schedule.tick(delta,worldRouter.activeZoneInstance);
     }
     worldRouter.update(delta);
     const stop=porterStops[worldRouter.activeZoneId];
@@ -165,7 +166,11 @@ export function createFrameLoop(runtime,helpers,linear) {
     }
     const station=worldRouter.activeZoneInstance?.nightStation;
     if(station && !station.printRequested && !loadingMask.isConnected) void station.loadPrint().catch(error=>console.warn('[art] night enamel unavailable',error));
-    if(rounds){nightScareDirector.updateStalkerOnly(delta,worldRouter.activeZoneInstance,camera);rounds.update(delta);syncOutputGrading(performance.now());qualitySettings.render(performance.now());return;}
+    if(rounds){
+      if(rounds.canAct())nightScareDirector.updateStalkerOnly(delta,worldRouter.activeZoneInstance,camera);
+      else if(nightScareDirector.stalker.active)nightScareDirector.clearActive();
+      rounds.update(delta);syncOutputGrading(performance.now());qualitySettings.render(performance.now());return;
+    }
     if(identityLoopMode && station && !station.seen && controller.enabled && !identityRouteDirector.busy && !uiManager.dialogueSequence){
       const p=controller.position, s=station.root.position;
       const front=(p.x-s.x)*station.frontX+(p.z-s.z)*station.frontZ;

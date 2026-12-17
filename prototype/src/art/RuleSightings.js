@@ -99,7 +99,6 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
  function tick(dt,playing){
    const zone=world.activeZoneInstance,run=manager.runSave,e=run.evidence;
    playing=playing&&!!zone&&!run.runEnded&&!e['archive:verdict'];
-   if(run.xiaomanMistakes%4===3)warning?.prepare?.();
    warning?.update(zone,playing);
    if(!playing){prompt('');mark=null;focused=null;dwell=0;return;}
    quiet=Math.max(0,quiet-dt);
@@ -153,7 +152,7 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    const zone=world.activeZoneInstance;
    const kind=shiftWarning(manager);
    warning?.start(zone,kind);
-   // A single consequence per incident. Do not spawn a double behind the portrait.
+   // A roll call already has its own warning. Do not stack a guard on top.
    zone.ruleBreach=kind==='visit'?0:8;
    quiet=22;
    zone.breachRetry=0;

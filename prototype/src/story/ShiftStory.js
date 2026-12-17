@@ -17,8 +17,8 @@ export function shiftChapter(run,step){
   if(done.includes('M2')||step==='M6')return {title:'重複的夜班',goal:'找出誰在同一晚簽了兩次到。',revealed:true};
   return {title:'當班任務',goal:'按班表巡房，平安等到交班。',revealed:false};
 }
-export const doubleShift='交班鐘響了。打卡機吐出兩張一模一樣的出勤聯，連右下角的咖啡漬都一樣。兩張都只有上班時間。';
-export const returnTicket='紙條背面是我的筆跡。「名字在火災名冊裡。上次我只簽了『值班醫師』，一推開門，又是昨晚。」';
+export const doubleShift='打卡機吐出兩張出勤聯。右下角都有我灑的咖啡，連缺口都對得上。上聯寫著今晚，底聯的上班時間卻是明早 04:09。';
+export const returnTicket='紙條背面是我的筆跡。「04:09，我在簽退欄寫了『值班醫師』。推開門，打卡機又吐出兩張上班卡。下次，去火災名冊裡找自己的名字。」';
 
 // Each scene stands alone. No order, key, access flag or extra trip is required.
 export const chalkScenes={

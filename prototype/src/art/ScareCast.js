@@ -2,12 +2,14 @@ import {Frustum,Group,Matrix4,Vector3} from 'three';
 import {makePatrolGuard,buildTapHand} from './NightWitnesses.js';
 import {buildPorter} from './NightTransfer.js';
 import {porterStops} from '../story/NightPorter.js';
-import {createAnnieCharacter} from './AnnieCharacter.js';
+import {HallSchedule} from './HallEncounter.js';
+import {prepareHall} from './HallClearance.js';
 
 // At most one patrol apparition can occupy the hall. Keep its fitted face,
-// the standing trainer and the tapping hand across incidents and floors.
+// the porter and the tapping hand across incidents and floors.
 export class ScareCast {
   constructor({renderer,camera,scene,composer,enabled,opening,audio}){
+    this.schedule=new HallSchedule();
     Object.assign(this,{renderer,camera,scene,composer,enabled,opening,audio});
   }
 
@@ -15,9 +17,6 @@ export class ScareCast {
   prepareFace=face=>this.idle(()=>this.prepare(face));
   get guard(){return this.patrol??=makePatrolGuard(0,0,0,this.prepareFace);}
   get porter(){return this.transfer??=buildPorter(this.prepareFace);}
-  get annie(){
-    return this.trainer??=createAnnieCharacter(null,{posture:'standing',contactShadow:false});
-  }
   get hand(){return this.glove??=buildTapHand();}
 
   prepare(model,upload=true){
@@ -92,13 +91,13 @@ export class ScareCast {
     this.revision=(this.revision??0)+1;
     const jobs=[()=>this.prepare(this.opening.prepareBadge(this.id))];
     if(this.id!=='skybridge'){
-      jobs.push(()=>this.prepare(this.guard.root));
+      jobs.push(()=>prepareHall(this.zone),()=>this.prepare(this.guard.root));
       if(porterStops[this.id])jobs.push(()=>this.prepare(this.porter.pose.root));
       jobs.push(()=>this.prepareBehind());
     }
     jobs.push(()=>this.audio.prepareScareSounds());
     if(this.id!=='skybridge'){
-      jobs.push(()=>this.prepare(this.hand),()=>this.prepare(this.annie));
+      jobs.push(()=>this.prepare(this.hand));
     }
     const step=()=>{
       jobs.shift()();
@@ -113,7 +112,6 @@ export class ScareCast {
     this.opening.discardBadge();
     this.patrol?.root.removeFromParent();
     this.transfer?.pose.root.removeFromParent();
-    this.trainer?.removeFromParent();
     this.glove?.removeFromParent();
     if(this.zone)this.zone.scareCast=null;
     this.zone=null;

@@ -158,9 +158,9 @@ function makeFakeAudioContext() {
     if (shock.lampLevel < minLamp) minLamp = shock.lampLevel;
   }
   assert(minLamp < 0.7, `Expected opening lamp dip (< 0.7), got ${minLamp}`);
-  assert.equal(shocks.length, 1);
-  assert.equal(jolts, 1);
-  assert.equal(guards.length, 1, 'Indoor opening shock must arm behind-guard');
+  assert.equal(shocks.length, 0);
+  assert.equal(jolts, 0);
+  assert.equal(guards.length, 0, 'the opening clue leaves the hall quiet');
   assert.equal(shock.active, false);
   assert.equal(shock.lampLevel, 1);
   assert.equal(zone.zoneGroup.getObjectByName('OpeningIdentityGhost'), undefined, 'OpeningIdentityGhost must be removed after fade');
@@ -256,7 +256,7 @@ function makeFakeAudioContext() {
 
     // Blocked zones never spawn threats
     assert.equal(director.triggerThreat('patrol_sweep', zone, 'skybridge', camera), false);
-    assert.equal(director.triggerThreat('corner_stalker', zone, 'b2_archive', camera), false);
+    assert.equal(director.triggerThreat('wet_trace', zone, 'b2_archive', camera), false);
 
     // 2A. patrol_sweep stealth survival (torch OFF + still for 6.9s)
     torchOn = false;
@@ -277,35 +277,35 @@ function makeFakeAudioContext() {
     for (let i = 0; i < 6; i++) director.update(0.1, zone, 'first_campus_3f', camera);
     assert.equal(director.caughtCount, 1);
     assert(director.torchOverload > 2.5, 'Expected torchOverload penalty after caught');
-    assert.equal(events.sting.at(-1), 'guard');
-    assert.equal(events.shock.at(-1).k, 'guard');
+    assert.equal(events.sting.length,0,'the sting waits until the guard is visible');
+    assert.equal(events.shock.length,0);
     assert.equal(events.guards.length, 1);
 
     // Overload cleanly recovers over 3.3s
     for (let i = 0; i < 34; i++) director.update(0.1, zone, 'first_campus_3f', camera);
     assert.equal(director.torchOverload, 0);
 
-    // 2C. corner_stalker banish success (torch ON aiming directly at stalker for 1.3s)
+    // 2C. wet_trace reveals boots (torch aimed at footprints for 1.3s)
     torchOn = true;
-    assert.equal(director.triggerThreat('corner_stalker', zone, 'first_campus_3f', camera, { force: true }), true);
-    assert(zone.zoneGroup.getObjectByName('ThreatCornerStalker'), 'Corner stalker mesh must spawn');
+    assert.equal(director.triggerThreat('wet_trace', zone, 'first_campus_3f', camera, { force: true }), true);
+    assert(zone.zoneGroup.getObjectByName('WetCorridorBoots'), 'wet footprints must appear');
     for (let i = 0; i < 14; i++) director.update(0.1, zone, 'first_campus_3f', camera);
     assert.equal(director.survivedCount, 2);
-    assert.equal(zone.zoneGroup.getObjectByName('ThreatCornerStalker'), undefined, 'Banished stalker must be removed');
+    assert(zone.zoneGroup.getObjectByName('WetCorridorBoots').userData.interactable, 'illuminated boots are evidence');
     assert.equal(director.lampLevel, 1);
     assert.equal(domElements['threat-cue'].dataset.state, 'safe');
 
-    // 2D. corner_stalker timeout failure (torch OFF for 5.6s)
+    // 2D. wet_trace timeout failure (torch OFF for 5.6s)
     torchOn = false;
-    assert.equal(director.triggerThreat('corner_stalker', zone, 'first_campus_3f', camera, { force: true }), true);
+    assert.equal(director.triggerThreat('wet_trace', zone, 'first_campus_3f', camera, { force: true }), true);
     for (let i = 0; i < 56; i++) director.update(0.1, zone, 'first_campus_3f', camera);
     assert.equal(director.caughtCount, 2);
-    assert.equal(events.sting.at(-1), 'flash');
-    assert.equal(events.shock.at(-1).k, 'flash');
-    assert.equal(zone.zoneGroup.getObjectByName('ThreatCornerStalker'), undefined);
+    assert.equal(events.sting.length,0);
+    assert.equal(events.shock.length,0);
+    assert.equal(zone.zoneGroup.getObjectByName('WetCorridorBoots'), undefined);
 
     // 2E. Toggle off / modal block clears immediately
-    assert.equal(director.triggerThreat('corner_stalker', zone, 'first_campus_3f', camera, { force: true }), true);
+    assert.equal(director.triggerThreat('wet_trace', zone, 'first_campus_3f', camera, { force: true }), true);
     blocked = true;
     director.update(0.1, zone, 'first_campus_3f', camera);
     assert.equal(director.active, false);

@@ -5,6 +5,7 @@ import {shiftChapter} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';
 import {ruleSightings} from './art/RuleSightings.js';
 import {shiftHauntings} from './art/ShiftHauntings.js';
+import {patrolLine} from './story/NightPorter.js';
 import { ScareCast } from './art/ScareCast.js';
 import { NightScareDirector } from './art/NightScareDirector.js';
 import { GoldenOpeningShock } from './art/GoldenOpeningShock.js';
@@ -539,6 +540,7 @@ const nightScareDirector = new NightScareDirector({
   controller,
   uiManager,
   isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
+  guardLine:()=>patrolLine(identityManager.runSave.evidence,worldRouter.activeZoneId,nightScareDirector.scareCount),
   blocked: () => isBaseScareBlocked() || !!goldenOpeningShock?.active || !!nightThreatDirector?.active
 });
 goldenOpeningShock = new GoldenOpeningShock({
@@ -546,7 +548,6 @@ goldenOpeningShock = new GoldenOpeningShock({
   soundManager,
   controller,
   uiManager,
-  nightScareDirector,
   persistentMemory,
   isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
   isBlocked: isBaseScareBlocked,
@@ -669,7 +670,7 @@ const camPreset = urlParams.get('cam');
 performance.mark('opening:world-start');
 if(exploring){
   const {OpenRounds}=await import('./story/OpenRounds.js');
-  rounds=new OpenRounds({manager:identityManager,world:worldRouter,controller,ui:uiManager,audio:soundManager,state:gameState,onGuardScare:()=>nightScareDirector.triggerBehindGuard(worldRouter.activeZoneInstance,camera,controller)});
+  rounds=new OpenRounds({manager:identityManager,world:worldRouter,controller,ui:uiManager,audio:soundManager,state:gameState,onGuardScare:()=>nightScareDirector.triggerBehindGuard(worldRouter.activeZoneInstance,camera,controller,{withTap:true})});
   const entrance=serviceFloors.find(f=>f.key===savedFloor)?.spawn||(savedFloor==='B'?'m7_skybridge_mid':savedFloor?(openingZoneId.startsWith('first')?'first_':'second_')+savedFloor[1]+'f_lift':ROUTE_STEPS[identityManager.currentRouteStep].spawn);
   rounds.start(openingZoneId,entrance);
 }else if(identityLoopMode){

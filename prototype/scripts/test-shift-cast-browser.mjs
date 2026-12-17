@@ -89,7 +89,8 @@ try{
  await run(()=>window.__storyQA.sightings.tick(.05,false));
  await key('1');await key('3');
  await page.locator('#glass-visitor:not([hidden])').waitFor({timeout:3500});
- await page.locator('#glass-visitor img').evaluate(i=>i.decode());
+ assert.equal(await page.locator('#glass-visitor img').count(),0);
+ assert.match(await page.locator('#glass-visitor').innerText(),/大哥哥，陪我玩嗎？/);
  await page.screenshot({path:out+'/fourth.png'});
  assert.equal(await run(()=>window.__storyQA.identityManager.runSave.xiaomanMistakes),4);
  assert.deepEqual(await route(),before);
@@ -101,7 +102,10 @@ try{
    const q=window.__storyQA,z=q.worldRouter.activeZoneInstance,c=q.controller;
    c.teleport(69,1.7,0,-Math.PI/2);
    const find=()=>z.interactables.find(o=>o.userData.type==='porter');
-   for(let i=0;i<450&&!find();i++)z.porter(.1,true,true);
+   for(let i=0;i<1900&&!find();i++){
+     z.scareCast.schedule.tick(.1,z);
+     z.porter(.1,true,true);
+   }
    const o=find();
    if(!o?.visible)throw Error('no transfer');
    for(let i=0;i<24;i++)z.porter(.1,true,true);
@@ -143,7 +147,7 @@ try{
  await visit('skybridge');
  assert(await run(()=>{
    const z=window.__storyQA.worldRouter.activeZoneInstance;
-   return !!z.annie&&!z.porter&&!z.interactables.some(o=>o.userData.id?.startsWith('staff:'));
+   return !z.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST')&&!z.porter&&!z.interactables.some(o=>o.userData.id?.startsWith('staff:'));
  }));
  assert.deepEqual(errors,[]);
  console.log('PASS no staff on bridge; Annie present');

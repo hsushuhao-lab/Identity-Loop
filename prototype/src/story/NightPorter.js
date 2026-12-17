@@ -2,11 +2,11 @@
 // entries, never permissions, time changes, or prerequisites for story beats.
 export const porterStops={
  first_campus_3f:{at:[8,0],name:'多出來的交班單',
-   opening:'「行政室印了兩張一樣的單子，叫我把一張塞進枕頭底下。」',
-   ask:'另一張呢？',reply:'「另一張要病人簽收。你看，枕頭底下那張已經簽好了。」'},
+   opening:'「行政室印了兩張轉送單。一張跟車，一張墊在枕頭底下。你看，兩張都蓋了明早四點零九分的章。」',
+   ask:'另一張呢？',reply:'「上聯寫空床，枕頭底下那張卻有人簽收。墨水還濕呢。你右手沾到什麼了？」'},
  first_campus_4f:{at:[0,-12],name:'床底的第三聲',
    opening:'「幫我聽一下。過這道縫，前輪一下，後輪一下。」他把煞車踩死。床底又響了一聲。',
-   ask:'問他有沒有看過床底',reply:'「看過一次。那人跟我穿一樣的制服。連胸牌上掉的那角都一樣。」'},
+   ask:'問他有沒有看過床底',reply:'「我趴下去看過。床底黏著一個點滴夾，夾著回程聯。每次我念到簽收人的姓，床板就響一下。」'},
  second_campus_2f:{at:[64,-2],name:'電梯裡的空床',
    opening:'「監控只拍到我把空床推出去。看左邊那面鏡子。裡面有人抓著床欄，不肯鬆手。」',
    ask:'問他為什麼沒停下',reply:'「我停了。是電梯自己往上走的。樓層燈過了五，還多亮了一格。」'},
@@ -20,7 +20,7 @@ export const porterStops={
    opening:'「兩道輪痕，去的深，回的淺。交班簿怎麼說兩趟都是空車？」',
    ask:'問推床上有誰',reply:'「我只看見手腕。手環扣反了，名字貼著肉。那人一直用左手摸扣子。」'},
  phantom_6f:{at:[2,-2],name:'示範手環',
-   opening:'「人偶沒脈搏。替它剪手環的時候，我的兩根手指卻跟著跳。」',
+   opening:'「我剪下那條示範手環，背面竟有我的指印。可我明明戴著手套。」',
    ask:'問手環送去哪裡',reply:'「我把它塞進推床的輪套。那張床沒進病房，直接送去地下室。」'},
  b1_dispatch_hub:{at:[-3,-4],name:'輪套裡的硬物',
    opening:'「車子一轉彎就喀啦響。那晚我拆下輪套，撿到半張斷掉的手環。」',
@@ -36,25 +36,59 @@ export const porterStops={
 function heard(e,zone){
  return e['porter:'+zone]||(zone==='first_campus_8f'&&e['porter:skybridge']);
 }
-export function porterAccount(e){
- const count=Object.keys(porterStops).filter(zone=>heard(e,zone)).length;
- return count>=2?'推床員的口供有一個共同點。每次有人把床寫成空的，總有一樣東西跟著他回來。':'';
+function stopsHeard(e){
+ return Object.keys(porterStops).filter(zone=>heard(e,zone)).length;
 }
+
+const carbon='兩張單據疊在一起，印章的缺口剛好吻合。04:09，上聯把床送走，回程聯把簽收人送回值班室。';
+const imprint='我拿名牌去壓空格。回程聯上浮出一排倒字，正好是我胸前那串員工編號。';
+export function porterAccount(e){
+ if(e['porter:imprint'])return imprint;
+ return stopsHeard(e)>=2?carbon:'';
+}
+
+// Short, contextual lines leave the identity puzzle to the player.
+export function patrolLine(e={},zone,visit=0){
+ if(e['porter:imprint'])return '「我守了這扇門一整晚。每次你拿編號簽退，走廊那頭就又來了一個你。」';
+ if(stopsHeard(e)>=2)return '「看你手上的墨。你每簽收一次，他就得再推一趟。」';
+ if(stopsHeard(e))return '「他說推的是空床？那我點名的時候，是誰在枕頭底下答到？」';
+ if(e['rule:keepsake:cleaner'])return '「那雙雨鞋我收過。鞋底那張紙，跟你名牌背面的缺口合得上。」';
+ if(visit>1)return '「你剛才也問過時間。我才低頭看了一眼錶，你就換了一張臉。」';
+ if(zone==='first_campus_4f')return '「聽見第三聲了嗎？推床過門檻只會響兩聲。」';
+ if(zone==='first_campus_3f')return '「我放你進去的時候，你還戴著名牌。出來怎麼只剩一個別針？」';
+ return '「四點零九分，推床過去一趟。奇怪，你怎麼還在這裡？」';
+}
+
 export function talkToPorter(zone,manager,ui,next){
  const stop=porterStops[zone],id='porter:'+zone,e=manager.runSave.evidence;
- if(heard(e,zone)&&next){
-   ui.onTerminalClose();
-   ui.showSubtitle('夜班推床員','「這趟我自己推，你去忙。」　'+next,4800);
+ const close=()=>ui.onTerminalClose();
+ const record=(key,text)=>manager.recordEvidence({id:key,category:'route',milestone:manager.currentRouteStep,visibleText:text});
+ const compare=()=>ui.openStoryChoice({
+   title:'回程聯　／　04:09',paper:true,body:carbon+'\n紙角有個缺口，和我胸前的名牌一樣大。',
+   primaryText:'把名牌壓在缺口上',secondaryText:'先把兩張單據收好',
+   onPrimary:()=>{
+     record('porter:imprint',imprint);
+     ui.showDialogue([{speaker:'內心',text:imprint},
+       {speaker:'夜班推床員',text:'「所以我才不敢叫你醫師。待會兒簽退，記得寫自己的名字。」'}],close);
+   },onSecondary:close
+ });
+ if(heard(e,zone)){
+   if(stopsHeard(e)>=2&&!e['porter:imprint'])return compare();
+   close();
+   const line=e['porter:imprint']?'「這一趟我不等你簽了。你自己走回去。」':
+     '「回程聯你拿著。下回聽見這個輪子響，再把另一張拿出來對。」';
+   ui.showSubtitle('夜班推床員',line+(next?'　'+next:''),4800);
    return;
  }
+ const count=stopsHeard(e);
+ const preface=count===1?'他認出我手裡的紙，伸手把車輪煞住。\n':'';
  ui.openStoryChoice({title:'夜班推床員　／　'+stop.name,conversation:true,
-   body:stop.opening,primaryText:heard(e,zone)?'再聽一遍證詞':stop.ask,secondaryText:'先回去值班',
+   body:preface+stop.opening,primaryText:stop.ask,secondaryText:'先回去值班',
    onPrimary:()=>{
-     if(!heard(e,zone))manager.recordEvidence({id,category:'route',milestone:manager.currentRouteStep,visibleText:stop.name+'　'+stop.reply});
+     record(id,stop.name+'　'+stop.reply);
      const lines=[{speaker:'夜班推床員',text:stop.reply}];
-     if(porterAccount(e))lines.push({speaker:'內心',text:porterAccount(e)});
-     ui.showDialogue(lines,()=>ui.onTerminalClose());
-   },
-   onSecondary:()=>ui.onTerminalClose()
+     if(!count)lines.push({speaker:'內心',text:'他撕下半張回程聯塞進我手裡。04:09。這個時間，我在名牌上見過。'});
+     ui.showDialogue(lines,count&&!e['porter:imprint']?compare:close);
+   },onSecondary:close
  });
 }

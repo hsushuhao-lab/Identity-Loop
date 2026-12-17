@@ -3,7 +3,7 @@ import {leads,kinds,register,chapter,zones,signals,serviceFloors} from './OpenCa
 import {CaseMap} from '../ui/CaseMap.js';
 import {showTraceMark} from '../ui/TraceMark.js';
 import {accounts,nextTrace,outcome,endings} from './CarbonCopy.js';
-import {installWitnesses,revealAnnie,shoulderTap} from '../art/NightWitnesses.js';
+import {installWitnesses} from '../art/NightWitnesses.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
 
 const physical=new Set(['bathroom_door','access_door','elevator','travel_selector','era_poster','archive_document','identity_floor_photo','identity_photo','memory_evidence','closed_door','exit_door','acute_gate','ward_gate']);
@@ -50,7 +50,6 @@ export class OpenRounds{
    this.zone=this.world.activeZoneInstance;
    this.floor=Object.keys(zones).find(f=>zones[f]===this.world.activeZoneId);
    this.data.floor=this.floor;
-   this.scare=null;
    this.animate=installWitnesses(this.zone,this.floor);
    const service=serviceFloors.find(f=>f.key===this.floor);
    this.lift=null;
@@ -186,7 +185,6 @@ export class OpenRounds{
    const avoids=(shared===false||owned===false)&&(this.account.witness==='林婉真'?'lin':'bed');
    this.animate(dt,controller.position,this.speaker,avoids);
    const now=performance.now();
-   if(this.scare){this.scare((now-this.since)/1000);if(now-this.since>800)this.scare=null;}
    if(now-this.last<110)return;
    this.last=now;
    if(!this.canAct())return;
@@ -198,20 +196,22 @@ export class OpenRounds{
    const p=this.pending;
    if(!p||p.zone!==this.zone||now-p.at<720||Math.cos(controller.yaw-p.yaw)>.42)return;
    this.pending=null;
-   if(!document.getElementById('rounds-scares').checked||now-(this.lastScare||-60000)<38000)return;
-   this.lastScare=now;this.data.scares.push(p.id);this.save();
+   if(!document.getElementById('rounds-scares').checked)return;
    if(p.id==='guard'){
-     this.audio.playGlassTaps(-.32);
-     this.ui.showSubtitle('王世榮','有人從背後拍了你兩下。「別回頭。幫我看看，椅子上還有誰？」',4200);
-     this.since=now;this.scare=shoulderTap(this.zone,world.camera);
-     this.onGuardScare?.();
-   }else if(p.id==='history'||p.id==='bridge'){
-     this.audio.playIntercomBurst();
-     this.ui.showSubtitle('夜班點名','廣播喊了「'+this.profile.name+'」。身後那個聲音，搶先替你答了「到」。',4600);
+     if(!this.onGuardScare?.())return;
    }else{
-     this.since=now;this.scare=revealAnnie(this.zone,world.camera);
-     this.audio.playFuriousWallKnockPattern(.10);
+     const notes={
+       seal:'印泥還濕。把紙翻過來，底聯上壓著「空床」兩個字。',
+       monitor:'我把監視器倒回去。推床的前輪經過三次，推床員只走過兩次。',
+       history:'舊照片裡，夜班警衛擋住了鏡頭。我認得他手裡那張回程聯。',
+       er:'床煞車一鬆，底下掉出半截手環。剪口剛好穿過姓名那一欄。',
+       training:'訓練床的皮面壓出幾個反字。對著玻璃讀，是「本人簽收」。',
+       archive:'註銷的是床號。簽收欄裡，還留著一個人的指印。',
+       bridge:'廣播喊了「'+this.profile.name+'」。我沒出聲。對岸先答了「到」。'
+     };
+     this.ui.showSubtitle('值班紀錄',notes[p.id],4800);
    }
+   this.data.scares.push(p.id);this.save();
  }
  review(done){
    const {data,account:a,ui,audio}=this,i=nextTrace(a,data);

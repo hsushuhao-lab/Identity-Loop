@@ -119,7 +119,7 @@ try{
    m.recordEvidence({id:'rule:shadow',category:'route',visibleText:'點名'});
    q.sightings.breach();
  });
- await page.waitForFunction(()=>document.querySelector('#glass-visitor img').naturalWidth);
+ assert.equal(await page.locator('#glass-visitor img').count(),0);
  assert(await page.locator('#glass-visitor').isHidden());
  const state=await q(()=>{
    const q=window.__storyQA,m=q.identityManager;
@@ -129,7 +129,7 @@ try{
  });
  await page.waitForTimeout(1000);
  await q(()=>window.__storyQA.sightings.tick(.05,true));
- assert.match(await page.locator('#glass-visitor').innerText(),/大哥哥，陪我玩嗎？/);
+ assert.match(await page.locator('#glass-visitor').innerText(),/他們又把你的名字擦掉了/);
  await page.screenshot({path:out+'/rollcall.png'});
  await page.keyboard.press('w');
  assert(await page.locator('#glass-visitor').isHidden());

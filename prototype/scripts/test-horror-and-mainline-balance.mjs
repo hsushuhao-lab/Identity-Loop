@@ -596,7 +596,9 @@ test('NightScareDirector honors scare toggle, cycles scare varieties without rep
 
   director.cooldown = 50;
   director.armAfterBeat();
-  assert.ok(director.cooldown <= 24);
+  assert.equal(director.cooldown,50,'a story beat must not accelerate a scare');
+  director.armOnZoneEnter('first_campus_4f');
+  assert.equal(director.cooldown,50,'travel must not accelerate a scare');
 
   director.triggerShock('guard', 1.0);
   assert.ok(director.shockLevel > 0.9);

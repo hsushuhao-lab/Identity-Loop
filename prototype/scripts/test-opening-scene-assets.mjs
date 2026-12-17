@@ -38,13 +38,14 @@ try{
         // M5 opens in the guard room before the return trip to the bridge.
         await q.prefetch({zoneId:'skybridge'});
         q.enter('skybridge','bridge_from_second');
-        const a=q.worldRouter.activeZoneInstance.bridgeDoppelganger;
-        const hidden=!a.visible;
+        const z=q.worldRouter.activeZoneInstance;
+        const present=()=>!!z.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST');
+        const before=present();
         await new Promise(done=>q.identityRouteDirector.playForcedBridgeReveal(done));
-        return {hidden,visible:a.visible,bones:Object.keys(a.userData.rig.bones).length};
+        return {before,after:present()};
       });
-      assert.equal(requests.length,1);
-      assert.deepEqual(actor,{hidden:true,visible:true,bones:53});
+      assert.equal(requests.length,0,'the return crossing must not load a trainer');
+      assert.deepEqual(actor,{before:false,after:false});
     }else{
       await page.goto(url+'?qa=story&mode=linear&zone=first_campus_4f');
       await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneId==='first_campus_4f'&&!document.querySelector('#asset-loading-mask'));

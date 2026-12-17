@@ -19,11 +19,11 @@ const requiredShots=[
   'm1-3f-admin-316.png','m1-3f-storage-annie-static.png','m1-annie-close-inspection.png','m2-4f-nursing-station.png','m2-4f-duty-room.png',
   'm2-408c-bed.png','m2-409-sealed.png','m3-er-nursing-station.png','m3-0033-registration.png',
   'm3-316-legacy-terminal-phone.png','m4-ordinary-patient.png','m4-transfer-form.png','m4-guard-roster-clue.png',
-  'm5-security-playback.png','m5-outbound-bridge-baseline.png','m5-return-bridge-annie.png','m5-bridge-close-annie.png','m6-elevator-display-6.png',
+  'm5-security-playback.png','m5-outbound-bridge-baseline.png','m5-return-bridge.png','m6-elevator-display-6.png',
   'm6-annie-cpr-long.png','m6-stethoscope-relic.png','m6-annie-cpr.png','m6-annie-cpr-close.png','m7-1f-guard-post.png','m7-b-panel-concealed-door.png','m7-b2-mirror-316.png',
   'm9-dual-identity-form.png','m9-successful-dawn-ending.png'
 ];
-const report={url,sourceSha:process.env.GITHUB_SHA||'local-working-tree',started:new Date().toISOString(),milestones:[],cinematicFlags:[],screenshots:[],motionScreenshots:[],functionalScreenshots:[],functionalFlows:[],screenshotWarnings:[],errors:[],method:'Browser-driven M1-M9 story playthrough with named scene-anchor frustum checks, 27 required full-resolution captures, bridge-idle/CPR motion frames, QA-positioned phone raycast + E checks, physical M7 guard-post-to-B-Panel interaction, and runtime cinematic completion flags.'};
+const report={url,sourceSha:process.env.GITHUB_SHA||'local-working-tree',started:new Date().toISOString(),milestones:[],cinematicFlags:[],screenshots:[],motionScreenshots:[],functionalScreenshots:[],functionalFlows:[],screenshotWarnings:[],errors:[],method:'Browser-driven M1-M9 story playthrough with named scene-anchor frustum checks, 26 required full-resolution captures, CPR motion frames, QA-positioned phone raycast + E checks, physical M7 guard-post-to-B-Panel interaction, and runtime cinematic completion flags.'};
 let page;
 
 async function snap(){return page.evaluate(()=>window.__storyQA.snapshot());}
@@ -400,19 +400,11 @@ try{
 
   // M5A: skybridge rule.
   await load('skybridge','bridge_from_first');
-  await shot('m5-outbound-bridge-baseline',null,null,'Annie_BRIDGE_MANIFEST',[34,1.9,0],[46,0.95,0]);
+  await shot('m5-outbound-bridge-baseline',null,null,'East bank ward sight',[42,1.65,0],[53.6,1.15,-.5]);
   await interact({id:'BRIDGE_LOOP_EVENT'});
   await waitForPageCondition(page,()=>document.getElementById('story-choice-modal')?.classList.contains('active'),60000);await secondary();
-  await shot('m5-return-bridge-annie',null,null,'Annie_BRIDGE_MANIFEST',[41,1.65,0],[46,1.0,0]);
-  await shot('m5-bridge-close-annie',null,null,'Annie_BRIDGE_MANIFEST',[44.95,1.6,-0.4],[46,1.25,0]);
-  const bridgeMotion=[];
-  for(let frame=0;frame<3;frame++){
-    await page.waitForTimeout(180);
-    const pose=await q(()=>{const a=window.__storyQA.worldRouter.activeZoneInstance.bridgeDoppelganger;return {body:a.userData.rig.upperBody.rotation.z,head:a.userData.rig.head.rotation.z};});
-    bridgeMotion.push(pose.head);
-    await motionShot(`m5-bridge-idle-${frame+1}`,'Annie_BRIDGE_MANIFEST',[41,1.65,0],[46,1.0,0],pose);
-  }
-  assert(Math.max(...bridgeMotion)-Math.min(...bridgeMotion)>0.0001,'Bridge idle motion must change across the three browser frames');
+  await shot('m5-return-bridge',null,null,'East bank ward sight',[57,1.65,0],[53.6,1.15,-1]);
+  assert(await q(()=>!window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST')));
   s=await snap();assert.equal(s.flags.M5_BRIDGE_RESOLVED,true);assert.equal(s.flags.M5_ROUTE_RESOLVED,true);assert.equal(s.flags.FLOOR6_AVAILABLE,true);assert.equal(s.memory.proofs.identity,true);assert.equal(s.memory.trueNameFragments.frag_givenName_2,null);assert.equal(s.time,'02:00');
   assert.match(await taskText(),/搭乘一般電梯返回第一院區/,'M5 resolution must reveal the return-to-ward elevator objective');
   await mark('M5 bridge rule resolved');
@@ -579,13 +571,13 @@ try{
   await page.close();page=goodPage;
 
   assert.equal(report.errors.length,0,JSON.stringify(report.errors,null,2));
-  assert.deepEqual(report.screenshots.map(shot=>shot.file),requiredShots,'Story QA must produce the exact ordered 27-image manifest');
+  assert.deepEqual(report.screenshots.map(shot=>shot.file),requiredShots,'Story QA must produce the exact ordered 26-image manifest');
   assert.equal(report.screenshotWarnings.length,0,'Screenshot warnings are not accepted');
-  assert.equal(report.motionScreenshots.length,5,'Three bridge idle and two CPR animation frames are required');
+  assert.equal(report.motionScreenshots.length,2,'Two CPR animation frames are required');
   assert.deepEqual(report.functionalScreenshots.map(shot=>shot.file),['functional/m1-handoff-identity-choice.png','functional/m7-guard-post-approach.png','functional/m7-b-panel-e-prompt.png'],'M1 identity and M7 physical interaction screenshots are required');
   assert.equal(report.functionalFlows.length,4,'Three 4F phone raycast checks and the M7 physical interaction flow are required');
   const pngFiles=(await readdir(out)).filter(file=>file.endsWith('.png')).sort();
-  assert.deepEqual(pngFiles.filter(file=>file!=='failure.png'),[...requiredShots].sort(),'Output must contain the 27 required screenshots');
+  assert.deepEqual(pngFiles.filter(file=>file!=='failure.png'),[...requiredShots].sort(),'Output must contain the 26 required screenshots');
   report.verdict='PASS';
 }catch(e){
   report.verdict='FAIL';report.failure=e.stack;report.last=await snap().catch(()=>null);

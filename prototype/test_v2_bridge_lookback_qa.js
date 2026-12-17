@@ -36,7 +36,7 @@ camera.rotation.y=-Math.PI/2;
 bridge.update(camera,.46);
 assert.equal(bridge.lookbackCount,2);
 assert(bridge.bridgeAnomalyLight.intensity>0,'lookback escalation must change localized bridge lighting');
-assert(bridge.bridgeDoppelganger.position.x<46,'lookback escalation must bring the figure closer');
+assert(!bridge.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST'),'lookback changes light without a trainer');
 
 camera.position.x=29;
 bridge.update(camera,.01);

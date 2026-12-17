@@ -222,8 +222,8 @@ export function createLinearRuntime(runtime,events,helpers) {
             {at:.12,run:()=>soundManager.playDoorLockClack()},
             {at:.34,run:()=>{if(bridge.bridgeAnomalyLight)bridge.bridgeAnomalyLight.intensity=.82;}},
             {at:.53,run:()=>{document.body.classList.add('his-flicker');setTimeout(()=>document.body.classList.remove('his-flicker'),460);}},
-            {at:.68,run:()=>{if(bridge.bridgeDoppelganger)bridge.bridgeDoppelganger.visible=true;}},
-            {at:.78,run:()=>uiManager.showSubtitle('值班醫師','「那不是我的倒影……她一直站在我後面。」',2600)}
+            {at:.68,run:()=>soundManager.playTrolleyWheelPass()},
+            {at:.78,run:()=>uiManager.showSubtitle('值班醫師','「玻璃裡沒有推床。輪子卻壓過了我剛走過的那條縫。」',2600)}
           ],
           onComplete:openBridgeChoice
         }).then(played=>{if(!played)openBridgeChoice();})

@@ -4,7 +4,7 @@ import { preloadMaterialSurfaces } from './MaterialRegistry.js';
 import {preloadAnnieArt} from './AnnieArt.js';
 
 // The 8F mannequin belongs to the elevator cutscene, not the gallery itself.
-const annieZones=new Set(['first_campus_3f','skybridge','second_campus_5f','phantom_6f']);
+const annieZones=new Set(['first_campus_3f','second_campus_5f','phantom_6f']);
 
 const clinicalSurfaces = ['plaster', 'vinyl', 'terrazzo', 'wood'];
 const clinicalFurniture = ['plant', 'officeChair', 'storageCabinet', 'workDesk', 'printer', 'bench'];
@@ -42,8 +42,7 @@ export async function preloadZoneEssential(zoneId,{routeStep}={}) {
   const manifest = zoneAssetManifest[zoneId];
   if (!manifest) throw new Error(`Missing zone asset manifest: ${zoneId}`);
   // In the 316 prologue the storage cart is behind a wall and the patrol seat is empty.
-  const deferredTrainer=(zoneId==='skybridge' && routeStep==='CHEN_OPEN_SKYBRIDGE') ||
-    (zoneId==='first_campus_3f' && routeStep==='M1');
+  const deferredTrainer=zoneId==='first_campus_3f' && routeStep==='M1';
   const needsAnnie=annieZones.has(zoneId) && !deferredTrainer;
   for(let attempt=0;attempt<3;attempt++) {
     try {return await Promise.all([preloadEntries(manifest.essential),needsAnnie?preloadAnnieArt():null,prepareFloor(zoneId)]);}

@@ -4,7 +4,7 @@ import { installNightStation } from '../../art/NightShiftStations.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
 // Skybridge.js - Milestone M7: Enclosed Long Structural Connector Bridge
 import * as THREE from 'three';
-import { worldNarrative, isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
+import { worldNarrative } from '../../story/IdentityPrivacy.js';
 import { artRoot, solid, solidGeometry, wallTrim } from '../../art/ArtDetails.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { buildDistantNightLandscape } from '../../art/LandscapeArt.js';
@@ -32,6 +32,16 @@ export class Skybridge {
     this.bridgeFixtures=[];
     this.horrorClock=0;
     this.visualStage=-1;
+  }
+
+  // Art captures may explicitly request this legacy pose. The crossing
+  // itself creates no character, even when the player violates the rule.
+  get bridgeDoppelganger(){
+    if(!this.exhibit){
+      this.exhibit=createAnnieArt(this.zoneGroup,{materials:this.gf.materials,state:'BRIDGE_MANIFEST',position:[46,0,0],rotationY:-Math.PI/2});
+      this.exhibit.visible=false;
+    }
+    return this.exhibit;
   }
 
   build() {
@@ -299,13 +309,10 @@ export class Skybridge {
     // Midpoint between the ward and its reflection on the panorama cylinder.
     const eastAngle=(464/1920-.5)*Math.PI;
     this.bankViewPoint=new THREE.Vector3(30-64.5*Math.sin(eastAngle),3,-30*Math.cos(eastAngle));
-    // Doppelgänger appears only after the second-campus chest-pain discrepancy is resolved.
-    const doubleGroup=createAnnieArt(this.zoneGroup,{materials:this.gf.materials,state:'BRIDGE_MANIFEST',position:[46,0,0],rotationY:-Math.PI/2});
-    doubleGroup.visible=isIdentityRouteMode()?false:gameState.getFlag('M4_CHEST_RESOLVED');
     const bridgeEvent=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.5,3.2),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     bridgeEvent.position.set(31,1.2,0);
-    bridgeEvent.userData={interactable:gameState.getFlag('M4_CHEST_RESOLVED'),id:'BRIDGE_LOOP_EVENT',type:'bridge_loop_event',label:'停下來確認遠處白袍'};
-    this.zoneGroup.add(bridgeEvent);this.interactables.push(bridgeEvent);this.bridgeDoppelganger=doubleGroup;this.annie=doubleGroup;
+    bridgeEvent.userData={interactable:gameState.getFlag('M4_CHEST_RESOLVED'),id:'BRIDGE_LOOP_EVENT',type:'bridge_loop_event',label:'停下來聽橋上的輪聲'};
+    this.zoneGroup.add(bridgeEvent);this.interactables.push(bridgeEvent);
     this.bridgeAnomalyLight=new THREE.PointLight(0x6da28e,0,8,2);this.bridgeAnomalyLight.position.set(30,2.1,0);this.bridgeAnomalyLight.name='Bridge_LocalizedEmergencySpill';this.zoneGroup.add(this.bridgeAnomalyLight);
 
     new AccessDoor(this,{id:'BRIDGE_FIRST',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'第一院區感應門',portal:'first_bridge_return',portalFace:1});
@@ -362,7 +369,7 @@ export class Skybridge {
       });
       this.visualStage=stage;
     }
-    if(this.bridgeDoppelganger?.visible)updateAnnieArt(this.bridgeDoppelganger,delta);
+    if(this.exhibit?.visible)updateAnnieArt(this.exhibit,delta);
     if(!gameState.getFlag('M4_CHEST_RESOLVED'))return;
     if(!this.returnBridgeActive)return;
     if(
@@ -388,7 +395,6 @@ export class Skybridge {
     this.lookbackTimer=0;this.lookbackArmed=false;this.lookbackCount++;
     soundManager.playDoorLockClack();
     this.bridgeAnomalyLight.intensity=Math.min(.35*this.lookbackCount,1.05);
-    this.bridgeDoppelganger.position.x=Math.max(31,46-5*this.lookbackCount);
 
     // Choosing "忍住，不要回頭" only survives the scripted reflection moment.
     // The player must still physically keep facing forward until leaving the bridge.

@@ -1,4 +1,5 @@
-import {hallOccupied,occupyHall} from './HallEncounter.js';
+import {obstacles,pathClear} from './HallClearance.js';
+import {hallReady,occupyHall} from './HallEncounter.js';
 import * as T from 'three';
 import {addModel} from './NightFurnishings.js';
 import {addStaff} from './NightWitnesses.js';
@@ -52,37 +53,48 @@ const headings=[[1,0],[-1,0],[0,1],[0,-1]];
 const travel=2.55;
 function bounds(box,at,dir){
  const dx=Math.abs(dir.x),dz=Math.abs(dir.z);
- box.min.set(at.x+dir.x*1.02-1.29*dx-.39*dz,.01,at.z+dir.z*1.02-1.29*dz-.39*dx);
- box.max.set(at.x+dir.x*1.02+1.29*dx+.39*dz,1.82,at.z+dir.z*1.02+1.29*dz+.39*dx);
+ box.min.set(at.x+dir.x*1.02-1.34*dx-.43*dz,.01,at.z+dir.z*1.02-1.34*dz-.43*dx);
+ box.max.set(at.x+dir.x*1.02+1.34*dx+.43*dz,1.82,at.z+dir.z*1.02+1.34*dz+.43*dx);
  return box;
 }
 
 // Check the swept bed and a parallel strip wide enough for the player to pass.
 // Keep both on the same floor, outside doors, furniture and other staff.
-function findLane(controller,view,random){
- const {position:p,colliders}=controller;
+function findLane(zone,controller,view,random){
+ const {position:p,camera}=controller,colliders=obstacles(zone,controller);
+ const facing=camera.getWorldDirection(new T.Vector3());
+ facing.y=0;
+ if(facing.lengthSq()<.01)return;
+ facing.normalize();
  const first=Math.floor(random()*4),offset=(random()<.5?1:-1)*1.35;
  const start=new T.Vector3(),dir=new T.Vector3(),sweep=new T.Box3(),end=new T.Box3();
  for(let i=0;i<4;i++){
    const [x,z]=headings[(first+i)%4];
+   // Off-screen is insufficient: the entire bed must start behind the player.
+   if(facing.x*x+facing.z*z<.43)continue;
    dir.set(x,0,z);
    const range=5.95+random()*.7;
-   for(const side of [offset,-offset,0]){
+   for(const side of [offset,-offset,0,.72,-.72,1.9,-1.9,3.35,-3.35]){
      start.set(p.x-range*x-side*z,0,p.z-range*z+side*x);
      bounds(sweep,start,dir);
      if(view.intersectsBox(sweep))continue;
+     const frontX=facing.x>0?sweep.max.x:sweep.min.x;
+     const frontZ=facing.z>0?sweep.max.z:sweep.min.z;
+     if((frontX-p.x)*facing.x+(frontZ-p.z)*facing.z>-.5)continue;
+     if(!pathClear(colliders,p,start,.22))continue;
      sweep.union(bounds(end,start.clone().addScaledVector(dir,travel),dir));
      if(colliders.some(b=>sweep.intersectsBox(b)))continue;
      function clear(shift){
-       for(let t=0;t<=5.01;t+=.5){
-         const a=start.x+(t-.2)*x-shift*z,b=start.z+(t-.2)*z+shift*x;
+       for(let i=0;i<=26;i++){
+         const t=i*.2-.3;
+         const a=start.x+t*x-shift*z,b=start.z+t*z+shift*x;
          if(shift&&controller.checkCollision(a,b))return false;
          const y=controller.supportedHeight(a,b);
-         if(y===null||Math.abs(y)>.08)return false;
+         if(!Number.isFinite(y)||Math.abs(y)>.08)return false;
        }
        return true;
      }
-     if(!clear(0)||(!clear(.93)&&!clear(-.93)))continue;
+     if(!clear(0)||!clear(.34)||!clear(-.34)||(!clear(.96)&&!clear(-.96)))continue;
      // Do not cue a bed on the other side of a wall.
      if([.25,.5,.75].some(t=>controller.checkCollision(p.x+(start.x-p.x)*t,p.z+(start.z-p.z)*t)))continue;
      return {start,dir};
@@ -103,7 +115,17 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
  const {camera,position:player}=controller;
  const view=new T.Frustum(),matrix=new T.Matrix4(),next=new T.Vector3(),box=new T.Box3();
  // Sometimes the first pass is late enough to miss the player entirely.
- let pose,animate,wheels,dir,age,wait=4+random()*8+(random()<.72?0:25);
+ let pose,animate,wheels,dir,age,wait=36+random()*45+(random()<.55?0:40);
+ function hide(){
+   pose.root.visible=pose.root.userData.interactable=false;
+   if(controller.currentInteractable===pose.root.userData){
+     controller.currentInteractable=null;
+     controller.onHoverChange?.(null);
+   }
+   pose.body.makeEmpty();
+   dir=null;
+   wait=135+random()*80;
+ }
  function updateView(){
    camera.updateWorldMatrix(true,false);
    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -112,10 +134,10 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
    if(!playing)return;
    if(!dir){
      if((wait-=dt)>0||Math.hypot(player.x-stop.at[0],player.z-stop.at[1])>14)return;
-     if(hallOccupied(zone)){wait=5+random()*6;return;}
+     if(!hallReady(zone)){wait=12+random()*25;return;}
      updateView();
-     const lane=findLane(controller,view,random);
-     if(!lane){wait=1.4+random()*2;return;}
+     const lane=findLane(zone,controller,view,random);
+     if(!lane){wait=7+random()*8;return;}
      dir=lane.dir;
      if(!animate){
        ({pose,animate,wheels}=zone.scareCast?.porter??buildPorter());
@@ -131,15 +153,17 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
      age=pose.distance=0;
      if(scares)sound.playSpatialCue('wheel',pose.root.position);
    }
+   // A door or a moving trolley may have entered the lane after the initial sweep.
+   if(zone.colliders.some(b=>b!==pose.body&&b.intersectsBox(pose.body))){
+     hide();
+     return;
+   }
    const aimed=controller.currentInteractable===pose.root.userData;
    age+=dt;
-   if(age>16&&!aimed){
+   if(age>22&&!aimed){
      updateView();
      if(!view.intersectsBox(pose.body)){
-       pose.root.visible=pose.root.userData.interactable=false;
-       pose.body.makeEmpty();
-       dir=null;
-       wait=35+random()*35;
+       hide();
        return;
      }
    }

@@ -1,4 +1,3 @@
-import {vibrateShift} from './ShiftFeedback.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 
@@ -118,7 +117,6 @@ export class GoldenOpeningShock {
     soundManager = null,
     controller = null,
     uiManager = null,
-    nightScareDirector = null,
     persistentMemory = null,
     isEnabled = () => true,
     isBlocked = () => false,
@@ -128,7 +126,6 @@ export class GoldenOpeningShock {
     this.soundManager = soundManager;
     this.controller = controller;
     this.uiManager = uiManager;
-    this.nightScareDirector = nightScareDirector;
     this.persistentMemory = persistentMemory;
     this.isEnabled = isEnabled;
     this.isBlocked = isBlocked;
@@ -146,7 +143,6 @@ export class GoldenOpeningShock {
     this.zone = null;
     this.zoneId = null;
     this.baseY = 1.62;
-    this.phaseBTriggered = false;
   }
 
   buildBadge(zoneId) {
@@ -213,7 +209,6 @@ export class GoldenOpeningShock {
     this.phase = 'idle';
     this.elapsed = 0;
     this.lampLevel = 1;
-    this.phaseBTriggered = false;
   }
 
   triggerNow(zone, zoneId, camera, { force = false } = {}) {
@@ -257,11 +252,9 @@ export class GoldenOpeningShock {
     this.zone = zone;
     this.zoneId = zoneId;
     this.baseY = baseY;
-    vibrateShift('shock');
     this.active = true;
     this.phase = 'phaseA';
     this.elapsed = 0;
-    this.phaseBTriggered = false;
 
     const scaresOn = this.isEnabled?.() !== false;
     this.soundManager?.playIdentityGlitchCue?.();
@@ -270,12 +263,12 @@ export class GoldenOpeningShock {
     this.uiManager?.showSubtitle?.('值班醫師', line, 4600);
     this.uiManager?.showMainlinePulse?.(
       '名牌背面',
-      '照片是我。姓名被刮掉了。背面寫著「請以本名簽退」。',
+      '照片是我。姓名那一格被刮薄了。翻到背面，藍色複寫紙上壓著倒過來的「04:09」。',
       5600
     );
     this.persistentMemory?.addJournalNote?.(
       'OPENING_IDENTITY_GLITCH',
-      '開班異象：剛進入夜班就看見被塗黑的醫師名牌與 04:09 重複簽到印記。墨痕還沾在指尖。'
+      '名牌背面的複寫紙印著 04:09。姓名欄被刮掉了，藍墨沾在我的右手。'
     );
 
     if (!scaresOn || isReducedMotion()) {
@@ -314,18 +307,7 @@ export class GoldenOpeningShock {
         this.lampLevel = scaresOn && !reduced ? 1 - 0.58 * Math.min(1, t / 0.8) : 0.85;
       } else if (t < 3.2) {
         this.phase = 'phaseB';
-        if (!this.phaseBTriggered) {
-          this.phaseBTriggered = true;
-          if (scaresOn) {
-            this.nightScareDirector?.triggerShock?.('flash', 0.52);
-            this.controller?.triggerCameraJolt?.(0.038);
-            if (zoneId !== 'skybridge') {
-              this.nightScareDirector?.triggerBehindGuard?.(zone, camera, this.controller, {
-                withTap: false
-              });
-            }
-          }
-        }
+        // Let the first clue breathe. No compulsory jolt or guard on a fresh shift.
         const jitter = scaresOn && !reduced ? 0.78 + 0.14 * Math.sin(t * 26) : 0.82;
         if (this.plateMaterial) this.plateMaterial.opacity = jitter;
         if (this.frameMaterial) this.frameMaterial.opacity = jitter * 0.45;
