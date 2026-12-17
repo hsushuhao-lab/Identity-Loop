@@ -67,7 +67,7 @@ try {
   const failure=await failed.read('.failure.json');
   assert.match(failure.error,/document returned HTTP 503/);
   assert.equal(failure.state.navigation.responseStatus,503);
-  assert.deepEqual(failure.httpErrors,[[503,'document',site+'?qa=story&identity=LI']]);
+  assert.deepEqual(failure.httpErrors,[[503,'document',site+'?qa=story&entryOnly=1&identity=LI']]);
   assert.deepEqual(failure.state.completed,[]);
   scenario='retry';documents=0;
   const retried=await measure('reloaded');
