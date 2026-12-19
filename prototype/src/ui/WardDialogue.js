@@ -1,3 +1,4 @@
+import {familyReceipt} from '../core/HospitalSideCase.js';
 import { borrowArchiveKey } from '../core/ArchiveAccessRecovery.js';
 import {mountQuestions,speakerRole} from './AskWitness.js';
 import {familyScene,familyLead,recordFamily} from '../story/FamilyRound.js';
@@ -272,7 +273,7 @@ export function askAnnie(manager,sound){
  return card.result.then(()=>told);
 }
 
-export async function talkToRoundStaff(id,manager,sound,binding){
+export async function talkToRoundStaff(id,manager,sound,binding,simulation){
  const card=openCard(manager);
  card.d.dataset.witness=id;
  const e=manager.runSave.evidence;
@@ -285,6 +286,17 @@ export async function talkToRoundStaff(id,manager,sound,binding){
    director:['林主任','「複寫紙有幾層，就能讓一個人出院幾次。醫師，你拿走的是第幾層？」']
  };
  const scene=family?familyScene(manager.runSave,id==='bed-404'):null;
+ const sideCase=simulation?.data.sideCase;
+ const receipt=id==='mother'&&familyReceipt(sideCase);
+ if(receipt){
+   // The original scene remains reachable even after the investigation.
+   const listen=sideCase.outcome==='verify';
+   if(listen)playCue(sound,'playGlassTaps',.1,[[.12,.8],[.5,.8],[.88,2.8]]);
+   await Promise.race([card.result,new Promise(resolve=>card.render('四樓病房　／　404 回執',scene.speaker,receipt,'家屬室',portrait(id),
+     [[listen?'聽她說完，收好紙條':'把原件還給她','continue']],resolve))]);
+   if(!card.d.isConnected)return false;
+   simulation.deliverReceipt();
+ }
  const [speaker,body]=scene?[scene.speaker,scene.body]:staff[id];
  const title=family?'四樓病房　／　舊線 404':'夜班交談';
  const draw=(text,options,pick)=>card.render(title,speaker,text, family?'2018・10・13':'青嶺醫療中心',portrait(id),options,pick);

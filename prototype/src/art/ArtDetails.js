@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { instantiateAsset } from './AssetRegistry.js';
+import { instantiateAsset, isAssetReady } from './AssetRegistry.js';
 import { applyMetricSurfaceUVs } from './MetricSurfaceUVs.js';
 
 export function artRoot(parent, name) {
@@ -170,4 +170,19 @@ export function wallClock(parent, materials, x, y, z) {
   }
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   const face=new THREE.Mesh(new THREE.CircleGeometry(.168,48),new THREE.MeshStandardMaterial({map,roughness:.75}));face.position.set(x,y,z+.023);parent.add(face);
+}
+
+// Always supply a physical surface, even when the furniture download is unavailable.
+export function workSurface(zone,x,z,scale=[1,1,1]){
+  const group=zone.zoneGroup;
+  const desk=isAssetReady('workDesk')?asset(group,'workDesk',[x,0,z],scale):new THREE.Group();
+  if(!desk.parent){
+    group.add(desk);desk.position.set(x,0,z);desk.scale.set(...scale);
+    solid(desk,zone.gf.materials.doorWood,[0,.735,0],[1.4,.05,.72]);
+    for(const side of [-1,1])solid(desk,zone.gf.materials.metal,[side*.62,.355,0],[.06,.71,.65]);
+  }
+  desk.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3().setFromObject(desk);
+  zone.colliders.push(bounds);
+  return bounds.max.y;
 }

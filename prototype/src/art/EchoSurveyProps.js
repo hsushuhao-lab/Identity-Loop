@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {solid,asset} from './ArtDetails.js';
+import {solid,workSurface} from './ArtDetails.js';
 import {attachLabel} from './HospitalAtmosphere.js';
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
 import {fitWitnessFace} from './WitnessFace.js';
@@ -15,6 +15,7 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
   const clock=new THREE.Group();clock.name='EchoSurvey_LocalTestClock';root.add(clock);
   clock.position.set(...(annex?[5.80,2.05,4.3]:[3.38,1.22,-2.57]));clock.scale.setScalar(annex?1:.48);if(annex)clock.rotation.y=-Math.PI/2;
   else{solid(root,m.stainless,[3.38,1.02,-2.58],[.035,.30,.04]);solid(root,m.metal,[3.38,.865,-2.58],[.17,.02,.11]);}
+  if(annex)solid(clock,m.stainless,[0,.04,-.036],[1.2,1.01,.11]);
   solid(clock,m.metal,[0,0,0],[.52,.52,.035]);
   attachLabel(clock,['檢修回路計時','非院內標準時間'],[0,-.35,.025],[.84,.18]);
   const dial=new THREE.Mesh(new THREE.CircleGeometry(.205,24),m.bedSheet);dial.position.z=.022;clock.add(dial);
@@ -22,32 +23,36 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
   for(let i=0;i<12;i++){const tick=solid(clock,m.wallDark,[Math.sin(i*Math.PI/6)*.175,Math.cos(i*Math.PI/6)*.175,.027],[.009,.026,.004]);tick.rotation.z=-i*Math.PI/6;}
   let actor,actorRoot,expression,loanRecorder,loanFilter;
   if(annex){
-    asset(root,'workDesk',[-4.8,0,5.7],[.72,.78,.65]);
-    zone.colliders.push(new THREE.Box3(new THREE.Vector3(-5.4,0,5.38),new THREE.Vector3(-4.2,.70,6.02)));
-    solid(root,m.metal,[-4.9,.66,5.7],[.38,.085,.24]);loanFilter=solid(root,m.stainless,[-4.55,.67,5.7],[.13,.08,.18]);
-    loanRecorder=new THREE.Group();loanRecorder.position.set(-4.9,.73,5.7);root.add(loanRecorder);
+    const top=workSurface(zone,-4.8,5.7,[.84,.88,1]);
+    solid(root,m.metal,[-4.93,top+.0425,5.58],[.38,.085,.24]);
+    loanFilter=solid(root,m.stainless,[-4.53,top+.04,5.58],[.13,.08,.18]);
+    loanRecorder=new THREE.Group();loanRecorder.position.set(-4.93,top+.103,5.58);root.add(loanRecorder);
     solid(loanRecorder,m.metal,[0,0,0],[.10,.036,.17]);solid(loanRecorder,m.lightWarm,[0,.02,-.035],[.05,.004,.04]);
-    attachLabel(root,['器材借用 / 可隨時交回','記錄器　　隔離插片'],[-4.8,.72,5.7],[.58,.25],[-Math.PI/2,0,0]);
-    attachLabel(root,['回聲巡檢','西室・複寫　東室・接點','北端・風道 / 順序不限'],[-5.78,1.55,5.7],[.9,.54],[0,Math.PI/2,0]);
+    attachLabel(root,['器材借用 / 可隨時交回','記錄器　　隔離插片'],[-4.8,top+.002,5.865],[.58,.25],[-Math.PI/2,0,0]);
+    attachLabel(root,['回聲巡檢','西室・複寫　東室・接點','北端・風道 / 順序不限'],[-5.884,1.55,5.7],[.9,.54],[0,Math.PI/2,0]);
     actorRoot=anchor('ECHO_TECHNICIAN','technician',[-3.25,0,4.35]);actor=buildEquipmentAttendant(actorRoot);
     actorRoot.traverse(o=>{if(o.isMesh&&/Cotton|Scrub/.test(o.material?.name||''))o.material.color.set(0x847560);});
     actorRoot.getObjectByName('Attendant_AdultFace').material.color.setHex(0x845d49);
     tailorWitness(actorRoot,actor,'monitor');
     dressWitness(actorRoot,actor,'monitor');
     expression=fitWitnessFace(actor.head,'technician');
-    attachLabel(actorRoot,['SERVICE','夜間技師'],[0,1.27,-.126],[.18,.13]);
+    solid(actor.torso,m.stainless,[.047,.314,-.108],[.104,.077,.021]);
+    attachLabel(actor.torso,['SERVICE','夜間技師'],[.047,.314,-.12],[.10,.072],[0,Math.PI,0]);
     const palm=actor.elbows[1].children.find(o=>o.isGroup)||actorRoot;
     solid(palm,m.metal,[0,-.070,-.025],[.09,.14,.055]);solid(palm,m.lightWarm,[0,-.060,-.055],[.047,.034,.006]);
     zone.colliders.push(new THREE.Box3(new THREE.Vector3(-3.55,0,4.05),new THREE.Vector3(-2.95,1.85,4.65)));
     for(const [id,pos,yaw,title]of [['paper',[-5.75,1.30,-5.8],Math.PI/2,'西室・複寫回聲'],['relay',[5.75,1.30,-5.8],-Math.PI/2,'東室・接點回聲'],['air',[-1.05,1.15,-8.70],0,'北端・風道回聲']]){
       const g=anchor('ECHO_'+id.toUpperCase(),id,pos,yaw);solid(g,m.wallDark,[0,0,0],[.44,.48,.095]);
+      solid(g,m.metal,[0,.097,-.066],[.47,.82,.26]);
+      solid(g,m.stainless,[0,.385,.058],[.76,.24,.015]);
       solid(g,m.stainless,[0,0,.055],[.36,.40,.019]);solid(g,m.metal,[0,-.04,.072],[.24,.17,.025]);
       for(let i=0;i<4;i++)solid(g,m.wallDark,[-.065+i*.045,-.04,.089],[.009,.12,.010]);
-      attachLabel(g,[title,'隔離測試 / 接上記錄器'],[0,.39,.060],[.74,.22]);
+      attachLabel(g,[title,'隔離測試 / 接上記錄器'],[0,.39,.068],[.74,.22]);
       const ledMaterial=new THREE.MeshStandardMaterial({color:0x597267,emissive:0x234332,emissiveIntensity:.35,roughness:.45});
       const led=solid(g,ledMaterial,[.13,.13,.083],[.037,.025,.014]);
       const plug=solid(g,m.stainless,[.16,-.15,.10],[.047,.09,.035]);plug.name='Echo_IsolationPlug';
       const traces=new THREE.Group();traces.name='EchoResidue_'+id;g.add(traces);
+      solid(traces,m.stainless,[0,-.028,.091],[.27,.037,.02]);
       for(const x of [-.06,.06]){const paper=solid(traces,m.bedSheet,[x,-.18,.10],[.09,.32,.004]);paper.rotation.z=x*.45;}
       const stamp=attachLabel(traces,['回傳關閉','訊號仍留存'],[0,-.18,.11],[.30,.24]);stamp.raycast=()=>{};
       stations.push({id,root:g,led,traces,plug});

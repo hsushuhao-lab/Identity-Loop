@@ -1284,7 +1284,7 @@ export class IdentityRouteDirector {
   openBridgeChoice(){
     this.uiManager.openStoryChoice({
       title:'空中天橋',
-      body:'剛才那個白袍人影就在身後。\n\n理智告訴你不能回頭，但你非常想確認她到底是誰。',
+      body:'推床的輪聲停在你背後。玻璃上慢慢浮出一枚掌印。\n\n你想回頭看看，是誰把手貼在那一面。',
       hint:'忍住，繼續回第一院區值班。回頭確認會違反天橋值班守則，有人再也沒有走出天橋。',
       primaryText:'忍住，不回頭',
       secondaryText:'回頭確認',
@@ -1295,7 +1295,7 @@ export class IdentityRouteDirector {
         this.gameState.setFlag('M5_ROUTE_CHOICE_RESOLVED',true);
         this.gameState.setFlag('BRIDGE_NO_LOOKBACK_RULE_ACTIVE',false);
         this.uiManager.showDialogue([
-          {speaker:'內心',text:'「玻璃裡的人沒跟上來。前面就是第一院區了。」'}
+          {speaker:'內心',text:'「輪聲沒跟上來。前面就是第一院區了。」'}
         ],()=>{ void this.completeBeat(); });
       },
       onSecondary:()=>{

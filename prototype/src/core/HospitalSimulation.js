@@ -90,14 +90,33 @@ export class HospitalSimulation {
     if(!data.power)return {ok:false,text:'測試回路未供電。紙條靜止不能證明風道是否暢通。'};
     const clue=data.damper?'air_flow':'no_air';
     if(!data.clues.includes(clue))data.clues.push(clue);this.save();
-    return {ok:true,text:data.damper?'紙條隨氣流抖動。這段低壓測試風道有氣流，不能推論全院消防系統。':'測試指示燈亮起，風口紙條卻沒有動。供電紀錄與現場結果不一致。'};
+    return {ok:true,text:data.damper?'紙條隨氣流抖動，翻出藍色的「404 A」。三道摺痕，兩短一長。第四道卻是紅筆畫的。':'綠燈亮了，紙條卻沒有動。跟驗收單上寫的一樣。右邊擋板還關著，試著打開它。'};
+  }
+  listenAtVent(){
+    const data=this.data.sideCase;
+    if(!data.power||!data.damper||!data.clues.includes('air_flow'))return false;
+    if(!data.clues.includes('carbon404')){
+      data.clues.push('carbon404');
+      this.save();
+    }
+    return true;
+  }
+  deliverReceipt(){
+    const data=this.data.sideCase;
+    if(data.outcome==='pending'||data.clues.includes('family404'))return false;
+    data.clues.push('family404');
+    this.save();
+    return true;
   }
   resolveCase(method) {
     const data=this.data.sideCase;
     if(!hasCaseEvidence(data))return {ok:false,text:'先讀原始單據，或檢查接點並觀察帶電測試的風口。'};
     if(method==='verify' && !(data.power && data.damper && data.clues.includes('relay') && data.clues.includes('air_flow')))return {ok:false,text:'尚未確認接點、低壓供電、測試擋板與現場氣流。'};
     if(!['archive','verify'].includes(method))return {ok:false,text:'請選擇紀錄方式。'};
-    if(data.outcome!==method)data.revisions++;
+    if(data.outcome!==method){
+      data.revisions++;
+      data.clues=data.clues.filter(id=>id!=='family404');
+    }
     data.outcome=method;
     if(method==='archive'){data.power=false;data.damper=false;}
     this.save();return {ok:true,text:method==='archive'?'已關閉測試電源、保留原件與未確認事項。回訪時仍可補做測試。':'已保留原件與新的氣流觀察回執。僅確認這段低壓測試回路。'};

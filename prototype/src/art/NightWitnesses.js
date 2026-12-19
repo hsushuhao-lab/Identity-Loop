@@ -1,3 +1,4 @@
+import {worldNarrative} from '../story/IdentityPrivacy.js';
 import * as T from 'three';
 import {dressWitness} from './WitnessWardrobe.js';
 import {tailorWitness} from './WitnessTailoring.js';
@@ -116,7 +117,7 @@ function printBadge(badge,job,name,color){
  ctx.fillStyle='#f2ebd6';ctx.fillRect(0,0,256,192);
  ctx.fillStyle=color;ctx.fillRect(0,0,256,48);
  ctx.fillStyle='#fff7dd';ctx.font='bold 30px sans-serif';ctx.fillText('青嶺 醫療中心',21,34);
- ctx.fillStyle='#303735';ctx.font='bold 48px serif';ctx.fillText(name,16,105,220);
+ ctx.fillStyle='#303735';ctx.font='bold 48px serif';ctx.fillText(worldNarrative(name),16,105,220);
  ctx.font='32px sans-serif';ctx.fillText(job,18,145,217);
  for(let i=0;i<48;i++)ctx.fillRect(18+i*4.5,157,1+i%3,22);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
@@ -241,10 +242,14 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    for(const side of [-1,1])root.getObjectByName('Attendant_Sleeve_'+side).material=fabric;
  }
  if(['director','mother','ward5','triage'].includes(id)){
-   // An actual hand-held carbon copy. The wrist carries it during turns.
-   const wrist=root.getObjectByName('Attendant_Hand_-1').parent;
-   const copy=mesh(wrist,new T.BoxGeometry(.18,.007,.246),0xdbcbaa,.063,-.057,-.135);
-   copy.name='Shift_Carbon';copy.rotation.set(-.22,.12,.07);
+   // The edge lies on the fingertips, with the thumb folded over the top.
+   // Local -Y points out along the forearm. All motion inherits the palm pose.
+   const palm=root.getObjectByName('Attendant_Hand_-1');
+   const copy=mesh(palm,new T.BoxGeometry(.18,.005,.226),0xdbcbaa,.04,-.186,-.033);
+   copy.name='Shift_Carbon';copy.rotation.x=-Math.PI/2+.115;
+   const thumb=new T.Mesh(strokeGeometry([[-.042,-.055,-.008],[-.045,-.072,-.029],
+     [-.031,-.087,-.035],[-.012,-.098,-.033]],.011),palm.material);
+   thumb.name='Shift_Grip';palm.add(thumb);
    const lines=[];
    for(let i=0;i<6;i++)lines.push(new T.BoxGeometry(.144,.001,.002).translate(0,.0045,.042-.018*i));
    mergedCharacterMesh(copy,lines,new T.MeshStandardMaterial({color:0x766456}),'Shift_Rulings');

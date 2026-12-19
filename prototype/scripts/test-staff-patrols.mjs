@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {Scene,PerspectiveCamera,Vector3} from 'three';
+import {Box3,Scene,PerspectiveCamera,Vector3} from 'three';
 import {HospitalSimulation} from '../src/core/HospitalSimulation.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
-import {addClinicStaff,postWitness,installWitnesses} from '../src/art/NightWitnesses.js';
+import {addClinicStaff,postWitness,installWitnesses,addStaff} from '../src/art/NightWitnesses.js';
 import {people} from '../src/story/NightInterviews.js';
 import {FPSController} from '../src/player/FPSController.js';
 import {BehindGuardStalker} from '../src/art/NightScareDirector.js';
@@ -158,3 +158,35 @@ assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
  assert.deepEqual(cues,['wheel','knock'],'respect disabled scares');
 }
 console.log('PASS night staff patrols and dialogue pauses');
+
+{
+ const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone('first_campus_4f');
+ const tick=addStaff(zone,['mother','碎花衫的母親','404 家屬',13.14,3.46,1.49,0x773b51]);
+ const actor=zone.interactables.at(-1);
+ const copy=actor.getObjectByName('Shift_Carbon');
+ assert.equal(copy.parent.name,'Attendant_Hand_-1');
+ const fingers=actor.getObjectByName('Witness_Fingers_-1'),thumb=actor.getObjectByName('Shift_Grip');
+ for(let i=0;i<90;i++){
+   tick(.1,far,i>=60,false);
+   actor.updateMatrixWorld(true);
+   const paper=new Box3().setFromObject(copy,true);
+   assert(paper.intersectsBox(new Box3().setFromObject(fingers,true)));
+   assert(paper.intersectsBox(new Box3().setFromObject(thumb,true)));
+ }
+ console.log('PASS mother grips paper while walking and speaking');
+}
+{
+ const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone('ward_service_annex');
+ const find=id=>zone.interactables.find(a=>a.userData.id===id);
+ const panel=find('CASE_REPORT');
+ assert(Math.abs(panel.position.x-5.89)<.033);
+ for(const id of ['CASE_POWER','CASE_RELAY','CASE_PAPER']){
+   const prop=find(id),base=new Box3().setFromObject(prop).min.y;
+   assert(zone.colliders.some(b=>b.min.x<=prop.position.x&&b.max.x>=prop.position.x&&
+     b.min.z<=prop.position.z&&b.max.z>=prop.position.z&&Math.abs(b.max.y-base)<.003),id+' lacks a work surface');
+ }
+ const pivot=zone.paperStrip.getWorldPosition(new Vector3());
+ zone.paperStrip.rotation.x=-1;
+ assert(pivot.equals(zone.paperStrip.getWorldPosition(new Vector3())));
+ console.log('PASS annex worktop, hinged strip and wall mounts');
+}

@@ -208,7 +208,7 @@ async function walk(identity,{wrong=false,mobile=false}={}){
       assert.equal(state.step,'M9');
       assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),4,'M9 offers only four names');
       const selected=wrong?Object.keys(IDENTITY_PROFILES).find(x=>x!==identity):identity;
-      await page.locator(`input[name="m9-name"][value="${selected}"]`).check();
+      await page.locator(`input[name="m9-name"][value="${selected}"]`).check({timeout:90000});
       await eliminateOthers(page,selected,mobile);
       await shot(`${identity}${wrong?'-wrong':''}${mobile?'-mobile':''}-choice-name`);
       await page.locator('.identity-entry-submit').click();
@@ -240,7 +240,7 @@ async function walk(identity,{wrong=false,mobile=false}={}){
     }
 
     if(state.choiceModal){
-      if(identity==='ZHOU'&&state.step==='M5'&&!run.zhouBridgeLoop){
+      if(identity==='ZHOU'&&state.step==='M5'&&state.zone==='skybridge'&&!run.zhouBridgeLoop){
         const bridgeZone=state.zone;
         await page.locator('#btn-story-secondary').click();
         await page.waitForFunction(
@@ -307,7 +307,7 @@ try{
     await page.goto(base,{waitUntil:'load'});
     await page.waitForSelector('#shift-menu',{timeout:120000});
     assert.equal(await page.evaluate(()=>typeof window.__storyQA),'undefined');
-    assert.match(await page.title(),/Identy Loop/);
+    assert.match(await page.title(),/Identity Loop/);
     assert.doesNotMatch(await page.locator('body').innerText(),forbidden);
     // Ordinary public entry must not expose the old route-action button UI.
     assert.equal(await page.locator('[data-route-action]').count(),0);

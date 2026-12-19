@@ -1,6 +1,7 @@
+import {flatFloorCovers} from '../src/art/HallClearance.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,BoxGeometry,Group,Mesh,PerspectiveCamera,Vector3} from 'three';
+import {Box3,BoxGeometry,Group,Mesh,PerspectiveCamera,PlaneGeometry,Vector3} from 'three';
 import {disposeZoneArt} from '../src/art/ArtResources.js';
 import {ScareCast} from '../src/art/ScareCast.js';
 import {BehindGuardStalker,findBehindFloorSpot} from '../src/art/NightScareDirector.js';
@@ -190,4 +191,36 @@ test('two distinct transfer accounts can be compared in either order and revisit
     assert.equal(manager.currentRouteStep,'M2');
     assert.equal(closed,4);
   }
+});
+
+test('neither encounter constructs a model while a new floor is warming up',()=>{
+  const {zone,camera,player}=corridor(),cast=createCast();
+  cast.enter(zone,'first_campus_3f');
+  cast.schedule.tick(180,zone);
+  cast.preparing=true;
+  const tick=nightTransfer(zone,{at:[0,0]},player,null,()=>.01);
+  tick(150,true,false);
+  assert(!cast.transfer);
+  const stalker=new BehindGuardStalker();
+  assert(!stalker.spawn(zone,camera,player));
+  assert(!cast.patrol);
+  cast.preparing=false;
+  assert(stalker.spawn(zone,camera,player));
+  player.colliders=[new Box3(new Vector3(-1,.3,1.7),new Vector3(1,.7,2.1))];
+  stalker.update(.05,zone,camera,player);
+  assert(!stalker.active);
+});
+
+test('floor shortcut accepts only one continuous flat rectangle, with room for the whole sweep',()=>{
+  const {player}=corridor();
+  const floor=new Mesh(new PlaneGeometry(4,10));
+  floor.rotation.x=-Math.PI/2;floor.updateMatrixWorld();
+  player.walkables=[floor];
+  assert(flatFloorCovers(player,0,-3,0,4,.8));
+  assert(!flatFloorCovers(player,0,-3,1.3,4,.8));
+  const next=floor.clone();next.position.z=10.1;next.updateMatrixWorld();
+  player.walkables.push(next);
+  assert(!flatFloorCovers(player,0,4,0,6,.5));
+  floor.rotation.x+=.015;floor.updateMatrixWorld();
+  assert(!flatFloorCovers(player,0,-3,0,4,.8));
 });

@@ -284,7 +284,7 @@ export function installInteractions(runtime,events) {
       try{
         const order=id==='director'&&wardLead(identityManager.runSave)?.stop==='order';
         const violation=order?await onWardFloor(identityManager,'order',soundManager):
-          await talkToRoundStaff(id,identityManager,soundManager,identityRouteDirector.bindingFor().id);
+          await talkToRoundStaff(id,identityManager,soundManager,identityRouteDirector.bindingFor().id,hospitalCasePanel?.simulation);
         if(violation)sightings.breach();
       }finally{
         controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;

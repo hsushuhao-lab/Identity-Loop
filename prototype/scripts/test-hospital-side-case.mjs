@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {HospitalSimulation} from '../src/core/HospitalSimulation.js';
-import {restoreSideCase,caseReaction} from '../src/core/HospitalSideCase.js';
+import {restoreSideCase,caseReaction,familyReceipt} from '../src/core/HospitalSideCase.js';
 const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
 const paper=new HospitalSimulation({storage,runKey:'paper'});
 assert.equal(paper.resolveCase('archive').ok,false);
@@ -23,3 +23,23 @@ for(const outcome of ['pending','archive','verify']){
  for(const voice of voices)assert.doesNotMatch(voice,/李承禮|張守恆|周伯彥|陳國偉|MED-/);
 }
 console.log('PASS optional case: independent paper/mechanical paths, two reversible outcomes, source preservation, save isolation and four anonymous perceptions');
+
+const vent=new HospitalSimulation({storage,runKey:'404'});
+assert.equal(vent.listenAtVent(),false);
+vent.inspectCase('relay');vent.toggleCasePower();vent.observeCaseAir();
+assert.equal(vent.listenAtVent(),false);
+vent.toggleCaseDamper();vent.observeCaseAir();
+assert.equal(vent.listenAtVent(),true);
+vent.listenAtVent();
+assert.equal(vent.data.sideCase.clues.filter(id=>id==='carbon404').length,1);
+assert.equal(vent.resolveCase('verify').ok,true);
+const restored=new HospitalSimulation({storage,runKey:'404'});
+assert.deepEqual(restored.data.sideCase,vent.data.sideCase);
+assert.match(familyReceipt(restored.data.sideCase),/第四聲/);
+assert(restored.deliverReceipt());
+assert.equal(restored.deliverReceipt(),false);
+assert.equal(familyReceipt(new HospitalSimulation({storage,runKey:'404'}).data.sideCase),'');
+assert.equal(restored.resolveCase('archive').ok,true);
+assert.match(familyReceipt(restored.data.sideCase),/陪病證/);
+assert.equal(familyReceipt({outcome:'pending'}),'');
+console.log('PASS 404 vent clue, repeat listening, reload and two family reactions');

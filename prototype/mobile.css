@@ -102,8 +102,6 @@ body.touch-mode.touch-objective-open #task-panel {
 .hospital-shell button, .hospital-shell input { min-height: 44px; padding: 8px 14px; color: #eeecd9; background: #263c30; border: 1px solid #687e69; border-radius: 3px; font: inherit; box-sizing: border-box; }
 .hospital-shell button[aria-pressed=true] { background: #4b6046; border-color: #ded9b7; }
 .hospital-content { padding: 8px 22px 22px; overflow-y: auto; line-height: 1.75; }
-.case-mainline-hint { color:#a9c0b0; border-top:1px solid #526654; padding-top:12px; font-size:.9em; }
-#hospital-case-panel [data-case-resolve] { display:block; width:100%; margin:10px 0; text-align:left; }
 #hospital-annex-return { position:fixed; right:max(12px,env(safe-area-inset-right)); top:125px; z-index:150; min-height:44px; padding:10px 15px; border:1px solid #c2b98f; color:#ede4c6; background:#263b31; border-radius:4px; }
 .hospital-zone-transition { position:fixed; inset:0; z-index:48000; display:grid; place-items:center; background:#0c1512; color:#d4d6bd; font-size:20px; }
 .hospital-content h3 { margin-top: 4px; color: #d2debd; }

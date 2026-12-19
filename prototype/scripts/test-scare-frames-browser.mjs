@@ -18,13 +18,13 @@ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,400))})
 try {
   await page.addInitScript(({name,preset})=>{
     const raf=requestAnimationFrame.bind(window);
-    window.requestAnimationFrame=fn=>fn.name===name?0:raf(fn);
+    window.requestAnimationFrame=fn=>fn.name===name?(window.testFrame=fn,0):raf(fn);
     window.links=0;
     const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
     gl.linkProgram=function(program){window.links++;return link.call(this,program)};
     localStorage.setItem('IdentityLoop_Quality_v1',preset);
   },{name:loop,preset});
-  await page.goto('http://127.0.0.1:4286/?qa=story&entryOnly=1&identity=LI&openingShock=1',{timeout:90000});
+  await page.goto('http://127.0.0.1:4286/?qa=story&identity=LI&openingShock=1',{timeout:90000});
   await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:90000});
   assert.equal(await page.evaluate(()=>__storyQA.qualitySettings.mode),preset);
   await page.evaluate(async()=>{
@@ -32,12 +32,13 @@ try {
     await q.soundManager.ensureRunning();
     q.controller.teleport(0,1.7,0,Math.PI/2);
     q.worldRouter.update(.01);
+    window.testFrame();
   });
   // Let idle jobs run as they do during the opening grace period. No
   // advancing the scene or rendering the guard between measured events.
   await page.waitForFunction(()=>{
     const q=window.__storyQA,cast=q.worldRouter.scareCast;
-    return cast.glove&&cast.patrol?.root.getObjectByName('WitnessFace_patrol').visible;
+    return !cast.preparing&&cast.glove&&cast.patrol?.root.getObjectByName('WitnessFace_patrol').visible;
   },null,{timeout:30000});
   assert(await page.evaluate(()=>!!__storyQA.goldenOpeningShock.preparedBadge));
   const results=await page.evaluate(()=>{
@@ -82,13 +83,27 @@ try {
     if(t.activeThreat.mesh.children.length)throw Error('unexpected patrol mannequin');
     frame('patrol exit',()=>t.clearActive());
     if(w.scareCast.trainer||zone.zoneGroup.getObjectByName('ThreatCornerStalker'))throw Error('unexpected mannequin');
+    p.teleport(8,1.7,0,-Math.PI/2);c.updateMatrixWorld(true);
+    frame('porter baseline');
+    frame('porter reverse',turn);frame('porter return',turn);
+    w.scareCast.schedule.tick(160,zone);
+    const prepared=w.scareCast.transfer.pose.root;
+    frame('porter',()=>{
+      for(let i=0;i<1250&&!prepared.parent;i++)zone.porter(.1,true,true);
+      if(!prepared.visible||prepared.parent!==zone.zoneGroup)throw Error('missing prepared porter');
+    });
+    frame('porter seen',turn);
+    frame('porter rolls',()=>zone.porter(.1,true,true));
     return results;
   });
   console.table(results);
   assert.deepEqual(errors,[]);
   const idle=results.find(r=>r.name==='idle');
   for(const event of results.slice(4))assert.equal(event.lights,idle.lights,event.name+' changed shader light counts');
-  const changes=results.slice(4).reduce((sum,r)=>sum+r.linked,0);
+  for(const name of ['guard','stare','porter','porter seen','porter rolls']){
+    assert.equal(results.find(r=>r.name===name).linked,0,name+' linked a program at encounter time');
+  }
+  const changes=results.slice(4).filter(r=>!['porter baseline','porter reverse','porter return'].includes(r.name)).reduce((sum,r)=>sum+r.linked,0);
   console.log(preset,'additional program links',changes);
   assert(changes<5,'relinked unrelated hospital materials on a scare');
   console.log('PASS scare lighting and render transitions');

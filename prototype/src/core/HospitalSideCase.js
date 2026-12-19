@@ -1,4 +1,4 @@
-export const CASE_CLUES = Object.freeze(['paper','relay','no_air','air_flow']);
+export const CASE_CLUES = Object.freeze(['paper','relay','no_air','air_flow','carbon404','family404']);
 export function freshSideCase() { return { visits:0, clues:[], power:false, damper:false, outcome:'pending', revisions:0 }; }
 export function restoreSideCase(saved) {
   const data=freshSideCase();if(!saved)return data;
@@ -21,11 +21,21 @@ export function caseReaction(identity,outcome) {
 }
 
 export function caseLead(data){
-  if(data.outcome!=='pending')return '回執已存・從入口回四樓儲藏室';
-  if(!data.clues.includes('paper'))return '左側辦公桌・核對驗收底聯';
-  if(!data.clues.includes('relay'))return '右側測試台・查看燻黑接點';
-  if(!data.power)return '右側測試台・開啟低壓測試電源';
-  if(!data.damper)return '最裡面・開啟風口右側擋板';
-  if(!data.clues.includes('air_flow'))return '觀察風口紙條';
-  return '右牆・留下驗收回執';
+  const has=id=>data.clues.includes(id);
+  if(data.outcome!=='pending'&&has('family404')&&(data.outcome==='verify'||!data.power&&!data.damper))return '回執已存・母親已收下，從入口回四樓';
+  if(data.outcome==='verify')return '回執已存・回四樓家屬室，讓母親聽那三聲';
+  if(data.outcome==='archive'&&!data.power&&!data.damper)return '回執已存・回家屬室找母親，或重新供電複驗';
+  if(!has('paper')&&!has('relay'))return '西室・核對驗收底聯，或從東室接點開始';
+  if(!has('relay'))return '東室測試台・查看燻黑接點';
+  if(!data.power)return '接點右側・開啟低壓測試電源';
+  if(!data.damper)return '北端風扇右側・開啟擋板讓紙條翻面';
+  if(!has('air_flow'))return '北端・檢查轉動的風扇，讀紙條背面';
+  return '朝出口走・到東牆木板核對 404 回執';
+}
+
+export function familyReceipt(sideCase){
+  if(sideCase?.clues?.includes('family404'))return '';
+  if(sideCase?.outcome==='verify')return '我把風口紙條貼上她的出院單，兩個破洞合成一個「四」。她用指節敲了兩短一長。「他小時候忘了帶鑰匙，就這樣叫我開門。第四聲不是他。謝謝你，沒替他簽。」';
+  if(sideCase?.outcome==='archive')return '她把封存的底聯壓在掌心。「還好你把空格留著。上回有人替我簽，隔天他們連我那張陪病證都收走了。」';
+  return '';
 }

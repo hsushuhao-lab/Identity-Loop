@@ -79,8 +79,8 @@ try{
   });
   await check('cancel button, manual movement and UI clicks stop navigation',async()=>{
     await setup();await tapWorld([3,0,.7]);await page.locator('#touch-cancel-move').tap();assert.equal((await state()).target,null);
-    await tapWorld([3,0,.7]);await touch('touchStart',[[1,80,740]]);await touch('touchMove',[[1,80,690]]);assert.equal((await state()).target,null);await touch('touchEnd',[]);
-    await tapWorld([3,0,.7]);await page.locator('#touch-objective').tap();assert.equal((await state()).target,null);await page.locator('#touch-objective').tap();return{cancel:true,joystick:true,ui:true};
+    await page.evaluate(()=>window.__storyQA.lookAt([3,0,.7]));await tapWorld([3,0,.7]);await touch('touchStart',[[1,80,740]]);await touch('touchMove',[[1,80,690]]);assert.equal((await state()).target,null);await touch('touchEnd',[]);
+    await page.evaluate(()=>window.__storyQA.lookAt([3,0,.7]));await tapWorld([3,0,.7]);await page.locator('#touch-objective').tap();assert.equal((await state()).target,null);await page.locator('#touch-objective').tap();return{cancel:true,joystick:true,ui:true};
   });
   await check('look drag, repeated taps and cancelled gestures never leak interaction',async()=>{
     await setup();const before=await page.evaluate(()=>window.__storyQA.controller.yaw);await touch('touchStart',[[1,300,400]]);await touch('touchMove',[[1,335,390]]);await touch('touchEnd',[]);assert.notEqual(await page.evaluate(()=>window.__storyQA.controller.yaw),before);assert.equal((await state()).target,null);

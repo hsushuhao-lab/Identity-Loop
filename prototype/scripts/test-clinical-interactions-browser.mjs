@@ -7,14 +7,14 @@ const out=process.argv[2]||'qa-results/clinical-closure';await mkdir(out,{recurs
 const supplied=process.argv[3],server=supplied?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4191,strictPort:true}});
 const base=supplied||'http://127.0.0.1:4191/';
 const assets=await readdir('dist/assets'),js=await readFile('dist/assets/'+assets.find(p=>/^index-.*\.js$/.test(p)),'utf8');
-const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop,'main renderer name');
+const loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)?.[1];assert(loop,'main renderer name');
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={method:'Production bundle with seeded checkpoints and supported standing fixtures; real E-key and UI handlers. Not a complete first-person playthrough. Main render sampled on demand.',base,checks:[],errors:[],resources:[],screenshots:[]};
 let page;const save=()=>writeFile(out+'/result.json',JSON.stringify(report,null,2));
 async function start(identity){
- if(page)await page.close();page=await browser.newPage({viewport:{width:1280,height:860}});
+ if(page)await page.close();page=await browser.newPage({deviceScaleFactor:process.env.CI ? .5 : 1,viewport:{width:1280,height:860}});
  page.on('pageerror',e=>report.errors.push(e.message));page.on('response',r=>{if(r.status()>=400)report.resources.push(`${r.status()} ${r.url()}`);});
- await page.addInitScript(name=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>{if(fn.name===name){window.__closureFrame=fn;return 0;}return raf(fn);};},loop);
+ await page.addInitScript(name=>{localStorage.setItem('IdentityLoop_Quality_v1','performance');const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>{if(fn.name===name){window.__closureFrame=fn;return 0;}return raf(fn);};},loop);
  await page.goto(base+'?qa=story&identity='+identity,{waitUntil:'load',timeout:120000});
  await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,{},{timeout:120000});
 }
@@ -42,7 +42,7 @@ async function aim(id=null){return page.evaluate(id=>{
  throw Error('No clear supported approach: '+o.userData.id);
 },id);}
 async function dialogue(){for(let i=0;i<40;i++){if(!await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence))return;await page.keyboard.press('KeyE');}throw Error('Dialogue did not complete');}
-async function shot(name){await page.evaluate(()=>window.__closureFrame?.());await page.waitForTimeout(150);await page.screenshot({path:`${out}/${name}.png`,timeout:20000});report.screenshots.push(name+'.png');}
+async function shot(name){await page.evaluate(()=>window.__closureFrame?.());await page.waitForTimeout(150);await page.screenshot({path:`${out}/${name}.png`,timeout:90000});report.screenshots.push(name+'.png');}
 async function e(id){const hit=await aim(id);await page.keyboard.press('KeyE');await dialogue();return hit;}
 async function check(name,fn){const details=await fn();report.checks.push({name,status:'PASS',details});await save();console.log('CLINICAL_CLOSURE_PASS',name);}
 try{

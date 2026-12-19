@@ -1,4 +1,4 @@
-import {obstacles,pathClear} from './HallClearance.js';
+import {flatFloorCovers,obstacles,pathClear} from './HallClearance.js';
 import {hallReady,occupyHall} from './HallEncounter.js';
 import * as T from 'three';
 import {addModel} from './NightFurnishings.js';
@@ -84,11 +84,14 @@ function findLane(zone,controller,view,random){
      if(!pathClear(colliders,p,start,.22))continue;
      sweep.union(bounds(end,start.clone().addScaledVector(dir,travel),dir));
      if(colliders.some(b=>sweep.intersectsBox(b)))continue;
+     const flat=flatFloorCovers(controller,sweep.min.x,sweep.min.z,sweep.max.x,sweep.max.z,.82);
      function clear(shift){
+       if(flat&&!shift)return true;
        for(let i=0;i<=26;i++){
          const t=i*.2-.3;
          const a=start.x+t*x-shift*z,b=start.z+t*z+shift*x;
          if(shift&&controller.checkCollision(a,b))return false;
+         if(flat)continue;
          const y=controller.supportedHeight(a,b);
          if(!Number.isFinite(y)||Math.abs(y)>.08)return false;
        }

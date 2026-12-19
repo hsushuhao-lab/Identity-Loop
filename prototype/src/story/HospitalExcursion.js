@@ -31,7 +31,15 @@ export class HospitalExcursion {
         if(d){d.awaitingZone=this.savedDirector.awaitingZone;await d.placeBeat({forceLoad:false});d.renderObjective();}
         this.active=false;
       }
-      this.returnButton.hidden=!this.active;soundManager.playDoorLockClack();this.uiManager.showSubtitle('現場',entering?'小滿的便條「燈亮了，也要親眼看過才可以簽。」　'+caseLead(this.simulation.data.sideCase):'已返回四樓。檢修紀錄已存入器材簿。',6200);return true;
+      this.returnButton.hidden=!this.active;
+      soundManager.playDoorLockClack();
+      const file=this.simulation.data.sideCase;
+      const undelivered=file.outcome!=='pending'&&!file.clues.includes('family404');
+      const returnLine=undelivered?'回執已存。家屬室的母親還捏著另一半出院單。':'已返回四樓。檢修紀錄已存入器材簿。';
+      this.uiManager.showSubtitle('現場',entering
+        ?'小滿的便條「404 的出院單少了一角。風一吹，你就知道那一角在哪裡。」　'+caseLead(file)
+        :returnLine,6200);
+      return true;
     }catch(error){
       console.warn('[hospital excursion] transition failed',source,error.message);
       if(mutated){

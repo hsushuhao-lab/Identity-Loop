@@ -63,7 +63,7 @@ export class ScareCast {
   idle(job){
     const zone=this.zone,revision=this.revision;
     if(!zone)return;
-    const current=()=>zone===this.zone&&revision===this.revision&&this.enabled();
+    const current=()=>zone===this.zone&&revision===this.revision;
     const next=()=>{
       if(!current())return;
       // Hidden tabs suspend animation frames. Resume the queue on return.
@@ -85,22 +85,26 @@ export class ScareCast {
   }
 
   warm(){
-    if(!this.zone||!this.enabled())return;
+    if(!this.zone||!this.renderer)return;
     // Stagger work after the first presented frame. Nothing here is awaited
     // by opening, input, an encounter or a floor transition.
     this.revision=(this.revision??0)+1;
-    const jobs=[()=>this.prepare(this.opening.prepareBadge(this.id))];
-    if(this.id!=='skybridge'){
-      jobs.push(()=>prepareHall(this.zone),()=>this.prepare(this.guard.root));
+    // A player can cross floors with an expired countdown. Never build a rig
+    // in that first encounter frame. The porter also visits silent shifts.
+    this.preparing=true;
+    const jobs=[],hall=this.id!=='skybridge';
+    if(this.enabled())jobs.push(()=>this.prepare(this.opening.prepareBadge(this.id)));
+    if(hall){
+      jobs.push(()=>prepareHall(this.zone));
+      if(this.enabled())jobs.push(()=>this.prepare(this.guard.root));
       if(porterStops[this.id])jobs.push(()=>this.prepare(this.porter.pose.root));
-      jobs.push(()=>this.prepareBehind());
+      if(this.enabled())jobs.push(()=>this.prepareBehind(),()=>this.prepare(this.hand));
     }
-    jobs.push(()=>this.audio.prepareScareSounds());
-    if(this.id!=='skybridge'){
-      jobs.push(()=>this.prepare(this.hand));
-    }
+    if(this.enabled())jobs.push(()=>this.audio.prepareScareSounds());
+    jobs.push(()=>{this.preparing=false;});
     const step=()=>{
-      jobs.shift()();
+      // A failed optional texture upload should not suppress the rest of the shift.
+      try{jobs.shift()();}catch(error){console.warn('[art] hallway preparation',error);}
       if(jobs.length)this.idle(step);
     };
     this.idle(step);

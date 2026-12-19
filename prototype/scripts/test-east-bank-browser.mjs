@@ -18,6 +18,13 @@ try{
     await page.goto(url+'?qa=story&identity='+identity,{waitUntil:'domcontentloaded'});
     // Chen starts with dialogue. Walking stays disabled until the player responds.
     await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneInstance&&!document.querySelector('#asset-loading-mask'),null,{timeout:120000});
+    // Sample actual frames at the sight. Software renderers must still tick the
+    // clock, controls and dialogue while waiting for each image to load.
+    await page.evaluate(()=>{
+      const quality=window.__storyQA.qualitySettings,render=quality.render.bind(quality);
+      window.drawCrossing=()=>{quality.lastRender=0;return render(performance.now());};
+      quality.render=()=>false;
+    });
     // Advance opening speech using gameplay input. Use the authored bridge
     // entrances to compare identical standing positions on each crossing.
     const interact=()=>touch?page.locator('#touch-interact').tap():page.keyboard.press('e');
@@ -66,6 +73,9 @@ try{
         return {text:q.uiManager.subtitleTextEl.textContent,ward:pixel(464,234),water:pixel(464,396),aim:world.clone().project(c.camera).toArray()};
       });
       assert(Math.abs(data.aim[0])<.01&&Math.abs(data.aim[1])<.01);
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{
+        window.drawCrossing();requestAnimationFrame(done);
+      })));
       const frame=await page.screenshot({path:out+'/'+identity+'-'+(returning?'return':'outbound')+'.png'});
       const samples=await page.evaluate(async({frame,points})=>{
         const img=await createImageBitmap(await (await fetch('data:image/png;base64,'+frame)).blob());

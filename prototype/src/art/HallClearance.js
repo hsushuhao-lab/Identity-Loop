@@ -9,6 +9,7 @@ const propName=/desk|table|shel[fv]|cabinet|counter|chair|seat|trolley|cart|benc
 // Some older decorative furniture has no player collider. Keep a small
 // independent list for apparitions without changing player navigation.
 export function prepareHall(zone){
+  zone.zoneGroup.updateWorldMatrix(true,true);
   const props=[],matrix=new Matrix4();
   function add(bounds,world,prop){
     const box=bounds.clone().applyMatrix4(world);
@@ -38,10 +39,26 @@ export function obstacles(zone,controller){
   const boxes=zone?.colliders??controller.colliders??[];
   const other=controller.colliders&&boxes!==controller.colliders?controller.colliders:[];
   if(zone?.zoneGroup&&!furniture.has(zone)){
-    zone.zoneGroup.updateWorldMatrix(true,true);
     prepareHall(zone);
   }
   return boxes.concat(other,furniture.get(zone)??[]);
+}
+
+// A single unmodified horizontal floor can prove support for the complete
+// swept rectangle. At seams, on steps and over gaps keep the controller probes.
+export function flatFloorCovers(controller,x0,z0,x1,z1,margin){
+  if(!controller.walkables?.length||Math.abs(controller.position.y-controller.eyeHeight)>.01)return false;
+  let covered=false;
+  for(const floor of controller.walkables){
+    const g=floor.geometry,e=floor.matrixWorld?.elements;
+    if(g?.type!=='PlaneGeometry'||g.attributes.position.version||!e||
+       Math.abs(e[13])>.001||Math.abs(e[1])+Math.abs(e[2])+Math.abs(e[4])+Math.abs(e[5])>.00001||e[9]<=0)return false;
+    const w=Math.abs(e[0])*g.parameters.width/2-margin;
+    const d=Math.abs(e[6])*g.parameters.height/2-margin;
+    if(Math.max(Math.abs(x0-e[12]),Math.abs(x1-e[12]))<=w&&
+       Math.max(Math.abs(z0-e[14]),Math.abs(z1-e[14]))<=d)covered=true;
+  }
+  return covered;
 }
 
 const ray=new Ray(),expanded=new Box3(),hit=new Vector3();
@@ -64,7 +81,8 @@ const body=new Box3();
 export function guardFits(zone,controller,p){
   body.min.set(p.x-radius,p.y+.045,p.z-radius);
   body.max.set(p.x+radius,p.y+1.91,p.z+radius);
-  return !(zone.colliders??controller.colliders)?.some(b=>b.intersectsBox(body))&&
+  return !zone.colliders?.some(b=>b.intersectsBox(body))&&
+    !(controller.colliders!==zone.colliders&&controller.colliders?.some(b=>b.intersectsBox(body)))&&
     Math.hypot(p.x-controller.position.x,p.z-controller.position.z)>.77;
 }
 
@@ -90,6 +108,7 @@ export function findBehindFloorSpot(controller,camera,distances=[1.95,2.35,1.65,
       const spot={x,z,y:ground,yaw};
       if(!pathClear(boxes,origin,spot))continue;
       // Keep the entire approach on one uninterrupted patch of floor.
+      if(flatFloorCovers(controller,origin.x,origin.z,x,z,.51)&&supported(x,z))return spot;
       let safe=true;
       const n=Math.ceil(distance/.19);
       for(let i=1;i<=n;i++){

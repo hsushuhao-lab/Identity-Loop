@@ -76,7 +76,10 @@ try{
  });
  await check('mechanical path needs no paper, fan animation and two outcomes on revisit',async()=>{
   await enter();await use('CASE_RELAY');await close();await use('CASE_POWER');await page.locator('[data-case-power]').click();await close();await use('CASE_FLOW');assert.match(await page.locator('[data-case-text]').innerText(),/沒有動/);await close();
-  await use('CASE_DAMPER');await page.locator('[data-case-damper]').click();await close();await use('CASE_FLOW');assert.match(await page.locator('[data-case-text]').innerText(),/抖動/);await close();
+  await use('CASE_DAMPER');await page.locator('[data-case-damper]').click();await close();await use('CASE_FLOW');assert.match(await page.locator('[data-case-text]').innerText(),/抖動/);
+  await page.locator('[data-case-listen]').tap();
+  assert.match(await page.locator('[data-case-content]').innerText(),/第四聲是蓋章/);
+  await close();
   const animation=await page.evaluate(()=>{const z=window.__storyQA.worldRouter.activeZoneInstance,before=z.fan.rotation.z;z.update(null,.5);return {before,after:z.fan.rotation.z,strip:z.paperStrip.rotation.x};});assert.notEqual(animation.before,animation.after);
   await use('CASE_REPORT');assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase.outcome),'pending','opening panel must not click an answer');await page.locator('[data-case-resolve="verify"]').click();const first=await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot().sideCase);assert.equal(first.outcome,'verify');assert.equal(first.clues.includes('paper'),false);await close();
   await page.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(0,1.7,-6);q.lookAt([0,1.8,-8.6]);});const budget=await shot('mobile-annex-verified');assert.equal(budget.withinSceneBudget,true,JSON.stringify(budget));await back();await enter();assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase.outcome),'verify');

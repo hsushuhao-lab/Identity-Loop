@@ -21,7 +21,7 @@ export function hallOccupied(zone){
 }
 export function hallReady(zone){
   const cast=zone?.scareCast;
-  return cast?.id!=='skybridge'&&!hallOccupied(zone)&&!(cast?.schedule?.remaining>0);
+  return !cast?.preparing&&cast?.id!=='skybridge'&&!hallOccupied(zone)&&!(cast?.schedule?.remaining>0);
 }
 export function occupyHall(zone,actor,reserve=true){
   occupants.set(zone,actor);
