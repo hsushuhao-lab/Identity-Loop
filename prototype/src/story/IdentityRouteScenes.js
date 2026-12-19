@@ -407,8 +407,8 @@ export function getIdentityRouteScene(step, identity, runSeed=null) {
       ], '到第二院區 2F 警衛休息室翻看值勤照片', {photoAlbum:'M5_GUARD_REST_LOG',flag:'ZHOU_GUARD_REST_PHOTOS_REVIEWED'})] : []),
       ...(identity==='LI' ? [event('警衛休息室的錄影帶', [
         {speaker:'休班警衛・陳國安',text:'「醫師，別開大燈。茶几上那卷帶子，剛才我倒了三次，每次都多一個人。」'},
-        {speaker:'錄影帶標籤',text:'「走廊燈閃／CAM 02／天橋；異常時到隔壁 202 回放。」'},
-        {speaker:'內心',text:'所以不是只有我看到燈閃。隔壁就是監控室，先去把這卷紀錄對起來。'}
+        {speaker:'錄影帶標籤',text:'「天橋監視錄影帶　CAM 02｜走廊燈閃。回放請用 202 監控室桌上的『席位 01』。」'},
+        {speaker:'內心',text:'燈閃的時候，我也在橋上。多出來的那個人會是我嗎？'}
       ], '到警衛休息室查看桌上的監視錄影帶', { flag:'LI_GUARD_LOUNGE_CCTV_CLUE_FOUND' })] : []),
       event('監視器室回放', [
         {speaker:'內心',text:'第二院區 2F 監控畫面一格一格閃爍。'},

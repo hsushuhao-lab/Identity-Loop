@@ -1,28 +1,51 @@
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 
 const [build='dist',out='qa-results/316-background-trainer']=process.argv.slice(2);
 await mkdir(out,{recursive:true});
-const server=await preview({configFile:false,base:'./',build:{outDir:build},preview:{host:'127.0.0.1',port:4295,strictPort:true}});
+// A fully stalled request triggers the game's 12 s inactivity fallback while
+// software rendering is still taking a screenshot. Keep a real transfer in
+// progress until the interaction, then finish it or disconnect it explicitly.
+let receive;
+const server=await preview({configFile:false,base:'./',build:{outDir:build},preview:{host:'127.0.0.1',port:4295,strictPort:true},
+  plugins:[{name:'slow-trainer',configurePreviewServer(vite){
+    vite.middlewares.use(async(req,res,next)=>{
+      if(!/^\/assets\/characters\/annie\/annie-trainer\.glb\.[a-f0-9]+\.gz\.bin$/.test(req.url))return next();
+      try{
+        const data=await readFile(join(build,req.url));
+        res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':data.length});
+        let sent=0;
+        const sendChunk=()=>{res.write(data.subarray(sent,sent+1024));sent+=1024;};
+        sendChunk();
+        const timer=setInterval(sendChunk,2000);
+        res.once('close',()=>clearInterval(timer));
+        receive(offline=>{
+          clearInterval(timer);
+          if(offline)res.destroy();
+          else res.end(data.subarray(sent));
+        });
+      }catch(error){next(error);}
+    });
+  }}]});
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const evidence=[];
 try {
   for(const scenario of ['walk','leave','offline']){
     const mobile=scenario==='offline';
     const page=await browser.newPage({isMobile:mobile,hasTouch:mobile,viewport:mobile?{width:390,height:844}:{width:960,height:600}});
+    if(process.env.CI)page.setDefaultTimeout(90000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    let receive;
     const held=new Promise(resolve=>{receive=resolve;});
-    await page.route('**/annie-trainer.glb.*.gz.bin',route=>{receive(route);});
     if(mobile)await page.route('**/annie-trainer.glb',route=>route.abort());
     await Promise.all([
       page.waitForRequest('**/annie-trainer.glb.*.gz.bin'),
       page.goto('http://127.0.0.1:4295/?qa=story&identity=LI',{waitUntil:'domcontentloaded'})
     ]);
-    const route=await held;
+    const finishDownload=await held;
     const initial=await page.evaluate(()=>{
       const z=window.worldRouter?.activeZoneInstance;
       return {mask:!!document.querySelector('#asset-loading-mask'),zone:window.worldRouter?.activeZoneId,
@@ -54,7 +77,7 @@ try {
       window.trainerFixture.saved=JSON.stringify(q.identityManager.snapshot());
     });
     const missing=mobile?page.waitForEvent('requestfailed',{predicate:r=>r.url().endsWith('annie-trainer.glb')}):null;
-    if(mobile)await route.abort();else await route.continue();
+    finishDownload(mobile);
     if(scenario==='walk'){
       await page.waitForFunction(()=>window.trainerFixture.z.patrolAnnie.userData.assetVersion===1);
       const state=await page.evaluate(()=>{
