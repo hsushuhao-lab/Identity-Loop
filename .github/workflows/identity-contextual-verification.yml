@@ -9,6 +9,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - id: ready
+        run: npm ci && npm run build && npx playwright install --with-deps chromium
+      - name: Moving furniture, patrols and ten porter stops
+        run: node scripts/test-scare-reuse.mjs && node scripts/test-staff-patrols.mjs
+      - name: Guard and porter on portrait and landscape touch screens
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/test-mobile-encounters-browser.mjs
+      - name: Mobile tap movement and fullscreen browser QA
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/test-mobile-navigation-browser.mjs qa-results/mobile-navigation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-browser-evidence
+          path: prototype/qa-results/
+
   public-openings:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -23,18 +52,23 @@ jobs:
           cache: npm
           cache-dependency-path: prototype/package-lock.json
       - run: npm ci && npx playwright install --with-deps chromium
+      - id: live
+        run: node scripts/verify-live-build.mjs https://hsushuhao-lab.github.io/Identity-Loop/
       - name: Measure the deployed commit from an independent connection
         env:
           SITE: https://hsushuhao-lab.github.io/Identity-Loop/
-          RELEASE_BROWSER: chromium
         run: |
-          node scripts/verify-live-build.mjs "$SITE"
           mkdir -p qa-results/public-openings
           for order in forward ZHANG ZHOU reverse; do
             node scripts/measure-first-frame.mjs "qa-results/public-openings/$order.json" "$SITE" matrix "$order"
           done
-          node scripts/test-public-release.mjs "$SITE" qa-results/public-openings/ordinary
+      - name: Check ordinary desktop and touch entry and deployed assets
+        if: ${{ !cancelled() && steps.live.outcome == 'success' }}
+        env:
+          RELEASE_BROWSER: chromium
+        run: node scripts/test-public-release.mjs https://hsushuhao-lab.github.io/Identity-Loop/ qa-results/public-openings/ordinary
       - name: Play the published callback and both skybridge crossings
+        if: ${{ !cancelled() && steps.live.outcome == 'success' }}
         working-directory: prototype
         env:
           SITE: https://hsushuhao-lab.github.io/Identity-Loop/
@@ -99,22 +133,28 @@ jobs:
         working-directory: prototype
         run: node scripts/write-build-info.mjs && npm run build
       - name: Install browser
+        id: browser
         working-directory: prototype
         run: npx playwright install --with-deps chromium
-      - name: Verify first-frame transport and delayed 316 model
+      - name: Verify first-frame transport and opening styles
         working-directory: prototype
         run: |
           node scripts/test-first-frame-transport.mjs
           node scripts/test-opening-styles.mjs
-          node scripts/test-316-background-trainer.mjs
-          node scripts/test-opening-scene-assets.mjs
+      - name: Delayed 316 download and offline fallback
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: prototype
+        run: node scripts/test-316-background-trainer.mjs
+      - name: Prologues and elevator assets
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: prototype
+        run: node scripts/test-opening-scene-assets.mjs
       - name: Four routes contextual browser QA
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: prototype
         run: node scripts/test-identity-routes-browser.mjs qa-results/identity-contextual
-      - name: Mobile tap movement and fullscreen browser QA
-        working-directory: prototype
-        run: node scripts/test-mobile-navigation-browser.mjs qa-results/mobile-navigation
       - name: Echo survey exploration, persistence and mobile QA
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: prototype
         run: node scripts/test-echo-survey-browser.mjs qa-results/echo-survey
       - uses: actions/upload-artifact@v4
