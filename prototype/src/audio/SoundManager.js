@@ -1,5 +1,5 @@
 import {HospitalScore} from './HospitalScore.js';
-import {orientListener, startFoley, movingCue} from './SpatialFoley.js';
+import {foley, orientListener, startFoley, movingCue} from './SpatialFoley.js';
 const AUDIO_PREFS_KEY = 'IdentityLoop_Audio_v1';
 
 // SoundManager.js - Procedural Web Audio synthesizer for hospital ambience and interactions
@@ -111,6 +111,10 @@ export class SoundManager {
       else{cue.update();orient ||= cue.hrtf;}
     }
     if(orient)orientListener(this.ctx,camera);
+  }
+
+  prepareSpatialCue(kind) {
+    if(this.ctx?.createBuffer)foley(this.ctx,kind);
   }
 
   playSpatialCue(kind,position) {

@@ -1,4 +1,4 @@
-import {Frustum,Group,Matrix4,Vector3} from 'three';
+import {Frustum,Group,Matrix4,Mesh,MeshBasicMaterial,Scene,Vector3,WebGLRenderTarget} from 'three';
 import {makePatrolGuard,buildTapHand} from './NightWitnesses.js';
 import {buildPorter} from './NightTransfer.js';
 import {porterStops} from '../story/NightPorter.js';
@@ -11,6 +11,11 @@ export class ScareCast {
   constructor({renderer,camera,scene,composer,enabled,opening,audio}){
     this.schedule=new HallSchedule();
     Object.assign(this,{renderer,camera,scene,composer,enabled,opening,audio});
+    this.resident=new WeakSet();
+    renderer?.domElement?.addEventListener('webglcontextrestored',()=>{
+      this.resident=new WeakSet();
+      this.warm();
+    });
   }
 
   // A loaded portrait uses a different shader from its masked stand-in.
@@ -18,6 +23,47 @@ export class ScareCast {
   get guard(){return this.patrol??=makePatrolGuard(0,0,0,this.prepareFace);}
   get porter(){return this.transfer??=buildPorter(this.prepareFace);}
   get hand(){return this.glove??=buildTapHand();}
+
+  // compile() prepares shader programs but leaves vertex and index buffers
+  // for the first visible draw. Stage small batches on a private 1px target.
+  // Proxies share geometry only. No actor, light, or collider is added to play.
+  stageGeometry(batch){
+    const {renderer,camera}=this;
+    if(renderer.getContext().isContextLost())return;
+    const stage=this.stage??=new Scene();
+    const material=this.stageMaterial??=new MeshBasicMaterial({colorWrite:false,depthWrite:false});
+    const target=this.stageTarget??=new WebGLRenderTarget(1,1,{depthBuffer:false});
+    const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap;
+    const {autoUpdate,needsUpdate}=shadow;
+    try{
+      for(const geometry of batch){
+        const proxy=new Mesh(geometry,material);
+        proxy.frustumCulled=false;
+        stage.add(proxy);
+      }
+      shadow.autoUpdate=shadow.needsUpdate=false;
+      renderer.setRenderTarget(target);
+      renderer.render(stage,camera);
+      for(const geometry of batch)this.resident.add(geometry);
+    }finally{
+      stage.clear();
+      renderer.setRenderTarget(previous);
+      shadow.autoUpdate=autoUpdate;shadow.needsUpdate=needsUpdate;
+    }
+  }
+
+  prepareActor(root,jobs){
+    const pending=new Set();
+    root.traverse(node=>{
+      if(node.isMesh&&!this.resident.has(node.geometry))pending.add(node.geometry);
+    });
+    const geometries=[...pending];
+    for(let i=0;i<geometries.length;i+=12){
+      const batch=geometries.slice(i,i+12);
+      jobs.unshift(()=>this.stageGeometry(batch));
+    }
+    this.prepare(root);
+  }
 
   prepare(model,upload=true){
     const {renderer,camera,scene,composer}=this;
@@ -92,15 +138,18 @@ export class ScareCast {
     // A player can cross floors with an expired countdown. Never build a rig
     // in that first encounter frame. The porter also visits silent shifts.
     this.preparing=true;
-    const jobs=[],hall=this.id!=='skybridge';
-    if(this.enabled())jobs.push(()=>this.prepare(this.opening.prepareBadge(this.id)));
+    const jobs=[],hall=this.id!=='skybridge',scares=this.enabled();
+    if(scares)jobs.push(()=>this.prepare(this.opening.prepareBadge(this.id)));
     if(hall){
       jobs.push(()=>prepareHall(this.zone));
-      if(this.enabled())jobs.push(()=>this.prepare(this.guard.root));
-      if(porterStops[this.id])jobs.push(()=>this.prepare(this.porter.pose.root));
-      if(this.enabled())jobs.push(()=>this.prepareBehind(),()=>this.prepare(this.hand));
+      if(scares)jobs.push(()=>this.prepareActor(this.guard.root,jobs));
+      if(porterStops[this.id])jobs.push(()=>this.prepareActor(this.porter.pose.root,jobs));
+      if(scares){
+        jobs.push(()=>this.prepareBehind(),()=>this.prepareActor(this.hand,jobs));
+        for(const kind of ['step','wheel','knock'])jobs.push(()=>this.audio.prepareSpatialCue(kind));
+      }
     }
-    if(this.enabled())jobs.push(()=>this.audio.prepareScareSounds());
+    if(scares)jobs.push(()=>this.audio.prepareScareSounds());
     jobs.push(()=>{this.preparing=false;});
     const step=()=>{
       // A failed optional texture upload should not suppress the rest of the shift.

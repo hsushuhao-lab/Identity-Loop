@@ -69,8 +69,8 @@ assert(!porterStops.skybridge);
  installWitnesses(zone,'B');
  assert(!zone.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST')&&!zone.interactables.some(o=>o.userData?.id?.startsWith('staff:')));
 }
-for(const [key,stop] of Object.entries(porterStops)){
- const camera=new PerspectiveCamera(70,1.6,.05,100);
+for(const aspect of [390/844,844/390])for(const [key,stop] of Object.entries(porterStops)){
+ const camera=new PerspectiveCamera(70,aspect,.05,100);
  const c=new FPSController(camera,{addEventListener(){}},[],[]);
  const zone=new WorldRouter(new Scene(),camera,c).loadZone(key);
  if(people[key])postWitness(zone,key,0);
@@ -84,7 +84,7 @@ for(const [key,stop] of Object.entries(porterStops)){
      porter=zone.interactables.find(o=>o.userData.type==='porter');
    }
  }
- assert(porter?.visible,key+' has no available lane');
+ assert(porter?.visible,key+' has no available lane at aspect '+aspect);
  const at=porter.position.clone();
  for(let i=0;i<40;i++){
    tick(.1,true,false);
@@ -92,6 +92,7 @@ for(const [key,stop] of Object.entries(porterStops)){
  }
  assert(at.distanceTo(porter.position)>1.6,key+' cannot roll forward');
 }
+console.log('PASS',Object.keys(porterStops).length,'porter stops in portrait and landscape');
 assert(!porterAccount({'porter:skybridge':true,'porter:first_campus_8f':true}));
 assert(porterAccount({'porter:skybridge':true,'porter:second_campus_2f':true}));
 {

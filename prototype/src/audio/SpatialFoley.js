@@ -2,7 +2,7 @@
 // Mono feeds a head-related direct path and a darker return from across the hall.
 const samples = new WeakMap();
 const tau = Math.PI * 2;
-function foley(ctx, kind) {
+export function foley(ctx, kind) {
   if (!samples.has(ctx)) samples.set(ctx, new Map());
   const bank = samples.get(ctx);
   if (bank.has(kind)) return bank.get(kind);

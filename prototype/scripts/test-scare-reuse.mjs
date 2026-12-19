@@ -224,3 +224,61 @@ test('floor shortcut accepts only one continuous flat rectangle, with room for t
   floor.rotation.x+=.015;floor.updateMatrixWorld();
   assert(!flatFloorCovers(player,0,-3,0,4,.8));
 });
+
+test('the raised shower floor only rules out the shortcut inside its own footprint',()=>{
+  const {player}=corridor();
+  const floor=new Mesh(new PlaneGeometry(12,12)),step=new Mesh(new PlaneGeometry(1,1));
+  floor.rotation.x=step.rotation.x=-Math.PI/2;
+  step.position.set(4,.05,0);
+  for(const o of [floor,step])o.updateMatrixWorld();
+  player.walkables=[floor,step];
+  assert(flatFloorCovers(player,0,-3,0,4,.8));
+  assert(!flatFloorCovers(player,3,-3,3,4,.8));
+});
+
+test('a legacy cart can roll into the path of an already approaching guard',()=>{
+  const {zone,camera,player}=corridor();
+  const cart=new Mesh(new BoxGeometry(.54,.75,.4));
+  cart.name='NursingWorkCart';cart.position.set(4,.4,1.65);zone.zoneGroup.add(cart);
+  const follow=behindPlayer(zone,camera,player);
+  assert(follow(.1,true));
+  cart.position.x=0;
+  assert.equal(follow(.1,true),false);
+  assert(!hallOccupied(zone));
+});
+
+test('bed brakes and resumes for moving carts and independently registered doors',()=>{
+  for(const kind of ['cart','door']){
+    const {zone,player}=corridor();
+    player.colliders=[];
+    const block=new Mesh(new BoxGeometry(.6,.75,.2));
+    const door=new Box3();
+    block.position.set(10,.4,0);
+    if(kind==='cart'){
+      block.name='工作車';zone.zoneGroup.add(block);
+    }else player.colliders.push(door);
+    const tick=nightTransfer(zone,{at:[0,0]},player,null,()=>.01);
+    for(let i=0;i<440&&!hallOccupied(zone);i++)tick(.1,true,false);
+    const actor=zone.interactables[0],body=zone.colliders.at(-1);
+    assert(actor?.visible,kind);
+    const start=actor.position.clone();
+    block.position.set(start.x,.4,body.min.z-.18);
+    if(kind==='door')door.setFromObject(block);
+    for(let i=0;i<20;i++){
+      tick(.1,true,false);
+      assert(actor.visible&&!body.intersectsBox(new Box3().setFromObject(block)));
+    }
+    assert(start.distanceTo(actor.position)<.09,'stopped at '+kind);
+    block.position.x=10;door.makeEmpty();
+    for(let i=0;i<15;i++)tick(.1,true,false);
+    assert(start.distanceTo(actor.position)>.95,'resumed after '+kind);
+  }
+});
+
+test('wheel, halt and knock samples are ready before the first spatial cue',()=>{
+  const audio=new SoundManager();
+  let buffers=0;
+  audio.ctx={createBuffer:(_,length)=>{buffers++;return {getChannelData:()=>new Float32Array(length)};}};
+  for(let pass=0;pass<2;pass++)for(const kind of ['step','wheel','knock'])audio.prepareSpatialCue(kind);
+  assert.equal(buffers,3);
+});

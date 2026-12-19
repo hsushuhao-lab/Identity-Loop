@@ -1,4 +1,4 @@
-import {flatFloorCovers,obstacles,pathClear} from './HallClearance.js';
+import {flatFloorCovers,hallBlocked,obstacles,pathClear} from './HallClearance.js';
 import {hallReady,occupyHall} from './HallEncounter.js';
 import * as T from 'three';
 import {addModel} from './NightFurnishings.js';
@@ -68,6 +68,7 @@ function findLane(zone,controller,view,random){
  facing.normalize();
  const first=Math.floor(random()*4),offset=(random()<.5?1:-1)*1.35;
  const start=new T.Vector3(),dir=new T.Vector3(),sweep=new T.Box3(),end=new T.Box3();
+ const from=new T.Vector3(),to=new T.Vector3(),radius=controller.playerRadius??.35;
  for(let i=0;i<4;i++){
    const [x,z]=headings[(first+i)%4];
    // Off-screen is insufficient: the entire bed must start behind the player.
@@ -82,16 +83,18 @@ function findLane(zone,controller,view,random){
      const frontZ=facing.z>0?sweep.max.z:sweep.min.z;
      if((frontX-p.x)*facing.x+(frontZ-p.z)*facing.z>-.5)continue;
      if(!pathClear(colliders,p,start,.22))continue;
-     sweep.union(bounds(end,start.clone().addScaledVector(dir,travel),dir));
+     sweep.union(bounds(end,to.copy(start).addScaledVector(dir,travel),dir));
      if(colliders.some(b=>sweep.intersectsBox(b)))continue;
-     const flat=flatFloorCovers(controller,sweep.min.x,sweep.min.z,sweep.max.x,sweep.max.z,.82);
      function clear(shift){
-       if(flat&&!shift)return true;
+       from.set(start.x-.3*x-shift*z,0,start.z-.3*z+shift*x);
+       to.copy(from).addScaledVector(dir,5.2);
+       if(shift&&!pathClear(colliders,from,to,radius))return false;
+       // Prove support for this strip independently. The spare walking
+       // lane can be on the opposite side of the bed from a wall or seam.
+       if(flatFloorCovers(controller,from.x,from.z,to.x,to.z,radius))return true;
        for(let i=0;i<=26;i++){
-         const t=i*.2-.3;
-         const a=start.x+t*x-shift*z,b=start.z+t*z+shift*x;
+         const a=from.x+i*.2*x,b=from.z+i*.2*z;
          if(shift&&controller.checkCollision(a,b))return false;
-         if(flat)continue;
          const y=controller.supportedHeight(a,b);
          if(!Number.isFinite(y)||Math.abs(y)>.08)return false;
        }
@@ -157,7 +160,7 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
      if(scares)sound.playSpatialCue('wheel',pose.root.position);
    }
    // A door or a moving trolley may have entered the lane after the initial sweep.
-   if(zone.colliders.some(b=>b!==pose.body&&b.intersectsBox(pose.body))){
+   if(hallBlocked(zone,controller,pose.body,pose.body)){
      hide();
      return;
    }
@@ -173,9 +176,9 @@ export function nightTransfer(zone,stop,controller,sound,random=Math.random){
    const step=Math.min(.67*dt,travel-pose.distance);
    if(!aimed&&step>0){
      next.copy(pose.root.position).addScaledVector(dir,step);
-     bounds(box,next,dir);
-     if(box.distanceToPoint(player)>1.1&&!zone.colliders.some(b=>b!==pose.body&&b.intersectsBox(box))){
-       pose.body.copy(box);
+     bounds(box,next,dir).union(pose.body);
+     if(box.distanceToPoint(player)>1.1&&!hallBlocked(zone,controller,box,pose.body)){
+       bounds(pose.body,next,dir);
        pose.root.position.copy(next);
        pose.distance+=step;
        for(const wheel of wheels)wheel.rotation.z=pose.distance/.076;

@@ -10,6 +10,7 @@ const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-u
 try{
   for(const [identity,zone] of [['CHEN','skybridge'],['ZHOU','first_campus_8f']]){
     const page=await browser.newPage();
+    if(process.env.CI)page.setDefaultTimeout(90000);
     const requests=[],errors=[];
     const isTrainer=r=>new URL(r.url()).pathname.includes('/annie-trainer.glb');
     page.on('request',r=>{if(isTrainer(r))requests.push(r.url());});
@@ -69,6 +70,10 @@ try{
   const original=await readFile(new URL('../public/assets/characters/annie/annie-trainer.glb',import.meta.url));
   for(const mode of ['no-gzip-api','lost-packed-trainer']){
     const page=await browser.newPage();
+    if(process.env.CI)page.setDefaultTimeout(90000);
+    // Resource timing can fill up with room textures before the deferred
+    // request. Keep its first-byte and decoded-byte checks on both paths.
+    await page.addInitScript(()=>performance.setResourceTimingBufferSize(1500));
     const raw=[],packed=[];
     page.on('request',r=>{
       if(r.url().endsWith('/annie-trainer.glb'))raw.push(r);
@@ -76,11 +81,7 @@ try{
     });
     if(mode==='no-gzip-api')await page.addInitScript(()=>{window.DecompressionStream=undefined;});
     else {
-      // A Playwright route also pauses every unrelated request for interception.
-      // Block only the packed trainer in Chromium, leaving the raw HTTP path intact.
-      const cdp=await page.context().newCDPSession(page);
-      await cdp.send('Network.enable');
-      await cdp.send('Network.setBlockedURLs',{urls:['*annie-trainer.glb.*.gz.bin']});
+      await page.route('**/annie-trainer.glb.*.gz.bin',route=>route.abort('failed'));
     }
     await page.goto(url+'?qa=story&identity=LI');
     await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneId==='first_campus_3f'&&!document.querySelector('#asset-loading-mask'));

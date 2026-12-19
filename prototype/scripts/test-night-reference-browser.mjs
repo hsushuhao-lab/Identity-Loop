@@ -39,7 +39,14 @@ const capture=async(page,filename,view)=>{
     const q=window.__storyQA,c=q.controller;
     if(view){
       const {eye,aim,time}=view;
-      const [x,z]=eye;
+      let [x,z]=eye;
+      // The two duty rosters put the ER doctor in different parts of 208.
+      // Keep the desk in view from a free standing spot on either roster.
+      if(view.name==='ER-office'&&c.checkCollision(x,z)){
+        const other=[[12.05,-6.65],[12.05,-6.1],[10.48,-6.65]].find(([a,b])=>
+          c.supportedHeight(a,b)!==null&&!c.checkCollision(a,b));
+        if(other)[x,z]=other;
+      }
       if(c.supportedHeight(x,z)===null||c.checkCollision(x,z))throw Error('Unusable camera position '+eye);
       c.teleport(x,c.eyeHeight,z);q.lookAt(aim);
       if(time){
@@ -53,7 +60,7 @@ const capture=async(page,filename,view)=>{
       wear:root.getObjectByName('HospitalLocalizedWear')?.userData.wearPatches.length??0,
       scraps:root.getObjectByName('HospitalFloorScraps')?.userData.scrapSupports.length??0};
   },view);
-  const bytes=await page.screenshot({path:resolve(output,filename+'.png')});
+  const bytes=await page.screenshot({path:resolve(output,filename+'.png'),timeout:90000});
   const luminance=await page.evaluate(async png=>{
     const image=new Image();image.src='data:image/png;base64,'+png;await image.decode();
     const canvas=document.createElement('canvas');canvas.width=100;canvas.height=64;
@@ -117,7 +124,7 @@ async function run(mobile){
         clearTimeout(q.uiManager.subtitleTimer);
       },{zone,name});
       await settled(page);
-      await capture(page,'desktop-'+name,{eye,aim,time});
+      await capture(page,'desktop-'+name,{name,eye,aim,time});
     }
     if(!mobile&&!before){
       report.reads=[];
