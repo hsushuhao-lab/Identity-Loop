@@ -45,6 +45,9 @@ import {nameTrail,nameReason} from './story/NameTrail.js';
 import {nightEntries} from './story/NightPromises.js';
 import './ui/ward-dialogue.css';
 import './ui/night-dialogue.css';
+import './ui/theme.css';
+import './ui/dialogue-stage.css';
+import {installDialogueStage} from './ui/DialogueStage.js';
 import { gameState } from './core/GameState.js';
 import { DutyEventManager } from './core/DutyEventManager.js';
 import { prepareAllFloors,anticipateFloor } from './world/ZoneModules.js';
@@ -332,6 +335,7 @@ uiManager.onDialogueChange=active=>{
   if(active)controller.pauseLook();else controller.resumeLook();
   controller.onInputState?.();
 };
+installDialogueStage({ui:uiManager,controller});
 
 if (identityLoopMode && !exploring) {
   const baseRecordEvidence = identityManager.recordEvidence.bind(identityManager);

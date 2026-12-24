@@ -1,0 +1,84 @@
+/* 夜班迴廊 design language.
+   One small set of tokens for every panel: enamel green ground, brass frame,
+   parchment text, warning red. Serif for titles, one sans for body copy.
+   Dialogue, HUD, notices, journal, settings and menus all read these. */
+:root {
+  --il-enamel-950: #060e0c;
+  --il-enamel-900: #0b1816;
+  --il-enamel-800: #11231f;
+  --il-enamel-700: #19322c;
+  --il-enamel-600: #24463e;
+  --il-brass: #c2a46c;
+  --il-brass-hi: #ecd29a;
+  --il-brass-lo: #7d6d49;
+  --il-parchment: #f1ead6;
+  --il-parchment-2: #cfcab4;
+  --il-parchment-3: #9aa697;
+  --il-alert: #c9523f;
+  --il-alert-hi: #f3a085;
+  --il-ok: #9ad8bb;
+
+  --il-font-title: "Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",serif;
+  --il-font-body: "Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif;
+
+  --il-radius: 3px;
+  --il-line: 1px solid var(--il-brass-lo);
+  --il-line-hi: 1px solid var(--il-brass);
+  --il-panel: linear-gradient(168deg, #152b26f7 0%, #0d1b18fa 58%, #0a1513fc 100%);
+  --il-panel-solid: linear-gradient(168deg, #152b26, #0b1715);
+  --il-shadow: 0 14px 40px #020706b0, 0 2px 0 #ffffff0a inset;
+  --il-focus: 0 0 0 2px var(--il-enamel-950), 0 0 0 4px var(--il-brass-hi);
+}
+
+/* Panel: every floating surface. */
+.il-panel {
+  color: var(--il-parchment);
+  background: var(--il-panel);
+  border: var(--il-line);
+  border-radius: var(--il-radius);
+  box-shadow: var(--il-shadow);
+  font-family: var(--il-font-body);
+}
+/* Double brass rule: the inner hairline every panel shares. */
+.il-panel-rule { position: relative; }
+.il-panel-rule::after {
+  content: ""; position: absolute; inset: 4px; pointer-events: none;
+  border: 1px solid #c2a46c2e; border-radius: 1px;
+}
+.il-title {
+  font-family: var(--il-font-title); font-weight: 600; letter-spacing: .08em; color: var(--il-parchment);
+}
+.il-kicker {
+  font: 600 12px/1.4 var(--il-font-body); letter-spacing: .2em; color: var(--il-brass);
+}
+
+/* Button: one shape, three weights. */
+.il-btn {
+  display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box;
+  min-height: 44px; padding: 8px 16px; cursor: pointer; touch-action: manipulation;
+  color: var(--il-parchment); background: linear-gradient(180deg, #1d3832, #14292400);
+  background-color: var(--il-enamel-800);
+  border: var(--il-line); border-radius: var(--il-radius);
+  font: 500 16px/1.45 var(--il-font-body); letter-spacing: .02em; text-align: left;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.il-btn:is(:hover, :focus-visible) {
+  background-color: var(--il-enamel-600); border-color: var(--il-brass-hi); color: #fffaf0; outline: none;
+}
+.il-btn:focus-visible { box-shadow: var(--il-focus); }
+.il-btn:active { background-color: var(--il-enamel-700); }
+.il-btn[disabled] { opacity: .5; cursor: default; }
+.il-btn-primary { border-color: var(--il-brass); background-color: var(--il-enamel-600); }
+.il-btn-danger { border-color: var(--il-alert); color: #ffe3d8; background-color: #3a1d18; }
+.il-btn-ghost { background: none; border-color: transparent; color: var(--il-parchment-2); min-height: 0; padding: 4px 8px; }
+
+.il-kbd, .il-btn kbd {
+  display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 5px; box-sizing: border-box;
+  color: var(--il-brass-hi); background: #0a1614; border: 1px solid var(--il-brass-lo); border-bottom-width: 2px;
+  border-radius: var(--il-radius); font: 600 12px/1 ui-monospace,"SFMono-Regular",Menlo,monospace; letter-spacing: 0;
+}
+
+.il-sr {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
+}
