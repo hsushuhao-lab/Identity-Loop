@@ -483,6 +483,10 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
       section.querySelector('.dialogue-face')?.classList.add('ds-badge');
       section.querySelector('nav')?.classList.add('ds-menu');
       const p = section.querySelector('p');
+      // Text and follow-up questions share one scroll area, so the answers always keep their room.
+      const scroll = el('div', 'ds-scroll');
+      p.before(scroll);
+      scroll.append(p, ...[section.querySelector('.ward-inquiry')].filter(Boolean));
       p.classList.add('ds-text'); p.removeAttribute('aria-live'); p.setAttribute('aria-hidden', 'true');
       p.addEventListener('click', () => p.typer?.complete());
       d.addEventListener('close', () => { section.querySelector('p')?.typer?.stop(); session.leave(d); });
@@ -511,7 +515,7 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
       if (!b.dsLogged) { b.dsLogged = true; b.addEventListener('click', () => ui?.recordDialogueHistory?.('你的回答', options[i]?.[0] || b.textContent)); }
     });
     type(p, body, { onReady: ready => { section.classList.toggle('ds-ready', ready); if (ready) guard.open(now()); } });
-    p.scrollTop = 0;
+    p.parentElement.scrollTop = 0;
     // What E meant before the cursor existed still holds until the player moves it:
     // with the rule sheet on offer E opens the sheet, and three scenes answer E with "leave".
     const tab = section.querySelector('header button:not(.ds-log-open)');
@@ -528,7 +532,7 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
   dialogueStage.cardKey = (event, d, { paper, tab, toggle } = {}) => {
     if (logOpen() || !d.classList.contains('ds-stage')) return logOpen();
     if (paper && !paper.hidden) return false;
-    const p = d.querySelector('section > p');
+    const p = d.querySelector('section p.ds-text');
     if (event.code === 'KeyL') { event.preventDefault(); if (!event.repeat) openLog(); return true; }
     if (event.code === 'KeyR' && tab && !tab.hidden) { event.preventDefault(); if (!event.repeat) toggle?.(); return true; }
     const step = moveKey(event);
