@@ -29,10 +29,10 @@ body[data-ds-size="large"] { --ds-font: 23px; }
   background: var(--ds-scrim); transition: opacity .28s ease;
 }
 body.ds-on #ds-scrim { opacity: 1; }
-/* The HUD steps back while someone speaks. It fades rather than leaves the page,
-   so its text stays readable to scripts and assistive tools. */
-:is(#task-panel, #control-hint, #look-hint, #rule-prompt) { transition: opacity .2s ease; }
-body.ds-on :is(#task-panel, #control-hint, #interaction-prompt, #crosshair, #look-hint, #rule-prompt) {
+/* While a line is spoken the HUD stays usable, as before. Behind an interview
+   (a modal dialog, so already out of reach) it fades rather than leaves the page,
+   and its text stays readable to scripts and assistive tools. */
+body:has(dialog.ward-card.ds-stage[open]) :is(#task-panel, #control-hint, #interaction-prompt, #crosshair, #look-hint, #rule-prompt) {
   opacity: 0; pointer-events: none;
 }
 .ds-stage [hidden], .ds-box [hidden] { display: none !important; }
