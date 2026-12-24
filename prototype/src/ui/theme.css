@@ -82,3 +82,62 @@
   position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; border: 0;
 }
+
+/* ---------- one skin for the floating panels ----------
+   :not(#_#_) only lifts these above the older per-panel colours. */
+:is(#hospital-hud-bar, #task-panel, #interaction-prompt, #control-hint, #quality-settings, #evidence-toast, #mainline-pulse, #look-hint, #touch-control-status):not(#_#_) {
+  color: var(--il-parchment); background: var(--il-panel); border-color: var(--il-brass-lo); border-radius: var(--il-radius);
+  box-shadow: 0 10px 28px #02070690;
+}
+:is(#hospital-hud-bar, #mainline-pulse):not(#_#_) { border-inline-start: 3px solid var(--il-brass); }
+#system-notice p:not(#_#_) {
+  color: var(--il-parchment); background: var(--il-panel); border: 1px solid var(--il-brass-lo); border-left: 3px solid var(--il-brass);
+  border-radius: var(--il-radius); font-family: var(--il-font-body);
+}
+#system-notice p[data-tone="warn"]:not(#_#_) { border-left-color: var(--il-alert); color: #ffe0d2; }
+#interaction-prompt:not(#_#_) kbd, #task-panel:not(#_#_) kbd, .travel-key:not(#_#_) {
+  color: var(--il-brass-hi); background: #0a1614; border: 1px solid var(--il-brass-lo); border-bottom-width: 2px; border-radius: var(--il-radius);
+}
+:is(#mainline-pulse-title, .hud-location, .journal-header h2, #identity-loop-panel .identity-loop-heading, .archive-reader-header h2):not(#_#_) {
+  font-family: var(--il-font-title);
+}
+
+/* One button shape everywhere outside paper and the HIS screen. */
+:is(#task-panel, #quality-settings, #system-notice, #control-hint, #shift-menu, #restart-confirm, #rounds-hud, #rounds-map, #context-recovery, #hospital-panel, #identity-loop-panel:not(.m9-open)) button:not(#_#_),
+:is(.journal-tab, .journal-filter-btn, #journal-sheet, #btn-close-journal, .elevator-info button):not(#_#_) {
+  border-radius: var(--il-radius); border-color: var(--il-brass-lo); font-family: var(--il-font-body);
+}
+:is(#task-panel, #quality-settings, #system-notice, #control-hint, #shift-menu, #restart-confirm, #rounds-hud, #rounds-map, #context-recovery, #hospital-panel, #identity-loop-panel:not(.m9-open)) button:is(:hover, :focus-visible):not(:disabled):not(#_#_),
+:is(.journal-tab, .journal-filter-btn, #journal-sheet, #btn-close-journal, .elevator-info button):is(:hover, :focus-visible):not(:disabled):not(#_#_) {
+  border-color: var(--il-brass-hi);
+}
+:is(#task-panel, #quality-settings, #system-notice, #control-hint, #shift-menu, #restart-confirm, #journal-modal, #elevator-cutscene, #identity-loop-panel) :is(button, summary, select, input, a):focus-visible:not(#_#_) {
+  outline: 2px solid var(--il-brass-hi); outline-offset: 2px;
+}
+#shift-menu button:not(#_#_), #restart-confirm button:not(#_#_) { font-family: var(--il-font-title); }
+:is(.journal-tag, .travel-objective-badge, .journal-filter-btn):not(#_#_) { border-radius: var(--il-radius); }
+button.travel-target:not(#_#_) { border-color: var(--il-brass-hi); box-shadow: 0 0 0 1px #ecd29a55; }
+
+/* Settings drawer. */
+#quality-settings:not(#_#_) { accent-color: var(--il-brass); font-family: var(--il-font-body); }
+#quality-settings:not(#_#_) summary { font: 600 15px/1.7 var(--il-font-title); letter-spacing: .14em; }
+#quality-settings:not(#_#_) select {
+  color: var(--il-parchment); background: var(--il-enamel-900); border: 1px solid var(--il-brass-lo); border-radius: var(--il-radius);
+  padding: 4px 8px; font: 500 14px/1.4 var(--il-font-body);
+}
+#quality-settings:not(#_#_) button { color: var(--il-parchment); background: var(--il-enamel-700); }
+#quality-settings:not(#_#_) a { color: var(--il-brass-hi); }
+
+/* The 1998 roster keeps its paper files inside the shared frame. */
+body.identity-route-mode #identity-loop-panel.m9-open:not(#_#_) {
+  background: var(--il-panel-solid); border: 1px solid var(--il-brass); border-radius: var(--il-radius);
+}
+.case-board :is(.identity-entry-defer, .case-file label, .case-file button):not(#_#_) { border-radius: var(--il-radius); }
+.case-board .identity-entry-submit:not(#_#_) { background: var(--il-alert); border-radius: var(--il-radius); font-family: var(--il-font-title); }
+.case-board .identity-entry-submit:disabled:not(#_#_) { background: #443b35; }
+
+/* Paper stays paper, in the same type and with the same corner. */
+:is(.ward-card article, #bed33-modal .bed33-form, #story-choice-modal.order-slip .bed33-form, .archive-reader, .journal-book, .case-file):not(#_#_) {
+  border-radius: var(--il-radius);
+}
+:is(#bed33-modal, #story-choice-modal.order-slip) .bed33-form-actions button:not(#_#_) { border-radius: var(--il-radius); font-family: var(--il-font-body); }

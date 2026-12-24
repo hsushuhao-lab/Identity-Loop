@@ -226,6 +226,7 @@ body.ds-on :is(#task-panel, #control-hint, #interaction-prompt, #crosshair, #loo
   box-shadow: 0 0 0 1px #ecd29a66, 0 8px 22px #020706c0; transform: translateX(-8px); outline: none;
 }
 .ds-box:not(#_#_#_) .ds-opt.ds-cur::after { opacity: 1; }
+.ds-box:not(#_#_#_) .ds-opt:hover { background: linear-gradient(90deg, #244840, #152b26); border-color: var(--il-brass); color: #fffaf0; }
 .ds-box:not(#_#_#_) .ds-opt:focus-visible { outline: 2px solid var(--il-brass-hi); outline-offset: 2px; }
 .ds-box:not(#_#_#_) .ds-opt:active { background: var(--il-enamel-700); }
 .ds-box:not(#_#_#_) .ds-opt kbd,
@@ -283,8 +284,10 @@ body.ds-on :is(#task-panel, #control-hint, #interaction-prompt, #crosshair, #loo
 }
 body[data-ds-size="large"] #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) { --ds-font: 20px; }
 #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) .ds-text { min-height: 0; }
-#subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) .ds-name { font-size: 17px; padding: 3px 16px 4px; }
-#subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) .ds-bust { left: auto; right: 14px; bottom: calc(100% - 8px); }
+#subtitle-box.ds-box[data-mode="caption"]:not([data-voice="ambient"]):not(#_#_#_) .ds-name { font-size: 17px; padding: 3px 16px 4px; }
+#subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) .ds-bust { left: 10px; bottom: calc(100% - 8px); }
+#subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) .ds-bust:not([data-bust="photo"]) { display: none; }
+#subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_):has(.ds-bust[data-bust="photo"]) .ds-name { left: calc(var(--ds-bust) + 6px); }
 #subtitle-box.ds-box[data-mode="caption"][data-voice="ambient"]:not(#_#_#_) {
   width: fit-content; min-width: 260px; max-width: min(640px, 86vw); padding: 22px 30px 12px;
 }
@@ -316,7 +319,7 @@ dialog.ward-card.ds-stage:not(#_#_#_) .ds-text { max-height: calc(var(--ds-lh) *
 .ds-box:not(#_#_#_) .ds-meta .ds-tag { color: var(--il-parchment-3); letter-spacing: .12em; }
 .ds-box:not(#_#_#_) .ds-meta .ds-tag:not(:empty)::before { content: "｜"; margin-right: 12px; color: var(--il-brass-lo); }
 .ds-box:not(#_#_#_) .ds-meta button {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 30px; margin: 0; padding: 2px 10px; cursor: pointer;
+  flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; min-height: 30px; margin: 0; padding: 2px 10px; cursor: pointer;
   color: var(--il-parchment-2); background: none; border: 1px solid var(--il-brass-lo); border-radius: var(--il-radius);
   font: 500 13px/1.4 var(--il-font-body); letter-spacing: .08em;
 }
@@ -387,16 +390,16 @@ dialog.ward-card.ds-stage:not(#_#_#_) > article button { font-family: var(--il-f
 
 /* ---------- settings rows ---------- */
 #quality-settings .ds-prefs { margin: 12px 0 4px; padding: 0; border: 0; min-width: 0; }
-#quality-settings .ds-prefs legend { padding: 0; color: #e5c797; font-weight: 600; letter-spacing: .08em; }
+#quality-settings .ds-prefs legend { padding: 0; color: var(--il-brass-hi); font-weight: 600; letter-spacing: .08em; }
 #quality-settings .ds-prefs div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
-#quality-settings .ds-prefs span { flex: 0 0 4.6em; float: none; color: inherit; }
+#quality-settings .ds-prefs span { flex: 0 0 100%; float: none; color: inherit; }
 #quality-settings .ds-prefs button {
   min-width: 46px; min-height: 36px; margin: 0; padding: 4px 10px; cursor: pointer;
   color: var(--il-parchment-2); background: var(--il-enamel-800); border: 1px solid var(--il-brass-lo); border-radius: var(--il-radius);
   font: 500 14px/1.4 var(--il-font-body);
 }
-#quality-settings .ds-prefs button[aria-pressed="true"] { color: #10201c; background: var(--il-brass-hi); border-color: var(--il-brass-hi); font-weight: 700; }
-#quality-settings .ds-prefs button[aria-pressed="true"]::before { content: "✓ "; }
+#quality-settings:not(#_#_) .ds-prefs button[aria-pressed="true"] { color: #10201c; background: var(--il-brass-hi); border-color: var(--il-brass-hi); font-weight: 700; }
+#quality-settings:not(#_#_) .ds-prefs button[aria-pressed="true"]::before { content: "✓ "; }
 .touch-mode #quality-settings .ds-prefs button { min-height: 44px; }
 
 /* ---------- phones, portrait ---------- */
@@ -427,13 +430,15 @@ dialog.ward-card.ds-stage:not(#_#_#_) > article button { font-family: var(--il-f
   dialog.ward-card.ds-stage:not(#_#_#_) > section.ds-box { padding-top: 22px; }
   dialog.ward-card.ds-stage:not(#_#_#_) .ds-text { max-height: calc(var(--ds-lh) * 9em); }
   #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) { --ds-font: 15px; --ds-bust: 84px; --ds-pad-x: 16px; width: calc(100vw - 28px); padding: 20px 16px 12px; }
-  #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) .ds-name { left: 12px; font-size: 15px; }
+  #subtitle-box.ds-box[data-mode="caption"]:not([data-voice="ambient"]):not(#_#_#_) .ds-name { left: 12px; font-size: 15px; }
+  #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_):has(.ds-bust[data-bust="photo"]) .ds-name { left: calc(var(--ds-bust) + 4px); }
   #subtitle-box.ds-box[data-mode="caption"][data-voice="ambient"]:not(#_#_#_) { min-width: 0; padding: 18px 16px 10px; }
 }
 
 /* ---------- touch: the continue key lives in the box corner ---------- */
-.touch-mode #subtitle-box.ds-box[data-mode="line"]:not(#_#_#_) { padding-right: 82px; --ds-bottom: max(12px, env(safe-area-inset-bottom)); }
-.touch-mode #subtitle-box.ds-box[data-mode="line"]:not(#_#_#_) .ds-actions { margin-right: 0; min-height: 44px; }
+.touch-mode #subtitle-box.ds-box[data-mode="line"]:not(#_#_#_) { --ds-bottom: max(12px, env(safe-area-inset-bottom)); }
+.touch-mode #subtitle-box.ds-box[data-mode="line"]:not(#_#_#_) .ds-actions { margin-right: 0; min-height: 48px; padding-right: 72px; }
+.touch-mode .ds-box:not(#_#_#_) .ask-witness kbd { display: none; }
 .touch-mode #subtitle-box.ds-box:not(#_#_#_) .ds-actions button { min-height: 44px; }
 .touch-mode #subtitle-box.ds-box:not(#_#_#_) #subtitle-next { display: none; }
 .touch-mode #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) { bottom: max(160px, calc(env(safe-area-inset-bottom) + 130px)); }
@@ -474,7 +479,12 @@ body.touch-mode #touch-controls #touch-continue:not(#_#_#_)::after { content: " 
   .ds-box:not(#_#_#_) .ds-opt { font-size: 15px; min-height: 44px; padding: 6px 10px 6px 30px; }
   .ds-box:not(#_#_#_) .ds-opt.ds-cur { transform: none; }
   .ds-box:not(#_#_#_) .ds-opt::after { left: 9px; }
-  .ds-box:not(#_#_#_) .ds-meta { padding-left: 46%; margin-right: 0; }
+  .ds-box:not(#_#_#_) .ds-meta { padding-left: 190px; margin-right: 0; flex-wrap: nowrap; min-height: 44px; margin-bottom: 2px; }
+  .ds-box:not(#_#_#_) .ds-meta > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-box:not(#_#_#_) .ds-meta .ds-tag { display: none; }
+  #subtitle-box.ds-box[data-mode="line"]:not(#_#_#_) .ds-text { min-height: calc(var(--ds-lh) * 2em); }
+  .ds-box:not(#_#_#_) .ask-witness { margin-top: 6px; padding-top: 6px; }
+  body.ds-on #hospital-hud-bar { visibility: hidden; }
   dialog.ward-card.ds-stage:not(#_#_#_) > section.ds-box { padding-top: 10px; }
   dialog.ward-card.ds-stage:not(#_#_#_) .ds-text { max-height: calc(var(--ds-lh) * 5em); }
   .touch-mode #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) { --ds-font: 15px; --ds-bust: 80px; bottom: 80px; width: min(60vw, 560px); padding: 18px 18px 10px; }

@@ -40,7 +40,7 @@ function openCard(manager){
  d.oncancel=event=>{event.preventDefault();if(!paper.hidden)toggle();else close('leave');};
  function key(event){
    if(event.ctrlKey||event.altKey||event.metaKey)return;
-   // The shared stage owns typing, the answer cursor (W/S, arrows, E), R for the rule sheet and L for the log.
+   // The shared stage owns typing, the answer cursor (W/S or arrows, then E), R for the rule sheet and L for the log.
    if(dialogueStage.cardKey(event,d,{paper,tab,toggle})){event.stopImmediatePropagation();return;}
    event.stopImmediatePropagation();
    if(event.repeat)return;
@@ -65,7 +65,7 @@ function openCard(manager){
    d.querySelector('p').textContent=body;
    d.querySelector('aside span').textContent=caption;
    d.querySelector('.ward-still').innerHTML=art;
-   tab.textContent=dialogueStage.installed?'醫院守則　R':options.length===1?'醫院守則':'醫院守則　E';
+   tab.textContent=options.length===1?'醫院守則':'醫院守則　E';
    nav.replaceChildren();
    options.forEach(([label,value],i)=>{
      const b=document.createElement('button');

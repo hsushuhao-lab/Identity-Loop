@@ -127,8 +127,14 @@ export class ChoiceGuard {
 
 export class MenuCursor {
   constructor(count = 0, start = 0) { this.reset(count, start); }
-  reset(count, start = 0) { this.count = Math.max(0, count); this.index = this.count ? Math.max(0, Math.min(this.count - 1, start)) : -1; this.moved = false; }
-  move(step) { if (!this.count) return -1; this.index = (this.index + step + this.count) % this.count; this.moved = true; return this.index; }
+  // start -1: nothing is marked until the player moves the cursor.
+  reset(count, start = 0) { this.count = Math.max(0, count); this.index = this.count ? Math.max(-1, Math.min(this.count - 1, start)) : -1; this.moved = false; }
+  move(step) {
+    if (!this.count) return -1;
+    this.index = this.index < 0 ? (step > 0 ? 0 : this.count - 1) : (this.index + step + this.count) % this.count;
+    this.moved = true;
+    return this.index;
+  }
   set(index) { if (index >= 0 && index < this.count) this.index = index; return this.index; }
 }
 
@@ -350,9 +356,8 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
       b.classList.toggle('ds-cur', i === cursor.index);
       if (b.dsMenu) return;
       b.dsMenu = true;
-      const point = () => { const k = menuButtons.indexOf(b); if (k >= 0) paintCursor(cursor.set(k)); };
-      b.addEventListener('pointerenter', point);
-      b.addEventListener('focus', point);
+      // Keyboard focus carries the cursor; a resting mouse never chooses for the player.
+      b.addEventListener('focus', () => { const k = menuButtons.indexOf(b); if (k >= 0 && cursor.index >= 0) paintCursor(cursor.set(k)); });
     });
     guard.open(now());
   }
@@ -365,6 +370,7 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
   const confirmKey = e => ['KeyE', 'Enter', 'Space', 'NumpadEnter'].includes(e.code);
   const plainKey = e => !(e.ctrlKey || e.altKey || e.metaKey || e.isComposing);
   const eat = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  const otherControl = node => Boolean(node?.closest?.('button,summary,a,input,select,textarea') && !menuButtons.includes(node));
 
   /* ---- host: #subtitle-box ---- */
   const box = doc.getElementById('subtitle-box');
@@ -506,12 +512,17 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
     });
     type(p, body, { onReady: ready => { section.classList.toggle('ds-ready', ready); if (ready) guard.open(now()); } });
     p.scrollTop = 0;
-    // These three scenes always answered E with "leave"; the cursor starts there.
-    const leaveFirst = ['secretary', 'chalk', 'rest'].includes(d.dataset.cut) && buttons.length > 1;
+    // What E meant before the cursor existed still holds until the player moves it:
+    // with the rule sheet on offer E opens the sheet, and three scenes answer E with "leave".
+    const tab = section.querySelector('header button:not(.ds-log-open)');
+    const many = buttons.length > 1;
+    const rulesFirst = many && Boolean(tab && !tab.hidden);
+    const leaveFirst = many && !rulesFirst && ['secretary', 'chalk', 'rest'].includes(d.dataset.cut);
     const leaveAt = options.findIndex(o => o?.[1] === 'leave');
-    d.dsLeaveFirst = leaveFirst;
-    menu(buttons, leaveFirst ? (leaveAt >= 0 ? leaveAt : buttons.length - 1) : 0);
-    paintCursor(cursor.index, true);
+    d.dsKeepE = rulesFirst || leaveFirst;
+    menu(buttons, rulesFirst ? -1 : leaveFirst ? (leaveAt >= 0 ? leaveAt : buttons.length - 1) : 0);
+    if (tab) tab.textContent = rulesFirst ? '醫院守則　E' : '醫院守則　R';
+    if (cursor.index >= 0) paintCursor(cursor.index, true);
   };
   // Returns true when the stage handled the key; otherwise the card's own keys run.
   dialogueStage.cardKey = (event, d, { paper, tab, toggle } = {}) => {
@@ -521,15 +532,26 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
     if (event.code === 'KeyL') { event.preventDefault(); if (!event.repeat) openLog(); return true; }
     if (event.code === 'KeyR' && tab && !tab.hidden) { event.preventDefault(); if (!event.repeat) toggle?.(); return true; }
     const step = moveKey(event);
-    if (step) { event.preventDefault(); if (!p?.typer?.busy) paintCursor(cursor.move(step), true); return true; }
+    if (step) {
+      event.preventDefault();
+      if (!p?.typer?.busy) {
+        paintCursor(cursor.move(step), true);
+        if (d.dsKeepE && tab && !tab.hidden) tab.textContent = '醫院守則　R';
+      }
+      return true;
+    }
     if (/^[1-9]$/.test(event.key) && p?.typer?.busy) { event.preventDefault(); if (!event.repeat) p.typer.complete(); return true; }
     if (!confirmKey(event)) return false;
+    // Enter and Space belong to whatever control has the keyboard; E acts on the cursor.
+    const focused = event.code === 'KeyE' ? null : menuButtons.find(b => b === doc.activeElement);
+    if (event.code !== 'KeyE' && !focused && otherControl(doc.activeElement)) return false;
     event.preventDefault();
     if (event.repeat) return true;
     if (p?.typer?.complete()) return true;
     if (!guard.armed(now())) return true;
-    if (d.dsLeaveFirst && !cursor.moved) return false;
-    menuButtons[cursor.index]?.click();
+    if (focused) { focused.click(); return true; }
+    if (menuButtons.length > 1 && d.dsKeepE && !cursor.moved) return false;
+    (menuButtons[cursor.index] || menuButtons[0])?.click();
     return true;
   };
 
@@ -576,9 +598,11 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
     const step = moveKey(event);
     if (step) { eat(event); if (!choiceTyper?.busy) paintCursor(cursor.move(step), true); return; }
     if (!confirmKey(event)) return;
+    const focused = event.code === 'KeyE' ? null : menuButtons.find(b => b === doc.activeElement);
+    if (event.code !== 'KeyE' && !focused && otherControl(doc.activeElement)) return;
     eat(event);
     if (event.repeat || choiceTyper?.complete() || !guard.armed(now())) return;
-    menuButtons[cursor.index]?.click();
+    (focused || menuButtons[cursor.index])?.click();
   }, true);
   modal?.addEventListener('click', e => { if (choiceOpen() && e.target.closest?.('#story-choice-body')) choiceTyper?.complete(); });
 

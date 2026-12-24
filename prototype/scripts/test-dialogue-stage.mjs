@@ -71,6 +71,10 @@ test('the answer cursor wraps and remembers that the player moved it', () => {
   assert.equal(cursor.move(-1), 2); assert.equal(cursor.move(1), 0); assert.equal(cursor.moved, true);
   assert.equal(cursor.set(1), 1); assert.equal(cursor.set(9), 1);
   assert.equal(new MenuCursor(0).move(1), -1);
+  const unset = new MenuCursor(4, -1);           // nothing marked until the player moves
+  assert.equal(unset.index, -1); assert.equal(unset.moved, false);
+  assert.equal(unset.move(1), 0);
+  unset.reset(4, -1); assert.equal(unset.move(-1), 3); assert.equal(unset.moved, true);
 });
 
 test('line -> question -> line is one session; the end restores once', () => {
