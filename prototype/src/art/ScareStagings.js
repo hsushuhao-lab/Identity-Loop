@@ -1,0 +1,1132 @@
+import * as THREE from 'three';
+import { disposeZoneArt } from './ArtResources.js';
+import { findBehindFloorSpot, obstacles, pathClear } from './HallClearance.js';
+import { lightDipLevel, lightDipPlan } from './ScareLibrary.js';
+
+// Every staging here is built from primitives and painted canvases, owns no
+// collider, ignores the E ray, and releases all of its resources on dispose.
+// Each one runs three phases: precursor -> payoff -> aftermath.
+
+const UP = new THREE.Vector3(0, 1, 0);
+const _fwd = new THREE.Vector3();
+const _to = new THREE.Vector3();
+function noHit() {}
+
+const smooth = (t, a = 0, b = 1) => THREE.MathUtils.smoothstep(t, a, b);
+const clamp01 = v => Math.max(0, Math.min(1, v));
+
+function paint(w, h, draw) {
+  try {
+    const canvas = globalThis.document?.createElement?.('canvas');
+    if (!canvas) return null;
+    canvas.width = w; canvas.height = h;
+    const c = canvas.getContext?.('2d');
+    if (!c?.createRadialGradient) return null;
+    draw(c, w, h);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
+  } catch { return null; }
+}
+
+function drawFace(c, w, h) {
+  c.clearRect(0, 0, w, h);
+  const skin = c.createRadialGradient(w / 2, h * .44, w * .06, w / 2, h * .5, w * .6);
+  skin.addColorStop(0, '#cfcdbb'); skin.addColorStop(.68, '#8d917e'); skin.addColorStop(1, '#353a33');
+  c.fillStyle = skin;
+  c.beginPath(); c.ellipse(w / 2, h / 2, w * .41, h * .47, 0, 0, Math.PI * 2); c.fill();
+  for (const side of [-1, 1]) {
+    const x = w / 2 + side * w * .17, y = h * .41;
+    const socket = c.createRadialGradient(x, y, 1, x, y, w * .16);
+    socket.addColorStop(0, '#000'); socket.addColorStop(.58, '#0c0908'); socket.addColorStop(1, 'rgba(44,32,30,0)');
+    c.fillStyle = socket;
+    c.beginPath(); c.ellipse(x, y, w * .16, h * .11, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ebe8d6';
+    c.beginPath(); c.arc(x - side * 2, y + 2, w * .013, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = 'rgba(28,26,22,.5)'; c.fillRect(w / 2 - 3, h * .49, 6, h * .1);
+  const mouth = c.createRadialGradient(w / 2, h * .75, 1, w / 2, h * .75, w * .21);
+  mouth.addColorStop(0, '#000'); mouth.addColorStop(.7, '#160706'); mouth.addColorStop(1, 'rgba(62,22,20,0)');
+  c.fillStyle = mouth;
+  c.beginPath(); c.ellipse(w / 2, h * .75, w * .13, h * .125, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(5,5,5,.92)'; c.lineCap = 'round';
+  for (let i = 0; i < 24; i++) {
+    c.lineWidth = 1 + i % 4;
+    const x = w * (.1 + .8 * ((i * 37) % 24) / 24);
+    c.beginPath(); c.moveTo(x, 0);
+    c.bezierCurveTo(x + ((i % 5) - 2) * 6, h * .2, x + ((i % 3) - 1) * 10, h * .34, x + ((i % 7) - 3) * 5, h * (.28 + .42 * ((i * 13) % 10) / 10));
+    c.stroke();
+  }
+}
+
+function drawPalm(c, w, h) {
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = 'rgba(196,196,178,.92)';
+  c.beginPath(); c.ellipse(w / 2, h * .68, w * .3, h * .24, 0, 0, Math.PI * 2); c.fill();
+  for (let i = 0; i < 4; i++) {
+    const x = w * (.24 + i * .17);
+    c.beginPath(); c.ellipse(x, h * .3 + Math.abs(i - 1.5) * h * .05, w * .062, h * .22, (i - 1.5) * .09, 0, Math.PI * 2); c.fill();
+  }
+  c.beginPath(); c.ellipse(w * .13, h * .62, w * .06, h * .15, -.7, 0, Math.PI * 2); c.fill();
+}
+
+function drawStander(c, w, h) {
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = '#050606';
+  c.beginPath(); c.ellipse(w / 2, h * .1, w * .13, h * .075, 0, 0, Math.PI * 2); c.fill();
+  // hair falling past the shoulders
+  c.fillRect(w * .34, h * .08, w * .32, h * .2);
+  c.beginPath();
+  c.moveTo(w * .27, h * .2); c.lineTo(w * .73, h * .2); c.lineTo(w * .8, h * .62);
+  c.lineTo(w * .68, h * .98); c.lineTo(w * .56, h * .98); c.lineTo(w * .5, h * .7);
+  c.lineTo(w * .44, h * .98); c.lineTo(w * .32, h * .98); c.lineTo(w * .2, h * .62);
+  c.closePath(); c.fill();
+  c.fillRect(w * .13, h * .22, w * .09, h * .38);
+  c.fillRect(w * .78, h * .22, w * .09, h * .38);
+}
+
+function drawBust(c, w, h, eyes) {
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = eyes ? 'rgba(4,5,5,.9)' : 'rgba(16,20,19,.62)';
+  c.beginPath(); c.ellipse(w / 2, h * .36, w * .19, h * .25, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(w / 2, h * 1.02, w * .46, h * .42, 0, 0, Math.PI * 2); c.fill();
+  if (eyes) {
+    c.fillStyle = '#d8d6c2';
+    for (const side of [-1, 1]) { c.beginPath(); c.arc(w / 2 + side * w * .07, h * .34, w * .016, 0, Math.PI * 2); c.fill(); }
+  }
+}
+
+function drawCrowd(c, w, h) {
+  const wall = c.createLinearGradient(0, 0, 0, h);
+  wall.addColorStop(0, '#9fae8c'); wall.addColorStop(.25, '#55624e'); wall.addColorStop(1, '#141a16');
+  c.fillStyle = wall; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(232,240,206,.85)'; c.fillRect(w * .2, 0, w * .6, h * .03);
+  c.strokeStyle = 'rgba(10,14,12,.5)'; c.lineWidth = 3;
+  for (const x of [.33, .66]) { c.beginPath(); c.moveTo(w * x, 0); c.lineTo(w * x, h); c.stroke(); }
+  const rows = [
+    [.2, .52, .3], [.4, .5, .31], [.6, .51, .3], [.8, .53, .3],
+    [.1, .62, .36], [.3, .64, .38], [.5, .6, .4], [.7, .65, .37], [.9, .62, .36],
+    [.44, .86, .2]
+  ];
+  for (const [x, y, s] of rows) {
+    const px = w * x, py = h * y, r = w * s * .16;
+    c.fillStyle = '#050706';
+    c.beginPath(); c.ellipse(px, py - r * 2.1, r * .78, r, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(px - r * 1.9, h); c.lineTo(px - r * 1.7, py - r * .7);
+    c.quadraticCurveTo(px, py - r * 1.5, px + r * 1.7, py - r * .7); c.lineTo(px + r * 1.9, h); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(214,214,190,.9)';
+    for (const side of [-1, 1]) { c.beginPath(); c.arc(px + side * r * .28, py - r * 2.15, Math.max(1.2, r * .07), 0, Math.PI * 2); c.fill(); }
+  }
+}
+
+function lambert(color, extra) { return new THREE.MeshLambertMaterial({ color, ...extra }); }
+function basic(color, extra) { return new THREE.MeshBasicMaterial({ color, ...extra }); }
+function mesh(parent, geometry, material, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geometry, material);
+  m.position.set(x, y, z); m.raycast = noHit; m.castShadow = false; m.receiveShadow = false;
+  parent.add(m);
+  return m;
+}
+function plane(parent, map, width, height, { color = 0xffffff, opacity = 1, x = 0, y = 0, z = 0, fallback = 0x8f937f } = {}) {
+  const material = basic(map ? color : fallback, { map, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  const m = mesh(parent, new THREE.PlaneGeometry(width, height), material, x, y, z);
+  m.renderOrder = 3;
+  return m;
+}
+
+// A barefoot patient in a ward gown. Local +Z faces forward.
+export function buildPatientFigure() {
+  const root = new THREE.Group();
+  const gown = lambert(0x7f8b86, { emissive: 0x0b0e0d });
+  const skin = lambert(0xa7a493, { emissive: 0x0d0d0b });
+  const hair = lambert(0x0a0b0b);
+  for (const x of [-.085, .085]) mesh(root, new THREE.CylinderGeometry(.05, .045, .62, 7), skin, x, .31, 0);
+  mesh(root, new THREE.CylinderGeometry(.18, .28, .94, 10), gown, 0, 1.02, 0);
+  const shoulders = mesh(root, new THREE.SphereGeometry(.235, 10, 6), gown, 0, 1.44, 0);
+  shoulders.scale.set(1, .42, .62);
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(side * .245, 1.43, 0); root.add(pivot);
+    mesh(pivot, new THREE.CylinderGeometry(.045, .036, .64, 7), skin, 0, -.32, 0);
+    mesh(pivot, new THREE.SphereGeometry(.05, 7, 5), skin, 0, -.67, 0).scale.set(.8, 1.3, .5);
+    pivot.rotation.z = side * .05;
+    arms.push(pivot);
+  }
+  mesh(root, new THREE.CylinderGeometry(.045, .05, .1, 7), skin, 0, 1.53, 0);
+  const head = new THREE.Group(); head.position.set(0, 1.645, 0); root.add(head);
+  mesh(head, new THREE.SphereGeometry(.105, 12, 9), skin).scale.set(1, 1.18, 1.04);
+  const cap = mesh(head, new THREE.SphereGeometry(.114, 12, 8, 0, Math.PI * 2, 0, Math.PI * .56), hair, 0, .012, -.012);
+  cap.scale.set(1.02, 1.2, 1.08);
+  mesh(head, new THREE.BoxGeometry(.22, .34, .05), hair, 0, -.13, -.085);
+  const face = plane(head, paint(128, 160, drawFace), .2, .25, { color: 0xb9b9ac, z: .104, fallback: 0x6f7366 });
+  return { root, head, arms, face };
+}
+
+function horizontalForward(env, out = _fwd) {
+  const { camera, controller } = env;
+  if (typeof camera?.getWorldDirection === 'function') {
+    camera.getWorldDirection(out); out.y = 0;
+    if (out.lengthSq() > 1e-4) return out.normalize();
+  }
+  const yaw = controller?.yaw || 0;
+  return out.set(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+}
+
+function groundY(env) {
+  const { controller } = env;
+  return (controller.position.y ?? 1.7) - (controller.eyeHeight ?? 1.7);
+}
+
+function standable(env, x, z) {
+  const { controller } = env;
+  if (controller.checkCollision?.(x, z)) return false;
+  if (!controller.supportedHeight) return true;
+  const y = controller.supportedHeight(x, z);
+  return Number.isFinite(y) && Math.abs(y - groundY(env)) < .09;
+}
+
+// Free walking distance from a point along a direction.
+function freeRun(env, ox, oz, dx, dz, max, step = .2) {
+  let d = 0;
+  while (d + step <= max && standable(env, ox + dx * (d + step), oz + dz * (d + step))) d += step;
+  return d;
+}
+
+function sightClear(env, point) {
+  const eye = env.camera?.position || env.controller.position;
+  return pathClear(obstacles(env.zone, env.controller), eye, { x: point.x, y: groundY(env), z: point.z }, .04);
+}
+
+// dot: how squarely the player faces the point. dist: horizontal metres.
+function gaze(env, point) {
+  const eye = env.camera?.position || env.controller.position;
+  _to.set(point.x - eye.x, 0, point.z - eye.z);
+  const dist = _to.length();
+  const dot = dist > 1e-4 ? horizontalForward(env).dot(_to.divideScalar(dist)) : 1;
+  return { dot, dist };
+}
+const unseen = look => look.dot < .42;
+
+// The nearest solid wall beside a point: a tall, wide collider face.
+function wallBeside(env, px, pz, dx, dz, max = 4.2) {
+  const run = freeRun(env, px, pz, dx, dz, max, .1);
+  if (run >= max - .11) return null;
+  const hx = px + dx * (run + .1), hz = pz + dz * (run + .1);
+  const y = groundY(env);
+  const boxes = env.zone.colliders ?? env.controller.colliders ?? [];
+  let best = null;
+  for (const box of boxes) {
+    if (!box?.isBox3 || box.isEmpty() || box.min.y > y + .35 || box.max.y < y + 2.15) continue;
+    if (hx < box.min.x - .5 || hx > box.max.x + .5 || hz < box.min.z - .5 || hz > box.max.z + .5) continue;
+    // Which face looks back at the probe?
+    const alongX = Math.abs(dx) > Math.abs(dz);
+    const face = alongX ? (dx > 0 ? box.min.x : box.max.x) : (dz > 0 ? box.min.z : box.max.z);
+    const reach = alongX ? Math.abs(face - px) : Math.abs(face - pz);
+    const span = alongX ? [box.min.z, box.max.z, pz] : [box.min.x, box.max.x, px];
+    if (span[2] - span[0] < .75 || span[1] - span[2] < .75) continue;
+    if (reach < run - .2 || reach > run + .75) continue;
+    if (!best || reach < best.reach) {
+      const normal = alongX ? new THREE.Vector3(dx > 0 ? -1 : 1, 0, 0) : new THREE.Vector3(0, 0, dz > 0 ? -1 : 1);
+      const point = alongX ? new THREE.Vector3(face, y, pz) : new THREE.Vector3(px, y, face);
+      best = { reach, normal, point, yaw: Math.atan2(normal.x, normal.z), tangent: new THREE.Vector3(normal.z, 0, -normal.x) };
+    }
+  }
+  return best;
+}
+
+// A side wall a few metres ahead of the player, away from signs and doors.
+function wallAhead(env, distances = [5.2, 4.4, 6, 3.6, 6.8]) {
+  const eye = env.controller.position, f = horizontalForward(env).clone();
+  const right = new THREE.Vector3(-f.z, 0, f.x);
+  // Walls are axis aligned. Probe along the axis closest to the player's side.
+  const axis = Math.abs(right.x) > Math.abs(right.z) ? new THREE.Vector3(Math.sign(right.x), 0, 0) : new THREE.Vector3(0, 0, Math.sign(right.z));
+  const sides = env.random() < .5 ? [1, -1] : [-1, 1];
+  for (const d of distances) {
+    if (freeRun(env, eye.x, eye.z, f.x, f.z, d) < d - .21) continue;
+    const px = eye.x + f.x * d, pz = eye.z + f.z * d;
+    for (const side of sides) {
+      const wall = wallBeside(env, px, pz, axis.x * side, axis.z * side);
+      if (!wall || !sightClear(env, wall.point.clone().addScaledVector(wall.normal, .3))) continue;
+      if (wallOccupied(env, wall)) continue;
+      return wall;
+    }
+  }
+  return null;
+}
+
+function wallOccupied(env, wall) {
+  const area = new THREE.Box3().setFromCenterAndSize(
+    wall.point.clone().setY(wall.point.y + 1.5),
+    new THREE.Vector3(Math.abs(wall.tangent.x) * 1.5 + .5, 1.3, Math.abs(wall.tangent.z) * 1.5 + .5));
+  const bounds = new THREE.Box3();
+  for (const item of env.zone.interactables || []) {
+    if (!item?.isObject3D) continue;
+    if (bounds.setFromObject(item).intersectsBox(area)) return true;
+  }
+  return (env.zone.roomAreas || []).some(room => room.door && Math.hypot(room.door[0] - wall.point.x, room.door[2] - wall.point.z) < 1.5);
+}
+
+function ceilingAbove(env, x, z) {
+  const y = groundY(env);
+  try {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, y + 1.95, z), UP, .05, 3.2);
+    const hit = ray.intersectObject(env.zone.zoneGroup, true).find(h => h.object.visible && h.object.isMesh && !h.object.name.startsWith('Scare'));
+    if (hit && hit.point.y - y > 2.3) return hit.point.y;
+  } catch {}
+  return y + 3;
+}
+
+let building = null;
+class Staging {
+  constructor(env, id) {
+    this.env = env; this.id = id;
+    this.root = building = new THREE.Group(); this.root.name = 'Scare_' + id;
+    this.root.userData.scare = id;
+    env.zone.zoneGroup.add(this.root);
+    this.phase = 'precursor'; this.t = 0; this.pt = 0; this.maxLife = 28;
+    this.done = false;
+  }
+  to(phase) { this.phase = phase; this.pt = 0; }
+  cue(kind, point) { try { this.env.audio?.playScareCue?.(kind, point); } catch {} }
+  update(dt) {
+    if (this.done) return false;
+    this.t += dt; this.pt += dt;
+    if (this.t > this.maxLife || !this.root.parent) return false;
+    return this.step(dt) !== false;
+  }
+  dispose() {
+    if (this.done) return;
+    this.done = true;
+    this.env.lamp(1);
+    this.restore?.();
+    this.root.removeFromParent();
+    disposeZoneArt(this.root);
+  }
+}
+
+// 走廊盡頭的人影：每暗一次就近一段。
+class CorridorLunge extends Staging {
+  static stage(env) {
+    const eye = env.controller.position, f = horizontalForward(env).clone();
+    const run = freeRun(env, eye.x, eye.z, f.x, f.z, 15, .25);
+    if (run < 8.5) return null;
+    const far = new THREE.Vector3(eye.x + f.x * (run - .5), groundY(env), eye.z + f.z * (run - .5));
+    if (!sightClear(env, far)) return null;
+    return new CorridorLunge(env, f, run - .5);
+  }
+  constructor(env, dir, distance) {
+    super(env, 'corridor_lunge');
+    this.origin = env.controller.position.clone(); this.origin.y = groundY(env);
+    this.dir = dir; this.far = distance;
+    this.figure = buildPatientFigure();
+    this.root.add(this.figure.root);
+    this.figure.head.rotation.z = .32;
+    this.place(distance);
+    this.reduced = env.reduced;
+    this.stops = this.reduced ? [Math.max(3.2, distance * .3)] : [distance * .62, distance * .36, Math.max(2.5, distance * .17)];
+    this.plan = lightDipPlan(this.stops.length, { gap: .66, hold: .26, reduced: this.reduced });
+    this.moved = 0;
+    this.cue('hum', this.figure.root.position);
+  }
+  place(distance) {
+    const p = this.figure.root.position;
+    // Never closer than arm's length to wherever the player has walked.
+    const eye = this.env.controller.position;
+    const along = (eye.x - this.origin.x) * this.dir.x + (eye.z - this.origin.z) * this.dir.z;
+    const d = Math.max(distance, along + 2.2);
+    p.set(this.origin.x + this.dir.x * d, this.origin.y, this.origin.z + this.dir.z * d);
+    this.figure.root.rotation.y = Math.atan2(-this.dir.x, -this.dir.z);
+  }
+  step() {
+    const look = gaze(this.env, this.figure.root.position);
+    if (look.dist < 1.5 && this.phase !== 'aftermath') { this.figure.root.visible = false; this.to('aftermath'); }
+    if (this.phase === 'precursor') {
+      // Give the player a beat to notice someone standing where the hall ends.
+      if (this.pt > 3.4 || (this.pt > 1.5 && look.dot > .8)) { this.to('payoff'); this.cue('lightDip'); }
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      this.env.lamp(lightDipLevel(this.plan, this.pt, { dark: .1, reduced: this.reduced }));
+      while (this.moved < this.plan.length && this.pt >= (this.plan[this.moved][0] + this.plan[this.moved][1]) / 2) {
+        this.place(this.stops[this.moved]);
+        this.moved += 1;
+        if (this.moved < this.plan.length) this.cue('lightDip');
+      }
+      const end = this.plan.at(-1)[1] + .08;
+      if (this.pt >= end && !this.struck) {
+        this.struck = true;
+        this.figure.arms[0].rotation.x = -1.2; this.figure.arms[1].rotation.x = -1.05;
+        this.env.audio?.playJumpScareSting?.('flash', this.figure.root.position);
+        this.env.shock('figure', this.reduced ? .5 : .95);
+        this.env.controller?.triggerCameraJolt?.(.05);
+      }
+      if (this.pt >= end + .62) { this.to('aftermath'); this.cue('lightDip'); }
+      return true;
+    }
+    // One last slow dip takes the figure away.
+    const out = this.reduced ? 1.1 : .5;
+    this.env.lamp(1 - .86 * Math.sin(Math.PI * clamp01(this.pt / out)) * (this.reduced ? .5 : 1));
+    if (this.pt > out / 2) this.figure.root.visible = false;
+    if (this.pt > out && !this.settled) { this.settled = true; this.env.lamp(1); this.cue('settle'); }
+    return this.pt < out + 1.3;
+  }
+}
+
+function mountOnWall(root, wall, height = 1.5, proud = .012) {
+  root.position.copy(wall.point).addScaledVector(wall.normal, proud);
+  root.position.y = wall.point.y + height;
+  root.rotation.y = wall.yaw;
+}
+
+// 門上小窗貼上一張臉。
+class DoorFace extends Staging {
+  static stage(env) {
+    const wall = wallAhead(env);
+    return wall ? new DoorFace(env, wall) : null;
+  }
+  constructor(env, wall) {
+    super(env, 'door_face');
+    mountOnWall(this.root, wall, 1.52);
+    this.anchor = this.root.position.clone();
+    const steel = lambert(0x59605c);
+    for (const [x, y, w, h] of [[0, .3, .5, .05], [0, -.3, .5, .05], [-.225, 0, .05, .6], [.225, 0, .05, .6]]) {
+      mesh(this.root, new THREE.BoxGeometry(w, h, .035), steel, x, y, .012);
+    }
+    this.glass = plane(this.root, null, .4, .55, { fallback: 0x040606, opacity: .96, z: .002 });
+    this.face = plane(this.root, paint(128, 160, drawFace), .3, .38, { color: 0xd8d8cc, opacity: 0, y: -.18, z: .006 });
+    const palm = paint(64, 80, drawPalm);
+    this.palms = [-1, 1].map(side => {
+      const p = plane(this.root, palm, .11, .14, { opacity: 0, x: side * .12, y: -.12, z: .008, fallback: 0xb9b9a8 });
+      p.rotation.z = -side * .3; p.scale.x = side;
+      return p;
+    });
+    this.fog = plane(this.root, null, .2, .14, { fallback: 0xa9b3ad, opacity: 0, y: -.06, z: .01 });
+    this.maxLife = 30;
+  }
+  step(dt) {
+    const look = gaze(this.env, this.anchor);
+    if (this.phase === 'precursor') {
+      if (!this.knocked && this.pt > 4.5) { this.knocked = true; this.env.audio?.playSpatialCue?.('knock', this.anchor); }
+      if (look.dist < 5.2 && look.dot > .74 && this.pt > .6) {
+        this.to('payoff');
+        this.cue('glassThump', this.anchor);
+        this.env.shock('face', .55);
+        this.env.controller?.triggerCameraJolt?.(.03);
+      } else if (this.pt > 15 && unseen(look)) return false;
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      const rise = smooth(this.pt, 0, .09);
+      this.face.position.y = -.18 + .2 * rise;
+      this.face.material.opacity = rise;
+      for (const p of this.palms) p.material.opacity = smooth(this.pt, .05, .12) * .9;
+      this.face.rotation.z = Math.sin(this.pt * 5.2) * .035;
+      if (this.pt > 1.5 || (this.pt > .7 && unseen(look))) this.to('aftermath');
+      return true;
+    }
+    // It slides down out of the pane and leaves breath on the glass.
+    const drop = smooth(this.pt, 0, .5);
+    this.face.position.y = .02 - .2 * drop;
+    this.face.material.opacity = 1 - drop;
+    for (const p of this.palms) { p.position.y = -.12 - .22 * drop; p.material.opacity = .9 * (1 - smooth(this.pt, .2, 1.4)); }
+    this.fog.material.opacity = .22 * smooth(this.pt, 0, .4) * (1 - smooth(this.pt, 1.4, 4));
+    if (this.pt > 4 && (unseen(look) || look.dist > 9)) return false;
+    return this.pt < 14;
+  }
+}
+
+// 玻璃櫃的倒影裡，跟在你後面的那個人慢了半拍。
+class GlassDouble extends Staging {
+  static stage(env) {
+    const wall = wallAhead(env, [4.6, 5.4, 3.8, 6.2]);
+    return wall ? new GlassDouble(env, wall) : null;
+  }
+  constructor(env, wall) {
+    super(env, 'glass_double');
+    mountOnWall(this.root, wall, 1.52);
+    this.wall = wall; this.anchor = this.root.position.clone();
+    const wood = lambert(0x4a3a2c);
+    for (const [x, y, w, h] of [[0, .43, 1.3, .06], [0, -.43, 1.3, .06], [-.62, 0, .06, .8], [.62, 0, .06, .8]]) {
+      mesh(this.root, new THREE.BoxGeometry(w, h, .05), wood, x, y, .02);
+    }
+    mesh(this.root, new THREE.BoxGeometry(1.2, .8, .01), lambert(0x2e3a33), 0, 0, .001);
+    for (let i = 0; i < 5; i++) {
+      mesh(this.root, new THREE.PlaneGeometry(.17, .24), basic([0x8d8a74, 0x7c8079, 0x93886c][i % 3]), -.44 + i * .22, .08 - (i % 2) * .12, .009).rotation.z = (i % 3 - 1) * .04;
+    }
+    this.glass = plane(this.root, null, 1.18, .8, { fallback: 0x0a1210, opacity: .5, z: .03 });
+    this.self = plane(this.root, paint(96, 96, (c, w, h) => drawBust(c, w, h, false)), .46, .46, { opacity: 0, y: -.17, z: .034, fallback: 0x101413 });
+    this.other = plane(this.root, paint(96, 96, (c, w, h) => drawBust(c, w, h, true)), .52, .52, { opacity: 0, y: -.12, z: .032, fallback: 0x050606 });
+    this.trail = [];
+    this.along = 0; this.otherAlong = -2;
+    this.maxLife = 34;
+  }
+  // The player's coordinate along the wall, zero at the middle of the case.
+  playerAlong() {
+    const p = this.env.controller.position;
+    // A mirror shows you directly opposite yourself. Root +X is the tangent.
+    return (p.x - this.anchor.x) * this.wall.tangent.x + (p.z - this.anchor.z) * this.wall.tangent.z;
+  }
+  step(dt) {
+    const look = gaze(this.env, this.anchor);
+    const along = this.playerAlong();
+    this.trail.push([this.t, along]);
+    while (this.trail.length > 2 && this.trail[1][0] < this.t - .95) this.trail.shift();
+    const inPane = x => 1 - smooth(Math.abs(x), .34, .6);
+    const near = 1 - smooth(look.dist, 2.6, 4.2);
+    this.self.position.x = THREE.MathUtils.clamp(along, -.6, .6);
+    this.self.material.opacity = .8 * inPane(along) * near;
+    if (this.phase === 'precursor') {
+      const lagged = this.trail[0][1];
+      this.other.position.x = THREE.MathUtils.clamp(lagged, -.6, .6);
+      this.other.material.opacity = .85 * inPane(lagged) * near;
+      // The second reflection only shows once the player has stepped in front.
+      if (Math.abs(along) < .5 && look.dist < 2.7 && this.pt > .5) {
+        this.still = (this.still || 0) + dt;
+        if (this.still > .55) { this.to('payoff'); this.cue('swell', this.anchor); this.from = this.other.position.x; }
+      } else this.still = 0;
+      if (this.pt > 16 && unseen(look)) return false;
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      // It keeps walking after you have stopped, until it stands at your shoulder.
+      const k = smooth(this.pt, 0, 1.1);
+      this.other.position.x = THREE.MathUtils.clamp(THREE.MathUtils.lerp(this.from, this.self.position.x + .17, k), -.58, .58);
+      this.other.position.y = -.12 + .05 * k;
+      this.other.scale.setScalar(1 + .16 * k);
+      this.other.material.opacity = .95;
+      if (this.pt > 1.1 && !this.struck) { this.struck = true; this.env.shock('glass', .3); this.cue('glassThump', this.anchor); }
+      if (this.pt > 1.9 || look.dist > 4.5) this.to('aftermath');
+      return true;
+    }
+    this.other.material.opacity = .95 * (1 - smooth(this.pt, 0, .35));
+    if (this.pt > 3 && (unseen(look) || look.dist > 9)) return false;
+    return this.pt < 14;
+  }
+}
+
+// 屏風後面，躺著的剪影坐起來、站直、把手按在布上。
+class ScreenRiser extends Staging {
+  static stage(env) {
+    const eye = env.controller.position, f = horizontalForward(env).clone();
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    for (const d of [5.2, 4.4, 6.1]) {
+      if (freeRun(env, eye.x, eye.z, f.x, f.z, d) < d - .21) continue;
+      const px = eye.x + f.x * d, pz = eye.z + f.z * d;
+      for (const side of env.random() < .5 ? [1, -1] : [-1, 1]) {
+        const room = freeRun(env, px, pz, right.x * side, right.z * side, 2.4, .1);
+        const off = Math.min(room - .15, 1.5);
+        if (off < .7) continue;
+        const spot = new THREE.Vector3(px + right.x * side * off, groundY(env), pz + right.z * side * off);
+        if (!standable(env, spot.x, spot.z) || !sightClear(env, spot)) continue;
+        return new ScreenRiser(env, spot);
+      }
+    }
+    return null;
+  }
+  constructor(env, spot) {
+    super(env, 'screen_riser');
+    this.anchor = spot.clone(); this.anchor.y += 1;
+    this.root.position.copy(spot);
+    const eye = env.controller.position;
+    this.root.rotation.y = Math.atan2(eye.x - spot.x, eye.z - spot.z);
+    const steel = lambert(0x8d9692);
+    this.cloths = [];
+    for (let i = -1; i <= 1; i++) {
+      const panel = new THREE.Group(); panel.position.set(i * .62, 0, Math.abs(i) * .1); panel.rotation.y = -i * .32; this.root.add(panel);
+      for (const x of [-.3, .3]) mesh(panel, new THREE.CylinderGeometry(.012, .012, 1.78, 6), steel, x, .89, 0);
+      for (const y of [.22, 1.76]) mesh(panel, new THREE.BoxGeometry(.6, .022, .022), steel, 0, y, 0);
+      for (const x of [-.3, .3]) mesh(panel, new THREE.SphereGeometry(.028, 6, 5), lambert(0x1c1e1d), x, .028, 0);
+      const cloth = mesh(panel, new THREE.PlaneGeometry(.57, 1.5), new THREE.MeshLambertMaterial({ color: 0x7d9086, emissive: 0x2c3a30, emissiveIntensity: .9, side: THREE.DoubleSide }), 0, 1, 0);
+      this.cloths.push(cloth);
+    }
+    // The shadow is cast on the cloth itself, so it has no body to walk into.
+    this.shadow = plane(this.root, paint(128, 256, drawStander), .54, 1.46, { opacity: .0, y: .48, z: .008, fallback: 0x050606 });
+    this.shadow.scale.y = .3;
+    this.hand = plane(this.root, paint(64, 80, drawPalm), .13, .16, { color: 0x1a1e1c, opacity: 0, x: .2, y: 1.25, z: .012, fallback: 0x101211 });
+    this.maxLife = 34;
+  }
+  glow(level) { for (const cloth of this.cloths) cloth.material.emissiveIntensity = level; }
+  step(dt) {
+    const look = gaze(this.env, this.anchor);
+    if (look.dist < 1.15) { this.cue('curtain', this.anchor); return false; }
+    if (this.phase === 'precursor') {
+      this.shadow.material.opacity = .78 * smooth(this.pt, .2, 1.2);
+      if (look.dist < 6.4 && look.dot > .7 && this.pt > 1.2) { this.to('payoff'); this.cue('curtain', this.anchor); }
+      else if (this.pt > 16 && unseen(look)) return false;
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      // Lying, sitting, standing: the height of the shadow tells the story.
+      const rise = smooth(this.pt, .1, 1.25);
+      this.shadow.scale.y = .3 + .7 * rise;
+      this.shadow.position.y = .26 + .73 * (.3 + .7 * rise);
+      this.shadow.rotation.z = .05 * Math.sin(this.pt * 2.2) * (1 - rise);
+      if (this.pt > 1.7) {
+        this.hand.material.opacity = .9 * smooth(this.pt, 1.7, 1.85);
+        if (!this.struck) { this.struck = true; this.cue('glassThump', this.anchor); this.env.shock('screen', .42); this.env.controller?.triggerCameraJolt?.(.022); }
+      }
+      if (this.pt > 2.9) { this.to('aftermath'); this.cue('lightDip', this.anchor); }
+      return true;
+    }
+    // The lamp behind the cloth goes out. Nothing is there if you walk round.
+    const off = smooth(this.pt, 0, .5);
+    this.glow(.9 * (1 - off));
+    this.shadow.material.opacity = .78 * (1 - off);
+    this.hand.material.opacity = .9 * (1 - off);
+    if (this.pt > 3.5 && (unseen(look) || look.dist > 10)) return false;
+    return this.pt < 16;
+  }
+}
+
+// 通風口的格柵鬆開，一隻手垂下來。
+class VentHand extends Staging {
+  static stage(env) {
+    const eye = env.controller.position, f = horizontalForward(env).clone();
+    for (const d of [3.1, 2.7, 3.6]) {
+      if (freeRun(env, eye.x, eye.z, f.x, f.z, d + .4) < d + .19) continue;
+      const x = eye.x + f.x * d, z = eye.z + f.z * d;
+      return new VentHand(env, x, z, ceilingAbove(env, x, z));
+    }
+    return null;
+  }
+  constructor(env, x, z, ceiling) {
+    super(env, 'vent_hand');
+    const floor = groundY(env);
+    this.root.position.set(x, ceiling - .012, z);
+    this.anchor = new THREE.Vector3(x, floor + 1.9, z);
+    const steel = lambert(0x9aa39f), dark = basic(0x020303);
+    mesh(this.root, new THREE.BoxGeometry(.62, .02, .62), steel, 0, -.004, 0);
+    mesh(this.root, new THREE.BoxGeometry(.5, .012, .5), dark, 0, -.012, 0);
+    this.grille = new THREE.Group(); this.grille.position.set(-.25, -.02, 0); this.root.add(this.grille);
+    for (let i = 0; i < 7; i++) mesh(this.grille, new THREE.BoxGeometry(.5, .008, .03), steel, .25, 0, -.21 + i * .07).rotation.x = .5;
+    for (const zz of [-.25, .25]) mesh(this.grille, new THREE.BoxGeometry(.5, .014, .014), steel, .25, 0, zz);
+    // Reach to just above head height, whatever the ceiling.
+    const reach = Math.max(.9, Math.min(1.6, ceiling - floor - 1.93));
+    this.reach = reach;
+    this.arm = new THREE.Group(); this.arm.position.set(.05, 0, 0); this.root.add(this.arm);
+    const skin = lambert(0xa9a694, { emissive: 0x11110e });
+    mesh(this.arm, new THREE.CylinderGeometry(.05, .04, reach * .55, 8), lambert(0x7f8b86), 0, -reach * .275, 0);
+    this.fore = new THREE.Group(); this.fore.position.y = -reach * .55; this.arm.add(this.fore);
+    mesh(this.fore, new THREE.CylinderGeometry(.038, .03, reach * .36, 8), skin, 0, -reach * .18, 0);
+    this.palm = new THREE.Group(); this.palm.position.y = -reach * .36; this.fore.add(this.palm);
+    mesh(this.palm, new THREE.BoxGeometry(.075, .09, .026), skin, 0, -.045, 0);
+    this.fingers = [];
+    for (let i = 0; i < 4; i++) {
+      const knuckle = new THREE.Group(); knuckle.position.set(-.03 + i * .02, -.09, 0); this.palm.add(knuckle);
+      mesh(knuckle, new THREE.CylinderGeometry(.008, .0065, .08, 5), skin, 0, -.04, 0);
+      this.fingers.push(knuckle);
+    }
+    mesh(this.palm, new THREE.CylinderGeometry(.009, .007, .055, 5), skin, -.05, -.04, 0).rotation.z = -.7;
+    this.arm.scale.y = .001; this.arm.visible = false;
+    this.cue('ventRattle', this.anchor);
+    this.maxLife = 26;
+  }
+  step(dt) {
+    const look = gaze(this.env, this.anchor);
+    if (this.phase === 'precursor') {
+      // The grille shivers, then swings open on one edge.
+      const open = smooth(this.pt, .9, 1.25);
+      this.grille.rotation.z = -1.35 * open - .03 * Math.sin(this.pt * 31) * (1 - open) * (this.env.reduced ? 0 : 1);
+      if (this.pt > 1.25 && look.dist < 4.6 && look.dot > .55) {
+        this.to('payoff'); this.arm.visible = true;
+        this.env.audio?.playJumpScareSting?.('slam', this.anchor);
+        this.env.shock('vent', .6);
+        this.env.controller?.triggerCameraJolt?.(.035);
+      } else if (this.pt > 11 && unseen(look)) return false;
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      const drop = smooth(this.pt, 0, .16);
+      this.arm.scale.y = Math.max(.001, drop);
+      const swing = Math.exp(-this.pt * 1.3) * Math.sin(this.pt * 5.4);
+      this.arm.rotation.x = .42 * swing; this.fore.rotation.x = .3 * swing;
+      const curl = smooth(this.pt, .9, 1.5);
+      for (const [i, finger] of this.fingers.entries()) finger.rotation.x = curl * (1.1 + i * .12);
+      if (this.pt > 2.1) { this.to('aftermath'); this.cue('ventRattle', this.anchor); }
+      return true;
+    }
+    const up = smooth(this.pt, 0, .22);
+    this.arm.scale.y = Math.max(.001, 1 - up);
+    if (up >= 1) this.arm.visible = false;
+    this.grille.rotation.z = -1.35 + .12 * Math.exp(-this.pt * 1.2) * Math.sin(this.pt * 6);
+    if (this.pt > 3 && (unseen(look) || look.dist > 9)) return false;
+    return this.pt < 12;
+  }
+}
+
+function buildGurney() {
+  const root = new THREE.Group();
+  const steel = lambert(0x8e9895), sheet = lambert(0xb4b8ab, { emissive: 0x0c0d0b }), rubber = lambert(0x121413);
+  mesh(root, new THREE.BoxGeometry(.66, .05, 1.9), steel, 0, .62, 0);
+  mesh(root, new THREE.BoxGeometry(.62, .08, 1.84), lambert(0x4f5c59), 0, .685, 0);
+  const wheels = [];
+  for (const x of [-.29, .29]) for (const z of [-.82, .82]) {
+    mesh(root, new THREE.CylinderGeometry(.014, .014, .52, 6), steel, x, .35, z);
+    const wheel = mesh(root, new THREE.CylinderGeometry(.062, .062, .03, 10), rubber, x, .062, z);
+    wheel.rotation.z = Math.PI / 2; wheels.push(wheel);
+  }
+  for (const x of [-.29, .29]) mesh(root, new THREE.BoxGeometry(.02, .02, 1.64), steel, x, .2, 0);
+  // Somebody under a sheet: head, chest and feet give the cloth its shape.
+  const body = mesh(root, new THREE.SphereGeometry(.2, 12, 8), sheet, 0, .78, .05); body.scale.set(1.25, .6, 3.9);
+  mesh(root, new THREE.SphereGeometry(.12, 10, 7), sheet, 0, .83, -.72).scale.set(1, .9, 1.1);
+  mesh(root, new THREE.SphereGeometry(.09, 8, 6), sheet, 0, .83, .78).scale.set(1.5, 1, .8);
+  mesh(root, new THREE.BoxGeometry(.68, .012, 1.86), sheet, 0, .732, 0);
+  const arm = new THREE.Group(); arm.position.set(.3, .74, -.2); root.add(arm);
+  const skin = lambert(0xa9a694, { emissive: 0x0e0e0c });
+  mesh(arm, new THREE.CylinderGeometry(.036, .03, .5, 7), skin, 0, -.25, 0);
+  mesh(arm, new THREE.SphereGeometry(.045, 7, 5), skin, 0, -.53, 0).scale.set(.7, 1.3, .45);
+  arm.rotation.z = Math.PI / 2 - .12; arm.visible = false;
+  return { root, wheels, arm };
+}
+
+// 蓋著白布的推床自己滑過路口，或者朝你滑來。
+class GurneyPass extends Staging {
+  static stage(env) {
+    const eye = env.controller.position, f = horizontalForward(env).clone();
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    const run = freeRun(env, eye.x, eye.z, f.x, f.z, 14, .25);
+    const y = groundY(env);
+    // Prefer a crossing: a gap on both sides further down the hall.
+    for (const d of [5.5, 6.5, 4.6, 7.5, 8.5]) {
+      if (run < d + .4) break;
+      const cx = eye.x + f.x * d, cz = eye.z + f.z * d;
+      const left = freeRun(env, cx, cz, -right.x, -right.z, 6, .25), rightRun = freeRun(env, cx, cz, right.x, right.z, 6, .25);
+      if (left < 2.6 || rightRun < 2.6) continue;
+      const sign = env.random() < .5 ? 1 : -1;
+      const a = sign > 0 ? left : rightRun, b = sign > 0 ? rightRun : left;
+      const from = new THREE.Vector3(cx - right.x * sign * (a - .5), y, cz - right.z * sign * (a - .5));
+      const to = new THREE.Vector3(cx + right.x * sign * (b - .5), y, cz + right.z * sign * (b - .5));
+      return new GurneyPass(env, from, to, true);
+    }
+    if (run < 8) return null;
+    const start = Math.min(run - 1.2, 12.5);
+    const from = new THREE.Vector3(eye.x + f.x * start, y, eye.z + f.z * start);
+    const to = new THREE.Vector3(eye.x + f.x * 3.1, y, eye.z + f.z * 3.1);
+    if (!sightClear(env, from)) return null;
+    return new GurneyPass(env, from, to, false);
+  }
+  constructor(env, from, to, crossing) {
+    super(env, 'gurney_pass');
+    Object.assign(this, { from, to, crossing });
+    this.gurney = buildGurney();
+    this.root.add(this.gurney.root);
+    this.gurney.root.position.copy(from);
+    this.travel = from.distanceTo(to);
+    this.heading = to.clone().sub(from).normalize();
+    this.gurney.root.rotation.y = Math.atan2(this.heading.x, this.heading.z);
+    this.gurney.root.visible = !crossing;
+    this.speed = crossing ? 3.1 : 2.3;
+    this.gone = 0;
+    this.cue('wheelSqueak', from);
+    this.maxLife = 30;
+  }
+  step(dt) {
+    const p = this.gurney.root.position;
+    const look = gaze(this.env, p);
+    if (look.dist < 1.25) return false;
+    if (this.phase === 'precursor') {
+      if (this.pt > (this.crossing ? .9 : 1.6)) {
+        this.to('payoff');
+        this.gurney.root.visible = true;
+        this.env.audio?.playTrolleyWheelPass?.();
+        this.cue('gurneyRoll', p);
+      }
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      // It coasts: quick off the mark, slowing as it runs out of push.
+      const left = this.travel - this.gone;
+      const speed = this.crossing ? this.speed : Math.max(.25, this.speed * Math.min(1, left / 2.2));
+      // Stop short of the player however they have moved since it set off.
+      const blocked = !this.crossing && look.dist < 2.3;
+      const stride = blocked ? 0 : Math.min(left, speed * dt);
+      this.gone += stride;
+      p.addScaledVector(this.heading, stride);
+      for (const wheel of this.gurney.wheels) wheel.rotation.x += stride / .062;
+      this.gurney.root.rotation.z = Math.sin(this.gone * 7) * .006;
+      if (left <= .02 || blocked) {
+        this.to('aftermath');
+        if (!this.crossing) {
+          this.gurney.arm.visible = true;
+          this.env.audio?.playJumpScareSting?.('slam', p);
+          this.env.shock('gurney', .5);
+          this.env.controller?.triggerCameraJolt?.(.028);
+        } else this.cue('settle', p);
+      }
+      return true;
+    }
+    if (this.crossing) return false;
+    // The brake catches and an arm slips out from under the sheet.
+    const fall = smooth(this.pt, 0, .28);
+    this.gurney.arm.rotation.z = (Math.PI / 2 - .12) * (1 - fall) + .1 * Math.exp(-this.pt * 2) * Math.sin(this.pt * 9);
+    if (this.pt > 3 && (unseen(look) || look.dist > 11)) return false;
+    return this.pt < 15;
+  }
+}
+
+// 電梯門開，裡面站滿了面向你的人；門又關上。
+class LiftCrowd extends Staging {
+  static door(env) {
+    const core = env.zone?.verticalCore?.root;
+    if (!core?.isObject3D) return null;
+    core.updateWorldMatrix?.(true, false);
+    return { core, world: core.localToWorld(new THREE.Vector3(0, 0, 3.4)), front: core.localToWorld(new THREE.Vector3(0, 0, 1.4)) };
+  }
+  static ready(env) {
+    const door = LiftCrowd.door(env);
+    if (!door) return false;
+    const look = gaze(env, door.world);
+    // Stand in the lobby, on the landing side of the doors, facing them.
+    const eye = env.controller.position;
+    const side = (eye.x - door.world.x) * (door.front.x - door.world.x) + (eye.z - door.world.z) * (door.front.z - door.world.z);
+    return side > 0 && look.dist > 2.6 && look.dist < 10.5 && look.dot > .35 && sightClear(env, door.front);
+  }
+  static stage(env) {
+    if (!LiftCrowd.ready(env)) return null;
+    return new LiftCrowd(env, LiftCrowd.door(env));
+  }
+  constructor(env, door) {
+    super(env, 'lift_crowd');
+    door.core.add(this.root);
+    this.anchor = door.world.clone();
+    const steel = lambert(0x747c7a);
+    this.leaves = [-1, 1].map(side => {
+      const pivot = new THREE.Group(); pivot.position.set(side * 1.13, 1.2, 3.745); this.root.add(pivot);
+      mesh(pivot, new THREE.BoxGeometry(1.12, 2.4, .02), steel, -side * .56, 0, 0);
+      mesh(pivot, new THREE.BoxGeometry(.012, 2.4, .024), lambert(0x2c302f), -side * 1.115, 0, 0);
+      return pivot;
+    });
+    this.crowd = plane(this.root, paint(256, 256, drawCrowd), 2.24, 2.4, { color: 0x999999, y: 1.2, z: 3.752, fallback: 0x1a211c });
+    this.crowd.rotation.y = Math.PI; this.crowd.renderOrder = 0; this.crowd.material.opacity = 1; this.crowd.material.transparent = false; this.crowd.material.depthWrite = true;
+    this.lamp = mesh(this.root, new THREE.BoxGeometry(.34, .05, .02), basic(0xffb84a), 0, 2.62, 3.69);
+    this.env.audio?.playElevatorChime?.();
+    this.maxLife = 12;
+  }
+  open(k) { for (const leaf of this.leaves) leaf.scale.x = Math.max(.04, 1 - .96 * k); }
+  step(dt) {
+    if (this.phase === 'precursor') {
+      if (this.pt > 1.05) { this.to('payoff'); this.env.audio?.playElevatorMotor?.(); }
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      this.open(smooth(this.pt, 0, .6));
+      // Lit from above, they are all already looking out.
+      const lean = smooth(this.pt, .6, 1.9);
+      this.crowd.material.color.setScalar(.6 + .4 * lean);
+      this.crowd.scale.setScalar(1 + .05 * lean);
+      if (this.pt > .62 && !this.struck) { this.struck = true; this.cue('crowd', this.anchor); this.env.shock('lift', .6); this.env.controller?.triggerCameraJolt?.(.03); }
+      if (this.pt > 1.95) { this.to('aftermath'); this.env.audio?.playJumpScareSting?.('slam', this.anchor); }
+      return true;
+    }
+    this.open(1 - smooth(this.pt, 0, .2));
+    this.lamp.material.color.setScalar(1 - smooth(this.pt, .3, .9));
+    return this.pt < 1.5;
+  }
+}
+
+const OWN_VOICE = Object.freeze([
+  '「……喂？我還在這一層。你先不要回頭。」',
+  '「是我。你剛剛點名的時候，多答了一聲。」',
+  '「不要掛。燈滅之前，把你身後那扇門數一遍。」',
+  '「我已經交班了。現在拿著手電筒的那個，是誰？」'
+]);
+
+// 聽筒裡是自己的聲音；話說完，整層的燈一起滅。
+class PhoneBlackout extends Staging {
+  static stage(env) {
+    const eye = env.controller.position;
+    let point = null, best = 14;
+    try {
+      env.zone.zoneGroup.traverseVisible(o => {
+        if (!/phone/i.test(o.name)) return;
+        const p = o.getWorldPosition(new THREE.Vector3());
+        const d = Math.hypot(p.x - eye.x, p.z - eye.z);
+        if (d > 2 && d < best) { best = d; point = p; }
+      });
+    } catch {}
+    if (!point) {
+      const f = horizontalForward(env);
+      point = new THREE.Vector3(eye.x - f.x * 4.5 - f.z * 2, groundY(env) + 1.1, eye.z - f.z * 4.5 + f.x * 2);
+    }
+    return new PhoneBlackout(env, point);
+  }
+  constructor(env, point) {
+    super(env, 'phone_blackout');
+    this.point = point;
+    this.line = OWN_VOICE[Math.floor(env.random() * OWN_VOICE.length) % OWN_VOICE.length];
+    this.dark = env.reduced ? .5 : .1;
+    this.cue('phoneRing', point);
+    this.maxLife = 20;
+  }
+  step() {
+    if (this.phase === 'precursor') {
+      if (this.pt > 2.3 && !this.spoke) {
+        this.spoke = true;
+        this.cue('ownVoice', this.point);
+        this.env.subtitle('聽筒', this.line, 3200);
+      }
+      if (this.pt > 5.3) { this.to('payoff'); this.cue('breaker'); this.env.shock('blackout', .35); }
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      // One slow fall into the dark. Nothing flickers.
+      const fall = this.env.reduced ? 1.1 : .32;
+      this.env.lamp(1 - (1 - this.dark) * smooth(this.pt, 0, fall));
+      if (this.pt > 1.1 && !this.ran) { this.ran = true; this.cue('runPast', this.point); }
+      if (this.pt > 2.9 && !this.breathed) { this.breathed = true; this.env.audio?.playThreatApproach?.('breath'); }
+      if (this.pt > 4.2) { this.to('aftermath'); this.cue('lightDip'); }
+      return true;
+    }
+    this.env.lamp(this.dark + (1 - this.dark) * smooth(this.pt, 0, 1.3));
+    return this.pt < 1.9;
+  }
+}
+
+// 腳步聲停在身後。回頭沒有人；再轉回來，它站在你剛才面對的地方。
+class FalseTurn extends Staging {
+  static stage(env) {
+    const behind = findBehindFloorSpot(env.controller, env.camera, [2.2, 2.6, 1.9], env.zone);
+    if (!behind) return null;
+    const eye = env.controller.position, f = horizontalForward(env);
+    if (freeRun(env, eye.x, eye.z, f.x, f.z, 2.8) < 2.4) return null;
+    return new FalseTurn(env, new THREE.Vector3(behind.x, behind.y, behind.z));
+  }
+  constructor(env, behind) {
+    super(env, 'false_turn');
+    this.behind = behind;
+    this.figure = buildPatientFigure();
+    this.figure.root.visible = false;
+    this.figure.head.rotation.z = -.38;
+    this.root.add(this.figure.root);
+    env.audio?.playBehindFootstepHalt?.(behind);
+    this.maxLife = 26;
+  }
+  // Somewhere close on open floor, directly behind wherever the player now faces.
+  plant() {
+    const env = this.env, eye = env.controller.position, f = horizontalForward(env);
+    for (const d of [2.05, 2.4, 1.75]) {
+      const x = eye.x - f.x * d, z = eye.z - f.z * d;
+      if (freeRun(env, eye.x, eye.z, -f.x, -f.z, d + .3) < d) continue;
+      this.figure.root.position.set(x, groundY(env), z);
+      this.figure.root.rotation.y = Math.atan2(eye.x - x, eye.z - z);
+      return true;
+    }
+    return false;
+  }
+  step(dt) {
+    if (this.phase === 'precursor') {
+      if (!this.breathed && this.pt > .8) { this.breathed = true; this.env.audio?.playThreatApproach?.('breath', this.behind); }
+      if (!this.planted) {
+        const look = gaze(this.env, this.behind);
+        if (look.dot > .62) {
+          // Nobody there. Hold the empty hall for a moment before moving in.
+          this.emptyFor = (this.emptyFor || 0) + dt;
+          if (this.emptyFor > .55) { if (!this.plant()) return false; this.planted = true; this.figure.root.visible = true; this.pt = 0; }
+        } else if (this.pt > 8) return false;
+        return true;
+      }
+      const look = gaze(this.env, this.figure.root.position);
+      if (look.dist < 1.05 || look.dist > 7) return false;
+      if (look.dot > .6) {
+        this.to('payoff');
+        this.figure.arms[0].rotation.x = -1.25;
+        this.env.audio?.playJumpScareSting?.('flash', this.figure.root.position);
+        this.env.shock('figure', this.env.reduced ? .5 : 1);
+        this.env.controller?.triggerCameraJolt?.(.055);
+      } else if (this.pt > 9) return false;
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      this.figure.head.rotation.z = -.38 - .2 * smooth(this.pt, 0, .5);
+      if (this.pt > .7) { this.to('aftermath'); this.cue('lightDip'); }
+      return true;
+    }
+    // One dip, and the hall is empty again.
+    const out = this.env.reduced ? 1 : .46;
+    this.env.lamp(1 - (this.env.reduced ? .4 : .88) * Math.sin(Math.PI * clamp01(this.pt / out)));
+    if (this.pt > out / 2) this.figure.root.visible = false;
+    if (this.pt > out && !this.settled) { this.settled = true; this.env.lamp(1); this.cue('settle'); }
+    return this.pt < out + 1.2;
+  }
+}
+
+function buildWheelchair() {
+  const root = new THREE.Group();
+  const steel = lambert(0x929b98), vinyl = lambert(0x4d4238), rubber = lambert(0x131514);
+  mesh(root, new THREE.BoxGeometry(.44, .03, .42), vinyl, 0, .5, 0);
+  const back = mesh(root, new THREE.BoxGeometry(.44, .42, .025), vinyl, 0, .74, -.21); back.rotation.x = -.1;
+  const wheels = [];
+  for (const x of [-.27, .27]) {
+    const wheel = mesh(root, new THREE.TorusGeometry(.29, .016, 6, 22), rubber, x, .3, -.1); wheel.rotation.y = Math.PI / 2; wheels.push(wheel);
+    const rim = mesh(root, new THREE.TorusGeometry(.26, .006, 5, 20), steel, x * 1.1, .3, -.1); rim.rotation.y = Math.PI / 2;
+    for (let i = 0; i < 4; i++) { const spoke = mesh(root, new THREE.BoxGeometry(.006, .56, .006), steel, x, .3, -.1); spoke.rotation.x = i * Math.PI / 4; wheels.push(spoke); }
+    mesh(root, new THREE.CylinderGeometry(.011, .011, .5, 6), steel, x * .85, .72, -.23);
+    mesh(root, new THREE.CylinderGeometry(.014, .014, .1, 6), rubber, x * .85, .96, -.27).rotation.x = Math.PI / 2;
+    mesh(root, new THREE.BoxGeometry(.03, .02, .34), steel, x * .85, .66, -.03);
+    mesh(root, new THREE.CylinderGeometry(.01, .01, .44, 6), steel, x * .8, .28, .22).rotation.x = .2;
+    mesh(root, new THREE.BoxGeometry(.13, .012, .1), steel, x * .5, .09, .3);
+    mesh(root, new THREE.CylinderGeometry(.06, .06, .024, 10), rubber, x * .8, .06, .2).rotation.z = Math.PI / 2;
+  }
+  // A folded ward blanket left on the seat.
+  mesh(root, new THREE.BoxGeometry(.3, .05, .26), lambert(0x99a092), 0, .54, .02);
+  return { root, wheels };
+}
+
+// 空輪椅背對著你。你一看它，它就慢慢轉過來，再往前滑半步。
+class WheelchairTurn extends Staging {
+  static stage(env) {
+    const eye = env.controller.position, f = horizontalForward(env).clone();
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    for (const d of [5.4, 4.6, 6.3]) {
+      if (freeRun(env, eye.x, eye.z, f.x, f.z, d + .6) < d + .39) continue;
+      const side = env.random() < .5 ? 1 : -1;
+      const px = eye.x + f.x * d, pz = eye.z + f.z * d;
+      const off = Math.min(.9, Math.max(0, freeRun(env, px, pz, right.x * side, right.z * side, 1.6, .1) - .5));
+      const spot = new THREE.Vector3(px + right.x * side * off, groundY(env), pz + right.z * side * off);
+      if (!standable(env, spot.x, spot.z) || !sightClear(env, spot)) continue;
+      return new WheelchairTurn(env, spot, f);
+    }
+    return null;
+  }
+  constructor(env, spot, away) {
+    super(env, 'wheelchair_turn');
+    this.chair = buildWheelchair();
+    this.root.add(this.chair.root);
+    this.chair.root.position.copy(spot);
+    // Local +Z is the way the seat faces.
+    this.yaw0 = Math.atan2(away.x, away.z) + (env.random() - .5) * .5;
+    this.chair.root.rotation.y = this.yaw0;
+    this.maxLife = 34;
+  }
+  step(dt) {
+    const p = this.chair.root.position;
+    const look = gaze(this.env, p);
+    if (look.dist < 1.1) return false;
+    if (this.phase === 'precursor') {
+      if (look.dist < 5 && look.dot > .72 && this.pt > .8) {
+        this.to('payoff');
+        const eye = this.env.controller.position;
+        this.yaw1 = Math.atan2(eye.x - p.x, eye.z - p.z);
+        // Take the short way round.
+        this.turn = Math.atan2(Math.sin(this.yaw1 - this.yaw0), Math.cos(this.yaw1 - this.yaw0));
+        this.start = p.clone();
+        this.cue('wheelSqueak', p);
+      } else if (this.pt > 16 && unseen(look)) return false;
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      const k = smooth(this.pt, .15, 1.5);
+      this.chair.root.rotation.y = this.yaw0 + this.turn * k;
+      const roll = smooth(this.pt, 1.75, 2.2);
+      if (roll > 0 && !this.rolled) { this.rolled = true; this.cue('wheelSqueak', p); this.env.shock('chair', .28); }
+      // Only ever half a step, and never into the player.
+      if (look.dist > 1.9) p.copy(this.start).addScaledVector(_to.set(Math.sin(this.yaw1), 0, Math.cos(this.yaw1)), .5 * roll);
+      if (this.pt > 2.25) { this.to('aftermath'); this.env.audio?.playDoorLockClack?.(); }
+      return true;
+    }
+    if (this.pt > 2.5 && (unseen(look) || look.dist > 11)) return false;
+    return this.pt < 16;
+  }
+}
+
+// 手電筒掃過去，光裡是一張貼得很近的臉。
+class TorchFace extends Staging {
+  static stage(env) {
+    if (!env.torchOn) return null;
+    const eye = env.controller.position, f = horizontalForward(env).clone();
+    for (const side of env.random() < .5 ? [1, -1] : [-1, 1]) {
+      const dir = f.clone().applyAxisAngle(UP, side * 1.22);
+      if (freeRun(env, eye.x, eye.z, dir.x, dir.z, 1.9, .15) < 1.55) continue;
+      return new TorchFace(env, new THREE.Vector3(eye.x + dir.x * 1.5, groundY(env), eye.z + dir.z * 1.5));
+    }
+    return null;
+  }
+  constructor(env, spot) {
+    super(env, 'torch_face');
+    this.figure = buildPatientFigure();
+    this.root.add(this.figure.root);
+    this.figure.root.position.copy(spot);
+    this.figure.root.visible = false;
+    this.figure.face.material.color.setScalar(1);
+    this.spot = spot.clone();
+    env.audio?.playThreatApproach?.('breath', spot);
+    this.maxLife = 14;
+  }
+  step(dt) {
+    const eye = this.env.controller.position;
+    const p = this.figure.root.position;
+    const look = gaze(this.env, p);
+    this.figure.root.rotation.y = Math.atan2(eye.x - p.x, eye.z - p.z);
+    if (this.phase === 'precursor') {
+      if (look.dist > 3.2 || look.dist < .8) return false;
+      if (look.dot > .8 && this.pt > .35) {
+        if (!this.env.torchOn) return false;
+        this.to('payoff');
+        this.figure.root.visible = true;
+        this.from = p.clone();
+        this.lunge = new THREE.Vector3(eye.x - p.x, 0, eye.z - p.z).normalize();
+        this.reach = Math.max(0, look.dist - .85);
+        this.env.audio?.playJumpScareSting?.('flash', p);
+        this.cue('nearFace', p);
+        this.env.shock('face', this.env.reduced ? .5 : 1);
+        this.env.controller?.triggerCameraJolt?.(.06);
+      } else if (this.pt > 6.5) return false;
+      return true;
+    }
+    if (this.phase === 'payoff') {
+      // It closes the last step itself, and stops an arm's length short.
+      const k = smooth(this.pt, .04, .24);
+      p.copy(this.from).addScaledVector(this.lunge, k * this.reach);
+      this.figure.head.rotation.z = .3 * k;
+      this.figure.face.scale.y = 1 + .22 * k;
+      if (this.pt > .58) { this.to('aftermath'); this.figure.root.visible = false; this.cue('settle'); }
+      return true;
+    }
+    return this.pt < 1.6;
+  }
+}
+
+const STAGES = Object.freeze({
+  corridor_lunge: CorridorLunge,
+  door_face: DoorFace,
+  glass_double: GlassDouble,
+  screen_riser: ScreenRiser,
+  vent_hand: VentHand,
+  gurney_pass: GurneyPass,
+  lift_crowd: LiftCrowd,
+  phone_blackout: PhoneBlackout,
+  false_turn: FalseTurn,
+  wheelchair_turn: WheelchairTurn,
+  torch_face: TorchFace
+});
+
+export const STAGED_SCARE_IDS = Object.freeze(Object.keys(STAGES));
+
+export function liftInReach(env) {
+  try { return LiftCrowd.ready(env); } catch { return false; }
+}
+
+// Returns a running staging, or null when this spot has no room for it.
+export function stageScare(id, env) {
+  const stage = STAGES[id];
+  if (!stage || !env?.zone?.zoneGroup || !env.controller?.position) return null;
+  building = null;
+  try { return stage.stage(env); }
+  catch (error) {
+    // A half-built staging must not stay in the hall.
+    if (building) { building.removeFromParent(); disposeZoneArt(building); }
+    env.lamp?.(1);
+    console.warn('[scare] staging failed', id, error);
+    return null;
+  }
+}
+
+// One of every material and geometry family, for shader warm-up off screen.
+export function buildScareKit() {
+  const kit = new THREE.Group(); kit.name = 'ScareKit';
+  const figure = buildPatientFigure();
+  kit.add(figure.root, buildGurney().root, buildWheelchair().root);
+  plane(kit, paint(8, 8, c => c.fillRect(0, 0, 8, 8)), .1, .1);
+  plane(kit, null, .1, .1);
+  return kit;
+}

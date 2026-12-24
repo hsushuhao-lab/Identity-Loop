@@ -8,6 +8,13 @@ export const BASE_MOUSE_SENSITIVITY = 0.00105;
 export const BASE_DRAG_SENSITIVITY = 0.0015;
 export const BASE_TOUCH_SENSITIVITY = 0.003;
 export const BASE_ZOOM_FOV = 44;
+// True ground speeds in metres per second. Chases and patrols can pace against these.
+export const PLAYER_WALK_SPEED = 4.0;
+export const PLAYER_SPRINT_SPEED = 6.2;
+export const SPRINT_FOV_KICK = 4;
+// Cursor-driven surfaces. A press on one of these never grabs the mouse back.
+const UI_SURFACE = 'button,a,input,select,textarea,summary,label,details,dialog,[role="button"],.modal-overlay,.cutscene-overlay,#identity-loop-panel,#touch-controls';
+const MOVE_CODES = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
 export class FPSController {
   constructor(camera, domElement, colliders, interactables, walkables = []) {
@@ -47,6 +54,15 @@ export class FPSController {
     this.joltPhase = 0;
     this.baseFov = camera.fov || 68;
     this.zooming = false;
+    // Comfort switches. PlayerSettings applies the saved (comfort-first) values.
+    this.cameraShake = true;
+    this.sprintFov = false;
+    this.invertY = false;
+    this.relockTries = 0;
+    this.relockTimer = 0;
+    this.lookStateTimer = 0;
+    this.dragLooked = false;
+    this.speed = 0;
     this.getZoneId = null;
 
     // Pre-allocated scratch math objects to eliminate per-frame GC churn
@@ -110,6 +126,7 @@ export class FPSController {
     if (this.touchMode) return;
     if (this.isLocked || document.pointerLockElement === this.domElement) {
       this.resumeLock = true;
+      this.relockTries = 0;
       if (document.pointerLockElement === this.domElement) document.exitPointerLock?.();
     }
   }
@@ -118,11 +135,45 @@ export class FPSController {
     if (!this.resumeLock) return;
     // A choice can open another panel synchronously. Wait for that handoff,
     // but keep the closing click or key press as the browser user gesture.
-    queueMicrotask(() => {
-      if (!this.resumeLock || !this.enabled || this.mouseLookBlocked?.()) return;
-      this.resumeLock = false;
-      this.requestPointerLock();
-    });
+    queueMicrotask(() => this.tryResumeLock());
+  }
+
+  // The lock is owed to the player until the browser grants it. A refused
+  // request (no user gesture, Esc cool-down) is retried on the next press.
+  tryResumeLock() {
+    if (!this.resumeLock || this.touchMode || this.isLocked || this.lockPending ||
+        !this.enabled || this.mouseLookBlocked?.()) return false;
+    if (this.prefersDrag || !this.domElement.requestPointerLock) { this.resumeLock = false; return false; }
+    this.requestPointerLock();
+    return this.lockPending;
+  }
+
+  // Shown as a hint next to the reticle: the mouse is free while the player is in control.
+  syncLookState() {
+    const released = !this.touchMode && !this.isLocked && !this.dragLooked && this.enabled && !this.mouseLookBlocked?.();
+    if (released === this.lookReleased) return;
+    this.lookReleased = released;
+    globalThis.document?.body?.classList?.toggle?.('look-released', released);
+  }
+
+  setBaseFov(fov) {
+    const next = Math.max(50, Math.min(110, Number(fov) || 68));
+    const atRest = !this.camera || this.camera.fov === this.baseFov;
+    this.baseFov = next;
+    if (this.camera && atRest) {
+      this.camera.fov = next;
+      this.camera.updateProjectionMatrix?.();
+    }
+    return next;
+  }
+
+  setCameraShake(enabled) {
+    this.cameraShake = Boolean(enabled);
+    if (!this.cameraShake && this.joltIntensity > 0) {
+      this.joltIntensity = 0; this.joltPhase = 0;
+      this.updateCameraRotation();
+    }
+    return this.cameraShake;
   }
 
   setSensitivityScale(scale) {
@@ -141,6 +192,7 @@ export class FPSController {
   }
 
   triggerCameraJolt(intensity = 0.045) {
+    if (!this.cameraShake) return 0;
     const reduced = this.reduceHeadBob || (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
     const scaled = Number(intensity) * (reduced ? 0.35 : 1);
     const clamped = Math.max(0, Math.min(0.09, Number.isFinite(scaled) ? scaled : 0));
@@ -186,7 +238,14 @@ export class FPSController {
     document.addEventListener('pointerlockchange', () => {
       const wasLocked=this.isLocked;
       this.isLocked = document.pointerLockElement === this.domElement;
-      if(wasLocked&&!this.isLocked&&!this.resumeLock)this.prefersDrag=true;
+      if(wasLocked&&!this.isLocked){
+        // A panel, dialogue or cutscene took the cursor: the lock returns when it closes.
+        // Only an Esc during free play means the player wants the cursor.
+        if(this.resumeLock||!this.enabled||this.mouseLookBlocked?.()){
+          if(!this.resumeLock)this.relockTries=0;
+          this.resumeLock=true;
+        }else this.prefersDrag=true;
+      }
       this.lockPending=false;
       this.dragging=false;
       enteringLock=this.isLocked;
@@ -200,9 +259,27 @@ export class FPSController {
           return;
         }
         this.prefersDrag=false;
+        this.resumeLock=false;
+        this.relockTries=0;
+        this.dragLooked=false;
         document.body.classList.remove('mouse-look-fallback');
+        // A choice button keeps keyboard focus after its panel is gone.
+        const focused=document.activeElement;
+        if(focused&&focused!==document.body&&!focused.closest?.('dialog[open],.modal-overlay.active'))focused.blur?.();
       }
+      this.syncLookState();
     });
+    // Any later press in the game view, or a movement key, is a valid user
+    // gesture for the lock a closed panel still owes the player.
+    const regain=event=>{
+      if(!this.resumeLock)return;
+      if(event.type==='keydown'){
+        if(!MOVE_CODES.has(event.code)||event.repeat)return;
+      }else if(event.pointerType==='touch'||event.button!==0||event.target?.closest?.(UI_SURFACE))return;
+      this.tryResumeLock();
+    };
+    document.addEventListener('pointerdown',regain,true);
+    document.addEventListener('keydown',regain,true);
     document.addEventListener('pointerlockerror',()=>{
       this.lockPending=false;
       if(!this.touchMode&&!this.isLocked)document.body.classList.add('mouse-look-fallback');
@@ -215,6 +292,7 @@ export class FPSController {
         if(this.dragging && (e.buttons&1) && this.enabled && (e.movementX||e.movementY)){
           dragged=true;
           this.prefersDrag=true;
+          this.dragLooked=true;
           this.lookBy(e.movementX,e.movementY,this.dragSensitivity);
         }
         cursorX=e.clientX;cursorY=e.clientY;
@@ -236,6 +314,9 @@ export class FPSController {
 
     document.addEventListener('keydown', (e) => {
       if (!this.enabled) return;
+      // Sliders and menus in an open panel own the arrow keys; text fields own every key.
+      const field = e.target?.closest?.('input,select,textarea,[contenteditable],details[open]');
+      if (field && (String(e.code).startsWith('Arrow') || field.matches?.('textarea,[contenteditable],input:not([type=checkbox],[type=range],[type=radio],[type=button])'))) return;
       switch (e.code) {
         case 'KeyW': case 'ArrowUp':
           this.keys.forward = true;
@@ -370,20 +451,20 @@ export class FPSController {
 
   lookBy(x, y, sensitivity = this.mouseSensitivity) {
     if (!this.enabled) return;
-    const zoomFactor = this.baseFov && this.camera.fov !== this.baseFov ? (this.camera.fov / this.baseFov) : 1;
+    const zoomFactor = this.baseFov && this.camera.fov < this.baseFov ? (this.camera.fov / this.baseFov) : 1;
     // Ease into fine aim with the inspection zoom, including unlocked drag.
     const step = sensitivity * zoomFactor * zoomFactor;
     this.aimChanged = true;
-    this.yaw -= x * step; this.pitch -= y * step;
+    this.yaw -= x * step; this.pitch -= (this.invertY ? -y : y) * step;
     this.pitch = Math.max(-Math.PI / 2.35, Math.min(Math.PI / 2.35, this.pitch));
     this.updateCameraRotation();
   }
 
   updateCameraRotation() {
     if (this.joltIntensity > 0.0004) {
+      // A short vertical flinch only. The horizon never rolls.
       const joltPitch = Math.sin(this.joltPhase * 34) * this.joltIntensity * 0.55;
-      const joltRoll = Math.cos(this.joltPhase * 42) * this.joltIntensity;
-      this._euler.set(this.pitch + joltPitch, this.yaw, joltRoll, 'YXZ');
+      this._euler.set(this.pitch + joltPitch, this.yaw, 0, 'YXZ');
     } else {
       this._euler.set(this.pitch, this.yaw, 0, 'YXZ');
     }
@@ -432,7 +513,18 @@ export class FPSController {
   }
 
   update(delta) {
+    if (this.resumeLock && !this.isLocked) {
+      // Panels that close on a timer leave no click to restore the lock with.
+      this.relockTimer -= delta;
+      if (this.relockTimer <= 0) {
+        this.relockTimer = 0.4;
+        if (this.relockTries < 3 && this.tryResumeLock()) this.relockTries++;
+      }
+    }
+    this.lookStateTimer -= delta;
+    if (this.lookStateTimer <= 0) { this.lookStateTimer = 0.15; this.syncLookState(); }
     if (!this.enabled) {
+      this.speed = 0;
       this.cancelAutoMove();
       this.zooming = false;
       if (this.joltIntensity > 0) {
@@ -459,25 +551,20 @@ export class FPSController {
 
     // Movement calculation
     const sprinting = Boolean(this.keys.shift || this.touchRun);
-    const moveSpeed = sprinting ? 3.35 : 2.15;
-    const damping = 12.0;
-
-    // Touch frames can arrive more than 83 ms apart. Linear damping would
-    // reverse the velocity on the frame the player releases the joystick.
-    const blend=this.touchMode ? -Math.expm1(-damping*delta) : damping*delta;
-    this.velocity.x -= this.velocity.x * blend;
-    this.velocity.z -= this.velocity.z * blend;
+    const moveSpeed = sprinting ? PLAYER_SPRINT_SPEED : PLAYER_WALK_SPEED;
 
     this.direction.z = Number(this.keys.forward) - Number(this.keys.backward) + this.touchMove.z;
     this.direction.x = Number(this.keys.right) - Number(this.keys.left) + this.touchMove.x;
     if (this.direction.length() > 1) this.direction.normalize();
 
-    if (this.direction.z) {
-      this.velocity.z += this.direction.z * moveSpeed * 34.0 * (blend/damping);
-    }
-    if (this.direction.x) {
-      this.velocity.x += this.direction.x * moveSpeed * 34.0 * (blend/damping);
-    }
+    // Ease toward the wanted speed. The exponential form gives the same motion
+    // at 30, 60 or 144 FPS and cannot overshoot or reverse on a long frame.
+    const easeX = -Math.expm1(-(this.direction.x ? 9 : 11) * Math.max(delta, 0));
+    const easeZ = -Math.expm1(-(this.direction.z ? 9 : 11) * Math.max(delta, 0));
+    this.velocity.x += (this.direction.x * moveSpeed - this.velocity.x) * easeX;
+    this.velocity.z += (this.direction.z * moveSpeed - this.velocity.z) * easeZ;
+    if (!this.direction.x && Math.abs(this.velocity.x) < 0.01) this.velocity.x = 0;
+    if (!this.direction.z && Math.abs(this.velocity.z) < 0.01) this.velocity.z = 0;
 
     // World-space displacement for manual movement.
     this._forward.set(0, 0, -1).applyAxisAngle(this._up, this.yaw);
@@ -523,6 +610,7 @@ export class FPSController {
     const actualDz = this.position.z - prevZ;
     const actualDist = Math.hypot(actualDx, actualDz);
     const horizontalSpeed = actualDist / Math.max(delta, 0.0001);
+    this.speed = horizontalSpeed;
     if (horizontalSpeed > 0.2) {
       this.bobTimer += delta * (sprinting ? 9.5 : 7.0);
       this.distanceWalked += actualDist;
@@ -540,9 +628,10 @@ export class FPSController {
     this.camera.position.set(this.position.x, this.position.y + this.bobOffset, this.position.z);
 
     if (this.camera && this.baseFov) {
-      const targetFov = this.zooming ? Math.min(this.baseFov, BASE_ZOOM_FOV) : this.baseFov;
+      const kick = this.sprintFov && sprinting && horizontalSpeed > PLAYER_WALK_SPEED ? SPRINT_FOV_KICK : 0;
+      const targetFov = this.zooming ? Math.min(this.baseFov, BASE_ZOOM_FOV) : this.baseFov + kick;
       if (Math.abs(this.camera.fov - targetFov) > 0.05) {
-        this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-12 * Math.max(delta, 0)));
+        this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-(this.zooming || !this.sprintFov ? 12 : 5) * Math.max(delta, 0)));
         this.camera.updateProjectionMatrix?.();
       } else if (this.camera.fov !== targetFov) {
         this.camera.fov = targetFov;

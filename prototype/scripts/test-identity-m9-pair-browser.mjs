@@ -4,7 +4,9 @@ import {preview} from 'vite';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-import {IdentityManager,IDENTITY_STORAGE_KEY,IDENTITY_PROFILES} from '../src/core/IdentityManager.js';
+import {IdentityManager,IDENTITY_STORAGE_KEY as PLAYER_SAVE_KEY,QA_STORAGE_PREFIX,IDENTITY_PROFILES} from '../src/core/IdentityManager.js';
+// ?qa=story reads and writes its own save slot, never the player's.
+const IDENTITY_STORAGE_KEY=QA_STORAGE_PREFIX+PLAYER_SAVE_KEY;
 const out=process.argv[2]||'qa-results/m9/browser';await mkdir(out,{recursive:true});
 const supplied=process.argv[3],server=supplied?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4201,strictPort:true}});
 const base=supplied||'http://127.0.0.1:4201/';

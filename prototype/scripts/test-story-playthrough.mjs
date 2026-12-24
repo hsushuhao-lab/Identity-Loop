@@ -4,7 +4,9 @@ import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {IDENTITY_PROFILES,IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
+import {IDENTITY_PROFILES,IDENTITY_STORAGE_KEY as PLAYER_SAVE_KEY,QA_STORAGE_PREFIX} from '../src/core/IdentityManager.js';
+// ?qa=story plays in its own save slot so a QA link cannot replace a player's shift.
+const IDENTITY_STORAGE_KEY=QA_STORAGE_PREFIX+PLAYER_SAVE_KEY;
 import {getGoodEnding} from '../src/story/IdentityLoopEndings.js';
 
 const out=process.argv[2]||'qa-results/story-playthrough';

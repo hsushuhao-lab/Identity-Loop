@@ -13,6 +13,7 @@ import {addRestingGuard,postWitness,witnessInView,installWitnesses,addClinicStaf
 import {clinicStaff} from './story/WardWitnesses.js';
 import { gameState } from './core/GameState.js';
 import { soundManager } from './audio/SoundManager.js';
+import { comfort } from './player/ComfortSettings.js';
 
 export function createFrameLoop(runtime,helpers,linear) {
   const {
@@ -31,15 +32,23 @@ export function createFrameLoop(runtime,helpers,linear) {
   const reducedMotionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let shiftLight=1;
   function syncOutputGrading(now) {
-    output.uniforms.uTime.value = (now * 0.001) % 1000;
+    output.uniforms.uTime.value = comfort.get('staticPaint') ? 0 : (now * 0.001) % 1000;
     output.uniforms.uShock.value = nightScareDirector.shockLevel;
-    output.uniforms.lampLevel.value = Math.min(warningLamp.value, goldenOpeningShock.lampLevel, nightThreatDirector.lampLevel)*shiftLight;
+    output.uniforms.lampLevel.value = Math.min(warningLamp.value, goldenOpeningShock.lampLevel, nightThreatDirector.lampLevel, nightScareDirector.lampLevel ?? 1)*shiftLight;
     const baseFov = controller.baseFov || 72;
     output.uniforms.uZoom.value = Math.max(0, Math.min(1, (baseFov - camera.fov) / 26));
   }
   function animate() {
     requestAnimationFrame(animate);
     if(runtime.gpuLost||document.hidden||document.getElementById('shift-sheet')?.open)return;
+    // One failing step must not freeze the picture: report it and still draw.
+    try{frame();}
+    catch(error){
+      runtime.errorBoundary?.frameFailed(error)??console.error('[frame] step failed',error);
+      try{if(!runtime.identityGoodEndingDirector?.active){syncOutputGrading(performance.now());qualitySettings.render(performance.now());}}catch{}
+    }
+  }
+  function frame() {
     const rounds=runtime.rounds;
     const delta = Math.min(clock.getDelta(), 0.1);
 
@@ -54,11 +63,11 @@ export function createFrameLoop(runtime,helpers,linear) {
       }
       torchSpill.position.copy(torch.position);
       const shockFlicker = nightScareDirector.shockLevel > 0.05
-        ? 1 - nightScareDirector.shockLevel * (0.28 + 0.16 * Math.sin(performance.now() * 0.045))
+        ? 1 - nightScareDirector.shockLevel * (0.28 + 0.16 * Math.sin(performance.now() * 0.012))
         : 1;
       const overload = nightThreatDirector.torchOverload;
       const overloadFlicker = overload > 0
-        ? (reducedMotionQuery?.matches ? 0.12 : (Math.sin(performance.now() * 0.065) > 0.72 ? 0.28 : 0.05))
+        ? (reducedMotionQuery?.matches ? 0.12 : (Math.sin(performance.now() * 0.015) > 0.72 ? 0.28 : 0.05))
         : 1;
       torch.intensity = 8.2 * shockFlicker * overloadFlicker;
       torchSpill.intensity = 2.4 * shockFlicker * overloadFlicker;

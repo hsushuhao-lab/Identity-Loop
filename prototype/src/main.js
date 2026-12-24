@@ -58,7 +58,7 @@ import { ActPresentationDirector } from './story/ActPresentationDirector.js';
 import { FinalPatientizationDirector } from './story/FinalPatientizationDirector.js';
 import { FinalSuccessDirector } from './story/FinalSuccessDirector.js';
 import { B2FireRecapDirector } from './story/B2FireRecapDirector.js';
-import { IdentityManager } from './core/IdentityManager.js';
+import { IdentityManager, IDENTITY_STORAGE_KEY, QA_STORAGE_PREFIX } from './core/IdentityManager.js';
 import { IdentityLoopPanel } from './ui/IdentityLoopPanel.js';
 import { WorldRouter } from './world/WorldRouter.js';
 
@@ -66,8 +66,21 @@ import { bindPlayerSettings } from './PlayerSettings.js';
 import { createShiftEvents } from './ShiftEvents.js';
 import { installInteractions } from './InteractionRouter.js';
 import { createFrameLoop } from './FrameLoop.js';
+import { namespacedStorage } from './core/SafeStorage.js';
+import { createErrorBoundary } from './core/ErrorBoundary.js';
+import { installSaveNotice, showSystemNotice } from './ui/SystemNotice.js';
 // main.js - Night Corridor Act 1
 
+// Errors nobody caught: offer a reload while starting, tell the player once and
+// hand back stranded input while the shift is running.
+let recoverStrandedInput=()=>false;
+const errorBoundary=createErrorBoundary({
+  target:window,
+  onBootFailure:()=>window.openingScreen.failed('啟動時出了狀況，請重新載入。'),
+  onRuntimeFailure:()=>showSystemNotice('fault','剛才有個環節出了錯，已經略過。畫面若停住請重新載入，這一班會從這一章接回去。',
+    {tone:'warn',duration:12000,action:{label:'重新載入',run:()=>location.reload()}}),
+  recoverInput:()=>recoverStrandedInput()
+});
 window.openingScreen.moduleReady();
 const identityLoopMode=new URLSearchParams(location.search).get('mode')!=='linear';
 const query=new URLSearchParams(location.search);
@@ -82,7 +95,11 @@ const roundsStorage={
 soundManager.installUnlockHandlers();
 const home=identityLoopMode&&!exploring&&query.get('qa')!=='story';
 const selection=home?await chooseShift():null;
-const identityManager=new IdentityManager(exploring?roundsStorage:undefined);
+// ?qa=story fixtures play in their own save slot. A shared QA link, with or
+// without identity=, can never replace the shift a player has in progress.
+const qaStorage=query.get('qa')==='story'?namespacedStorage(QA_STORAGE_PREFIX):undefined;
+const identityManager=new IdentityManager(exploring?roundsStorage:qaStorage);
+installSaveNotice(identityManager);
 if(selection==='restart'){
   identityManager.startNewRun({restart:true});
   clearShiftMemory(classicMemory);
@@ -471,7 +488,8 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
   }[result.reason]||'你重演了會把值班醫師重新分類成 409-A 病人的錯誤。';
   persistentMemory.recordOverride(result.reason||'IDENTITY_ROUTE');
   uiManager.playLegendOverride({legend:'409 PATIENTIZATION',reason:reasonText},()=>{
-    identityManager.startNewRun({forceIdentity:identity,restart:true});
+    // Back to the start of the chapter that failed. Finished chapters and evidence stay.
+    if(!identityManager.retryCurrentStep(result.reason))identityManager.startNewRun({forceIdentity:identity,restart:true});
     location.reload();
   });
 },onRouteStep:step=>soundManager.setRouteTheme(identityManager.currentIdentity,step),onBeatCompleted:()=>nightScareDirector?.armAfterBeat()});
@@ -541,6 +559,7 @@ const nightScareDirector = new NightScareDirector({
   uiManager,
   isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
   guardLine:()=>patrolLine(identityManager.runSave.evidence,worldRouter.activeZoneId,nightScareDirector.scareCount),
+  state:()=>({torch:!!torchSwitch?.checked,evidence:Object.keys(identityManager.runSave.evidence||{}).length}),
   blocked: () => isBaseScareBlocked() || !!goldenOpeningShock?.active || !!nightThreatDirector?.active
 });
 goldenOpeningShock = new GoldenOpeningShock({
@@ -644,7 +663,30 @@ const events=createShiftEvents(runtime);
 const {triggerFinalPatientizationFailure}=events;
 const interactions=installInteractions(runtime,events);
 const linear=identityLoopMode?null:await interactions.legacy();
+runtime.errorBoundary=errorBoundary;
 const animate=createFrameLoop(runtime,interactions,linear);
+// A handler that threw may have left movement locked with nothing on screen owning it.
+recoverStrandedInput=()=>{
+  if(controller.enabled||loadingMask.isConnected||identityManager.runSave.runEnded||gameState.getFlag('GAME_COMPLETE'))return false;
+  if(uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return false;
+  if(hospitalExcursion.active||hospitalExcursion.transitioning||signalLedgerPanel.active||echoSurveyPanel.active)return false;
+  if(document.querySelector('dialog[open],.modal-overlay.active,#identity-loop-panel.m9-open,#identity-loop-panel.archive-open,#identity-loop-panel.ending-open'))return false;
+  controller.resetInput?.();
+  controller.enabled=true;
+  return true;
+};
+worldRouter.onZoneLoadFailed=(error,{restored})=>{
+  showSystemNotice('floor',restored?'那一層暫時進不去，你還在原來的樓層。再試一次，或換一條路。':'這一層沒能載入。請重新載入，這一班會從這一章接回去。',
+    {tone:'warn',duration:restored?9000:0,action:restored?null:{label:'重新載入',run:()=>location.reload()}});
+  setTimeout(recoverStrandedInput,1500);
+};
+// Another tab wrote the shift, or an earlier write failed and can be retried.
+window.addEventListener('storage',event=>{
+  if(event.key===null||event.key.endsWith(IDENTITY_STORAGE_KEY))identityManager.noticeExternalChange();
+});
+document.addEventListener('visibilitychange',()=>identityManager.flush());
+window.addEventListener('pagehide',()=>identityManager.flush());
+setInterval(()=>identityManager.flush(),20000);
 if(query.get('qa')==='story'){
   const {installStoryQA}=await import('./StoryQA.js');
   installStoryQA(runtime);
@@ -724,6 +766,7 @@ if (import.meta.env.DEV || urlParams.get('debug') === '1') {
 }
 
 performance.mark('opening:world-ready');
+errorBoundary.started();
 animate();
 performance.mark('opening:render-submitted');
 window.openingScreen.done();

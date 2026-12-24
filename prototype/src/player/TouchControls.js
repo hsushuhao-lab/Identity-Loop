@@ -80,7 +80,17 @@ export class TouchControls {
         else controller.interact();
       }
     };
+    // A mouse press or a real mouse movement hands the view back to the mouse.
+    // Touch never reports pointerType "mouse", so a tap cannot undo itself.
+    this.leaveTouch = e => {
+      if (!this.active || e?.pointerType !== 'mouse') return;
+      if (e.type === 'pointermove' && Math.hypot(e.movementX || 0, e.movementY || 0) < 2) return;
+      this.reset();
+      this.setActive(false);
+      this.refresh();
+    };
     this.clearReleasedInteraction = e => {
+      this.leaveTouch(e);
       if(e?.target!==canvas&&e?.target!==move){
         controller.cancelAutoMove?.();
         for(const point of this.points.values())point.multi=true;
@@ -94,6 +104,7 @@ export class TouchControls {
       }
     };
     document.addEventListener('pointerdown', this.clearReleasedInteraction, true);
+    document.addEventListener('pointermove', this.leaveTouch, true);
     document.addEventListener('click', this.guardReleasedClick, true);
     // Never transfer a gesture to a different NPC if the other thumb turns the camera.
     const validPress = (e,press) => press && press.id===e.pointerId &&
@@ -196,6 +207,7 @@ export class TouchControls {
       document.exitPointerLock?.();
     }
     document.body.classList.toggle('touch-mode', active);
+    this.controller.syncLookState?.();
   }
   moveStick(x,z){
     this.controller.touchMove.x=x||0;
@@ -225,6 +237,7 @@ export class TouchControls {
   }
   dispose() {
     document.removeEventListener?.('pointerdown', this.clearReleasedInteraction, true);
+    document.removeEventListener?.('pointermove', this.leaveTouch, true);
     document.removeEventListener?.('click', this.guardReleasedClick, true);
     if(this.controller.onInputState===this.syncInput)this.controller.onInputState=null;
     this.observer.disconnect();

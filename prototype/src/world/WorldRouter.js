@@ -127,6 +127,9 @@ export class WorldRouter {
   loadZone(zoneId, spawnId = null) {
     // A failed import must never tear down the current room.
     if(!this.zones[zoneId])throw new Error('Floor is not prepared: '+zoneId);
+    // Building a floor tears the current one down first. Run it guarded so a
+    // failure puts the previous floor back instead of leaving half a building.
+    if(!this.zoneLoadGuarded)return this.loadZoneWithRollback(zoneId,spawnId);
     soundManager.stopSpatialCue();
     this.controller?.highlightSurface?.(null);
     this.beforeZoneChange?.();
@@ -226,6 +229,47 @@ export class WorldRouter {
     this.updateHUDLocation();
     this.scareCast?.enter(this.activeZoneInstance,zoneId);
     return this.activeZoneInstance;
+  }
+
+  loadZoneWithRollback(zoneId, spawnId = null) {
+    const previousZoneId=this.activeZoneId;
+    const stand=this.controller?.position?.clone?.();
+    const yaw=this.controller?.yaw,pitch=this.controller?.pitch;
+    this.zoneLoadGuarded=true;
+    try{
+      return this.loadZone(zoneId,spawnId);
+    }catch(error){
+      console.error('[WorldRouter] Floor failed to build: '+zoneId,error);
+      // Drop whatever part of the new floor reached the scene.
+      try{
+        this.activeZoneInstance?.hospitalSurfaceKit?.dispose?.();
+        this.activeZoneInstance?.cleanup?.();
+      }catch(cleanupError){console.warn('[WorldRouter] partial floor cleanup failed',cleanupError);}
+      this.activeZoneInstance=null;
+      this.afterimage=null;
+      this.windowTrace=null;
+      let restored=false;
+      if(previousZoneId&&previousZoneId!==zoneId&&this.zones[previousZoneId]){
+        try{
+          this.loadZone(previousZoneId,null);
+          if(stand&&this.controller?.teleport)this.controller.teleport(stand.x,stand.y,stand.z,yaw);
+          if(this.controller&&Number.isFinite(pitch)){this.controller.pitch=pitch;this.controller.updateCameraRotation?.();}
+          restored=true;
+        }catch(restoreError){console.error('[WorldRouter] previous floor could not be restored',restoreError);}
+      }
+      if(!restored&&this.controller){
+        // Nothing to stand on must not also mean invisible walls from a floor that is gone.
+        this.controller.colliders=[];this.controller.walkables=[];this.controller.interactables=[];
+        this.activeZoneId=null;
+      }
+      error.zoneId=zoneId;
+      error.zoneRolledBack=restored;
+      try{this.onZoneLoadFailed?.(error,{zoneId,previousZoneId,restored});}
+      catch(hookError){console.warn('[WorldRouter] failure notice failed',hookError);}
+      throw error;
+    }finally{
+      this.zoneLoadGuarded=false;
+    }
   }
 
   /**

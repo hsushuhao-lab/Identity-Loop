@@ -259,13 +259,16 @@ export function installInteractions(runtime,events) {
       }
       const verdict=identityManager.runSave.evidence['archive:verdict'];
       if(verdict){
+        // The verdict is the record. A closed confirmation card must not leave the chapter open.
+        gameState.setFlag('B2_REVIEW_FILED',true);
         uiManager.showSubtitle('覆核台',verdict.visibleText+'　沿黃線回主廳，從 EXIT 離開。',6000);
         return;
       }
       controller.enabled=false;
       controller.resetInput();
       const result=await reviewArchive(identityManager,soundManager);
-      if(result==='filed')gameState.setFlag('B2_REVIEW_FILED',true);
+      // Esc on the confirmation card returns 'leave' after the review was already filed.
+      if(result==='filed'||identityManager.runSave.evidence['archive:verdict'])gameState.setFlag('B2_REVIEW_FILED',true);
       controller.enabled=true;
       return;
     }

@@ -1,0 +1,46 @@
+/* Comfort HUD: edge shading while moving, and the hint that the mouse is free. */
+#comfort-vignette {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(3, 8, 8, .5) 78%, rgba(2, 5, 5, .9) 100%);
+  will-change: opacity;
+}
+body:has(.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing) #comfort-vignette { display: none; }
+.comfort-no-crosshair #crosshair:not(.active) { opacity: 0; }
+
+#look-hint {
+  position: fixed; left: 50%; top: calc(50% + 30px); z-index: 12; transform: translateX(-50%);
+  display: none; padding: 6px 12px; border: 1px solid #d8be8a88; border-radius: 2px;
+  background: #0c1c1ce0; color: #f3e6c6; font: 13px/1.5 system-ui, "Noto Sans TC", sans-serif;
+  letter-spacing: .06em; white-space: nowrap; pointer-events: none;
+}
+.look-released:not(.touch-mode) #look-hint { display: block; animation: look-hint-in .25s ease-out both; }
+body:has(#subtitle-box.visible .subtitle-action:not([hidden]), .story-conversation.active, #quality-settings[open]) #look-hint { display: none; }
+@keyframes look-hint-in { from { opacity: 0; transform: translate(-50%, 4px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .look-released #look-hint { animation: none; } }
+
+/* Settings rows shared by the in-game drawer and the title-screen dialog. */
+.comfort-group { margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid #647a6888; color: #e5c797; font-size: 13px; letter-spacing: .08em; }
+#quality-settings .comfort-note { color: #c9d2c4; }
+
+#title-settings {
+  margin: auto; padding: clamp(18px, 4vw, 28px); width: min(92vw, 460px); max-height: 90dvh; overflow-y: auto;
+  background: #102423; color: #f2ead6; border: 1px solid #d0b47c; box-shadow: 0 16px 80px #030d0dcc; text-shadow: none;
+  font: 15px/1.6 system-ui, "Noto Sans TC", sans-serif;
+}
+#title-settings::backdrop { background: #020d10bf; }
+#title-settings h2 { margin: 0 0 6px; font: 600 22px/1.5 "Noto Serif TC", serif; letter-spacing: .08em; }
+#title-settings p { margin: 6px 0 10px; color: #d1dace; font-size: 14px; }
+#title-settings label { display: block; margin: 10px 0; }
+#title-settings label span { float: right; color: #e5c797; font-variant-numeric: tabular-nums; }
+#title-settings input[type="range"] { display: block; width: 100%; margin-top: 4px; accent-color: #d2b67a; }
+#title-settings input[type="checkbox"] { margin-right: 8px; accent-color: #d2b67a; }
+#title-settings select { margin-left: 8px; min-height: 36px; font: inherit; }
+#title-settings footer { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
+#title-settings footer button {
+  min-height: 44px; padding: 10px 16px; border: 1px solid #acb5a870; border-radius: 2px; cursor: pointer;
+  background: #0c1c1d; color: #efe6ce; font: 500 16px/1.4 "Noto Serif TC", serif; letter-spacing: .06em;
+}
+#title-settings footer button[value="done"] { background: linear-gradient(110deg, #31554b, #183834); border-color: #dfc38d; color: #fff3d8; }
+#title-settings footer button:is(:hover, :focus-visible) { background: #396052; border-color: #fce3ad; }
+#title-settings :is(button, input, select):focus-visible { outline: 2px solid #f7dc9c; outline-offset: 2px; }
+#shift-menu .menu-caution { margin: 2px 0 0; color: #d9c9a2; font: 13px/1.7 system-ui; letter-spacing: .06em; }

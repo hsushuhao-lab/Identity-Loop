@@ -62,3 +62,7 @@
   #shift-menu button { min-height:44px; padding:8px 14px; font-size:16px; gap:10px; }
   #shift-menu .menu-controls { display:none; }
 }
+#shift-save-note:not([hidden]) {
+  margin:2px 0 0; padding:9px 12px; border-left:3px solid #e1be7e; background:#061919c4;
+  color:#f2e3bd; font:14px/1.7 system-ui; letter-spacing:.04em;
+}

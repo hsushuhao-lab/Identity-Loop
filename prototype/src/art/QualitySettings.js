@@ -1,3 +1,6 @@
+import { comfort, resolveFrameCap } from '../player/ComfortSettings.js';
+import { comfortRowsHtml, bindComfortControls } from '../player/ComfortPanel.js';
+
 export const QUALITY_PRESETS = Object.freeze({
   performance: { label: 'Performance · 流暢', pixelRatio: 1, shadows: false, targetFPS: 30, drawCallBudget: 900, triangleBudget: 700000 },
   quality: { label: 'Quality · 細緻', pixelRatio: 1.25, shadows: true, targetFPS: 60, drawCallBudget: 1200, triangleBudget: 900000 },
@@ -23,10 +26,22 @@ export class QualitySettings {
       <label>音量 <span id="audio-volume-value">85%</span><input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.85"></label>
       <label><input type="checkbox" id="audio-mute">全部靜音</label>
       <label>視角靈敏度 <span id="look-sensitivity-value">1.0x</span><input type="range" id="look-sensitivity" min="0.5" max="2.0" step="0.1" value="1.0"></label>
-      <label><input type="checkbox" id="reduce-headbob">減少行走晃動（防暈）</label><p>建議戴耳機。關閉突發驚嚇仍可核對值班守則。</p>
+      <p class="comfort-group" id="comfort-anchor">舒適與防暈</p>
+      <label><input type="checkbox" id="reduce-headbob" checked>減少行走晃動（防暈）</label>
+      ${comfortRowsHtml({ skip: ['headBob'] })}
+      <p class="comfort-note">容易頭暈時：把視野調寬、保留準星與邊緣收暗，並關閉鏡頭震動。</p>
+      <button type="button" id="comfort-reset">恢復舒適預設</button><p>建議戴耳機。關閉突發驚嚇仍可核對值班守則。</p>
       <a href="./saves.html">匯出或匯入存檔</a>
       <p id="save-checkpoint-note">值班進度在章節切換時保存。316 交班的領匙、簽到、登入卡、HIS 送出與解鎖另會保存；其他未完成章節的互動可能需重做。對話從尚未完成的事件重新開始。</p>`;
     const select = root.querySelector('select');
+    // Comfort rows sit under their heading. The head-bob row above keeps its old id.
+    this.comfortControls = bindComfortControls(root, { comfort, skip: ['headBob'] });
+    root.querySelector('#comfort-reset').onclick = () => comfort.reset();
+    comfort.subscribe(key => { if (key === 'frameCap') this.lastRender = 0; });
+    // A closed drawer must not keep the keyboard: arrows and WASD go back to walking.
+    root.addEventListener('toggle', () => {
+      if (!root.open && root.contains?.(document.activeElement)) document.activeElement.blur?.();
+    });
     const paint=root.querySelector('#paint-strength');
     try{paint.value=localStorage.getItem(paint.id)??'1';}catch{}
     paintStrength.value=Number(paint.value);
@@ -84,8 +99,14 @@ export class QualitySettings {
     this.slowFrames=this.fastFrames=0;
     this.fit(window.innerWidth,window.innerHeight);
   }
+  // 30 FPS is a motion-sickness trigger on a desktop screen. Only a phone on the
+  // Performance preset is held to it, unless the player picks a limit.
+  frameCap() {
+    return resolveFrameCap(comfort.get('frameCap'), { coarse: this.coarse, presetFPS: this.preset?.targetFPS ?? 60 });
+  }
   render(now) {
-    if (document.hidden || (this.preset.targetFPS < 60 && now - this.lastRender < 1000 / this.preset.targetFPS - 1)) return false;
+    const cap = this.frameCap();
+    if (document.hidden || (cap && now - this.lastRender < 1000 / cap - 1)) return false;
     // Retain the existing blurred backdrop while players read or choose. The game loop keeps updating.
     if (this.lastRender) {
       for (const modal of this.staticModals) {
@@ -107,7 +128,7 @@ export class QualitySettings {
   }
   snapshot() {
     const sorted = [...this.samples].sort((a,b)=>a-b), info = this.renderer.info.render;
-    return { mode: this.mode, pixelRatio: this.renderer.getPixelRatio(), targetFPS: this.preset.targetFPS,
+    return { mode: this.mode, pixelRatio: this.renderer.getPixelRatio(), targetFPS: this.preset.targetFPS, frameCap: this.frameCap(),
       sampledFrames: sorted.length, p95FrameMs: sorted[Math.floor(sorted.length * .95)] || null,
       drawCalls: info.calls, triangles: info.triangles, budgets: { drawCalls: this.preset.drawCallBudget, triangles: this.preset.triangleBudget },
       withinSceneBudget: info.calls <= this.preset.drawCallBudget && info.triangles <= this.preset.triangleBudget };

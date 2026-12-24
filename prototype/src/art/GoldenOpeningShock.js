@@ -308,7 +308,7 @@ export class GoldenOpeningShock {
       } else if (t < 3.2) {
         this.phase = 'phaseB';
         // Let the first clue breathe. No compulsory jolt or guard on a fresh shift.
-        const jitter = scaresOn && !reduced ? 0.78 + 0.14 * Math.sin(t * 26) : 0.82;
+        const jitter = scaresOn && !reduced ? 0.78 + 0.14 * Math.sin(t * 12) : 0.82;
         if (this.plateMaterial) this.plateMaterial.opacity = jitter;
         if (this.frameMaterial) this.frameMaterial.opacity = jitter * 0.45;
         this.lampLevel = scaresOn && !reduced ? 0.42 + 0.16 * Math.sin(t * 14) : 0.85;

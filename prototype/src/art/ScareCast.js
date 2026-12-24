@@ -4,6 +4,7 @@ import {buildPorter} from './NightTransfer.js';
 import {porterStops} from '../story/NightPorter.js';
 import {HallSchedule} from './HallEncounter.js';
 import {prepareHall} from './HallClearance.js';
+import {buildScareKit} from './ScareStagings.js';
 
 // At most one patrol apparition can occupy the hall. Keep its fitted face,
 // the porter and the tapping hand across incidents and floors.
@@ -23,6 +24,8 @@ export class ScareCast {
   get guard(){return this.patrol??=makePatrolGuard(0,0,0,this.prepareFace);}
   get porter(){return this.transfer??=buildPorter(this.prepareFace);}
   get hand(){return this.glove??=buildTapHand();}
+  // Never shown. It keeps the staged scares' shader programs resident.
+  get kit(){return this.scareKit??=buildScareKit();}
 
   // compile() prepares shader programs but leaves vertex and index buffers
   // for the first visible draw. Stage small batches on a private 1px target.
@@ -146,6 +149,7 @@ export class ScareCast {
       if(porterStops[this.id])jobs.push(()=>this.prepareActor(this.porter.pose.root,jobs));
       if(scares){
         jobs.push(()=>this.prepareBehind(),()=>this.prepareActor(this.hand,jobs));
+        jobs.push(()=>this.prepareActor(this.kit,jobs));
         for(const kind of ['step','wheel','knock'])jobs.push(()=>this.audio.prepareSpatialCue(kind));
       }
     }

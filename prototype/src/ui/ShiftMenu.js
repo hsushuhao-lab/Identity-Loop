@@ -1,13 +1,28 @@
 import {IDENTITY_STORAGE_KEY} from '../core/IdentityManager.js';
 import {showShiftSheet} from './ShiftSheet.js';
+import {openTitleSettings} from './TitleSettings.js';
 import './shift-menu.css';
 
 // Only look for a saved shift here. Loading a manager may migrate an older save,
 // and a first-time visitor reading the rules hasn't started a shift yet.
-function hasShift(){
-  const run=JSON.parse(localStorage.getItem(IDENTITY_STORAGE_KEY))?.runSave;
-  return !!run?.currentIdentity||run?.currentMilestone==='M10';
+// Reading may fail outright (site data blocked) or return something that is
+// not a save. Neither may stop the menu from answering.
+export function readShiftStatus(storage){
+  let raw;
+  try{raw=(storage||localStorage).getItem(IDENTITY_STORAGE_KEY);}
+  catch{return 'blocked';}
+  if(!raw)return 'none';
+  let saved;
+  try{saved=JSON.parse(raw);}catch{return 'damaged';}
+  if(!saved||typeof saved!=='object'||Array.isArray(saved))return 'damaged';
+  const run=saved.runSave;
+  if(run!=null&&(typeof run!=='object'||Array.isArray(run)))return 'damaged';
+  return run?.currentIdentity||run?.currentMilestone==='M10'?'shift':'none';
 }
+const SAVE_NOTES={
+  damaged:'上一班的紀錄讀不出來，舊檔會另外留一份。請從「重新開始」接班。',
+  blocked:'這個瀏覽器不讓本頁保存資料，這一班關掉分頁就不會留下。'
+};
 
 export function chooseShift(){
   const menu=document.getElementById('shift-menu');
@@ -23,8 +38,20 @@ export function chooseShift(){
   progress.hidden=true;
   menu.hidden=false;
 
+  let note=document.getElementById('shift-save-note');
+  if(!note){
+    note=document.createElement('p');
+    note.id='shift-save-note';
+    note.setAttribute('role','status');
+    note.hidden=true;
+    menu.insertBefore(note,menu.querySelector('.menu-controls'));
+  }
+  const hasShift=()=>readShiftStatus()==='shift';
   function update(){
-    resume.disabled=!hasShift();
+    const status=readShiftStatus();
+    resume.disabled=status!=='shift';
+    note.textContent=SAVE_NOTES[status]||'';
+    note.hidden=!SAVE_NOTES[status];
     (resume.disabled?restart:resume).classList.add('recommended');
     (resume.disabled?resume:restart).classList.remove('recommended');
   }
@@ -45,6 +72,8 @@ export function chooseShift(){
     }
     resume.addEventListener('click',()=>finish('continue'),options);
     review.addEventListener('click',()=>showShiftSheet(false,()=>review.focus(),'返回首頁'),options);
+    const settings=document.getElementById('shift-settings');
+    settings?.addEventListener('click',()=>openTitleSettings(()=>settings.focus()),options);
     restart.addEventListener('click',()=>{
       if(!hasShift())return finish('restart');
       confirm.returnValue='cancel';

@@ -1,6 +1,8 @@
 import {vibrateShift} from './ShiftFeedback.js';
 import {findBehindFloorSpot,guardFits,pathClear} from './HallClearance.js';
-import {hallReady,occupyHall} from './HallEncounter.js';
+import {hallOccupied,hallReady,occupyHall} from './HallEncounter.js';
+import {ScareScheduler,prefersReducedMotion} from './ScareLibrary.js';
+import {liftInReach,stageScare} from './ScareStagings.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { makePatrolGuard, shoulderTap } from './NightWitnesses.js';
@@ -193,13 +195,21 @@ export class BehindGuardStalker {
 }
 
 export class NightScareDirector {
-  constructor({ soundManager: audio = soundManager, controller, uiManager, isEnabled = () => true, blocked = () => false, guardLine } = {}) {
+  constructor({ soundManager: audio = soundManager, controller, uiManager, isEnabled = () => true, blocked = () => false, guardLine, state = null, random = Math.random } = {}) {
     this.audio = audio;
     this.controller = controller;
     this.uiManager = uiManager;
     this.isEnabled = isEnabled;
     this.blocked = blocked;
     this.guardLine=guardLine;
+    // Optional story read-out: { torch, evidence }.
+    this.state = state;
+    this.random = random;
+    this.scheduler = new ScareScheduler({ random });
+    this.staged = null;
+    this.stagedZone = null;
+    // Multiplies the output grade while a staging dims the floor.
+    this.lampLevel = 1;
 
     this.stalker = new BehindGuardStalker();
     this.shockLevel = 0;
@@ -232,9 +242,24 @@ export class NightScareDirector {
     this.transientDuration = 0;
   }
 
+  endStaged() {
+    const staged = this.staged;
+    this.staged = null;
+    this.stagedZone = null;
+    this.lampLevel = 1;
+    if (staged) {
+      try { staged.dispose(); } catch (error) { console.warn('[scare] cleanup failed', error); }
+    }
+  }
+
+  get stagedPhase() {
+    return this.staged?.phase || null;
+  }
+
   clearActive() {
     this.stalker.clear();
     this.clearTransient();
+    this.endStaged();
     this.shockLevel = 0;
     this.hideShockOverlay();
   }
@@ -285,6 +310,8 @@ export class NightScareDirector {
   triggerBehindGuard(zone, camera, controller = this.controller, { whisper = null, withTap = false } = {}) {
     if (!this.isEnabled() || !zone) return false;
     if (this.stalker.active) return false;
+    // A caught roll call outranks whatever the hall was staging.
+    if (this.staged) this.endStaged();
     const spawned = this.stalker.spawn(zone, camera, controller);
     if (!spawned) return false;
     this.scareCount += 1;
@@ -302,14 +329,63 @@ export class NightScareDirector {
     return true;
   }
 
-  triggerRandomScare(zone, zoneId, camera, storyTime = '18:00') {
-    if (!zone || !this.isEnabled() || !ELIGIBLE_SCARE_ZONES.has(zoneId) || !hallReady(zone)) return false;
-    const withTap=this.lastKind!=='shoulder_tap_guard'&&
-      (this.lastKind==='behind_guard'||Math.random()<.3);
-    if(!this.triggerBehindGuard(zone,camera,this.controller,{withTap}))return false;
-    this.lastKind=withTap?'shoulder_tap_guard':'behind_guard';
-    this.cooldown=(storyTime<'07:00'||storyTime>='22:00'?118:145)+Math.random()*70;
+  stagingEnv(zone, zoneId, camera) {
+    const state = this.state?.() || {};
+    return {
+      zone, zoneId, camera,
+      controller: this.controller,
+      audio: this.audio,
+      random: this.random,
+      reduced: prefersReducedMotion(),
+      torchOn: !!state.torch,
+      evidence: Number(state.evidence) || 0,
+      lamp: level => { this.lampLevel = Math.max(0, Math.min(1, Number(level) || 0)); },
+      shock: (kind, intensity) => this.triggerShock(kind, intensity),
+      subtitle: (speaker, text, ms) => this.uiManager?.showSubtitle?.(speaker, text, ms)
+    };
+  }
+
+  // Start one named scare from the library. Returns false when this spot
+  // has no room for it; nothing is left behind in that case.
+  playScare(id, zone, zoneId, camera) {
+    if (!this.isEnabled() || !zone || this.stalker.active || this.staged) return false;
+    if (id === 'behind_guard' || id === 'shoulder_tap_guard') {
+      return hallReady(zone) && this.triggerBehindGuard(zone, camera, this.controller, { withTap: id === 'shoulder_tap_guard' });
+    }
+    const staged = stageScare(id, this.stagingEnv(zone, zoneId, camera));
+    if (!staged) return false;
+    this.staged = staged;
+    this.stagedZone = zone;
+    this.scareCount += 1;
+    // Keep the patrol from walking in on top of a staging.
+    const schedule = zone.scareCast?.schedule;
+    if (schedule) schedule.remaining = Math.max(schedule.remaining, 38);
     return true;
+  }
+
+  triggerRandomScare(zone, zoneId, camera, storyTime = '18:00') {
+    if (!zone || !this.isEnabled() || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return false;
+    if (this.stalker.active || this.staged || this.transientRunner) return false;
+    if (zone.scareCast?.preparing || hallOccupied(zone)) return false;
+    const env = this.stagingEnv(zone, zoneId, camera);
+    const caps = new Set();
+    if (hallReady(zone)) caps.add('guard');
+    if (env.torchOn) caps.add('torch');
+    if (liftInReach(env)) caps.add('lift');
+    const ctx = { zoneId, time: storyTime, evidence: env.evidence, caps, exclude: new Set() };
+    // A staging that finds no wall, run of floor or lift here steps aside
+    // for the next one in the bag.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const entry = this.scheduler.draw(ctx);
+      if (!entry) return false;
+      if (this.playScare(entry.id, zone, zoneId, camera)) {
+        this.lastKind = entry.id;
+        this.cooldown = this.scheduler.commit(entry, ctx);
+        return true;
+      }
+      ctx.exclude.add(entry.id);
+    }
+    return false;
   }
 
   updateShock(dt) {
@@ -334,6 +410,18 @@ export class NightScareDirector {
       this.clearTransient();
     }
 
+    if (this.staged) {
+      let running = false;
+      if (zone && zone === this.stagedZone) {
+        try { running = this.staged.update(stepDt); }
+        catch (error) { console.warn('[scare] staging stopped', error); }
+      }
+      if (!running) {
+        this.endStaged();
+        this.cooldown = Math.max(this.cooldown, 24);
+      }
+    }
+
     if (this.stalker.active) {
       this.stalker.update(stepDt, zone, camera, this.controller, {
         onJumpScare: () => {
@@ -354,20 +442,23 @@ export class NightScareDirector {
     }
 
     if (!this.isEnabled()) {
-      if (this.stalker.active || this.transientRunner) this.clearActive();
+      if (this.stalker.active || this.transientRunner || this.staged) this.clearActive();
       return;
     }
 
+    // Reading, talking and menus end a scare outright rather than pausing it.
     if(this.blocked?.()){
-      if(this.stalker.active||this.transientRunner)this.clearActive();
+      if(this.stalker.active||this.transientRunner||this.staged)this.clearActive();
       this.updateShock(dt);
       return;
     }
     this.updateStalkerOnly(dt, zone, camera);
     if (!zone || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return;
-    if (this.stalker.active || this.transientRunner) return;
+    if (this.stalker.active || this.transientRunner || this.staged) return;
 
-    this.cooldown -= Math.max(0, Math.min(0.15, Number(dt) || 0));
+    const quiet = Math.max(0, Math.min(0.15, Number(dt) || 0));
+    this.scheduler.tick(quiet);
+    this.cooldown -= quiet;
     if (this.cooldown <= 0) {
       const triggered = this.triggerRandomScare(zone, zoneId, camera, storyTime);
       if (!triggered) this.cooldown = 15+Math.random()*24;

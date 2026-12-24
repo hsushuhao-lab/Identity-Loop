@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {FPSController} from './src/player/FPSController.js';
 function plane(x,y,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial());m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.updateMatrixWorld(true);return m;}
-function player(floors,position=[0,1.7,0]){const c=Object.create(FPSController.prototype);Object.assign(c,{position:new THREE.Vector3(...position),velocity:new THREE.Vector3(),playerRadius:.35,eyeHeight:1.7,walkables:floors,colliders:[],autoMoveTarget:null,groundRaycaster:new THREE.Raycaster()});return c;}
+// Build the real controller. A hand-filled prototype misses the scratch vectors
+// the constructor allocates and stops matching the game the moment one is added.
+globalThis.document??={querySelector:()=>null,addEventListener(){},removeEventListener(){},body:{classList:{toggle(){},add(){},remove(){}}}};
+function player(floors,position=[0,1.7,0]){
+  const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){},removeEventListener(){}},[],[],floors);
+  c.position.set(...position);
+  c.velocity.set(0,0,0);
+  c.autoMoveTarget=null;
+  return c;
+}
 const edge=player([plane(0,0,0,4,4)]);
 for(let i=0;i<60;i++)edge.moveWithCollision(.1,0);
 assert.ok(edge.position.x<=1.73,'Player walks beyond supported floor');

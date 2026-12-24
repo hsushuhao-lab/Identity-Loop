@@ -22,6 +22,8 @@ import { persistentMemory } from '../core/PersistentMemory.js';
 import { M1_FLAGS, M1_TASKS, captureM1Checkpoint, restoreM1Checkpoint, firstPendingM1Beat } from '../core/M1HandoffCheckpoint.js';
 import { resumeM9WorldInput } from '../ui/IdentityLoopPanel.js';
 import { restoreEarnedArchiveAccess } from '../core/ArchiveAccessRecovery.js';
+import { captureStepState, restoreStepState, replayCompletedSteps } from '../core/RouteProgressState.js';
+import { PlayCountdown } from '../core/PlayCountdown.js';
 
 const PHOTO_FILES = {
   history_group_1998: 'history-group.png',
@@ -123,7 +125,11 @@ export class IdentityRouteDirector {
       startedAt=Date.now();
       this.gameState.setFlag('ZHANG_ARCHIVE_PRESSURE_STARTED_AT',startedAt);
     }
-    this.archivePressureDeadline=startedAt+12*60*1000;
+    // Twelve minutes of playable time, not of wall clock. Time already spent is
+    // kept with the shift, so a reload neither refunds nor skips any of it.
+    if(!this.archivePressureClock)this.archivePressureClock=new PlayCountdown(12*60*1000,this.manager.runSave.archivePressureElapsed);
+    this.archivePressureSavedAt=this.archivePressureClock.elapsed;
+    this.archivePressureDeadline=startedAt+this.archivePressureClock.remaining;
     this.gameState.setFlag('ZHANG_ARCHIVE_PRESSURE_ACTIVE',true);
     document.body.classList.add('zhang-archive-pressure-active');
     if(!this.archivePressureLight){
@@ -163,12 +169,18 @@ export class IdentityRouteDirector {
   updateZhangArchivePressure(force=false){
     if(!this.gameState.getFlag('ZHANG_ARCHIVE_PRESSURE_ACTIVE'))return;
     const overlay=document.getElementById('zhang-archive-pressure');
-    const remaining=Math.max(0,this.archivePressureDeadline-Date.now());
+    const playing=this.controller.enabled&&!this.busy&&!this.uiManager.dialogueSequence&&!(typeof document!=='undefined'&&document.hidden);
+    const remaining=this.archivePressureClock?this.archivePressureClock.tick(performance.now(),!!playing):0;
+    if(this.archivePressureClock&&this.archivePressureClock.elapsed-this.archivePressureSavedAt>=5000){
+      this.archivePressureSavedAt=this.archivePressureClock.elapsed;
+      this.manager.runSave.archivePressureElapsed=Math.round(this.archivePressureClock.elapsed);
+      this.manager.save();
+    }
     const min=Math.floor(remaining/60000);
     const sec=Math.floor((remaining%60000)/1000);
     if(overlay)overlay.textContent=`04:09 系統總核銷｜剩餘 ${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}｜ARCHIVE PURGE PENDING`;
     if(
-      remaining<=0 &&
+      remaining<=0 && this.archivePressureClock &&
       !this.gameState.getFlag('ZHANG_ARCHIVE_PURGE_TRIGGERED') &&
       !this.manager.runSave.runEnded
     ){
@@ -208,6 +220,10 @@ export class IdentityRouteDirector {
       this.archivePressureLight=null;
     }
     this.archivePressureDeadline=0;
+    if(this.archivePressureClock&&!this.manager.runSave.runEnded){
+      this.manager.runSave.archivePressureElapsed=Math.round(this.archivePressureClock.elapsed);
+    }
+    this.archivePressureClock=null;
   }
 
   async start() { return this.resume(); }
@@ -273,6 +289,15 @@ export class IdentityRouteDirector {
     this.revision += 1;
     this.awaitingZone = null;
     this.m1EntryTriggered = false;
+    // First load of this page: GameState is empty. Put back what the earlier
+    // chapters of this shift left behind before any chapter-specific repair.
+    if (!this.progressRestored) {
+      this.progressRestored = true;
+      if (!restoreStepState(this.gameState, this.manager.stepState)) {
+        replayCompletedSteps(this.gameState, this.manager.runSave, this.manager.route,
+          step => getIdentityRouteScene(step, this.manager.currentIdentity, this.manager.runSave.runSeed));
+      }
+    }
     if (this.step === 'M1' && restoreM1Checkpoint(this.gameState, this.manager.runSave.m1HandoffCheckpoint, this.manager.runSave)) {
       this.beatIndex = firstPendingM1Beat(this.gameState, this.manager.runSave, this.beats.length);
       this.m1EntryTriggered = this.beatIndex > 0;
@@ -330,6 +355,9 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('M6_FLOOR6_RESOLVED', false);
     }
 
+    // Chapter start is the resume point. Keep what GameState holds here with the shift.
+    this.manager.saveStepState?.(captureStepState(this.gameState));
+
     // The evidence panel is a journal/deduction surface, not the dialogue box.
     if (!['B2', 'M9'].includes(this.step)) {
       this.panel.root?.classList.remove('visible', 'archive-open', 'm9-open');
@@ -341,7 +369,14 @@ export class IdentityRouteDirector {
     const targetZone = firstBeat.zoneId || route.zoneId;
     if (forceLoad && this.worldRouter.activeZoneId !== targetZone) {
       await this.prepareZone(targetZone);
-      this.worldRouter.loadZone(targetZone, firstBeat.spawn || route.spawn);
+      try {
+        this.worldRouter.loadZone(targetZone, firstBeat.spawn || route.spawn);
+      } catch (error) {
+        // The router put the previous floor back. The chapter waits for the
+        // player to reach the target floor instead of stranding the shift.
+        if (!error?.zoneRolledBack) throw error;
+        console.warn('[route] target floor unavailable, waiting for arrival', error);
+      }
     }
 
     if (this.worldRouter.activeZoneId === targetZone) {
@@ -1331,12 +1366,19 @@ export class IdentityRouteDirector {
     if(!lights.length)return;
     this.gameState.setFlag('LI_SECOND_CAMPUS_LIGHT_FLICKER_SEEN',true);
     const setFactor=factor=>lights.forEach(({object,intensity})=>{object.intensity=intensity*factor;});
+    // 「突發驚嚇與閃燈」關閉或系統要求減少動態時，只暗一次、不反覆明滅。
+    const calm=!globalThis.document?.getElementById?.('rounds-scares')?.checked||
+      !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if(calm){
+      setFactor(.55);
+      setTimeout(()=>setFactor(1),700);
+      return;
+    }
+    // 兩次熄滅相隔 0.42 秒，低於每秒 3 次。
     setFactor(.12);
-    setTimeout(()=>setFactor(1),90);
-    setTimeout(()=>setFactor(.05),175);
-    setTimeout(()=>setFactor(.78),260);
-    setTimeout(()=>setFactor(.16),355);
-    setTimeout(()=>setFactor(1),500);
+    setTimeout(()=>setFactor(1),200);
+    setTimeout(()=>setFactor(.16),420);
+    setTimeout(()=>setFactor(1),640);
   }
 
   inspect() {

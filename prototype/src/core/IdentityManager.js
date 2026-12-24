@@ -1,5 +1,6 @@
 import { IDENTITY_ROUTES } from '../story/IdentityRoutes.js';
 import { validateM1Checkpoint } from './M1HandoffCheckpoint.js';
+import { browserStorage } from './SafeStorage.js';
 
 export const IdentityEnum=Object.freeze({
   ZHANG:'ZHANG',LI:'LI',ZHOU:'ZHOU',CHEN:'CHEN'
@@ -13,6 +14,10 @@ export const IDENTITY_PROFILES=Object.freeze({
 });
 
 export const IDENTITY_STORAGE_KEY='IdentyLoop_IdentityState_v1';
+// A save that could not be read is set aside here before a clean one replaces it.
+export const IDENTITY_DAMAGED_BACKUP_KEY=IDENTITY_STORAGE_KEY+'_damaged';
+// ?qa=story fixtures keep their own slot so a shared link cannot replace a player's shift.
+export const QA_STORAGE_PREFIX='QA_';
 const IDENTITIES=Object.freeze(Object.values(IdentityEnum));
 const CHEN_PRE15_ROUTE=Object.freeze(['CHEN_OPEN_SKYBRIDGE','M4','M5','M1','M2','M3','M6','M7','B2','CHEN_M8_DISPATCH','M9']);
 const ZHANG_PRE16_ROUTE=Object.freeze(['ZHANG_OPEN_4F','M2','M1','ZHANG_OUTBOUND_8F','M4','ZHANG_SECOND_CAMPUS_SECURITY','M5','M3','M6','M7','B2','ZHANG_3F_ARCHIVE','M9']);
@@ -22,16 +27,118 @@ const clone=value=>JSON.parse(JSON.stringify(value));
 const freshMeta=()=>({completedGoodEnds:[],identityBag:[],m10Unlocked:false});
 const freshRun=()=>({currentIdentity:null,currentRouteStep:0,completedStoryModules:[],currentMilestone:null,evidence:{},m1HandoffCheckpoint:null,m9CommittedChoice:null,m9ChoiceRevision:2,runEnded:false,b2Entered:false,runSeed:null});
 
-function defaultStorage(){
-  if(typeof window!=='undefined'&&window.localStorage)return window.localStorage;
-  let value=null;
-  return {getItem:()=>value,setItem:(_,next)=>{value=next;},removeItem:()=>{value=null;}};
+function defaultStorage(){return browserStorage();}
+const isRecord=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
+const freshState=()=>({version:2,rev:0,metaSave:freshMeta(),runSave:freshRun()});
+
+// Returns the parsed save with every field the game indexes into in a usable
+// shape, plus whether anything had to be repaired. null means unreadable.
+function readableSave(raw){
+  let parsed;
+  try{parsed=JSON.parse(raw);}catch{return null;}
+  if(!isRecord(parsed))return null;
+  let repaired=false;
+  const fix=(owner,key,ok,fallback)=>{
+    if(owner[key]===undefined||ok(owner[key]))return;
+    owner[key]=fallback();repaired=true;
+  };
+  fix(parsed,'metaSave',isRecord,()=>({}));
+  fix(parsed,'runSave',isRecord,()=>({}));
+  const meta=parsed.metaSave||{},run=parsed.runSave||{};
+  fix(meta,'completedGoodEnds',Array.isArray,()=>[]);
+  fix(meta,'identityBag',Array.isArray,()=>[]);
+  fix(run,'evidence',isRecord,()=>({}));
+  fix(run,'completedStoryModules',Array.isArray,()=>[]);
+  if(Array.isArray(run.completedStoryModules)&&run.completedStoryModules.some(step=>typeof step!=='string')){
+    run.completedStoryModules=run.completedStoryModules.filter(step=>typeof step==='string');repaired=true;
+  }
+  if(run.currentIdentity!=null&&!validIdentity(run.currentIdentity)){
+    // An unknown doctor has no route to resume. Endings already earned stay.
+    parsed.runSave={};repaired=true;
+  }else if(run.currentRouteStep!==undefined){
+    const length=IDENTITY_ROUTES[run.currentIdentity]?.length||0;
+    const step=run.currentRouteStep;
+    if(!Number.isInteger(step)||step<0||step>length){
+      run.currentRouteStep=Number.isFinite(step)?Math.max(0,Math.min(length,Math.trunc(step))):0;repaired=true;
+    }
+  }
+  return {parsed,repaired};
 }
 
 function validIdentity(identity){return IDENTITIES.includes(identity);}
 
 export class IdentityManager{
-  constructor(storage=defaultStorage(),rng=Math.random){this.storage=storage;this.rng=rng;this.state=this.load();}
+  constructor(storage=defaultStorage(),rng=Math.random){
+    this.storage=storage;this.rng=rng;
+    // What the last read or write of the save went through. The title screen and
+    // the in-game notice read this; onHealth hears about changes after start-up.
+    this.health={blocked:!!storage.blocked,damaged:false,backupSaved:false,writeFailed:false,superseded:false};
+    this.onHealth=null;
+    this.diskText=null;
+    this.state=this.load();
+  }
+
+  report(kind,detail){
+    try{this.onHealth?.(kind,this.health,detail);}catch(error){console.warn('[save] notice failed',error);}
+  }
+
+  readDisk(){
+    try{return this.storage.getItem(IDENTITY_STORAGE_KEY)||null;}
+    catch(error){
+      if(!this.health.blocked){this.health.blocked=true;this.report('blocked',error);}
+      return null;
+    }
+  }
+
+  // Never throws. A failed write keeps the shift in memory and is retried by
+  // the next save or by flush().
+  write(){
+    const text=JSON.stringify(this.state);
+    try{
+      this.storage.setItem(IDENTITY_STORAGE_KEY,text);
+      this.diskText=text;
+      if(this.health.writeFailed){this.health.writeFailed=false;this.report('write-recovered');}
+      return true;
+    }catch(error){
+      const first=!this.health.writeFailed;
+      this.health.writeFailed=true;
+      if(first){console.warn('[save] could not write the shift',error);this.report('write-failed',error);}
+      return false;
+    }
+  }
+
+  flush(){return this.health.writeFailed&&!this.health.superseded?this.write():!this.health.writeFailed;}
+
+  setAsideDamagedSave(raw){
+    this.health.damaged=true;
+    try{this.storage.setItem(IDENTITY_DAMAGED_BACKUP_KEY,raw);this.health.backupSaved=true;}
+    catch{this.health.backupSaved=false;}
+    console.warn('[save] the stored shift could not be read; a clean one replaces it'+(this.health.backupSaved?' (old copy kept)':''));
+  }
+
+  // Another tab may have written since this one last did. Endings are merged so
+  // they never go backwards; a newer shift on disk makes this tab stand down.
+  reconcile(){
+    if(this.health.superseded)return false;
+    const raw=this.readDisk();
+    if(!raw||raw===this.diskText)return true;
+    const disk=readableSave(raw)?.parsed;
+    if(!disk)return true;
+    const ends=(disk.metaSave?.completedGoodEnds||[]).filter(validIdentity);
+    for(const identity of ends)if(!this.metaSave.completedGoodEnds.includes(identity))this.metaSave.completedGoodEnds.push(identity);
+    this.metaSave.m10Unlocked=IDENTITIES.every(identity=>this.metaSave.completedGoodEnds.includes(identity));
+    const other=disk.runSave||{},mine=this.runSave;
+    const sameShift=other.runSeed===mine.runSeed&&(other.currentIdentity||null)===(mine.currentIdentity||null);
+    const otherStep=Number(other.currentRouteStep)||0,myStep=Number(mine.currentRouteStep)||0;
+    const otherAhead=!sameShift||otherStep>myStep||(otherStep===myStep&&(Number(disk.rev)||0)>(Number(this.state.rev)||0));
+    if(!otherAhead)return true;
+    this.health.superseded=true;
+    this.report('superseded');
+    return false;
+  }
+
+  // Called from the page's storage event.
+  noticeExternalChange(){return this.reconcile();}
 
   static createForTest(identity,storage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}}){
     const manager=new IdentityManager(storage,()=>.25);
@@ -40,9 +147,17 @@ export class IdentityManager{
   }
 
   load(){
-    const raw=this.storage.getItem(IDENTITY_STORAGE_KEY);
-    if(!raw)return {version:2,metaSave:freshMeta(),runSave:freshRun()};
-    const parsed=JSON.parse(raw);
+    const raw=this.readDisk();
+    this.diskText=raw;
+    if(!raw)return freshState();
+    const readable=readableSave(raw);
+    if(!readable||readable.repaired)this.setAsideDamagedSave(raw);
+    if(!readable){
+      const state=freshState();
+      this.state=state;this.write();
+      return state;
+    }
+    const parsed=readable.parsed;
     const metaSave={...freshMeta(),...parsed.metaSave,completedGoodEnds:[...new Set(parsed.metaSave?.completedGoodEnds||[])].filter(validIdentity),identityBag:[...(parsed.metaSave?.identityBag||[])].filter(validIdentity)};
     metaSave.m10Unlocked=IDENTITIES.every(identity=>metaSave.completedGoodEnds.includes(identity));
     let runSave={...freshRun(),...parsed.runSave,evidence:{...(parsed.runSave?.evidence||{})}};
@@ -83,12 +198,19 @@ export class IdentityManager{
     // already-finalized choices; never infer the missing half for a new selection.
     const migrateM9=runSave.runEnded&&validIdentity(runSave.m9CommittedChoice)&&parsed.runSave?.m9ChoiceRevision==null;
     if(migrateM9){runSave.m9CommittedEmployeeChoice=runSave.m9CommittedChoice;runSave.m9ChoiceRevision=1;}
-    const state={version:2,metaSave,runSave};
-    if(parsed.version!==2||parsed.runSave?.runSeed==null||migrateChen||migrateZhang||migrateZhou||migrateM9)this.storage.setItem(IDENTITY_STORAGE_KEY,JSON.stringify(state));
+    const state={version:2,rev:Number(parsed.rev)||0,metaSave,runSave};
+    if(readable.repaired||parsed.version!==2||parsed.runSave?.runSeed==null||migrateChen||migrateZhang||migrateZhou||migrateM9){this.state=state;this.write();}
     return state;
   }
 
-  save(){this.storage.setItem(IDENTITY_STORAGE_KEY,JSON.stringify(this.state));return this.snapshot();}
+  // takeOver: this tab deliberately starts or replaces the shift (restart, retry).
+  save({takeOver=false}={}){
+    if(takeOver)this.health.superseded=false;
+    else if(!this.reconcile())return this.snapshot();
+    this.state.rev=(Number(this.state.rev)||0)+1;
+    this.write();
+    return this.snapshot();
+  }
   saveM1HandoffCheckpoint(checkpoint){
     if(this.currentRouteStep!=='M1'||this.runSave.runEnded)return false;
     const valid=validateM1Checkpoint(checkpoint,this.runSave);
@@ -111,13 +233,37 @@ export class IdentityManager{
     }
     if(this.metaSave.m10Unlocked&&!forceIdentity){
       this.state.runSave={...freshRun(),currentMilestone:'M10'};
-      return this.save();
+      return this.save({takeOver:true});
     }
     const currentIdentity=forceIdentity||this.drawIdentity();
     if(!validIdentity(currentIdentity))throw new Error('Unknown identity seed');
     const runSeed=Math.floor(this.rng()*0x1_0000_0000)>>>0;
     this.state.runSave={...freshRun(),archiveLoanRequired:true,currentIdentity,currentMilestone:IDENTITY_ROUTES[currentIdentity][0],runSeed,...(currentIdentity==='CHEN'?{chenRouteRevision:1}:{}),...(currentIdentity==='ZHANG'?{zhangRouteRevision:1}:{}),...(currentIdentity==='ZHOU'?{zhouRouteRevision:2}:{})};
-    return this.save();
+    return this.save({takeOver:true});
+  }
+
+  // A failed choice sends the doctor back to the start of the chapter in
+  // progress. Finished chapters, evidence and the drawn identity all stay.
+  retryCurrentStep(reason=null){
+    if(!this.currentIdentity||this.runSave.runEnded||!this.currentRouteStep)return false;
+    this.runSave.stepRetries=(Number(this.runSave.stepRetries)||0)+1;
+    this.runSave.lastSetback={step:this.currentRouteStep,reason:reason||null};
+    delete this.runSave.archivePressureElapsed;
+    this.save({takeOver:true});
+    return true;
+  }
+
+  // GameState lives in memory. The director stores what it held when the
+  // current chapter began so a reload resumes with the same doors and items.
+  get stepState(){
+    const saved=this.runSave.stepState;
+    return saved&&saved.index===this.runSave.currentRouteStep&&saved.step===this.currentRouteStep&&saved.seed===this.runSave.runSeed?saved:null;
+  }
+  saveStepState(state){
+    if(!this.currentRouteStep||this.runSave.runEnded||!state)return false;
+    const next={...state,index:this.runSave.currentRouteStep,step:this.currentRouteStep,seed:this.runSave.runSeed};
+    if(JSON.stringify(next)===JSON.stringify(this.runSave.stepState))return false;
+    this.runSave.stepState=next;this.save();return true;
   }
 
   restoreOrStartRun(){return this.currentIdentity||this.runSave.currentMilestone==='M10'?this.snapshot():this.startNewRun();}

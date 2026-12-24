@@ -1182,7 +1182,8 @@ export class SoundManager {
       }
 
       if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
-        const buf=this.scareNoise(kind==='patrol'?.65:.52);
+        const dur=kind==='patrol'?.65:.52;
+        const buf=this.scareNoise(dur);
         const src = this.ctx.createBufferSource();
         const bp = this.ctx.createBiquadFilter();
         const ng = this.ctx.createGain();
@@ -1201,6 +1202,68 @@ export class SoundManager {
         src.stop(now + dur + 0.01);
       }
     } catch (e) {}
+  }
+
+  // Synthesised cues for the scare library. Each recipe is a list of voices:
+  // ['osc', start, type, fromHz, toHz, level, seconds, lowpassHz?]
+  // ['noise', start, seconds, filterType, filterHz, q, level]
+  playScareCue(kind = 'settle', point = null) {
+    if (!this.isAudioReady()) return false;
+    const recipe = SCARE_CUES[kind];
+    if (!recipe) return false;
+    try {
+      const now = this.ctx.currentTime;
+      const length = Math.max(...recipe.map(v => v[1] + (v[0] === 'osc' ? v[6] : v[2])));
+      const dest = this.incidentBus(point, length + .1, 1.2);
+      for (const voice of recipe) {
+        if (voice[0] === 'osc') {
+          const [, start, type, from, to, level, seconds, lowpass] = voice;
+          const t = now + start;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(from, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + seconds);
+          gain.gain.setValueAtTime(0.0008, t);
+          gain.gain.linearRampToValueAtTime(level, t + Math.min(.03, seconds * .25));
+          gain.gain.exponentialRampToValueAtTime(0.0006, t + seconds);
+          let tail = osc;
+          let filter = null;
+          if (lowpass) {
+            filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = lowpass;
+            osc.connect(filter);
+            tail = filter;
+          }
+          tail.connect(gain);
+          gain.connect(dest);
+          osc.onended = () => { osc.disconnect?.(); filter?.disconnect?.(); gain.disconnect?.(); };
+          osc.start(t);
+          osc.stop(t + seconds + .02);
+        } else if (typeof this.ctx.createBuffer === 'function' && typeof this.ctx.createBufferSource === 'function') {
+          const [, start, seconds, filterType, hz, q, level] = voice;
+          const t = now + start;
+          const src = this.ctx.createBufferSource();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          src.buffer = this.scareNoise(seconds);
+          filter.type = filterType;
+          filter.frequency.value = hz;
+          filter.Q.value = q;
+          gain.gain.setValueAtTime(0.0008, t);
+          gain.gain.linearRampToValueAtTime(level, t + Math.min(.02, seconds * .2));
+          gain.gain.exponentialRampToValueAtTime(0.0006, t + seconds);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(dest);
+          src.onended = () => { src.disconnect?.(); filter.disconnect?.(); gain.disconnect?.(); };
+          src.start(t);
+          src.stop(t + seconds + .02);
+        }
+      }
+      return true;
+    } catch (e) { return false; }
   }
 
   playThreatResolve(survived = true) {
@@ -1237,5 +1300,38 @@ export class SoundManager {
     } catch (e) {}
   }
 }
+
+// Hospital sounds for the staged scares, all synthesised.
+const SCARE_CUES = Object.freeze({
+  // a tube light failing: ballast buzz and a relay tick
+  lightDip: [['osc', 0, 'sawtooth', 118, 96, .05, .22, 900], ['osc', 0, 'square', 2400, 1300, .018, .03], ['noise', 0, .12, 'highpass', 3200, .7, .03]],
+  // someone far down the hall: a held low tone under the room
+  hum: [['osc', 0, 'sine', 58, 55, .07, 1.9], ['osc', .2, 'sine', 87, 83, .03, 1.6], ['noise', 0, 1.6, 'bandpass', 240, 1.4, .018]],
+  // skin and bone against wired glass
+  glassThump: [['osc', 0, 'sine', 132, 46, .26, .2], ['osc', 0, 'triangle', 780, 410, .05, .09], ['noise', 0, .08, 'bandpass', 1900, 2.2, .1], ['osc', .13, 'sine', 118, 44, .12, .16]],
+  // curtain hooks dragged along a rail
+  curtain: [['noise', 0, .34, 'bandpass', 3600, 3.5, .07], ['osc', .02, 'square', 3100, 2500, .016, .05], ['osc', .11, 'square', 2800, 2300, .014, .05], ['osc', .2, 'square', 3300, 2600, .014, .05], ['noise', .1, .4, 'lowpass', 520, .8, .05]],
+  // sheet metal shaking in a duct
+  ventRattle: [['noise', 0, .5, 'bandpass', 1250, 5, .09], ['osc', 0, 'square', 212, 188, .04, .12, 1400], ['osc', .14, 'square', 236, 190, .04, .12, 1400], ['osc', .29, 'square', 205, 170, .035, .16, 1400], ['osc', 0, 'sine', 64, 48, .08, .5]],
+  // castors on vinyl with one dry bearing
+  gurneyRoll: [['noise', 0, 1.9, 'bandpass', 380, 1.1, .1], ['osc', .1, 'sine', 1720, 1540, .014, .3], ['osc', .62, 'sine', 1810, 1580, .014, .3], ['osc', 1.15, 'sine', 1690, 1500, .012, .3], ['osc', 0, 'triangle', 72, 60, .05, 1.8, 260]],
+  wheelSqueak: [['osc', 0, 'sine', 1460, 1980, .03, .42], ['osc', .05, 'sine', 2930, 3890, .008, .34], ['noise', 0, .5, 'bandpass', 420, 1.3, .03]],
+  // a lift full of people breathing in together
+  crowd: [['noise', 0, 1.3, 'bandpass', 620, 1.6, .12], ['noise', .1, 1.1, 'bandpass', 1450, 2.4, .05], ['osc', 0, 'sawtooth', 98, 92, .05, 1.3, 420], ['osc', 0, 'sawtooth', 104, 110, .04, 1.3, 420]],
+  // an old bell-set handset, two rings
+  phoneRing: [['osc', 0, 'square', 1180, 1180, .03, .46, 2600], ['osc', 0, 'square', 1490, 1490, .026, .46, 2600], ['osc', .9, 'square', 1180, 1180, .03, .46, 2600], ['osc', .9, 'square', 1490, 1490, .026, .46, 2600], ['osc', 1.9, 'square', 2100, 600, .03, .04]],
+  // a voice squeezed through a telephone line: three vowel-shaped syllables
+  ownVoice: [['osc', 0, 'sawtooth', 142, 128, .06, .34, 1100], ['noise', 0, .3, 'bandpass', 760, 6, .05], ['osc', .42, 'sawtooth', 150, 118, .06, .4, 1500], ['noise', .42, .36, 'bandpass', 1180, 6, .05], ['osc', .95, 'sawtooth', 133, 104, .06, .62, 900], ['noise', .95, .6, 'bandpass', 540, 5, .05], ['noise', 0, 1.7, 'highpass', 2600, .7, .012]],
+  // the floor breaker dropping out
+  breaker: [['osc', 0, 'sine', 92, 30, .3, .34], ['osc', 0, 'square', 640, 180, .07, .05], ['noise', 0, .09, 'lowpass', 900, .8, .14], ['osc', .05, 'sawtooth', 120, 38, .05, 1.1, 300]],
+  // bare feet running past in the dark
+  runPast: [0, .17, .33, .48, .62, .75, .87, .98].flatMap((t, i) => [['osc', t, 'triangle', 96 - i * 3, 40, .05 + .012 * Math.min(i, 7 - i), .09, 420], ['noise', t, .05, 'bandpass', 1500, 1.2, .022]]),
+  // a wet breath in, right at the ear
+  nearFace: [['noise', 0, .52, 'bandpass', 2100, 2.6, .15], ['osc', 0, 'sawtooth', 310, 790, .05, .4, 2400], ['osc', .02, 'sawtooth', 329, 836, .04, .38, 2400]],
+  // attention pulled sideways, rising
+  swell: [['osc', 0, 'sine', 196, 233, .035, 1.1], ['osc', 0, 'sine', 207, 247, .03, 1.1], ['noise', 0, 1.1, 'bandpass', 900, 3, .02]],
+  // the room coming back
+  settle: [['osc', 0, 'sine', 174, 146, .03, .9], ['noise', 0, .8, 'lowpass', 300, .7, .02]]
+});
 
 export const soundManager = new SoundManager();

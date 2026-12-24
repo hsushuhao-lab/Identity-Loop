@@ -1,4 +1,6 @@
 import { soundManager } from './audio/SoundManager.js';
+import { comfort } from './player/ComfortSettings.js';
+import { installComfortHud } from './player/ComfortHud.js';
 
 export function bindPlayerSettings(controller) {
   const readStorage = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -46,12 +48,14 @@ export function bindPlayerSettings(controller) {
       writeStorage('IdentityLoop_LookSensitivity_v1', String(scale));
     });
   }
+  // Field of view, bob, shake, reticle and edge shading. Comfortable values are the default.
+  installComfortHud(controller, comfort);
   if (reduceBobEl) {
-    const initReduce = readStorage('IdentityLoop_ReduceHeadBob_v1') === '1';
-    reduceBobEl.checked = initReduce;
-    controller.setReduceHeadBob(initReduce);
+    const syncBob = () => { reduceBobEl.checked = !comfort.get('headBob'); };
+    syncBob();
+    comfort.subscribe(syncBob);
     reduceBobEl.addEventListener('change', () => {
-      controller.setReduceHeadBob(reduceBobEl.checked);
+      comfort.set('headBob', !reduceBobEl.checked);
       writeStorage('IdentityLoop_ReduceHeadBob_v1', reduceBobEl.checked ? '1' : '0');
     });
   }

@@ -1,0 +1,89 @@
+// GameState is rebuilt empty on every page load. A shift played across several
+// sittings must still find the doors, keys and marks that earlier chapters left.
+//
+// Two layers, in order:
+//  1. replayCompletedSteps: derive what finished chapters are known to leave
+//     behind. Works for saves written before step states existed.
+//  2. restoreStepState: the exact flags and tasks held when the chapter in
+//     progress began, captured by captureStepState in an unbroken sitting.
+
+// Live moments, timers and endings. They are re-created by the scene that owns
+// them and must never be carried across a reload.
+const TRANSIENT_FLAGS=new Set([
+  'ACT1_STARTED','CURRENT_FLOOR','SANDBOX_MODE','LOOP_COUNT',
+  'PHONE_RING_ACTIVE','PHONE_ANSWERED','PHONE_CALL_KIND',
+  'ZHANG_ARCHIVE_PRESSURE_ACTIVE','ZHANG_ARCHIVE_PRESSURE_STARTED_AT','ZHANG_ARCHIVE_PRESSURE_ANNOUNCED','ZHANG_ARCHIVE_PURGE_TRIGGERED',
+  'CG_ELEVATOR_6F_PREVIEW_ACTIVE','FINAL_PATIENTIZATION_ACTIVE','FINAL_SUCCESS_RECAP_MANAGED','FINAL_ESCAPE_RETRY',
+  'FINAL_HOSPITALIZED_END','FINAL_PERFECT_END','GAME_COMPLETE',
+  'BRIDGE_OVERRIDE_PENDING','BRIDGE_LOOKBACK_FAILURE','RECORD_OVERWRITE_COMPLETE'
+]);
+const COUNTERS=['duty','evidence','identity','fatigue'];
+const storable=value=>value===null||typeof value==='boolean'||typeof value==='string'||(typeof value==='number'&&Number.isFinite(value));
+
+// What a finished chapter leaves in the building, beyond the flags named on
+// its own beats. Keep in step with IdentityRouteDirector.completeBeat.
+export const STEP_LEGACY=Object.freeze({
+  M2:{flags:['FOURF_409_SEAL_CHECKED_AFTER_408C'],tasks:['P1_4F_REPORT','P1_NORMAL_EVENT_DONE']},
+  M3:{flags:['ER0033_SLIP_COLLECTED','M3_316_DECODED','LEGEND_ER0033_RESOLVED','ER0033_INDEX_MATCH','B2_LEGACY_SOURCE']},
+  LI_316_ARCHIVE:{flags:['ER0033_SLIP_COLLECTED','M3_316_DECODED','LEGEND_ER0033_RESOLVED','ER0033_INDEX_MATCH','B2_LEGACY_SOURCE','SECOND_CAMPUS_ACCESS','BRIDGE_ACCESS','SECOND_CAMPUS_OBJECTIVE_ACTIVE']},
+  LI_2117_PATROL:{flags:['LI_2117_ENV_DRIFT']},
+  M4:{flags:['M4_CHEST_RESOLVED']},
+  M5:{flags:['M5_CCTV_RESOLVED']},
+  M6:{flags:['FLOOR6_AVAILABLE','FLOOR6_STETHOSCOPE_FOUND','FLOOR6_STETHOSCOPE_INSPECTED','M6_FLOOR6_RESOLVED'],ZHANG:['SIX_FLOOR_HISTORY_CONFIRMED']},
+  M7:{flags:['FIRST_FLOOR_GUARD_KEY','HIDDEN_SERVICE_DOOR_DISCOVERED']},
+  B2:{flags:['B2_TERMINAL_CONTACTED','B2_FIRE_RECAP_SEEN','RECORD_OVERWRITE_ACTIVE'],CHEN:['CHEN_B1_DISPATCH_ACCESS']}
+});
+
+function completeTask(gameState,task){
+  if(gameState.completedTasks.has(task))return;
+  gameState.completedTasks.add(task);
+  gameState.flags.set(task,true);
+}
+
+// beatsFor(step) returns that chapter's beats for this doctor and seed.
+export function replayCompletedSteps(gameState,runSave,route=[],beatsFor=()=>[]){
+  route=route||[];
+  const done=new Set(runSave?.completedStoryModules||[]);
+  const upTo=Math.max(0,Math.min(route.length,Number(runSave?.currentRouteStep)||0));
+  let replayed=0;
+  for(const step of route.slice(0,upTo)){
+    if(!done.has(step))continue;
+    replayed+=1;
+    let beats=[];
+    try{beats=beatsFor(step)||[];}catch{beats=[];}
+    for(const beat of beats){
+      if(beat.flag)gameState.flags.set(beat.flag,true);
+      if(beat.annieFlag)gameState.flags.set(beat.annieFlag,true);
+      if(beat.cartCheck)gameState.flags.set('M2_CART_CHECKED',true);
+      if(beat.clearFlag)gameState.flags.set(beat.clearFlag,false);
+    }
+    const legacy=STEP_LEGACY[step];
+    if(!legacy)continue;
+    for(const flag of [...(legacy.flags||[]),...(legacy[runSave.currentIdentity]||[])])gameState.flags.set(flag,true);
+    for(const task of legacy.tasks||[])completeTask(gameState,task);
+  }
+  return replayed;
+}
+
+export function captureStepState(gameState){
+  const flags={};
+  for(const [flag,value] of gameState.flags){
+    if(TRANSIENT_FLAGS.has(flag)||!storable(value)||value===false||value===null)continue;
+    flags[flag]=value;
+  }
+  const state={flags,tasks:[...gameState.completedTasks]};
+  for(const counter of COUNTERS)if(Number.isFinite(gameState[counter]))state[counter]=gameState[counter];
+  return state;
+}
+
+export function restoreStepState(gameState,state){
+  if(!state||typeof state!=='object'||!state.flags||typeof state.flags!=='object')return false;
+  for(const [flag,value] of Object.entries(state.flags)){
+    if(TRANSIENT_FLAGS.has(flag)||!storable(value))continue;
+    gameState.flags.set(flag,value);
+  }
+  for(const task of Array.isArray(state.tasks)?state.tasks:[])if(typeof task==='string')completeTask(gameState,task);
+  if(gameState.completedTasks.has('KEY_PICKUP'))gameState.flags.set('STAFF_ACCESS_CARD',true);
+  for(const counter of COUNTERS)if(Number.isFinite(state[counter]))gameState[counter]=state[counter];
+  return true;
+}
