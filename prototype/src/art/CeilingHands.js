@@ -206,7 +206,7 @@ export class CeilingHands{
       const s=Math.max(0,t-T.down);through(SEARCH,shake?s:s>.3?3:0,k);
       const quiet=this.quiet=smoothstep(s,STILL-.12,STILL);
       const alive=shake*(1-quiet)*swing,tremor=alive*(.0016*Math.sin(t*57)+.0013*Math.sin(t*71+1));
-      S.set(.022,lerp(.36,.085,lead),lerp(-.10,-.005,lead));S.x+=.018*Math.sin(s*1.9)*alive;S.y+=.010*Math.sin(s*2.6+1)*alive;
+      S.set(.022,lerp(.36,.060,lead),lerp(-.10,.060,lead));S.x+=.018*Math.sin(s*1.9)*alive;S.y+=.010*Math.sin(s*2.6+1)*alive;
       W.set(lerp(-.02,k[0],swing),lerp(.10,k[1],swing)-.045*spring,lerp(.03,k[2],swing)+.030*spring);W.x+=tremor+.006*Math.sin(s*5.1)*alive;W.y+=tremor*.8;
       // Towards the player, from the shoulder.
       _t.set(W.x,0,W.z).applyAxisAngle(UP,toward*.8*swing);W.x=clamp(_t.x,-.27,.29);W.z=_t.z;
@@ -226,8 +226,8 @@ export class CeilingHands{
     }
     // Gone: the hand closes, the wrist goes first, the elbow last.
     const up=smoothstep(t,.0,.40),last=smoothstep(t,.20,.58);
-    W.copy(this.was??V(.035,-.29,.285)).lerp(_t.set(-.02,.20,.15),up*up*(3-2*up));W.z=lerp((this.was??_t).z,.12,smoothstep(t,0,.19));S.set(.022-.075*smoothstep(t,0,.15),lerp(.085,.42,last),lerp(-.005,-.03,last));
-    this.lay(arm,S,W,_v.set(lerp(1,.45,last),lerp(-.42,.5,last),.30),_t.set(-.05,lerp(-1,-.75,up),lerp(.32,.9,up)),_u.set(-.16,-.25,.95));this.fingers(arm,OPEN,TAKE,t,[.05,.03,.02,.0,.0],[.16,.14,.12,.12,.12]);this.before=undefined;
+    W.copy(this.was??V(.035,-.29,.285)).lerp(_t.set(-.02,.20,.15),up*up*(3-2*up));W.z=lerp((this.was??_t).z,.12,smoothstep(t,0,.19));S.set(.022-.075*smoothstep(t,0,.15),lerp(.060,.42,last),lerp(.060,.075,up));
+    this.lay(arm,S,W,_v.set(lerp(1,.45,last),lerp(-.42,.5,last),lerp(.30,.75,up)),_t.set(-.05,lerp(-1,-.75,up),lerp(.32,.9,up)),_u.set(-.16,-.25,.95));this.fingers(arm,OPEN,TAKE,t,[.05,.03,.02,.0,.0],[.16,.14,.12,.12,.12]);this.before=undefined;
   }
   /** Fingers that feel about, never two alike. */
   sort(arm,base,s,shake){
