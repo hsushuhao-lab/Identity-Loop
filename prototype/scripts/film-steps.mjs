@@ -36,7 +36,7 @@ export async function readFilm(page,film,{mobile=false,until=()=>false,onShot=as
     if(state.shot&&read.shots.at(-1)!==state.shot){read.shots.push(state.shot);await page.waitForTimeout(700);await onShot(state.shot,state);}
     if(until(state))return read;
     if(state.act){await perform(page,film,state,mobile);read.acts.push(state.act);continue;}
-    if(mobile)await page.locator(film+' [data-film-next]').tap({timeout:2000}).catch(()=>{});
+    if(mobile)await page.locator(film+' [data-film-next]').tap({timeout:2000}).catch(error=>{if(/hasTouch/.test(error.message))throw error;});
     else await page.keyboard.press('KeyE');
     await page.waitForTimeout(110);
   }

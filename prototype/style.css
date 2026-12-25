@@ -1418,6 +1418,11 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
   transition: opacity 240ms ease, transform 240ms ease;
 }
 
+/* In a smaller window it stays between the floor name and the task list. */
+@media (min-width: 900px) and (max-width: 1140px) {
+  #mainline-pulse { width: calc(100vw - 636px); }
+}
+
 #mainline-pulse[hidden] {
   display: none;
 }

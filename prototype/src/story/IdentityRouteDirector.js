@@ -802,9 +802,11 @@ export class IdentityRouteDirector {
     return !globalThis.document?.getElementById?.('rounds-scares')?.checked||
       !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   }
-  /** The note ZHOU could not deliver, as it was picked up from the floor. */
+  /** ZHOU's note as it is held to the glass: read in B2, its last line scraped clean at the door. */
   memoText(){
-    return storyStep('ZHOU','M4').beats.flatMap(beat=>beat.play).find(item=>item.who==='門邊的便條')?.text.replace(/[「」]/g,'')||'';
+    const pages=step=>storyStep('ZHOU',step).beats.flatMap(beat=>beat.play);
+    const last=pages('M8').find(item=>item.text?.includes('把泥摳掉'))?.text.match(/「(.+)」/)?.[1]||'';
+    return pages('B2').filter(item=>item.who==='便條').map(item=>item.text.replace(/[「」]/g,'')).join('')+last;
   }
 
   // --- Playing a beat ----------------------------------------------------------

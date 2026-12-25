@@ -19,7 +19,7 @@ const save=()=>writeFile(out+'/result.json',JSON.stringify(report,null,2));
 let page;
 async function shot(name){await page.screenshot({path:`${out}/${name}.png`,timeout:30000});report.screenshots.push(name+'.png');}
 async function start(identity,width=1280){
- if(page)await page.close();page=await browser.newPage({viewport:{width,height:860}});
+ if(page)await page.close();page=await browser.newPage({viewport:{width,height:860},hasTouch:width<600});
  page.on('pageerror',e=>report.errors.push(e.message));page.on('response',r=>{if(r.status()>=400)report.resources.push(`${r.status()} ${r.url()}`);});
  const manager=IdentityManager.createForTest(identity);while(manager.currentRouteStep!=='M9')manager.completeRouteStep(manager.currentRouteStep);delete manager.runSave.notesRevision;
  await page.addInitScript(({loop,key,state})=>{

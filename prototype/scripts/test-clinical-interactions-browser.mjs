@@ -78,6 +78,8 @@ try{
   const chair=await aim();assert.equal(chair.id,'CHEN_WHEELCHAIR');assert.equal(await flag('CHEN_WHEELCHAIR_BLOCKING'),true);await shot('wheelchair-in-the-way');
   await page.keyboard.press('KeyE');const asked=await dialogue(()=>'secondary');assert.equal(asked.length,1);assert.match(asked[0],/白袍/);
   await page.waitForFunction(()=>window.__storyQA.gameState.getFlag('CHEN_WHEELCHAIR_BLOCKING')===false);
+  // The nurse calls after him from the station before he can leave the floor.
+  await page.waitForFunction(()=>window.__storyQA.uiManager.dialogueSequence,{},{timeout:20000});
   await dialogue();await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.step==='M5',{},{timeout:20000});return {lock,chair,asked};
  });
  await seed('M4');

@@ -135,6 +135,12 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
   pass(looked.size+' things to press are there to be pressed when their turn comes');
 }
 
+// 3c. The note lit up at the door of 409 is the whole one, last line included.
+{
+  const {IdentityRouteDirector}=await import('../src/story/IdentityRouteDirector.js');
+  assert.equal(IdentityRouteDirector.prototype.memoText(),'守恆，等一下。那張單子不要簽，也不要替誰去。你今晚不在名冊上。下午改的，複核是我蓋的。');
+}
+
 // 4. Every flag is written somewhere and matters somewhere.
 {
   const ending=['EndingScript.js','script/endings.js'].map(f=>{try{return readFileSync(new URL('../src/story/'+f,import.meta.url),'utf8');}catch{return '';}}).join('\n');

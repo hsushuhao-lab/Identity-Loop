@@ -271,8 +271,9 @@ async function run(mobile, story) {
     if(!dialogueOpened) await interact();
     if(story) {
       rec.lines=[];
-      const waiting=()=>page.evaluate(()=>({line:!!window.__storyQA.uiManager.dialogueSequence,card:document.getElementById('story-choice-modal').classList.contains('active'),busy:window.__storyQA.identityRouteDirector.busy}));
-      for(let turn=0,now=await waiting(); turn<200 && (now.line||now.card||now.busy); turn++,now=await waiting()){
+      const waiting=()=>page.evaluate(()=>({line:!!window.__storyQA.uiManager.dialogueSequence,card:document.getElementById('story-choice-modal').classList.contains('active'),busy:window.__storyQA.identityRouteDirector.step==='M4'}));
+      // The nurse calls out from the station; only then is the chapter over.
+      for(let turn=0,now=await waiting(); turn<600 && (now.line||now.card||now.busy); turn++,now=await waiting()){
         if(now.line){
           rec.lines.push(await page.locator('#subtitle-text').innerText());
           if(mobile) {await page.evaluate(()=>window.__storyQA.touchControls.refresh()); await action('#touch-continue');}

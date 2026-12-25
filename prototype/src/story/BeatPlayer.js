@@ -114,8 +114,9 @@ export class BeatPlayer{
   }
 
   // The prompt is his to show. Without him the same question is asked on a card, with his own words on it.
+  // He calls on game time, which a slow machine stretches: a card over his prompt would ask twice.
   async rollcall(item){
-    const shown=await within(this.hooks.cue?.('roll_call',{prompt:true,calls:3,...item}),40);
+    const shown=await within(this.hooks.cue?.('roll_call',{prompt:true,calls:3,...item}),150);
     if(shown?.shown)return !!shown.answered;
     return await this.ask({title:'點名',body:this.call||'',options:['〔答到〕','〔不出聲〕']})===0;
   }
