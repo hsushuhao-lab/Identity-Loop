@@ -8,6 +8,7 @@ import {IDENTITY_PROFILES,IDENTITY_STORAGE_KEY as PLAYER_SAVE_KEY,QA_STORAGE_PRE
 // ?qa=story plays in its own save slot so a QA link cannot replace a player's shift.
 const IDENTITY_STORAGE_KEY=QA_STORAGE_PREFIX+PLAYER_SAVE_KEY;
 import {getGoodEnding} from '../src/story/IdentityLoopEndings.js';
+import {checkCandidates,reachBoard,signOut} from './sign-out-steps.mjs';
 
 const out=process.argv[2]||'qa-results/story-playthrough';
 const supplied=process.argv[3]||null;
@@ -510,14 +511,14 @@ try{
   await drainDialogue();
   await page.waitForSelector('#identity-loop-panel.m9-open',{timeout:60000});
   assert.equal(await page.locator('#final-handoff-modal.active').count(),0,'V2 must not open the Linear employee-ID form');
-  const choices=page.locator('#identity-loop-panel [data-identity-choices] .identity-choice');
-  assert.deepEqual(await choices.allTextContents(),Object.values(IDENTITY_PROFILES).map(profile=>`${profile.name}｜${profile.employeeId}`),'M9 must offer exactly the four identity profiles');
+  await reachBoard(page);
+  await checkCandidates(page);
   const currentIdentity=await q(()=>window.__storyQA.identityManager.currentIdentity);
   const profile=IDENTITY_PROFILES[currentIdentity];
   assert(profile,'the run must have a valid identity seed');
   const beforeGoodEnds=await q(()=>[...window.__storyQA.identityManager.metaSave.completedGoodEnds]);
   await shot('m9-dual-identity-form',null,null,'DutyPhone_316_Handset',[7.5,1.7,5.7],[5.45,.95,5.72]);
-  await choices.filter({hasText:`${profile.name}｜${profile.employeeId}`}).click();
+  await signOut(page,currentIdentity);
   await waitForPageCondition(page,()=>document.getElementById('final-success-modal')?.classList.contains('active'),30000);
   assert.equal(await page.locator('#identity-loop-panel.ending-open [data-identity-detail] h3').innerText(),getGoodEnding(currentIdentity).title);
   const completed=await q(()=>window.__storyQA.identityManager.snapshot());
@@ -551,10 +552,7 @@ try{
   const wrongBefore=await q(()=>window.__storyQA.identityManager.snapshot());
   assert.deepEqual(wrongBefore.metaSave.completedGoodEnds,[],'the wrong-identity page must have isolated storage');
   const wrongIdentity=Object.keys(IDENTITY_PROFILES).find(identity=>identity!==wrongBefore.runSave.currentIdentity);
-  const wrongProfile=IDENTITY_PROFILES[wrongIdentity];
-  const wrongChoices=page.locator('#identity-loop-panel [data-identity-choices] .identity-choice');
-  assert.equal(await wrongChoices.count(),4);
-  await wrongChoices.filter({hasText:`${wrongProfile.name}｜${wrongProfile.employeeId}`}).click();
+  await signOut(page,wrongIdentity);
   await page.waitForSelector('#final-patientization-history.active',{timeout:60000});
   assert.equal(await page.locator('#identity-loop-panel [data-identity-detail] h3').innerText(),'WRONG MEMORY');
   const wrongAfter=await q(()=>window.__storyQA.identityManager.snapshot());

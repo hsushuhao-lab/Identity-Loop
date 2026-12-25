@@ -1,6 +1,7 @@
 import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
-import { IdentityManager, IDENTITY_STORAGE_KEY } from './src/core/IdentityManager.js';
+import { IdentityManager, IDENTITY_PROFILES, IDENTITY_STORAGE_KEY } from './src/core/IdentityManager.js';
+import { CANDIDATES, SIGN_OUT_TEXT } from './src/story/CaseNotes.js';
 import { IDENTITY_ROUTES, ROUTE_STEPS } from './src/story/IdentityRoutes.js';
 import { WORLD_SPAWNS } from './src/world/shared/WorldRoutes.js';
 import { readFileSync } from 'node:fs';
@@ -279,12 +280,13 @@ assert.match(mainSourceFor316,/面對螢幕右轉。沿黃線進原始卷宗覆�
 assert.match(mainSourceFor316,/hiddenIdentity:identityLoopMode\?identityManager\?\.currentIdentity:null/);
 assert.match(mainSourceFor316,/CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••/);
 const identityPanelSource=readFileSync(new URL('./src/ui/IdentityLoopPanel.js',import.meta.url),'utf8');
-assert.match(identityPanelSource,/留下一位「符合」的醫師/);
-assert.match(identityPanelSource,/比對本輪紀錄，將三人標為「排除」/);
-assert.match(identityPanelSource,/identity-entry-form/);
-assert.match(identityPanelSource,/蓋章簽退/);
-assert.match(identityPanelSource,/input.type='radio'/);
-assert.doesNotMatch(identityPanelSource,/name.type='text'|employeeId.type='text'/);
+assert.match(identityPanelSource,/new SignOutPanel\(/);
+const signOutSource=readFileSync(new URL('./src/ui/SignOutPanel.js',import.meta.url),'utf8');
+assert.match(signOutSource,/type:'radio',name:'m9-name'/);
+assert.doesNotMatch(identityPanelSource+signOutSource,/type[:=]\s*'text'/,'a name is chosen, never typed');
+assert.match(SIGN_OUT_TEXT.brief.join(''),/手、紀錄、人/);
+assert.equal(SIGN_OUT_TEXT.sign,'簽名');
+assert.deepEqual(CANDIDATES.map(c=>c.name+c.id).sort(),Object.values(IDENTITY_PROFILES).map(p=>p.name+p.employeeId).sort());
 const level3Source=readFileSync(new URL('./src/world/Level3FBlockout.js',import.meta.url),'utf8');
 assert.match(level3Source,/keyGroup\.position\.set\(2\.414,1\.062,7\.55\)/);
 assert.match(level3Source,/316_LockerDoor/);

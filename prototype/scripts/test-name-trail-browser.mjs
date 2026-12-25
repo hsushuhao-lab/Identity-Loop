@@ -1,4 +1,4 @@
-import {eliminateOthers} from './mark-case-files.mjs';
+import {confirmSignOut,fillSignOut,reachBoard} from './sign-out-steps.mjs';
 // Exercise the production menu, save loader, hit tests and normal interaction
 // handlers. We move to known clear positions to avoid replaying a whole shift.
 import {chromium} from 'playwright';
@@ -210,15 +210,17 @@ async function terminal(mismatch=false){
  await press();
  assert.match(await p.locator('#subtitle-text').innerText(),/自己的名字/);
  await press();
- const binder=p.locator('.m9-open .identity-case-binder');
- assert.equal(await binder.locator('li').count(),2);
- assert.match(await binder.innerText(),/最早的記憶.*316/);
- assert.match(await binder.innerText(),/手還記得/);
+ // The notes of the night, in the order they were written, under the tab they belong to.
+ await reachBoard(p,{mobile:mismatch});
+ const first=p.locator('.m9-open .so-note').first();
+ assert.equal(await first.locator('small').innerText(),'316');
+ assert.match(await first.innerText(),/紅色，洗不掉/);
  if(mismatch){
-   await p.locator('[name=m9-name][value=ZHANG]').tap();
-   await eliminateOthers(p,'ZHANG',true);
+   await fillSignOut(p,'ZHANG',{mobile:true});
    await shot('mobile-seal');
-   await p.locator('.identity-entry-submit').tap();
+   const answer=await confirmSignOut(p,{mobile:true});
+   assert(answer.some(line=>line.startsWith('張守恆。02:17')));
+   assert(!answer.join('').includes('李承禮'),'the answer does not give the right name away');
    const result=await run();
    assert.equal(result.m9CommittedChoice,'ZHANG');
    assert(result.runEnded);
@@ -240,9 +242,8 @@ async function terminal(mismatch=false){
    return;
  }
  await shot('signout');
- await p.locator('[name=m9-name][value=LI]').check();
- await eliminateOthers(p,'LI');
- await p.locator('.identity-entry-submit').click();
+ await fillSignOut(p,'LI');
+ assert.deepEqual(await confirmSignOut(p),[]);
  const result=await run();
  assert(result.runEnded);
  assert.equal(result.m9CommittedChoice,'LI');

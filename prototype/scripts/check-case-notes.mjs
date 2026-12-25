@@ -1,7 +1,9 @@
-// Compares the notes in src/story/CaseNotes.js with docs/narrative-v3/shared.md 1.3,
-// character for character, and checks that the fixed sign-out wording still
-// appears there (or in revision-notes.md, section 4). The note table at the end of
-// each route-*.md is compared too, and its shorter source label wins over shared.md.
+// Compares src/story/CaseNotes.js with docs/narrative-v3/shared.md, character for
+// character: the notes and who they fit (1.3), the four drafts, the instructions and
+// the candidates (1.2). The other sign-out wording must still appear there (or in
+// revision-notes.md, section 4), and the wording of later shifts (textByRound) there
+// or in the route file. The note table at the end of each route-*.md is compared too;
+// its shorter source label wins over shared.md.
 // Prints every difference and exits 1.
 //   node scripts/check-case-notes.mjs [path to shared.md]
 import {readFileSync} from 'node:fs';
@@ -42,10 +44,11 @@ for(const line of section.split('\n')){
 }
 
 // The writers' own tables: same text and fits, chapter column free.
-const routeRows={};
+const routeRows={},routeText={};
 for(const identity of Object.keys(CASE_NOTES)){
   let text='';
   try{text=readFileSync(new URL(`../../docs/narrative-v3/route-${identity}.md`,import.meta.url),'utf8');}catch{/* not written yet */}
+  routeText[identity]=text;
   routeRows[identity]=text.split('\n').filter(line=>/^\| *(手|紀錄|人) *\|/.test(line)).map(line=>line.split('|').slice(1,-1).map(cell=>cell.trim())).filter(cells=>cells.length>=5)
     .map(([cat,source,body,fitsCell])=>({cat,source,fitsCell,text:body.replace(/（[^（）]*才有[^（）]*）$/,'').replace(/(名牌刮得只剩一個「)[^」]+/,'$1{偏旁}')}));
   if(!routeRows[identity].length)console.warn(`route-${identity}.md 沒有筆記落點表，略過`);
@@ -79,9 +82,42 @@ for(const identity of new Set([...Object.keys(tables),...Object.keys(CASE_NOTES)
 const ids=Object.values(CASE_NOTES).flat().map(note=>note.id);
 if(new Set(ids).size!==ids.length)problems.push('筆記 id 重複');
 
+// 1.2: the four drafts, line by line and in order.
+const screen=doc.split(/^### 1\.2 .*$/m)[1]?.split(/^### /m)[0]||'';
+const blocks=screen.split(/^\*\*(?=[甲乙丙丁]　)/m).slice(1);
+const docDrafts=blocks.map(block=>{
+  const [head,...rest]=block.split('\n');
+  const [,key,title]=head.match(/^(.)　(.*)\*\*\s*$/)||[];
+  const rows=[];let foot='';
+  for(const line of rest){
+    if(!line.startsWith('- ')){if(rows.length)break;continue;}
+    const text=line.slice(2).trim();
+    if(text.startsWith('頁尾：'))foot=text.slice(3);else rows.push(text.replace(/^「(.*)」$/,'$1'));
+  }
+  return {key,title,rows,foot};
+});
+const same=(name,want,have)=>{if(want!==have)problems.push(`${name}：文件「${want??'沒有'}」，程式「${have??'沒有'}」`);};
+same('底稿份數',docDrafts.length,DRAFTS.length);
+for(const want of docDrafts){
+  const have=DRAFTS.find(draft=>draft.key===want.key);
+  if(!have){problems.push(`程式少了底稿${want.key}`);continue;}
+  same(`底稿${want.key} 標題`,want.title,have.title);
+  same(`底稿${want.key} 頁尾`,want.foot,have.foot);
+  for(let i=0;i<Math.max(want.rows.length,have.rows.length);i++)same(`底稿${want.key} 第 ${i+1} 行`,want.rows[i],have.rows[i]);
+}
+const brief=(screen.match(/^說明.*\n((?:> .*\n)+)/m)?.[1]||'').split('\n').filter(Boolean).map(line=>line.slice(2).trim());
+for(let i=0;i<Math.max(brief.length,SIGN_OUT_TEXT.brief.length);i++)same(`說明第 ${i+1} 行`,brief[i],SIGN_OUT_TEXT.brief[i]);
+const people=[...screen.matchAll(/^\| *([^|]+?) *\| *(MED-\d+) *\|$/gm)].map(match=>match[1]+' '+match[2]).join('、');
+same('候選人',people,CANDIDATES.map(c=>c.name+' '+c.id).join('、'));
+
+for(const [identity,notes] of Object.entries(CASE_NOTES))for(const note of notes)for(const [round,text] of Object.entries(note.textByRound||{})){
+  if(!['2','3','4'].includes(round))problems.push(`${note.id}: textByRound 沒有第 ${round} 輪`);
+  if(!doc.includes(text)&&!routeText[identity].includes(text))problems.push(`${note.id} 第 ${round} 輪的文字在文件裡找不到：${text}`);
+}
+
 // Everything else is wording: it must still be somewhere in the document.
 const strings=value=>typeof value==='string'?[value]:Array.isArray(value)?value.flatMap(strings):value&&typeof value==='object'?Object.values(value).flatMap(strings):[];
-for(const text of strings([SIGN_OUT_TEXT,POSITION_PHRASES,WRONG_NAME_LINES,DRAFTS.map(d=>[d.title,d.rows,d.foot]),PLACES.map(p=>p.label),CANDIDATES.map(c=>[c.name,c.id])]))
+for(const text of strings([SIGN_OUT_TEXT,POSITION_PHRASES,WRONG_NAME_LINES,PLACES.map(p=>p.label),CANDIDATES.map(c=>[c.name,c.id])]))
   if(text&&!doc.includes(text)&&!rules.includes(text))problems.push(`文件裡找不到這句：${text}`);
 
 const counts=Object.entries(tables).map(([identity,rows])=>`${identity} ${rows.length}`).join('、');

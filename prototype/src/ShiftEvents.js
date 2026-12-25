@@ -9,7 +9,7 @@ export function createShiftEvents(runtime) {
   const {
     identityLoopMode, identityManager, prefetchDestinationAssets, persistentMemory, controller,
     cinematicDirector, worldRouter, uiManager, identityLoopPanel, identityRouteDirector,
-    actPresentationDirector, finalPatientizationDirector, finalSuccessDirector, b2FireRecapDirector,
+    actPresentationDirector, finalSuccessDirector, b2FireRecapDirector,
     loopManager, restartFreshExperience
   } = runtime;
 
@@ -273,47 +273,23 @@ export function createShiftEvents(runtime) {
     return true;
   }
 
-  function triggerFinalPatientizationFailure(onEscape,conflict=''){
+  // The name on the slip did not hold. The player reads through the rest of that night
+  // as the patient; then the next shift begins (or, in linear mode, the form opens again).
+  function triggerFinalPatientizationFailure(onEscape,signed=null){
     if(gameState.getFlag('FINAL_PATIENTIZATION_ACTIVE'))return;
     gameState.setFlag('FINAL_PATIENTIZATION_ACTIVE',true);
     gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',false);
     gameState.setFlag('RECORD_OVERWRITE_ACTIVE',false);
     persistentMemory.recordOverride('FINAL');
-    const fullRecap=persistentMemory.claimOnce('finalHistoryRecap');
-
-    uiManager.playLegendOverride({
-      legend:'最終覆寫 — 409 PATIENTIZATION',
-      reason:conflict||'權限核對失敗；值班醫師身分已被覆寫成 409-A 病人紀錄。'
-    },()=>{
-      void finalPatientizationDirector.play({
-        fullRecap,conflict,
-        onAccept:()=>{
-          gameState.setFlag('FINAL_PATIENTIZATION_ACTIVE',false);
-          gameState.setFlag('FINAL_HOSPITALIZED_END',true);
-          gameState.setFlag('RECORD_OVERWRITE_COMPLETE',true);
-          gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',false);
-          persistentMemory.completeHospitalizedEnding();
-          persistentMemory.addJournalNote('FINAL_HOSPITALIZED_END','最終權限核對失敗後，409-A 病人紀錄被正式封存；張守恆的值班身分未能恢復。');
-          uiManager.updateTasks();
-          controller.enabled=false;
-        },
-        onEscape:()=>{
-          persistentMemory.beginFinalEscapeAttempt();
-          gameState.setFlag('FINAL_PATIENTIZATION_ACTIVE',false);
-          gameState.setFlag('FINAL_HOSPITALIZED_END',false);
-          gameState.setFlag('FINAL_ESCAPE_RETRY',true);
-          gameState.setFlag('RECORD_OVERWRITE_ACTIVE',true);
-          const b2ExitIdentity=identityLoopMode?identityManager?.currentIdentity:null;
-        gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',identityLoopMode?b2ExitIdentity==='ZHOU':true);
-          controller.enabled=false;
-          onEscape?.();
-        }
-      }).catch(error=>{
-        console.error('[cinematic] final Patientization history failed',error);
-        gameState.setFlag('FINAL_PATIENTIZATION_ACTIVE',false);
-        gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',true);
-        onEscape?.();
-      });
+    controller.enabled=false;
+    void uiManager.playLegendOverride({kind:'signed',signed},()=>{
+      persistentMemory.beginFinalEscapeAttempt();
+      gameState.setFlag('FINAL_PATIENTIZATION_ACTIVE',false);
+      gameState.setFlag('FINAL_ESCAPE_RETRY',true);
+      gameState.setFlag('RECORD_OVERWRITE_ACTIVE',true);
+      gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',!identityLoopMode);
+      controller.enabled=false;
+      return onEscape?.();
     });
   }
 

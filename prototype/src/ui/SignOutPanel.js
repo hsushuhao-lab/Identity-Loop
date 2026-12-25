@@ -118,12 +118,12 @@ export class SignOutPanel{
     this.list.setAttribute('aria-labelledby','so-tab-'+this.tab);
     const notes=this.notes.filter(note=>note.cat===this.tab);
     this.list.replaceChildren(...notes.map(note=>{
-      const text=note.scratched?scratchedText(note.text):note.text;
       return el('li',{},el('button',{
         type:'button',class:'so-note','data-note':note.id,'data-scratched':note.scratched,
         'aria-disabled':note.scratched?'true':null,'aria-pressed':note.scratched?null:String(this.pins[note.cat]===note),
         onclick:()=>this.pin(note)
-      },el('small',{text:note.source}),el('span',{text})));
+      },el('small',{text:note.source}),
+        note.scratched?el('span',{},el('s',{text:scratchedText(note.text)}),el('span',{text:TEXT.scratched})):el('span',{text:note.text})));
     }));
     if(!notes.length)this.list.append(el('li',{class:'so-none',text:'這一頁沒有字。'}));
   }
@@ -345,6 +345,7 @@ export class SignOutPanel{
       const {key}=start;start=null;
       if(!ghost)return;
       ghost.remove();ghost=null;
+      node.classList.remove('so-lifted');
       for(const spot of Object.values(this.spots))spot.classList.remove('so-over');
       // The click that follows a drag is not a press.
       this.skipClick=true;setTimeout(()=>{this.skipClick=false;});
@@ -364,6 +365,7 @@ export class SignOutPanel{
         if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<DRAG_START)return;
         ghost=el('div',{class:'so-tag so-ghost','aria-hidden':'true',text:candidate(start.key).name});
         this.root.append(ghost);
+        node.classList.add('so-lifted');
       }
       ghost.style.left=event.clientX+'px';ghost.style.top=event.clientY+'px';
       const target=over(event)?.closest('[data-place]');

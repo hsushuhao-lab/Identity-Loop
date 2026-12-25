@@ -9,7 +9,6 @@ import {patrolLine} from './story/NightPorter.js';
 import { ScareCast } from './art/ScareCast.js';
 import { NightScareDirector } from './art/NightScareDirector.js';
 import { GoldenOpeningShock } from './art/GoldenOpeningShock.js';
-import { signatureConflict } from './story/ShiftEvidence.js';
 import { torchAir } from './art/TorchAir.js';
 import { NightThreatDirector } from './art/NightThreatDirector.js';
 import { installStalkerEncounters } from './story/StalkerEncounters.js';
@@ -28,7 +27,7 @@ import { refineIndoorSurfaces } from './art/MaterialRegistry.js';
 import { preloadArtPass2 } from './art/ArtPass2Assets.js';
 import { IdentityRouteDirector } from './story/IdentityRouteDirector.js';
 import { ROUTE_STEPS } from './story/IdentityRoutes.js';
-import { anonymousNarrative } from './story/IdentityPrivacy.js';
+import { anonymousNarrative, maskIdentity } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
 import { HospitalPanel } from './ui/HospitalPanel.js';
 import {HospitalCasePanel} from './ui/HospitalCasePanel.js';
@@ -42,7 +41,7 @@ import { QualitySettings } from './art/QualitySettings.js';
 import {zones as roundsZones,serviceFloors} from './story/OpenCase.js';
 import './ui/rounds.css';
 import {withLoadDeadline} from './art/LoadDeadline.js';
-import {nameTrail,nameReason} from './story/NameTrail.js';
+import {CATEGORIES,SIGN_OUT_TEXT,notesFor,scratchedText,shiftRound} from './story/CaseNotes.js';
 import {nightEntries} from './story/NightPromises.js';
 import './ui/ward-dialogue.css';
 import './ui/night-dialogue.css';
@@ -60,7 +59,8 @@ import { persistentMemory as classicMemory, PersistentMemory } from './core/Pers
 import { LoopManager } from './core/LoopManager.js';
 import { CinematicDirector } from './story/CinematicDirector.js';
 import { ActPresentationDirector } from './story/ActPresentationDirector.js';
-import { FinalPatientizationDirector } from './story/FinalPatientizationDirector.js';
+import { closingDue } from './story/IdentityLoopEndings.js';
+import { endingContext, openingCard } from './story/EndingScript.js';
 import { FinalSuccessDirector } from './story/FinalSuccessDirector.js';
 import { B2FireRecapDirector } from './story/B2FireRecapDirector.js';
 import { IdentityManager, IDENTITY_STORAGE_KEY, QA_STORAGE_PREFIX } from './core/IdentityManager.js';
@@ -122,6 +122,8 @@ const fixture=query.get('qa')==='story'&&query.get('briefing')!=='1';
 let briefing=identityLoopMode&&!exploring&&!fixture&&!identityManager.runSave.inducted&&
   !!identityManager.currentRouteStep&&!identityManager.runSave.runEnded&&identityManager.runSave.currentRouteStep===0&&
   !identityManager.runSave.m1HandoffCheckpoint&&!identityManager.runSave.completedStoryModules.length;
+// Until the sign-out nothing on screen says whose shift this is.
+maskIdentity(()=>identityLoopMode?identityManager.currentIdentity:null);
 const chapter=()=>shiftChapter(identityManager.runSave,identityManager.currentRouteStep);
 document.body.classList.toggle('identity-route-mode',identityLoopMode);
 
@@ -357,10 +359,6 @@ if (identityLoopMode && !exploring) {
   };
 }
 
-// The same transaction flags drive normal beat completion, saves and callbacks.
-uiManager.canBatchHandoff=()=>identityLoopMode&&!exploring&&identityRouteDirector.step==='M1'&&
-  identityRouteDirector.beatIndex>=1&&identityRouteDirector.beatIndex<=4&&
-  worldRouter.activeZoneId==='first_campus_3f'&&gameState.getFlag('OPENED_316');
 if(identityLoopMode&&!exploring){
   const sheetButton=document.getElementById('journal-sheet');
   sheetButton.hidden=false;
@@ -397,15 +395,15 @@ uiManager.openFieldNotes = () => {
     }
     return { text, group, groupLabel };
   });
-  structuredEntries.unshift(...(uiManager.fieldLeads||[]).filter(item=>!item.card).map(item=>({
-    text:item.text,group:'todo',groupLabel:'待辦任務'
+  // Tonight's own notes come first: they are what the sign-out will ask for.
+  const tab=Object.fromEntries(CATEGORIES.map(({id,label})=>[id,label]));
+  structuredEntries.unshift(...notesFor(identityManager).reverse().map(note=>({
+    text:note.source+'　'+(note.scratched?scratchedText(note.text)+SIGN_OUT_TEXT.scratched:note.text),
+    group:'note-'+note.cat,groupLabel:'今晚我記下的・'+tab[note.cat]
   })));
-  const memories=nameTrail(identityManager.runSave);
-  if(memories.length){
-    const next=uiManager.fieldLeads?.find(item=>item.card);
-    const lines=[nameReason,...(next?['下一站　'+next.text]:[]),...memories];
-    structuredEntries.unshift(...lines.map(text=>({text,group:'name',groupLabel:'我的姓名'})));
-  }
+  structuredEntries.unshift(...(uiManager.fieldLeads||[]).map(item=>({
+    text:item.text,group:item.main?'main':'todo',groupLabel:item.main?'下一站':'待辦任務'
+  })));
   const entries = structuredEntries.map(item => item.text);
   uiManager.openJournal(entries, {
     metaText:'',
@@ -451,21 +449,36 @@ installEvidenceZoom();
 const identityLoopPanel=new IdentityLoopPanel(identityManager,{debug:new URLSearchParams(location.search).get('qa')==='story'||new URLSearchParams(location.search).get('debug')==='1',onNewRun:restartFreshExperience});
 let identityGoodEndingDirector=null;
 let endingModulePromise=null;
-async function playIdentityGoodEnding(result){
+async function playIdentityGoodEnding(result,{replay=false}={}){
   if(result.type!=='GOOD_END'||identityManager.committedM9Result?.type!=='GOOD_END')return;
+  // The fourth ending goes straight on into the last night. Nothing is shown in between.
+  const closing=!replay&&closingDue(identityManager);
   try{
     endingModulePromise??=import('./story/IdentityGoodEndingDirector.js');
     const {IdentityGoodEndingDirector}=await endingModulePromise;
     identityGoodEndingDirector??=new IdentityGoodEndingDirector({soundManager});
-    const run=identityManager.runSave;
-    await identityGoodEndingDirector.play(result,{review:run.evidence['archive:verdict']?run.wardTape:null});
+    await identityGoodEndingDirector.play(result,{context:endingContext(identityManager,result.identity),hold:closing});
   }catch(error){
     endingModulePromise=null;
     console.warn('[ending-cg] module unavailable; committed result preserved',error);
     uiManager.showSubtitle('最後交班','交班結果已保存。結局動畫暫時無法載入，可從結局面板重新播放。',5000);
   }
+  if(closing)await playClosing();
 }
-identityLoopPanel.onReplayEnding=playIdentityGoodEnding;
+let closingDirector=null;
+async function playClosing(){
+  try{
+    const {ClosingDirector}=await import('./story/ClosingDirector.js');
+    closingDirector??=new ClosingDirector({soundManager});
+    controller.enabled=false;
+    // Back to the title, where the roster is empty now.
+    await closingDirector.play({manager:identityManager,onComplete:()=>{location.reload();return new Promise(()=>{});}});
+  }catch(error){
+    console.warn('[ending-cg] closing unavailable; it plays from the title next time',error);
+    identityGoodEndingDirector?.release();
+  }
+}
+identityLoopPanel.onReplayEnding=result=>playIdentityGoodEnding(result,{replay:true});
 if(identityLoopMode&&!exploring)identityLoopPanel.start();
 let rounds;
 // The opening has already completed its model, PBR and mannequin readiness pass.
@@ -482,26 +495,17 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
     return;
   }
   if(result.type==='WRONG_MEMORY_BAD_END'){
-    triggerFinalPatientizationFailure(()=>identityLoopPanel.newRun(),signatureConflict(identityManager.runSave,result.selectedIdentity));
+    triggerFinalPatientizationFailure(()=>{identityLoopPanel.newRun();return new Promise(()=>{});},result.selectedIdentity);
     return;
   }
   const identity=identityManager.currentIdentity;
-  const reasonText={
-    M2_BED33_APPROVAL_PATIENTIZATION:'你把不存在的 Bed 33／預填病區正式寫回收治流程。',
-    ER_UNVERIFIED_RECORD_PATIENTIZATION:'你在身分未核對前建立了新的無名病歷。',
-    ER0033_DUPLICATE_RECORD_PATIENTIZATION:'現場沒有病人，你卻讓異常舊紀錄製造出新的無名病歷。',
-    M4_409A_ORDER_PATIENTIZATION:'你簽下了來源未核對、卻已預填目的地的醫囑單。',
-    CHEN_ER_TRANSFER_PATIENTIZATION:'你讓一張已經寫好目的地的交接單據取代了臨床判斷。',
-    BRIDGE_LOOKBACK_PATIENTIZATION:'你在天橋上回頭確認了不該被確認的人影。',
-    BRIDGE_MANUAL_LOOKBACK_PATIENTIZATION:'你已選擇不回頭，卻在離開天橋前再次轉身。',
-    M7_HISTORICAL_PROCEDURE_PATIENTIZATION:'你照著熟悉的舊程序重演了 1 → 3 → 4。',
-    ARCHIVE_PURGE_PATIENTIZATION:'04:09 資料總核銷完成；未被你及時取回的姓名與值班身分遭到永久格式化。'
-  }[result.reason]||'你重演了會把值班醫師重新分類成 409-A 病人的錯誤。';
   persistentMemory.recordOverride(result.reason||'IDENTITY_ROUTE');
-  uiManager.playLegendOverride({legend:'409 PATIENTIZATION',reason:reasonText},()=>{
+  // Two ways a shift ends in the middle: a patient who does not exist, or 1, 3, 4 at the panel.
+  void uiManager.playLegendOverride({kind:result.reason==='M7_HISTORICAL_PROCEDURE_PATIENTIZATION'?'panel':'record'},()=>{
     // Back to the start of the chapter that failed. Finished chapters and evidence stay.
     if(!identityManager.retryCurrentStep(result.reason))identityManager.startNewRun({forceIdentity:identity,restart:true});
     location.reload();
+    return new Promise(()=>{});
   });
 },onRouteStep:step=>soundManager.setRouteTheme(identityManager.currentIdentity,step),onBeatCompleted:()=>nightScareDirector?.armAfterBeat()});
 const warningLamp = { value: 1 };
@@ -515,9 +519,7 @@ if (identityLoopMode && !exploring) {
       || ROUTE_STEPS[identityRouteDirector.step || identityManager.currentRouteStep]?.zoneId
       || null;
     if (targetZoneId === 'phantom_6f') {
-      targetZoneId = (identityManager.currentIdentity === 'ZHANG' || identityManager.currentIdentity === 'CHEN')
-        ? 'first_campus_1f'
-        : 'first_campus_4f';
+      targetZoneId = identityManager.currentIdentity === 'ZHOU' ? 'first_campus_4f' : 'first_campus_1f';
     }
     if (!targetZoneId || targetZoneId === currentZone) return null;
     if (destinations.some(dest => dest.zoneId === targetZoneId)) {
@@ -629,10 +631,6 @@ const actPresentationDirector=new ActPresentationDirector({
   getZoneId:()=>worldRouter.activeZoneId
 });
 
-const finalPatientizationDirector=new FinalPatientizationDirector({
-  soundManager
-});
-
 const finalSuccessDirector=new FinalSuccessDirector({
   soundManager
 });
@@ -678,10 +676,11 @@ const runtime = {
   hospitalCasePanel, hospitalExcursion, signalLedgerQuest, signalLedgerPanel, echoSurvey,
   echoSurveyPanel, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector, nightScareDirector,
   stalkerEncounters,
-  actPresentationDirector, finalPatientizationDirector, finalSuccessDirector, b2FireRecapDirector,
+  actPresentationDirector, finalSuccessDirector, b2FireRecapDirector,
   loopManager, restartFreshExperience,
   get rounds(){return rounds;},
   get identityGoodEndingDirector(){return identityGoodEndingDirector;},
+  get closingDirector(){return closingDirector;},
   get gpuLost(){return gpuLost;},
 };
 const events=createShiftEvents(runtime);
@@ -717,8 +716,8 @@ worldRouter.onZoneLoadFailed=(error,{restored})=>{
 window.addEventListener('storage',event=>{
   if(event.key===null||event.key.endsWith(IDENTITY_STORAGE_KEY))identityManager.noticeExternalChange();
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)identityRouteDirector.saveArchivePressure();identityManager.flush();});
-window.addEventListener('pagehide',()=>{identityRouteDirector.saveArchivePressure();identityManager.flush();});
+document.addEventListener('visibilitychange',()=>identityManager.flush());
+window.addEventListener('pagehide',()=>identityManager.flush());
 setInterval(()=>identityManager.flush(),20000);
 if(query.get('qa')==='story'){
   const {installStoryQA}=await import('./StoryQA.js');
@@ -751,6 +750,8 @@ if(exploring){
 }else if(identityLoopMode){
   identityRouteDirector.waitingForBriefing=briefing;
   await identityRouteDirector.start();
+  // A shift that ended with the fourth name before the last night had been read to its end.
+  if(!exploring&&closingDue(identityManager)&&(identityManager.runSave.runEnded||!identityManager.currentIdentity))void playClosing();
 } else if (zoneParam || spawnParam) {
   worldRouter.loadZone(zoneParam || 'first_campus_3f', spawnParam);
   if (urlParams.has('x') && urlParams.has('z')) {
@@ -806,6 +807,13 @@ window.openingScreen.done();
 loadingMask.remove();
 // A failed choice sent the doctor back to the start of this chapter. Say once that nothing was lost.
 if(identityManager.takeSetback())showSystemNotice('setback','筆記還在口袋裡，前面查到的一頁都沒少。這一段從頭再走一次。',{duration:10000});
+// One card at the start of a shift: what is different this time (shared.md 7.1).
+const showOpeningCard=()=>{
+  if(!identityLoopMode||exploring||identityManager.runSave.runEnded||identityManager.runSave.currentRouteStep!==0||identityManager.runSave.completedStoryModules.length)return;
+  const {title,body}=openingCard(shiftRound(identityManager));
+  setTimeout(()=>uiManager.showMainlinePulse(title,body,8000),600);
+};
+if(!introduction)showOpeningCard();
 if(introduction){
   controller.enabled=false;
   introduction.then(()=>{
@@ -814,6 +822,7 @@ if(introduction){
     identityManager.save();
     controller.enabled=true;
     identityRouteDirector.waitingForBriefing=false;
+    showOpeningCard();
     if(identityRouteDirector.bindingFor()?.auto)identityRouteDirector.inspect();
     else {
       soundManager.playPaperSign();

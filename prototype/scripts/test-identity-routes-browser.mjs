@@ -1,4 +1,4 @@
-import {eliminateOthers} from './mark-case-files.mjs';
+import {checkCandidates,confirmSignOut,fillSignOut} from './sign-out-steps.mjs';
 import {spawnSync} from 'node:child_process';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
@@ -136,7 +136,7 @@ async function walk(identity,{wrong=false,mobile=false}={}){
     assert.equal(state.body,state.width,'no horizontal overflow');
 
     const choiceVisible=await page.locator('[data-identity-choices] .identity-choice').count();
-    const manualEntryVisible=await page.locator('[data-identity-choices] .identity-selection-form').count();
+    const manualEntryVisible=await page.locator('[data-identity-choices] .sign-out').count();
     if(!choiceVisible&&!manualEntryVisible){
       assert.doesNotMatch(state.text,forbidden,`visible leak before M9 choice ${identity}/${state.step}`);
       assert.doesNotMatch(state.canvasText,forbidden,`world canvas name leak before M9 ${identity}/${state.step}`);
@@ -206,17 +206,18 @@ async function walk(identity,{wrong=false,mobile=false}={}){
 
     if(manualEntryVisible){
       assert.equal(state.step,'M9');
-      assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),4,'M9 offers only four names');
+      await checkCandidates(page);
       const selected=wrong?Object.keys(IDENTITY_PROFILES).find(x=>x!==identity):identity;
-      await page.locator(`input[name="m9-name"][value="${selected}"]`).check({timeout:90000});
-      await eliminateOthers(page,selected,mobile);
+      run.evidence=Object.values(await fillSignOut(page,selected)).map(note=>note.id);
       await shot(`${identity}${wrong?'-wrong':''}${mobile?'-mobile':''}-choice-name`);
-      await page.locator('.identity-entry-submit').click();
+      const answer=await confirmSignOut(page);
+      assert.equal(answer.length>0,wrong,'only a wrong name is answered line by line');
       await page.waitForFunction(()=>window.__storyQA.identityManager.snapshot().runSave.runEnded===true,{},{timeout:30000});
       const ended=await page.evaluate(()=>window.__storyQA.identityManager.snapshot());
       assert.equal(ended.runSave.runEnded,true);
       assert.equal(ended.runSave.m9CommittedChoice,selected);
       assert.equal(ended.metaSave.completedGoodEnds.includes(identity),!wrong);
+      assert.equal(ended.metaSave.lastWrongName[identity]??null,wrong?selected:null);
       assert.deepEqual(await page.evaluate(id=>window.__storyQA.identityLoopPanel.commit(id),identity),{ok:false,reason:'ALREADY_COMMITTED'});
       if(wrong){
         await page.waitForFunction(()=>window.__storyQA.gameState.getFlag('FINAL_PATIENTIZATION_ACTIVE'),{},{timeout:15000});

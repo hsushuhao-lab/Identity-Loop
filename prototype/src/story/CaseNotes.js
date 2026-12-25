@@ -38,17 +38,20 @@ const RADICALS=Object.freeze({Z:'弓',L:'木',W:'冂',C:'阝'});
 const DEFAULT_BADGE=Object.freeze({ZHANG:'C',CHEN:'Z',LI:'W',ZHOU:'L'});
 
 const hand='hand',record='record',people='person';
-// id, chapter that writes it, tab, source, text, fits, 落點 as the document words it, condition
-const row=([id,step,cat,source,text,fits,at,needsFlag=null])=>Object.freeze({id,step,cat,source,text,fits:Object.freeze([...fits]),at,needsFlag});
+// id, chapter that writes it, tab, source, text, fits, 落點 as the document words it,
+// condition, and the wording of later shifts where a witness says it differently:
+// {2:'…',3:'…'}. A round without its own wording uses text.
+const row=([id,step,cat,source,text,fits,at,needsFlag=null,textByRound=null])=>
+  Object.freeze({id,step,cat,source,text,fits:Object.freeze([...fits]),at,needsFlag,textByRound:textByRound&&Object.freeze({...textByRound})});
 const table=rows=>Object.freeze(rows.map(row));
 
 export const CASE_NOTES=Object.freeze({
 ZHANG:table([
   ['ZHANG_M1_HANDWRITING','M1',hand,'316','交班簿 16:50 那一行是我的字。很小，擠在格子左邊。','Z','M1'],
-  ['ZHANG_M2_KNOCK','M2',hand,'409 門外','門裡敲了四下、九下。我的指節在門板上照樣敲了一遍。','ZC','M2'],
+  ['ZHANG_M2_KNOCK','M2',hand,'409 門外','門裡敲了四下、九下。我的指節在門板上照樣敲了一遍。','ZLWC','M2'],
   ['ZHANG_M5_WHEEL','M5',hand,'天橋中段','左前輪卡進地縫。我整個人往前頓了一下。','ZC','M5'],
   ['ZHANG_M6_RAIL','M6',hand,'六樓','天橋的欄杆在我眼睛的高度。白袍不在我身上。','Z','M6'],
-  ['ZHANG_M6_CEILING','M6',hand,'六樓','02:17 以後。我看見的是天花板。煙霧偵測器的紅點一閃一閃。','ZWC','M6'],
+  ['ZHANG_M6_CEILING','M6',hand,'六樓','02:17。我看見的是天花板。煙霧偵測器的紅點一閃一閃。','Z','M6'],
   ['ZHANG_M7_RIGHT_HAND','M7',hand,'一樓配電盤前','我的右手自己往 1 移過去。','ZLWC','M7'],
   ['ZHANG_M2_ISSUE_SLIP','M2',record,'0217 轉送單・開立聯','409-A，不詳男。開立：第一線［章］。收件：完成。','ZL','M2'],
   ['ZHANG_2F_DOOR_LOG','ZHANG_2F_PRESENCE_CHECK',record,'409 門禁','01:25 進入，MED-87••••。沒有離開的紀錄。','ZC','PRESENCE_CHECK'],
@@ -57,12 +60,12 @@ ZHANG:table([
   ['ZHANG_B2_NURSING_RECORD','B2',record,'四樓護理紀錄原件','劃掉的一行：「409 內有人。聲音我認得。」下一行：「409 封閉房，無病人。」','ZL','B2'],
   ['ZHANG_B2_WHEELCHAIR_SLIP','B2',record,'輪椅借用單','乘坐者自述：「我自己上去的，跟他沒有關係。」字很小，擠在格子左邊。','ZC','B2'],
   ['ZHANG_M4_DELIVERY_SLIP','M4',record,'0217 轉送單・送達聯','送達人蓋了章，旁邊的簽名是斜的。','C','M4'],
-  ['ZHANG_M1_ROSTER','M1',record,'班表第十四頁正本','今晚第一線：李承禮。紅筆，壓在一道劃掉的字上。','L','M1'],
+  ['ZHANG_M1_ROSTER','M1',record,'班表第十四頁正本','今晚第一線：李承禮。紅筆，壓在一道劃掉的字上。','ZL','M1'],
   ['ZHANG_OPEN_LIN','ZHANG_OPEN_4F',people,'林婉真','黑咖啡放在 409 門口。「你每次都要缺角那只。」','ZLWC','OPEN_4F'],
   ['ZHANG_M2_408C','M2',people,'408C 的病人','「那天也是。裡面敲，外面有人照樣敲回去。然後鞋就走了。」','ZC','M2'],
   ['ZHANG_M4_504B_COAT','M4',people,'504B 的病人','「白袍他自己摺的，交給推的那個。」','ZC','M4'],
   ['ZHANG_M4_504B_CHECK','M4',people,'504B 的病人','「推的那個對了三次。手圈，單子，手圈。」','C','M4'],
-  ['ZHANG_M1_PHONE','M1',people,'二院護理站（電話）','「總醫師說照單。」那一頭沒有人問他叫什麼。','L','M1'],
+  ['ZHANG_M1_PHONE','M1',people,'二院護理站（電話）','「總醫師說照單。」那一頭沒有人問他叫什麼。','ZL','M1'],
   ['ZHANG_SECURITY_ZHAO','ZHANG_SECOND_CAMPUS_SECURITY',people,'趙志成','「那天橋上過去一台輪椅。推的沒抬頭，坐的一直回頭。」','ZC','SECOND_CAMPUS_SECURITY'],
   ['ZHANG_M3_LIU','M3',people,'劉志遠','「那天有個第一線替我講話。」','ZL','M3','TAG_COPIED'],
   ['ZHANG_4F_LIN_PHONE','ZHANG_4F_WITNESS_RETURN',people,'林婉真（電話）','「那一行是你叫我寫的嗎？還是你是門裡那個？」','ZL','WITNESS_RETURN'],
@@ -71,7 +74,7 @@ ZHANG:table([
 CHEN:table([
   ['CHEN_OPEN_WHEEL','CHEN_OPEN_SKYBRIDGE',hand,'天橋中段','左前輪卡進地縫。我整個人往前頓了一下。','ZC','OPEN'],
   ['CHEN_M1_HANDWRITING','M1',hand,'316','我的字是斜的。簿子墊在資料夾上，站著寫的。','C','M1'],
-  ['CHEN_M2_KNOCK','M2',hand,'409 門外','門裡敲了四下、九下。我的指節在門板上照樣敲了一遍。','ZC','M2'],
+  ['CHEN_M2_KNOCK','M2',hand,'409 門外','門裡敲了四下、九下。我的指節在門板上照樣敲了一遍。','ZLWC','M2'],
   ['CHEN_M2_POCKET','M2',hand,'409 門外','手伸進口袋找鑰匙。口袋是空的。','WC','M2'],
   ['CHEN_M6_TWO_BACKS','M6',hand,'六樓','02:17。我看得見兩個人的背。腋下夾著病歷，和一件不是我的白袍。','C','M6'],
   ['CHEN_B2_STAIRS','B2',hand,'B2','我的腿記得一口氣往上的樓梯。','WC','B2'],
@@ -88,33 +91,33 @@ CHEN:table([
   ['CHEN_M2_LIN_LEFT','M2',people,'林婉真','「你把人放下就走了。背對我，說十分鐘。」','C','M2'],
   ['CHEN_M3_LIU','M3',people,'劉志遠','我的手已經打了「不詳」兩個字。「……又是這兩個字。」','LC','M3'],
   ['CHEN_2F_ER_NURSE','CHEN_2F_HANDOFF_RECEIPT',people,'急診護理師','「那天是我把你攔下來的。03 床活了。」','C','HANDOFF_RECEIPT'],
-  ['CHEN_4F_INSIDE','CHEN_4F_DESTINATION_CHECK',people,'門裡','「十分鐘到了嗎？」「講完沒關係。再十分鐘。我這邊沒事。」','Z','DESTINATION_CHECK'],
-  ['CHEN_3F_PHONE','CHEN_3F_ROUTE_RECONCILE',people,'316（電話）','「三樣都對。那你送的就是不詳男。」','L','ROUTE_RECONCILE'],
+  ['CHEN_4F_INSIDE','CHEN_4F_DESTINATION_CHECK',people,'門裡','「十分鐘到了嗎？」「講完沒關係。再十分鐘。我這邊沒事。」','ZC','DESTINATION_CHECK'],
+  ['CHEN_3F_PHONE','CHEN_3F_ROUTE_RECONCILE',people,'316（電話）','「三樣都對。那你送的就是不詳男。」','LC','ROUTE_RECONCILE'],
   ['CHEN_1F_WANG','CHEN_1F_TRANSIT_LOG',people,'王世榮','「01:43 來要鑰匙的那位，手一直拍我的桌子。」','W','TRANSIT_LOG'],
   ['CHEN_BADGE','M5',people,'另一位值班醫師','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
 ]),
 LI:table([
   ['LI_M1_RED_FINGERS','M1',hand,'316','拇指和食指上有紅色，洗不掉。','LW','M1'],
   ['LI_ER_READ_STAMP','LI_ER_2005',hand,'急診','「已閱」。往下壓的那個力道，我的手腕記得。','LW','ER_2005'],
-  ['LI_2117_TRACING','LI_2117_PATROL',hand,'三樓查哨板','我照著描那個簽名。我的手一直想從另一頭起筆。','L','2117_PATROL'],
+  ['LI_2117_TRACING','LI_2117_PATROL',hand,'三樓查哨板','我照著描那個簽名。我的手一直想從另一頭起筆。','ZLC','2117_PATROL'],
   ['LI_M6_COLD_METAL','M6',hand,'六樓','02:17。面前一面冰的金屬。我伸出手。背後有人在喊。','LW','M6'],
-  ['LI_M7_COUNTER','M7',hand,'一樓櫃台','櫃台的高度，我的手肘認得。','LW','M7'],
+  ['LI_M7_COUNTER','M7',hand,'一樓櫃台','櫃台的高度，我的手肘認得。','LWC','M7'],
   ['LI_M7_SHOES','M7',hand,'一樓配電盤前','地上有兩塊磨亮的地方。我的鞋尖踩上去，剛好。','L','M7'],
   ['LI_2117_BOARD','LI_2117_PATROL',record,'三樓查哨板 21:17','總醫師那一格簽好了。旁邊一個小小的「代」。','LW','2117_PATROL'],
   ['LI_0033_ISSUE_SLIP','LI_ER_0033',record,'0217 轉送單・開立聯','「尋獲後送 409-A（不列床）。」開立：第一線［章］。','ZL','ER_0033'],
-  ['LI_M7_GUARD_LOG','M7',record,'警衛值勤簿','01:40、01:50、02:10，三通請示轉 316。答覆：張醫師今晚沒有班。同上。同上。','LWC','M7'],
+  ['LI_M7_GUARD_LOG','M7',record,'警衛值勤簿','01:40、01:50、02:10，三通請示轉 316。答覆：張醫師今晚沒有班。同上。同上。','ZLWC','M7'],
   ['LI_M7_PANEL_READER','M7',record,'B-Panel 蓋板讀卡機','最後一筆：02:16:58 開蓋。','L','M7'],
-  ['LI_B2_ROSTER','B2',record,'班表第十四頁','紅線一筆劃過去。複核格一顆章，也是紅的。','LW','B2'],
+  ['LI_B2_ROSTER','B2',record,'班表第十四頁','紅線一筆劃過去。複核格一顆章，也是紅的。','ZLW','B2'],
   ['LI_B2_MEMO','B2',record,'316 信格','沒拆的備忘：「今晚你不用值。那張我簽。回去睡。」我照著試寫，疊起來是同一行字。','L','B2'],
   ['LI_B2_WRITE_OFF','B2',record,'04:09 核銷單','簽章欄貼著便條，很小的字：「這張我不簽。」','Z','B2'],
   ['LI_M2_LIN_COFFEE','M2',people,'林婉真','黑咖啡。我的手在找糖。「那我記錯人了。」','ZLWC','M2'],
   ['LI_M2_LIN_ROSTER','M2',people,'林婉真','她抬頭看班表。「今晚第一線……是你？」','ZL','M2'],
-  ['LI_ER_LIU','LI_ER_2005',people,'劉志遠','「你們蓋了『已閱』還給我。」','L','ER_2005'],
+  ['LI_ER_LIU','LI_ER_2005',people,'劉志遠','「你們蓋了『已閱』還給我。」','LW','ER_2005'],
   ['LI_316_NURSE','LI_316_ARCHIVE',people,'二院護理師','「您剛才說執行。輪椅已經借好了。」','L','316_ARCHIVE'],
   ['LI_8F_XIE','LI_OUTBOUND_8F',people,'謝玉琴','「那一頁要重印嗎？」我的嘴先回答了：「不用，評鑑完改回來。」她把那一頁闔上，沒有再問。','L','OUTBOUND_8F'],
-  ['LI_M7_WANG','M7',people,'王世榮','「01:50 上樓的是你。下來一句話都沒講，一隻手拍在我桌上。」','W','M7'],
+  ['LI_M7_WANG','M7',people,'王世榮','「01:43 拍我桌子要鑰匙的是你。01:50 上樓，下來一句話都沒講。」','W','M7'],
   ['LI_M4_504B','M4',people,'504B 的病人','「他蹲在阿伯床邊問他叫什麼。問了三次，阿伯才聽到。」','Z','M4'],
-  ['LI_M4_NURSE','M4',people,'二院護理師','「送達人那一格已經蓋了。推的那位沒有等你。」','C','M4'],
+  ['LI_M4_NURSE','M4',people,'二院護理師','「送達人那一格已經蓋了。推的那位沒有等你。」','LC','M4'],
   ['LI_BADGE','LI_2117_PATROL',people,'另一位值班醫師','名牌刮得只剩一個「{偏旁}」。','','2117_PATROL／M5','SAW_HIM']
 ]),
 ZHOU:table([
@@ -124,22 +127,22 @@ ZHOU:table([
   ['ZHOU_M6_COLD_METAL','M6',hand,'六樓','02:17。面前一面冰的金屬。我伸出手。背後有人在喊。','LW','M6'],
   ['ZHOU_M7_KEY_MARKS','M7',hand,'一樓櫃台前','我攤開右手。掌心有一排鑰匙齒的印子。','WC','M7'],
   ['ZHOU_B2_STAIRS','B2',hand,'B2','我的小腿在數樓梯。','WC','B2'],
-  ['ZHOU_M4_MEMO','M4',record,'門邊的便條','「……等一下。那張單子不要簽，也不要替誰去。你今晚不在名冊上。」上面一個鞋印。','WC','M4'],
+  ['ZHOU_M4_MEMO','M4',record,'門邊的便條','「……等一下。那張單子不要簽，也不要替誰去。你今晚不在名冊上。」上面一個鞋印。','ZWC','M4'],
   ['ZHOU_M1_ROSTER','M1',record,'班表第十四頁','第一線是紅筆字。複核格一顆章，印泥也是紅的。','LW','M1'],
   ['ZHOU_2117_BOARD','ZHOU_2117_RETURN',record,'三樓查哨板 21:17','總醫師那一格簽好了。旁邊一個小小的「代」。','LW','2117_RETURN'],
   ['ZHOU_M7_KEY_REQUEST','M7',record,'警衛值勤簿 01:43','「要 409 鑰匙。無書面，拒。」','WC','M7'],
   ['ZHOU_M7_ENGINEER','M7',record,'警衛值勤簿 01:39','「工務要地下排煙道鑰匙。無書面，拒。」','','M7'],
   ['ZHOU_M7_KEY_CARD','M7',record,'鑰匙領用卡','「02:17　409 門鑰匙交付。無批示，本人負責。王」領用人那一格沒有簽名，只有一枚紅色的拇指印。','LW','M7'],
-  ['ZHOU_LAST_FRAME',null,record,'相機裡最後一格','照片：{拍攝內容}。','W','依拍攝處','PHOTO_TAKEN'],
+  ['ZHOU_LAST_FRAME',null,record,'相機裡最後一格','計數器 36。最後一格是{拍攝內容}。還沒洗。','W','依拍攝處','PHOTO_TAKEN'],
   ['ZHOU_M2_LIN_COFFEE','M2',people,'林婉真','「你總算上來了。」黑咖啡我放到涼。','ZLWC','M2'],
   ['ZHOU_M2_408C','M2',people,'408C 的病人','「他敲很久。你一出電梯，他就不敲了。」','ZLWC','M2'],
-  ['ZHOU_M4_WHEELCHAIR','M4',people,'坐輪椅的人','「跟二線講，我先過去。不用等我。」','W','M4 或 B2'],
+  ['ZHOU_M4_WHEELCHAIR','M4',people,'坐輪椅的人','「跟二線講，我先過去。不用等我。」','ZW','M4 或 B2'],
   ['ZHOU_M3_LIU','M3',people,'劉志遠','「我配電盤你拍過。照片呢？拿給誰看了？」','W','M3'],
-  ['ZHOU_2117_XIE_REPRINT','ZHOU_2117_RETURN',people,'謝玉琴','「總醫師，那一頁要重印嗎？」她看的是板子上我簽的那一格。','L','2117_RETURN'],
+  ['ZHOU_2117_XIE_REPRINT','ZHOU_2117_RETURN',people,'謝玉琴','「總醫師，那一頁要重印嗎？」她看的是板子上我簽的那一格。','LW','2117_RETURN'],
   ['ZHOU_1F_WANG','ZHOU_1F_PHOTO',people,'王世榮','「又是你。」他看了一眼我攤開的手，沒有再講規定，把簿子轉過來。','WC','1F_PHOTO'],
   ['ZHOU_M7_WANG','M7',people,'王世榮','「你拿了就跑。電梯不動，你進梯間。後面我沒看到。」','WC','M7'],
   ['ZHOU_2117_XIE_STAMP','ZHOU_2117_RETURN',people,'謝玉琴','「下午蓋章的那位，看了一下錶就蓋了。」','LW','2117_RETURN'],
-  ['ZHOU_M5_NURSE','M5',people,'二院護理師','「推的那個邊走邊看單子，從你那張紙上踩過去。」','C','M5'],
+  ['ZHOU_M5_NURSE','M5',people,'二院護理師','「推的那個邊走邊看單子，從你那張紙上踩過去。」','WC','M5'],
   ['ZHOU_BADGE','M5',people,'另一位值班醫師','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
 ])
 });
@@ -159,22 +162,26 @@ export const DRAFTS=Object.freeze([
   {key:'甲',title:'班表第十四頁（第一線週表）',rows:[
     '正本　今晚第一線：李承禮（紅筆，壓在一道劃掉的字上）　複核：［章］',
     '底聯　今晚第一線：張守恆（複寫藍字）'],foot:'班表一職級一頁。封存者僅此頁。'},
-  {key:'乙',title:'讀卡流水（機器紀錄：卡在哪裡被讀到。不記是誰拿著）',rows:[
+  {key:'乙',title:'讀卡流水（01:00 起，摘錄。讀卡機只認卡，不認拿卡的人）',rows:[
+    '01:15:32　八樓天橋門（二院側）　MED-89••••',
     '01:25:10　四樓 409 門　進入　MED-87••••　（無離開紀錄）',
+    '01:36:05　八樓天橋門（一院側）　MED-89••••',
+    '01:41:20　八樓天橋門（二院側）　MED-89••••',
+    '01:45:02　二樓急診　MED-89••••',
     '02:16:41　一樓警衛台側閘　MED-82••••',
     '02:16:54　一樓後走廊口　MED-87••••',
     '02:16:55　一樓警衛台側閘　MED-88••••',
     '02:16:58　一樓 B-Panel 蓋板　MED-82••••',
     '02:17:26　一樓梯間門　MED-88••••',
     '02:18:47　八樓天橋門（一院側）　MED-89••••',
-    '02:19:00　八樓天橋兩端防火門　鎖閉'],foot:'灰邊通行證僅登記天橋與急診，其餘門口不留紀錄。'},
+    '02:19:00　八樓天橋兩端防火門　鎖閉'],foot:'灰邊的卡，只有天橋和急診讀得到。'},
   {key:'丙',title:'事後清點（最後位置。不記姓名，只記身上找到什麼）',rows:[
     '四樓 409-A｜仰臥，約束帶四條｜無識別物',
     '一樓 B-Panel 前｜識別證 MED-82••••｜手錶一只，停在 02:17',
     '一到三樓梯間，二樓半｜識別證 MED-88••••｜右手握鑰匙一把｜手錶一只，停在 02:17',
     '八樓天橋中段｜灰邊通行證（登記 MED-89••••）｜腋下白袍一件，口袋內識別證 MED-87••••'],
     foot:'結案：職員七名、身分不明之約束病人一名，罹難。張守恆醫師當晚未排班，不列入。'},
-  {key:'丁',title:'夜班人員名錄，頁首一行',rows:['夜間點名，報員編末四碼。門內敲，門外照樣敲一遍，表示收到。'],foot:''}
+  {key:'丁',title:'夜班人員名錄，頁首一行',rows:['夜間點名，報員編末四碼。門裡敲完，門外照樣敲回去，裡面才知道有人聽到。'],foot:''}
 ].map(d=>Object.freeze({...d,rows:Object.freeze(d.rows)})));
 
 // ---------------------------------------------------------------------------
@@ -184,11 +191,10 @@ export const SIGN_OUT_TEXT=Object.freeze({
   title:'夜間值班簽退單　1998-10-12 夜班',
   sub:'04:09 送出核銷。值班欄只留一人。',
   greetings:Object.freeze(['值班醫師，請簽退。','值班醫師，請簽退。名牌有損，以簽名為準。','來賓，請出示佐證。']),
-  brief:Object.freeze(['寫下你的名字。','附三項佐證：手記得的、紀錄留下的、別人說的，各一項。','三項合起來，只能剩你一個人。',
-    '單獨一項另一個人也對得上，沒有關係。三項都對得上同一個別人，就不算數。','四個人都對得上的話，不算佐證。']),
+  brief:Object.freeze(['名字寫下去，再找三條筆記替你作證：手、紀錄、人各一條，合起來只剩你一個。']),
   notesTitle:'今晚我記下的',peopleTitle:'當晚簽到的四個人',draftsTitle:'B2 底稿',
   empty:'佐證欄有空格。',
-  common:'這一條，那天晚上每個人都一樣。不算佐證。',
+  common:'這一條，四個人都有可能。不算佐證。',
   notHis:'這一條說的不是你簽的這個人。',
   notAlone:'這三項，{那個人 02:17 的位置句}也對得上。',
   exhausted:'佐證三次不成立。依 22:30 醫囑處理。',
@@ -258,7 +264,7 @@ export function recordNote(manager,id,vars=null){
   if(run.notes.some(entry=>entry.id===id))return false;
   const entry={id};
   let fill=vars;
-  if(note.text.includes('{偏旁}')){
+  if(noteText(note,shiftRound(manager)).includes('{偏旁}')){
     // Settled now: a later wrong signature must not rewrite what was seen tonight.
     const badge=badgeRadical(manager);
     fill={偏旁:badge.radical,...vars};entry.fits=badge.fits;
@@ -285,19 +291,23 @@ export function scratchNote(manager,id){
   return true;
 }
 
+/** The wording of a note in a given round, {…} still in place. */
+export const noteText=(note,round=1)=>note.textByRound?.[round]??note.text;
+
 /** Every note written tonight, oldest first. */
 export function notesFor(manager){
+  const round=shiftRound(manager);
   const list=manager?.runSave?.notes,known=CASE_NOTES[manager?.currentIdentity]||[];
   if(!Array.isArray(list))return [];
   return list.flatMap(entry=>{
     const note=known.find(item=>item.id===entry?.id);
     if(!note)return [];
-    const text=note.text.replace(/\{([^}]+)\}/g,(whole,key)=>entry.vars?.[key]??'');
+    const text=noteText(note,round).replace(/\{([^}]+)\}/g,(whole,key)=>entry.vars?.[key]??'');
     return [{id:note.id,cat:note.cat,source:note.source,text,fits:[...(entry.fits||note.fits)],scratched:entry.scratched===true}];
   });
 }
-/** A scraped note keeps its source and four characters. */
-export const scratchedText=text=>[...text].slice(0,4).join('')+SIGN_OUT_TEXT.scratched;
+/** What is left of a scraped note: four characters, followed on screen by SIGN_OUT_TEXT.scratched. */
+export const scratchedText=text=>[...text].slice(0,4).join('');
 
 // A shift that began before notes existed has none from its earlier chapters.
 const needsNoteFill=manager=>AUTO_FILL_REQUIRED_NOTES||manager.runSave.notesRevision!==1;

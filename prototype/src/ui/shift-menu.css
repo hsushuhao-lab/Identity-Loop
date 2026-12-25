@@ -3,7 +3,7 @@
 #shift-menu:not([hidden]) {
   display:grid; gap:10px; width:min(100%,22rem); padding-block:6px;
 }
-#shift-menu button,#restart-confirm button {
+#shift-menu button,:is(#restart-confirm,#roster-empty) button {
   display:flex; align-items:center; min-height:52px; gap:16px;
   padding:12px 19px; border:1px solid #acb5a870; border-radius:2px;
   background:linear-gradient(105deg,#102525f5,#0c1c1def); color:#efe6ce;
@@ -11,6 +11,7 @@
   letter-spacing:.13em; text-align:left; touch-action:manipulation;
   box-shadow:0 3px 14px #0003;
 }
+#shift-menu button[hidden] { display:none; }
 #shift-menu button svg {
   flex:none; width:22px; height:22px; fill:none; stroke:#dcc18d; stroke-width:1.55;
   stroke-linejoin:round; stroke-linecap:round;
@@ -23,28 +24,32 @@
 #shift-menu button:disabled svg { stroke:currentColor; }
 #shift-menu small { margin-left:auto; font:13px system-ui; letter-spacing:.06em; }
 #shift-menu button:enabled small { display:none; }
-#shift-menu button.recommended,#restart-confirm button[value=restart] {
+#shift-menu button.recommended,#restart-confirm button[value=restart],#roster-empty button[value=wipe] {
   background:linear-gradient(110deg,#31554b,#183834); color:#fff3d8;
   border-color:#dfc38d; box-shadow:inset 3px 0 #e1be7e,0 3px 12px #0004;
 }
-#shift-menu button:enabled:is(:hover,:focus-visible),#restart-confirm button:is(:hover,:focus-visible) {
+#shift-menu button:enabled:is(:hover,:focus-visible),:is(#restart-confirm,#roster-empty) button:is(:hover,:focus-visible) {
   background:#396052; border-color:#fce3ad;
 }
-#shift-menu button:focus-visible,#restart-confirm button:focus-visible {
+#shift-menu button:focus-visible,:is(#restart-confirm,#roster-empty) button:focus-visible {
   outline:2px solid #f7dc9c; outline-offset:3px;
 }
 #shift-menu .menu-controls { margin:12px 0 0; color:#d4dacf; font:13px/1.7 system-ui; letter-spacing:.08em; }
 #shift-menu kbd { display:inline-block; min-width:22px; text-align:center; margin-right:4px; border:1px solid #a9b5a58c; background:#061919c4; border-radius:3px; color:#f6dfb1; font:14px/1.4 system-ui; }
-#restart-confirm {
+:is(#restart-confirm,#roster-empty) {
   margin:auto; padding:clamp(20px,5vw,32px); background:#102423; color:#f2ead6;
   width:min(90vw,420px); max-height:90dvh; border:1px solid #d0b47c;
   box-shadow:0 16px 80px #030d0dcc; text-shadow:none;
 }
-#restart-confirm::backdrop { background:#020d10bf; }
-#restart-confirm h2 { font:600 24px/1.5 "Noto Serif TC",serif; letter-spacing:.08em; }
-#restart-confirm p { margin:12px 0 24px; font:16px/1.8 system-ui; color:#d1dace; }
-#restart-confirm footer { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; }
-#restart-confirm button { font-size:16px; min-height:44px; justify-content:center; padding:10px 14px; letter-spacing:.04em; }
+:is(#restart-confirm,#roster-empty)::backdrop { background:#020d10bf; }
+:is(#restart-confirm,#roster-empty) h2 { font:600 24px/1.5 "Noto Serif TC",serif; letter-spacing:.08em; }
+:is(#restart-confirm,#roster-empty) p { margin:12px 0 24px; font:16px/1.8 system-ui; color:#d1dace; }
+:is(#restart-confirm,#roster-empty) footer { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; }
+:is(#restart-confirm,#roster-empty) button { font-size:16px; min-height:44px; justify-content:center; padding:10px 14px; letter-spacing:.04em; }
+#roster-empty h2 { margin:0 0 22px; text-align:center; }
+#roster-empty footer { flex-direction:column; align-items:stretch; }
+/* The roster line that takes the premise's place once nobody is on it. */
+.opening-premise.roster-line { font:500 15px/1.8 "Noto Serif TC","Songti TC",serif; letter-spacing:.22em; color:#cfc7ae; }
 @media (pointer:coarse) {
   #shift-menu .menu-controls { display:none; }
 }

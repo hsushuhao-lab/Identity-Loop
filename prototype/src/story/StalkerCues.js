@@ -1,0 +1,468 @@
+import * as THREE from 'three';
+import {StalkerBrain} from '../art/KnifeStalker.js';
+import {occupyHall} from '../art/HallEncounter.js';
+import {StalkerProps} from './StalkerProps.js';
+import {paperCloseup} from '../ui/PaperCloseup.js';
+import {QUOTED,b2Lines,badgeSeenLine,readSection,stalkerShared,stalkerVoice} from './EndingScript.js';
+import {shiftRound,stalkerScratches} from './CaseNotes.js';
+
+// What the route scripts can ask of the other duty doctor, by name. A cue moves the
+// figure, makes the sounds and shows the paper. The words, flags, notes and scratches
+// belong to the beat that calls it (unless it passes speak:true). A cue never throws,
+// never blocks for long, and does nothing on a floor where he cannot stand or while
+// the player has scares switched off; papers are still shown then, without his hand.
+//
+// Between cues he stays where the last one left him. He goes by himself once nobody
+// is reading and the player walks on, or at once on `leave`.
+
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+const facing=(from,to)=>Math.atan2(from.x-to.x,from.z-to.z);
+
+/** Places with a chair for him in the fourth round. face: the way he looks. */
+export const SEATS=Object.freeze({
+  '316':{zone:'first_campus_3f',x:3.85,z:3.02,face:Math.PI,chair:true},
+  '3f':{zone:'first_campus_3f',x:16.2,z:1.42,face:0,chair:true},
+  bridge:{zone:'skybridge',x:29,z:1.42,face:0,chair:false}
+});
+export const DOORWAY_316=Object.freeze({zone:'first_campus_3f',x:2.42,z:2.62,face:Math.PI,aside:{x:4.6,z:1.55}});
+const inOffice=p=>p.x>1.6&&p.x<10.2&&p.z>3&&p.z<8.2;
+const FORMS=Object.freeze({
+  ZHANG:{form:'0217 轉送單',rows:['1998-ER-0217　不詳男','目的地　409-A'],field:'收件'},
+  LI:{form:'04:09　夜間核銷單',rows:['32 床　／　409 封閉','測試合格'],field:'值班欄'},
+  CHEN:{form:'警衛值勤簿　01:30',rows:['409 門鑰匙　繳回','狀態　用畢'],field:'繳回人'},
+  ZHOU:{form:'書面批示',rows:['409 門鑰匙，准予領用。'],field:'批示人'}
+});
+const LINES=Object.freeze({
+  ZHANG:{form:'警衛值勤簿',line:'02:14　0217 代管袋領回。袋內：白袍、識別證 MED-87••••。'},
+  CHEN:{form:'警衛值勤簿',line:'02:14　0217 代管袋領回。袋內：白袍、識別證 MED-87••••。'},
+  LI:{form:'B-Panel 蓋板　讀卡紀錄',before:['前一筆：　09:12:40 開蓋','　　　　　09:31:05 關蓋'],line:'最後一筆：02:16:58 開蓋。'},
+  ZHOU:{form:'鑰匙領用卡',before:['409　門鑰匙','領用人'],line:'02:17　交付。無批示，本人負責。王',thumb:true}
+});
+
+export class StalkerCues{
+  constructor(director){this.d=director;this.actor=null;this.waiting=null;this.log=[];}
+
+  get active(){return !!this.actor;}
+  get round(){return shiftRound(this.d.identityManager);}
+  get player(){return this.d.controller?.position;}
+  has(id){return Object.hasOwn(CUES,id);}
+
+  async play(id,options={}){
+    const make=CUES[id];
+    if(!make)return {id,shown:false,reason:'unknown cue'};
+    this.log.push(id);if(this.log.length>40)this.log.shift();
+    const round=Number(options.round)||this.round,calm=!this.d.isEnabled();
+    let result={shown:false};
+    try{result=await make.call(this,{...options},{round,calm})||result;}
+    catch(error){console.warn('[stalker] cue failed',id,error);this.clear();}
+    if(options.speak)await this.speak(id,round);
+    return {id,shown:false,...result};
+  }
+
+  /** The shared lines of a cue, for a caller that has none of its own. */
+  speak(id,round=this.round){
+    const say=text=>({speaker:'他',text}),page=({who,text})=>({speaker:who,text});
+    const part=title=>{
+      const lines=readSection('6.2'),at=lines.findIndex(line=>line.type==='heading'&&line.text.startsWith(title));
+      const rest=lines.slice(at+1),end=rest.findIndex(line=>line.type==='heading');
+      return (end<0?rest:rest.slice(0,end)).flatMap(line=>line.pages||[]).map(page);
+    };
+    const lines={
+      roll_call:()=>[say(stalkerVoice(this.d.identityManager).call)],
+      mark:()=>[say(badgeSeenLine(round)),say(this.d.caughtNow())],
+      answer_for_you:()=>part('第一輪'),sign_for_you:()=>part('第二輪'),scrape_line:()=>part('第三輪'),
+      press_harder:()=>[say(QUOTED.pressHarder)],
+      b2_glass:()=>b2Lines(round).map(page),
+      seated:()=>[say(stalkerShared('第四輪'))],m9_door:()=>round>=4?[]:[say(stalkerShared('M9 門口'))]
+    }[id]?.().filter(line=>line.text)||[];
+    if(!lines.length||!this.d.uiManager?.showDialogue)return Promise.resolve(false);
+    return new Promise(resolve=>this.d.uiManager.showDialogue(lines,()=>resolve(true)));
+  }
+
+  // -------------------------------------------------------------------------
+  // The figure
+
+  /** Puts him on the floor. Returns the actor or null when this floor has no room for him. */
+  place(point,{face=null,mode='stand',hold=true,linger=1.6,height=0,id=''}={}){
+    const d=this.d;
+    if(!d.zone||!d.nav||d.state==='cut'||d.state==='wake')return null;
+    if(d.state!=='idle'&&d.state!=='staged')d.dropChase();
+    d.figure??=d.buildFigure();
+    const root=d.figure.root;
+    if(root.parent!==d.zone.zoneGroup)d.zone.zoneGroup?.add(root);
+    root.visible=true;occupyHall(d.zone,root);
+    d.nightScareDirector?.suspend?.('knife-chase');
+    if(this.actor)this.undress();
+    d.state='staged';
+    d.figure.knife.visible=true;
+    this.actor={x:point.x,z:point.z,y:d.floorY+height,heading:face??facing(point,this.player),mode,speed:0,t:0,hold,linger,free:0,path:null,index:0,pace:0,watch:face===null,id,clean:[]};
+    this.pose(0);
+    return this.actor;
+  }
+  pose(dt){
+    const a=this.actor,f=this.d.figure,p=this.player;if(!a||!f)return;
+    f.root.position.set(a.x,a.y,a.z);f.root.rotation.y=a.heading;
+    const look=a.gaze===false?0:wrap(facing(a,p)-a.heading);
+    f.pose(dt,{speed:a.speed,mode:a.mode,gaze:Math.abs(look)<1.9?look:0,near:a.near??Infinity,strike:a.strike||0,stoop:a.stoop||0});
+  }
+  walkTo(point,pace,then=null){
+    const a=this.actor,path=this.d.nav.findPath(a,point);
+    if(!path?.points?.length){then?.();return false;}
+    a.path=path.points;a.index=path.points.length>1?1:0;a.pace=pace;a.then=then;a.watch=false;a.mode='stand';
+    return true;
+  }
+  step(dt){
+    const a=this.actor;a.speed=0;
+    if(a.path){
+      let left=a.pace*dt;const from={x:a.x,z:a.z};
+      while(left>1e-5&&a.index<a.path.length){
+        const to=a.path[a.index],dx=to.x-a.x,dz=to.z-a.z,length=Math.hypot(dx,dz);
+        if(length<.04){a.index++;continue;}
+        const move=Math.min(left,length);a.x+=dx/length*move;a.z+=dz/length*move;left-=move;
+      }
+      const moved=gap(from,a);
+      if(moved>1e-5){a.speed=moved/Math.max(dt,1e-4);const want=Math.atan2(from.x-a.x,from.z-a.z);a.heading+=THREE.MathUtils.clamp(wrap(want-a.heading),-6*dt,6*dt);}
+      if(a.index>=a.path.length){a.path=null;const then=a.then;a.then=null;then?.();}
+    }else if(a.watch)a.heading+=THREE.MathUtils.clamp(wrap(facing(a,this.player)-a.heading),-3*dt,3*dt);
+  }
+
+  update(dt){
+    const a=this.actor;if(!a)return;
+    a.t+=dt;
+    a.tick?.(dt,a);
+    if(this.actor!==a)return;
+    this.step(dt);
+    if(this.actor!==a)return;
+    this.pose(dt);
+    if(a.speed>0){a.stepIn=(a.stepIn||0)-a.speed*dt;if(a.stepIn<=0){a.stepIn=(a.speed/this.d.figure.gaitOf(a.speed))/2;this.d.audio.step(this.where());}}
+    // Nobody is reading and nothing holds him: a moment later he walks off.
+    if(!a.hold||a.stay)return;
+    a.free=this.d.isPaused()?0:a.free+dt;
+    if(a.free>a.linger)this.leave();
+  }
+  where(){
+    const p=this.player,a=this.actor,f=this.d.forward(),dx=a.x-p.x,dz=a.z-p.z,distance=Math.hypot(dx,dz)||1e-3;
+    return {distance,pan:(dx*-f.z+dz*f.x)/distance};
+  }
+
+  /** He walks out of sight. Resolves at once; the floor is his until he has gone. */
+  leave(){
+    const a=this.actor;if(!a||a.leaving)return;
+    a.leaving=true;a.hold=false;a.tick=null;a.mode='stand';
+    this.undress();
+    const d=this.d,brain=new StalkerBrain({nav:d.nav,random:d.random});
+    brain.position.x=a.x;brain.position.z=a.z;
+    let exit=null;
+    try{if(d.nav.canStand(a.x,a.z)){brain.planLeave(this.player);exit=brain.exit;}}catch{/* nowhere to walk to */}
+    const gone=()=>this.clear();
+    if(!exit||a.vanish||!this.walkTo(exit,2.4,gone)){gone();return;}
+    a.tick=()=>{if(a.t>1.2&&!d.nav.lineOfSight(a,this.player)&&gap(a,this.player)>5||a.t>12)gone();};
+    a.t=0;
+  }
+  undress(){for(const undo of this.actor?.clean?.splice(0)||[])try{undo();}catch(error){console.warn('[stalker] cue prop',error);}}
+  clear(){
+    const d=this.d;
+    this.settle({outcome:'cleared'});
+    this.undress();this.actor=null;this.hidePrompt();
+    if(d.state==='staged'){
+      d.state='idle';d.removeFigure();d.audio.hush();
+      if(d.figure?.knife)d.figure.knife.visible=true;
+      d.nightScareDirector?.resume?.('knife-chase');
+    }
+  }
+  /** Hands the floor over to a chase that starts where he stands. */
+  handOver(){
+    const a=this.actor;if(!a)return null;
+    this.undress();this.actor=null;
+    this.d.state='idle';
+    return {x:a.x,z:a.z};
+  }
+
+  // -------------------------------------------------------------------------
+  // Waiting, on game time
+
+  wait(seconds,until=null){
+    return new Promise(resolve=>{
+      const a=this.actor;if(!a){resolve(false);return;}
+      const start=a.t,previous=a.tick;
+      a.tick=(dt,actor)=>{previous?.(dt,actor);if(until?.()||actor.t-start>=seconds){actor.tick=previous||null;resolve(true);}};
+      a.clean.push(()=>resolve(false));
+    });
+  }
+  settle(value){const w=this.waiting;this.waiting=null;w?.(value);}
+
+  // -------------------------------------------------------------------------
+  // Props
+
+  prompt(onAnswer){
+    const doc=this.d.doc;
+    if(!doc?.createElement||!doc.body)return;
+    this.hidePrompt();
+    const button=doc.createElement('button');
+    button.id='roll-call';button.type='button';
+    const key=doc.createElement('kbd');key.textContent='E';
+    button.append(key,QUOTED.answer);
+    const shown=globalThis.performance?.now?.()||0;
+    const answer=event=>{
+      event?.preventDefault?.();event?.stopImmediatePropagation?.();
+      if((globalThis.performance?.now?.()||0)-shown<450)return;
+      onAnswer();
+    };
+    button.addEventListener('click',answer);
+    const onKey=event=>{if(event.code==='KeyE'&&!event.repeat)answer(event);};
+    globalThis.addEventListener?.('keydown',onKey,true);
+    doc.body.append(button);
+    this.promptOff=()=>{button.remove();globalThis.removeEventListener?.('keydown',onKey,true);};
+  }
+  hidePrompt(){this.promptOff?.();this.promptOff=null;}
+
+  /** His shape on a pane: a pale coat, a dark head, something long held down at his side. */
+  ghost(target,surface){
+    const d=this.d,p=this.player,box=target.userData?.bounds?.clone()||new THREE.Box3().setFromObject(target),centre=box.getCenter(new THREE.Vector3());
+    const size=box.getSize(new THREE.Vector3());
+    const dx=p.x-centre.x,dz=p.z-centre.z,alongX=size.x<size.z||(Math.abs(size.x-size.z)<.05&&Math.abs(dx)>Math.abs(dz));
+    const normal=alongX?new THREE.Vector3(Math.sign(dx)||1,0,0):new THREE.Vector3(0,0,Math.sign(dz)||1);
+    const canvas=this.d.doc?.createElement?.('canvas');const c=canvas?.getContext?.('2d');if(!c)return false;
+    canvas.width=256;canvas.height=512;
+    c.filter='blur(2.2px)';
+    c.fillStyle='rgba(16,20,19,.95)';c.beginPath();c.ellipse(120,74,25,33,0,0,7);c.fill();
+    c.fillStyle='rgba(222,221,208,.92)';c.beginPath();c.moveTo(92,118);c.quadraticCurveTo(120,102,148,118);c.lineTo(178,214);c.lineTo(166,300);c.lineTo(172,424);c.lineTo(76,424);c.lineTo(80,300);c.lineTo(64,214);c.closePath();c.fill();
+    c.fillStyle='rgba(20,26,28,.9)';c.fillRect(94,424,20,72);c.fillRect(130,424,20,72);
+    c.fillStyle='rgba(245,247,244,.95)';c.fillRect(132,150,25,14);
+    c.strokeStyle='rgba(228,236,238,.98)';c.lineWidth=4;c.beginPath();c.moveTo(172,296);c.lineTo(186,424);c.stroke();
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+    const tall=Math.min(surface==='photo'?1.05:1.5,Math.max(.3,(box.max.y-box.min.y)*.82)),mesh=new THREE.Mesh(new THREE.PlaneGeometry(tall/2,tall),
+      new THREE.MeshBasicMaterial({map,transparent:true,opacity:0,depthWrite:false,fog:false}));
+    const face=normal.clone().multiplyScalar((alongX?size.x:size.z)/2+.02);
+    // Over the player's own shoulder in the reflection.
+    const side=new THREE.Vector3(normal.z,0,-normal.x),reach=Math.max(0,Math.min(.55,(alongX?size.z:size.x)/2-tall/4));
+    mesh.position.copy(centre).add(face).addScaledVector(side,reach*.6);
+    mesh.position.y=surface==='photo'?centre.y-.02:Math.max(box.min.y+tall/2,d.floorY+.35+tall/2);
+    mesh.rotation.y=Math.atan2(normal.x,normal.z);mesh.renderOrder=4;mesh.name='Stalker_Reflection';
+    d.zone.zoneGroup.add(mesh);
+    this.pane?.dispose();
+    const pane=this.pane={mesh,t:0,at:mesh.getWorldPosition(new THREE.Vector3()),
+      dispose:()=>{mesh.removeFromParent();mesh.geometry.dispose();map.dispose();mesh.material.dispose();if(this.pane===pane)this.pane=null;}};
+    return true;
+  }
+  /** Runs whether or not he himself is on the floor. */
+  updatePane(dt){
+    const pane=this.pane;if(!pane)return;
+    pane.t+=dt;
+    const f=this.d.forward(),p=this.player,dx=pane.at.x-p.x,dz=pane.at.z-p.z,far=Math.hypot(dx,dz)||1e-3,looking=(dx*f.x+dz*f.z)/far;
+    // Turn round and there is nobody; look back and he is still in the glass.
+    const want=looking>.35&&far<6.5?.62:0;
+    pane.mesh.material.opacity+=(want-pane.mesh.material.opacity)*Math.min(1,dt*3.2);
+    if(!this.d.isPaused()&&(far>7||pane.t>45))pane.dispose();
+  }
+
+  turnPlayer(point,seconds=.5){
+    const c=this.d.controller,p=this.player;if(!c)return;
+    const from=c.yaw,want=wrap(Math.atan2(p.x-point.x,p.z-point.z)-from);
+    if(this.d.reducedMotion()||Math.abs(want)<.2){c.yaw=from+want;c.updateCameraRotation?.();return;}
+    const a=this.actor,start=a.t,previous=a.tick;
+    a.tick=(dt,actor)=>{previous?.(dt,actor);const t=(actor.t-start)/seconds;c.yaw=from+want*smooth(t);c.updateCameraRotation?.();if(t>=1&&actor.tick!==previous)actor.tick=previous||null;};
+  }
+}
+
+// Where there is something to see him in. The panes on 2F and 4F are put up by StalkerProps.js.
+const SURFACES=Object.freeze({
+  photo:{first_campus_8f:{name:'IdentityHistoryGroupPhoto'}},
+  window:{first_campus_2f:{name:'Stalker_NightPane'},first_campus_4f:{name:'Stalker_NightPane'}},
+  lift:{second_campus_5f:{box:[[71.35,.1,9.86],[72.95,2.2,9.9]]}}
+});
+function findSurface(zone,zoneId,kind){
+  const at=SURFACES[kind]?.[zoneId];if(!at)return null;
+  if(at.name)return zone.zoneGroup?.getObjectByName?.(at.name)||null;
+  const box=new THREE.Box3(new THREE.Vector3(...at.box[0]),new THREE.Vector3(...at.box[1])),holder=new THREE.Object3D();
+  holder.name=kind;holder.userData.bounds=box;return holder;
+}
+
+const CUES={
+  /** ① He is only in the glass. */
+  async reflection({surface='window'},{calm}){
+    const d=this.d;if(calm||!d.zone)return null;
+    const target=findSurface(d.zone,d.zoneId,surface);
+    if(!target||!this.ghost(target,surface))return null;
+    d.audio.scrape({distance:7,pan:.3},.9);
+    return {shown:true,surface:target.name};
+  },
+
+  /** ② He is behind the player, and stops when they stop. */
+  async bridge(options,{round,calm}){
+    if(calm)return null;
+    if(round>=4)return CUES.seated.call(this,{place:'bridge'},{round,calm});
+    const d=this.d,p=this.player,f=d.forward();
+    const spot=d.nav?.nearestWalkable({x:p.x-f.x*4,z:p.z-f.z*4},2.5);
+    if(!spot)return null;
+    const a=this.place(spot,{id:'bridge',linger:1.2});if(!a)return null;
+    d.audio.step(this.where());setTimeout(()=>{if(this.actor===a)d.audio.step(this.where());},360);
+    return {shown:true};
+  },
+
+  /** ② He is in front of them, and the blade goes once across the badge. Adds no scratch itself. */
+  async mark(options,{round,calm}){
+    if(calm)return null;
+    const d=this.d,p=this.player,f=d.forward();
+    if(!d.zone||!d.nav)return null;
+    const behind=this.actor?{x:this.actor.x-p.x,z:this.actor.z-p.z}:{x:-f.x,z:-f.z},n=Math.hypot(behind.x,behind.z)||1;
+    const spot={x:p.x+behind.x/n*1.3,z:p.z+behind.z/n*1.3};
+    const stand=d.nav.canStand(spot.x,spot.z)?spot:d.nav.nearestWalkable(spot,1);
+    if(!stand)return null;
+    const a=this.place(stand,{id:'mark',linger:1.4});if(!a)return null;
+    a.mode='chase';a.near=1.3;
+    this.turnPlayer(stand,.5);
+    d.audio.sting(this.where());
+    await this.wait(.95);
+    if(this.actor!==a)return {shown:true};
+    a.mode='strike';const from=a.t,flash=!d.reducedMotion();
+    const previous=a.tick;let cut=false;
+    a.tick=(dt,actor)=>{
+      previous?.(dt,actor);const t=actor.t-from;actor.strike=Math.min(1,t/.5);
+      if(!cut&&t>.24){cut=true;d.audio.slash();if(flash)d.controller.triggerCameraJolt?.(.03);}
+      d.setVeil(flash&&cut?.42*Math.max(0,1-(t-.24)/.8):0,0);
+    };
+    a.clean.push(()=>d.setVeil(0,0));
+    await this.wait(1.1);
+    if(this.actor===a){a.tick=null;a.mode='stand';a.strike=0;a.near=Infinity;d.setVeil(0,0);if(round===1)d.audio.rustle(false);}
+    return {shown:true};
+  },
+
+  /** ③ He walks the hall and calls. Resolves with whether the player answered. */
+  async roll_call({prompt=true,calls=3,place='',line=null},{round,calm}){
+    if(calm||round>=4)return null;
+    const d=this.d,p=this.player;if(!d.nav)return null;
+    let spot=null;
+    for(const scene of [{sight:'seen',range:[7,15]},{sight:'unseen',range:[6,18]}]){
+      spot=d.findSpawn(scene,null);if(spot)break;
+    }
+    if(!spot)return null;
+    const a=this.place(spot,{id:'roll_call',linger:2.2});if(!a)return null;
+    a.stay=true;a.watch=false;a.gaze=false;
+    const across=d.nav.flood(a,5,700).filter(cell=>cell.distance>1.6&&cell.distance<4.2&&gap(cell,p)>5);
+    const said=line||stalkerVoice(d.identityManager).call;
+    let answered=null;
+    if(prompt)this.prompt(()=>{answered=true;});
+    a.clean.push(()=>this.hidePrompt());
+    for(let i=0;i<calls&&answered===null&&this.actor===a;i++){
+      d.audio.pound({...this.where(),distance:Math.max(5,this.where().distance)});
+      d.say('他',said,2300);
+      const next=across.length?across[Math.floor(d.random()*across.length)]:null;
+      await this.wait(1.5,()=>answered!==null);
+      if(next&&answered===null&&this.actor===a&&i<calls-1){this.walkTo(next,1.15);d.audio.scrape(this.where(),1);}
+      await this.wait(1.35,()=>answered!==null);
+    }
+    this.hidePrompt();
+    if(this.actor===a){
+      a.stay=false;a.path=null;a.gaze=true;
+      if(answered){a.watch=true;a.mode='notice';d.audio.sting(this.where());}
+    }
+    return {shown:true,answered:!!answered};
+  },
+
+  /** ③ Somebody down the hall says 「到。」 in the player's own voice. */
+  async answer_for_you(options,{calm}){
+    const d=this.d;
+    d.audio.ownVoice?.({distance:9,pan:-.25});
+    if(calm||!this.actor)return {shown:!calm};
+    const a=this.actor;a.stay=true;a.watch=false;
+    const turn=a.heading,previous=a.tick,from=a.t;
+    a.tick=(dt,actor)=>{previous?.(dt,actor);actor.heading=turn+1.9*smooth((actor.t-from-.35)/.7);};
+    await this.wait(1.35);
+    if(this.actor===a){a.tick=null;a.stay=false;a.linger=.6;}
+    return {shown:true};
+  },
+
+  async sign_for_you(options,{calm}){
+    const form={...FORMS[this.d.identityManager?.currentIdentity],...options};
+    this.d.audio.rustle(false);
+    return {shown:await paperCloseup('sign',{...form,name:options.name||'值班醫師',still:this.d.reducedMotion()},{doc:this.d.doc})};
+  },
+  async press_harder(options,{calm}){
+    return {shown:await paperCloseup('press',{...options,alone:calm,still:this.d.reducedMotion()},{doc:this.d.doc,stroke:(dt,kind)=>this.d.audio.stroke?.(dt,'write')})};
+  },
+  async scrape_line(options,{calm}){
+    const line={...LINES[this.d.identityManager?.currentIdentity],...options};
+    return {shown:await paperCloseup('scrape',{...line,alone:calm,still:this.d.reducedMotion()},{doc:this.d.doc,stroke:dt=>this.d.audio.stroke?.(dt,'scrape')})};
+  },
+
+  /** ④ He comes in and stands where the player has just been standing. */
+  async panel(options,{round,calm}){
+    if(calm)return null;
+    const d=this.d,p=this.player;if(!d.nav)return null;
+    const spot=d.findSpawn({sight:'seen',range:[6,13]},null)||d.findSpawn({sight:'unseen',range:[6,14]},null);
+    if(!spot)return null;
+    const a=this.place(spot,{id:'panel',linger:round>=4?6:9});if(!a)return null;
+    d.audio.scrape(this.where(),1.5);
+    const route=d.nav.findPath(a,p);
+    const stop=route?.points?.filter(point=>gap(point,p)>4.4&&gap(point,p)<7).at(-1);
+    if(stop&&gap(stop,a)>.8){
+      let there=false;
+      this.walkTo(stop,1.9,()=>{there=true;if(this.actor===a)a.watch=true;});
+      await this.wait(2.6,()=>there);
+    }
+    return {shown:true};
+  },
+
+  /** He runs from wherever he is. Resolves when it is over. */
+  async chase(options,{round,calm}){
+    if(calm)return {shown:false,outcome:'disabled'};
+    if(round>=4)return {shown:!!this.actor,outcome:'seated'};
+    return this.d.chaseFrom(this.handOver());
+  },
+
+  /** B2: the door between them. What he does with it depends on the round. */
+  async b2_glass(options,{round,calm}){
+    const d=this.d,zone=d.zone,hinge=zone?.exitHinge;
+    if(calm||!hinge||d.zoneId!=='b2_archive')return null;
+    const open=hinge.rotation.y,outside={x:.06,z:round===3?1.5:round>=4?1.34:2.02};
+    const a=this.place(outside,{face:0,id:'b2_glass',linger:2});if(!a)return null;
+    a.vanish=true;a.stay=round<4;a.watch=false;
+    this.turnPlayer({x:0,z:1.6},.6);
+    if(round===3){
+      // His shoulder keeps the service door from falling shut.
+      a.x=.42;a.heading=.5;a.stoop=.04;
+    }else if(round>=4)d.figure.knife.visible=false;
+    else{
+      a.mode='present';
+      const pane=StalkerProps.glass(hinge,round,d.doc),from=a.t;let shut=false;
+      a.tick=(dt,actor)=>{const t=smooth((actor.t-from)/.55);hinge.rotation.y=open*(1-t);if(!shut&&t>=1){shut=true;d.audio.pound({distance:3,pan:0});}pane.reveal(smooth((actor.t-from-.45)/.4));};
+      a.clean.push(()=>pane.dispose());
+    }
+    a.clean.push(()=>{
+      // The fourth time he closes it behind the player. Otherwise it stands as it did.
+      hinge.rotation.y=round>=4?0:open;if(round>=4)d.audio.pound({distance:4,pan:0});
+    });
+    await this.wait(round<=2?1:.8);
+    return {shown:true};
+  },
+
+  /** Fourth round: he sits, and does not get up. */
+  async seated({place='316'},{calm}){
+    const d=this.d,seat=SEATS[place]||SEATS['316'];
+    if(calm||d.zoneId!==seat.zone||!d.zone)return null;
+    const floor=d.nav?.nearestWalkable(seat,3);if(!floor)return null;
+    const a=this.place(seat,{face:seat.face,mode:'seated',id:'seated',linger:1e9});if(!a)return null;
+    a.stay=true;a.vanish=true;a.near=Infinity;
+    // The first frame already has him sitting; nobody sees him go down.
+    for(let i=0;i<30;i++)d.figure.pose(.1,{mode:'seated'});
+    const chair=seat.chair?d.props.seat(seat,d.zone.zoneGroup):null;
+    if(chair)a.clean.push(()=>chair.dispose?.());
+    return {shown:true};
+  },
+
+  /** ⑤ In the doorway of 316 while the player signs. Steps aside for anyone who wants out. */
+  async m9_door(options,{round,calm}){
+    if(calm||this.d.zoneId!==DOORWAY_316.zone)return null;
+    if(round>=4)return CUES.seated.call(this,{place:'316'},{round,calm});
+    const a=this.place(DOORWAY_316,{face:DOORWAY_316.face,id:'m9_door',linger:1e9});if(!a)return null;
+    a.stay=true;a.watch=false;a.vanish=true;
+    a.tick=()=>{if(!a.aside&&gap(this.player,DOORWAY_316)<2.1){a.aside=true;this.walkTo(DOORWAY_316.aside,1.5,()=>{a.watch=true;});}};
+    return {shown:true};
+  },
+
+  async leave(){const had=!!this.actor;this.leave();return {shown:had};}
+};
+export const STALKER_CUES=Object.freeze(Object.keys(CUES));

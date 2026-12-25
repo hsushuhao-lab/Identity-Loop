@@ -30,18 +30,14 @@ export function restoreM1Checkpoint(gameState, checkpoint, run) {
   return true;
 }
 
-export function firstPendingM1Beat(gameState, run, beatCount) {
-  // The entry thought is skipped only if the player actually reviewed it in this run.
-  if (!run.evidence?.['route:M1:0'] || !gameState.getFlag('OPENED_316')) return 0;
-  const done = [true, gameState.isTaskComplete('DUTY_LOG'), gameState.getFlag('HIS_CREDENTIALS'),
-    gameState.isTaskComplete('E_HANDOFF'), gameState.getFlag('LOCKER_OPENED'), gameState.isTaskComplete('KEY_PICKUP')];
-  for (let index = 1; index < done.length; index++) {
-    // A transaction may have saved immediately before the director consumed it.
-    // Re-enter its completed binding so the normal update writes the earned journal
-    // entry. It needs no repeated player action and cannot consume the pending call.
-    if (!done[index] || !run.evidence?.[`route:M1:${index}`]) return index;
+/** Where a reloaded handoff goes on: after the beats this shift has finished, as long
+    as what they left behind (keys, card, signature) really is there. A handoff begun
+    before the current story starts again from the duty book; nothing it earned is lost. */
+export function firstPendingM1Beat(gameState, run, beats) {
+  const at = run.story?.at;
+  const done = at?.step === 'M1' ? Math.max(0, Math.floor(Number(at.beat) || 0)) : 0;
+  for (let index = 0; index < Math.min(done, beats.length); index++) {
+    if (!beats[index].tasks.every(task => gameState.isTaskComplete(task))) return index;
   }
-  // Li/Zhang must still answer their different calls. Zhou/Chen have no extra call:
-  // their completed key transaction is consumed normally by the existing update path.
-  return Math.min(6, beatCount - 1);
+  return Math.min(done, beats.length - 1);
 }

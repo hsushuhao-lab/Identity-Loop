@@ -45,7 +45,7 @@ export function createFrameLoop(runtime,helpers,linear) {
     try{frame();}
     catch(error){
       runtime.errorBoundary?.frameFailed(error)??console.error('[frame] step failed',error);
-      try{if(!runtime.identityGoodEndingDirector?.active){syncOutputGrading(performance.now());qualitySettings.render(performance.now());}}catch{}
+      try{if(!document.body.classList.contains('identity-ending-playing')){syncOutputGrading(performance.now());qualitySettings.render(performance.now());}}catch{}
     }
   }
   function frame() {
@@ -194,7 +194,7 @@ export function createFrameLoop(runtime,helpers,linear) {
       runtime.stalkerEncounters?.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera);
       nightThreatDirector.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera,pressure.pace);
       nightScareDirector.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera,gameState.gameTime);
-      if(!runtime.identityGoodEndingDirector?.active){syncOutputGrading(performance.now());qualitySettings.render(performance.now());}
+      if(!document.body.classList.contains('identity-ending-playing')){syncOutputGrading(performance.now());qualitySettings.render(performance.now());}
       return;
     }
     linear.update();

@@ -8,7 +8,6 @@ import {FPSController} from './src/player/FPSController.js';
 import {gameState} from './src/core/GameState.js';
 import {IdentityRouteDirector} from './src/story/IdentityRouteDirector.js';
 import {getIdentityRouteScene} from './src/story/IdentityRouteScenes.js';
-import {getIdentityDialogue} from './src/story/IdentityLoopDialogue.js';
 
 // Real production GLBs/controller/raycast/collision; only canvas text drawing is stubbed.
 const ctx=new Proxy({measureText:s=>({width:s.length*18})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
@@ -68,7 +67,7 @@ await test('Li 408C -> 409 -> order with irregular knocking; other seeds unchang
  const d=Object.create(IdentityRouteDirector.prototype);d.manager={currentIdentity:'LI'};
  for(const [i,id]of [[1,'408C_BED_PLAQUE'],[2,'BED33_409_SEALED'],[3,'BED33_ASSIGNMENT']])assert.equal(d.bindingFor('M2',i).id,id);
  d.step='M2';d.beatIndex=2;d.beats=scene;assert(d.matchesBinding({type:'duty_door',doorId:'room_409'}),'real door knob must match visit');
- assert.doesNotMatch(JSON.stringify(scene),/四下|再九下|4—停—9/);assert.doesNotMatch(JSON.stringify(getIdentityRouteScene('LI_RETURN_DUTY_2117','LI')),/4—停—9/);assert.doesNotMatch(JSON.stringify(getIdentityDialogue('M2','LI')),/四下|再九下/);
+ assert.doesNotMatch(JSON.stringify(scene),/四下|再九下|4—停—9/);assert.doesNotMatch(JSON.stringify(getIdentityRouteScene('LI_RETURN_DUTY_2117','LI')),/4—停—9/);
  for(const id of ['ZHANG','ZHOU','CHEN'])assert.match(JSON.stringify(getIdentityRouteScene('M2',id)),/四下/);
 });
 await test('Hidden parent cannot be picked; transparent active hitbox can',()=>{

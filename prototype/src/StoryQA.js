@@ -12,7 +12,7 @@ export function installStoryQA(runtime) {
     uiManager, hospitalPanel, touchControls, identityLoopPanel, identityRouteDirector, sightings,
     hospitalCasePanel, hospitalExcursion, signalLedgerQuest, signalLedgerPanel, echoSurvey,
     echoSurveyPanel, goldenOpeningShock, nightThreatDirector, nightScareDirector,
-    actPresentationDirector, finalPatientizationDirector, b2FireRecapDirector, loopManager
+    actPresentationDirector, b2FireRecapDirector, loopManager
   } = runtime;
 
   const findInteractable=({id,type,action}={})=>{
@@ -23,9 +23,11 @@ export function installStoryQA(runtime) {
     });
   };
   window.__storyQA={
-    gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,finalPatientizationDirector,b2FireRecapDirector,identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,hospitalPanel,touchControls,qualitySettings,
+    gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,b2FireRecapDirector,identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,hospitalPanel,touchControls,qualitySettings,
     hospitalCasePanel,hospitalExcursion,signalLedgerQuest,signalLedgerPanel,echoSurvey,echoSurveyPanel,sightings,nightScareDirector,goldenOpeningShock,nightThreatDirector,
     get identityGoodEndingDirector(){return runtime.identityGoodEndingDirector;},
+    get closingDirector(){return runtime.closingDirector;},
+    get patientization(){return uiManager.patientization||null;},
     getAssetReadiness,
     get stalkerEncounters(){return runtime.stalkerEncounters;},
     // Stage the knife stalker on the current floor: stalker('ward_4f'|'er_2f'|'bridge'|'ward_5f'|'first_sight'|'hunt').

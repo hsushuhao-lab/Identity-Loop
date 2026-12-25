@@ -1,5 +1,4 @@
 import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFireMemory.js';
-import {signatureConflict} from '../story/ShiftEvidence.js';
 import {prepareSignOut,SIGN_OUT_TEXT} from '../story/CaseNotes.js';
 import {SignOutPanel} from './SignOutPanel.js';
 import {chalkEnding} from '../story/ShiftStory.js';
@@ -7,7 +6,7 @@ import {ruleEnding} from '../story/HospitalRules.js';
 import {archiveEnding} from '../story/WardTape.js';
 import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
 import {interviewEnding} from '../story/NightInterviews.js';
-import { getGoodEnding, WRONG_MEMORY_LINES } from '../story/IdentityLoopEndings.js';
+import { getGoodEnding } from '../story/IdentityLoopEndings.js';
 import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
 import { nightLetter, nightEntries } from '../story/NightPromises.js';
@@ -103,21 +102,8 @@ export class IdentityLoopPanel{
     if(!this.root)return;
     this.root.classList.add('visible','ending-open');
     const body=this.root.querySelector('[data-identity-detail]');body.replaceChildren();
-    const title=document.createElement('h3');title.textContent=result.type==='GOOD_END'?getGoodEnding(result.identity).title:'WRONG MEMORY';body.append(title);
-    if(result.type==='WRONG_MEMORY_BAD_END'){
-      const conflict=signatureConflict(this.manager.runSave,result.selectedIdentity);
-      const mismatch=document.createElement('p');
-      mismatch.className='case-conflict';
-      mismatch.textContent=conflict;
-      if(conflict)body.append(mismatch);
-    }
-    const lines=result.type==='GOOD_END'?getGoodEnding(result.identity).lines:WRONG_MEMORY_LINES;for(const line of lines){const p=document.createElement('p');p.textContent=line;body.append(p);}
-    const fate=document.createElement('blockquote');
-    fate.className='night-letter shift-fate';
-    fate.textContent=result.type==='GOOD_END'
-      ?'06:01　簽退成功。門外的早餐店正在拉起鐵門。鐘往前走了一分鐘。我跨過門檻，這一次，身後的電梯沒有再打開。'
-      :'16:50　門外又是昨晚的走廊。廣播響了。「請夜班醫師報到。」'+(result.selectedIdentity===null?'':'我把別人的名字簽在了自己的位置上。');
-    body.append(fate);
+    // What happened has just been played, page by page. This is the ledger afterwards.
+    const title=document.createElement('h3');title.textContent=result.type==='GOOD_END'?getGoodEnding(result.identity).title:'簽名不符';body.append(title);
     if(result.type==='GOOD_END'){
       const child=chalkEnding(this.manager.runSave.evidence);
       if(child){
@@ -170,7 +156,7 @@ export class IdentityLoopPanel{
       body.append(ledger);
     }
     if(result.type==='GOOD_END'){
-      const replay=document.createElement('button');replay.type='button';replay.className='identity-ending-replay';replay.textContent='重看本輪結局動畫';
+      const replay=document.createElement('button');replay.type='button';replay.className='identity-ending-replay';replay.textContent='重看這個結局';
       replay.addEventListener('click',()=>this.onReplayEnding?.(result));body.append(replay);
     }
     const button=document.createElement('button');button.type='button';button.className='identity-loop-new-run';button.textContent='開始新的夜班';button.addEventListener('click',()=>this.newRun());body.append(button);

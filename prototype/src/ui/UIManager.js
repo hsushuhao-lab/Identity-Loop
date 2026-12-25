@@ -5,7 +5,7 @@ import { drawIdentityM6Memory } from '../art/IdentityM6MemoryArt.js';
 // UIManager.js - Handles HUD, HIS computer terminal, Duty Log, and Elevator transition
 import { playElevatorGlimpse,shouldPreviewSixthFloor } from '../story/ElevatorGlimpseScene.js';
 import {isIdentityRouteMode,anonymousNarrative} from '../story/IdentityPrivacy.js';
-import { PatientizationScene } from '../story/PatientizationScene.js';
+import { stalkerScratches } from '../story/BadgeScars.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { persistentMemory, TRUE_NAME_CANON } from '../core/PersistentMemory.js';
 import { drawCharacterStrip } from '../art/CharacterPortraitArt.js';
@@ -48,7 +48,6 @@ export class UIManager {
     this.inspect302FocusTimer = null;
     this.journalModal = document.getElementById('journal-modal');
     this.bed33Modal = document.getElementById('bed33-modal');
-    this.loopCutscene = document.getElementById('loop-cutscene');
     this.storyChoiceModal = document.getElementById('story-choice-modal');
     this.finalHandoffModal = document.getElementById('final-handoff-modal');
     this.finalSuccessModal = document.getElementById('final-success-modal');
@@ -66,7 +65,6 @@ export class UIManager {
     this.storyChoiceBaseLabels = null;
     this.finalHandoffHandler = null;
     this.bed33Handlers = null;
-    this.loopCutsceneTimers = [];
     this.archiveTitleEl = document.getElementById('archive-document-title');
     this.archivePageEl = document.getElementById('archive-document-page');
     this.archiveIndicatorEl = document.getElementById('archive-page-indicator');
@@ -268,7 +266,6 @@ export class UIManager {
       this.closeBed33Assignment(false);
       this.bed33Handlers?.onConfirm?.();
     });
-    document.getElementById('btn-loop-skip')?.addEventListener('click',()=>this.finishLoopCutscene());
     document.getElementById('btn-story-primary')?.addEventListener('click',()=>this.commitStoryChoice('primary'));
     document.getElementById('btn-story-secondary')?.addEventListener('click',()=>this.commitStoryChoice('secondary'));
     document.getElementById('btn-close-final-handoff')?.addEventListener('click',()=>this.closeFinalHandoff());
@@ -401,7 +398,7 @@ export class UIManager {
         if (this.anomalyModal?.classList.contains('active')) this.acknowledgeAnomaly();
         if (this.journalModal?.classList.contains('active')) this.closeJournal();
         if (this.bed33Modal?.classList.contains('active')) this.closeBed33Assignment();
-        if (this.storyChoiceModal?.classList.contains('active')) this.closeStoryChoice();
+        if (this.storyChoiceModal?.classList.contains('active') && !this.storyChoiceRequired) this.closeStoryChoice();
         if (this.finalHandoffModal?.classList.contains('active')) this.closeFinalHandoff();
         const chenModal = document.getElementById('chen-5042-modal');
         if (chenModal?.classList.contains('active')) chenModal.querySelector('#chen-5042-cancel')?.click();
@@ -428,15 +425,20 @@ export class UIManager {
 
   showDialogue(lines, onComplete = null) {
     if(this.journalModal?.classList.contains('active'))this.closeJournal(false);
-    this.dialogueSequence = {lines, index:0, onComplete};
+    // A beat of the route script is played as written: no follow-up questions in the middle of it.
+    this.dialogueSequence = {lines, index:0, onComplete, scripted:lines[0]?.scripted===true};
     this.onDialogueChange?.(true);
     this.advanceDialogue();
   }
 
   finishDialoguePage() {
     const current=this.dialogueSequence;
-    // Preserve the transcript and stop at the first choice or new conversation.
-    while(current&&this.dialogueSequence===current)this.advanceDialogue();
+    // Preserve the transcript and stop at the first choice, new conversation or held page.
+    while(current&&this.dialogueSequence===current){
+      const at=current.index;
+      this.advanceDialogue();
+      if(current.index===at)break;
+    }
   }
 
   // The player's key or click: finish the typing, turn the page, then move on.
@@ -446,7 +448,8 @@ export class UIManager {
 
   advanceDialogue() {
     const sequence = this.dialogueSequence;
-    if (!sequence) return;
+    // A page the script holds (line.hold, ms) cannot be pressed past before its time.
+    if (!sequence || performance.now() < (sequence.heldUntil || 0)) return;
     clearTimeout(this.subtitleTimer);
     const line = sequence.lines[sequence.index++];
     if (!line) {
@@ -458,8 +461,10 @@ export class UIManager {
       this.onDialogueChange?.(false);
       return;
     }
+    sequence.heldUntil=line.hold?performance.now()+line.hold:0;
     this.setSubtitleContent(line.speaker,line.text,sequence);
     this.subtitleEl.classList.add('visible');
+    line.onShow?.();
   }
 
   recordDialogueHistory(speaker,text){
@@ -495,7 +500,7 @@ export class UIManager {
     this.recordDialogueHistory(shownSpeaker,shownText);
     dialogueStage.line(this,{speaker:photoSpeaker,shown:shownSpeaker,text:shownText,sequence});
     if(this.shiftManager){
-      mountQuestions(this.subtitleEl.querySelector('.subtitle-copy'),this.shiftManager,sequence?speakerRole(photoSpeaker):null);
+      mountQuestions(this.subtitleEl.querySelector('.subtitle-copy'),this.shiftManager,sequence&&!sequence.scripted?speakerRole(photoSpeaker):null);
       this.subtitleEl.scrollTop=0;
     }
   }
@@ -825,6 +830,7 @@ export class UIManager {
     this.archivePages = restricted?['封存人員資料尚待現場核對。先完成目前路線，再比對這份名錄。']:(documentData.pages || ['']);
     this.archivePageIndex = 0;
     this.archiveCompletionHandler=restricted?null:(documentData.onComplete||null);
+    this.archiveCloseHandler=documentData.onClose||null;
     this.archiveCompleted=false;
     this.archiveTitleEl.textContent = documentData.title || '院內文件';
     this.archiveReturnFocus=document.activeElement;
@@ -946,6 +952,10 @@ export class UIManager {
     this.archiveCompletionHandler=null;
     soundManager.playClick();
     if(this.archiveReturnFocus?.isConnected)this.archiveReturnFocus.focus({preventScroll:true});
+    // A document opened in the middle of a scene hands back to the scene, not to the player.
+    const closed=this.archiveCloseHandler;
+    this.archiveCloseHandler=null;
+    if(closed){closed();return;}
     if(this.onTerminalClose)this.onTerminalClose();
   }
 
@@ -1176,50 +1186,30 @@ export class UIManager {
     if(resume)this.onTerminalClose?.();
   }
 
-  playLegendOverride({legend='409 PATIENTIZATION',reason='你重演了當年的錯誤。'}={},onComplete){
+  // Becoming the patient: one film, page by page (story/FinalPatientizationDirector.js).
+  // The screen stays black until onComplete, which may be a promise, has finished.
+  async playLegendOverride({kind='signed',signed=null}={},onComplete){
     document.exitPointerLock?.();
-    this.patientizationScene?.dispose();
-    this.patientizationScene=new PatientizationScene(this.loopCutscene);
-    this.loopOverrideComplete=onComplete;
-    for(const t of this.loopCutsceneTimers)clearTimeout(t);
-    this.loopCutsceneTimers=[];
-    const title=document.getElementById('loop-stage-title');
-    const body=document.getElementById('loop-stage-body');
-    const band=document.getElementById('loop-wristband');
-    const card=document.getElementById('loop-gameover-card');
-    title.textContent='409 PATIENTIZATION';
-    body.textContent='水平同步失鎖。視野像被猛然往下扯。';
-    band?.classList.remove('visible');card?.classList.remove('visible');
-    if(card){card.querySelector('strong').textContent=legend;card.querySelector('span').textContent=reason;}
-    this.loopCutscene?.classList.add('active');
-    const later=(ms,fn)=>this.loopCutsceneTimers.push(setTimeout(fn,ms));
-    later(350,()=>{title.textContent='';body.textContent='畫面恢復時，你正仰躺在綠色斑駁的 409-A 鐵床。\n四條粗糙的皮革約束帶已扣住手腕與腳踝。';});
-    later(900,()=>{band?.classList.add('visible');body.textContent='一條泛黃塑膠手圈被套上手腕：\n【無名病人】／床號 409-A。';});
-    later(1500,()=>{body.textContent='床頭舊終端吐出點陣紙：\nSTAFF ID: NOT FOUND\nOVERWRITE CONFIRMED: TEMPORARY PATIENT RECORD CREATED\nLOCATION: WARD 409-A';});
-    later(2150,()=>{body.textContent='面孔被雜訊抹去的護理師低頭準備針劑：\n「病人急性精神混亂，自稱是醫師……先執行四點約束，通報總值班。」\n\n「放開我！我是今晚的值班醫師！名冊在 316……！」';});
-    later(2750,()=>{body.textContent='一名沒有名牌的白袍人影從門外經過，抽走床尾的值班日誌。\n金屬厚門「匡啷」反鎖。';});
-    later(3400,()=>{body.textContent='舊式機械火警鈴開始尖叫。\n焦臭濃煙從門底縫隙湧入，視野逐漸全黑。';});
-    later(4000,()=>{title.textContent='17:00';body.textContent='黑暗中傳來電梯到站的「叮——」。\n秒針倒轉。日期欄短暫閃過：1998-10-12。';});
-    later(5400,()=>{body.textContent='';card?.classList.add('visible');});
-    later(6500,()=>this.finishLoopCutscene());
-  }
-
-  async finishLoopCutscene(){
-    if(!this.loopCutscene?.classList.contains('active'))return;
-    for(const t of this.loopCutsceneTimers)clearTimeout(t);
-    this.loopCutsceneTimers=[];
-    this.patientizationScene?.dispose();this.patientizationScene=null;
-    const cb=this.loopOverrideComplete;this.loopOverrideComplete=null;
-    const body=document.getElementById('loop-stage-body');
-    const result=cb?.();
-    if(result?.then){
-      if(body)body.textContent='場景重建中……';
-      await result;
+    const manager=this.shiftManager,read=manager?.metaSave?.patientRead===true;
+    let done=false;
+    const after=()=>{
+      if(done)return undefined;done=true;
+      // From the second time on it can be passed over.
+      if(manager&&!read){manager.metaSave.patientRead=true;manager.save();}
+      return onComplete?.();
+    };
+    try{
+      const {FinalPatientizationDirector}=await import('../story/FinalPatientizationDirector.js');
+      this.patientization??=new FinalPatientizationDirector({soundManager});
+      await this.patientization.play({kind,signed,scars:stalkerScratches(manager?.runSave),skippable:read,onComplete:after});
+    }catch(error){
+      console.error('[cinematic] patientization failed',error);
+      await after();
     }
-    this.loopCutscene.classList.remove('active');
   }
 
-  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null,conversation=false,paper=false}){
+  openStoryChoice({title,body,hint,primaryText='確認',secondaryText='暫緩',onPrimary,onSecondary,systemTrap=null,conversation=false,paper=false,required=false}){
+    this.storyChoiceRequired=required;
     document.exitPointerLock?.();
     const primary=document.getElementById('btn-story-primary');
     const secondary=document.getElementById('btn-story-secondary');
@@ -1233,7 +1223,7 @@ export class UIManager {
     if(secondary)secondary.textContent=secondaryText;
     setPortrait(document.getElementById('choice-portrait'),conversation?title:'',conversation?7:undefined);
     if(this.shiftManager){
-      mountQuestions(this.storyChoiceModal.querySelector('.bed33-form-body'),this.shiftManager,conversation?speakerRole(title):null);
+      mountQuestions(this.storyChoiceModal.querySelector('.bed33-form-body'),this.shiftManager,conversation&&!required?speakerRole(title):null);
       this.storyChoiceModal.querySelector('.bed33-form').scrollTop=0;
     }
     this.storyChoiceHandlers={primary:onPrimary,secondary:onSecondary};
@@ -1486,7 +1476,6 @@ export class UIManager {
     this.closeSlipInspection?.();
     this.stampComparison=null;
     document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active').forEach(el=>{
-      if(el===this.loopCutscene)return;
       el.classList.remove('active');
     });
   }
@@ -1739,7 +1728,7 @@ export class UIManager {
   }
 
   updateTime() {
-    if (this.timeEl) this.timeEl.textContent = `${this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?(this.currentShift?.().revealed?'夜班人員｜身分待核':'夜班醫師　值勤中'):'第一線值班：值班醫師｜姓名待核'}`;
+    if (this.timeEl) this.timeEl.textContent = `${isIdentityRouteMode()&&this.gameState.nextEntry?'下一筆　'+this.gameState.nextEntry:this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?(this.currentShift?.().revealed?'夜班人員｜身分待核':'夜班醫師　值勤中'):'第一線值班：值班醫師｜姓名待核'}`;
   }
 
   renderTaskBoard(header, items) {

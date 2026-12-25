@@ -6,7 +6,7 @@ import {guardHandset} from './ui/GuardHandset.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
-import { archiveReviewFiled } from './core/ArchiveReviewState.js';
+import { archiveClosed } from './core/ArchiveReviewState.js';
 import { flaskProgress } from './story/FlaskProgress.js';
 import { withFlaskStory } from './story/LoadFlaskStory.js';
 import { FlaskPhone } from './story/FlaskPhone.js';
@@ -16,7 +16,7 @@ import { serviceFloors } from './story/OpenCase.js';
 import { toggleCabinet } from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import {wardLead} from './story/WardTape.js';
-import {talkToRoundStaff,talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
+import {talkToRoundStaff,talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,compareFinds} from './ui/WardDialogue.js';
 import {roomCase} from './story/NightFinds.js';
 import { files as wardFiles } from './story/WardWitnesses.js';
 import { interview } from './story/NightInterviews.js';
@@ -256,27 +256,6 @@ export function installInteractions(runtime,events) {
       }
       identityRouteDirector.renderObjective();
     }
-    if(identityLoopMode&&!exploring&&interactable.id==='B2_FINAL_TERMINAL'){
-      if(!controller.enabled||identityRouteDirector.busy||uiManager.dialogueSequence||cinematicDirector.activeId)return;
-      if(!gameState.getFlag('B2_FIRE_RECAP_SEEN')){
-        uiManager.showSubtitle('覆核台','影像尚未送達。先到主廳最深處，對綠色的封存終端按 E。',4500);
-        return;
-      }
-      const verdict=identityManager.runSave.evidence['archive:verdict'];
-      if(verdict){
-        // The verdict is the record. A closed confirmation card must not leave the chapter open.
-        gameState.setFlag('B2_REVIEW_FILED',true);
-        uiManager.showSubtitle('覆核台',verdict.visibleText+'　沿黃線回主廳，從 EXIT 離開。',6000);
-        return;
-      }
-      controller.enabled=false;
-      controller.resetInput();
-      const result=await reviewArchive(identityManager,soundManager);
-      // Esc on the confirmation card returns 'leave' after the review was already filed.
-      if(archiveReviewFiled(identityManager.runSave,result))gameState.setFlag('B2_REVIEW_FILED',true);
-      controller.enabled=true;
-      return;
-    }
     if(identityLoopMode&&!exploring&&['B2_CARBON_COPY','B2_NAME_STAMP'].includes(interactable.id)){
       const id=interactable.id==='B2_CARBON_COPY'?'archive:copy':'archive:stamp';
       if(!identityManager.runSave.evidence[id])identityManager.recordEvidence({
@@ -306,7 +285,7 @@ export function installInteractions(runtime,events) {
       const [,title,body]=wardFiles[stop];
       controller.enabled=false;
       controller.resetInput();
-      if(identityLoopMode&&!exploring&&!identityManager.runSave.runEnded&&!identityManager.runSave.evidence[interactable.id]&&!identityManager.runSave.evidence['archive:verdict']){
+      if(identityLoopMode&&!exploring&&!identityManager.runSave.runEnded&&!identityManager.runSave.evidence[interactable.id]&&!archiveClosed(identityManager.runSave)){
         if(await onWardFloor(identityManager,stop,soundManager))sightings.breach();
         identityRouteDirector.renderObjective();
         controller.enabled=true;
@@ -491,8 +470,7 @@ export function installInteractions(runtime,events) {
     if(identityLoopMode&&!exploring){
       if(identityRouteDirector.handleInteract(interactable)) return;
       if(!identityRouteDirector.allowWorldInteraction(interactable)){
-        const atDesk=identityRouteDirector.step==='M1'&&identityRouteDirector.beatIndex===0&&gameState.getFlag('OPENED_316');
-        uiManager.showSubtitle('值班醫師',atDesk?'「站在門口看不清。再往辦公室裡走，靠近桌燈下的簿子。」':'「先把眼前這件事處理完。」',2400);
+        uiManager.showSubtitle('值班醫師','「先把眼前這件事處理完。」',2400);
         return;
       }
     }
@@ -593,10 +571,7 @@ export function installInteractions(runtime,events) {
           soundManager.playClick();
           if(wasClosed&&!gameState.getFlag('ADMIN_OFFICE_ENTERED')){
             gameState.setFlag('ADMIN_OFFICE_ENTERED',true);
-            if(identityLoopMode&&identityRouteDirector.step==='LI_3F_EVIDENCE'){
-              identityRouteDirector.renderObjective();
-              uiManager.showSubtitle('值班醫師',gameState.getFlag('ARCHIVE_ROOM_ENTERED')?'「名冊和文史館的紀錄對上了。回 316。」':'「今晚的名冊上也有那個名字。先跟林佩文確認文史館的鑰匙，再去核對。」',3800);
-            }else uiManager.showSubtitle('值班醫師','「行政辦公室還沒鎖。順便核對一下今晚的值勤名冊。」',3000);
+            uiManager.showSubtitle('值班醫師','「行政辦公室還沒鎖。順便核對一下今晚的值勤名冊。」',3000);
           }
         }else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
         controller.currentInteractable=null;uiManager.showPrompt(null);
@@ -620,9 +595,6 @@ export function installInteractions(runtime,events) {
           if(wasClosed&&!keyedDoor.closed&&!gameState.getFlag('ARCHIVE_ROOM_ENTERED')){
             gameState.setFlag('ARCHIVE_ROOM_ENTERED',true);
             if(identityLoopMode&&!exploring)identityRouteDirector.renderObjective();
-            if(identityLoopMode&&identityManager.currentRouteStep==='LI_3F_EVIDENCE'){
-              uiManager.showSubtitle('內心',gameState.getFlag('ADMIN_OFFICE_ENTERED')?'「兩邊都確認過了。回 316。」':'「還差一份名冊，在電梯旁的行政辦公室。」',3200);
-            }
           }
         }else uiManager.showSubtitle('門鎖','請先離開門幅後再關門。',2500);
         controller.currentInteractable=null;uiManager.showPrompt(null);
@@ -713,33 +685,14 @@ export function installInteractions(runtime,events) {
         uiManager.showPrompt(null);
       }
     } else if (interactable.type === 'office_316_door') {
+      // The route scripts begin at the duty book, not at a hunt for its key.
+      if(identityLoopMode&&!exploring&&!gameState.getFlag('FOUND_316_SPARE_KEY')){
+        gameState.setFlag('FOUND_316_SPARE_KEY',true);
+        gameState.markTaskComplete('FOUND_316_SPARE_KEY');
+      }
       if(!gameState.getFlag('FOUND_316_SPARE_KEY')){
         soundManager.playDoorLockClack();
-        if(identityLoopMode&&!exploring&&identityRouteDirector.step==='M1'){
-          controller.enabled=false;
-          controller.resetInput();
-          uiManager.openStoryChoice({
-            title:'316　／　門裡的人',conversation:true,
-            body:'我敲了兩下。裡頭有人把椅子拖到門邊。\n「又忘了帶鑰匙？我這裡還有一把。別讓他們看見你拿著它。」',
-            primaryText:'接過門縫下的鑰匙',secondaryText:'不接，去查哨點拿備鑰',
-            onPrimary:()=>{
-              gameState.setFlag('FOUND_316_SPARE_KEY',true);
-              gameState.markTaskComplete('FOUND_316_SPARE_KEY');
-              const spare=worldRouter.activeZoneInstance.spareKeyMesh;
-              spare.userData.interactable=false;
-              spare.userData.targetGroup.visible=false;
-              identityManager.recordEvidence({id:'office:inside',category:'route',milestone:'M1',visibleText:'門縫下遞出一把繫著舊封條的鑰匙。金屬還是溫的。'});
-              soundManager.playKeyPickup();
-              uiManager.showSubtitle('門內的聲音','「開門吧。簽到簿幫你翻好了。」',3900);
-              identityRouteDirector.renderObjective();
-              controller.enabled=true;
-            },
-            onSecondary:()=>{
-              uiManager.showSubtitle('門牌下的箭頭','面對木門向左，沿窗走到山景畫。鑰匙掛在右牆查哨表下。',5700);
-              controller.enabled=true;
-            }
-          });
-        }else uiManager.showSubtitle('316 總醫師辦公室','門把只轉了半圈。門牌下的小箭頭指向走廊盡頭的山景壁畫；備援鑰匙在那裡的查哨箱。',4800);
+        uiManager.showSubtitle('316 總醫師辦公室','門把只轉了半圈。門牌下的小箭頭指向走廊盡頭的山景壁畫；備援鑰匙在那裡的查哨箱。',4800);
         return;
       }
       if(!gameState.getFlag('OPENED_316')){
@@ -748,11 +701,9 @@ export function installInteractions(runtime,events) {
           gameState.setFlag('OPENED_316',true);
           gameState.markTaskComplete('OPENED_316');
           soundManager.playClick();
-          uiManager.showSubtitle(
+          if(!identityLoopMode)uiManager.showSubtitle(
             '值班醫師',
-            identityLoopMode
-              ? '「門開了。進去 316，完成今晚的交接。」'
-              : gameState.getFlag('FAST_PATH_3F')
+            gameState.getFlag('FAST_PATH_3F')
                 ? '「門開了。這些流程我已經走過，先進去接電話。」'
                 : '「開了。先找值班手冊，學長應該有留下交班方式。」',
             3200
@@ -899,21 +850,6 @@ export function installInteractions(runtime,events) {
         uiManager.showSubtitle('316 舊資料終端','「ARCHIVE CLIENT｜目前沒有待查的舊索引。」',2600);
         return;
       }
-      if(identityLoopMode){
-        if(gameState.getFlag('M3_316_DECODED')){
-          uiManager.showSubtitle('316 舊資料終端','「1998-ER-0217｜工務識別 ENG-860214｜責任醫師員編前綴 MED-87｜完整姓名欄受損。」',3600);
-          return;
-        }
-        gameState.setFlag('M3_316_DECODED',true);
-        gameState.setFlag('LEGEND_ER0033_RESOLVED',true);
-        gameState.setFlag('ER0033_INDEX_MATCH',true);
-        gameState.setFlag('B2_LEGACY_SOURCE',true);
-        persistentMemory.rememberEvidence('M3_316_LEGACY_INDEX');
-        persistentMemory.addJournalNote('ER0033_DECODED_IDENTITY_LOOP','316 舊終端解出 1998-ER-0217：工務識別 ENG-860214；責任醫師員編前綴 MED-87，完整姓名欄受損。');
-        soundManager.playComputerBeep();
-        uiManager.showSubtitle('316 舊資料終端','「ARCHIVE LINK ESTABLISHED｜1998-ER-0217｜ENG-860214｜RESPONSIBLE PHYSICIAN: MED-87••••／NAME FIELD CORRUPTED。」',5200);
-        return;
-      }
       if(gameState.getFlag('M3_316_DECODED')){
         uiManager.showSubtitle('316 舊資料終端','「1998-ER-0217｜病人：劉志遠／ENG-860214｜責任醫師員編前綴 MED-87｜姓氏：張。」',3600);
         return;
@@ -972,15 +908,7 @@ export function installInteractions(runtime,events) {
     } else if (interactable.type === 'archive_document') {
       controller.enabled = false;
       if(identityLoopMode&&['SECOND_GUARD_PHOTO_ALBUM','ARCHIVE_HISTORY_PHOTO_WALL'].includes(interactable.id)){
-        const guard=interactable.id==='SECOND_GUARD_PHOTO_ALBUM';
-        const required=identityManager.currentIdentity==='ZHANG'&&identityManager.currentRouteStep===(guard?'ZHANG_SECOND_CAMPUS_SECURITY':'ZHANG_3F_ARCHIVE');
-        const onRead=required?()=>{
-          const flag=guard?'ZHANG_GUARD_ALBUM_REVIEWED':'ARCHIVE_HISTORY_WALL_REVIEWED';
-          gameState.setFlag(flag,true);
-          persistentMemory.addJournalNote(flag,guard?'已翻閱警衛台舊相簿。下一步向警衛核對現場。':'已逐頁檢視院史影像。下一步核對封存名錄。');
-          uiManager.updateTasks();
-        }:null;
-        uiManager.openMemorySequence(sharedAlbum(interactable.id,identityManager.currentIdentity),null,onRead);
+        uiManager.openMemorySequence(sharedAlbum(interactable.id,identityManager.currentIdentity));
         return;
       }
       const archiveComplete=interactable.id==='ARCHIVE_PERSONNEL_1998'
@@ -1150,12 +1078,6 @@ export function installInteractions(runtime,events) {
         return;
       }
 
-      if(identityLoopMode){
-        const lead=identityManager.currentIdentity==='ZHANG'?'CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••。腕帶裡還有我的指印。':'';
-        uiManager.showSubtitle('封存終端',identityManager.runSave.evidence['archive:verdict']?'調查已完成。請由 EXIT 離開，回 316 交班。':lead+'面對螢幕右轉。沿黃線進原始卷宗覆核室，核對章印和底聯。',6000);
-        return;
-      }
-
       // After the fire recap, the player is already allowed to leave B2 and
       // return to 316. Keep the old one-shot identity matrix as an OPTIONAL
       // second interaction for players who still want to compare the candidates.
@@ -1210,6 +1132,15 @@ export function installInteractions(runtime,events) {
         );
       }
     } else if (interactable.type === 'b2_exit_door') {
+      if(identityLoopMode&&!exploring){
+        if(identityManager.currentRouteStep==='B2'){
+          soundManager.playDoorLockClack();
+          uiManager.showSubtitle('封存層','門的這一側要先放行。東西還沒看完。',3600);
+          return;
+        }
+        identityRouteDirector.leaveArchive();
+        return;
+      }
       if(!gameState.getFlag('B2_FIRE_RECAP_SEEN')){
         soundManager.playDoorLockClack();
         uiManager.showSubtitle(
@@ -1220,84 +1151,17 @@ export function installInteractions(runtime,events) {
         return;
       }
 
-      const filed=identityLoopMode&&identityManager.runSave.evidence['archive:verdict'];
-      if(identityLoopMode&&!exploring&&identityManager.currentRouteStep==='B2'&&!filed){
-        uiManager.showSubtitle('封存層','還沒覆核離院單。面對綠色封存終端，沿右手邊黃線走進覆核室。',5200);
-        return;
-      }
-      const resolved=identityLoopMode||gameState.getFlag('M7_B2_RESOLVED')===true;
-      const leaveB2=()=>{
-         gameState.setFlag('B2_EXITED_PERMANENTLY',true);
-        gameState.setFlag('M7_B2_OPEN',false);
-        gameState.setFlag('HIDDEN_SERVICE_DOOR_DISCOVERED',false);
-        gameState.setFlag('SECURITY_RECORD_OBJECTIVE',false);
-        gameState.setFlag('RECORD_OVERWRITE_ACTIVE',true);
-        const exitIdentity=identityLoopMode?identityManager?.currentIdentity:null;
-        gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',!filed&&(!identityLoopMode||exitIdentity==='ZHOU'));
-        gameState.setFlag('M8_CODE_BLACK_ANNOUNCED',!filed&&(!identityLoopMode||exitIdentity==='ZHOU'));
-        gameState.setFlag('LAST_CALL_SEEN',true);
-        controller.enabled=false;
-        worldRouter.activeZoneInstance?.beginExitClosure?.();
-
-        if(!resolved){
-          gameState.setFlag('B2_IDENTITY_INCOMPLETE',true);
-          persistentMemory.addJournalNote(
-            'B2_EXIT_INCOMPLETE',
-            'B2 身分矩陣尚未完整重建，但火災回放已證明紀錄正在被重新覆寫。B2 關閉後直接返回 316，以已掌握的正確權限進行最後驗證。'
-          );
-        }else{
-          const exitIdentity=identityLoopMode?identityManager?.currentIdentity:null;
-          const nextEvidence=filed?'卷宗已覆核。回三樓 316 辦公室選擇姓名。':exitIdentity==='CHEN'
-            ? '封存層永久關閉；地下後勤路線仍通往 B1 救護車接駁調度室。'
-            : exitIdentity==='ZHANG'
-              ? '封存層永久關閉；前往 3F 文史館，在系統核銷前完成最後歷史核對。'
-              : exitIdentity==='LI'
-                ? '封存層永久關閉；回 3F 行政辦公室與文史館取得兩個獨立來源。'
-                : '封存層永久關閉；繼續目前身分路線的最後核對。';
-          persistentMemory.addJournalNote('B2_EXIT_RESOLVED',`B2 火災回放已完成。${nextEvidence}`);
-        }
-
-        const finishLeavingB2=async()=>{
-          const identity=identityLoopMode?identityManager?.currentIdentity:null;
-          const destination=filed
-            ? {zone:'first_campus_3f',spawn:'m0_3f_corridor',message:'「調查已完成。進 316 辦公室，找右側黑底綠字的舊終端，選自己的名字。」'}
-            : identity==='CHEN'
-            ? {zone:'b1_dispatch_hub',spawn:'chen_b1_dispatch',message:'「地下後勤通道解除一處封鎖。B1 救護車接駁調度室仍可進入。」'}
-            : identity==='ZHANG'
-              ? {zone:'first_campus_3f',spawn:'m0_3f_corridor',message:'「04:09 系統資料總核銷即將封存。立即前往文史館取得最後歷史拼圖。」'}
-              : identity==='LI'
-                ? {zone:'first_campus_3f',spawn:'m0_3f_corridor',message:'「返回 3F：打開行政辦公室與文史館確認後，回 316。」'}
-                : identity==='ZHOU'
-                  ? {zone:'first_campus_4f',spawn:'m3_4f_nursing_station',message:'「IDENTITY REJECTION ACTIVE。值班身分正在被重新分類。」'}
-                  : {zone:'first_campus_3f',spawn:'m0_316_office',message:'「RECORD OVERWRITE ACTIVE。請立即返回 316。」'};
-          await prepareZoneWithRetry(destination.zone);
-          worldRouter.loadZone(destination.zone,destination.spawn);
-          gameState.setGameTime('03:30');
-          soundManager.playDoorLockClack();
-          setTimeout(()=>uiManager.showSubtitle('全院廣播',destination.message,7200),700);
-          uiManager.updateTasks();
-          controller.enabled=true;
-        };
-
-        const lights=[];
-        worldRouter.activeZoneInstance?.zoneGroup?.traverse(object=>{if(object.isLight)lights.push(object);});
-        const shutLights=count=>lights.slice(0,count).forEach(light=>{light.intensity=0;});
-        void cinematicDirector.play({
-          id:'B2_PERMANENT_CLOSURE',
-          durationMs:1900,
-          keyframes:[{at:.35,yaw:-.08,pitch:.012},{at:.74,yaw:-.14,pitch:.01},{at:1,yaw:0,pitch:0}],
-          cues:[
-            {at:.18,run:()=>shutLights(Math.ceil(lights.length/3))},
-            {at:.42,run:()=>shutLights(Math.ceil(lights.length*2/3))},
-            {at:.68,run:()=>shutLights(lights.length)},
-            {at:.84,run:()=>soundManager.playDoorLockClack()}
-          ],
-          onComplete:finishLeavingB2
-        }).then(played=>{if(!played)finishLeavingB2();})
-          .catch(error=>{console.error('[cinematic] B2 closure failed',error);finishLeavingB2();});
-      };
-
-      leaveB2();
+      if(gameState.getFlag('M7_B2_RESOLVED')!==true){
+        gameState.setFlag('B2_IDENTITY_INCOMPLETE',true);
+        persistentMemory.addJournalNote(
+          'B2_EXIT_INCOMPLETE',
+          'B2 身分矩陣尚未完整重建，但火災回放已證明紀錄正在被重新覆寫。B2 關閉後直接返回 316，以已掌握的正確權限進行最後驗證。'
+        );
+      }else persistentMemory.addJournalNote('B2_EXIT_RESOLVED','B2 火災回放已完成。封存層永久關閉；繼續目前身分路線的最後核對。');
+      gameState.setFlag('RECORD_OVERWRITE_ACTIVE',true);
+      gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',true);
+      gameState.setFlag('M8_CODE_BLACK_ANNOUNCED',true);
+      leaveB2({zoneId:'first_campus_3f',spawn:'m0_316_office'},'「RECORD OVERWRITE ACTIVE。請立即返回 316。」');
     } else if (interactable.type === 'security_monitor_anomaly') {
       gameState.setFlag('CCTV_SELF_DUPLICATE_SEEN',true);
       gameState.setFlag('M5_CCTV_RESOLVED',true);
@@ -1379,6 +1243,50 @@ export function installInteractions(runtime,events) {
     } else {
       return (await legacy()).interact(interactable);
     }
+  };
+
+  // The one way out of B2. The lights go, the door locks behind, and the next floor opens.
+  function leaveB2(destination,message=''){
+    gameState.setFlag('B2_EXITED_PERMANENTLY',true);
+    gameState.setFlag('M7_B2_OPEN',false);
+    gameState.setFlag('HIDDEN_SERVICE_DOOR_DISCOVERED',false);
+    gameState.setFlag('SECURITY_RECORD_OBJECTIVE',false);
+    gameState.setFlag('LAST_CALL_SEEN',true);
+    controller.enabled=false;
+    worldRouter.activeZoneInstance?.beginExitClosure?.();
+    let left=false;
+    const finishLeavingB2=async()=>{
+      if(left)return;
+      left=true;
+      await prepareZoneWithRetry(destination.zoneId);
+      worldRouter.loadZone(destination.zoneId,destination.spawn);
+      gameState.setGameTime('03:30');
+      soundManager.playDoorLockClack();
+      if(message)setTimeout(()=>uiManager.showSubtitle('全院廣播',message,7200),700);
+      uiManager.updateTasks();
+      controller.enabled=true;
+    };
+    const lights=[];
+    worldRouter.activeZoneInstance?.zoneGroup?.traverse(object=>{if(object.isLight)lights.push(object);});
+    const shutLights=count=>lights.slice(0,count).forEach(light=>{light.intensity=0;});
+    void cinematicDirector.play({
+      id:'B2_PERMANENT_CLOSURE',
+      durationMs:1900,
+      keyframes:[{at:.35,yaw:-.08,pitch:.012},{at:.74,yaw:-.14,pitch:.01},{at:1,yaw:0,pitch:0}],
+      cues:[
+        {at:.18,run:()=>shutLights(Math.ceil(lights.length/3))},
+        {at:.42,run:()=>shutLights(Math.ceil(lights.length*2/3))},
+        {at:.68,run:()=>shutLights(lights.length)},
+        {at:.84,run:()=>soundManager.playDoorLockClack()}
+      ],
+      onComplete:finishLeavingB2
+    }).then(played=>{if(!played)finishLeavingB2();})
+      .catch(error=>{console.error('[cinematic] B2 closure failed',error);finishLeavingB2();});
+  }
+  // On a doctor's route it opens where the next chapter of the script is.
+  identityRouteDirector.leaveArchive=()=>{
+    const {zoneId,spawn}=identityRouteDirector.currentScene;
+    leaveB2({zoneId,spawn});
   };
 
   function checkElevatorReady() {

@@ -23,8 +23,9 @@ assert(!main.includes('deferredHospitalAssets'),'first paint must not start a wh
 assert(main.includes("prepareLoopReset:()=>prepareZoneWithRetry('first_campus_3f')"),'loop reset must prepare 3F art and materials');
 const loopManager=readFileSync('./src/core/LoopManager.js','utf8');
 assert(loopManager.includes('await this.loopResetPreparation'),'loop reset must await art/material readiness before loadZone');
-assert(ui.includes('async finishLoopCutscene()')&&ui.includes("body.textContent='場景重建中……'")&&ui.includes('await result'),'patientization cutscene must remain active while loop art finishes loading');
-assert(ui.includes("if(el===this.loopCutscene)return;"),'loop reset overlay cleanup must not expose the old scene before the rebuilt 3F is ready');
+const film=readFileSync('./src/story/FinalPatientizationDirector.js','utf8');
+const black=film.indexOf('film.blackout()'),done=film.indexOf('await onComplete?.()'),closed=film.indexOf('film.close()');
+assert(black>0&&black<done&&done<closed,'patientization must stay black while loop art finishes loading, and never expose the old scene before the rebuilt 3F is ready');
 
 // Batch split: outdoor assets and textures are not part of the indoor preload.
 assert(assets.includes("outdoorAssets = new Set(['shrub', 'fern', 'campusTree'])"),'outdoor GLTF split missing');

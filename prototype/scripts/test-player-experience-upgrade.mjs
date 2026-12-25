@@ -240,6 +240,7 @@ class MockElement {
   }
   append(...nodes) { for (const n of nodes) this.appendChild(n); }
   add(node) { return this.appendChild(node); }
+  remove() { const at = this.parentElement?.children.indexOf(this) ?? -1; if (at >= 0) this.parentElement.children.splice(at, 1); this.parentElement = null; }
   replaceChildren(...nodes) { this.children = []; this._textContent = ''; this.append(...nodes); }
   setAttribute(k, v) {
     this.attributes[k] = String(v);
@@ -770,10 +771,17 @@ test('IdentityLoopPanel renders 4-night ledger for good/bad ends, allows Esc def
   const badSlots = detail.querySelectorAll('.identity-ledger-slot');
   assert.equal(badSlots.length, 4, 'ending ledger must also render on WRONG_MEMORY_BAD_END');
 
-  // [object Object] sanitization in openM9 binder + Esc defer when m9-open
+  // Old evidence texts never reach the sign-out: it lists tonight's notes. Esc
+  // first puts the instructions away, then steps back from the terminal.
   p.openM9({ onCommit() {}, onDefer() {} });
   assert.doesNotMatch(choices.textContent, /\[object Object\]/);
-  assert.match(choices.textContent, /舊版文字遺失/);
+  assert.match(choices.textContent, /夜間值班簽退單/);
+  assert.equal(choices.querySelectorAll('.so-card').length, 4);
+  assert(choices.querySelectorAll('.so-note').length > 0, 'an older shift still has notes to pin');
+  assert(choices.querySelector('.so-brief-close'), 'the instructions open first');
+  doc.dispatchEvent({ type: 'keydown', code: 'Escape', defaultPrevented: false, target: doc.body });
+  assert.equal(choices.querySelector('.so-brief-close'), null);
+  assert.equal(deferred, 0, 'the first Escape only closes the instructions');
   doc.dispatchEvent({ type: 'keydown', code: 'Escape', defaultPrevented: false, target: doc.body });
   assert.equal(deferred, 1, 'Escape on M9 screen should invoke deferM9()');
 });

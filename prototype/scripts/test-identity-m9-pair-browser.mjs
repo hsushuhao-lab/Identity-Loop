@@ -1,4 +1,4 @@
-import {eliminateOthers} from './mark-case-files.mjs';
+import {checkCandidates,confirmSignOut,fillSignOut,reachBoard} from './sign-out-steps.mjs';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
@@ -11,7 +11,7 @@ const out=process.argv[2]||'qa-results/m9/browser';await mkdir(out,{recursive:tr
 const supplied=process.argv[3],server=supplied?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4201,strictPort:true}});
 const base=supplied||'http://127.0.0.1:4201/';
 const assets=await readdir('dist/assets'),js=await readFile('dist/assets/'+assets.find(x=>/^index-.*\.js$/.test(x)),'utf8');
-const loop=js.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];assert(loop);
+const loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={base,method:'Production bundle, persisted M9 checkpoint fixture. Physically supported unobstructed terminal approach, real E keys, radio controls and final submit. World rendering sampled; ending WebGL/clock/audio play naturally for the full first run. Frame data observed after rendering; PNGs taken on a separate paused replay. Not a whole-route walkthrough.',checks:[],errors:[],resources:[],screenshots:[]};
 const save=()=>writeFile(out+'/result.json',JSON.stringify(report,null,2));
@@ -44,34 +44,27 @@ async function start(identity,width=1280){
  await page.keyboard.press('KeyE');
  for(let i=0;i<15;i++){if(!await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence))break;await page.keyboard.press('KeyE');}
  await page.locator('#identity-loop-panel.m9-open').waitFor();
- assert.equal(await page.locator('.identity-selection-form input[type=text]').count(),0);
- assert.equal(await page.locator('.identity-selection-form input[type=radio]').count(),4);
- assert.equal(await page.locator('input[name="m9-employee"]').count(),0);
- assert.equal(await page.locator('.identity-selection-form input:checked').count(),0);
- assert.equal(await page.locator('.identity-entry-submit').isDisabled(),true);
+ await reachBoard(page);
+ await checkCandidates(page);
  return hit;
 }
-async function choose(name){
- await page.locator(`input[name="m9-name"][value="${name}"]`).check();
- await eliminateOthers(page,name);
- assert.equal(await page.locator('.identity-entry-submit').isEnabled(),true);
-}
+const choose=name=>fillSignOut(page,name);
 async function check(name,fn){const details=await fn();report.checks.push({name,status:'PASS',details});await save();console.log('M9_PASS',name);}
 async function current(){return page.evaluate(()=>window.__storyQA.identityManager.snapshot());}
 try{
  for(const [i,id]of ['LI','ZHANG','ZHOU','CHEN'].entries()){
   const width=i===3?390:1280;const hit=await start(id,width);
   await check(`${id}: four names start unselected, clue list is readable`,async()=>{
-   const hint=page.locator('.identity-selection-form .case-file');
-   assert.equal(await hint.count(),4);
-   assert(!/MED-|員編/.test((await hint.allInnerTexts()).join('')));
+   assert.equal(await page.locator('.so-note').first().isVisible(),true);
+   // Closed names are not marked, and nothing on a card says who is on duty.
+   assert.equal(await page.locator('.so-card').evaluateAll(cards=>new Set(cards.map(card=>card.className+getComputedStyle(card).opacity)).size),1);
    await shot(`${id}-M9-clues-${width}`);
    await choose(id);await page.evaluate(()=>window.__m9WorldFrame?.());await shot(`${id}-M9-choice-name-${width}`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    return {hit,width,selectedName:IDENTITY_PROFILES[id].name};
   });
   await check(`${id}: correct name plays its own full 24-second three-shot CG`,async()=>{
-   await page.locator('.identity-entry-submit').click();
+   assert.deepEqual(await confirmSignOut(page),[]);
    const saved=await current();assert.equal(saved.runSave.m9CommittedChoice,id);assert.equal(saved.runSave.m9CommittedEmployeeChoice,undefined);assert.deepEqual(saved.metaSave.completedGoodEnds,[id]);
    await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='playing',{},{timeout:30000});
    assert.equal(await page.locator('#identity-good-ending').getAttribute('data-identity'),id);
@@ -144,7 +137,7 @@ try{
   const name=['LI','ZHANG','ZHOU','CHEN'].find(x=>x!==id);
    await start(id);await choose(name);
    await check(`${id}: wrong name is an irreversible bad ending, including reload`,async()=>{
-    await page.locator('.identity-entry-submit').click();await page.waitForFunction(()=>window.__storyQA.identityManager.runSave.runEnded);
+    assert((await confirmSignOut(page)).length>4);await page.waitForFunction(()=>window.__storyQA.identityManager.runSave.runEnded);
     const saved=await current();assert.deepEqual(saved.metaSave.completedGoodEnds,[]);
     assert.equal(saved.runSave.m9CommittedChoice,name);assert.equal(saved.runSave.m9CommittedEmployeeChoice,undefined);
     assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.committedM9Result.type),'WRONG_MEMORY_BAD_END');

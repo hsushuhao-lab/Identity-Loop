@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import {solid} from '../art/ArtDetails.js';
+import {hospitalKey} from '../art/HospitalKey.js';
+import {TYPED,INKS,sheet,paperGround,print,rule,stamp,written} from '../art/FilmKit.js';
+
+// Places more than one film goes to: the corridors, 316, the fourth-floor station
+// and the guard's counter. Each call builds a new copy in the given kit.
+
+/** A corridor running away from the camera, with one lamp panel for each two metres. */
+export function corridor(kit,name,{zone='first_campus_3f',length=16,width=2.7,windows=false}={}){
+  const group=kit.place(name),{m}=kit,z=-length/2;
+  solid(group,m.floor,[0,-.05,z],[width,.1,length]);
+  for(const side of [-1,1]){
+    const x=side*width/2;
+    if(windows){
+      solid(group,m.wall,[x,.45,z],[.12,.9,length]);solid(group,m.wall,[x,2.6,z],[.12,.6,length]);
+      for(let i=0;i<=length/2;i++)solid(group,m.metal,[x,1.6,-i*2],[.1,1.5,.09]);
+      const night=new THREE.Mesh(new THREE.PlaneGeometry(length,1.5),new THREE.MeshBasicMaterial({color:0x16262b}));
+      night.rotation.y=-side*Math.PI/2;night.position.set(x+side*.3,1.6,z);group.add(night);
+    }else{
+      solid(group,m.wall,[x,1.45,z],[.12,2.9,length]);
+      solid(group,m.wallBumper,[x-side*.075,.95,z],[.03,.14,length]);
+      for(const at of [3.2,7.4,11.6])if(at<length-1){
+        solid(group,m.doorWood,[x-side*.065,1.05,-at],[.03,2.1,1]);
+        for(const edge of [-.54,.54])solid(group,m.metal,[x-side*.07,1.06,-at+edge],[.05,2.16,.07]);
+        solid(group,m.metal,[x-side*.07,2.16,-at],[.05,.07,1.15]);
+      }
+    }
+  }
+  solid(group,m.ceiling,[0,2.95,z],[width,.1,length]);
+  solid(group,m.wall,[0,1.45,-length],[width,2.9,.12]);
+  const lamps=[];
+  for(let at=1;at<length;at+=2.4){
+    const glow=new THREE.MeshBasicMaterial({color:0xfff0d2});
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(.32,.03,1.15),glow);panel.position.set(0,2.885,-at);group.add(panel);
+    lamps.push({glow,at,level:1});
+  }
+  const set=(lamp,level)=>{lamp.level=level;lamp.glow.color.setRGB(.045+.955*level,.045+.9*level,.045+.78*level);};
+  // Four real lights share the panels; more would cost every surface in the film.
+  const lights=[0,1,2,3].map(i=>{const light=new THREE.PointLight(0xfff0d2,0,7,1.6);light.position.set(0,2.6,-1-i*4);group.add(light);return light;});
+  const lit=()=>lights.forEach((light,i)=>{const near=lamps.filter(lamp=>Math.abs(lamp.at-(1+i*4))<2.4);light.intensity=3.4*near.reduce((sum,lamp)=>sum+lamp.level,0)/Math.max(1,near.length);});
+  lit();
+  return {group,lamps,set,lit};
+}
+
+
+/** 316 at the end of the shift: desk, terminal, telephone, ledger and the chain beside it. */
+export function office(kit,name,{screen=()=>{},ledger=null,door=true}={}){
+  const {m}=kit,room=kit.room(name,{size:[4.4,2.8,4.4]}),top=kit.desk(room,[0,0,-1.45],[1.3,1,1.2]);
+  const terminal=kit.terminal(room,[.42,top,-1.58],screen,{turn:-.16});
+  const phone=kit.phone(room,[-.74,top,-1.62],'316',.34);
+  const book=new THREE.Group();book.position.set(-.18,top,-1.36);book.rotation.y=.06;room.add(book);
+  solid(book,new THREE.MeshStandardMaterial({color:0x24372f,roughness:.8}),[0,.009,0],[.46,.018,.32]);
+  const page=sheet(book,{at:[0,.0195,0],size:[.44,.3],px:1500},ledger||((c,W,H)=>paperGround(c,W,H)));
+  const hook=[-.47,top+.004,-1.24],chain=kit.chain(room,hook,[-.43,top-.24,-1.03],{links:18,sag:-.02});
+  // The doorway is on the left wall, open to the corridor.
+  let doorway=null;
+  if(door){
+    solid(room,new THREE.MeshBasicMaterial({color:0x252c27}),[-2.128,1.05,-.2],[.012,2.1,1]);
+    for(const z of [-.75,.35])solid(room,m.metal,[-2.1,1.07,z],[.12,2.16,.08]);
+    solid(room,m.metal,[-2.1,2.16,-.2],[.12,.08,1.18]);
+    doorway=[-1.72,0,-.2];
+  }
+  return {room,top,terminal,phone,book,page,hook,chain,doorway};
+}
+
+/** Lines on a green screen. Each is a string or {text,color,size,weight}. */
+export function screenLines(title,lines,{size=.075,gap=.125}={}){
+  return (c,W,H)=>{
+    c.fillStyle='#07130f';c.fillRect(0,0,W,H);
+    print(c,title,W*.05,H*.115,H*.068,{color:'#8fc9a6',font:TYPED,limit:W*.9});
+    rule(c,W*.05,H*.16,W*.95,H*.16,{color:'#3d6a55',width:3});
+    lines.forEach((line,i)=>{const row=typeof line==='string'?{text:line}:line;
+      print(c,row.text,W*.05,H*(.285+i*gap),H*(row.size||size),{color:row.color||'#a9dcbb',font:TYPED,weight:row.weight||'500',limit:W*.9});});
+  };
+}
+
+/** The first-line roster, page fourteen. struck and restored are the red pen's two strokes. */
+export function rosterPage(c,W,H,{struck=0,restored=0,signed=0,plain=false}={}){
+  paperGround(c,W,H,'#e9e3cf');
+  print(c,'第一線值班表',W*.06,H*.12,H*.075,{weight:'700'});print(c,'第十四頁　1998.10.12',W*.94,H*.12,H*.045,{align:'right',font:TYPED});
+  for(let i=0;i<6;i++)rule(c,W*.05,H*(.2+i*.13),W*.95,H*(.2+i*.13),{color:'#8b8672',width:3});
+  for(const x of [.05,.27,.72,.95])rule(c,W*x,H*.2,W*x,H*.85,{color:'#8b8672',width:3});
+  print(c,'日期',W*.07,H*.29,H*.055);print(c,'第一線',W*.3,H*.29,H*.055);print(c,'複核',W*.75,H*.29,H*.055);
+  for(const [i,day] of [[1,'10.11'],[2,'10.12'],[3,'10.13']])print(c,day,W*.07,H*(.29+i*.13),H*.055,{font:TYPED});
+  // The name that was typed there first, struck through that afternoon.
+  print(c,'張守恆',W*.295,H*.578,H*.043,{color:'#8d8b80'});rule(c,W*.288,H*.567,W*.39,H*.56,{color:INKS.red,width:6});
+  written(c,'李承禮',W*.45,H*.56,H*.095,{color:INKS.red});
+  stamp(c,W*.83,H*.525,H*.055,['二線']);
+  if(plain)return;
+  if(struck>0){c.save();c.lineCap='round';rule(c,W*.44,H*.53,W*(.44+.25*Math.min(1,struck*2)),H*.52,{color:INKS.red,width:9});
+    if(struck>.5)rule(c,W*.44,H*.548,W*(.44+.25*(struck*2-1)),H*.54,{color:INKS.red,width:9});c.restore();}
+  written(c,'張守恆',W*.29,H*.525,H*.066,{color:INKS.red,amount:restored,weight:'600'});
+  // His own hand: three large upright characters that will not stay inside the box.
+  print(c,'更正簽章',W*.45,H*.685,H*.036,{color:'#8d8b80'});written(c,'李承禮',W*.585,H*.735,H*.165,{color:INKS.red,amount:signed});
+}
+
+/** The fourth-floor nurses' counter, with a printer and Lin behind it. */
+export function station(kit,name,{lin=true}={}){
+  const {m}=kit,room=kit.room(name,{zone:'first_campus_4f',size:[4.6,2.8,4]});
+  solid(room,m.doorWood,[0,.52,-.55],[3.4,1.04,.1]);solid(room,m.counterTop,[0,1.06,-.72],[3.5,.045,.52],.012);
+  for(let x=-1.4;x<=1.4;x+=.7)solid(room,m.metal,[x,.52,-.494],[.01,.98,.012]);
+  const top=1.083;
+  solid(room,m.wallDark,[1.05,top+.09,-.76],[.42,.18,.34],.025);solid(room,m.metal,[1.05,top+.13,-.585],[.3,.014,.02]);
+  const light=solid(room,new THREE.MeshBasicMaterial({color:0x9fd6b0}),[1.2,top+.16,-.588],[.014,.014,.01]);
+  solid(room,m.bedSheet,[-1.0,1.75,-1.92],[1.05,.7,.03]);
+  sheet(room,{at:[-1.0,1.75,-1.9],size:[1,.66],turn:[0,0,0],px:900},(c,W,H)=>{
+    c.fillStyle='#e8ebe2';c.fillRect(0,0,W,H);print(c,'四樓　32 床',W*.05,H*.14,H*.1,{weight:'700',color:'#2f584b'});
+    for(let i=0;i<5;i++)rule(c,W*.04,H*(.22+i*.16),W*.96,H*(.22+i*.16),{color:'#9aa79c',width:2});
+    for(let i=0;i<4;i++)rule(c,W*(.04+i*.306),H*.22,W*(.04+i*.306),H*.86,{color:'#9aa79c',width:2});
+  });
+  const nurse=lin?kit.person(room,['lin','林婉真','夜班護理師',0x92bab3],[-.1,0,-1.22],Math.PI):null;
+  return {room,top,nurse,light};
+}
+
+/** The first-floor guard's counter: ledger, key card and the cabinet behind. */
+export function guardCounter(kit,name,{guard=true}={}){
+  const {m}=kit,room=kit.room(name,{zone:'first_campus_1f',size:[4.4,2.8,4]});
+  solid(room,m.doorWood,[0,.5,-.5],[3.6,1,.1]);solid(room,m.counterTop,[0,1.025,-.7],[3.7,.05,.6],.012);
+  const top=1.05;
+  // Steel key cabinet, two rows of hooks.
+  solid(room,m.metal,[.95,1.72,-1.9],[.92,.72,.1],.015);solid(room,m.wallDark,[.95,1.72,-1.845],[.84,.64,.015]);
+  for(let row=0;row<2;row++)for(let i=0;i<4;i++){
+    if(row===1&&i===1)continue;
+    const key=hospitalKey('Cabinet_'+row+i,['1F','2F','3F','4F','B1','409','6F','8F'][row*4+i]);key.scale.setScalar(.62);key.position.set(.66+i*.2,1.95-row*.29,-1.822);room.add(key);
+  }
+  const lid=new THREE.Group();lid.position.set(.49,1.72,-1.84);room.add(lid);
+  solid(lid,m.metal,[.46,0,.03],[.92,.72,.02]).visible=true;lid.rotation.y=-2.1;
+  const him=guard?kit.person(room,['log','王世榮','夜間警衛',0x4a4538],[-.25,0,-1.25],Math.PI-.05):null;
+  const lampFoot=solid(room,m.wallDark,[-1.25,top+.02,-.75],[.16,.03,.16]);solid(room,m.wallDark,[-1.25,top+.2,-.8],[.02,.36,.02]);
+  const shade=new THREE.Mesh(new THREE.ConeGeometry(.12,.12,28,1,true),new THREE.MeshStandardMaterial({color:0x2b4a3d,roughness:.4,side:THREE.DoubleSide}));shade.position.set(-1.2,top+.4,-.74);shade.rotation.z=.25;room.add(shade);
+  return {room,top,guard:him,lid,lampFoot};
+}

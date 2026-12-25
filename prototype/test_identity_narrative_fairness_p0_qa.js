@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {B2_FIRE_BEATS,buildVictimMap} from './src/story/B2FireRecapDirector.js';
 import {getIdentityRouteScene} from './src/story/IdentityRouteScenes.js';
+import {DRAFTS,SIGN_OUT_TEXT} from './src/story/CaseNotes.js';
 
 const baseline=buildVictimMap();
 for(const identity of ['LI','ZHANG','ZHOU','CHEN']){
@@ -32,11 +33,15 @@ const floor3=readFileSync(new URL('./src/world/zones/FirstCampus3F.js',import.me
 assert.match(floor3,/ARCHIVE_PERSONNEL_1998/,'3F must retain the independent 1998 personnel archive');
 assert.match(floor3,/getCorePersonnelProfiles\(\)/,'3F personnel archive must render canonical full profiles');
 
-const panel=readFileSync(new URL('./src/ui/IdentityLoopPanel.js',import.meta.url),'utf8');
-assert.match(panel,/identity-case-binder/);
-assert.match(panel,/唯讀/);
-assert.match(panel,/暫不提交，回 3F 文史館查證/);
-assert.match(panel,/1998 夜班核心人員名錄/);
+// At the sign-out the player reads every note of the night, may leave, and gets no
+// hint: the cards carry a name and an employee ID, the drafts never pair a second
+// name with a rank.
+const panel=readFileSync(new URL('./src/ui/SignOutPanel.js',import.meta.url),'utf8');
+assert.match(panel,/this\.notes=notesFor\(this\.manager\)/);
+assert.match(panel,/el\('b',\{text:person\.name\}\),el\('span',\{text:person\.id\}\)\)/);
+assert.doesNotMatch(panel,/\.role\b|\.clue\b|\.fits\b/);
+assert.equal(SIGN_OUT_TEXT.defer,'還不簽');
+for(const draft of DRAFTS)assert.doesNotMatch(draft.rows.join('')+draft.foot+draft.title,/總醫師|第二線|二線|支援/);
 
 for(const identity of ['LI','ZHANG','ZHOU','CHEN']){
   const scene=getIdentityRouteScene('M2',identity);

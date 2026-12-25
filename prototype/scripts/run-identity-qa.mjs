@@ -6,6 +6,7 @@ const tests=[
   'test_identity_narrative_fairness_p0_qa.js',
   'test_zhou_guard_terminal_b1_qa.js',
   'test_identity_m9_pair_qa.js',
+  'scripts/test-sign-out.mjs',
   'test_identity_ending_scene_qa.js',
   'test_b2_exit_recovery_qa.js',
   'test_identity_routes_qa.js',

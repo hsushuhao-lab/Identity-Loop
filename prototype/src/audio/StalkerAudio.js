@@ -166,6 +166,39 @@ export class StalkerAudio{
     });
   }
 
+  /** 「到。」 in the player's own voice, from down the hall: one short falling syllable and its echo. */
+  ownVoice(where){
+    return this.safely(()=>{
+      const ctx=this.ctx,out=this.bus(where,1.6);
+      for(const [delay,level] of [[0,1],[.17,.32],[.36,.13]]){
+        const at=ctx.currentTime+delay,voice=ctx.createOscillator(),amp=ctx.createGain();
+        voice.type='sawtooth';voice.frequency.setValueAtTime(152,at);voice.frequency.exponentialRampToValueAtTime(92,at+.36);
+        amp.gain.setValueAtTime(.0001,at);amp.gain.linearRampToValueAtTime(.34*level,at+.028);amp.gain.setValueAtTime(.3*level,at+.16);amp.gain.exponentialRampToValueAtTime(.0001,at+.4);
+        // d, then ah closing to oo.
+        for(const [from,to,q,gain] of [[760,440,7,1],[1180,790,9,.6],[2500,2350,11,.18]]){
+          const formant=ctx.createBiquadFilter(),part=ctx.createGain();formant.type='bandpass';formant.Q.value=q;
+          formant.frequency.setValueAtTime(from,at);formant.frequency.linearRampToValueAtTime(to,at+.34);part.gain.value=gain;
+          voice.connect(formant);formant.connect(part);part.connect(amp);
+        }
+        amp.connect(out);voice.start(at);voice.stop(at+.45);
+        voice.onended=()=>{voice.disconnect?.();amp.disconnect?.();};
+        this.hiss(out,{freq:3400,q:1.4,gain:.05*level,at:delay,attack:.002,hold:.016});
+      }
+    });
+  }
+
+  /** Held while something is scraped or written; call it every frame. */
+  stroke(dt,kind='scrape'){
+    this.strokeIn=(this.strokeIn||0)-dt;
+    if(this.strokeIn>0)return;
+    this.strokeIn=kind==='scrape'?.19:.24;
+    this.safely(()=>{
+      const out=this.bus(null,.4);
+      if(kind==='scrape')this.hiss(out,{freq:3600+Math.random()*1400,q:5,gain:.09,attack:.03,hold:.13});
+      else this.hiss(out,{freq:2100+Math.random()*700,q:1.6,gain:.035,attack:.05,hold:.13});
+    });
+  }
+
   /** The player's pulse. Call every frame; `tension` 0..1 sets rate and weight. */
   heartbeat(dt,tension){
     this.heartIn-=dt;

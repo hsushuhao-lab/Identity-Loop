@@ -49,12 +49,13 @@ assert.match(director,/playCurrentZoneLightFlicker/);
 assert.match(director,/LI_SECOND_CAMPUS_LIGHT_FLICKER_SEEN/);
 
 // M9 has one name selection and a roster the player can consult before committing.
-assert.match(panel,/input.type='radio'/);
-assert.match(panel,/input.name='m9-name'/);
-assert.doesNotMatch(panel,/m9-employee|selected\.employee/);
-assert.match(panel,/this\.commit\(selectedIdentity\)/);
-assert.doesNotMatch(panel,/STAFF ID NOT RECOGNIZED — RETRY|normalize\('NFKC'\)/);
-assert.match(panel,/input.disabled=true/);
+const signOut=readFileSync('./src/ui/SignOutPanel.js','utf8');
+assert.match(signOut,/type:'radio',name:'m9-name'/);
+assert.doesNotMatch(panel+signOut,/m9-employee|selected\.employee/);
+assert.match(panel,/onPass:identity=>this\.commit\(identity\)/);
+assert.match(signOut,/TEXT\.draftsTitle/);
+assert.doesNotMatch(panel+signOut,/STAFF ID NOT RECOGNIZED — RETRY|normalize\('NFKC'\)/);
+assert.match(signOut,/sign\(\)\{\s*if\(this\.done\)return;/,'one signature per shift');
 assert.match(sound,/playTerminalKey\(\)/);
 assert.match(sound,/playTerminalFanHold\(duration=1\.2\)/);
 

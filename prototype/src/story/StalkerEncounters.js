@@ -3,36 +3,39 @@ import {StalkerNav,makeGroundProbe} from '../art/StalkerNav.js';
 import {installHidingSpots} from '../art/HidingSpots.js';
 import {hallOccupied,occupyHall} from '../art/HallEncounter.js';
 import {StalkerAudio} from '../audio/StalkerAudio.js';
-import {stalkerScratches} from './BadgeScars.js';
+import {addScar,stalkerScratches} from './BadgeScars.js';
+import {shiftRound} from './CaseNotes.js';
+import {QUOTED,caughtLine,chaseLines,stalkerVoice} from './EndingScript.js';
+import {StalkerCues,DOORWAY_316} from './StalkerCues.js';
+import {StalkerProps} from './StalkerProps.js';
 
 // When the other duty doctor walks the floor, what the player is told, and
 // what it costs to be caught. The figure and his decisions live in
 // art/KnifeStalker.js; this file owns triggers, staging, sound cues, hiding,
 // the cut and the save.
 
-/** Who he is. Names, lines and notes are kept here so the story can replace them in one place. */
+// What he says is in shared.md section 6 (EndingScript.js reads it): how he talks
+// depends on the name he last signed by mistake, and on the round. The lines below
+// are only what the player sees and hears of him. They say nothing about who he is.
 export const STALKER_PROFILE=Object.freeze({
   id:'second_signature',
-  speaker:'另一個值班醫師',
+  speaker:'他',
   inner:'內心',
   wound:'刮痕',
-  badge:'簽到重複',
+  badge:'另一位值班醫師',
   lines:Object.freeze({
-    notice:'「你簽過了。」',
-    caught:'「名單上只能有一個。」',
-    door:'「……這一格是我的。」',
-    glimpse:'走廊那頭站著一個穿白袍的人。低著頭，名牌是空的，手裡的東西反了一下光。',
-    glimpseGone:'他轉身走了。白袍下襬的長度，和你身上這件一樣。',
-    seen:'那件白袍朝這邊轉過來了。',
-    omen:'有金屬在牆上拖。很慢，一格一格地過來。',
-    behind:'身後的門開了又關。有人跟著你上了天橋。',
-    lost:'腳步停了。他在聽。',
+    glimpse:'走廊那頭站著一件白袍。名牌的位置是白的，垂著的手握著一支長柄。',
+    glimpseGone:'他轉身走了。袍子的長度跟我這件一樣。',
+    seen:'那件白袍朝這邊轉過來。',
+    omen:'有金屬在牆上拖。一格，一格。',
+    behind:'身後的門開了，又關上。',
+    lost:'腳步停了。',
     hiddenNear:'刀尖沿著外面刮了一下，停住。',
     passed:'刮擦聲往走廊另一頭去了。',
-    escaped:'腳步聲遠了。簽到簿上，還是兩行。',
-    escapedDoor:'門板不再震了。他沒有鑰匙——至少這一輪沒有。',
-    woke:'你靠著牆坐在地上。白袍沒破，名牌上多了一道刮痕。',
-    wokeAgain:'又一道。名牌上原本該有字的地方，快要刮穿了。'
+    escaped:'腳步聲遠了。',
+    escapedDoor:'門板不震了。',
+    woke:'我靠著牆坐在地上。名牌上多了一道。',
+    wokeAgain:'我靠著牆坐在地上。又一道。'
   }),
   cues:Object.freeze({
     noticed:['他看見你了','按住 Shift 衝刺拉開距離；進房關門，或離開他的視線再躲起來'],
@@ -40,19 +43,19 @@ export const STALKER_PROFILE=Object.freeze({
     surge:['他加快了','別回頭，繼續跑'],
     blocked:['門擋住他了','離門遠一點，別出聲'],
     lost:['他跟丟了','關掉手電筒，站著別動，或趁現在躲起來'],
-    search:['他在找多出來的那個人','關掉手電筒（F）並停下；附近的鐵櫃、推床底、隔簾後可以躲'],
-    searchTouch:['他在找多出來的那個人','關掉手電筒並停下；附近的鐵櫃、推床底、隔簾後可以躲'],
+    search:['他在找人','關掉手電筒（F）並停下；附近的鐵櫃、推床底、隔簾後可以躲'],
+    searchTouch:['他在找人','關掉手電筒並停下；附近的鐵櫃、推床底、隔簾後可以躲'],
     witnessed:['他看見你躲進去了','出來，跑'],
     inspect:['他停在外面','關掉手電筒，別動'],
     hidden:['躲好了','關掉手電筒，等刮擦聲走遠再出來'],
-    safe:['腳步聲遠了','名單上暫時還有你'],
-    wound:['名牌多了一道刮痕','他把多出來的那一行劃掉了一點']
+    safe:['腳步聲遠了','可以走了'],
+    wound:['名牌多了一道刮痕','證人和 316 的終端都會看你的名牌']
   }),
   notes:Object.freeze({
-    first_sight:'走廊盡頭有另一個穿白袍的人，名牌和我一樣是空的。他手上那把長柄刀片，是刮名牌用的。',
-    first_escape:'那個人追的不是病人，是「同一晚簽了兩次到」多出來的那一行。簽到簿上只會留一個值班醫師。',
-    first_wound:'被他追上了。醒來時人在電梯口，名牌上多了一道刮痕。他不是要殺我，是要把我的名字刮掉。',
-    third_wound:'名牌上已經有三道刮痕。再刮下去，這一班交出去的就不是我了。'
+    first_sight:'走廊盡頭有一件白袍，名牌是白的。手上那支長柄，跟 316 值班簿旁那條空鏈子上缺的是同一把。',
+    first_escape:'他在外面停了一下，走了。',
+    first_wound:'被他追上了。醒來的時候在電梯口，名牌上多了一道。',
+    third_wound:'名牌上三道了。'
   })
 });
 
@@ -70,10 +73,13 @@ export const STALKER_SCENES=Object.freeze({
   // 2F emergency: he comes in from the bays, looking.
   er_2f:{zone:'first_campus_2f',mode:'patrol',sight:'unseen',range:[9,20],minStep:3,omen:3.2},
   // Skybridge: sixty metres, no doors, and he is behind you.
-  bridge:{zone:'skybridge',mode:'pursuit',sight:'behind',range:[11,34],minStep:4,omen:2.4,travel:12},
+  // On the way back in M5 the crossing belongs to the route scripts and their cues.
+  bridge:{zone:'skybridge',mode:'pursuit',sight:'behind',range:[11,34],minStep:4,omen:2.4,travel:12,notStep:'M5'},
   // Second campus 5F: the same corridor, mirrored, and the same man.
   ward_5f:{zone:'second_campus_5f',mode:'lurk',sight:'seen',range:[10,22],minStep:5},
   // Late chapters: he walks the floors on his own schedule.
+  // Asked for by a route script (StalkerCues.js): from where he stands, or from behind.
+  cue:{mode:'pursuit',sight:'behind',range:[6,16],repeat:true,scripted:true,zones:[]},
   hunt:{mode:'patrol',sight:'unseen',range:[10,22],late:.55,omen:3,repeat:true,
     zones:['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f']}
 });
@@ -138,6 +144,8 @@ export class StalkerEncounters{
     this.strideLeft=0;this.scrapeIn=0;this.lineSaid={};
     this.lastOutcome=null;
     this.log=[];
+    this.cues=new StalkerCues(this);
+    this.props=new StalkerProps({doc,identityManager});
   }
 
   /** He, or what he did, owns the hall. Other directors must stay out. */
@@ -145,6 +153,30 @@ export class StalkerEncounters{
   get busy(){return this.active;}
   get chasing(){return this.state==='live'&&!!this.brain?.hunting;}
   get scratches(){return stalkerScratches(this.identityManager?.runSave);}
+  get round(){return this.identityManager?.metaSave?shiftRound(this.identityManager):1;}
+  get voice(){return stalkerVoice(this.identityManager);}
+  /** The line for the scratch the player has just been given. */
+  caughtNow(){return caughtLine(Math.max(1,this.scratches));}
+
+  /** Lines every route shares are heard once a shift. Returns whether this one may be said now. */
+  firstTime(text){
+    if(!text)return false;
+    const record=this.record(),said=Array.isArray(record.said)?record.said:(record.said=[]);
+    if(said.includes(text))return false;
+    said.push(text);return true;
+  }
+  /** The next thing he says while he runs. His own two lines may come back; the shared ones may not. */
+  chaseLine(){
+    const own=this.voice.chase,step=this.identityManager?.currentRouteStep;
+    if(this.zoneId==='skybridge'&&this.round===1&&step==='M5'&&this.firstTime(QUOTED.firstBridge))return QUOTED.firstBridge;
+    const late=['M7','B2'].includes(step),lines=chaseLines(this.identityManager,{late});
+    const at=this.linesSaid||0;
+    for(let i=0;i<lines.length;i++){
+      const line=lines[(at+i)%lines.length];
+      if(own.includes(line)?this.once('own:'+line):this.firstTime(line)){this.linesSaid=at+i+1;return line;}
+    }
+    return '';
+  }
 
   record(){
     const run=this.identityManager?.runSave;
@@ -172,6 +204,7 @@ export class StalkerEncounters{
 
   attach(zone,zoneId){
     this.zone=zone||null;this.zoneId=zoneId||null;
+    try{this.props.install(this.zone,this.zoneId);}catch(error){console.warn('[stalker] slips unavailable',error);}
     this.nav=null;this.spots=[];this.zoneTime=0;this.poll=0;this.warmed=false;this.settle=0;this.furnished=false;
     if(!zone)return;
     const c=this.controller;
@@ -213,6 +246,7 @@ export class StalkerEncounters{
   // Schedule
 
   eligible(id,scene,{index,length},record){
+    if(scene.scripted||(scene.notStep&&this.identityManager?.currentRouteStep===scene.notStep))return false;
     if(!scene.repeat&&record.seen[id])return false;
     if(scene.zone?scene.zone!==this.zoneId:!scene.zones?.includes(this.zoneId))return false;
     if(scene.late!==undefined)return index>=Math.ceil(length*scene.late);
@@ -221,6 +255,8 @@ export class StalkerEncounters{
 
   /** The encounter that is due on this floor right now, if any. */
   pickScene(){
+    // The fourth time he does not come after anyone.
+    if(this.round>=4)return null;
     const progress=this.routeProgress()||{index:0,length:16},record=this.record();
     if(!record.glimpsed){
       return this.eligible('first_sight',STALKER_SCENES.first_sight,progress,record)?'first_sight':null;
@@ -272,6 +308,7 @@ export class StalkerEncounters{
   trigger(sceneId='ward_4f',{force=false,camera=null}={}){
     const scene=STALKER_SCENES[sceneId];
     if(!scene)return {ok:false,reason:'unknown scene'};
+    if(this.cues.active)this.cues.clear();
     if(this.active)return {ok:false,reason:'already active'};
     if(!this.zone||!this.nav)return {ok:false,reason:'no floor'};
     if(!force&&(!this.isEnabled()||this.isBlocked()||hallOccupied(this.zone)))return {ok:false,reason:'blocked'};
@@ -286,7 +323,7 @@ export class StalkerEncounters{
 
   begin(sceneId,scene,spawn){
     const p=this.controller.position;
-    this.sceneId=sceneId;this.scene=scene;
+    this.sceneId=sceneId;this.scene=scene;this.speakIn=0;this.linesSaid=0;
     this.lineSaid={};this.frozen=0;this.strideLeft=0;this.scrapeIn=.2;this.lookedAt=false;
     this.doorHeld=false;this.wasChased=false;this.glimpseSeen=false;
     if(!this.furnished)this.furnish();
@@ -325,16 +362,20 @@ export class StalkerEncounters{
     if(!this.furnished&&(this.settle+=dt)>=1.2)this.furnish();
     if(this.hidden)this.holdHidden(dt);
     if(this.state==='cut'||this.state==='wake'){this.updateCut(dt,camera);return;}
+    this.cues.updatePane(dt);
     if(!this.isEnabled()){
       if(this.active)this.clearActive({reason:'disabled'});
       return;
     }
+    this.keepDoorway();
+    if(this.state==='staged'){this.cues.update(dt);return;}
     if(this.state==='idle'){this.schedule(dt,!!this.isBlocked(),camera);return;}
     if(this.isPaused()){
       // A conversation or a page freezes him where he stands; a long one sends him away.
       this.frozen+=dt;
       this.placeFigure(dt,'lurk',0);
-      if(this.frozen>STALKER_TIMING.frozenLimit)this.finish('withdrawn');
+      // A chase the story asked for waits for its page to be read, however long that takes.
+      if(this.frozen>STALKER_TIMING.frozenLimit&&!(this.scene.scripted&&!this.moved))this.finish('withdrawn');
       return;
     }
     this.frozen=0;
@@ -395,6 +436,11 @@ export class StalkerEncounters{
     this.handle(events,where);
     if(this.state!=='live')return;
     const b=this.brain,moved=distance(before,b.position),running=b.speed>STALKER_RUN_SPEED;
+    if(moved>0)this.moved=true;
+    if(b.state==='chase'&&(this.speakIn-=dt)<=0&&where.distance<16){
+      const line=this.chaseLine();this.speakIn=line?7+this.random()*4:60;
+      if(line)this.say(STALKER_PROFILE.speaker,line,2800);
+    }
     this.strideLeft-=moved;
     if(moved>0&&this.strideLeft<=0){
       // One footfall for each half of the gait cycle the figure is animating.
@@ -424,7 +470,7 @@ export class StalkerEncounters{
     f.root.rotation.y=b.heading;
     const p=this.controller.position;
     const gaze=wrap(Math.atan2(b.position.x-p.x,b.position.z-p.z)-b.heading);
-    f.pose(dt,{speed,mode,gaze:mode==='lurk'?0:gaze,strike});
+    f.pose(dt,{speed,mode,gaze:mode==='lurk'?0:gaze,strike,near:distance(b.position,p)});
   }
 
   cue(key,{state='danger',badge=STALKER_PROFILE.badge,autoHideMs=0}={}){
@@ -459,7 +505,8 @@ export class StalkerEncounters{
           this.audio.sting(where);
           this.cue('noticed');
           if(!this.reducedMotion())this.controller.triggerCameraJolt?.(.03);
-          if(this.once('notice'))this.say(STALKER_PROFILE.speaker,STALKER_PROFILE.lines.notice,2600);
+          if(this.once('notice')&&!this.scene.scripted)this.say(STALKER_PROFILE.speaker,this.voice.notice,2600);
+          this.speakIn=2.8;
           break;
         case 'chase':this.wasChased=true;break;
         case 'surge':this.audio.surge();this.cue('surge',{autoHideMs:2600});break;
@@ -467,7 +514,7 @@ export class StalkerEncounters{
         case 'pound':
           this.audio.pound(where);
           if(!this.reducedMotion())this.controller.triggerCameraJolt?.(.018);
-          if(event.beat===2&&this.once('door'))this.say(STALKER_PROFILE.speaker,STALKER_PROFILE.lines.door,2600);
+          if(event.beat===2&&this.once('door'))this.say(STALKER_PROFILE.speaker,this.voice.chase[0],2600);
           break;
         case 'lost':this.cue('lost');if(this.once('lost'))this.think('lost',2600);break;
         case 'search':if(event.unseen||!this.wasChased)this.cue('search');break;
@@ -509,8 +556,9 @@ export class StalkerEncounters{
     this.audio.hush();
     this.nightScareDirector?.resume?.('knife-chase');
     this.state='idle';this.brain=null;this.scene=null;this.sceneId=null;this.cut=null;
-    this.wasChased=false;this.glimpseSeen=false;
+    this.wasChased=false;this.glimpseSeen=false;this.moved=false;
     this.lastOutcome=outcome;
+    const done=this.chaseDone;this.chaseDone=null;done?.({shown:true,outcome});
     this.log.push({type:'finish',outcome,scene:id});
     const T=STALKER_TIMING,r=this.random();
     if(outcome==='glimpse'){
@@ -539,7 +587,9 @@ export class StalkerEncounters{
       if(outcome==='escaped'){
         this.cue('safe',{state:'safe',autoHideMs:4200});
         this.soundManager?.playThreatResolve?.(true);
-        this.think(this.doorHeld?'escapedDoor':'escaped',4600);
+        // He says when he will be back; without that, his steps going away.
+        if(this.once('leave')&&this.voice.leave)this.say(STALKER_PROFILE.speaker,this.voice.leave,4600);
+        else this.think(this.doorHeld?'escapedDoor':'escaped',4600);
       }else this.cue(null);
     }else{
       // He never found anyone. The scene stays in hand for another night hour.
@@ -559,6 +609,8 @@ export class StalkerEncounters{
   /** Called on floor changes, travel, the scares switch and anything else that must clear the hall at once. */
   clearActive({reason='external'}={}){
     if(this.hidden)this.leaveHiding({silent:true,stay:reason==='zone'});
+    this.cues.pane?.dispose();
+    if(this.state==='staged'){this.cues.clear();return;}
     if(this.state==='cut'||this.state==='wake'){
       // The cut already happened; only the walk back is skipped.
       if(!this.cut?.moved&&reason!=='zone')this.moveToSafety();
@@ -578,17 +630,16 @@ export class StalkerEncounters{
   beginCut(dragged){
     const c=this.controller,record=this.record();
     if(this.hidden)this.leaveHiding({silent:true,stay:true});
-    record.scratches++;
-    this.save();
-    this.note(record.scratches===1?'first_wound':record.scratches===3?'third_wound':'');
+    const count=this.identityManager?.runSave?addScar(this.identityManager,'caught'):++record.scratches;
+    this.note(count===1?'first_wound':count===3?'third_wound':'');
     this.state='cut';
-    this.cut={t:0,dragged:!!dragged,moved:false,slashed:false,spoke:false,count:record.scratches,
+    this.cut={t:0,dragged:!!dragged,moved:false,slashed:false,spoke:false,count,
       flash:!this.reducedMotion(),wasEnabled:true};
     c.cancelAutoMove?.();c.resetInput?.();
     c.enabled=false;
     this.audio.hush();
     this.cue(null);
-    this.log.push({type:'cut',count:record.scratches});
+    this.log.push({type:'cut',count});
   }
 
   ensureVeil(){
@@ -671,7 +722,10 @@ export class StalkerEncounters{
       this.setVeil(red*.8,black);
       if(!cut.spoke&&t>=T.cutBlack-.25){
         cut.spoke=true;
-        this.say(STALKER_PROFILE.speaker,STALKER_PROFILE.lines.caught,2600);
+        // The first time, on the bridge, he turns the badge over before he goes.
+        const pin=this.zoneId==='skybridge'&&this.round===1&&this.firstTime(QUOTED.samePin)?QUOTED.samePin:'';
+        const line=caughtLine(cut.count);
+        if(line)this.say(STALKER_PROFILE.speaker,line+pin,pin?3600:2600);
       }
       if(t>=T.cutMove){
         this.moveToSafety();
@@ -696,12 +750,47 @@ export class StalkerEncounters{
   }
 
   // -------------------------------------------------------------------------
+  // For the cues
+
+  /** Ends whatever he is doing without a word, so a cue can put him somewhere else. */
+  dropChase(){if(this.state==='live'||this.state==='omen')this.finish('withdrawn');}
+
+  /** Starts a chase for a route script. Resolves when it is over. */
+  chaseFrom(point){
+    const scene=STALKER_SCENES.cue;
+    if(!this.zone||!this.nav)return Promise.resolve({shown:false,outcome:'no floor'});
+    this.dropChase();
+    let spawn=point&&this.nav.canStand(point.x,point.z)?point:null;
+    if(!spawn)try{spawn=this.findSpawn(scene,null)||this.findSpawn({...scene,sight:'unseen'},null);}catch(error){console.warn('[stalker] no spawn',error);}
+    if(!spawn){this.removeFigure();this.nightScareDirector?.resume?.('knife-chase');return Promise.resolve({shown:false,outcome:'no place to stand'});}
+    try{this.figure??=this.buildFigure();}catch{return Promise.resolve({shown:false,outcome:'no figure'});}
+    return new Promise(resolve=>{
+      this.chaseDone=resolve;this.moved=false;
+      this.begin('cue',scene,spawn);
+    });
+  }
+
+  /** ⑤ While the player is in 316 for the sign-out he stands in its doorway. */
+  keepDoorway(){
+    const m=this.identityManager;
+    if(m?.currentRouteStep!=='M9'||m.runSave?.runEnded||this.zoneId!==DOORWAY_316.zone||!this.nav)return;
+    const p=this.controller.position,inside=p.x>3.4&&p.x<10.2&&p.z>3&&p.z<8.2;
+    if(inside&&this.state==='idle'&&!this.doorwayTried){this.doorwayTried=true;void this.cues.play('m9_door');}
+    else if(!inside&&this.doorwayTried&&distance(p,DOORWAY_316)>6){this.doorwayTried=false;if(this.cues.active)this.cues.clear();}
+  }
+
+  // -------------------------------------------------------------------------
   // Hiding
 
   /** Called first for every interaction. Returns true when the press was about hiding. */
   handleInteract(data){
     if(this.hidden){
       if(this.hideLock<=0)this.leaveHiding();
+      return true;
+    }
+    if(data?.type==='stalker_slip'){
+      const lines=this.props.read(data.place);
+      if(lines.length&&this.controller.enabled){this.audio.rustle(false);this.uiManager?.showDialogue?.(lines);}
       return true;
     }
     if(data?.type!=='hiding_spot')return false;
@@ -774,12 +863,21 @@ export class StalkerEncounters{
   }
 }
 
+// One director a page. The route scripts reach him by name and never hold him.
+let installed=null;
+/** Plays one named cue (see StalkerCues.js). Resolves with {id, shown, ...} and never rejects. */
+export async function stalkerCue(id,options={}){
+  if(!installed)return {id,shown:false,reason:'not installed'};
+  try{return await installed.cues.play(id,options);}
+  catch(error){console.warn('[stalker] cue failed',id,error);return {id,shown:false};}
+}
+
 /**
  * Hooks the director into floor changes, travel and the scares switch, so
  * the caller only has to create it and call update().
  */
 export function installStalkerEncounters(options,{worldRouter=null,hospitalExcursion=null,scaresSwitch=null}={}){
-  const director=new StalkerEncounters(options);
+  const director=installed=new StalkerEncounters(options);
   if(worldRouter){
     const before=worldRouter.beforeZoneChange;
     worldRouter.beforeZoneChange=(...args)=>{director.clearActive({reason:'zone'});return before?.(...args);};

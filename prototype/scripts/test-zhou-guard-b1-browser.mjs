@@ -123,7 +123,7 @@ try{
  });
  await check('B1 service lift still returns to 316 with only the four final names',async()=>{
   const hit=await e('CHEN_DISPATCH_SERVICE_LIFT');await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneId==='first_campus_3f'&&window.__storyQA.identityRouteDirector.step==='M9');
-  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.canEnterB2()),false);await shot('chen-refined-b1-return-316');await e('316_LEGACY_TERMINAL');await page.locator('#identity-loop-panel.m9-open').waitFor();assert.equal(await page.locator('input[type=radio][name^=m9-]').count(),4);assert.equal(await page.locator('input[name=m9-name]').count(),4);assert.equal(await page.locator('.identity-entry-submit').isDisabled(),true);return {hit,...await state()};
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.canEnterB2()),false);await shot('chen-refined-b1-return-316');await e('316_LEGACY_TERMINAL');await page.locator('#identity-loop-panel.m9-open').waitFor();assert.equal(await page.locator('input[type=radio][name^=m9-]').count(),4);assert.equal(await page.locator('input[name=m9-name]').count(),4);assert.equal(await page.locator('.so-oath').count(),0,'nothing is signed yet');return {hit,...await state()};
  });
  await seed('CHEN','CHEN_M8_DISPATCH');await page.setViewportSize({width:390,height:844});
  await pose([-.35,1.7,.3],[1.4,1.2,-10],'b1-refined-narrow-390');

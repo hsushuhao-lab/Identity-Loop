@@ -160,3 +160,13 @@ button.travel-target:not(#_#_) { border-color: var(--il-brass-hi); box-shadow: 0
 #story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions button:is(:hover, :focus-visible):not(#_#_) {
   border-color: var(--il-brass-hi); color: #fffaf0; outline: none;
 }
+
+/* ---------- a slip held up close (ui/PaperCloseup.js) and the roll call ---------- */
+.paper-closeup { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; background: radial-gradient(ellipse at center, #04090766 0, #040907e0 78%); cursor: pointer; touch-action: manipulation; }
+.paper-closeup canvas { width: min(820px, 92vw); height: auto; max-height: 74vh; object-fit: contain; border-radius: 2px; box-shadow: 0 26px 70px #000c; transform: rotate(-1.2deg); }
+.paper-closeup.leaving { opacity: 0; transition: opacity .24s ease; pointer-events: none; }
+#roll-call { position: fixed; z-index: 135; left: 50%; bottom: max(16vh, calc(env(safe-area-inset-bottom) + 96px)); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 190px; min-height: 60px; padding: 10px 28px; color: #fffaf0; background: linear-gradient(180deg, #3a1a16f2, #200e0cf2); border: 1px solid var(--il-alert); border-radius: var(--il-radius); box-shadow: 0 10px 30px #020706c0; font: 600 22px/1.4 var(--il-font-title); letter-spacing: .22em; cursor: pointer; touch-action: manipulation; }
+#roll-call[hidden] { display: none; }
+#roll-call:is(:hover, :focus-visible) { border-color: var(--il-alert-hi); outline: none; }
+#roll-call kbd { display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; color: var(--il-alert-hi); background: #140907; border: 1px solid var(--il-alert); border-radius: var(--il-radius); font: 600 14px/1 ui-monospace, Menlo, monospace; letter-spacing: 0; }
+.touch-mode #roll-call kbd { display: none; }

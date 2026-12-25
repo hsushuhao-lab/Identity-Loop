@@ -1,4 +1,4 @@
-import {eliminateOthers} from './mark-case-files.mjs';
+import {reachBoard,signOut} from './sign-out-steps.mjs';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
@@ -63,19 +63,27 @@ try{
   const approach=await aimTerminal(),before=await page.evaluate(()=>window.__storyQA.identityManager.snapshot());
   if(mobile)await page.waitForFunction(()=>!document.getElementById('touch-controls').classList.contains('input-blocked'));
   report.openAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,current:q.controller.currentInteractable?.userData??q.controller.currentInteractable,dialogue:!!q.uiManager.dialogueSequence};});
-  await interact();await dialogue();report.afterOpenAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,dialogue:!!q.uiManager.dialogueSequence};});await page.locator('.identity-entry-defer').waitFor({timeout:5000});assert.equal(await page.evaluate(()=>window.__storyQA.controller.enabled),false);
-  const memories=page.locator('.identity-case-binder li');
-  assert.equal(await memories.count(),2);
-  for(const line of await memories.allTextContents())assert.match(line,/^身分線索/);
+  await interact();await dialogue();report.afterOpenAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,dialogue:!!q.uiManager.dialogueSequence};});await page.locator('.sign-out').waitFor({timeout:5000});assert.equal(await page.evaluate(()=>window.__storyQA.controller.enabled),false);
+  if(!mobile){
+    // The instructions have the focus first; Escape puts them away and keeps the terminal open.
+    assert.equal(await page.evaluate(()=>document.activeElement.className),'il-btn so-brief-close');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.so-sheet').count(),0);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'so-tab-hand');
+  }
+  await reachBoard(page,{mobile});
+  assert(await page.locator('.so-note').count()>=5);
   if(mobile){
-    await page.locator('.identity-entry-defer').tap();
+    await page.locator('.so-defer:visible').tap();
   }else{
-    await page.locator('.identity-case-binder summary').focus();
-    await page.keyboard.press('Tab');
-    assert.equal(await page.locator('.identity-entry-defer').evaluate(el=>el===document.activeElement),true);
-    await page.keyboard.press('Tab');
-    assert.equal(await page.evaluate(()=>document.activeElement.name),'m9-name');
-    await page.keyboard.press('Shift+Tab');
+    // The keyboard goes through the notes and the names to 還不簽 and comes round again.
+    const at=()=>page.evaluate(()=>{const e=document.activeElement;return e.name||e.dataset.slot||e.dataset.note&&'note'||e.className.split(' ').at(-1);});
+    const stops=[];
+    for(let i=0;i<40;i++){await page.keyboard.press('Tab');const stop=await at();if(stops.at(-1)!==stop)stops.push(stop);if(stop==='so-tab')break;}
+    assert.deepEqual(stops,['note','m9-name','hand','record','person','so-defer','so-sign','so-handle','so-brief-open','so-tab']);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'so-tab-record');
+    await page.locator('.so-defer:visible').focus();
     await page.keyboard.press('Enter');
   }
   await page.waitForFunction(()=>window.__storyQA.controller.enabled);
@@ -84,12 +92,9 @@ try{
   const outbound=await walk([19,-4.8]);assert(outbound.distance>8);
   const roster=await page.evaluate(()=>{const q=window.__storyQA,o=q.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.id==='ARCHIVE_PERSONNEL_1998');return q.lookAt(o.getWorldPosition(q.controller.position.clone()).toArray()).current;});assert.equal(roster,'ARCHIVE_PERSONNEL_1998');await interact();report.rosterAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {enabled:q.controller.enabled,blocked:q.touchControls.blocked(),dialogue:!!q.uiManager.dialogueSequence,events:window.__tapEvents,text:document.body.innerText.slice(-800)};});await page.locator('#btn-close-archive').waitFor({timeout:5000});await page.screenshot({path:out+'/'+identity+'-archive-after-defer.png'});await page.locator('#btn-close-archive')[mobile?'tap':'click']();await page.waitForFunction(()=>window.__storyQA.controller.enabled);
   const inbound=await walk([approach[0],approach[2]]);
-  const reopened=await page.evaluate(()=>{const q=window.__storyQA,o=q.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.type==='legacy_terminal_316');return q.lookAt(o.getWorldPosition(q.controller.position.clone()).toArray()).current;});assert.equal(reopened,'316_LEGACY_TERMINAL');await interact();await dialogue();await page.locator('.identity-entry-defer').waitFor();
+  const reopened=await page.evaluate(()=>{const q=window.__storyQA,o=q.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.type==='legacy_terminal_316');return q.lookAt(o.getWorldPosition(q.controller.position.clone()).toArray()).current;});assert.equal(reopened,'316_LEGACY_TERMINAL');await interact();await dialogue();await page.locator('.sign-out').waitFor();
   assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.m9CommittedChoice),null);
-  const radio=page.locator(`input[name="m9-name"][value="${identity}"]`);if(mobile)await radio.tap();else await radio.check();assert(await radio.isChecked());
-  await eliminateOthers(page,identity,mobile);
-  assert.equal(await page.locator('input[name="m9-employee"]').count(),0);
-  await page.locator('.identity-entry-submit')[mobile?'tap':'click']();
+  await signOut(page,identity,{mobile});
   const committed=await page.evaluate(identity=>{const q=window.__storyQA;return {ended:q.identityManager.runSave.runEnded,name:q.identityManager.runSave.m9CommittedChoice,second:q.identityManager.commitM9(identity),staleDefer:q.identityLoopPanel.deferM9(),enabled:q.controller.enabled};},identity);
   assert.equal(committed.ended,true);assert.equal(committed.name,identity);assert.equal(committed.second.reason,'ALREADY_COMMITTED');assert.equal(committed.staleDefer,false);assert.equal(committed.enabled,false);
   report.runs.push({identity,mobile,approach,outbound,inbound,committed});await page.close();
