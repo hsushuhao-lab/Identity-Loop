@@ -45,6 +45,22 @@ export function addDispenser(root,zone,x,z,yaw,{id}){
   body.userData={interactable:true,id:'WATER_'+id,type:'room_fixture',act:'water',label:'倒一杯水',footprint:box};zone.interactables.push(body);
   (zone.dispensers??=[]).push(body);return body;
 }
+let jet,glow,cone,water,lit;
+/** The cold tap runs for a moment: a thread of water, a paper cone under it if someone holds one, the heater lamp. */
+export function runWater(body,ms=1500,cup=true){
+  if(!body.userData.flow){
+    jet??=new THREE.CylinderGeometry(.0034,.0024,.108,7).translate(0,1.011,0);cone??=new THREE.ConeGeometry(.036,.080,14,1,true).rotateX(Math.PI).translate(0,.998,0);glow??=new THREE.CircleGeometry(.0075,10);
+    water??=new THREE.MeshStandardMaterial({color:0xb9cfcb,roughness:.12,transparent:true,opacity:.62});lit??=new THREE.MeshBasicMaterial({color:0xe0603a});
+    for(const shared of [jet,cone,glow,water,lit])shared.userData.sharedAsset=true;
+    const flow=body.userData.flow=new THREE.Group();flow.name='DispenserFlow';
+    const cup=new THREE.Mesh(cone,cupPaper());cup.name='DispenserCup';
+    const lamp=new THREE.Mesh(glow,lit);lamp.position.set(.06,1.375,.3385);const stream=new THREE.Mesh(jet,water);
+    for(const part of [cup,stream])part.position.set(.075,0,.378);flow.add(stream,cup,lamp);for(const part of flow.children)part.raycast=()=>{};body.add(flow);
+  }
+  const flow=body.userData.flow;flow.visible=true;flow.children[1].visible=cup;
+  clearTimeout(flow.userData.stop);flow.userData.stop=setTimeout(()=>{flow.visible=false;},ms);flow.userData.stop.unref?.();return flow;
+}
+let card;const cupPaper=()=>{card??=new THREE.MeshStandardMaterial({color:0xc9c6b8,roughness:.9,side:THREE.DoubleSide});card.userData.sharedAsset=true;return card;};
 /** Where they stand on the older floors: [x,z,quarter turns,id]. */
 export const DISPENSERS=Object.freeze({
   first_campus_1f:[[-13.8,6.62,1,'1F_LOBBY']],first_campus_2f:[[-9.62,11.39,2,'2F_LIFT']],first_campus_3f:[[-9.62,11.39,2,'3F_LIFT']],first_campus_4f:[[-1.62,9.89,2,'4F_LIFT'],[5.13,1.89,2,'4F_WARD']],

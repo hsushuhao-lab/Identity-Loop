@@ -7,6 +7,7 @@ const context=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:t.length*20}
 globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=console.error=()=>{};
 const G=await import('../src/art/Greenery.js'),{addModel}=await import('../src/art/NightFurnishings.js'),{instantiateAsset,assetManifest,isAssetReady}=await import('../src/art/AssetRegistry.js');
+const {RoomLife}=await import('../src/art/RoomLife.js'),{useFixture}=await import('../src/art/Fixtures.js');
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js');
 const box=m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox;};
 // 1. Every species, free and squeezed into a corner.
@@ -26,7 +27,7 @@ assert(!Object.keys(assetManifest).some(k=>/plant|fern|shrub/.test(k)));for(cons
 assert.doesNotMatch(readFileSync(new URL('../vite.config.js',import.meta.url),'utf8'),/'plant'/);
 // 3. In the building.
 const scene=new THREE.Scene(),controller=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,controller.camera,controller),v=new THREE.Vector3();
-let plants=0,dispensers=0;const without=[];
+let plants=0,dispensers=0;const flows=[];const without=[];
 for(const zoneId of Object.keys(router.zones)){
   const zone=router.loadZone(zoneId);scene.updateMatrixWorld(true);const walls=zone.colliders.filter(b=>b?.isBox3&&b.max.y>2.1&&b.min.y<.2&&Math.min(b.max.x-b.min.x,b.max.z-b.min.z)>.09&&Math.max(b.max.x-b.min.x,b.max.z-b.min.z)>1.2);let here=0;
   zone.zoneGroup.traverse(o=>{
@@ -41,10 +42,13 @@ for(const zoneId of Object.keys(router.zones)){
   for(const d of water){
     const front=new THREE.Vector3(0,0,1.05).applyQuaternion(d.quaternion).add(d.getWorldPosition(new THREE.Vector3()));controller.position.y=1.7;
     assert(!controller.checkCollision(front.x,front.z)&&controller.supportedHeight(front.x,front.z)!==null,`${zoneId} ${d.userData.id}: no place to stand and drink`);
+    // Trying it: one plain line, a paper cone under the thread of water, and it stops by itself.
+    const said=[];assert(!d.userData.flow);zone.life=new RoomLife(zone,zoneId,{seed:2,stands:()=>true});useFixture(d.userData,zone,{ui:{showSubtitle:(w,t)=>said.push(t)}});assert(said.length===1&&said[0].length<=30&&d.userData.flow.visible);flows.push(d.userData.flow);
     const f=d.userData.footprint;for(const b of zone.colliders)if(b!==f&&b?.isBox3&&b.intersectsBox(f.clone().expandByScalar(-.03)))assert.fail(`${zoneId} ${d.userData.id} stands in ${b.min.toArray()} ${b.max.toArray()}`);
     // Its back is at a wall: the pipe has to come from somewhere.
     const back=new THREE.Vector3(0,1,-.12).applyQuaternion(d.quaternion).add(d.getWorldPosition(new THREE.Vector3()));assert(zone.colliders.some(b=>b?.isBox3&&b.max.y>2&&b.containsPoint(back)),`${zoneId} ${d.userData.id} stands free in the room`);
   }
 }
 assert(plants>70,plants+' plants');assert(dispensers>=14);assert(without.every(z=>['skybridge','phantom_6f','b2_archive','ward_service_annex'].includes(z)),without.join());
+await new Promise(done=>setTimeout(done,1700));assert(flows.every(flow=>!flow.visible),'a tap was left running');
 say(`PASS ${G.speciesNames.length} species, ${plants} plants clear of the walls, ${dispensers} dispensers with room in front; nothing downloaded`);process.exit(0);

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {skitter,waterSound} from '../audio/RoomSounds.js';
+import {runWater} from './WaterDispensers.js';
 
 const V=THREE.Vector3,TAU=Math.PI*2;
 export const LIFE=Object.freeze({most:12,first:26,between:75,reach:4.4,near:2.3,mission:1.7,speed:1.25,longest:4.2,moths:3,segments:15,events:2});
@@ -144,6 +145,7 @@ export class RoomLife{
   cluster(opts){const from=this.spot(opts,n=>n.drain)||this.spot(opts);return !!from&&this.release(from,opts.calm?2:6+hash(this.seed+this.zoneId+'c')%5,opts);}
   /** The water ran: sometimes that is enough. */
   drank(body){
+    if(body)runWater(body);
     if(this.busy||this.disturbed||!body||chance(this.seed+this.zoneId+body.userData.id)>.34)return false;
     this.places??=nests(this.zone,this.stands);const nest=this.places.find(n=>n.drain&&Math.hypot(n.x-body.position.x,n.z-body.position.z)<.6);
     this.disturbed=true;return !!nest&&!!this.last&&this.last.scares&&this.release(nest,this.last.calm?1:4,this.last);
@@ -210,7 +212,7 @@ export class RoomLife{
     if(!quiet||!eye||!this.zone.dispensers?.length)return;
     this.tap-=dt;if(this.tap>0)return;this.tap=160+140*chance(this.seed+this.time);
     const body=this.zone.dispensers.find(b=>{const d=Math.hypot(b.position.x-eye.x,b.position.z-eye.z);return d>6&&d<19;});if(!body)return;
-    waterSound(this.sound,{x:body.position.x,y:1,z:body.position.z},{alone:true});this.log.push({kind:'tap',x:body.position.x,z:body.position.z,count:0});
+    waterSound(this.sound,{x:body.position.x,y:1,z:body.position.z},{alone:true});runWater(body,2300,false);this.log.push({kind:'tap',x:body.position.x,z:body.position.z,count:0});
   }
   clear(){this.crawlers.length=0;this.climber=null;for(const mesh of [this.body,this.legs,this.feelers,this.rings,this.fly,this.vanes])if(mesh)show(mesh,0);}
 }
