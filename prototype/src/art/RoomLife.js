@@ -210,7 +210,7 @@ export class RoomLife{
     for(let i=0;i<n;i++){
       const a=t*(1.7+.5*i)+i*2.1,r=.16+.11*Math.sin(t*1.3+i*4),rest=Math.sin(t*.23+i*1.9)>.72;
       p.set(this.lamp.x+(rest?.18*(i-1):r*Math.cos(a)*1.5),this.lamp.y-(rest?.012:.07+.05*Math.sin(t*2.7+i)),this.lamp.z+(rest?.03:r*Math.sin(a)));
-      body.compose(p,q.setFromEuler(e.set(rest?Math.PI:.3*Math.sin(t*5+i),-a,0,'YXZ')),k.setScalar(1.3));this.fly.setMatrixAt(i,body);
+      body.compose(p,q.setFromEuler(e.set(rest?Math.PI:.3*Math.sin(t*5+i),-a,0,'YXZ')),k.setScalar(2.1));this.fly.setMatrixAt(i,body);
       for(const side of [0,1]){const beat=rest?.10:1.0*Math.sin(t*46+i*2);m.makeRotationZ((side?1:-1)*beat);if(!side)m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));this.vanes.setMatrixAt(i*2+side,m.premultiply(body));}
     }
     show(this.fly,n);show(this.vanes,n*2);
