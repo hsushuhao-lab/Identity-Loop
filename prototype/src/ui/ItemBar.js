@@ -18,7 +18,7 @@ const PICTURES={
   tape:'<rect x="2.6" y="5.6" width="18.8" height="12.8" rx="1.6"/><circle cx="8.4" cy="11.4" r="2.2"/><circle cx="15.6" cy="11.4" r="2.2"/><path d="M8.4 13.6h7.2M6.6 18.4l1.2-2.2h8.4l1.2 2.2"/>',
   more:'<path d="M4 8.4h16l-1.4 11H5.4z"/><path d="M8.6 8.4V6a3.4 3.4 0 0 1 6.8 0v2.4"/>'
 };
-const picture=icon=>`<svg viewBox="0 0 24 24" aria-hidden="true" ${line}>${PICTURES[icon]||PICTURES.paper}</svg>`;
+export const picture=icon=>`<svg viewBox="0 0 24 24" aria-hidden="true" ${line}>${PICTURES[icon]||PICTURES.paper}</svg>`;
 const SLOTS=5;
 
 /** What the bar shows: the first few that matter, and one slot for everything else. */

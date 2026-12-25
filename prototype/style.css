@@ -1404,6 +1404,7 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
 .question-log { padding: 14px 4px 12px; border-bottom: 3px double #b6a98a; }
 .question-log h3 { margin: 0 0 10px; color: #7a2e26; font: 600 16px/1.6 "Noto Serif TC","PMingLiU",serif; }
 .question-log ol { margin: 0; padding-left: 1.5em; }
+.question-log em { display: block; margin-top: 3px; color: #7a4a22; font-style: normal; }
 .question-log li { padding: 5px 0 5px 4px; color: #2d3530; font-size: 16px; line-height: 1.65; }
 .question-log b, .question-log span { display: block; }
 .question-log b { font-weight: 600; }

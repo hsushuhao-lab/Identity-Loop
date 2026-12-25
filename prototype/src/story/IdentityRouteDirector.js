@@ -10,6 +10,7 @@ import { BeatPlayer } from './BeatPlayer.js';
 import { playPageSound } from './StorySounds.js';
 import { setStoryFlag } from './StoryState.js';
 import * as stalker from './StalkerEncounters.js';
+import { claimLeads } from './Confrontation.js';
 import { SideThreads } from './SideReplies.js';
 import { storyAct, openBPanel } from '../ui/StoryAct.js';
 import { doorFlash } from '../ui/DoorFlash.js';
@@ -1027,7 +1028,8 @@ export class IdentityRouteDirector {
         guide:()=>detour?'天橋連接一院八樓和二院二樓。':(this.awaitingZone||!binding.auto)&&this.taskGuide(binding,beat)||goal
       },
       // Everything below is for the notebook. The panel shows the one step above and nothing else.
-      ...[...this.side.sync(),
+      ...[...claimLeads(this.manager,this.gameState).slice(0,2).map(text=>({id:'confront',state:'optional',text})),
+      ...this.side.sync(),
       ...(family?[{id:'ward-family',state:'optional',text:family,way:familyDirection(this.manager.runSave)}]:[]),
       ...(chalk?[{id:'chalk-story',state:'optional',text:chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
       ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),

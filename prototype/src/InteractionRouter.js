@@ -27,6 +27,7 @@ import { soundManager } from './audio/SoundManager.js';
 import { floorStateManager, GamePhase } from './core/FloorStateManager.js';
 import { canAccess } from './core/AccessGraph.js';
 import { getMemorySequence, IDENTITY_CANDIDATES } from './story/NarrativeV22.js';
+import { copyPaper } from './story/Confrontation.js';
 import { photoSequence, sharedAlbum, FLOOR_PHOTO_KEYS } from './story/SharedMedia.js';
 import { installExploration } from './ui/ExplorationPanel.js';
 import { explorePass } from './story/ExplorationFinds.js';
@@ -910,6 +911,7 @@ export function installInteractions(runtime,events) {
       uiManager.showSubtitle('值班醫師','「這個電腦是護理師專用，請醫師用醫師診療室專用電腦。」',3600);
     } else if (interactable.type === 'archive_document') {
       controller.enabled = false;
+      if(identityLoopMode&&copyPaper(identityManager,interactable.id))identityRouteDirector.renderObjective();
       if(identityLoopMode&&['SECOND_GUARD_PHOTO_ALBUM','ARCHIVE_HISTORY_PHOTO_WALL'].includes(interactable.id)){
         uiManager.openMemorySequence(sharedAlbum(interactable.id,identityManager.currentIdentity));
         return;

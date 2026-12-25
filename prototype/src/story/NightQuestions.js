@@ -122,6 +122,7 @@ for(const [identity,list] of Object.entries(NIGHT_QUESTIONS)){
 // What the people and papers beside the route have to do with it. The notebook
 // says this once under each of them; they are never on the panel.
 export const SIDE_TIES=Object.freeze({
+  'confront':'肯改口的人多一個，就多一個人替 409 裡的他作證。',
   'ward-family':'紀錄說她兒子離院了，她卻還聽得到他。跟 409 一樣，紙上沒有這個人。',
   'chalk-story':'又一個在等人來接、名字沒有寫上去的人。',
   'gallery-rule':'畫畫的人，紙上也都寫著「已離院」。',

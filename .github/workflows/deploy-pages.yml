@@ -156,6 +156,7 @@ jobs:
           node scripts/test-floor-wings.mjs
           node scripts/test-story-focus.mjs
           node scripts/test-item-bar.mjs
+          node scripts/test-confrontation.mjs
           node scripts/test-night-promises.mjs
           node scripts/test-night-calls.mjs
           node scripts/test-emergency-conversations.mjs

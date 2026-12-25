@@ -1,6 +1,8 @@
 import {chooseShift} from './ui/ShiftMenu.js';
 import {showShiftSheet} from './ui/ShiftSheet.js';
 import {enableQuestionKeys} from './ui/AskWitness.js';
+import {enableConfrontationKey} from './ui/ConfrontationPanel.js';
+import {truthsByNight} from './story/Confrontation.js';
 import {shiftChapter} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';
 import {ruleSightings} from './art/RuleSightings.js';
@@ -369,11 +371,15 @@ if(identityLoopMode&&!exploring){
   sheetButton.onclick=()=>showShiftSheet(false,()=>sheetButton.focus());
   uiManager.currentShift=chapter;
   uiManager.shiftManager=identityManager;
+  enableConfrontationKey();
   enableQuestionKeys();
   uiManager.updateTime();
   // Tonight's question stays on the panel; the notebook opens on all of them, in order.
   uiManager.nightQuestion=()=>nightOf(identityManager.currentIdentity,identityRouteDirector.step)?.ask||'';
-  uiManager.renderQuestionLog=container=>renderQuestionLog(container,questionLog(identityManager),anonymousNarrative);
+  uiManager.renderQuestionLog=container=>{
+    const told=truthsByNight(identityManager);
+    return renderQuestionLog(container,questionLog(identityManager).map((row,i)=>({...row,said:told[i]})),anonymousNarrative);
+  };
 }
 uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep,zoneId:worldRouter.activeZoneId}:null;
 uiManager.openFieldNotes = () => {
@@ -391,7 +397,7 @@ uiManager.openFieldNotes = () => {
     if (/^(rule:|4b:)/.test(id)) {
       group = 'rumor';
       groupLabel = '值班守則';
-    } else if (/^(porter:|promise:|line:|ally:|ward:|er:|clinic:|CLINIC_|linked:|silence:)/i.test(id) || item?.category === 'witness') {
+    } else if (/^(truth:|paper:|porter:|promise:|line:|ally:|ward:|er:|clinic:|CLINIC_|linked:|silence:)/i.test(id) || item?.category === 'witness') {
       group = 'witness';
       groupLabel = '證人與約定';
     } else if (/^(stairs:|found:|night-station:|cabinet:|call:)/.test(id)) {

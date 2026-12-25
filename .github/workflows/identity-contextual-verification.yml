@@ -157,6 +157,10 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: prototype
         run: node scripts/test-echo-survey-browser.mjs qa-results/echo-survey
+      - name: Evidence and testimony on desktop and phone
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: prototype
+        run: node scripts/test-confrontation-browser.mjs qa-results/confrontation
       - uses: actions/upload-artifact@v4
         if: always()
         with:

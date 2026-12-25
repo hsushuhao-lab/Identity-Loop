@@ -1,4 +1,6 @@
 import {portraitFor} from './DialoguePortrait.js';
+import {mountConfrontation} from './ConfrontationPanel.js';
+import {closedUp} from '../story/Confrontation.js';
 import {askWitness,questionsFor} from '../story/WitnessQuestions.js';
 
 export function speakerRole(label){
@@ -18,6 +20,9 @@ export function speakerRole(label){
 export function mountQuestions(host,manager,actor){
   if(!host||!manager)return;
   host.querySelector('.ask-witness')?.remove();
+  mountConfrontation(host,manager,actor,{onDone:()=>{if(closedUp(manager,actor))host.querySelector('.ask-witness')?.remove();}});
+  // Somebody who has had enough answers nothing more until the next chapter.
+  if(closedUp(manager,actor))return;
   if(!questionsFor(manager.runSave,actor).length)return;
   const block=document.createElement('div');
   block.className='ask-witness';
