@@ -11,7 +11,6 @@ All GLBs in `public/assets/models/` were authored specifically for DutyNight by 
 | hospitalBed | .992 × .990 × 2.135 | floor centre; pillow −Z |
 | bench | 1.590 × .815 × .513 | floor centre; front +Z |
 | printer | .480 × .348 × .530 | bottom centre; tray +Z |
-| plant | .811 × 1.300 × .417 | planter bottom centre |
 
 These are reusable mid-detail assets. They do not independently establish photorealism or VISUAL_LOCK. Placement, lighting and reference comparison remain required.
 
@@ -47,30 +46,9 @@ The terrainGrass and pathGravel registry materials now use dedicated outdoor CC0
 
 No interior registry material was changed for this outdoor correction. These scans are material sources, not a claim that the fictional hospital was scanned. Scene placement, UV scale, vegetation and lighting remain independently reviewed.
 
-## Photographic foliage collections (2026-09-18)
+## Plants and flowers
 
-Two original Poly Haven glTF 2.0 collections and their 2K maps are included without re-encoding. Every downloaded file was checked against the MD5 value returned by its official API; the local integrity manifest adds SHA-256 for all dependencies. Total added payload: **8,615,723 bytes**. These are not claimed to be Taiwanese native species.
-
-- [Shrub 02](https://polyhaven.com/a/shrub_02), Rico Cilliers; [official file manifest](https://api.polyhaven.com/files/shrub_02). Four variants; 4,992,385 bytes including separate alpha PNG.
-- [Fern 02](https://polyhaven.com/a/fern_02), Rico Cilliers (modeling), Rob Tuytel (scanning); [official file manifest](https://api.polyhaven.com/files/fern_02). Four variants; 3,623,338 bytes including separate alpha PNG.
-- [Poly Haven CC0 license](https://polyhaven.com/license) explicitly permits commercial use, modification, and redistribution with a project. All maps and binary geometry here are licensed assets, not protected website preview renders.
-
-The official glTF files set alphaMode MASK but reference JPG diffuse maps. The registry attaches the official separate alpha PNG via alphaMap, alphaTest=.5, DoubleSide and flipY=false; the source files themselves are unchanged. The PNG is linear data, not sRGB. This avoids opaque rectangular leaf cards. The registry loads each collection once, reuses its materials/textures, and caches normalized variants; each clone retains shared geometry/material/texture markers. No topology or collision data is supplied by these decorative models.
-
-Each variant is metre-scale with horizontal bounding-box centre at x=z=0 and its lowest vertex at y=0. Access via instantiateAsset(key), with userData.dimensions=[width,height,depth]; aliases shrub/fern select variant a. Four source variants are not all placed together.
-
-| Key | Width × height × depth (metres) |
-|---|---|
-| shrub_a | 1.636 × 2.158 × 1.832 |
-| shrub_b | 2.063 × 1.954 × 1.821 |
-| shrub_c | 2.483 × 2.382 × 2.536 |
-| shrub_d | 1.613 × 1.947 × 1.817 |
-| fern_a | .552 × .287 × .613 |
-| fern_b | .990 × .428 × .894 |
-| fern_c | .874 × .349 × .765 |
-| fern_d | .573 × .213 × .593 |
-
-Validation: offline geometry/dependency checks parse both complete four-variant collections and hash all files. An isolated real Chrome preload on port 4175 loaded all eight normalized variants, confirmed alphaMap/alphaTest/flipY, every material texture shared marker, minimum y=0 and horizontal centering. It did not occupy the main 4173 preview. This is a loader/integration check; final landscape appearance is assessed separately after placement.
+Potted plants, ferns, hedges, bouquets, baskets and wreaths are modelled in `src/art/Greenery.js` and use no outside files. The Poly Haven collections Shrub 02 and Fern 02 and the earlier `plant.glb` were removed; they are no longer shipped or downloaded.
 
 ## Genuine campus tree derivative (2026-09-18)
 

@@ -1,7 +1,7 @@
 // What else lives here. Cockroaches that sat still until the light found them and are under
 // the cupboard before one is sure; a handful at once from below a basin; a house centipede
 // going up a wall; moths at a tube. Never many times, never where the shift has to go on,
-// and not at all when sudden frights are switched off. All of them share three small
+// and not at all when sudden frights are switched off. All of them share six small
 // instanced meshes with the furniture's finish, drawn only while something is moving.
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
@@ -58,27 +58,34 @@ const crosses=(zone,a,b)=>{
   return false;
 };
 
+/** Six empty instanced meshes, made with the floor so their program is built with the floor's. */
+export function zoneParts(zone){
+  if(zone.lifeParts)return zone.lifeParts;
+  const root=new THREE.Group(),parts={root};root.name='RoomLife';zone.zoneGroup.add(root);
+  for(const [key,build,count] of [['roach',roach,LIFE.most],['leg',shank,LIFE.most*6],['feeler',feeler,LIFE.most*2],['ring',link,LIFE.segments],['moth',moth,LIFE.moths],['vane',vane,LIFE.moths*2]]){
+    const model=addModel(root,'life-'+key,build);model.removeFromParent();
+    const mesh=parts[key]=new THREE.InstancedMesh(model.geometry,model.material,count);mesh.name='Life_'+key;mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.receiveShadow=true;show(mesh,0);root.add(mesh);
+  }
+  return zone.lifeParts=parts;
+}
+const show=(mesh,n)=>{mesh.count=n;mesh.visible=n>0;if(n)mesh.instanceMatrix.needsUpdate=true;};
+
 export class RoomLife{
   /** stands(x,z): can the player be there. */
   constructor(zone,zoneId,{seed=0,stands=()=>true,sound=null,seen=new Set()}={}){
     Object.assign(this,{zone,zoneId,seed,stands,sound,seen});
     this.time=0;this.wait=LIFE.first*(.8+.6*chance(seed+zoneId+'wait'));this.crawlers=[];this.log=[];this.tap=70+90*chance(seed+zoneId+'tap');
-    this.root=new THREE.Group();this.root.name='RoomLife';zone.zoneGroup.add(this.root);
     // What this floor has tonight: decided by the shift, the same however often one returns.
     const pick=chance(seed+'/'+zoneId+'/kind'),order=['dash','cluster','centipede'];
     this.plan=[0,1].filter(i=>chance(seed+'/'+zoneId+'/'+i)<(i?.42:.80)).map(i=>order[(Math.floor(pick*3)+i)%3]).slice(0,LIFE.events);
     this.moths=chance(seed+zoneId+'moth')<.55;
   }
-  part(key,build,count){
-    const model=addModel(this.root,'life-'+key,build);model.removeFromParent();
-    const mesh=new THREE.InstancedMesh(model.geometry,model.material,count);mesh.name='Life_'+key;mesh.frustumCulled=false;mesh.count=0;mesh.raycast=()=>{};mesh.receiveShadow=true;this.root.add(mesh);return mesh;
-  }
-  /** Made on the first frame, so their program is ready with the floor's. */
   prepare(){
     if(this.body)return;
-    this.body=this.part('roach',roach,LIFE.most);this.legs=this.part('leg',shank,LIFE.most*6);this.feelers=this.part('feeler',feeler,LIFE.most*2);
-    if(this.plan.includes('centipede'))this.rings=this.part('ring',link,LIFE.segments);
-    if(this.moths){this.fly=this.part('moth',moth,LIFE.moths);this.vanes=this.part('vane',vane,LIFE.moths*2);this.lamp=this.findLamp();}
+    const parts=zoneParts(this.zone);this.root=parts.root;
+    this.body=parts.roach;this.legs=parts.leg;this.feelers=parts.feeler;
+    if(this.plan.includes('centipede'))this.rings=parts.ring;
+    if(this.moths){this.fly=parts.moth;this.vanes=parts.vane;this.lamp=this.findLamp();}
   }
   findLamp(){
     const found=[];this.zone.zoneGroup.traverse(o=>{if(o.userData?.practicalEmitter&&o.isMesh)found.push(o);});
@@ -174,7 +181,7 @@ export class RoomLife{
       n++;
     }
     this.crawlers=this.crawlers.filter(c=>!c.done);
-    this.body.count=n;this.legs.count=n*6;this.feelers.count=n*2;for(const mesh of [this.body,this.legs,this.feelers])mesh.instanceMatrix.needsUpdate=true;
+    show(this.body,n);show(this.legs,n*6);show(this.feelers,n*2);
     if(this.climber)this.climb(dt);
   }
   climb(dt){
@@ -185,7 +192,7 @@ export class RoomLife{
       p.addScaledVector(x,.004*Math.sin(s*60));const wave=1+.12*Math.sin(s*90+i);m.makeBasis(x.clone().multiplyScalar(1.35*wave),c.out.clone().multiplyScalar(1.35),z.clone().multiplyScalar(1.35)).setPosition(p.addScaledVector(c.out,.002));
       this.rings.setMatrixAt(n++,m);
     }
-    this.rings.count=n;this.rings.instanceMatrix.needsUpdate=true;if(c.at-LIFE.segments*.0115>c.long||(!n&&c.at>c.long)){this.climber=null;this.rings.count=0;}
+    show(this.rings,n);if(c.at-LIFE.segments*.0115>c.long||(!n&&c.at>c.long)){this.climber=null;show(this.rings,0);}
   }
   flyRound(dt,calm){
     if(!this.lamp||!this.fly)return;
@@ -196,7 +203,7 @@ export class RoomLife{
       body.compose(p,q.setFromEuler(e.set(rest?Math.PI:.3*Math.sin(t*5+i),-a,0,'YXZ')),k.setScalar(1.3));this.fly.setMatrixAt(i,body);
       for(const side of [0,1]){const beat=rest?.10:1.0*Math.sin(t*46+i*2);m.makeRotationZ((side?1:-1)*beat);if(!side)m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));this.vanes.setMatrixAt(i*2+side,m.premultiply(body));}
     }
-    this.fly.count=n;this.vanes.count=n*2;this.fly.instanceMatrix.needsUpdate=this.vanes.instanceMatrix.needsUpdate=true;
+    show(this.fly,n);show(this.vanes,n*2);
   }
   /** Late, and only when nobody is near: water runs by itself for a moment. */
   leaveTap(dt,eye,quiet){
@@ -205,7 +212,7 @@ export class RoomLife{
     const body=this.zone.dispensers.find(b=>{const d=Math.hypot(b.position.x-eye.x,b.position.z-eye.z);return d>6&&d<19;});if(!body)return;
     waterSound(this.sound,{x:body.position.x,y:1,z:body.position.z},{alone:true});this.log.push({kind:'tap',x:body.position.x,z:body.position.z,count:0});
   }
-  clear(){this.crawlers.length=0;this.climber=null;for(const mesh of [this.body,this.legs,this.feelers,this.rings,this.fly,this.vanes])if(mesh)mesh.count=0;}
+  clear(){this.crawlers.length=0;this.climber=null;for(const mesh of [this.body,this.legs,this.feelers,this.rings,this.fly,this.vanes])if(mesh)show(mesh,0);}
 }
 const kept=new Map();
 /** Called every frame by the frame loop; makes what is missing for the floor one is on. */

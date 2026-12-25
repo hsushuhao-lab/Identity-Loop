@@ -170,9 +170,6 @@ def main() -> None:
     for p in sorted(glob.glob("public/assets/textures/Ground037_2K-JPG_*.jpg") + glob.glob("public/assets/textures/Asphalt033_2K-JPG_*.jpg")):
         optimize_jpeg_file(p, max_dim=1024, quality=80)
 
-    for p in sorted(glob.glob("public/assets/models/fern_02/textures/*_2k.jpg") + glob.glob("public/assets/models/shrub_02/textures/*_2k.jpg")):
-        optimize_jpeg_file(p, max_dim=1024, quality=80)
-
     for p in sorted(
         glob.glob("public/assets/textures/Terrazzo001_2K-JPG_*.jpg")
         + glob.glob("public/assets/textures/Wood051_2K-JPG_*.jpg")

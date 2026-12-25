@@ -6,6 +6,7 @@ import * as K from './WingKit.js';
 import {installLobbyWings} from './LobbyWings.js';
 import {wreath} from './Greenery.js';
 import {installDispensers} from './WaterDispensers.js';
+import {zoneParts} from './RoomLife.js';
 export {tendRooms} from './RoomLife.js';
 import {groundClinics,secondClinics,upperClinics} from './ClinicRooms.js';
 
@@ -470,4 +471,4 @@ const floors={
 
 /** Adds the new rooms of one floor. Call once, after the floor and its fixed
  * furniture stand and before the walls are papered. */
-export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);}
+export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);zoneParts(zone);}
