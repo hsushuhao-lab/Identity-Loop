@@ -29,7 +29,7 @@ const detailedViews=[
   ['secondary-201','second_campus_2f',[65.28,-7.76],[65.805,.86,-8.672]]
 ];
 const documents=[
-  ['first_campus_4f','WING_4F_WHEELCHAIR',[17.14,-.2],[17.14,1.6,-1.4],/輪椅/]
+  ['first_campus_4f','WING_4F_WHEELCHAIR',[15.6,-1.42],[17.09,1.62,-1.42],/輪椅/]
 ];
 const capture=async(page,filename,view)=>{
   const info=await page.evaluate(async view=>{

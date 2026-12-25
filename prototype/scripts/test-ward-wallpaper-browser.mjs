@@ -189,6 +189,7 @@ const furnishingViews={
   ward_service_annex:{eye:[-2.3,6.3],aim:[-5.88,1.55,5.7]},
   b2_archive:{eye:[-1.97,-.77],aim:[-2.95,1.32,1.82]},
   b1_dispatch_hub:{eye:[6.96,-14.35],aim:[8.80,1.50,-13.75]},
+  first_campus_4f:{eye:[-3.15,1.35],aim:[-3.15,1.62,.13]},
   first_campus_1f:{eye:[14.95,-.76],aim:[17.75,1.65,-.72]},
   skybridge:{eye:[6.08,.15],aim:[6.95,.68,1.68]}
 };
@@ -368,14 +369,14 @@ async function surveyZones(before) {
           // left the poster selectable while covering its bottom half.
           const poster=root.getObjectByName('EraPosterFace/poster_01_restraint_sop');
           const notice=root.getObjectByName('WallSound_Notice');
-          const target=zone==='first_campus_1f'?poster:zone==='ward_service_annex'?notice:null;
+          const target=zone==='first_campus_4f'?poster:zone==='ward_service_annex'?notice:null;
           if(target){
             const box=c.colliders[0].clone().setFromObject(target),center=box.getCenter(c.position.clone());
             const span=box.getSize(center.clone()),ray=new c.raycaster.constructor();
-            const front=c.position.x<center.x?-1:1;
+            const face=span.x<span.z?'x':'z',along=face==='x'?'z':'x',front=c.position[face]<center[face]?-1:1;
             clearSight=[];
             for(const dz of [-.42,0,.42])for(const dy of [-.4,0,.4]){
-              const point=center.clone();point.x+=front*(span.x/2+.002);point.z+=dz*span.z;point.y+=dy*span.y;
+              const point=center.clone();point[face]+=front*(span[face]/2+.002);point[along]+=dz*span[along];point.y+=dy*span.y;
               ray.set(c.position,point.clone().sub(c.position).normalize());ray.far=c.position.distanceTo(point);
               const blocked=ray.intersectObject(root,true).find(hit=>{
                 for(let a=hit.object;a;a=a.parent)if(a.userData.furnishingKind)return true;
@@ -395,7 +396,7 @@ async function surveyZones(before) {
         assert(inspected.uvError<.001 && !inspected.invalidWalls,zone+' wallpaper projection '+inspected.uvError);
         if(zone==='skybridge')assert.equal(inspected.glassPanes,2);
         if(zone==='second_campus_2f')assert(inspected.styles.linen&&inspected.styles.clinic);
-        if(['first_campus_1f','ward_service_annex'].includes(zone)){
+        if(['first_campus_4f','ward_service_annex'].includes(zone)){
           assert(inspected.clearSight?.length===9&&inspected.clearSight.every(s=>!s.blocked&&s.inView),zone+' sign not fully visible from the survey viewpoint');
         }
         for(const id of inspected.documents){

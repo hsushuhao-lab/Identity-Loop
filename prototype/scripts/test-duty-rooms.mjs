@@ -23,6 +23,9 @@ for(const [id,prefix,[x1,z1,x2,z2],from,needs] of ROOMS){
   const open=(x,z)=>!c.checkCollision(x,z)&&c.supportedHeight(x,z)!==null,step=.15,reach=new Set(),todo=[[Math.round(from[0]/step),Math.round(from[1]/step)]],key=(i,j)=>i+','+j;
   while(todo.length){const [i,j]=todo.pop();if(reach.has(key(i,j))||i*step<x1-1||i*step>x2+1||j*step<z1-1||j*step>z2+1||!open(i*step,j*step))continue;reach.add(key(i,j));for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])todo.push([i+a,j+b]);}
   assert(reach.size*step*step>9,`${prefix}: only ${(reach.size*step*step).toFixed(1)} m² to stand on`);
+  // Every corner that is free to stand in can be walked to (5F: behind its own closed store cupboard, z below 4.9, nobody can).
+  let cut=0;for(let i=Math.ceil(x1/step);i*step<=x2;i++)for(let j=Math.ceil((prefix==='DutyRoom5F'?4.9:z1)/step);j*step<=z2;j++)if(open(i*step,j*step)&&!reach.has(key(i,j)))cut++;
+  assert(cut*step*step<.6,`${prefix}: ${(cut*step*step).toFixed(1)} m² is cut off by the furniture`);
   const at=new THREE.Vector3(),ray=new THREE.Raycaster();
   for(const need of needs){
     const targets=zone.interactables.filter(o=>o.isObject3D&&(o.userData?.id===need||o.userData?.doorId===need));assert(targets.length,`${prefix}: ${need} is gone`);
