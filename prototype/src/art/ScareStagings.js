@@ -744,14 +744,14 @@ class VentHand extends Staging {
   static stage(env) {
     const eye = env.controller.position, f = horizontalForward(env).clone();
     const right = { x: -f.z, z: f.x };
-    for (const d of [1.95, 1.7, 2.3]) {
+    for (const d of [1.65, 1.5, 2.0]) {
       if (freeRun(env, eye.x, eye.z, f.x, f.z, d + .4) < d + .19) continue;
       // Keep clear of the lamps that run down the middle of a hall.
       for (const side of [0, .75, -.75]) {
         const x = eye.x + f.x * d + right.x * side, z = eye.z + f.z * d + right.z * side;
         if (side && !standable(env, x, z)) continue;
         const ceiling = ceilingAbove(env, x, z);
-        if (!ceiling.fitting && [[.55, 0], [-.55, 0], [0, .55], [0, -.55]].every(([ox, oz]) => {
+        if (!ceiling.fitting && [[.7, 0], [-.7, 0], [0, .7], [0, -.7]].every(([ox, oz]) => {
           const near = ceilingAbove(env, x + ox, z + oz);
           return !near.fitting && Math.abs(near.y - ceiling.y) < .03;
         })) return new VentHand(env, x, z, ceiling);
@@ -772,18 +772,18 @@ class VentHand extends Staging {
     // Among the grains hangs what is too fine to fall: a veil with streaks in it, never a cloud.
     const veil = paint(128, 192, (c, w, h) => {
       let seed = 5; const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 26; i++) {
-        const px = w * (.5 + (next() - .5) * .72), top = h * next() * .25, long = h * (.35 + .5 * next()), wide = 3 + 9 * next(), edge = 1 - Math.abs(px / w - .5) * 1.7;
+      for (let i = 0; i < 44; i++) {
+        const px = w * (.5 + (next() - .5) * .72), top = h * next() * .25, long = h * (.35 + .5 * next()), wide = 1 + 3.5 * next(), edge = 1 - Math.abs(px / w - .5) * 1.7;
         const g = c.createLinearGradient(0, top, 0, top + long);
-        g.addColorStop(0, 'rgba(206,204,190,0)'); g.addColorStop(.3, `rgba(206,204,190,${(.10 * edge).toFixed(3)})`); g.addColorStop(1, 'rgba(206,204,190,0)');
+        g.addColorStop(0, 'rgba(206,204,190,0)'); g.addColorStop(.3, `rgba(206,204,190,${((.075) * edge).toFixed(3)})`); g.addColorStop(1, 'rgba(206,204,190,0)');
         c.fillStyle = g; c.fillRect(px - wide, top, wide * 2, long);
       }
       for (let i = 0; i < 320; i++) {
         const px = w * (.5 + (next() - .5) * .9 * next()), py = h * next(), r = .35 + .8 * next();
-        c.fillStyle = `rgba(222,219,205,${(.10 + .34 * next()).toFixed(3)})`; c.fillRect(px, py, r, r);
+        c.fillStyle = `rgba(222,219,205,${(.05 + .20 * next()).toFixed(3)})`; c.fillRect(px, py, r, r);
       }
     });
-    this.dust = veil ? [0, 1, 2].map(i => plane(this.root, veil, .52 + .12 * i, .95, { opacity: 0, x: .10 * Math.sin(i * 2.3), z: .04 + .12 * i })) : [];
+    this.dust = veil ? [0, 1, 2].map(i => plane(this.root, veil, .74 + .16 * i, 1.35, { opacity: 0, x: .10 * Math.sin(i * 2.3), z: .04 + .12 * i })) : [];
     this.maxLife = 30;
     this.cue('ventRattle', this.anchor);
     this.show();
@@ -798,7 +798,7 @@ class VentHand extends Staging {
     for (const [i, d] of this.dust.entries()) {
       const start = this.phase === 'precursor' ? .24 + i * .34 : this.phase === 'payoff' ? .04 + i * .16 : CEILING_TIMES.shut + i * .1;
       const t = this.pt - start, on = t > 0 && t < 2.6; d.visible = on; if (!on) continue;
-      d.position.y = -this.hands.sag - .44 - .26 * t; d.material.opacity = .62 * smooth(t, 0, .35) * (1 - smooth(t, .9, 2.6));
+      d.position.y = -this.hands.sag - .55 - .24 * t; d.material.opacity = .22 * smooth(t, 0, .35) * (1 - smooth(t, .9, 2.6));
       d.scale.set(.8 + .22 * t, .55 + .30 * t, 1); d.rotation.y = this.toward;
     }
   }
@@ -830,7 +830,7 @@ class VentHand extends Staging {
 function ventTone(tone) {
   const c = new THREE.Color(tone ?? 0x7d8678);
   if (tone === undefined || c.r + c.g + c.b > 2.2) c.set(0x7d8678);
-  return c.multiplyScalar(.86);
+  return c.multiplyScalar(.80);
 }
 
 function buildGurney() {

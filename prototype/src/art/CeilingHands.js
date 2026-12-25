@@ -16,7 +16,7 @@ export const TILE=.60;
 export const CEILING_TIMES=Object.freeze({open:1.55,fingers:2.35,down:.72,reach:4.1,shut:1.25,away:2.6});
 export const UPPER=.285,FOREARM=.258,HAND=.19;
 /** How far the ceiling hangs down: while something crawls, and with an arm's weight in it. */
-export const SAG=Object.freeze({before:.11,most:.30,after:.05});
+export const SAG=Object.freeze({before:.14,most:.46,after:.05});
 
 /** Eased steps through [time, ...values]. */
 function through(keys,t,out){
@@ -26,8 +26,8 @@ function through(keys,t,out){
 }
 // Where the wrist goes while it searches, below the middle of the sagging frame. Not a wave: it
 // tries one side, waits, tries lower, comes across, and then knows.
-const SEARCH=[[0,.03,-.255,.20],[.30,.03,-.255,.20],[.82,-.175,-.215,.215],[1.12,-.180,-.222,.215],[1.42,-.10,-.300,.255],[1.62,-.085,-.300,.255],
-  [2.16,.175,-.225,.285],[2.38,.180,-.232,.285],[2.80,.045,-.305,.290],[2.95,.035,-.292,.285],[4.2,.035,-.292,.285]];
+const SEARCH=[[0,.02,-.300,0.245],[.30,.02,-.300,0.245],[.82,-.185,-.250,0.260],[1.12,-.190,-.258,0.260],[1.42,-.11,-.345,0.300],[1.62,-.095,-.345,0.300],
+  [2.16,.150,-.275,0.330],[2.38,.155,-.282,0.330],[2.80,.030,-.350,0.335],[2.95,.020,-.336,0.330],[4.2,.020,-.336,0.330]];
 const STILL=2.95; // from here it does not move at all
 // Fingers over an edge: along the top of the tile, down across it, and back under.
 const EDGE={thumb:[-.45,-.1,-.25,.60],index:[.34,1.42,.80,.05],middle:[.30,1.46,.84,0],ring:[.32,1.44,.82,-.05],little:[.40,1.36,.78,-.13]};
@@ -55,9 +55,9 @@ export class CeilingHands{
   constructor({skin=null,tile=null,dark=null,steel=null,tone=0x7d8678,noRay=()=>{}}={}){
     const root=this.root=new THREE.Group();root.name='CeilingHands';
     const own=(geometry,material,x=0,y=0,z=0,parent=root)=>{const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.raycast=noRay;parent.add(m);return m;};
-    this.skin=skin||new THREE.MeshStandardMaterial({name:'CeilingHands/Skin',color:0xb09d8a,vertexColors:true,roughness:.72,emissive:0x12120e});
-    dark??=new THREE.MeshBasicMaterial({color:0x010202});steel??=new THREE.MeshLambertMaterial({color:0x7f8985});tile??=new THREE.MeshLambertMaterial({color:tone});
-    this.void=own(new THREE.PlaneGeometry(TILE+.10,TILE+.10).rotateX(Math.PI/2),dark,0,-.002,0);this.void.name='CeilingHands_Gap';
+    this.skin=skin||new THREE.MeshStandardMaterial({name:'CeilingHands/Skin',color:0xc6b29d,vertexColors:true,roughness:.70,emissive:0x2b2a23});
+    dark??=new THREE.MeshBasicMaterial({color:0x010202});steel??=new THREE.MeshLambertMaterial({color:0x7f8985});tile??=new THREE.MeshLambertMaterial({color:tone,emissive:new THREE.Color(tone).multiplyScalar(.20)});
+    this.void=own(new THREE.PlaneGeometry(TILE-.006,TILE-.006).rotateX(Math.PI/2),dark,0,-.002,0);this.void.name='CeilingHands_Gap';
     // The grid that carries the tile, and the ceiling round it that comes down with it.
     this.frame=new THREE.Group();root.add(this.frame);
     for(const s of [-1,1]){own(new THREE.BoxGeometry(TILE+.03,.012,.022),steel,0,-.004,s*TILE/2,this.frame);own(new THREE.BoxGeometry(.022,.012,TILE+.03),steel,s*TILE/2,-.004,0,this.frame);}
@@ -80,7 +80,7 @@ export class CeilingHands{
     const N=6,position=[],index=[];this.flap=[];
     for(let side=0;side<4;side++){
       const c=[1,0,-1,0][side],s=[0,1,0,-1][side],first=position.length/3;
-      for(let r=0;r<=N;r++)for(const e of [-1,1]){const t=r/N,d=lerp(.60,TILE/2+.004,t),w=(d-.012)*e;position.push(d*s+w*c,0,d*c-w*s);this.flap.push(t);
+      for(let r=0;r<=N;r++)for(const e of [-1,1]){const t=r/N,d=lerp(.80,TILE/2+.004,t),w=(d-.012)*e;position.push(d*s+w*c,0,d*c-w*s);this.flap.push(t);
         if(e>0&&r<N){const a=first+r*2;index.push(a,a+2,a+1,a+1,a+2,a+3);}}
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setIndex(index);g.computeVertexNormals();return g;
@@ -206,7 +206,7 @@ export class CeilingHands{
       const s=Math.max(0,t-T.down);through(SEARCH,shake?s:s>.3?3:0,k);
       const quiet=this.quiet=smoothstep(s,STILL-.12,STILL);
       const alive=shake*(1-quiet)*swing,tremor=alive*(.0016*Math.sin(t*57)+.0013*Math.sin(t*71+1));
-      S.set(.022,lerp(.36,.120,lead),lerp(-.10,-.005,lead));S.x+=.018*Math.sin(s*1.9)*alive;S.y+=.010*Math.sin(s*2.6+1)*alive;
+      S.set(.022,lerp(.36,.085,lead),lerp(-.10,-.005,lead));S.x+=.018*Math.sin(s*1.9)*alive;S.y+=.010*Math.sin(s*2.6+1)*alive;
       W.set(lerp(-.02,k[0],swing),lerp(.10,k[1],swing)-.045*spring,lerp(.03,k[2],swing)+.030*spring);W.x+=tremor+.006*Math.sin(s*5.1)*alive;W.y+=tremor*.8;
       // Towards the player, from the shoulder.
       _t.set(W.x,0,W.z).applyAxisAngle(UP,toward*.8*swing);W.x=clamp(_t.x,-.27,.29);W.z=_t.z;
@@ -226,7 +226,7 @@ export class CeilingHands{
     }
     // Gone: the hand closes, the wrist goes first, the elbow last.
     const up=smoothstep(t,.0,.40),last=smoothstep(t,.20,.58);
-    W.copy(this.was??V(.035,-.29,.285)).lerp(_t.set(.01,.20,.09),up*up*(3-2*up));S.set(.022-.075*smoothstep(t,0,.15),lerp(.120,.42,last),lerp(-.005,-.03,last));
+    W.copy(this.was??V(.035,-.29,.285)).lerp(_t.set(-.02,.20,.15),up*up*(3-2*up));W.z=lerp((this.was??_t).z,.12,smoothstep(t,0,.19));S.set(.022-.075*smoothstep(t,0,.15),lerp(.085,.42,last),lerp(-.005,-.03,last));
     this.lay(arm,S,W,_v.set(lerp(1,.45,last),lerp(-.42,.5,last),.30),_t.set(-.05,lerp(-1,-.75,up),lerp(.32,.9,up)),_u.set(-.16,-.25,.95));this.fingers(arm,OPEN,TAKE,t,[.05,.03,.02,.0,.0],[.16,.14,.12,.12,.12]);this.before=undefined;
   }
   /** Fingers that feel about, never two alike. */
@@ -242,8 +242,8 @@ export class CeilingHands{
     arm.limb.visible=come>.02&&gone<.98;if(!arm.limb.visible)return;
     // It lies on the tile, so it goes where the tile goes.
     const edge=this.panel.position.z+TILE/2-.004,top=this.panel.position.y+.010,k=come*(1-gone),jolt=.0018*shake*load*Math.sin(t*49);
-    _b.set(-.115,top+.030-.004*load,lerp(edge-.24,edge-.127+.004*load,k)+jolt);_a.set(-.20,.24,-.52);
-    this.lay(arm,_a,_b,_v.set(-.6,.9,.2),_t.set(.05,-.10-.05*load,1),_u.set(.04,-1,-.10));
+    _b.set(-.125,top+.026-.006*load,lerp(edge-.24,edge-.113+.004*load,k)+jolt);_a.set(-.17,.115,-.60);
+    this.lay(arm,_a,_b,_v.set(-1,.25,0),_t.set(.05,-.16-.06*load,1),_u.set(.04,-1,-.10));
     const flat=blendPose(EDGE,OPEN,.55,this.flat??={});
     if(phase==='precursor')this.fingers(arm,flat,EDGE,t,[T.open+.2,T.open+.20,T.open+.32,T.open+.47,T.open+.60],[.2,.16,.16,.17,.18]);
     else if(phase==='payoff'){const pose=blendPose(EDGE,EDGE,0,arm.pose);for(const f of FINGERS.slice(1)){pose[f][0]-=.10*load;pose[f][1]+=.10*load;pose[f][2]+=.10*load+.02*shake*Math.sin(t*43);}arm.hand.set(pose);}
