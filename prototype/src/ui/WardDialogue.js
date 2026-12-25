@@ -8,6 +8,7 @@ import {secretaryReply} from '../story/Administration.js';
 import {fileChalk,chalkScenes,chalkEnding} from '../story/ShiftStory.js';
 import {interviewTopic,interviewLead} from '../story/NightInterviews.js';
 import {setPortrait} from './DialoguePortrait.js';
+import {dialogueStage} from './DialogueStage.js';
 import {annieStory,noteRule,galleryRules} from '../story/HospitalRules.js';
 import {settleCase} from '../story/NightFinds.js';
 import {rules,wardLead,wardScene,answerCup,breaksWardRule,recordStop,reviewDossier,fileReview} from '../story/WardTape.js';
@@ -39,6 +40,8 @@ function openCard(manager){
  d.oncancel=event=>{event.preventDefault();if(!paper.hidden)toggle();else close('leave');};
  function key(event){
    if(event.ctrlKey||event.altKey||event.metaKey)return;
+   // The shared stage owns typing, the answer cursor (W/S or arrows, then E), R for the rule sheet and L for the log.
+   if(dialogueStage.cardKey(event,d,{paper,tab,toggle})){event.stopImmediatePropagation();return;}
    event.stopImmediatePropagation();
    if(event.repeat)return;
    if(event.code==='KeyE'){
@@ -78,6 +81,7 @@ function openCard(manager){
      window.addEventListener('keydown',key,true);
    }
    nav.firstElementChild?.focus({preventScroll:true});
+   dialogueStage.card(d,{kicker,title,body,caption,options});
  }
  return {d,render,toggle,close,result,tab};
 }

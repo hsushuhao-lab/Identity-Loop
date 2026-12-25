@@ -16,6 +16,7 @@ import {mountQuestions,speakerRole} from './AskWitness.js';
 import { nightGuardOnDuty } from '../story/NightGuardPresence.js';
 
 import {setPortrait} from './DialoguePortrait.js';
+import {dialogueStage} from './DialogueStage.js';
 import {witnessesByName} from '../story/NightInterviews.js';
 const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
@@ -207,7 +208,7 @@ export class UIManager {
     document.getElementById('subtitle-skip')?.addEventListener('click',event=>{
       event.stopPropagation();this.finishDialoguePage();
     });
-    document.getElementById('subtitle-next')?.addEventListener('click',()=>this.advanceDialogue());
+    document.getElementById('subtitle-next')?.addEventListener('click',()=>this.confirmDialogue());
     document.getElementById('btn-close-archive')?.addEventListener('click',event=>{
       event.stopPropagation();
       this.closeArchiveDocument();
@@ -299,7 +300,7 @@ export class UIManager {
     });
 
     this.subtitleEl?.addEventListener('click',event=>{
-      if(this.dialogueSequence&&!event.target?.closest?.('#subtitle-next'))this.advanceDialogue();
+      if(this.dialogueSequence&&!event.target?.closest?.('#subtitle-next,.ask-witness,.ds-log-open'))this.confirmDialogue();
     });
 
     document.addEventListener('keydown', event => {
@@ -315,7 +316,7 @@ export class UIManager {
         event.stopImmediatePropagation();
         if (!event.repeat) {
           this.skipSequence=this.dialogueSequence;
-          this.advanceDialogue();
+          this.confirmDialogue();
         }else if(this.skipSequence===this.dialogueSequence){
           this.finishDialoguePage();
         }
@@ -326,7 +327,7 @@ export class UIManager {
           !event.target?.closest?.('button,input,select,textarea,summary,a')) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (!event.repeat) this.advanceDialogue();
+        if (!event.repeat) this.confirmDialogue();
       }
     }, true);
 
@@ -438,6 +439,11 @@ export class UIManager {
     while(current&&this.dialogueSequence===current)this.advanceDialogue();
   }
 
+  // The player's key or click: finish the typing, turn the page, then move on.
+  confirmDialogue() {
+    if(!dialogueStage.confirm())this.advanceDialogue();
+  }
+
   advanceDialogue() {
     const sequence = this.dialogueSequence;
     if (!sequence) return;
@@ -448,6 +454,7 @@ export class UIManager {
       this.subtitleEl.classList.remove('visible','dialogue-clickable');
       this.subtitleEl.querySelector('.subtitle-action').hidden=true;
       sequence.onComplete?.();
+      if(!this.dialogueSequence)dialogueStage.lineEnd();
       this.onDialogueChange?.(false);
       return;
     }
@@ -486,6 +493,7 @@ export class UIManager {
     this.subtitleSpeakerEl.textContent=shownSpeaker;
     this.subtitleTextEl.textContent=shownText;
     this.recordDialogueHistory(shownSpeaker,shownText);
+    dialogueStage.line(this,{speaker:photoSpeaker,shown:shownSpeaker,text:shownText,sequence});
     if(this.shiftManager){
       mountQuestions(this.subtitleEl.querySelector('.subtitle-copy'),this.shiftManager,sequence?speakerRole(photoSpeaker):null);
       this.subtitleEl.scrollTop=0;
@@ -1245,6 +1253,7 @@ export class UIManager {
       button.dataset.workflow=side===systemTrap?'STANDARD WORKFLOW':'MANUAL REVIEW';
     }
     this.storyChoiceModal?.classList.add('active');
+    if(conversation)dialogueStage.choice(this,{title,body,primary,secondary});
     if(systemTrap)requestAnimationFrame(()=>document.getElementById(`btn-story-${systemTrap}`)?.focus());
   }
 
@@ -1262,11 +1271,13 @@ export class UIManager {
       soundManager.playComputerBeep();
       return;
     }
+    if(this.storyChoiceModal?.classList.contains('story-conversation'))dialogueStage.picked(this,this.storyChoiceBaseLabels?.[side]);
     this.closeStoryChoice(false);
     fn();
   }
 
   closeStoryChoice(resume=true){
+    dialogueStage.choiceEnd();
     this.storyChoiceModal?.classList.remove('active','story-system-choice','story-conversation','order-slip','has-order-stamp');
     for(const side of ['primary','secondary']){
       const button=document.getElementById(`btn-story-${side}`);

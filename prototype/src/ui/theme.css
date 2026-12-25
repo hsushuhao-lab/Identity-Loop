@@ -1,0 +1,170 @@
+/* 夜班迴廊 design language.
+   One small set of tokens for every panel: enamel green ground, brass frame,
+   parchment text, warning red. Serif for titles, one sans for body copy.
+   Dialogue, HUD, notices, journal, settings and menus all read these. */
+:root {
+  --il-enamel-950: #060e0c;
+  --il-enamel-900: #0b1816;
+  --il-enamel-800: #11231f;
+  --il-enamel-700: #19322c;
+  --il-enamel-600: #24463e;
+  --il-brass: #c2a46c;
+  --il-brass-hi: #ecd29a;
+  --il-brass-lo: #7d6d49;
+  --il-parchment: #f1ead6;
+  --il-parchment-2: #cfcab4;
+  --il-parchment-3: #9aa697;
+  --il-alert: #c9523f;
+  --il-alert-hi: #f3a085;
+  --il-ok: #9ad8bb;
+
+  --il-font-title: "Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",serif;
+  --il-font-body: "Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif;
+
+  --il-radius: 3px;
+  --il-line: 1px solid var(--il-brass-lo);
+  --il-line-hi: 1px solid var(--il-brass);
+  --il-panel: linear-gradient(168deg, #152b26f7 0%, #0d1b18fa 58%, #0a1513fc 100%);
+  --il-panel-solid: linear-gradient(168deg, #152b26, #0b1715);
+  --il-shadow: 0 14px 40px #020706b0, 0 2px 0 #ffffff0a inset;
+  --il-focus: 0 0 0 2px var(--il-enamel-950), 0 0 0 4px var(--il-brass-hi);
+}
+
+/* Panel: every floating surface. */
+.il-panel {
+  color: var(--il-parchment);
+  background: var(--il-panel);
+  border: var(--il-line);
+  border-radius: var(--il-radius);
+  box-shadow: var(--il-shadow);
+  font-family: var(--il-font-body);
+}
+/* Double brass rule: the inner hairline every panel shares. */
+.il-panel-rule { position: relative; }
+.il-panel-rule::after {
+  content: ""; position: absolute; inset: 4px; pointer-events: none;
+  border: 1px solid #c2a46c2e; border-radius: 1px;
+}
+.il-title {
+  font-family: var(--il-font-title); font-weight: 600; letter-spacing: .08em; color: var(--il-parchment);
+}
+.il-kicker {
+  font: 600 12px/1.4 var(--il-font-body); letter-spacing: .2em; color: var(--il-brass);
+}
+
+/* Button: one shape, three weights. */
+.il-btn {
+  display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box;
+  min-height: 44px; padding: 8px 16px; cursor: pointer; touch-action: manipulation;
+  color: var(--il-parchment); background: linear-gradient(180deg, #1d3832, #14292400);
+  background-color: var(--il-enamel-800);
+  border: var(--il-line); border-radius: var(--il-radius);
+  font: 500 16px/1.45 var(--il-font-body); letter-spacing: .02em; text-align: left;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.il-btn:is(:hover, :focus-visible) {
+  background-color: var(--il-enamel-600); border-color: var(--il-brass-hi); color: #fffaf0; outline: none;
+}
+.il-btn:focus-visible { box-shadow: var(--il-focus); }
+.il-btn:active { background-color: var(--il-enamel-700); }
+.il-btn[disabled] { opacity: .5; cursor: default; }
+.il-btn-primary { border-color: var(--il-brass); background-color: var(--il-enamel-600); }
+.il-btn-danger { border-color: var(--il-alert); color: #ffe3d8; background-color: #3a1d18; }
+.il-btn-ghost { background: none; border-color: transparent; color: var(--il-parchment-2); min-height: 0; padding: 4px 8px; }
+
+.il-kbd, .il-btn kbd {
+  display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 5px; box-sizing: border-box;
+  color: var(--il-brass-hi); background: #0a1614; border: 1px solid var(--il-brass-lo); border-bottom-width: 2px;
+  border-radius: var(--il-radius); font: 600 12px/1 ui-monospace,"SFMono-Regular",Menlo,monospace; letter-spacing: 0;
+}
+
+.il-sr {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* ---------- one skin for the floating panels ----------
+   :not(#_#_) only lifts these above the older per-panel colours. */
+:is(#hospital-hud-bar, #task-panel, #interaction-prompt, #control-hint, #quality-settings, #evidence-toast, #mainline-pulse, #look-hint, #touch-control-status):not(#_#_) {
+  color: var(--il-parchment); background: var(--il-panel); border-color: var(--il-brass-lo); border-radius: var(--il-radius);
+  box-shadow: 0 10px 28px #02070690;
+}
+:is(#hospital-hud-bar, #mainline-pulse):not(#_#_) { border-inline-start: 3px solid var(--il-brass); }
+#system-notice p:not(#_#_) {
+  color: var(--il-parchment); background: var(--il-panel); border: 1px solid var(--il-brass-lo); border-left: 3px solid var(--il-brass);
+  border-radius: var(--il-radius); font-family: var(--il-font-body);
+}
+#system-notice p[data-tone="warn"]:not(#_#_) { border-left-color: var(--il-alert); color: #ffe0d2; }
+#interaction-prompt:not(#_#_) kbd, #task-panel:not(#_#_) kbd, .travel-key:not(#_#_) {
+  color: var(--il-brass-hi); background: #0a1614; border: 1px solid var(--il-brass-lo); border-bottom-width: 2px; border-radius: var(--il-radius);
+}
+:is(#mainline-pulse-title, .hud-location, .journal-header h2, #identity-loop-panel .identity-loop-heading, .archive-reader-header h2):not(#_#_) {
+  font-family: var(--il-font-title);
+}
+
+/* One button shape everywhere outside paper and the HIS screen. */
+:is(#task-panel, #quality-settings, #system-notice, #control-hint, #shift-menu, #restart-confirm, #rounds-hud, #rounds-map, #context-recovery, #hospital-panel, #identity-loop-panel:not(.m9-open)) button:not(#_#_),
+:is(.journal-tab, .journal-filter-btn, #journal-sheet, #btn-close-journal, .elevator-info button):not(#_#_) {
+  border-radius: var(--il-radius); border-color: var(--il-brass-lo); font-family: var(--il-font-body);
+}
+:is(#task-panel, #quality-settings, #system-notice, #control-hint, #shift-menu, #restart-confirm, #rounds-hud, #rounds-map, #context-recovery, #hospital-panel, #identity-loop-panel:not(.m9-open)) button:is(:hover, :focus-visible):not(:disabled):not(#_#_),
+:is(.journal-tab, .journal-filter-btn, #journal-sheet, #btn-close-journal, .elevator-info button):is(:hover, :focus-visible):not(:disabled):not(#_#_) {
+  border-color: var(--il-brass-hi);
+}
+:is(#task-panel, #quality-settings, #system-notice, #control-hint, #shift-menu, #restart-confirm, #journal-modal, #elevator-cutscene, #identity-loop-panel) :is(button, summary, select, input, a):focus-visible:not(#_#_) {
+  outline: 2px solid var(--il-brass-hi); outline-offset: 2px;
+}
+#shift-menu button:not(#_#_), #restart-confirm button:not(#_#_) { font-family: var(--il-font-title); }
+:is(.journal-tag, .travel-objective-badge, .journal-filter-btn):not(#_#_) { border-radius: var(--il-radius); }
+button.travel-target:not(#_#_) { border-color: var(--il-brass-hi); box-shadow: 0 0 0 1px #ecd29a55; }
+
+/* Settings drawer. */
+#quality-settings:not(#_#_) { accent-color: var(--il-brass); font-family: var(--il-font-body); }
+#quality-settings:not(#_#_) summary { font: 600 15px/1.7 var(--il-font-title); letter-spacing: .14em; }
+#quality-settings:not(#_#_) select {
+  color: var(--il-parchment); background: var(--il-enamel-900); border: 1px solid var(--il-brass-lo); border-radius: var(--il-radius);
+  padding: 4px 8px; font: 500 14px/1.4 var(--il-font-body);
+}
+#quality-settings:not(#_#_) button { color: var(--il-parchment); background: var(--il-enamel-700); }
+#quality-settings:not(#_#_) a { color: var(--il-brass-hi); }
+
+/* The 1998 roster keeps its paper files inside the shared frame. */
+body.identity-route-mode #identity-loop-panel.m9-open:not(#_#_) {
+  background: var(--il-panel-solid); border: 1px solid var(--il-brass); border-radius: var(--il-radius);
+}
+.case-board :is(.identity-entry-defer, .case-file label, .case-file button):not(#_#_) { border-radius: var(--il-radius); }
+.case-board .identity-entry-submit:not(#_#_) { background: var(--il-alert); border-radius: var(--il-radius); font-family: var(--il-font-title); }
+.case-board .identity-entry-submit:disabled:not(#_#_) { background: #443b35; }
+
+/* Paper stays paper, in the same type and with the same corner. */
+:is(.ward-card article, #bed33-modal .bed33-form, #story-choice-modal.order-slip .bed33-form, .archive-reader, .journal-book, .case-file):not(#_#_) {
+  border-radius: var(--il-radius);
+}
+:is(#bed33-modal, #story-choice-modal.order-slip) .bed33-form-actions button:not(#_#_) { border-radius: var(--il-radius); font-family: var(--il-font-body); }
+
+/* A plain prompt (not a conversation, a paper slip or the HIS screen) is a panel like the rest. */
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form:not(#_#_) {
+  color: var(--il-parchment); background: var(--il-panel-solid); border: 1px solid var(--il-brass); border-radius: var(--il-radius);
+  box-shadow: var(--il-shadow); font-family: var(--il-font-body);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-header:not(#_#_) {
+  color: var(--il-parchment); background: #0b181699; border-bottom: 1px solid var(--il-brass-lo);
+  font: 600 19px/1.5 var(--il-font-title); letter-spacing: .12em;
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-body:not(#_#_) {
+  color: var(--il-parchment); font: 400 17px/1.75 var(--il-font-body);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-body:not(#_#_) :is(p, summary) { color: inherit; }
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions:not(#_#_) {
+  background: none; border-top: 1px solid #c2a46c2e;
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions button:not(#_#_) {
+  min-height: 46px; color: var(--il-parchment); background: var(--il-enamel-700); border: 1px solid var(--il-brass-lo);
+  border-radius: var(--il-radius); box-shadow: none; font: 500 16px/1.45 var(--il-font-body);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions .btn-primary:not(#_#_) {
+  background: var(--il-enamel-600); border-color: var(--il-brass);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions button:is(:hover, :focus-visible):not(#_#_) {
+  border-color: var(--il-brass-hi); color: #fffaf0; outline: none;
+}
