@@ -12,25 +12,32 @@ export function restoreSideCase(saved) {
 export function hasCaseEvidence(data) { return data.clues.includes('paper') || (data.clues.includes('relay') && data.clues.some(c=>['no_air','air_flow'].includes(c))); }
 export function caseReaction(identity,outcome) {
   const voices={
-    LI:['「驗收單不等於現場通過。先把兩件事分開。」','「原件留下了。未確認的部分也要寫清楚。」','「現在有氣流；這只能證明這段測試回路。」'],
-    ZHANG:['「那年所有人都說完成了，風口卻一直很安靜。」','「你留下了那張單，至少這次沒有把空白塗掉。」','「紙條動了。這次我可以說，我看到了。」'],
-    ZHOU:['「完成章比風聲早了一步。時間不能代替結果。」','「這份紀錄先停在這裡，不急著填上答案。」','「同一個風口，這次的結果不同。把前後都留著。」'],
-    CHEN:['「先看接點，再看風口。手熟悉不代表紀錄正確。」','「回路關好了，原件還在。不要替它補上名字。」','「手記得怎麼做，紙條才告訴我們有沒有做到。」']
+    LI:['「章蓋了，風扇沒轉過。先看現場，再看單子。」','「單子我收走。空著的那一格，誰都不准替她填。」','「缺的那一角補上了。那個章不算數。」'],
+    ZHANG:['「那年大家都說修好了，風口一直沒有聲音。」','「收好。這張不能再有人碰。」','「他敲，我聽見了。這次有人聽見了。」'],
+    ZHOU:['「章比風早到一步。誰急著蓋的？」','「先停在這裡。沒看清楚以前，不蓋。」','「剪口對得上。這一張我看過實物，不是看影本。」'],
+    CHEN:['「先看手邊的東西，再看紙上怎麼寫。」','「東西先帶走。放在牆上，遲早又被人收掉。」','「手記得怎麼敲。敲對了，他就不敲了。」']
   };
   return (voices[identity]||voices.LI)[outcome==='verify'?2:outcome==='archive'?1:0];
 }
 
+/** What the wall knocks, and what it wants to hear back. */
+export const KNOCKS=Object.freeze(['short','short','long']);
+
+/** The one thing to do next in the service corridor. */
 export function caseLead(data){
   const has=id=>data.clues.includes(id);
-  if(data.outcome!=='pending'&&has('family404')&&(data.outcome==='verify'||!data.power&&!data.damper))return '回執已存・母親已收下，從入口回四樓';
-  if(data.outcome==='verify')return '回執已存・回四樓家屬室，讓母親聽那三聲';
-  if(data.outcome==='archive'&&!data.power&&!data.damper)return '回執已存・回家屬室找母親，或重新供電複驗';
-  if(!has('paper')&&!has('relay'))return '西室・核對驗收底聯，或從東室接點開始';
-  if(!has('relay'))return '東室測試台・查看燻黑接點';
-  if(!data.power)return '接點右側・開啟低壓測試電源';
-  if(!data.damper)return '北端風扇右側・開啟擋板讓紙條翻面';
-  if(!has('air_flow'))return '北端・檢查轉動的風扇，讀紙條背面';
-  return '朝出口走・到東牆木板核對 404 回執';
+  if(data.outcome!=='pending')return has('family404')?'這裡沒有事了，從入口回四樓':'回四樓家屬室，把出院單交給母親';
+  if(has('carbon404'))return '看右邊牆上那張 404 出院單';
+  if(!data.power&&!data.damper)return '讓牆上的風扇轉起來：先拉右邊桌上的電源';
+  if(!data.power)return '擋板開了，去拉右邊桌上的電源';
+  if(!data.damper)return '電通了，去轉風扇右邊的擋板';
+  return '貼近風扇，聽牆裡的人敲什麼';
+}
+/** The thing that line is about; the floor arrows lead to it. */
+export function caseTarget(data){
+  if(data.outcome!=='pending')return 'CASE_EXIT';
+  if(data.clues.includes('carbon404'))return 'CASE_REPORT';
+  return !data.power?'CASE_POWER':!data.damper?'CASE_DAMPER':'CASE_FLOW';
 }
 
 export function familyReceipt(sideCase){

@@ -54,13 +54,13 @@ function simulate(brain,nav,p,{seconds=60,dt=1/30,move=null,until=null}={}){
   return {log,types:log.map(e=>e.type),steps,minGap};
 }
 
-check('tuning: faster than a walk, slower than a sprint, even when surging',()=>{
+check('tuning: a little slower than a walk, only a burst is faster, and nothing outpaces a sprint',()=>{
   const t=STALKER_TUNING;
   assert.equal(t.playerWalk,PLAYER_WALK_SPEED,'read from the controller, not copied');
   assert.equal(t.playerSprint,PLAYER_SPRINT_SPEED,'read from the controller, not copied');
   assert(t.search<t.playerWalk&&t.leave<t.playerWalk,'he can be walked away from while he searches');
-  assert(t.hunt>t.playerWalk&&t.hunt<t.playerSprint);
-  assert(t.surge>t.hunt&&t.surge<t.playerSprint);
+  assert(t.hunt>t.playerWalk*.85&&t.hunt<t.playerWalk,'near enough to be felt, slow enough to be left behind');
+  assert(t.surge>t.playerWalk&&t.surge<(t.playerWalk+t.playerSprint)/2+.01);
   assert(t.tired<t.playerWalk);
 });
 
@@ -106,7 +106,10 @@ check('state machine: lurk, notice, chase, strike on a player who only walks',()
       p.x=Math.max(-15.5,p.x-STALKER_TUNING.playerWalk*dt);p.speed=STALKER_TUNING.playerWalk;
     }
   }});
-  assert.deepEqual(run.types.filter(t=>['noticed','chase','caught'].includes(t)),['noticed','chase','caught']);
+  // He walks off, runs out of hall at the far wall and stays there without defending himself.
+  assert.deepEqual(run.types.filter(t=>['noticed','chase','hold','caught'].includes(t)),['noticed','chase','hold','caught']);
+  const hold=run.log.find(e=>e.type==='hold'),cut=run.log.find(e=>e.type==='caught');
+  assert(cut.t-hold.t>=STALKER_TUNING.holdFor[0]-.05,'a hand first, the blade only when nothing is done about it');
   assert.equal(brain.state,'strike');
   assert(run.minGap<STALKER_TUNING.catchRange);
   const chase=run.log.find(e=>e.type==='chase'),notice=run.log.find(e=>e.type==='noticed');
@@ -142,8 +145,39 @@ check('sprinting down a long corridor opens the gap and is never caught, bursts 
   const endGap=Math.hypot(brain.position.x-p.x,brain.position.z-p.z);
   assert(!run.types.includes('caught'));
   assert(endGap>startGap+10,`gap grew from ${startGap} to ${endGap}`);
-  assert(run.types.includes('surge'),'he puts on a burst of speed at least once');
   assert.equal(closed,0,'not even a burst closes on a sprinting player');
+});
+
+check('walking away down a long hall is enough, bursts included',()=>{
+  const colliders=[box(-76,-1.7,76,-1.5),box(-76,1.5,76,1.7),box(-76.2,-1.7,-76,1.7),box(76,-1.7,76.2,1.7)];
+  const nav=new StalkerNav({colliders,groundAt:(x,z)=>(x>-76&&x<76&&z>-1.7&&z<1.7)?0:null});
+  const brain=new StalkerBrain({nav,random:seeded(3)});
+  brain.place({x:74,z:0},{mode:'pursuit'});
+  const p=player(72.8,0);
+  const run=simulate(brain,nav,p,{seconds:80,move(p,dt,t){if(t>1.5&&p.x>-74){p.x-=STALKER_TUNING.playerWalk*dt;p.speed=STALKER_TUNING.playerWalk;}else p.speed=0;}});
+  assert(run.types.includes('surge'),'he puts on a burst of speed at least once');
+  assert(!run.types.includes('hold')&&!run.types.includes('caught'));
+  assert.equal(run.types.at(-1),'gone');
+  assert(run.log.find(e=>e.type==='gone').t<45,'and it is over in well under a minute');
+});
+
+check('his hold: E breaks it, so does running, and he needs a moment before he comes on',()=>{
+  for(const way of ['push','run']){
+    const {nav}=world(),brain=new StalkerBrain({nav,random:seeded(9)});
+    brain.place({x:4,z:0},{mode:'pursuit'});
+    const p=player(2,0);let heldAt=null,freeAt=null,chaseAt=null,far=0;
+    const run=simulate(brain,nav,p,{seconds:16,until:()=>chaseAt!==null,move(p,dt,t,b){
+      p.push=false;p.speed=0;
+      if(b.state==='hold'){heldAt??=t;if(t-heldAt>.8){if(way==='push')p.push=true;else{p.x-=STALKER_TUNING.playerWalk*dt;p.speed=STALKER_TUNING.playerWalk;}}}
+      if(b.state==='reel'){freeAt??=t;far=Math.max(far,b.position.x-p.x);}
+      if(freeAt!==null&&b.state==='chase')chaseAt=t;
+    }});
+    assert(heldAt!==null&&freeAt!==null,way+': he had hold and lost it');
+    assert.equal(run.log.find(e=>e.type==='broke').pushed,way==='push');
+    assert(chaseAt-freeAt>=STALKER_TUNING.reelFor-.05,way+': time to get away');
+    assert(far>1.1,way+': he is knocked back');
+    assert(!run.types.includes('caught'));
+  }
 });
 
 check('shutting a door on him: he hammers on it, gives up and leaves',()=>{
@@ -201,11 +235,11 @@ check('a lit torch inside the hiding place gives the player away',()=>{
   brain.place({x:12,z:0},{mode:'lurk'});
   const p=player(-10,1.2,{hidden:true,spot,torchOn:true});
   const run=simulate(brain,nav,p,{seconds:90});
-  const caught=run.log.find(e=>e.type==='caught');
-  assert(caught?.dragged);
+  assert(run.log.find(e=>e.type==='hold')?.dragged,'pulled out by the coat');
+  assert(run.log.find(e=>e.type==='caught')?.dragged);
 });
 
-check('hiding in front of him fails; hiding after breaking sight works',()=>{
+check('hiding right under his nose fails; hiding with a few metres between, or after breaking sight, works',()=>{
   const near={id:'bed',position:{x:2,z:1.1},front:{x:2,z:.4}};
   {
     const {nav}=world();
@@ -213,10 +247,20 @@ check('hiding in front of him fails; hiding after breaking sight works',()=>{
     brain.place({x:8,z:0},{mode:'pursuit'});
     const p=player(2,.4);
     const run=simulate(brain,nav,p,{seconds:30,move(p,dt,t,b){
-      if(b.state==='chase'&&!p.hidden){p.hidden=true;p.spot=near;p.x=near.position.x;p.z=near.position.z;p.torchOn=false;}
+      if(b.state==='chase'&&!p.hidden&&b.position.x-p.x<2.6){p.hidden=true;p.spot=near;p.x=near.position.x;p.z=near.position.z;p.torchOn=false;}
     }});
     assert(run.types.includes('witnessed'));
+    assert(run.log.find(e=>e.type==='hold')?.dragged,'pulled out by the coat');
     assert(run.log.find(e=>e.type==='caught')?.dragged,'dragged out');
+  }
+  {
+    const {nav}=world();
+    const brain=new StalkerBrain({nav,random:seeded(4),hideSpots:[near]});
+    brain.place({x:8,z:0},{mode:'pursuit'});
+    const run=simulate(brain,nav,player(2,.4),{seconds:90,move(p,dt,t,b){
+      if(b.state==='chase'&&!p.hidden){p.hidden=true;p.spot=near;p.x=near.position.x;p.z=near.position.z;p.torchOn=false;}
+    }});
+    assert(!run.types.includes('witnessed')&&!run.types.includes('caught'),'five metres off he does not see which door closed');
   }
   {
     const w=world();

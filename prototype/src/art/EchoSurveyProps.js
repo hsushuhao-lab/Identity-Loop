@@ -21,7 +21,7 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
   const dial=new THREE.Mesh(new THREE.CircleGeometry(.205,24),m.bedSheet);dial.position.z=.022;clock.add(dial);
   const hand=solid(clock,m.wallDark,[0,.073,.029],[.012,.15,.009]);hand.geometry.translate(0,.073,0);hand.position.y=0;
   for(let i=0;i<12;i++){const tick=solid(clock,m.wallDark,[Math.sin(i*Math.PI/6)*.175,Math.cos(i*Math.PI/6)*.175,.027],[.009,.026,.004]);tick.rotation.z=-i*Math.PI/6;}
-  let actor,actorRoot,expression,loanRecorder,loanFilter;
+  let actor,actorRoot,actorBox,expression,loanRecorder,loanFilter;
   if(annex){
     const top=workSurface(zone,-4.8,5.7,[.84,.88,1]);
     solid(root,m.metal,[-4.93,top+.0425,5.58],[.38,.085,.24]);
@@ -40,8 +40,8 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
     attachLabel(actor.torso,['SERVICE','夜間技師'],[.047,.314,-.12],[.10,.072],[0,Math.PI,0]);
     const palm=actor.elbows[1].children.find(o=>o.isGroup)||actorRoot;
     solid(palm,m.metal,[0,-.070,-.025],[.09,.14,.055]);solid(palm,m.lightWarm,[0,-.060,-.055],[.047,.034,.006]);
-    zone.colliders.push(new THREE.Box3(new THREE.Vector3(-3.55,0,4.05),new THREE.Vector3(-2.95,1.85,4.65)));
-    for(const [id,pos,yaw,title]of [['paper',[-5.75,1.30,-5.8],Math.PI/2,'西室・複寫回聲'],['relay',[5.75,1.30,-5.8],-Math.PI/2,'東室・接點回聲'],['air',[-1.05,1.15,-8.70],0,'北端・風道回聲']]){
+    actorBox=new THREE.Box3(new THREE.Vector3(-3.55,0,4.05),new THREE.Vector3(-2.95,1.85,4.65));zone.colliders.push(actorBox);
+    for(const [id,pos,yaw,title]of [['paper',[-5.75,1.30,-5.8],Math.PI/2,'西室・複寫回聲'],['relay',[5.75,1.30,-5.8],-Math.PI/2,'東室・接點回聲'],['air',[-1.42,1.15,-8.70],0,'北端・風道回聲']]){
       const g=anchor('ECHO_'+id.toUpperCase(),id,pos,yaw);solid(g,m.wallDark,[0,0,0],[.44,.48,.095]);
       solid(g,m.metal,[0,.097,-.066],[.47,.82,.26]);
       solid(g,m.stainless,[0,.385,.058],[.76,.24,.015]);
@@ -73,7 +73,19 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
       for(const s of stations){const data=view.stations.find(p=>p.id===s.id);if(data){s.traces.visible=data.broadcast;s.plug.visible=data.isolated;s.led.material.color.set(data.isolated?0x72968f:data.broadcast?0xc59652:data.recorded?0x81999a:0x597267);s.led.material.emissive.set(data.isolated?0x396961:data.broadcast?0x6b421e:0x234332);}else if(s.receipt)s.receipt.visible=view.filed;}
       root.userData.echoLevel=view.level;root.userData.echoEffectiveLevel=view.effectiveLevel;return view;
     },
+    /** One job at a time in the service corridor: his begins once the fan's is settled. */
+    settle(){
+      if(!annex)return true;
+      const view=quest.getView(),data=zone.simulation?.data.sideCase,open=!data||data.outcome!=='pending'||!!view.recorder||view.level>0;
+      if(this.open===open)return open;
+      this.open=open;root.visible=open;
+      root.traverse(o=>{if(o.userData.type==='echo_survey')o.userData.interactable=open;});
+      const at=zone.colliders.indexOf(actorBox);
+      if(open&&at<0)zone.colliders.push(actorBox);else if(!open&&at>=0)zone.colliders.splice(at,1);
+      return open;
+    },
     update(delta,camera,{blocked=false,hidden=false}={}){
+      if(!this.settle())return;
       this.camera=camera;const dt=Math.max(0,Math.min(delta||0,.1));elapsed+=dt;gestureRemaining=Math.max(0,gestureRemaining-dt);manualRemaining=Math.max(0,manualRemaining-dt);
       actor?.update(dt,{z:actorRoot.position.z,mode:gestureRemaining>0?'inspect':'patrol'},camera.position,{heading:Math.PI});
       if(expression){
@@ -88,5 +100,5 @@ export function installEchoSurveyProps(zone,quest,zoneId,camera){
       if(sources.length){const source=sources[index++%sources.length];audio.play(source.root.getWorldPosition(new THREE.Vector3()),camera,view.effectiveLevel,source.id);}
     }
   };
-  root.userData.disposeArt=()=>audio.stop();zone.echoSurveyVisual=visual;visual.sync();return visual;
+  root.userData.disposeArt=()=>audio.stop();zone.echoSurveyVisual=visual;visual.sync();visual.settle();return visual;
 }

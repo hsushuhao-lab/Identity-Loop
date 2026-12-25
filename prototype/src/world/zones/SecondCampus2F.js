@@ -48,7 +48,7 @@ export class SecondCampus2F {
       for(const side of (index===0?[-1,1]:[1]))this.gf.buildWall(this.zoneGroup, this.colliders, x+side*4, 1.6, -7.5, .4, 3.2, 6);
       Doorway.build({scene:this.zoneGroup,colliders:this.colliders,x,z:-4.5,width:1.4,height:2.4,wallHeight:3.2,isAlongX:true,isOpen:true,doorMaterial:this.gf.materials.doorWood});
       const code = index === 0 ? '201' : '202';
-      const label = index === 0 ? '警衛休息室' : '安檢監控支援室';
+      const label = index === 0 ? '警衛休息室' : '監控室';
       SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:x+1.50,y:1.85,z:-4.28,width:1.34,height:.48,rotationY:0,code,title:label,subtitle:index===0?'輪休・茶水':'即時值守・調帶',header:'第二院區 2F'});
       if(index===0){
         dressGuardBreakRoom(this);
@@ -152,7 +152,7 @@ export class SecondCampus2F {
     this.gf.buildWall(this.zoneGroup,this.colliders,68,1.6,7.45,.4,3.2,5.9);
     for(const [x,width] of [[69.5,3],[74.5,3]])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,4.5,width,3.2,.4);
     // Keep the elevator-side opening unobstructed: no door leaf/frame in front of this passage.
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:70.65,y:1.9,z:4.28,rotationY:0,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:70.65,y:1.9,z:4.28,rotationY:Math.PI,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
     buildDeskCluster(this.art,this.gf.materials,{x:69.62,z:7.95,chairs:1,name:'Second2F_DoctorDutyDesk'});
     buildSupplyCabinet(this.art,this,{x:69.25,z:5.02,name:'Second2F_DoctorShelf'});
     asset(this.art,'hospitalBed',[74.02,0,8.38],[1,1,.9]);

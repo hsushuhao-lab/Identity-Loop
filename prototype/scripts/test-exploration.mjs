@@ -155,7 +155,7 @@ check('collecting, unlocking and switching survive a save and reload',()=>{
   assert.equal(explorePass(reloaded,'first_campus_4f','room_403'),true,'the ward pass comes with locker 17');
   assert.equal(explorePass(reloaded,'first_campus_4f','room_409'),false,'409 stays sealed');
   assert.equal(explorePass(reloaded,'second_campus_5f','room_504'),false,'504 stays with the story');
-  assert.match(reloaded.runSave.evidence['explore:tally'].visibleText,/已收 3／\d+ 件，支線 2／6/);
+  assert.match(reloaded.runSave.evidence['explore:tally'].visibleText,/已收 3／\d+ 件，開過的鎖 2／6/);
   assert.equal(inspectProp(locker,reloaded).fresh,false);
   const journal=journalFinds(reloaded);
   assert.equal(journal.groups.reduce((sum,group)=>sum+group.items.length,0),3);

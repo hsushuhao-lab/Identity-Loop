@@ -65,7 +65,9 @@ const DIRECTIONS=Object.freeze({
   '2F_JANE_DOE_ASSESSMENT':'從電梯出來右轉，刷卡進急診，找 208 對面的 OBS 留觀區。進門右轉到底就是 01 床。',
   ER_DOCTOR_CHARTING:'找 OBS 留觀區正對面的 208 急診醫師診療研究室。進門後看最裡面的桌上螢幕。',
   ER_NURSE_COMPUTERS:'在急診檢傷櫃台前即可操作，不用進玻璃門。',
-  SECOND_2F_CCTV_DESK:'監控室桌面「席位 01」的螢幕。牆上六個畫面只能看歷史錄影。'
+  MEMORY_M5_GUARD_REST_LOG:'201 是離天橋最近的那扇門，裡面亮著黃色立燈。照片掛在立燈旁的牆上。',
+  LI_GUARD_LOUNGE_CCTV_CLUE:'201 是離天橋最近的那扇門，裡面亮著黃色立燈。錄影帶在沙發前的桌上。',
+  SECOND_2F_CCTV_DESK:'202 在 201 隔壁。進門看桌上「席位 01」的螢幕，牆上六格是以前的錄影。'
 });
 
 const NAVIGATION_TYPES = new Set([

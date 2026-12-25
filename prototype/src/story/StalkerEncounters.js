@@ -38,16 +38,19 @@ export const STALKER_PROFILE=Object.freeze({
     wokeAgain:'我靠著牆坐在地上。又一道。'
   }),
   cues:Object.freeze({
-    noticed:['他看見你了','按住 Shift 衝刺拉開距離；進房關門，或離開他的視線再躲起來'],
-    noticedTouch:['他看見你了','按住「快走」拉開距離；進房關門，或離開他的視線再躲起來'],
+    noticed:['他看見你了','按住 Shift 跑，跟著地上的黃色箭頭'],
+    noticedTouch:['他看見你了','按住「快走」跑，跟著地上的黃色箭頭'],
     surge:['他加快了','別回頭，繼續跑'],
+    hold:['他抓住你了','按 E 推開他，或趕快跑開'],
+    holdTouch:['他抓住你了','點一下「推開他」，或趕快跑開'],
+    broke:['推開了','快跑，跟著黃色箭頭'],
     blocked:['門擋住他了','離門遠一點，別出聲'],
-    lost:['他跟丟了','關掉手電筒，站著別動，或趁現在躲起來'],
-    search:['他在找人','關掉手電筒（F）並停下；附近的鐵櫃、推床底、隔簾後可以躲'],
-    searchTouch:['他在找人','關掉手電筒並停下；附近的鐵櫃、推床底、隔簾後可以躲'],
-    witnessed:['他看見你躲進去了','出來，跑'],
-    inspect:['他停在外面','關掉手電筒，別動'],
-    hidden:['躲好了','關掉手電筒，等刮擦聲走遠再出來'],
+    lost:['他跟丟了','跟著黃色箭頭躲起來，或走遠一點'],
+    search:['他在找人','跟著黃色箭頭，去躲起來'],
+    searchTouch:['他在找人','跟著黃色箭頭，去躲起來'],
+    witnessed:['他看見你躲進去了','按 E 出來，跑'],
+    inspect:['他停在外面','別動'],
+    hidden:['躲好了','等刮擦聲走遠再出來'],
     safe:['腳步聲遠了','可以走了'],
     wound:['名牌多了一道刮痕','證人和 316 的終端都會看你的名牌']
   }),
@@ -99,7 +102,7 @@ export const STALKER_TIMING=Object.freeze({
   zoneWait:6,
   quietWait:4,
   afterGlimpse:[75,110],
-  afterChase:[220,320],
+  afterChase:[300,420],
   afterMiss:[45,70],
   retry:20,
   frozenLimit:20,
@@ -123,14 +126,14 @@ function defaultNav(zone,floorY){
 export class StalkerEncounters{
   constructor({
     controller=null,soundManager=null,uiManager=null,identityManager=null,nightScareDirector=null,
-    isEnabled=()=>true,isBlocked=()=>false,isPaused=null,isTorchOn=()=>true,isTouchMode=()=>false,
+    isEnabled=()=>true,isBlocked=()=>false,isPaused=null,isTorchOn=()=>true,setTorch=null,exits=()=>[],isTouchMode=()=>false,
     routeProgress=()=>({index:0,length:16}),journal=null,random=Math.random,
     buildFigure=buildKnifeStalker,navFor=defaultNav,audio=null,
     reducedMotion=()=>Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches),
     doc=globalThis.document||null
   }={}){
     Object.assign(this,{controller,soundManager,uiManager,identityManager,nightScareDirector,
-      isEnabled,isBlocked,isTorchOn,isTouchMode,routeProgress,journal,random,buildFigure,navFor,reducedMotion,doc});
+      isEnabled,isBlocked,isTorchOn,setTorch,exits,isTouchMode,routeProgress,journal,random,buildFigure,navFor,reducedMotion,doc});
     // isBlocked decides whether an encounter may start; isPaused freezes one that is already running.
     this.isPaused=isPaused||isBlocked;
     this.audio=audio||new StalkerAudio(soundManager);
@@ -422,7 +425,7 @@ export class StalkerEncounters{
     const c=this.controller,speed=c.speed||0;
     const sight=where.ahead>.78&&where.distance<26&&this.nav.lineOfSight(this.brain.position,c.position);
     return {x:c.position.x,z:c.position.z,hidden:!!this.hidden,spot:this.hidden?.spot||null,
-      torchOn:!!this.isTorchOn(),speed,sprinting:speed>STALKER_TUNING.playerWalk+.4,looking:sight,wounds:this.scratches};
+      torchOn:!!this.isTorchOn(),speed,sprinting:speed>STALKER_TUNING.playerWalk+.4,looking:sight,wounds:this.scratches,push:!!this.pushed};
   }
 
   updateLive(dt,camera){
@@ -432,7 +435,7 @@ export class StalkerEncounters{
       if(this.scene.mode!=='glimpse')this.think('seen',3200);
     }
     const before={x:this.brain.position.x,z:this.brain.position.z};
-    const events=this.brain.update(dt,p);
+    const events=this.brain.update(dt,p);this.pushed=false;
     this.handle(events,where);
     if(this.state!=='live')return;
     const b=this.brain,moved=distance(before,b.position),running=b.speed>STALKER_RUN_SPEED;
@@ -459,7 +462,7 @@ export class StalkerEncounters{
       b.state==='lurk'&&this.lookedAt?.3:.12;
     this.audio.heartbeat(dt,this.hidden&&where.distance<3?1:tension);
     this.audio.score(dt,tension,hunting);
-    const pose=b.state==='search'||b.state==='leave'?'stand':b.state;
+    const pose=b.state==='search'||b.state==='leave'||b.state==='reel'?'stand':b.state==='hold'?'pound':b.state;
     this.placeFigure(dt,pose);
   }
 
@@ -473,7 +476,7 @@ export class StalkerEncounters{
     f.pose(dt,{speed,mode,gaze:mode==='lurk'?0:gaze,strike,near:distance(b.position,p)});
   }
 
-  cue(key,{state='danger',badge=STALKER_PROFILE.badge,autoHideMs=0}={}){
+  cue(key,{state='danger',badge=STALKER_PROFILE.badge,autoHideMs=0,seconds=0}={}){
     const touch=!!this.isTouchMode?.();
     const copy=(touch&&STALKER_PROFILE.cues[key+'Touch'])||STALKER_PROFILE.cues[key];
     this.lastCue=copy?key:null;
@@ -483,7 +486,10 @@ export class StalkerEncounters{
     if(!copy){el.classList.remove('visible');el.hidden=true;delete el.dataset.state;return;}
     const set=(id,text)=>{const node=doc.getElementById(id);if(node)node.textContent=text;};
     set('threat-cue-badge',badge);set('threat-cue-title',copy[0]);set('threat-cue-hint',copy[1]);
-    const meter=doc.getElementById('threat-cue-meter');if(meter)meter.hidden=true;
+    const meter=doc.getElementById('threat-cue-meter'),fill=doc.getElementById('threat-cue-fill');
+    if(meter)meter.hidden=!(seconds>0);
+    if(fill&&seconds>0){fill.style.animation='none';void fill.offsetWidth;fill.style.animation=`threat-hold ${seconds}s linear forwards`;}
+    else if(fill)fill.style.animation='';
     el.dataset.state=state;el.hidden=false;el.classList.add('visible');
     if(autoHideMs>0){
       this.cueTimer=setTimeout(()=>{this.cueTimer=null;if(this.lastCue===key)this.cue(null);},autoHideMs);
@@ -508,7 +514,21 @@ export class StalkerEncounters{
           if(this.once('notice')&&!this.scene.scripted)this.say(STALKER_PROFILE.speaker,this.voice.notice,2600);
           this.speakIn=2.8;
           break;
-        case 'chase':this.wasChased=true;break;
+        case 'chase':this.wasChased=true;if(this.lastCue==='broke')this.cue('noticed');break;
+        case 'hold':
+          this.wasChased=true;
+          if(event.dragged&&this.hidden)this.leaveHiding({silent:true});
+          this.audio.sting(where);
+          this.cue('hold',{seconds:event.seconds});
+          if(!this.reducedMotion())this.controller.triggerCameraJolt?.(.03);
+          this.cues.prompt(()=>{this.pushed=true;},{text:'推開他',seconds:event.seconds,wait:140});
+          break;
+        case 'broke':
+          this.cues.hidePrompt();
+          this.audio.pound(where);
+          this.cue('broke');
+          this.speakIn=4;
+          break;
         case 'surge':this.audio.surge();this.cue('surge',{autoHideMs:2600});break;
         case 'blocked':this.cue('blocked');this.doorHeld=true;break;
         case 'pound':
@@ -535,7 +555,7 @@ export class StalkerEncounters{
           }
           this.glimpseSeen=!!event.seen;
           break;
-        case 'caught':this.beginCut(event.dragged);return;
+        case 'caught':this.cues.hidePrompt();this.beginCut(event.dragged);return;
         case 'gone':
           this.finish(this.scene.mode==='glimpse'?(this.glimpseSeen?'glimpse':'missed'):
             (this.wasChased||this.brain.sawPlayer)?'escaped':'unnoticed');
@@ -553,6 +573,7 @@ export class StalkerEncounters{
     const record=this.record(),scene=this.scene,id=this.sceneId;
     const chased=!!this.wasChased;
     this.removeFigure();
+    this.cues.hidePrompt();this.pushed=false;
     this.audio.hush();
     this.nightScareDirector?.resume?.('knife-chase');
     this.state='idle';this.brain=null;this.scene=null;this.sceneId=null;this.cut=null;
@@ -780,6 +801,36 @@ export class StalkerEncounters{
   }
 
   // -------------------------------------------------------------------------
+  // The way out
+
+  /**
+   * Where to run: the nearest hiding place or exit the player reaches well before he does.
+   * The floor arrows lead there while he hunts or searches. Null when nobody is after them.
+   */
+  escapePoint(){
+    const b=this.brain;
+    if(this.state!=='live'||!b||this.hidden||!this.nav||!(b.hunting||b.state==='search'&&this.wasChased))return null;
+    const p=this.controller.position,near=b.hunting&&distance(b.position,p)<14;
+    const places=[...this.spots.map(spot=>({...spot.front,hide:true})),...this.exits(this.zone)];
+    let best=null,score=Infinity;
+    for(const place of places){
+      const mine=this.nav.findPath(p,place,{maxNodes:7000});
+      if(!mine?.points?.length||!mine.complete&&mine.gap>1.6)continue;
+      const his=distance(b.position,place);
+      // Never past him: the first steps must not go his way.
+      const step=mine.points[Math.min(mine.points.length-1,2)],toward=distance(b.position,p)-distance(b.position,step);
+      let s=mine.length+(place.hide?0:4);
+      if(his<mine.length*.9)s+=30;
+      // A cupboard he is standing next to hides nobody.
+      if(place.hide&&b.hunting&&his<5)s+=60;
+      if(near&&toward>.4)s+=40;
+      if(s<score){score=s;best=place;}
+    }
+    if(best)return {x:best.x,z:best.z};
+    return null;
+  }
+
+  // -------------------------------------------------------------------------
   // Hiding
 
   /** Called first for every interaction. Returns true when the press was about hiding. */
@@ -795,7 +846,7 @@ export class StalkerEncounters{
     }
     if(data?.type!=='hiding_spot')return false;
     const spot=this.spots.find(s=>s.data===data||s.id===data.spotId);
-    if(!spot||!this.controller.enabled||this.state==='cut'||this.state==='wake')return true;
+    if(!spot||!this.controller.enabled||this.state==='cut'||this.state==='wake'||this.brain?.state==='hold')return true;
     this.enterHiding(spot);
     return true;
   }
@@ -809,7 +860,9 @@ export class StalkerEncounters{
     c.cancelAutoMove?.();c.resetInput?.();
     const anchor={interactable:true,id:'HIDE_LEAVE_'+spot.id,type:'hiding_spot',label:'從'+spot.inside+'出來',
       position:{x:spot.position.x,z:spot.position.z},radius:.9,spotId:spot.id};
-    this.hidden={spot,eyeHeight:c.eyeHeight,label:spot.data.label,anchor,zone:this.zone};
+    this.hidden={spot,eyeHeight:c.eyeHeight,label:spot.data.label,anchor,zone:this.zone,torch:!!this.isTorchOn()};
+    // Nobody hides behind a lamp. It comes back on outside.
+    if(this.hidden.torch)this.setTorch?.(false);
     spot.data.label=anchor.label;
     this.zone.interactables?.push(anchor);
     c.eyeHeight=spot.eye;
@@ -845,6 +898,7 @@ export class StalkerEncounters{
     if(!hidden)return false;
     const c=this.controller,{spot,anchor,zone}=hidden;
     this.hidden=null;this.hideLock=.4;
+    if(hidden.torch&&!this.isTorchOn())this.setTorch?.(true);
     spot.data.label=hidden.label;
     const i=zone.interactables?.indexOf(anchor)??-1;
     if(i>=0)zone.interactables.splice(i,1);

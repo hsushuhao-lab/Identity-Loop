@@ -66,7 +66,7 @@ function furnish(zone,{x,number,name,queue,title,pages}){
     c.fillStyle='#162625';c.fillRect(0,0,384,144);
     c.fillStyle='#eee1c3';c.font='bold 35px sans-serif';c.fillText('看診號',18,85);
     c.fillStyle='#ff8062';c.font='bold 104px monospace';c.fillText(queue,158,109);
-  }),.91,.34,x+1.65,2,-2.06);
+  }),.91,.34,x+1.65,2.8,-2.06);
   healthPoster(root,x-1.77,1.63,-2.06,0,number==='202');
   healthPoster(root,x+.48,1.73,-8.05,0,number==='202');
   addModel(root,'ClinicDoorFrame',s=>{

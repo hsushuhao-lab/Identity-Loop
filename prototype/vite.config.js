@@ -103,6 +103,7 @@ export default defineConfig({
             'FinalPatientizationDirector.js',
             'PageFilm.js',
             'SideReplies.js',
+            'VentCase.js',
             'StalkerCues.js',
             'StalkerEncounters.js',
             'StalkerProps.js'

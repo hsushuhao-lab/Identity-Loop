@@ -28,7 +28,7 @@ export const ERA_POSTER_PLACEMENTS=Object.freeze({
   second_campus_5f:Object.freeze([
     P('poster_01_restraint_sop',68.85,1.64,.13,0,.68,'clean',false,.01),
     P('poster_05_derealization_dissociation',74.6,1.64,.13,0,.70,'stained',true,-.012),
-    P('poster_08_er_jane_doe_triage',78.72,1.62,-3.0,Math.PI/2,.62,'stained',false,.016)
+    P('poster_08_er_jane_doe_triage',78.86,1.62,-1.2,-Math.PI/2,.62,'stained',false,.016)
   ]),
   second_campus_4f_story:Object.freeze([
     P('poster_01_restraint_sop',68.85,1.64,.13,0,.68,'clean',false,.01),

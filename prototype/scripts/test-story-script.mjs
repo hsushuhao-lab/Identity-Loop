@@ -109,7 +109,10 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
   document.documentElement??=document.body;
   globalThis.matchMedia??=()=>({matches:true,addEventListener(){}});
   globalThis.requestAnimationFrame??=draw=>setTimeout(()=>draw(performance.now()),4);
-  const fresh=new Map(gameState.flags),looked=new Set(),dead=[],deadly=new Set();
+  const fresh=new Map(gameState.flags),looked=new Set(),dead=[],deadly=new Set(),astray=[];let named=0;
+  // A task that names a room sends the player to the thing in that very room.
+  const NAMED={'警衛休息室':'201','監控室':'202','急診醫師電腦':'208'};
+  const roomOf=(goal,areas)=>areas.find(({id})=>goal.includes(String(id)))||areas.find(({id})=>Object.entries(NAMED).some(([name,code])=>code===id&&goal.includes(name)));
   const search=items=>{for(const {choice} of items||[])for(const option of choice?.options||[]){if(option.fail)deadly.add(option.text);search(option.then);}};
   for(const identity of routes)for(const step of IDENTITY_ROUTES[identity])for(const beat of storyStep(identity,step)?.beats||[])search(beat.play);
   for(const identity of routes){
@@ -125,11 +128,20 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
       looked.add(at);
       const hidden=[];for(let part=target;part;part=part.parent)if(!part.visible)hidden.push(part.name||part.type);
       if(hidden.length||!target.userData.interactable||!target.layers.mask)dead.push(`${at}: ${target.userData.id} ${JSON.stringify({hidden,interactable:target.userData.interactable,layers:target.layers.mask})}`);
+      const zone=run.router?.activeZoneInstance||director.worldRouter.activeZoneInstance,goal=director.beats[director.beatIndex].goal;
+      const room=roomOf(goal,zone.roomAreas||[]);
+      if(room?.point){
+        named++;
+        const spot=target.getWorldPosition(new THREE.Vector3()),far=area=>Math.hypot(area.point[0]-spot.x,area.point[2]-spot.z);
+        const nearest=[...zone.roomAreas].filter(area=>area.point).sort((a,b)=>far(a)-far(b))[0];
+        if(nearest!==room&&nearest.id!==room.id)astray.push(`${at}: 「${goal}」 is in ${nearest.id} ${nearest.label||''}`);
+      }
       return false;
     });
     assert.deepEqual([run.failures,run.manager.currentRouteStep],[[],'M9'],identity);
   }
   assert.deepEqual(dead,[]);
+  assert.deepEqual(astray,[]);assert(named>=6,'only '+named+' tasks name a room');
   for(const identity of ['LI','ZHOU','CHEN'])assert(looked.has(identity+'/M6:2'),identity+': the burnt corner was looked at');
   assert(looked.size>50,'only '+looked.size);
   pass(looked.size+' things to press are there to be pressed when their turn comes');

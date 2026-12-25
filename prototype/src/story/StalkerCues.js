@@ -196,18 +196,20 @@ export class StalkerCues{
   // -------------------------------------------------------------------------
   // Props
 
-  prompt(onAnswer){
+  /** One key, or the button itself. `wait` keeps a key still held down from answering it. */
+  prompt(onAnswer,{text=QUOTED.answer,wait=450,seconds=0}={}){
     const doc=this.d.doc;
     if(!doc?.createElement||!doc.body)return;
     this.hidePrompt();
     const button=doc.createElement('button');
     button.id='roll-call';button.type='button';
     const key=doc.createElement('kbd');key.textContent='E';
-    button.append(key,QUOTED.answer);
+    button.append(key,text);
     const shown=globalThis.performance?.now?.()||0;
     const answer=event=>{
       event?.preventDefault?.();event?.stopImmediatePropagation?.();
-      if((globalThis.performance?.now?.()||0)-shown<450)return;
+      if((globalThis.performance?.now?.()||0)-shown<wait)return;
+      if(seconds)this.hidePrompt();
       onAnswer();
     };
     button.addEventListener('click',answer);

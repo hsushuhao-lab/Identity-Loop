@@ -26,7 +26,7 @@ check('his speeds are tuned against the player\'s real walk and sprint',()=>{
   const t=STALKER_TUNING;
   assert.equal(t.playerWalk,PLAYER_WALK_SPEED,'playerWalk drifted from FPSController');
   assert.equal(t.playerSprint,PLAYER_SPRINT_SPEED,'playerSprint drifted from FPSController');
-  assert(t.hunt>PLAYER_WALK_SPEED&&t.surge<PLAYER_SPRINT_SPEED&&t.hunt<t.surge);
+  assert(t.hunt<PLAYER_WALK_SPEED&&t.surge>PLAYER_WALK_SPEED&&t.surge<PLAYER_SPRINT_SPEED);
   assert(t.tired<PLAYER_WALK_SPEED&&t.search<PLAYER_WALK_SPEED);
 });
 

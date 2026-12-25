@@ -132,13 +132,13 @@ export class Level3FBlockout {
     this.explorationArea={id:'3F_ELEVATOR_LOBBY',label:'3F 電梯前候梯探索區',bounds:[-12,-3.5,-4,3.5],entry:[-4.2,1.7,0]};
 
     // Elevator and night records are on the same side from this approach.
-    this.createSignMesh(-6.8,2.65,0,'◀ 電梯・病友畫廊',Math.PI/2);
+    this.createSignMesh(-4.7,2.65,0,'◀ 電梯・病友畫廊',Math.PI/2);
     const rodMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.85, roughness: 0.3 });
     const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), rodMat);
-    rod1.position.set(-6.8, 2.93, -0.85);
+    rod1.position.set(-4.7, 2.93, -0.85);
     this.scene.add(rod1);
     const rod2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), rodMat);
-    rod2.position.set(-6.8, 2.93, 0.85);
+    rod2.position.set(-4.7, 2.93, 0.85);
     this.scene.add(rod2);
   }
 
@@ -184,10 +184,10 @@ export class Level3FBlockout {
     sctx.fillStyle='#5b6b62';sctx.font='18px sans-serif';sctx.fillText('NIGHT DEPOSIT / LOST PROPERTY',30,154);
     const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.44),new THREE.MeshBasicMaterial({map:signTex}));
-    sign.position.set(-9.5,2.68,-3.385);this.scene.add(sign);
+    sign.position.set(-9.5,2.68,-3.29);this.scene.add(sign);
 
     // Physical keypad: casing, screen, 12 tactile keys and status LED.
-    const keypadGroup=new THREE.Group();keypadGroup.position.set(-8.78,1.30,-3.39);this.scene.add(keypadGroup);
+    const keypadGroup=new THREE.Group();keypadGroup.position.set(-8.78,1.30,-3.255);this.scene.add(keypadGroup);
     const keypadBody=new THREE.Mesh(new THREE.BoxGeometry(.29,.52,.09),new THREE.MeshStandardMaterial({color:0x2b302d,roughness:.45,metalness:.25}));
     keypadGroup.add(keypadBody);
     const screen=new THREE.Mesh(new THREE.PlaneGeometry(.19,.07),new THREE.MeshBasicMaterial({color:0x90b49b}));
@@ -202,7 +202,7 @@ export class Level3FBlockout {
     const led=new THREE.Mesh(new THREE.CircleGeometry(.025,14),new THREE.MeshBasicMaterial({color:0xb93c34}));
     led.position.set(.09,.18,.058);keypadGroup.add(led);this.office302Led=led;
     const keypadHit=new THREE.Mesh(new THREE.BoxGeometry(.38,.62,.24),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-    keypadHit.position.set(-8.78,1.30,-3.36);
+    keypadHit.position.set(-8.78,1.30,-3.28);
     keypadHit.userData={interactable:true,id:'302_KEYPAD',type:'office_302_keypad',label:'302 電子密碼鎖'};
     this.scene.add(keypadHit);this.interactables.push(keypadHit);this.office302Keypad=keypadHit;
 
@@ -212,7 +212,7 @@ export class Level3FBlockout {
     ['每週一重設','請參照對面','夜間告示'].forEach((t,i)=>nctx.fillText(t,28,70+i*72));
     const noteTex=new THREE.CanvasTexture(noteCanvas);noteTex.colorSpace=THREE.SRGBColorSpace;
     const note=new THREE.Mesh(new THREE.PlaneGeometry(.32,.23),new THREE.MeshBasicMaterial({map:noteTex}));
-    note.position.set(-8.48,1.53,-3.375);this.scene.add(note);
+    note.position.set(-8.45,1.53,-3.285);this.scene.add(note);
 
     // The numbered claim card stays in the drawer even after the stamped return.
     const desk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.78),this.materials.wood);desk.position.set(-9.4,.78,-6.35);this.scene.add(desk);

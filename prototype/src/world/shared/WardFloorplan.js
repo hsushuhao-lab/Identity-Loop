@@ -92,7 +92,7 @@ export class WardFloorplan {
     nursingStationV5(this,{x:o,z:-4.3,id:second?'second_station':'first_station'});
     // Face the glass station from the solid pier between 408 and 409. Staff
     // and approaching players both see the enamel, and both doorways stay clear.
-    if(!second && this.floor===4) installNightStation(this,'ward',[6.78,1.67,-6],-Math.PI/2);
+    if(!second && this.floor===4) installNightStation(this,'ward',[6.78,1.67,-6.1],-Math.PI/2);
 
     if(second&&this.floor===5){
       const stationComputer=this.workstations.find(item=>item.id==='second_station_A')?.screen;
@@ -291,7 +291,7 @@ export class WardFloorplan {
     ctx.font='16px sans-serif';ctx.fillStyle='#777';ctx.fillText('舊卡片／未列入現行床位統計',420,344);
     const boardTex=new THREE.CanvasTexture(boardCanvas);boardTex.colorSpace=THREE.SRGBColorSpace;
     const board=new THREE.Mesh(new THREE.PlaneGeometry(1.55,1.05),new THREE.MeshStandardMaterial({map:boardTex,roughness:.92}));
-    board.position.set(-4.47,1.62,-4.4);board.rotation.y=Math.PI/2;
+    board.position.set(-4.47,1.62,-2.86);board.rotation.y=Math.PI/2;
     board.name='Bed33_WardBoard';
     board.userData={
       interactable:true,id:'BED33_BOARD',type:'bed33_board',label:'查看 4F 晚間床位板',
@@ -508,9 +508,9 @@ export class WardFloorplan {
     ctx.font='18px sans-serif';ctx.fillStyle='#6b6e69';ctx.fillText('生命徵象穩定，心電圖無急性變化',34,286);
     const tex=new THREE.CanvasTexture(cardCanvas);tex.colorSpace=THREE.SRGBColorSpace;
     const card=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.62),new THREE.MeshBasicMaterial({map:tex}));
-    card.position.set(bx+1.25,1.45,bz+.35);card.rotation.y=-Math.PI/2;this.zoneGroup.add(card);
-    solid(this.zoneGroup,m.metal,[bx+1.28,.726,bz+.35],[.055,1.452,.055]);
-    solid(this.zoneGroup,m.metal,[bx+1.28,.022,bz+.35],[.28,.044,.35]);
+    card.position.set(bx+.81,1.45,bz+1.3);card.rotation.y=-Math.PI/2;this.zoneGroup.add(card);
+    solid(this.zoneGroup,m.metal,[bx+.845,.726,bz+1.3],[.055,1.452,.055]);
+    solid(this.zoneGroup,m.metal,[bx+.845,.022,bz+1.3],[.28,.044,.35]);
 
     const patientHit=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.6,2.2),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     patientHit.position.set(bx,1.0,bz);

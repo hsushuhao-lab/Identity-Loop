@@ -12,6 +12,7 @@ import { GoldenOpeningShock } from './art/GoldenOpeningShock.js';
 import { torchAir } from './art/TorchAir.js';
 import { NightThreatDirector } from './art/NightThreatDirector.js';
 import { installStalkerEncounters } from './story/StalkerEncounters.js';
+import { waysOut } from './art/NavGuide.js';
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -30,7 +31,7 @@ import { ROUTE_STEPS } from './story/IdentityRoutes.js';
 import { anonymousNarrative, maskIdentity } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
 import { HospitalPanel } from './ui/HospitalPanel.js';
-import {HospitalCasePanel} from './ui/HospitalCasePanel.js';
+import {VentCase} from './story/VentCase.js';
 import {HospitalExcursion} from './story/HospitalExcursion.js';
 import {SignalLedgerQuest} from './optional/SignalLedgerQuest.js';
 import {SignalLedgerPanel} from './ui/SignalLedgerPanel.js';
@@ -539,9 +540,9 @@ if (identityLoopMode && !exploring) {
 if(identityLoopMode)worldRouter.hauntings=shiftHauntings(identityManager,controller,()=>
   identityRouteDirector.busy||uiManager.dialogueSequence||cinematicDirector.activeId||identityManager.runSave.runEnded||
   controller.mouseLookBlocked()||gameState.getFlag('PHONE_RING_ACTIVE')||!!identityRouteDirector.bindingFor()?.auto,sightings?.observe);
-const hospitalCasePanel=new HospitalCasePanel({simulation:hospitalSimulation,controller,worldRouter,
+const hospitalCasePanel=new VentCase({simulation:hospitalSimulation,controller,worldRouter,uiManager,
   context:()=>({identity:identityManager.currentIdentity})});
-hospitalCasePanel.onTasks=text=>uiManager.renderTaskBoard('待辦任務',[{id:'service-check',state:'active',text}]);
+hospitalCasePanel.onTasks=text=>uiManager.renderTaskBoard('待辦任務',[{id:'service-check',state:'active',text,guide:()=>text}]);
 const hospitalExcursion=new HospitalExcursion({simulation:hospitalSimulation,worldRouter,controller,
   director:identityLoopMode?identityRouteDirector:null,gameState,uiManager,casePanel:hospitalCasePanel});
 const signalLedgerQuest=new SignalLedgerQuest({storage:hospitalStorage,runKey:identityLoopMode?identityManager.runSave.runSeed:'linear-session',identity:identityManager.currentIdentity||'LI'});
@@ -616,6 +617,8 @@ stalkerEncounters = installStalkerEncounters({
     !!gameState.getFlag('PHONE_RING_ACTIVE') || !!identityRouteDirector.bindingFor?.()?.auto,
   isPaused: isBaseScareBlocked,
   isTorchOn: () => !!torchSwitch.checked,
+  setTorch: on => { if (torchSwitch.checked !== on) torchSwitch.click(); },
+  exits: () => waysOut({ director: identityRouteDirector, worldRouter, controller }),
   isTouchMode: () => document.body.classList.contains('touch-mode'),
   routeProgress: () => ({ index: Number(identityManager.runSave.currentRouteStep) || 0, length: identityManager.route?.length || 16 }),
   journal: (id, text) => persistentMemory.addJournalNote(id, text)

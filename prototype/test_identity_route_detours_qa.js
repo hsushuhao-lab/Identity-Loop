@@ -60,11 +60,12 @@ await test('Zhou: the camera and the bridge send him to a real wall of photograp
  assert.match(wordsOf('ZHOU','M4'),/拍|相機|快門/,'the fifth floor gives him the reason');
  const run=await open('ZHOU','M5'),{director}=run,z=router.activeZoneInstance;
  assert.equal(router.activeZoneId,'second_campus_2f');
- assert.deepEqual(director.beats.map(beat=>beat.bind.ids?.[0]||(beat.bind.bridge?'bridge':'here')),['MEMORY_M5_GUARD_REST_LOG','here','bridge']);
+ assert.deepEqual(director.beats.map(beat=>beat.bind.ids?.[0]||(beat.bind.bridge?'bridge':'here')),['MEMORY_M5_GUARD_REST_LOG','SECOND_2F_CCTV_DESK','bridge']);
  const photo=director.findExistingTarget(director.bindingFor());assert(photo?.isObject3D,'must use the existing wall photo');assert(z.interactables.includes(photo));
  const at=photo.getWorldPosition(new THREE.Vector3()),away=room=>Math.hypot(room.point[0]-at.x,room.point[2]-at.z);
  const lounge=[...z.roomAreas].sort((a,b)=>away(a)-away(b))[0];
  assert.equal(lounge.id,'201','it hangs in the guard lounge');assert(at.z<lounge.door[2],'behind its door, not in the corridor');
+ assert.match(director.beats[0].goal,/201 警衛休息室/);assert.match(director.beats[1].goal,/202 監控室/);
  assert.equal(director.beats[2].zoneId,'skybridge');assert.equal(director.bindingFor('M5',2).proximityBridge,true);
  clearTimeout(director.autoTimer);
  return {photo:photo.name,position:at.toArray(),route:run.manager.route.length};
@@ -78,10 +79,11 @@ await test('Zhou: the talk in front of the photographs is held once; a second pr
  const cut=await reopen(run);assert.equal(cut.director.beatIndex,0);assert.equal(cut.manager.runSave.notes.length,0);assert.equal(cut.gameState.getFlag('ZHOU_GUARD_REST_PHOTOS_REVIEWED')===true,false);
  const late=run.ui.dialogueSequence.onComplete;assert.equal(typeof late,'function');
  await screen.finish();
- assert.equal(director.beatIndex,1);assert.equal(gameState.getFlag('ZHOU_GUARD_REST_PHOTOS_REVIEWED'),true);assert.equal(gameState.getFlag('M5_CCTV_RESOLVED'),true);
+ assert.equal(director.beatIndex,1);assert.equal(gameState.getFlag('ZHOU_GUARD_REST_PHOTOS_REVIEWED'),true);assert.notEqual(gameState.getFlag('M5_CCTV_RESOLVED'),true,'the tape is next door');
  late();await new Promise(r=>setTimeout(r,0));assert.equal(director.beatIndex,1,'a page that closes twice skips no screen');
  clearTimeout(director.autoTimer);await screen.begin();
- assert.match(screen.text,/LIVE/);await screen.finish();
+ const said202=screen.shown.length;await screen.finish();
+ assert.match(screen.shown.slice(said202-1).map(line=>line.text).join(''),/01:15.*LIVE/);assert.equal(gameState.getFlag('M5_CCTV_RESOLVED'),true);
  assert.equal(director.beatIndex,2);assert.equal(director.awaitingZone,'skybridge');
  const said=screen.shown.map(line=>line.speaker+line.text).join('\n');
  assert.match(said,/夜班照片/);assert.match(said,/橋/);assert.doesNotMatch(said,/周啟文|MED-880217|守恆|滑鼠|強制拉/);

@@ -28,7 +28,7 @@ export const HIDING_SPOTS=Object.freeze({
   ],
   first_campus_3f:[
     {id:'3f_locker',kind:'locker',x:12.5,z:-1.68,yaw:0},
-    {id:'3f_gurney',kind:'gurney',x:9.2,z:1.9,yaw:Math.PI},
+    {id:'3f_gurney',kind:'gurney',x:11.55,z:1.9,yaw:Math.PI},
     {id:'3f_curtain',kind:'curtain',x:-11.38,z:0,yaw:Math.PI/2},
     {id:'3f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI}
   ],

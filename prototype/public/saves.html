@@ -46,7 +46,7 @@ const describe = entries => {
   const keys = Object.keys(entries);
   if (!keys.length) return '此處沒有存檔。請使用當初遊玩的瀏覽器、使用者設定檔與網站。';
   return '共 ' + keys.length + ' 筆資料，' +
-    (keys.some(key => key.endsWith('IdentityState_v1')) ? '包含身分與主線紀錄。' : '未找到身分主線紀錄。');
+    (keys.some(key => key.endsWith('IdentityState_v1')) ? '包含身分與進度紀錄。' : '未找到身分與進度紀錄。');
 };
 function refresh() {
   const entries = collect(localStorage);

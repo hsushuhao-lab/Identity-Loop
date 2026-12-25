@@ -23,6 +23,8 @@ finally{GLTFLoader.prototype.loadAsync=load;}
 const camera=new THREE.PerspectiveCamera();
 const router=new WorldRouter(new THREE.Scene(),camera,new FPSController(camera,{addEventListener(){}},[],[],[]));
 router.hospitalSimulation=new HospitalSimulation({storage:null,runKey:'furnishing-test'});
+// The recording job hangs in the service corridor only after the fan there is settled.
+router.hospitalSimulation.data.sideCase.outcome='verify';
 router.echoSurvey=new EchoSurvey({storage:null,runKey:'furnishing-test'});
 
 function readable(mesh){

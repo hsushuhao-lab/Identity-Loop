@@ -1586,6 +1586,8 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
   display: none;
 }
 
+@keyframes threat-hold { from { width: 100%; } to { width: 0%; } }
+
 #threat-cue-fill {
   height: 100%;
   width: 0%;

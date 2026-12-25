@@ -76,7 +76,7 @@ export class HospitalSimulation {
       CHEN: '「先讓聲音停下來。我會走過去看。」'
     }[identity] || '「我正在巡查器材區。」';
     const staff = this.data.staff;
-    return `${perception}\n目前：${this.staffStatus()}。完成器材噪音查看 ${staff.investigated} 次。\n${caseReaction(identity,this.data.sideCase.outcome)}\n入口儲藏室後方是封存檢修廊，可從原始單據或測試台調查。`;
+    return `${perception}\n目前：${this.staffStatus()}。完成器材噪音查看 ${staff.investigated} 次。\n${caseReaction(identity,this.data.sideCase.outcome)}\n儲藏室後面有一條封存的檢修廊。牆上那台風扇停了很久，裡面還有人在敲。`;
   }
   inspectCase(clue) {
     if(!['paper','relay'].includes(clue))return false;
@@ -87,10 +87,10 @@ export class HospitalSimulation {
   toggleCaseDamper(){this.data.sideCase.damper=!this.data.sideCase.damper;this.save();return this.data.sideCase.damper;}
   observeCaseAir() {
     const data=this.data.sideCase;
-    if(!data.power)return {ok:false,text:'測試回路未供電。紙條靜止不能證明風道是否暢通。'};
+    if(!data.power)return {ok:false,text:'風扇沒有電，紙條一動也不動。'};
     const clue=data.damper?'air_flow':'no_air';
     if(!data.clues.includes(clue))data.clues.push(clue);this.save();
-    return {ok:true,text:data.damper?'紙條隨氣流抖動，翻出藍色的「404 A」。三道摺痕，兩短一長。第四道卻是紅筆畫的。':'綠燈亮了，紙條卻沒有動。跟驗收單上寫的一樣。右邊擋板還關著，試著打開它。'};
+    return {ok:true,text:data.damper?'紙條翻過來，背面是藍色的「404 A」。三道摺痕，兩短一長。':'燈亮了，紙條卻沒有動。擋板還關著。'};
   }
   listenAtVent(){
     const data=this.data.sideCase;
@@ -110,8 +110,8 @@ export class HospitalSimulation {
   }
   resolveCase(method) {
     const data=this.data.sideCase;
-    if(!hasCaseEvidence(data))return {ok:false,text:'先讀原始單據，或檢查接點並觀察帶電測試的風口。'};
-    if(method==='verify' && !(data.power && data.damper && data.clues.includes('relay') && data.clues.includes('air_flow')))return {ok:false,text:'尚未確認接點、低壓供電、測試擋板與現場氣流。'};
+    if(!hasCaseEvidence(data))return {ok:false,text:'還沒看清楚。先讓風扇轉起來。'};
+    if(method==='verify' && !(data.power && data.damper && data.clues.includes('relay') && data.clues.includes('air_flow')))return {ok:false,text:'風扇還沒轉，紙角補不上去。'};
     if(!['archive','verify'].includes(method))return {ok:false,text:'請選擇紀錄方式。'};
     if(data.outcome!==method){
       data.revisions++;
@@ -119,7 +119,7 @@ export class HospitalSimulation {
     }
     data.outcome=method;
     if(method==='archive'){data.power=false;data.damper=false;}
-    this.save();return {ok:true,text:method==='archive'?'已關閉測試電源、保留原件與未確認事項。回訪時仍可補做測試。':'已保留原件與新的氣流觀察回執。僅確認這段低壓測試回路。'};
+    this.save();return {ok:true,text:method==='archive'?'電源關了，單子收在口袋裡。':'紙角補上了，章劃掉了。'};
   }
   staffStatus() {
     const staff = this.data.staff;
@@ -149,7 +149,7 @@ export class HospitalSimulation {
     } else if (extension === '409') {
       text = ['聽筒裡只有規律的敲牆聲。', '電話接通了，沒有人說話。'][Math.abs(Number(seed) || 0) % 2];
     } else if (extension === '708') {
-      text=caseReaction(identity,this.data.sideCase.outcome)+' 入口儲藏室後方的封存檢修廊，還留著1998年的驗收單與低壓測試台。';
+      text=caseReaction(identity,this.data.sideCase.outcome)+' 儲藏室後面那條檢修廊，牆裡還有人在敲。你有空去看一下。';
     } else if (extension === '112') {
       text = time === '00:33' ? '急診：現場沒有病人，請勿新增紀錄。' : '急診：交接前請核對現場腕帶與病歷。';
     } else text = '此分機無人接聽。';

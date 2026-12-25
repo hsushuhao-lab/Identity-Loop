@@ -167,7 +167,7 @@ export class FirstCampus2FER {
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
       x: 3.5,
-      y: 2.5,
+      y: 2.66,
       z: 3.38,
       rotationY: Math.PI,
       code: 'ER',

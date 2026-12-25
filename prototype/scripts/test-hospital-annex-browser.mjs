@@ -20,7 +20,7 @@ async function start(identity,touch=false){
 }
 async function aim(id){return page.evaluate(id=>{
  const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance,o=z.interactables.find(o=>o.userData?.id===id);if(!o)throw Error('Missing '+id);z.zoneGroup.updateMatrixWorld(true);
- const center=o.getWorldPosition(c.position.clone());if(id==='HOSPITAL_STAFF')center.y+=1.15;
+ const center=o.getWorldPosition(c.position.clone());
  const ray=new c.raycaster.constructor(),visible=o=>{for(let n=o;n;n=n.parent)if(!n.visible)return false;return true;};
  for(const radius of [1.5,1.1,.8,1.9,2.3,2.8])for(let i=0;i<64;i++){
   const angle=Math.PI/2+i*Math.PI/32;c.teleport(center.x+radius*Math.cos(angle),1.7,center.z+radius*Math.sin(angle));
@@ -33,7 +33,18 @@ async function aim(id){return page.evaluate(id=>{
  }throw Error('No supported unobstructed approach '+id);
 },id);}
 async function use(id){const hit=await aim(id);if(mobile)await page.locator('#touch-interact').tap();else await page.keyboard.press('KeyE');return hit;}
-async function close(){await page.locator('#hospital-case-panel [data-case-close]').click();}
+async function read(){for(let n=0;n<40&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++){if(mobile)await page.locator('#touch-continue').tap();else await page.keyboard.press('KeyE');await page.waitForTimeout(60);}}
+const file=()=>page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase);
+const board=()=>page.locator('#task-panel').innerText();
+/** Knocks with real press lengths, timed inside the page so a slow frame cannot stretch a tap. */
+async function answer(kinds){for(const long of kinds)await page.evaluate(long=>new Promise(done=>{const send=type=>window.dispatchEvent(new KeyboardEvent(type,{code:'KeyE',bubbles:true}));send('keydown');const up=()=>{send('keyup');done();};if(long)setTimeout(up,700);else up();}),long);}
+async function fan(){
+ await use('CASE_FLOW');await page.waitForTimeout(150);await read();
+ await page.waitForFunction(()=>/照樣敲回去/.test(document.querySelector('#vent-knock .vent-line')?.textContent||''),null,{timeout:20000});
+ await answer([false,false,true]);
+ await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:30000});await read();
+}
+async function decide(side){await use('CASE_REPORT');await page.locator('#story-choice-modal.active').waitFor();await page.locator(side).click();await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);await read();}
 async function shot(name){await page.bringToFront();const frame=await page.evaluate(async()=>{await new Promise(requestAnimationFrame);const q=window.__storyQA;q.qualitySettings.lastRender=0;window.__annexFrame();return q.qualitySettings.snapshot();});await page.screenshot({path:out+'/'+name+'.png'});report.screenshots.push(name+'.png');return frame;}
 async function enter(){await use('storage_STORE_ENTRY');await use('HOSPITAL_ANNEX_ENTRY');await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneId==='ward_service_annex'&&!window.__storyQA.hospitalExcursion.transitioning);}
 async function back(){await use('CASE_EXIT');await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneId==='first_campus_4f'&&!window.__storyQA.hospitalExcursion.transitioning);}
@@ -51,19 +62,16 @@ try{
   await start(identity,identity==='CHEN');
   await check(identity+' optional paper path, exit and exact mainline beat recovery',async()=>{
    const before=await page.evaluate(()=>({manager:window.__storyQA.identityManager.snapshot(),beat:window.__storyQA.identityRouteDirector.beatIndex}));await enter();
-   const tasks=page.locator('#task-panel');
-   assert.match(await tasks.innerText(),/待辦任務[\s\S]*核對驗收底聯/);
-   await use('CASE_PAPER');
-   assert.match(await page.locator('[data-case-content]').innerText(),/燻黑接點/);
-   assert.match(await page.locator('[data-case-text]').innerText(),/1998|複寫單/);await close();
-   assert.match(await tasks.innerText(),/燻黑接點/);
-   await use('CASE_REPORT');await page.locator('[data-case-resolve="archive"]').click();assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase.outcome),'archive');
-   assert.match(await page.locator('[data-case-content]').innerText(),/回執已存/);
-   assert.doesNotMatch(await page.locator('#hospital-case-panel').innerText(),/主線|支線|李承禮|張守恆|周伯彥|陳國偉|MED-/);await shot(identity+'-archive');await close();await back();
+   assert.match(await board(),/待辦任務[\s\S]*風扇轉起來/);
+   await use('CASE_PAPER');await page.locator('#archive-modal.active').waitFor();
+   assert.match(await page.locator('#archive-document-page').innerText(),/紙條沒有動/);await page.locator('#btn-close-archive').click();
+   await use('CASE_POWER');assert.match(await board(),/擋板/);await use('CASE_DAMPER');assert.match(await board(),/貼近風扇/);
+   await fan();assert.match(await board(),/404 出院單/);
+   await decide('#btn-story-secondary');assert.equal((await file()).outcome,'archive');assert.match(await board(),/家屬室/);
+   assert.doesNotMatch(await page.locator('body').innerText(),/主線|支線|李承禮|張守恆|MED-/);await shot(identity+'-archive');await back();
    const after=await page.evaluate(()=>({manager:window.__storyQA.identityManager.snapshot(),beat:window.__storyQA.identityRouteDirector.beatIndex}));assert.deepEqual(after,before);
    assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.hospitalSystems.dressing.receipt.visible),true);
-   await use('HOSPITAL_STAFF');await page.locator('[data-ask]').click();const voice=await page.locator('[data-status]').innerText();assert.doesNotMatch(voice,/李承禮|張守恆|周伯彥|陳國偉|MED-/);await page.locator('#hospital-panel [data-close]').click();
-   const binding=await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaInteractionState());assert.equal(binding.boundToWorldObject,true);assert.equal(binding.beatIndex,before.beat);return {before,after,voice,binding};
+   const binding=await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaInteractionState());assert.equal(binding.boundToWorldObject,true);assert.equal(binding.beatIndex,before.beat);return {before,after,binding};
   });
  }
  await start('LI',true);
@@ -74,16 +82,18 @@ try{
   const inbound=await walk([[-10.5,1]]);await page.evaluate(()=>window.__storyQA.lookAt([-11.82,1.13,1]));await page.locator('#touch-interact').tap();await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneId==='ward_service_annex'&&!window.__storyQA.hospitalExcursion.transitioning);
   await back();const outbound=await walk([[-5.7,1]]);return {checkpoint:'M2 after mandatory M1 KEY_PICKUP',inbound,outbound};
  });
- await check('mechanical path needs no paper, fan animation and two outcomes on revisit',async()=>{
-  await enter();await use('CASE_RELAY');await close();await use('CASE_POWER');await page.locator('[data-case-power]').click();await close();await use('CASE_FLOW');assert.match(await page.locator('[data-case-text]').innerText(),/沒有動/);await close();
-  await use('CASE_DAMPER');await page.locator('[data-case-damper]').click();await close();await use('CASE_FLOW');assert.match(await page.locator('[data-case-text]').innerText(),/抖動/);
-  await page.locator('[data-case-listen]').tap();
-  assert.match(await page.locator('[data-case-content]').innerText(),/第四聲是蓋章/);
-  await close();
-  const animation=await page.evaluate(()=>{const z=window.__storyQA.worldRouter.activeZoneInstance,before=z.fan.rotation.z;z.update(null,.5);return {before,after:z.fan.rotation.z,strip:z.paperStrip.rotation.x};});assert.notEqual(animation.before,animation.after);
-  await use('CASE_REPORT');assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase.outcome),'pending','opening panel must not click an answer');await page.locator('[data-case-resolve="verify"]').click();const first=await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot().sideCase);assert.equal(first.outcome,'verify');assert.equal(first.clues.includes('paper'),false);await close();
-  await page.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(0,1.7,-6);q.lookAt([0,1.8,-8.6]);});const budget=await shot('mobile-annex-verified');assert.equal(budget.withinSceneBudget,true,JSON.stringify(budget));await back();await enter();assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase.outcome),'verify');
-  await use('CASE_REPORT');await page.locator('[data-case-resolve="archive"]').click();const revised=await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot().sideCase);assert.equal(revised.outcome,'archive');assert.equal(revised.power,false);assert(revised.clues.includes('air_flow'));await close();await back();return {first,revised,animation,budget};
+ await check('either order, a wrong knock costs nothing, the fourth sound, the form and the way back',async()=>{
+  await enter();await use('CASE_DAMPER');assert.match(await board(),/電源/);await use('CASE_POWER');
+  const turned=await page.evaluate(()=>{const z=window.__storyQA.worldRouter.activeZoneInstance,before=z.fan.rotation.z;for(let i=0;i<60;i++)z.update(null,1/30);return {before,after:z.fan.rotation.z,strip:z.paperStrip.rotation.x};});
+  assert(turned.after-turned.before>4&&turned.strip<-1.4);
+  await use('CASE_FLOW');await page.waitForTimeout(150);await read();
+  await page.waitForFunction(()=>/照樣敲回去/.test(document.querySelector('#vent-knock .vent-line')?.textContent||''),null,{timeout:20000});
+  await answer([true,true,true]);await page.waitForFunction(()=>/不對/.test(document.querySelector('#vent-knock .vent-line')?.textContent||''));
+  await page.locator('#vent-knock .vent-leave').tap();assert.equal(await page.locator('#vent-knock').count(),0);assert.equal((await file()).clues.includes('carbon404'),false);
+  await fan();assert((await file()).clues.includes('carbon404'));
+  await decide('#btn-story-primary');const first=await file();assert.equal(first.outcome,'verify');
+  await page.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(0,1.7,-6);q.lookAt([0,1.8,-8.6]);});const budget=await shot('mobile-annex-verified');assert.equal(budget.withinSceneBudget,true,JSON.stringify(budget));
+  await back();await enter();assert.equal((await file()).outcome,'verify');await back();return {turned,first,budget};
  });
  await check('reload inside annex preserves case and safely restores mainline',async()=>{
   await enter();const before=await page.evaluate(()=>({seed:window.__storyQA.identityManager.runSave.runSeed,case:window.__storyQA.hospitalSimulation.snapshot().sideCase}));await page.goto('http://127.0.0.1:4213/?qa=story');await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy);

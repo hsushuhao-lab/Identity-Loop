@@ -1825,7 +1825,7 @@ export class UIManager {
       }else if(this.gameState.getFlag('M4_CHEST_RESOLVED')&&!this.gameState.getFlag('M5_ROUTE_RESOLVED')){
         const cctvDone=this.gameState.getFlag('M5_CCTV_RESOLVED');
         this.renderTaskBoard(cctvDone?'翌日 01:45｜天橋回程':'翌日 01:45｜第二院區監控異常',[
-          {id:'task-m5-route',text:cctvDone?'穿越封閉天橋，保持視線向前返回第一院區':'先到第二院區 2F 安檢監控支援室；閃爍的 CRT 正在播放不存在的 6F',state:'ready'}
+          {id:'task-m5-route',text:cctvDone?'穿越封閉天橋，保持視線向前返回第一院區':'先到第二院區 2F 監控室；閃爍的 CRT 正在播放不存在的 6F',state:'ready'}
         ]);
       }else if(this.gameState.getFlag('M5_ROUTE_RESOLVED')&&!this.gameState.getFlag('M6_FLOOR6_RESOLVED')){
         this.renderTaskBoard('翌日 02:00｜返回第一院區',[

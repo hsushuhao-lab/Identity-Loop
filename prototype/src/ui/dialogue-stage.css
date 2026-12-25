@@ -244,12 +244,11 @@ body:has(dialog.ward-card.ds-stage[open], #story-choice-modal.story-conversation
 }
 .ds-box:not(#_#_#_) #btn-story-primary.ds-opt { order: -1; }
 /* What an answer does is written on it, not only coloured. */
-.ds-box:not(#_#_#_) .ds-opt[data-mark]::before {
+.ds-box:not(#_#_#_) .ds-opt[data-mark]:not([data-mark="thread"])::before {
   order: 9; flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid currentColor; border-radius: var(--il-radius);
   font: 600 12px/1.5 var(--il-font-body); letter-spacing: .12em; white-space: nowrap;
 }
 .ds-box:not(#_#_#_) .ds-opt[data-mark="thread"] { border-left: 3px solid var(--il-alert); }
-.ds-box:not(#_#_#_) .ds-opt[data-mark="thread"]::before { content: "◆ 支線"; color: var(--il-alert-hi); }
 .ds-box:not(#_#_#_) .ds-opt[data-mark="evidence"] { border-left: 3px solid var(--il-brass); }
 .ds-box:not(#_#_#_) .ds-opt[data-mark="evidence"]::before { content: "▣ 證物"; color: var(--il-brass-hi); }
 .ds-box:not(#_#_#_) .ds-opt[data-mark="leave"] { color: var(--il-parchment-2); }

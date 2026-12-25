@@ -309,7 +309,7 @@ export default {
     ] },
   ] },
   M5: { label: "天橋回程", time: "01:15", beats: [
-    { id: "1", goal: "到二院二樓警衛休息室", bind: {"ids":["LI_GUARD_LOUNGE_CCTV_CLUE"]}, bindIn: {"3":{"auto":true},"4":{"auto":true}}, play: [
+    { id: "1", goal: "到二院二樓 201 警衛休息室", bind: {"ids":["LI_GUARD_LOUNGE_CCTV_CLUE"]}, bindIn: {"3":{"auto":true},"4":{"auto":true}}, play: [
       {"who":"休班警衛","text":"「醫師，別開大燈。這卷我倒了三次，每次他都抬手。」","if":[["r",[1,2]]]},
       {"who":"休班警衛","text":"「五樓剛才打下來，說你補簽了，她今天可以準時交班。」","if":[["f","LI_M4_EXECUTED_COUNTERSIGNED",["A"]]]},
       {"who":"休班警衛","text":"「五樓剛才打下來問我：單作廢了，人在路上，他現在算什麼。」","if":[["f","LI_M4_EXECUTED_COUNTERSIGNED",["B"]]]},
@@ -319,7 +319,7 @@ export default {
       {"who":"內心","text":"上面幾行的筆跡，跟我剛簽的一樣。","if":[["r",[2]]]},
     ] },
     // 工程註：帶子上本線只給「抬手」這一件（bible 2.3）。
-    { id: "2", goal: "到隔壁監控室", bind: {"ids":["SECOND_2F_CCTV_DESK"]}, play: [
+    { id: "2", goal: "到隔壁 202 監控室", bind: {"ids":["SECOND_2F_CCTV_DESK"]}, play: [
       {"who":"內心","text":"01:15。輪椅從畫面左邊進來。推的人背對鏡頭，低著頭在看單子。"},
       {"who":"內心","text":"坐著的人經過鏡頭底下，抬起一隻手。他看的是鏡頭。"},
       {"who":"內心","text":"上次我只看見他{上一輪那一件}。","if":[["r",[2,3,4]]]},

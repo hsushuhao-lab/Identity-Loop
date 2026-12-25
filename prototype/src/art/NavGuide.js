@@ -8,6 +8,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {StalkerNav,makeGroundProbe} from './StalkerNav.js';
 
 const MARKERS=7,SPACING=1.25,FIRST=1.4,ARRIVED=2.4;
+const CALM=0x5fd0a8,FLEE=0xffb347;
 const TRAVEL_TYPES=new Set(['elevator','travel_selector']);
 const EXIT_IDS=['FLOOR6_SAFE_RETURN','B2_ONE_WAY_EXIT','CASE_EXIT','CHEN_DISPATCH_SERVICE_LIFT'];
 
@@ -33,7 +34,11 @@ const worldPoint=(object,out)=>{
 // Where the route wants the player next on this floor, or null.
 export function objectivePoint({director,worldRouter,controller},out=new THREE.Vector3()){
   const zone=worldRouter?.activeZoneInstance,zoneId=worldRouter?.activeZoneId;
-  if(!zone||!director||director.busy)return null;
+  if(!zone)return null;
+  // A room with a job of its own says itself where to go.
+  const own=zone.guideTarget?.();
+  if(own)return worldPoint(own,out);
+  if(!director||director.busy)return null;
   const awaiting=director.awaitingZone;
   if(awaiting&&awaiting!==zoneId){
     const kind=exitKind(zoneId,awaiting);
@@ -56,6 +61,19 @@ export function objectivePoint({director,worldRouter,controller},out=new THREE.V
   if(!binding||binding.auto)return null;
   const target=director.boundTarget?.object||director.findExistingTarget?.(binding);
   return worldPoint(target,out);
+}
+
+/** Every lift and door off this floor, and the thing the route wants, as places to run to. */
+export function waysOut({director,worldRouter,controller},zone=worldRouter?.activeZoneInstance){
+  const out=[];if(!zone)return out;
+  const add=point=>{if(point&&!out.some(p=>Math.hypot(p.x-point.x,p.z-point.z)<1.5))out.push({x:point.x,z:point.z});};
+  for(const key of ['BRIDGE_ACCESS','BRIDGE_FIRST','BRIDGE_SECOND'])if(zone.accessDoors?.[key]?.root)add(zone.accessDoors[key].root.getWorldPosition(new THREE.Vector3()));
+  for(const item of zone.interactables||[]){
+    const data=item?.userData||item;
+    if(TRAVEL_TYPES.has(data?.type)||EXIT_IDS.includes(data?.id))add(worldPoint(item,new THREE.Vector3()));
+  }
+  if(director?.awaitingZone)add(objectivePoint({director,worldRouter,controller},new THREE.Vector3()));
+  return out;
 }
 
 // Evenly spaced points along a polyline, starting `first` metres in.
@@ -85,10 +103,10 @@ function chevron(){
 }
 
 export class NavGuide{
-  constructor({scene,controller,worldRouter,director,blocked=()=>false,enabled=true}){
-    Object.assign(this,{scene,controller,worldRouter,director,blocked,enabled});
+  constructor({scene,controller,worldRouter,director,blocked=()=>false,escape=()=>null,enabled=true}){
+    Object.assign(this,{scene,controller,worldRouter,director,blocked,escape,enabled});
     this.calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.material=new THREE.MeshBasicMaterial({name:'NavGuide',color:0x5fd0a8,transparent:true,opacity:.5,depthWrite:false,toneMapped:false,fog:false});
+    this.material=new THREE.MeshBasicMaterial({name:'NavGuide',color:CALM,transparent:true,opacity:.5,depthWrite:false,toneMapped:false,fog:false});
     this.mesh=new THREE.InstancedMesh(chevron(),this.material,MARKERS);
     this.mesh.name='NavGuideMarkers';this.mesh.frustumCulled=false;this.mesh.renderOrder=2;this.mesh.count=0;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -117,12 +135,16 @@ export class NavGuide{
     const zone=this.worldRouter.activeZoneInstance;
     if(zone!==this.zone)this.bind(zone);
     const hide=()=>{this.mesh.count=0;return null;};
-    if(!this.enabled||!zone||!this.nav||!this.controller.enabled||this.blocked())return hide();
+    if(!zone||!this.nav||!this.controller.enabled)return hide();
+    // Somebody is after the player: the arrows turn amber and lead away, wherever the task is.
+    const flee=this.escape();
+    this.material.color.setHex(flee?FLEE:CALM);
+    if(!flee&&(!this.enabled||this.blocked()))return hide();
     if(typeof document!=='undefined'&&document.hidden)return hide();
-    const goal=objectivePoint(this,this.target);
+    const goal=flee?this.target.set(flee.x,0,flee.z):objectivePoint(this,this.target);
     if(!goal)return hide();
     const here=this.controller.position,floorY=here.y-(this.controller.eyeHeight||1.7);
-    if(Math.hypot(goal.x-here.x,goal.z-here.z)<ARRIVED)return hide();
+    if(Math.hypot(goal.x-here.x,goal.z-here.z)<(flee?.9:ARRIVED))return hide();
     this.nav.floorY=floorY;
     this.nav.colliders=(zone.colliders||[]).filter(box=>!this.doorBoxes.has(box));
     this.nav.refresh();

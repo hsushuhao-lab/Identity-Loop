@@ -9,8 +9,9 @@ import {PLAYER_WALK_SPEED,PLAYER_SPRINT_SPEED} from '../player/FPSController.js'
 // DOM, saves or story; story/StalkerEncounters.js owns those.
 
 // Every speed is read off the player's own walk and sprint, so a change to
-// the controller re-paces him with it. He hunts half-way between the two
-// and a burst still stops short of a sprint; winded, he is slower than a walk.
+// the controller re-paces him with it. He hunts a little slower than a walk, so it
+// is standing still, a wrong turn or a dead end that costs the player; only a short
+// burst outpaces a walk, and nothing he does outpaces a sprint.
 const WALK=PLAYER_WALK_SPEED,SPRINT=PLAYER_SPRINT_SPEED,BAND=SPRINT-WALK;
 export const STALKER_TUNING=Object.freeze({
   playerWalk:WALK,
@@ -18,24 +19,32 @@ export const STALKER_TUNING=Object.freeze({
   stalk:WALK*.4,
   search:WALK*.6,
   leave:WALK*.72,
-  hunt:WALK+BAND*.5,
-  surge:WALK+BAND*.885,
-  surgeFor:1.7,
-  surgeEvery:[6.5,9.5],
-  tired:WALK*.85,
-  noticeTime:1.1,
-  renoticeTime:.5,
-  catchRange:.92,
+  hunt:WALK*.94,
+  surge:WALK+BAND*.4,
+  surgeFor:1.2,
+  firstSurge:[5,7],
+  surgeEvery:[9,13],
+  tired:WALK*.6,
+  noticeTime:2.2,
+  renoticeTime:1.3,
+  // A chase that starts beside the player gives them the hall first.
+  closeNotice:3.2,
+  catchRange:.8,
+  // He takes hold before he cuts. Every hold can be broken, the next one a little sooner.
+  holdFor:[2.6,2,1.5],
+  holdSlip:1.75,
+  reelFor:3.4,
   // A lit torch shows the length of a hall; a dark, still body only from arm's reach.
-  seeLit:30,
-  seeDark:13,
-  seeStill:3,
+  seeLit:20,
+  seeDark:9,
+  seeStill:2.4,
   viewCos:Math.cos(THREE.MathUtils.degToRad(105)),
-  hearSprint:11,
+  hearSprint:8,
   loseAfter:3.2,
-  witnessRange:10,
-  chaseLimit:38,
-  searchLimit:16,
+  // Only right on the player's heels does he see which door closed.
+  witnessRange:3.4,
+  chaseLimit:18,
+  searchLimit:12,
   poundTime:4.2,
   lurkLimit:7,
   lurkSeen:1.2,
@@ -102,7 +111,7 @@ export class StalkerBrain{
   }
 
   get active(){return this.state!=='idle'&&this.state!=='gone';}
-  get hunting(){return this.state==='chase'||this.state==='notice'||this.state==='pound';}
+  get hunting(){return ['chase','notice','pound','hold','reel'].includes(this.state);}
 
   place(point,{mode='lurk',heading=0,lastKnown=null}={}){
     this.position.x=point.x;this.position.z=point.z;
@@ -116,8 +125,9 @@ export class StalkerBrain{
     this.witnessed=false;
     this.seenFor=0;
     this.chaseTime=0;
+    this.holds=0;
     this.windedSent=false;
-    this.noticeFor=this.tuning.noticeTime;
+    this.noticeFor=mode==='pursuit'?this.tuning.closeNotice:this.tuning.noticeTime;
     this.waypoints=[];
     this.events=[];
     if(mode==='pursuit'){this.emit('noticed',{first:true});this.enter('notice');}
@@ -139,8 +149,8 @@ export class StalkerBrain{
     if(state==='chase'){
       this.everChased=true;
       this.surgeLeft=0;
-      // The first burst comes early, so the player learns he can close the gap.
-      this.nextSurge=1.3+1.4*this.random();
+      const [a,b]=this.tuning.firstSurge;
+      this.nextSurge=a+(b-a)*this.random();
     }
     if(state==='pound')this.pounds=0;
     if(state!=='chase'&&state!=='search'&&state!=='leave')this.path=null;
@@ -286,6 +296,8 @@ export class StalkerBrain{
 
     if(this.state==='chase')return this.chase(dt,p,gap);
     if(this.state==='pound')return this.pound(dt,p);
+    if(this.state==='hold')return this.hold(dt,p,gap);
+    if(this.state==='reel')return this.reel(dt,p);
     if(this.state==='search')return this.search(dt,p,gap);
     if(this.state==='leave')return this.leave(dt,p,gap);
     this.speed=0;
@@ -318,12 +330,12 @@ export class StalkerBrain{
     if(!p.hidden)this.witnessed=false;
 
     if(!p.hidden&&gap<t.catchRange&&this.nav.lineOfSight(this.position,p)){
-      this.strike(false);return this.events;
+      return this.grab(false);
     }
     let target=this.lastKnown;
     if(p.hidden&&this.witnessed&&p.spot){
       target=p.spot.front;
-      if(distance(this.position,target)<.75){this.strike(true);return this.events;}
+      if(distance(this.position,target)<.75)return this.grab(true);
     }
 
     let speed=t.hunt;
@@ -361,6 +373,43 @@ export class StalkerBrain{
       this.emit('gaveup');
       this.planLeave(p);this.enter('leave');
     }
+    return this.events;
+  }
+
+  /** Out of a hiding place too: being found is a hand on the coat, not yet the blade. */
+  grab(dragged){
+    const t=this.tuning;
+    this.speed=0;this.dragged=dragged;
+    this.holdLeft=t.holdFor[Math.min(this.holds,t.holdFor.length-1)];this.holds++;
+    this.emit('hold',{seconds:this.holdLeft,dragged});
+    this.enter('hold');
+    return this.events;
+  }
+
+  /** He has the player by the coat. Pushed off, or out of reach, he has lost it. */
+  hold(dt,p,gap){
+    this.speed=0;
+    this.face(p,dt,8);
+    this.lastKnown={x:p.x,z:p.z};this.sinceSeen=0;
+    if(p.push||p.hidden&&!this.dragged||gap>this.tuning.holdSlip){
+      const dx=this.position.x-p.x,dz=this.position.z-p.z,n=Math.hypot(dx,dz);
+      this.away=n>.05?{x:dx/n,z:dz/n}:{x:Math.sin(this.heading),z:Math.cos(this.heading)};
+      this.witnessed=false;
+      this.emit('broke',{pushed:!!p.push});
+      this.enter('reel');
+    }else if((this.holdLeft-=dt)<=0)this.strike(this.dragged);
+    return this.events;
+  }
+
+  /** Knocked back a step, he needs a moment before he comes on. */
+  reel(dt,p){
+    this.speed=0;
+    if(this.stateTime<.45){
+      const step=2.4*dt*(1-this.stateTime/.45),x=this.position.x+this.away.x*step,z=this.position.z+this.away.z*step;
+      if(this.nav.canStand(x,z)){this.position.x=x;this.position.z=z;}
+    }
+    if(this.sees(p,{allRound:true}))this.lastKnown={x:p.x,z:p.z};
+    if(this.stateTime>=this.tuning.reelFor){this.emit('chase');this.enter('chase');}
     return this.events;
   }
 
@@ -403,7 +452,7 @@ export class StalkerBrain{
       if(this.inspecting&&p.hidden&&p.spot===this.inspecting){
         this.face(this.inspecting.position,dt,4);
         // A lit torch shines through every slat and under every sheet.
-        if(p.torchOn&&this.pause<=t.inspectPause*.45){this.strike(true);return this.events;}
+        if(p.torchOn&&this.pause<=t.inspectPause*.45)return this.grab(true);
       }
       if(this.pause<=0){
         if(this.inspecting)this.emit('passed',{spot:this.inspecting,close:p.hidden&&p.spot===this.inspecting});

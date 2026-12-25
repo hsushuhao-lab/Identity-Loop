@@ -1,4 +1,3 @@
-import {caseLead} from '../core/HospitalSideCase.js';
 import {prepareZoneWithRetry} from '../art/ZoneReadiness.js';
 import {soundManager} from '../audio/SoundManager.js';
 
@@ -14,12 +13,11 @@ export class HospitalExcursion {
     if(entering && (this.worldRouter.activeZoneId!=='first_campus_4f' || d?.busy || d?.step==='M8' || d?.bindingFor()?.auto || d?.manager.runSave.runEnded || this.gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE'))){this.uiManager.showSubtitle('值班醫師','先完成眼前的對話或緊急事件，再進行器材調查。',2500);return false;}
     if(!entering && !this.active)return false;
     this.beforeTravel?.();
-    if(this.casePanel.root.classList.contains('active'))this.casePanel.close();
+    this.casePanel.close();
     this.transitioning=true;const source=this.worldRouter.activeZoneId,previousEnabled=this.controller.enabled;this.controller.enabled=false;this.controller.resetInput();let mutated=false;
     const mask=document.createElement('div');mask.id='hospital-excursion-transition';mask.className='hospital-zone-transition';mask.textContent=entering?'開啟封存檢修廊…':'返回4F儲藏室…';document.body.append(mask);
     try{
       await prepareZoneWithRetry(entering?'ward_service_annex':'first_campus_4f',{allowCancel:true});
-      this.casePanel.root.classList.remove('active');
       if(entering){
         this.savedDirector={beatIndex:d?.beatIndex,awaitingZone:d?.awaitingZone};d?.removeInteractionTarget();
         this.simulation.data.sideCase.visits++;this.simulation.save();this.active=true;
@@ -35,9 +33,9 @@ export class HospitalExcursion {
       soundManager.playDoorLockClack();
       const file=this.simulation.data.sideCase;
       const undelivered=file.outcome!=='pending'&&!file.clues.includes('family404');
-      const returnLine=undelivered?'回執已存。家屬室的母親還捏著另一半出院單。':'已返回四樓。檢修紀錄已存入器材簿。';
-      this.uiManager.showSubtitle('現場',entering
-        ?'小滿的便條「404 的出院單少了一角。風一吹，你就知道那一角在哪裡。」　'+caseLead(file)
+      const returnLine=undelivered?'404 的出院單在口袋裡。家屬室的母親還在等。':'門在背後關上。牆裡很安靜。';
+      this.uiManager.showSubtitle('內心',entering
+        ?'小滿的便條「404 的出院單少了一角。風一吹，你就知道那一角在哪裡。」'
         :returnLine,6200);
       return true;
     }catch(error){

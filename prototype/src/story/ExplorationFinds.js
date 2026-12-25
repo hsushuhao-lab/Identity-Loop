@@ -85,7 +85,7 @@ export const FINDS=Object.freeze({
   // ── 錄音帶逐字稿 ─────────────────────────────────────────────
   tape_s1_patrol:f('tape','second_campus_1f','警衛巡邏錄音　A 面',
     '（按下播放鍵，磁帶空轉了幾秒。）\n\n「二十一點十七分，二院一樓巡邏完畢，門窗正常。」\n「二十一點十七分，二院一樓巡邏完畢，門窗正常。」\n「二十一點十七分……」\n\n（同一句話錄了十一次。聲音一次比一次遠。第十二次只剩下腳步聲。）'),
-  tape_s2_cctv:f('tape','second_campus_2f','監視室值班錄音',
+  tape_s2_cctv:f('tape','second_campus_2f','二樓警衛的錄音',
     '「三號鏡頭，天橋。你看畫面底下那行字，寫第一線。」\n「人不像啊。」\n「監視器上的名字是讀卡機打的，誰帶著卡就是誰。它又不認臉。」\n「那這個到底是誰？」\n「我只抄得到卡號。」\n\n（椅子被推開的聲音。錄音到這裡結束。）'),
   tape_b1_dispatch:f('tape','b1_dispatch_hub','調度無線電錄音',
     '「094 回報，車上一人，往一院。」\n「收到，094，車上一人。」\n「更正。車上兩人。」\n「094，你的出勤單只有一個名字。」\n「我知道。我現在看著後照鏡。兩個。」\n\n（雜訊。接著是很輕的、兩下敲擊聲，像是有人從車廂裡面敲隔板。）'),
@@ -264,7 +264,7 @@ function persist(manager,title){
   const progress=collectionProgress(manager);
   // One summary line in the shift notes; the full texts live in their own tab.
   const tally={id:'explore:tally',category:'explore',milestone:manager.currentRouteStep||run.currentMilestone||null,
-    visibleText:`院內拾遺｜已收 ${progress.found}／${progress.total} 件，支線 ${progress.puzzlesSolved}／${progress.puzzlesTotal}。最近一件：${title}。`};
+    visibleText:`院內拾遺｜已收 ${progress.found}／${progress.total} 件，開過的鎖 ${progress.puzzlesSolved}／${progress.puzzlesTotal}。最近一件：${title}。`};
   if(run.evidence)run.evidence[tally.id]=tally;
   manager.save?.();
 }

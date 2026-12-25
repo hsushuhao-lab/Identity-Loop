@@ -295,8 +295,8 @@ export class FirstCampus1F {
     const art = artRoot(this.zoneGroup, 'Lobby');
     dressFirstReception(this,art);
     asset(art,'plant',[-10.5,0,6]);
-    asset(art,'plant',[16.5,0,6]);
-    for(const [x,z,scale] of [[-5.8,-6.8,.65],[6.8,-6.8,.7],[10.2,-6.8,.65],[14.2,-6.8,.7],[-5.8,6.8,.7],[7.8,6.8,.7]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
+    asset(art,'plant',[17.45,0,7.2]);
+    for(const [x,z,scale] of [[-5.8,-6.8,.65],[6.8,-6.8,.7],[10.2,-6.8,.65],[14.2,-6.8,.7],[-13.2,7.25,.7],[7.8,6.8,.7]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
     for(const [i,x] of [-5,-2,5,9,13].entries()){
       const stand=new THREE.Group();stand.name=`Lobby_PublicInformationStand_${i+1}`;stand.position.set(x,0,-6.65);art.add(stand);
       solid(stand,this.gf.materials.metal,[0,.60,0],[.045,1.20,.045]);

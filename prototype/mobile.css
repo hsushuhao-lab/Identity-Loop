@@ -89,7 +89,7 @@ body.touch-mode.touch-objective-open #task-panel {
 .touch-mode .modal-overlay > :first-child { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; box-sizing: border-box; }
 .touch-mode button { min-height: 44px; }
 .touch-mode .identity-loop-panel.ending-open { z-index: 350; bottom: 12px; top: 75px; max-height: calc(100dvh - 87px); overflow: auto; width: min(390px,calc(100vw - 24px)); }
-#hospital-panel, #hospital-case-panel, #signal-ledger-panel { z-index: 400; }
+#hospital-panel, #signal-ledger-panel { z-index: 400; }
 #signal-ledger-panel label { display:block; margin:12px 0; }
 #signal-ledger-panel select { min-height:44px; max-width:100%; color:#ede9d5; background:#25392e; }
 #signal-ledger-panel [data-ledger-points] { display:flex; gap:8px; flex-wrap:wrap; }
@@ -102,7 +102,8 @@ body.touch-mode.touch-objective-open #task-panel {
 .hospital-shell button, .hospital-shell input { min-height: 44px; padding: 8px 14px; color: #eeecd9; background: #263c30; border: 1px solid #687e69; border-radius: 3px; font: inherit; box-sizing: border-box; }
 .hospital-shell button[aria-pressed=true] { background: #4b6046; border-color: #ded9b7; }
 .hospital-content { padding: 8px 22px 22px; overflow-y: auto; line-height: 1.75; }
-#hospital-annex-return { position:fixed; right:max(12px,env(safe-area-inset-right)); top:125px; z-index:150; min-height:44px; padding:10px 15px; border:1px solid #c2b98f; color:#ede4c6; background:#263b31; border-radius:4px; }
+#hospital-annex-return { position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom)); z-index:150; min-height:44px; padding:10px 15px; border:1px solid #c2b98f; color:#ede4c6; background:#263b31; border-radius:4px; }
+body:has(.dialogue-clickable, .modal-overlay.active, #vent-knock, dialog[open]) #hospital-annex-return { visibility:hidden; }
 .hospital-zone-transition { position:fixed; inset:0; z-index:48000; display:grid; place-items:center; background:#0c1512; color:#d4d6bd; font-size:20px; }
 .hospital-content h3 { margin-top: 4px; color: #d2debd; }
 .hospital-content form { display: flex; flex-wrap: wrap; gap: 10px; }

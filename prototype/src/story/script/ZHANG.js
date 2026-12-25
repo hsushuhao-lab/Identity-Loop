@@ -126,7 +126,7 @@ export default {
       {"who":"許阿福","text":"「許阿福啦！你們整晚都對我右邊講，右邊是壞的！」"},
     ] },
     // 後果：A＝ZHANG_2F_PRESENCE_CHECK 拍 1，急診護理師說「二院講 0217 歸你。人呢？」。B＝ZHANG_SECOND_CAMPUS_SECURITY 趙多一句、M5 拍 1 LIVE 畫面換成正在過橋的輪椅、M5 拍 2 輪椅上坐著許阿福，要追上去攔。兩邊都不加刮痕，都不是硬失敗。兩邊她都把送達聯放回輪椅扶手上，壓在手圈旁邊。
-    { id: "3", goal: "到 504A 床邊找二院護理師", bind: {"transfer":true,"ids":["SECOND_CHEST_PATIENT"]}, play: [
+    { id: "3", goal: "在 504 找二院護理師", bind: {"transfer":true,"ids":["SECOND_CHEST_PATIENT"]}, play: [
       {"who":"二院護理師","text":"「送達聯。0217，不詳男，躁動，自稱院內人員。目的地 409-A。」"},
       {"who":"許阿福","text":"「我不去別間。我女兒明天來，她只記得這個床號。」"},
       {"who":"內心","text":"我在床邊終端按取消。畫面跳出一行：本帳號今晚未排班。"},
@@ -167,7 +167,7 @@ export default {
   ] },
   M5: { label: "天橋回程", time: null, beats: [
     // 演出註：帶子上本線只給「手指在扶手上敲」這一件（bible 2.3）。玩家的手指是在他敲完之後才敲，寫的是「照樣」，跟 409 門外同一個詞：照樣敲一遍，是門外那個人做的事，也是認得自己節奏的人會做的事。
-    { id: "1", goal: "到二院二樓監控室", bind: {"ids":["SECOND_2F_CCTV_DESK"],"merged":["IDENTITY_SECOND_2F_CCTV_PHONE"]}, play: [
+    { id: "1", goal: "到二院二樓 202 監控室", bind: {"ids":["SECOND_2F_CCTV_DESK"],"merged":["IDENTITY_SECOND_2F_CCTV_PHONE"]}, play: [
       {"who":"內心","text":"01:15，天橋。推的人低頭看單子。坐的人手指在扶手上一下一下地敲。"},
       {"who":"內心","text":"上次我只看見他{上一輪那一件}。","if":[["r",[2,3,4]]]},
       {"who":"內心","text":"他敲完，我的手指在桌面上照樣敲了一遍。"},

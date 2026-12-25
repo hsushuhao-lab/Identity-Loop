@@ -147,6 +147,9 @@ jobs:
           node scripts/test-sign-out.mjs
           node scripts/test-endings.mjs
           node scripts/test-way-out.mjs
+          node scripts/test-stalker-fair.mjs
+          node scripts/test-vent-case.mjs
+          node scripts/test-plain-words.mjs
           node scripts/test-night-promises.mjs
           node scripts/test-night-calls.mjs
           node scripts/test-emergency-conversations.mjs
