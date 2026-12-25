@@ -18,7 +18,9 @@ const out=process.argv[2]||'qa-results/identity-contextual';
 const onlyIdentity=process.env.IDENTITY_QA_ROUTE;
 const stopAfter=process.env.IDENTITY_QA_STOP_AFTER;
 // The same doctor's shift changes once others have signed out: round 4 has the other three behind it.
-const round=Number(process.env.IDENTITY_QA_ROUND||1);
+// One after another in the same browser, the routes get there by themselves.
+const startRound=Number(process.env.IDENTITY_QA_ROUND||0);
+let round=1;
 const closure=onlyIdentity?{status:0}:spawnSync(process.execPath,['scripts/test-clinical-interactions-browser.mjs',out+'/clinical-closure',...(process.argv[3]?[process.argv[3]]:[])],{stdio:'inherit',timeout:600000});
 if(closure.status!==0)process.exit(closure.status||1);
 const supplied=process.argv[3];
@@ -150,15 +152,16 @@ async function fresh(identity,width=1440){
   page.on('pageerror',e=>report.errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
   page.on('response',r=>{if(r.status()>=400)report.errors.push(`${r.status()} ${r.url()}`);});
-  if(round>1){
+  if(startRound>1){
     const manager=IdentityManager.createForTest(identity);
-    manager.metaSave.completedGoodEnds=Object.keys(IDENTITY_ROUTES).filter(other=>other!==identity).slice(0,round-1);
+    manager.metaSave.completedGoodEnds=Object.keys(IDENTITY_ROUTES).filter(other=>other!==identity).slice(0,startRound-1);
     await page.addInitScript(([key,state])=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));},[QA_STORAGE_PREFIX+IDENTITY_STORAGE_KEY,manager.save()]);
   }
   await page.goto(base+`?qa=story&identity=${identity}`,{waitUntil:'load',timeout:120000});
   await ready();
   await page.evaluate(()=>history.replaceState(null,'','?qa=story'));
-  assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.round),round);
+  round=await page.evaluate(()=>window.__storyQA.identityRouteDirector.round);
+  if(startRound)assert.equal(round,startRound);
 }
 
 async function reloaded(identity,run){
@@ -170,7 +173,7 @@ async function reloaded(identity,run){
 
 async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
   await fresh(identity,mobile?390:1440);
-  const run={identity,width:mobile?390:1440,answers:careful?'careful':'careless',steps:[],beats:0,actions:0,lines:0,wrong,asked:{},scars:0};
+  const run={identity,round,width:mobile?390:1440,answers:careful?'careful':'careless',steps:[],beats:0,actions:0,lines:0,wrong,asked:{},scars:0};
   const said=new Set();
   assert.match(await page.title(),/Identity Loop/);
 
