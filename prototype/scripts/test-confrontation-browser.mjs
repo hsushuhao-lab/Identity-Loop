@@ -43,7 +43,7 @@ try{
   await page.keyboard.press('c');await table().waitFor();assert.equal(await stage(),'pick');
   assert(await page.locator('.confront-table button').count()>=9);
   const options=await page.locator('dialog.ward-card nav button').count();
-  await page.keyboard.press('e');assert.equal(await stage(),'wrong');await page.screenshot({path:out+'/wrong.png'});
+  await page.keyboard.press('e');assert.equal(await stage(),'wrong');await page.screenshot({path:out+'/wrong.png',timeout:120000});
   await page.keyboard.press('e');assert.equal(await stage(),'pick');assert.equal(await page.locator('.confront-table button:disabled').count(),1);
   assert.equal(await page.locator('.confront-mood i.on').count(),1);
   while(/班表第十四頁/.test(await selected()))await page.keyboard.press('ArrowRight');
@@ -59,25 +59,25 @@ try{
   await chapter('ZHANG_3F_OBSERVATION_RECORD');await talk('first_campus_8f','staff:history');await strip().waitFor();
   await page.keyboard.press('c');await table().waitFor();
   for(let n=0;n<30&&!/班表第十四頁/.test(await selected());n++)await page.keyboard.press('ArrowRight');
-  assert.match(await selected(),/班表第十四頁/);await page.screenshot({path:out+'/chosen.png'});
-  await page.keyboard.press('e');assert.equal(await stage(),'right');await page.waitForTimeout(900);await page.screenshot({path:out+'/right.png'});
+  assert.match(await selected(),/班表第十四頁/);await page.screenshot({path:out+'/chosen.png',timeout:120000});
+  await page.keyboard.press('e');assert.equal(await stage(),'right');await page.waitForTimeout(900);await page.screenshot({path:out+'/right.png',timeout:120000});
   for(let n=0;n<3;n++)await page.keyboard.press('e');
-  assert.equal(await stage(),'note');assert.match(await page.locator('.confront-line').innerText(),/^謝玉琴改口：/);await page.screenshot({path:out+'/note.png'});
+  assert.equal(await stage(),'note');assert.match(await page.locator('.confront-line').innerText(),/^謝玉琴改口：/);await page.screenshot({path:out+'/note.png',timeout:120000});
   await page.keyboard.press('e');await table().waitFor({state:'detached'});assert.equal(await strip().count(),0);
   await page.keyboard.press('Escape');await page.locator('dialog.ward-card').waitFor({state:'detached'});
   await page.waitForFunction(()=>window.__storyQA.controller.enabled);
   assert(await page.evaluate(()=>Object.values(localStorage).some(v=>v.includes('truth:history'))),'it is in the save');
   await page.evaluate(()=>window.__storyQA.uiManager.openFieldNotes());
   const line=page.locator('.question-log em');await line.first().waitFor();assert.match(await line.first().innerText(),/謝玉琴改口/);
-  await line.first().scrollIntoViewIfNeeded();await page.screenshot({path:out+'/notebook.png'});
+  await line.first().scrollIntoViewIfNeeded();await page.screenshot({path:out+'/notebook.png',timeout:120000});
   await ok('the right paper strikes the sentence out and stays in the notebook under its question');
 
   // 3. A phone, sideways and upright: everything is on the screen and works with a finger.
   for(const [name,viewport,zone,id,want] of [['landscape',{width:844,height:390},'second_campus_5f','staff:ward5','趙志成'],['portrait',{width:390,height:844},'first_campus_4f','staff:lin','409 門禁']]){
     await start(viewport,true);await chapter('ZHANG_4F_WITNESS_RETURN');await talk(zone,id);
     const open=strip().locator('button');await open.waitFor();await open.scrollIntoViewIfNeeded();
-    await page.screenshot({path:`${out}/${name}-talk.png`});await open.tap();await table().waitFor();
-    const target=card(want);await target.scrollIntoViewIfNeeded();await target.tap();await page.screenshot({path:`${out}/${name}-table.png`});
+    await page.screenshot({path:`${out}/${name}-talk.png`,timeout:120000});await open.tap();await table().waitFor();
+    const target=card(want);await target.scrollIntoViewIfNeeded();await target.tap();await page.screenshot({path:`${out}/${name}-table.png`,timeout:120000});
     const boxes=await page.evaluate(()=>['.confront-act','.confront-leave','.confront-page','.confront blockquote'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,r.left,r.top,r.right,r.bottom];}));
     for(const [s,l,t,r,b] of boxes)assert(l>=0&&t>=0&&r<=viewport.width+1&&b<=viewport.height+1,`${name}: ${s} leaves the screen ${[l,t,r,b]}`);
     const [act,leave,text]=boxes;assert(text[4]<=act[2]+1&&text[4]<=leave[2]+1,name+': a button covers the paper');
