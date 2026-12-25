@@ -344,6 +344,16 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
 
     assert.equal(state.waiting,'beat');
     assert(state.goal,'a task is on the board: '+state.beat);
+    // In the rooms with one door the whole chapter is played on foot: to the thing, and back out.
+    const place=ONLY_DOOR[state.zone]&&await page.evaluate(()=>{const d=window.__storyQA.identityRouteDirector,o=d.boundTarget?.object;return !d.busy&&!d.uiManager.dialogueSequence&&(o?.userData||o)?.id||null;});
+    if(place){
+      const walked=await walkTo(page,place);
+      (run.onFoot??=[]).push({zone:state.zone,to:place,metres:Number(walked.metres.toFixed(1))});
+      await page.keyboard.press('KeyE');
+      await page.waitForFunction(beat=>{const d=window.__storyQA.identityRouteDirector;return d.busy||d.hunting||d.beats?.[d.beatIndex]?.key!==beat;},state.beat,{timeout:15000});
+      run.beats++;
+      continue;
+    }
     // A timed line can appear while the chapter screenshot is being captured.
     const triggered=await page.evaluate(()=>{
       const q=window.__storyQA;

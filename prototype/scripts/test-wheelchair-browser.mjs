@@ -61,7 +61,7 @@ async function checkpoint(story) {
     const step = story ? 'M4' : 'M2';
     m.runSave.currentRouteStep = m.route.indexOf(step); m.runSave.currentMilestone = step; m.save();
     await d.loadCurrentStep({forceLoad:true});
-    if (story) { d.beatIndex = 7; await d.placeBeat({forceLoad:true}); }
+    if (story) { d.beatIndex = 3; await d.placeBeat({forceLoad:true}); }
     q.uiManager.dialogueSequence=null;
     clearTimeout(q.uiManager.subtitleTimer); q.uiManager.subtitleEl.classList.remove('visible');
     q.controller.enabled = true;
@@ -151,8 +151,8 @@ async function snapshot(story) {
       pad:q.hospitalSimulation.data.wheelchairPad,pushed:q.gameState.getFlag('CHEN_WHEELCHAIR_PUSHED')===true,
       step:q.identityRouteDirector.step,beat:q.identityRouteDirector.beatIndex,
       occupied:c.checkCollision(pos[0],pos[2]),
-      note:q.persistentMemory.data.journalNotes.find(n=>n.id==='CHEN_WHEELCHAIR_MEMORY')?.text,
-      evidence:!!q.identityManager.runSave.evidence['route:M4:7']};
+      coat:q.identityManager.runSave.story.flags.CHEN_M4_COAT,
+      evidence:!!q.identityManager.runSave.evidence['route:M4:3']};
   }, story);
 }
 async function watchMotion(story) {
@@ -271,13 +271,17 @@ async function run(mobile, story) {
     if(!dialogueOpened) await interact();
     if(story) {
       rec.lines=[];
-      for(let line=0; line<8 && await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);line++){
-        rec.lines.push(await page.locator('#subtitle-text').innerText());
-        if(mobile) {await page.evaluate(()=>window.__storyQA.touchControls.refresh()); await action('#touch-continue');}
-        else await page.keyboard.press('e');
+      const waiting=()=>page.evaluate(()=>({line:!!window.__storyQA.uiManager.dialogueSequence,card:document.getElementById('story-choice-modal').classList.contains('active'),busy:window.__storyQA.identityRouteDirector.busy}));
+      for(let turn=0,now=await waiting(); turn<200 && (now.line||now.card||now.busy); turn++,now=await waiting()){
+        if(now.line){
+          rec.lines.push(await page.locator('#subtitle-text').innerText());
+          if(mobile) {await page.evaluate(()=>window.__storyQA.touchControls.refresh()); await action('#touch-continue');}
+          else await page.keyboard.press('e');
+        }else if(now.card){rec.card=await page.locator('#story-choice-title').innerText();await action('#btn-story-secondary');}
+        else await page.waitForTimeout(60);
       }
-      await page.waitForFunction(()=>!!window.__storyQA.identityManager.runSave.evidence['route:M4:7'],null,{timeout:20000});
-      await check(name,rec.lines.some(s=>s.includes('偏軸')),'player must receive the bad caster clue');
+      await page.waitForFunction(()=>window.__storyQA.gameState.getFlag('CHEN_WHEELCHAIR_PUSHED')===true&&!!window.__storyQA.identityManager.runSave.evidence['route:M4:3'],null,{timeout:20000});
+      await check(name,rec.lines.some(s=>s.includes('握把'))&&/白袍/.test(rec.card||''),'the chair must be recognised by the hands and the coat on it asked about');
     } else {
       rec.lines=[await page.locator('#hospital-panel').innerText()];
       assert.match(rec.lines[0],/無名器材盤點單/);
@@ -301,7 +305,7 @@ async function run(mobile, story) {
     await page.goto(url,{timeout:120000});await ready();
     rec.refresh=await restored();
     for (const key of ['after','revisit','refresh']) {
-      const s=rec[key]; await check(name,dist(s.position,rec.after.position)<.01 && s.visible && s.occupied && (story ? s.pushed&&!s.enabled&&s.note&&s.evidence&&s.step==='M4'&&s.beat===8 : s.pad===1&&s.enabled&&!!s.collider),key+' failed to retain chair placement, blocker, interaction, or story continuation');
+      const s=rec[key]; await check(name,dist(s.position,rec.after.position)<.01 && s.visible && s.occupied && (story ? s.pushed&&!s.enabled&&s.coat==='LEFT'&&s.evidence&&s.step==='M5'&&s.beat===0 : s.pad===1&&s.enabled&&!!s.collider),key+' failed to retain chair placement, blocker, interaction, or story continuation');
       await check(name,s.contacts.length===4 && s.contacts.every(p=>p.gap!==null&&Math.abs(p.gap)<.012),key+' tires must rest on the floor at the parked position');
     }
     rec.originalSpotBlocked=await page.evaluate(([x,,z])=>{

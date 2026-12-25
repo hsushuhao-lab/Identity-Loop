@@ -28,6 +28,8 @@ async function start(identity,mobile=false,final=false){
     m.runSave.inducted=true;m.runSave.openingHookSeen=true;
     if(final){
       while(m.currentRouteStep!=='M9')assert(m.completeRouteStep(m.currentRouteStep));
+      // A run that skipped the chapters is an older save: sign-out lays its notes out.
+      delete m.runSave.notesRevision;
     }
     save=m.save();
  }

@@ -136,10 +136,13 @@ async function use(device, selector) {
 }
 async function readDialogue(device){
   await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:7000});
-  const lines=[];
-  for(let n=0;n<10&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++){
-    lines.push(await page.locator('#subtitle-text').innerText());
-    if(device==='mobile')await use(device,'#touch-continue');else await page.keyboard.press('e');
+  const lines=[],waiting=()=>page.evaluate(()=>({line:!!window.__storyQA.uiManager.dialogueSequence,card:document.getElementById('story-choice-modal').classList.contains('active'),busy:window.__storyQA.identityRouteDirector.busy}));
+  for(let n=0,now=await waiting();n<400&&(now.line||now.card||now.busy);n++,now=await waiting()){
+    if(now.line){
+      lines.push(await page.locator('#subtitle-text').innerText());
+      if(device==='mobile')await use(device,'#touch-continue');else await page.keyboard.press('e');
+    }else if(now.card)await use(device,'#btn-story-secondary');
+    else await page.waitForTimeout(60);
   }
   return lines;
 }
@@ -164,7 +167,7 @@ async function playRooms(device) {
     await readDocument(device,'SECURITY_201_RESERVOIR',201);
     await readDocument(device,'SECURITY_202_TAPE_INDEX',202);
   }
-  for(const [room,id,needle] of [[201,'LI_GUARD_LOUNGE_CCTV_CLUE','錄影帶'],[202,'SECOND_2F_CCTV_DESK','監控']]){
+  for(const [room,id,needle] of [[201,'LI_GUARD_LOUNGE_CCTV_CLUE','帶子'],[202,'SECOND_2F_CCTV_DESK','鏡頭']]){
     const approach=await aimAt(id,room);
     await use(device);
     const lines=await readDialogue(device);
@@ -172,7 +175,7 @@ async function playRooms(device) {
     result.interactions.push({device,...approach,lines});
   }
 }
-async function playBound(device,identity,beat,id,room) {
+async function playBound(device,identity,beat,id,room,needle) {
   const context=await start(device==='mobile',identity);
   try{
     if(beat)await page.evaluate(async beat=>{
@@ -181,17 +184,9 @@ async function playBound(device,identity,beat,id,room) {
     },beat);
     const approach=await aimAt(id,room);
     await use(device);
-    if(identity==='ZHOU'){
-      const lines=await readDialogue(device);
-      await page.waitForSelector('#memory-modal.active',{timeout:7000});
-      const title=await page.locator('#memory-title').innerText();
-      assert.match(title,/值勤|警衛/);
-      result.interactions.push({device,...approach,title,lines});
-    }else{
-      await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:7000});
-      const line=await page.locator('#subtitle-text').innerText();
-      assert.match(line,/鈴|電話|急診/);result.interactions.push({device,...approach,line});
-    }
+    const lines=await readDialogue(device);
+    assert(lines.some(line=>needle.test(line)),id+' '+lines.join(' '));
+    result.interactions.push({device,...approach,lines});
   }finally{await context.close();}
 }
 
@@ -451,8 +446,8 @@ try {
       await playRooms(device);
       await reports();
       await context.close();
-      await playBound(device,'ZHOU',0,'MEMORY_M5_GUARD_REST_LOG',201);
-      await playBound(device,'ZHANG',1,'IDENTITY_SECOND_2F_CCTV_PHONE',202);
+      await playBound(device,'ZHOU',0,'MEMORY_M5_GUARD_REST_LOG',201,/夜班照片/);
+      await playBound(device,'ZHANG',0,'SECOND_2F_CCTV_DESK',202,/天橋/);
     }
   }
   assert.deepEqual(result.errors,[]);

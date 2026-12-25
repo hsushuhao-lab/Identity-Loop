@@ -20,12 +20,13 @@ await check('Every doctor leaves B2 for their own next chapter and hears nothing
   for(const [identity,[step,zone,goal]] of Object.entries(after)){
     const run=await openAt(identity,'B2',{beat:2});
     Object.assign(run.gameState,{});run.gameState.setFlag('ADMIN_OFFICE_ENTERED',true);run.gameState.setFlag('ARCHIVE_ROOM_ENTERED',true);
-    let left=0;run.director.leaveArchive=()=>{left++;};
+    let left=0;run.director.leaveArchive=()=>{left++;run.controller.enabled=false;};
     if(!run.screen.lines)await run.screen.begin();
     await run.screen.finish();
     assert.equal(run.director.step,step);assert.equal(run.router.activeZoneId,'b2_archive');assert.equal(run.director.awaitingZone,zone);
     // Zhou’s last beat is the walk out itself; the others open the door on their own.
     assert.equal(left,identity==='ZHOU'?1:0,identity);
+    assert.equal(run.controller.enabled,identity!=='ZHOU',identity+': free to walk to the door, but not while it closes behind them');
     const starts=run.screen.starts;
     frames(run,120);
     assert.equal(run.screen.starts,starts,identity+': the next floor started talking in B2');assert.equal(run.director.awaitingZone,zone);
@@ -33,6 +34,13 @@ await check('Every doctor leaves B2 for their own next chapter and hears nothing
     assert.match(run.screen.objective,goal);assert.match(run.screen.hint(),/EXIT/,identity+': the way out is in the hint');
     assert.deepEqual([run.director.currentScene.zoneId,run.director.currentScene.spawn],[ROUTE_STEPS[step].zoneId,ROUTE_STEPS[step].spawn],'what the door reads');
   }
+});
+await check('Zhang stands still in the lift of the sixth floor until the doors open again',async()=>{
+  const run=await openAt('ZHANG','M6',{beat:1});let left=0;
+  run.director.leaveSixthFloor=()=>{left++;run.controller.enabled=false;};
+  if(!run.screen.lines){if(run.director.qaInteractionState().auto)await run.screen.begin();else run.director.qaInteractCurrentBeat();}
+  await run.screen.finish();
+  assert.deepEqual([left,run.director.step,run.controller.enabled],[1,'M7',false]);
 });
 await check('Li: continuous updates cannot restart the active dialogue on 3F',async()=>{
   const run=await openAt('LI','LI_3F_EVIDENCE',{...archive,player:{x:0,z:6}}),{director,screen,ui,manager,controller}=run;
