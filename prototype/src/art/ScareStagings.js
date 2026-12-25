@@ -394,7 +394,7 @@ function ceilingAbove(env, x, z) {
       const bright = !!material?.isMeshBasicMaterial && material.color.r + material.color.g + material.color.b > 1.8;
       let fitting = lit || bright;
       for (let o = hit.object, i = 0; o && o !== env.zone.zoneGroup && i < 3; o = o.parent, i++) fitting ||= CEILING_FITTING.test(o.name);
-      return { y: hit.point.y, fitting };
+      return { y: hit.point.y, fitting, tone: material?.color?.getHex?.() };
     }
   } catch {}
   return { y: y + 3, fitting: false };
@@ -744,16 +744,17 @@ class VentHand extends Staging {
   static stage(env) {
     const eye = env.controller.position, f = horizontalForward(env).clone();
     const right = { x: -f.z, z: f.x };
-    for (const d of [3.1, 2.7, 3.6]) {
+    for (const d of [1.95, 1.7, 2.3]) {
       if (freeRun(env, eye.x, eye.z, f.x, f.z, d + .4) < d + .19) continue;
       // Keep clear of the lamps that run down the middle of a hall.
       for (const side of [0, .75, -.75]) {
         const x = eye.x + f.x * d + right.x * side, z = eye.z + f.z * d + right.z * side;
         if (side && !standable(env, x, z)) continue;
         const ceiling = ceilingAbove(env, x, z);
-        if (!ceiling.fitting && [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].every(([ox, oz]) => !ceilingAbove(env, x + ox, z + oz).fitting)) {
-          return new VentHand(env, x, z, ceiling.y);
-        }
+        if (!ceiling.fitting && [[.55, 0], [-.55, 0], [0, .55], [0, -.55]].every(([ox, oz]) => {
+          const near = ceilingAbove(env, x + ox, z + oz);
+          return !near.fitting && Math.abs(near.y - ceiling.y) < .03;
+        })) return new VentHand(env, x, z, ceiling);
       }
     }
     return null;
@@ -761,37 +762,44 @@ class VentHand extends Staging {
   constructor(env, x, z, ceiling) {
     super(env, 'vent_hand');
     const floor = groundY(env);
-    this.root.position.set(x, ceiling - .012, z);
+    this.root.position.set(x, ceiling.y - .012, z);
     this.anchor = new THREE.Vector3(x, floor + 1.9, z);
-    // The tile lies square to the hall, its gap on the side away from the player.
+    // The tile lies square to the hall, its gap on the side of the player.
     const f = horizontalForward(env);
-    this.root.rotation.y = Math.round(Math.atan2(f.x, f.z) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 2;
-    // Reach to just above head height, whatever the ceiling.
-    this.hands = new CeilingHands({ reach: Math.max(.72, ceiling - floor - 1.93), noRay: noHit });
+    this.root.rotation.y = Math.round(Math.atan2(-f.x, -f.z) / (Math.PI / 2)) * Math.PI / 2;
+    this.hands = new CeilingHands({ noRay: noHit, tone: ventTone(ceiling.tone) });
     this.root.add(this.hands.root);
-    // Dust sifts down before anything is seen to move.
-    const grey = paint(64, 64, (c, w) => {
-      const g = c.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2);
-      g.addColorStop(0, 'rgba(214,210,196,.55)'); g.addColorStop(.5, 'rgba(206,202,188,.2)'); g.addColorStop(1, 'rgba(200,196,182,0)');
-      c.fillStyle = g; c.fillRect(0, 0, w, w);
+    // Among the grains hangs what is too fine to fall: a veil with streaks in it, never a cloud.
+    const veil = paint(128, 192, (c, w, h) => {
+      let seed = 5; const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 26; i++) {
+        const px = w * (.5 + (next() - .5) * .72), top = h * next() * .25, long = h * (.35 + .5 * next()), wide = 3 + 9 * next(), edge = 1 - Math.abs(px / w - .5) * 1.7;
+        const g = c.createLinearGradient(0, top, 0, top + long);
+        g.addColorStop(0, 'rgba(206,204,190,0)'); g.addColorStop(.3, `rgba(206,204,190,${(.10 * edge).toFixed(3)})`); g.addColorStop(1, 'rgba(206,204,190,0)');
+        c.fillStyle = g; c.fillRect(px - wide, top, wide * 2, long);
+      }
+      for (let i = 0; i < 320; i++) {
+        const px = w * (.5 + (next() - .5) * .9 * next()), py = h * next(), r = .35 + .8 * next();
+        c.fillStyle = `rgba(222,219,205,${(.10 + .34 * next()).toFixed(3)})`; c.fillRect(px, py, r, r);
+      }
     });
-    this.dust = grey ? [0, 1, 2, 3, 4].map(i => plane(this.root, grey, .22 + .07 * i, .34 + .09 * i, { opacity: 0, x: -.22 + .05 * Math.sin(i * 2.3), z: -.2 + .1 * i })) : [];
-    this.moved = 0; this.maxLife = 30;
+    this.dust = veil ? [0, 1, 2].map(i => plane(this.root, veil, .52 + .12 * i, .95, { opacity: 0, x: .10 * Math.sin(i * 2.3), z: .04 + .12 * i })) : [];
+    this.maxLife = 30;
     this.cue('ventRattle', this.anchor);
     this.show();
   }
   show() {
     const eye = this.env.camera?.position || this.env.controller.position;
-    const toward = Math.atan2(this.root.position.x - eye.x, this.root.position.z - eye.z) - this.root.rotation.y;
+    const toward = Math.atan2(eye.x - this.root.position.x, eye.z - this.root.position.z) - this.root.rotation.y;
     // It turns to the player a little late, as anything does that has to feel its way.
     const want = Math.atan2(Math.sin(toward), Math.cos(toward));
     this.toward = this.toward === undefined ? want : THREE.MathUtils.damp(this.toward, want, 2.4, this.dt || 0);
-    this.hands.update({ phase: this.phase, t: this.pt, toward: THREE.MathUtils.clamp(this.toward, -1.9, 1.9), still: this.env.reduced });
+    this.hands.update({ phase: this.phase, t: this.pt, toward: THREE.MathUtils.clamp(this.toward, -.9, .9), still: this.env.reduced });
     for (const [i, d] of this.dust.entries()) {
-      const t = this.phase === 'precursor' ? this.pt - .12 - i * .28 : this.phase === 'payoff' ? this.pt - i * .1 : 9;
-      const on = t > 0 && t < 2.4; d.visible = on; if (!on) continue;
-      d.position.y = -.12 - .42 * t; d.material.opacity = .5 * smooth(t, 0, .25) * (1 - smooth(t, .9, 2.4));
-      d.scale.setScalar(.7 + .35 * t); d.rotation.y = Math.atan2(eye.x - this.root.position.x, eye.z - this.root.position.z) - this.root.rotation.y;
+      const start = this.phase === 'precursor' ? .24 + i * .34 : this.phase === 'payoff' ? .04 + i * .16 : CEILING_TIMES.shut + i * .1;
+      const t = this.pt - start, on = t > 0 && t < 2.6; d.visible = on; if (!on) continue;
+      d.position.y = -this.hands.sag - .44 - .26 * t; d.material.opacity = .62 * smooth(t, 0, .35) * (1 - smooth(t, .9, 2.6));
+      d.scale.set(.8 + .22 * t, .55 + .30 * t, 1); d.rotation.y = this.toward;
     }
   }
   step(dt) {
@@ -799,7 +807,7 @@ class VentHand extends Staging {
     const look = gaze(this.env, this.anchor);
     if (this.phase === 'precursor') {
       if (!this.moved && this.pt > .6) { this.moved = 1; this.cue('ventRattle', this.anchor); }
-      if (this.pt > CEILING_TIMES.open + .5 && look.dist < 4.6 && look.dot > .55) {
+      if (this.pt > CEILING_TIMES.fingers && look.dist < 4.6 && look.dot > .55) {
         this.to('payoff');
         this.env.audio?.playJumpScareSting?.('slam', this.anchor);
         this.env.shock('vent', .6);
@@ -813,10 +821,16 @@ class VentHand extends Staging {
       this.show();
       return true;
     }
-    if (!this.shut && this.pt > 2.0) { this.shut = true; this.cue('ventRattle', this.anchor); }
+    if (!this.shut && this.pt > CEILING_TIMES.shut) { this.shut = true; this.cue('ventRattle', this.anchor); }
     this.show();
     return this.leave(look, CEILING_TIMES.away + .6);
   }
+}
+/** The tile that comes down is one of the tiles that are there, a little dirtier. */
+function ventTone(tone) {
+  const c = new THREE.Color(tone ?? 0x7d8678);
+  if (tone === undefined || c.r + c.g + c.b > 2.2) c.set(0x7d8678);
+  return c.multiplyScalar(.86);
 }
 
 function buildGurney() {

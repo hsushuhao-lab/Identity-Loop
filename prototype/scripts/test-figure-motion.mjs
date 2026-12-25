@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {HumanHand,HAND_POSES,FINGERS,JOINT_LIMITS,GRIP,blendPose,handBones} from '../src/art/HumanHand.js';
-import {CeilingHands,CEILING_TIMES,TILE} from '../src/art/CeilingHands.js';
+import {CeilingHands,CEILING_TIMES,TILE,FOREARM,UPPER as ABOVE,HAND} from '../src/art/CeilingHands.js';
 import {STALKER_CONTACT,STALKER_TUNING as T,buildKnifeStalker} from '../src/art/KnifeStalker.js';
 import {CaughtView} from '../src/art/CaughtView.js';
 import {STALKER_TIMING} from '../src/story/StalkerEncounters.js';
@@ -11,6 +11,7 @@ import {OwnArm,WRIST,UPPER} from '../src/art/OwnArm.js';
 import {OwnHands,OWN_HANDS,handFor} from '../src/art/OwnHands.js';
 import {travel,moveDoors,leafAt} from '../src/art/DoorTravel.js';
 import {KeyedKnobDoor} from '../src/world/shared/KeyedKnobDoor.js';
+const CEILING_ARM={FOREARM,UPPER:ABOVE,HAND};
 let passed=0;const check=(name,fn)=>{fn();passed++;console.log('PASS '+name);};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const within=(pose,what)=>{for(const f of FINGERS){const lim=JOINT_LIMITS[f==='thumb'?'thumb':'finger'];for(let j=0;j<3;j++)assert(pose[f][j]>=lim.flex[j][0]-1e-6&&pose[f][j]<=lim.flex[j][1]+1e-6,`${what}: ${f} joint ${j} at ${pose[f][j].toFixed(2)}`);assert(pose[f][3]>=lim.spread[0]-1e-6&&pose[f][3]<=lim.spread[1]+1e-6,`${what}: ${f} spread`);}};
@@ -67,25 +68,37 @@ check('the cut lands when it is heard, and comes from above',()=>{
   for(let t=0;t<=.55;t+=1/60){f.pose(1/60,{mode:'strike',strike:t/.55,near:1});f.root.updateMatrixWorld(true);h.push(f.knife.getWorldPosition(V()).y);}
   const at=t=>h[Math.round(t*60)];assert(at(.18)>1.5,'the fist goes up past the ear: '+at(.18));assert(at(.5)<.95&&at(.5)<at(.3)-.15&&at(.3)<at(.18)-.2,'and comes down through the cut: '+[at(.3),at(.5)]);
 });
-check('hands from the ceiling: joints, no mirror image, only through the gap, from a finger to an arm and back',()=>{
-  const c=new CeilingHands({reach:1.05}),p=V(),seen={};let least=1,both=0;
-  for(const [phase,end] of [['precursor',5],['payoff',CEILING_TIMES.down+CEILING_TIMES.reach],['aftermath',CEILING_TIMES.away+.4]])for(let t=0;t<end;t+=1/20){
-    c.update({phase,t,toward:.6});c.root.updateMatrixWorld(true);let low=0;
+check('hands from the ceiling: joints, human lengths, a bent arm, no mirror image, only through the gap',()=>{
+  const c=new CeilingHands(),p=V(),e=V(),w=V(),s=V(),low={};let least=9,both=0,elbowFirst=0,straight=0,shown=0,fastest=0,was=null;
+  assert(CEILING_ARM.FOREARM>.24&&CEILING_ARM.FOREARM<.28&&CEILING_ARM.HAND>.17&&CEILING_ARM.HAND<.21&&CEILING_ARM.UPPER<.32,'the lengths of a person');
+  for(const [phase,end] of [['precursor',4],['payoff',CEILING_TIMES.down+CEILING_TIMES.reach],['aftermath',CEILING_TIMES.away+.4]])for(let t=0;t<end;t+=1/30){
+    c.update({phase,t,toward:.5});c.root.updateMatrixWorld(true);let deep=0;const frame=-c.sag;
     for(const arm of [c.right,c.left]){
-      within(arm.hand.pose,phase);if(!arm.limb.visible)continue;
-      for(const m of [arm.cloth.mesh,arm.hand.mesh]){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i+=5){m.localToWorld(p.fromBufferAttribute(a,i));low=Math.min(low,p.y);
-        // Fingers may curl under the bar; nothing may pass beside the gap.
-        if(p.y<0&&p.y>-.009)assert(Math.abs(p.x)<TILE/2-.004&&Math.abs(p.z)<TILE/2-.004,`${phase} ${t.toFixed(2)}: through the ceiling at ${p.x.toFixed(2)},${p.z.toFixed(2)}`);}}
+      within(arm.hand.pose,phase);assert(arm.elbow.rotation.x>=0&&arm.elbow.rotation.x<2.75,`${phase} ${t.toFixed(2)}: elbow ${arm.elbow.rotation.x.toFixed(2)}`);if(!arm.limb.visible)continue;
+      for(const m of [arm.cloth.mesh,arm.hand.mesh,...(arm.wear?[arm.wear.mesh]:[])]){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i+=3){m.localToWorld(p.fromBufferAttribute(a,i));deep=Math.min(deep,p.y-frame);
+        if(arm===c.right&&p.y<frame&&p.y>frame-.012)assert(Math.abs(p.x)<TILE/2-.004&&p.z<TILE/2-.004&&p.z>c.panel.position.z+TILE/2-.03,`${phase} ${t.toFixed(2)}: through the ceiling at ${p.x.toFixed(2)},${p.z.toFixed(2)}`);}}
     }
-    if(c.right.limb.visible&&c.left.limb.visible){both++;const d=FINGERS.reduce((s,f)=>s+c.right.hand.pose[f].reduce((q,v,j)=>q+Math.abs(v-c.left.hand.pose[f][j]),0),0);least=Math.min(least,Math.abs(c.right.limb.position.x+c.left.limb.position.x)+Math.abs(c.right.limb.position.z-c.left.limb.position.z)+d);}
-    (seen[phase]??=[]).push(low);
+    if(c.right.limb.visible){
+      e.setFromMatrixPosition(c.right.elbow.matrixWorld);w.setFromMatrixPosition(c.right.wrist.matrixWorld);s.setFromMatrixPosition(c.right.limb.matrixWorld);shown++;
+      if(c.right.elbow.rotation.x<.5)straight++;if(phase==='payoff'&&t<.35&&e.y<frame-.02&&w.y>e.y)elbowFirst++;
+      // Not a tube let down through a hole: from the frame to the wrist it goes sideways as well as down.
+      if(phase==='payoff'&&t>CEILING_TIMES.down&&was){fastest=Math.max(fastest,w.distanceTo(was)*30);}
+      was=(was||V()).copy(w);
+    }
+    if(c.right.limb.visible&&c.left.limb.visible){both++;least=Math.min(least,FINGERS.reduce((q,f)=>q+c.right.hand.pose[f].reduce((r,v,j)=>r+Math.abs(v-c.left.hand.pose[f][j]),0),0));}
+    (low[phase]??=[]).push(deep);
   }
-  assert(both>20&&least>.05,'two hands of one person, not one hand twice');
-  assert(seen.precursor[10]===0&&seen.precursor[30]===0,'first only the tile');assert(Math.min(...seen.precursor)>-.12,'then fingers, no more');
-  assert(Math.min(...seen.payoff)<-.75,'then an arm');assert.equal(seen.aftermath.at(-1),0,'and nothing is left hanging');
-  // It comes out over several frames, never at once.
-  for(const list of Object.values(seen))for(let i=1;i<list.length;i++)assert(Math.abs(list[i]-list[i-1])<.24);
-  const still=new CeilingHands({reach:1.05});still.update({phase:'payoff',t:2,still:true});still.update({phase:'payoff',t:2,still:true});const x=still.right.elbow.rotation.x;still.update({phase:'payoff',t:2.4,still:true});assert(Math.abs(still.right.elbow.rotation.x-x)<.02,'reduced motion: it hangs, it does not grope');
+  assert(both>60&&least>1,'one hand holds, the other searches: '+least);assert(elbowFirst>=3,'the elbow comes first');assert(straight<shown*.05,`hangs straight in ${straight} of ${shown}`);
+  assert(low.precursor[30]===0,'first only the ceiling');assert(Math.min(...low.precursor)>-.10,'then fingers over the tile, no more');
+  const most=Math.min(...low.payoff);assert(most<-.40&&most>-.62,'then an arm to the elbow: '+most.toFixed(2));assert.equal(low.aftermath.at(-1),0,'and nothing is left hanging');
+  assert(fastest<2.2,'it searches, it does not flail: '+fastest.toFixed(2));
+  // The sudden still moment, and then away faster than it came.
+  const at=t=>{for(let q=t-.3;q<t;q+=1/60)c.update({phase:'payoff',t:q,toward:.5});c.update({phase:'payoff',t,toward:.5});c.root.updateMatrixWorld(true);return V().setFromMatrixPosition(c.right.wrist.matrixWorld);};
+  const T=CEILING_TIMES;assert(at(T.down+.55).distanceTo(at(T.down+.7))>.03,'it moves');const quiet=at(T.down+3.4);assert(quiet.distanceTo(at(T.down+3.9))<.002,'it stops dead');
+  const gone=low.aftermath.findIndex(v=>v>-.12)/30;assert(gone>.1&&gone<.5,'gone in '+gone);
+  // Many small grains, no cloud; the tile ends in its place.
+  assert(c.specks.length>=100&&c.specks.every(q=>q.size<.007));c.update({phase:'aftermath',t:T.away,toward:0});assert(Math.abs(c.panel.position.z)<.002&&c.sag<.06);
+  const still=new CeilingHands();for(const t of [1.6,2,2.6])still.update({phase:'payoff',t,still:true});const a=V().copy(still.right.wristPoint);still.update({phase:'payoff',t:3,still:true});assert(still.right.wristPoint.distanceTo(a)<.004,'reduced motion: it hangs, it does not grope');
 });
 check('being caught from inside: down and back without tilting, the badge is shown, everything is put away',()=>{
   for(const still of [false,true]){

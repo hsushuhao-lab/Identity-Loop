@@ -32,22 +32,55 @@ function around(a,w,d){ // a point on a rounded box
   return [s*k*w,c*k*d];
 }
 // Worn cloth: grey where hands go, damp and brown along the hem.
-const worn=(low,x)=>{const k=1-.10*low;return [k*(1-.16*low),k*(1-.22*low),k*(1-.34*low)].map(v=>v*(1-.03*Math.abs(Math.sin(x*41))));};
+const worn=(low,x)=>{const k=1-.16*low;return [k*(1-.20*low),k*(1-.25*low),k*(1-.34*low)].map(v=>v*(1-.05*Math.abs(Math.sin(x*41))));};
+/** Splashes and smears that have dried: 0 clean to 1. */
+const splash=(a,b,n)=>{const v=Math.sin(a*7.3+n)*Math.sin(b*61+n*2)+.7*Math.sin(a*17+b*37+n*3)*Math.sin(b*113-a*5);return smoothstep(v,.62,1.25);};
+
+// Cotton that has been slept in, bled of its starch and worn for one more night: the weave, a net
+// of creases, and stains nobody will get out. One picture for the whole coat, made once.
+let creased=null;
+function creasedCotton(){
+  if(creased)return creased;
+  const N=256,height=new Float32Array(N*N),map=new Uint8Array(N*N*4),bump=new Uint8Array(N*N*4);let seed=1998;
+  const random=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const noise=(w,h)=>{const g=Float32Array.from({length:w*h},random);return (x,y)=>{const u=(x%1+1)%1*w,v=(y%1+1)%1*h,i=u|0,j=v|0,a=u-i,b=v-j,p=a*a*(3-2*a),q=b*b*(3-2*b),at=(m,n)=>g[(n%h)*w+m%w];return (at(i,j)*(1-p)+at(i+1,j)*p)*(1-q)+(at(i,j+1)*(1-p)+at(i+1,j+1)*p)*q;};};
+  const warp=noise(4,3),warp2=noise(3,4),long=noise(7,2),cross=noise(4,6),small=noise(13,9),stain=noise(3,3),stain2=noise(13,13),thread=noise(64,6);
+  // A crease is a sharp line where two flat pieces meet.
+  const ridge=(v,k)=>{const d=Math.abs(v-.5)*2;return Math.max(0,1-d*k);};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const u=x/N,v=y/N,a=u+.13*(warp(u,v)-.5),b=v+.13*(warp2(u,v)-.5);
+    height[y*N+x]=.62*long(a,b)+.20*cross(a+.2,b)+.085*ridge(long(a+.31,b+.17),7)+.075*ridge(cross(a,b),9)-.070*ridge(cross(a+.5,b+.2),10)+.045*ridge(small(a,b),6);
+  }
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const i=(y*N+x)*4,h=height[y*N+x],dx=height[y*N+(x+3)%N]-height[y*N+(x+N-3)%N],dy=height[((y+3)%N)*N+x]-height[((y+N-3)%N)*N+x],u=x/N,v=y/N;
+    const weave=((x&1)^(y&1)?3:-3)+(thread(u,v)-.5)*10,slope=clamp((dx*.75-dy)*95,-20,12),low=-13*(1-smoothstep(h,.22,.60));
+    const k=226+weave+slope+low,s=smoothstep(stain(u,v)*.72+stain2(u,v)*.28,.62,.80)*.07;
+    map[i]=clamp(k*(1-.55*s),0,255);map[i+1]=clamp(k*(1-.75*s)-1,0,255);map[i+2]=clamp(k*(1-1.15*s)-3,0,255);map[i+3]=255;
+    const q=clamp(50+h*190+weave*1.6,0,255);bump[i]=bump[i+1]=bump[i+2]=q;bump[i+3]=255;
+  }
+  const make=(data,colour)=>{const t=new THREE.DataTexture(data,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.62,.62);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;if(colour)t.colorSpace=THREE.SRGBColorSpace;t.userData.sharedAsset=true;t.needsUpdate=true;return t;};
+  return creased={map:make(map,true),bump:make(bump,false)};
+}
 
 function trunkGeometry(){
-  const SEG=40,rows=TRUNK.length*2-1,position=[],color=[],uv=[],index=[];
+  const SEG=64,rows=(TRUNK.length-1)*3+1,position=[],color=[],uv=[],index=[];
   for(let r=0;r<rows;r++){
-    const y=r%2?(TRUNK[(r-1)/2][0]+TRUNK[(r+1)/2][0])/2:TRUNK[r/2][0],[w,d,z]=ring(y);
+    const at=Math.min(TRUNK.length-2,Math.floor(r/3)),y=lerp(TRUNK[at][0],TRUNK[at+1][0],r/3-at),[w,d,z]=ring(y);
     for(let i=0;i<=SEG;i++){
       const a=i/SEG*TAU,[x,q]=around(a,w,d),front=Math.max(0,-Math.cos(a)),back=Math.max(0,Math.cos(a));
       // Cloth pulled from the button towards the arms, and across the shoulder blades.
       const pull=.0030*Math.sin(Math.atan2(y-.25,Math.abs(x)+.02)*7+1)*front*smoothstep(Math.abs(x),.02,.09)*bell(y-.33,.10);
-      const fold=pull+.0028*Math.sin(a*4+y*26)*(1-front*.5)*bell(y-.22,.09)+.0045*back*bell(Math.abs(x)-.075,.035)*bell(y-.40,.05);
+      const fold=pull*1.5+.0046*Math.sin(a*5+y*34)*bell(y-.175,.055)+.0050*Math.sin(Math.abs(a-Math.PI)*9-y*52)*smoothstep(Math.abs(x),.10,.15)*bell(y-.33,.07)+.0028*Math.sin(a*4+y*26)*(1-front*.5)*bell(y-.22,.09)+.0045*back*bell(Math.abs(x)-.075,.035)*bell(y-.40,.05);
       // A V where the shirt shows; the coat crosses over below it.
       const n=1+fold/Math.hypot(x,q);
-      position.push(x*n,y+.004*Math.sin(a*2),q*n+z);
+      // Under the shirt collar the coat stays open: nothing of it stands at the throat.
+      const open=1-.62*front**4*smoothstep(y,.446,.492);
+      position.push(x*n*(1-.25*(1-open)),y+.004*Math.sin(a*2)-.030*(1-open),q*n*open+z);
       const shade=(1-.10*Math.abs(Math.sin(a))**8)*(1-.08*Math.max(0,-Math.sin(Math.atan2(y-.25,Math.abs(x)+.02)*7+1))*front)*(1-.16*smoothstep(y,.50,.52));
-      color.push(...worn(.18*bell(y-.13,.05),a).map(v=>v*shade));uv.push(i/SEG*3,y*6);
+      // Shade under the arms, along the overlap of the buttons and where a belt of folds sits at the waist.
+      const arm=smoothstep(Math.abs(x),.125,.165)*bell(y-.345,.085),lap=front*bell(x-.012,.0055)*smoothstep(-y,-.262,-.235),waist=bell(y-.165,.035)*(.5+.5*Math.sin(a*9+1));
+      const smear=.34*splash(a,y,2)*smoothstep(-y,-.40,-.20)+.55*front*bell(x-.055,.03)*bell(y-.205,.03);
+      color.push(...worn(.18*bell(y-.13,.05)+smear,a).map(v=>v*shade*(1-.34*arm)*(1-.42*lap)*(1-.17*waist)));uv.push(i/SEG*3,y*6);
     }
   }
   for(let r=0;r<rows-1;r++)for(let i=0;i<SEG;i++){const a=r*(SEG+1)+i,b=a+1,c=a+SEG+1,d=c+1;index.push(a,b,c,b,d,c);}
@@ -58,14 +91,21 @@ function trunkGeometry(){
   return g;
 }
 /** A flat piece laid on the chest: corners in x,y, lifted off the coat. */
-function patch(points,lift,shade=[1,1,1],columns=3){
+function patch(points,lift,shade=[1,1,1],columns=3,{rows:R=5,rim=0,bow=0}={}){
   const position=[],color=[],uv=[],index=[];
-  const [a,b,c,d]=points,R=5;
+  const [a,b,c,d]=points;
   for(let r=0;r<=R;r++)for(let i=0;i<=columns;i++){
-    const u=i/columns,v=r/R,x=lerp(lerp(a[0],b[0],u),lerp(d[0],c[0],u),v),y=lerp(lerp(a[1],b[1],u),lerp(d[1],c[1],u),v);
+    const u=i/columns,v=r/R,x=lerp(lerp(a[0],b[0],u),lerp(d[0],c[0],u),v)+bow*Math.sin(Math.PI*v)*(u-.5)*2,y=lerp(lerp(a[1],b[1],u),lerp(d[1],c[1],u),v);
     position.push(x,y,chestDepth(x,y)-(typeof lift==='function'?lift(u,v):lift));color.push(...(typeof shade==='function'?shade(u,v):shade));uv.push(x*9,y*9);
   }
   for(let r=0;r<R;r++)for(let i=0;i<columns;i++){const p=r*(columns+1)+i,q=p+1,s=p+columns+1,t=s+1;index.push(p,q,s,q,t,s);}
+  if(rim){
+    // Cloth has a thickness: its edge turns over and goes back down to what it lies on, in its own shade.
+    const W=columns+1,edge=[];for(let i=0;i<W;i++)edge.push(i);for(let r=1;r<=R;r++)edge.push(r*W+columns);for(let i=columns-1;i>=0;i--)edge.push(R*W+i);for(let r=R-1;r>0;r--)edge.push(r*W);
+    const first=position.length/3,n=edge.length;
+    edge.forEach(e=>{const x=position[e*3],y=position[e*3+1];position.push(x,y,position[e*3+2]);color.push(...color.slice(e*3,e*3+3).map(v=>v*.82));uv.push(uv[e*2],uv[e*2+1]);position.push(x*1.0,y,Math.min(chestDepth(x,y)-.0006,position[e*3+2]+rim));color.push(...color.slice(e*3,e*3+3).map(v=>v*.38));uv.push(uv[e*2]+.03,uv[e*2+1]);});
+    for(let i=0;i<n;i++){const p=first+i*2,q=first+((i+1)%n)*2;index.push(p,p+1,q,q,p+1,q+1);}
+  }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
 }
@@ -92,8 +132,8 @@ class CoatSkirt{
         const edge=Math.max(bell(u,.13),bell(u-1,.13)),sx=nx+Math.sign(x)*edge*1.5,sz=nz*(1-edge*.62),sl=Math.hypot(sx,sz);
         this.way.set([sx/sl,sz/sl],i*2);
         const wet=smoothstep(v,.55+.09*Math.sin(u*31)+.05*Math.sin(u*73),1.0),shade=1-.12*Math.max(0,-Math.sin(u*TAU*4.5+.6))*v;
-        const smear=.5*bell(u-.19,.035)*bell(v-.42,.09)+.35*bell(u-.83,.05)*bell(v-.30,.07);
-        color.push(...worn(.95*wet+smear,u).map(q=>q*shade));uv.push(u*4,v*4);
+        const smear=.75*bell(u-.19,.035)*bell(v-.42,.09)+.55*bell(u-.83,.05)*bell(v-.30,.07)+.60*splash(u*6,v*.7,5)*smoothstep(v,.25,.7),pocket=Math.max(bell(u-.155,.045),bell(u-.845,.045))*bell(v-.205,.010);
+        color.push(...worn(1.25*wet+smear,u).map(q=>q*shade*(1-.45*pocket)*(1-.20*bell(v-.02,.05))));uv.push(u*5,v*4);
       }
     }
     for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const a=r*(COLS+1)+c,b=a+1,p=a+COLS+1,q=p+1;index.push(a,b,p,b,q,p);}
@@ -154,66 +194,100 @@ class CoatSkirt{
 
 // ---------------------------------------------------------------------------
 
+let portrait=null;
+/** The painted face, the same way the other people here have theirs: one picture, shared by every place he appears in. */
+function faceMap(ready){
+  if(typeof Image==='undefined')return;
+  portrait??={map:null,wait:[]};
+  if(portrait.map){ready(portrait.map);return;}
+  portrait.wait.push(ready);if(portrait.asked)return;portrait.asked=true;
+  new THREE.TextureLoader().load((import.meta.env?.BASE_URL||'./')+'assets/characters/witnesses/stalker.webp',map=>{
+    map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.userData.sharedAsset=true;portrait.map=map;for(const f of portrait.wait.splice(0))f(map);
+  },undefined,()=>{portrait.asked=false;});
+}
 function headOf(rig,find,own){
   const {head}=rig;
   for(const name of ['EyesAndBrows','FittedMask','MaskLoops','NoseBridge','Ears','CroppedHair'])find(name).visible=false;
-  // The planes of a real face, nobody's in particular, drained and kept dark.
-  const face=sculpt('resident');face.morphAttributes={};
-  const p=face.attributes.position,tone=face.attributes.color;
+  // The bones of the face under the painting: heavy brow, eyes far back, cheekbones, the folds beside the mouth.
+  const face=sculpt('stalker'),p=face.attributes.position,plain=face.attributes.color,bare=new Float32Array(p.count*3),kept=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),ax=Math.abs(x),socket=bell(ax-.032,.021)*bell(y-.012,.0155),brow=bell(ax-.034,.021)*bell(y-.0335,.0052);
-    const mouth=bell(x,.026)*bell(y+.0535,.0032),cheek=bell(ax-.056,.018)*bell(y+.036,.026),beard=smoothstep(-y,.036,.062)*(1-.6*bell(x,.018)*bell(y+.052,.01))+.7*bell(x,.026)*bell(y+.040,.007);
-    const under=bell(ax-.031,.018)*bell(y+.006,.006);
-    const k=(1-.80*socket)*(1-.62*brow)*(1-.62*mouth)*(1-.34*cheek)*(1-.26*beard)*(1-.22*under)*(.62+.38*smoothstep(-y,-.075,.02));
-    tone.setXYZ(i,tone.getX(i)*k,tone.getY(i)*k*(.97-.02*beard),tone.getZ(i)*k*(.96+.05*beard));
-    // hollow under the cheekbone and round the eye
-    p.setZ(i,p.getZ(i)+.0042*cheek+.0042*socket+.0011*mouth);
+    const x=p.getX(i),y=p.getY(i),ax=Math.abs(x),socket=bell(ax-.031,.019)*bell(y-.011,.0135),ridge=bell(ax-.030,.024)*bell(y-.0345,.0075),bone=bell(ax-.057,.017)*bell(y+.006,.013),hollow=bell(ax-.056,.017)*bell(y+.043,.021);
+    const fold=bell(ax-.0215+.36*(y+.036),.0042)*bell(y+.040,.019),mouth=bell(x,.026)*bell(y+.0535,.0032),knit=bell(ax-.006,.0035)*bell(y-.036,.010),bag=bell(ax-.030,.017)*bell(y+.004,.0045);
+    p.setZ(i,p.getZ(i)+.0060*socket-.0042*ridge-.0040*bone+.0065*hollow+.0021*fold+.0010*mouth+.0013*knit-.0011*bag);
+    const [r,g,b]=[plain.getX(i),plain.getY(i),plain.getZ(i)],top=smoothstep(y,-.01,.075);
+    // Painted: only the shade of his own hair, and of the skull turning away. Without the picture: the features too.
+    const own=(1-.34*top)*(1-.30*socket)*(1-.16*hollow)*(1-.20*fold);kept.set([r*own,g*own,b*own],i*3);
+    const k=(1-.78*socket)*(1-.55*bell(ax-.034,.021)*bell(y-.0335,.0052))*(1-.62*mouth)*(1-.34*hollow)*(1-.3*fold)*(1-.26*smoothstep(-y,.036,.062))*(1-.38*top);bare.set([r*k,g*k,b*k],i*3);
   }
-  face.computeVertexNormals();
-  const skin=new THREE.MeshStandardMaterial({name:'Stalker/ShadowedFace',color:0x8c7c70,roughness:.66,vertexColors:true});
-  const mask=new THREE.Mesh(face,skin);mask.name='Stalker_Face';mask.castShadow=mask.receiveShadow=true;head.add(mask);
-  const skull=find('AdultFace');skull.material=skin;skull.scale.set(.92,.75,.72);skull.position.set(0,.014,.018);
-  // Eyes half shut, far back under the brow: a little grey, a dark iris, one wet point of light.
+  face.setAttribute('color',new THREE.BufferAttribute(bare,3));face.computeVertexNormals();
+  const skin=new THREE.MeshStandardMaterial({name:'Stalker/ShadowedFace',color:0x8c7c70,roughness:.70,vertexColors:true}),shown=skin.clone();shown.name='Stalker/PaintedFace';
+  const mask=new THREE.Mesh(face,shown);mask.name='Stalker_Face';mask.castShadow=mask.receiveShadow=true;head.add(mask);
+  const skull=find('AdultFace');skull.material=skin;skull.scale.set(.87,.72,.68);skull.position.set(0,.014,.018);
+  // Until the picture is there: eyes half shut, far back under the brow.
   const at=(x,y)=>{let best=1,z=-.08;for(let i=0;i<p.count;i++){const q=(p.getX(i)-x)**2+(p.getY(i)-y)**2;if(q<best&&p.getZ(i)<0){best=q;z=p.getZ(i);}}return z;};
   const ep=[],ec=[],ei=[];
   const blot=(points,lift,tint)=>{const n=ep.length/3;for(const [x,y] of points){ep.push(x,y,at(x,y)-lift);ec.push(...tint);}for(let i=1;i<points.length-1;i++)ei.push(n,n+i,n+i+1);};
   for(const s of [-1,1]){
-    const cx=s*.0322,cy=.0108,almond=(w,h1,h2,n=12)=>Array.from({length:n},(_,i)=>{const a=-i/n*TAU,x=Math.cos(a),y=Math.sin(a);return [cx+x*w,cy+(y>0?h1:h2)*y*Math.sqrt(Math.max(0,1-x*x*.6))+s*x*.0012];});
-    blot(almond(.0155,.0052,.0044),.0004,[.05,.045,.045]);blot(almond(.0132,.0031,.0030),.0008,[.50,.47,.43]);
-    blot(Array.from({length:12},(_,i)=>{const a=-i/12*TAU;return [cx+Math.cos(a)*.0044,cy-.0002+Math.sin(a)*.0030];}),.0012,[.035,.032,.03]);
-    blot([[cx-.0024,cy+.0014],[cx-.0012,cy+.0021],[cx-.0002,cy+.0014],[cx-.0012,cy+.0007]],.0016,[1,1,1]);
-    // The lid comes down over it.
-    blot([[cx-.0145,cy+.0012],[cx-.0075,cy+.0050],[cx+.0015,cy+.0056],[cx+.0090,cy+.0046],[cx+.0148,cy+.0010],[cx+.0085,cy+.0017],[cx+.0005,cy+.0020],[cx-.0075,cy+.0019]].reverse(),.0019,[.21,.175,.155]);
+    const cx=s*.0322,cy=.0108,almond=(w,h,n=12)=>Array.from({length:n},(_,i)=>{const a=-i/n*TAU,x=Math.cos(a),y=Math.sin(a);return [cx+x*w,cy+h*y*Math.sqrt(Math.max(0,1-x*x*.6))];});
+    blot(almond(.0155,.0048),.0004,[.05,.045,.045]);blot(almond(.0125,.0026),.0008,[.26,.235,.21]);blot(almond(.0044,.0030),.0012,[.035,.032,.03]);
   }
   const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ep,3));eg.setAttribute('color',new THREE.Float32BufferAttribute(ec,3));eg.setIndex(ei);eg.computeVertexNormals();
   const eye=new THREE.Mesh(eg,new THREE.MeshStandardMaterial({name:'Stalker/Eyes',color:0xb9b3aa,vertexColors:true,roughness:.35,side:THREE.DoubleSide}));eye.name='Stalker_Eyes';head.add(eye);
+  let gone=false;shown.addEventListener('dispose',()=>{gone=true;});
+  faceMap(map=>{
+    if(gone)return;
+    shown.map=shown.emissiveMap=map;shown.emissive.setRGB(.085,.077,.069);shown.color.setRGB(1.00,.965,.92);shown.needsUpdate=true;
+    face.setAttribute('color',new THREE.BufferAttribute(kept,3));eye.visible=false;skin.color.setRGB(.40,.335,.28);
+  });
   const ears=[];
   for(const s of [-1,1]){
-    const e=new THREE.TorusGeometry(.0165,.0048,7,16,Math.PI*1.45);e.scale(1,1.45,.8);e.rotateY(Math.PI/2);e.rotateX(s>0?.4:.4);e.translate(s*.0855,-.004,.004);ears.push(e);
+    const e=new THREE.TorusGeometry(.0165,.0048,7,16,Math.PI*1.45);e.scale(1,1.45,.8);e.rotateY(Math.PI/2);e.rotateX(.4);e.translate(s*.0855,-.004,.004);ears.push(e);
     const lobe=new THREE.SphereGeometry(.0085,8,6);lobe.scale(.5,1.2,1);lobe.translate(s*.084,-.016,.001);ears.push(lobe);
+    const shell=new THREE.SphereGeometry(.014,10,8);shell.scale(.30,1.35,.85);shell.translate(s*.0815,-.003,.005);ears.push(shell);
   }
-  const ear=mergeGeometries(ears);ear.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(ear.attributes.position.count*3).fill(.72),3));
-  const earMesh=new THREE.Mesh(ear,skin);earMesh.name='Stalker_Ears';head.add(earMesh);
+  const ear=mergeGeometries(ears),ec2=new Float32Array(ear.attributes.position.count*3);for(let i=0;i<ec2.length/3;i++){const k=.95-.35*bell(Math.abs(ear.attributes.position.getX(i))-.081,.004);ec2.set([k,k*.90,k*.86],i*3);}
+  ear.setAttribute('color',new THREE.BufferAttribute(ec2,3));const earMesh=new THREE.Mesh(ear,skin);earMesh.name='Stalker_Ears';head.add(earMesh);
 
-  // Hair that has been wet and left: a cap combed by the common tailor, and strands that came loose.
-  const grain=hairGrain(false),hair=new THREE.MeshStandardMaterial({name:'Stalker/WetHair',color:0x2a2622,vertexColors:true,roughness:.62,map:grain,bumpMap:grain,bumpScale:.0009});
-  const cap=new THREE.Mesh(comb('resident'),hair);cap.name='Stalker_Hair';cap.castShadow=true;cap.scale.set(1.0,.985,1.02);head.add(cap);
-  const strands=[];let seed=11;const next=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const CLUMPS=[-.98,-.80,-.40,-.27,.16,.52,.63,1.0],REACH=[.045,.078,.040,.062,.088,.036,.058,.052];
-  for(let i=0;i<40;i++){
-    // Clumps, not a fringe: wet hair runs together towards its ends, all of it dragged to one side.
-    const side=i<28,clump=i%8,spread=(next()-.5)*.20,a=side?CLUMPS[clump]+spread:(i%2?1:-1)*(1.2+.9*next()),long=side?REACH[clump]*(.72+.4*next()):.045+.035*next(),r=.092,wet=.55+.75*next();
-    const root=[Math.sin(a)*r*.80,.092+.012*Math.cos(a),-Math.cos(a)*r*.86],swing=side?(.20+.10*Math.sin(clump*1.9)-spread*.85)/1.8:(next()-.35)*.035,out=side?1.035:1.03;
-    const at=t=>{const y=root[1]-long*t*1.25-.018*t*t,aa=a+swing*(side?1.8*t*(.55+.45*t):t*1.8),bulge=1.0+.05*Math.sin(Math.PI*Math.min(1,t*1.1));
-      const wide=Math.sqrt(Math.max(.1,1-((y-.035)/.112)**2));return [Math.sin(aa)*.0905*wide*out*bulge,y,-Math.cos(aa)*.0935*wide*out*bulge-.002];};
-    const pts=[0,.25,.5,.75,1].map(at),g=strokeGeometry(pts,.0021*wet+.0008),q=g.attributes.position,total=q.count;
-    // Thin to nothing at the end, flat against the skin.
-    const curve=new THREE.CatmullRomCurve3(pts.map(v=>new THREE.Vector3(...v))),rows=total/5,c=new THREE.Vector3(),colors=[];
-    for(let j=0;j<total;j++){const t=Math.floor(j/5)/(rows-1);curve.getPointAt(t,c);const f=1-.88*t*t;q.setXYZ(j,c.x+(q.getX(j)-c.x)*f*1.5,c.y+(q.getY(j)-c.y)*f,c.z+(q.getZ(j)-c.z)*f);const k=.62+.4*next()*.5;colors.push(k,k,k*.95);}
-    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));strands.push(g);
+  // Hair that has been wet and left. The cap ends behind the painted hairline and thins out towards
+  // it, so that the scalp comes through; what falls forward is locks, each running together to a point.
+  const grain=hairGrain(false),hair=new THREE.MeshStandardMaterial({name:'Stalker/WetHair',color:0x2a2622,vertexColors:true,roughness:.62,map:grain,bumpMap:grain,bumpScale:.0011});
+  const capped=comb('resident'),q=capped.attributes.position,tone=capped.attributes.color;
+  for(let i=0;i<q.count;i++){
+    const x=q.getX(i),y=q.getY(i),z=q.getZ(i),a=Math.atan2(x,-z),front=smoothstep(-z,.0,.06),edge=1-smoothstep(y,.080+.007*Math.sin(a*9)+.005*Math.sin(a*23),.106);
+    // The edge lies down on the skin instead of standing off it, higher in the corners of the forehead.
+    q.setXYZ(i,x*(1-.045*edge*front),y+front*edge*(.011+.010*bell(Math.abs(a)-.75,.28)),z*(1-.105*edge*front));
+    const clump=.5+.5*Math.sin(a*31+4*Math.sin(y*46+a*3)),scalp=clamp(.85*front*edge*(1-clump)+.55*bell(a-.42-.8*(y-.10),.05)*smoothstep(y,.085,.112)*clump,0,1),k=.62+.55*clump;
+    tone.setXYZ(i,tone.getX(i)*k+2.0*scalp,tone.getY(i)*k+1.75*scalp,tone.getZ(i)*k+1.55*scalp);
   }
-  const loose=new THREE.Mesh(mergeGeometries(strands),hair);loose.name='Stalker_LooseHair';head.add(loose);
+  // At the sides and behind it lies close and grows thin instead of ending like a bowl.
+  for(let i=0;i<q.count;i++){const a=Math.abs(Math.atan2(q.getX(i),-q.getZ(i))),y=q.getY(i),low=smoothstep(a,1.15,1.6)*(1-smoothstep(y,-.055+.045*(1-smoothstep(a,1.5,2.3)),.035));if(low>0){q.setX(i,q.getX(i)*(1-.075*low));q.setZ(i,q.getZ(i)*(1-.10*low*smoothstep(a,1.9,2.6)));const k=1-.25*low;tone.setXYZ(i,tone.getX(i)*k,tone.getY(i)*k,tone.getZ(i)*k);}}
+  capped.computeVertexNormals();
+  const cap=new THREE.Mesh(capped,hair);cap.name='Stalker_Hair';cap.castShadow=true;cap.scale.set(.950,.970,.972);head.add(cap);
+  // How far the skull or the face reaches at this place, for a lock to lie on.
+  const lie=(a,y)=>{const t=clamp((y+.10)/.19,0,1),w=lerp(.066,.0905,smoothstep(t,.0,.62))*(1-.34*smoothstep(y,.066,.118)),d=lerp(.092,.0945,smoothstep(t,.2,.6))*(1-.30*smoothstep(y,.062,.118));return [Math.sin(a)*w,y,-Math.cos(a)*d];};
+  let seed=11;const next=()=>(seed=(seed*16807)%2147483647)/2147483647,lp=[],lc=[],lu=[],li=[];
+  const lock=(a0,y0,a1,y1,thick,lift,wave,shade)=>{
+    const R=9,first=lp.length/3,path=[];
+    for(let r=0;r<=R;r++){const t=r/R,a=lerp(a0,a1,t**1.35)+wave*Math.sin(t*4.4+a0*7)*t,y=lerp(y0,y1,t**.92),[x,,z]=lie(a,y),o=1+lift*Math.sin(Math.PI*Math.min(1,t*1.12))+.012*(1-t)+.006;path.push(new THREE.Vector3(x*o,y,z*o));}
+    path.forEach((at,r)=>{const t=r/R,way=new THREE.Vector3().subVectors(path[Math.min(R,r+1)],path[Math.max(0,r-1)]).normalize(),out=new THREE.Vector3(at.x,0,at.z).normalize(),side=new THREE.Vector3().crossVectors(way,out).normalize(),w=thick*(1-t**1.8)*(.75+.5*Math.sin(Math.PI*Math.min(1,t+.2)))+.00022;
+      for(const [m,n,k] of [[-1,-.15,.62],[0,.62,1.12],[1,-.15,.74]]){lp.push(at.x+side.x*m*w+out.x*n*w,at.y+side.y*m*w,at.z+side.z*m*w+out.z*n*w);const v=shade*k*(1-.25*t);lc.push(v,v,v*.96);lu.push(a0*2+m*.02,t);}
+      if(r<R)for(let k=0;k<3;k++){const p=first+r*3+k,p2=first+r*3+(k+1)%3;li.push(p,p2,p+3,p2,p2+3,p+3);}});
+  };
+  // A dozen locks over the forehead, dragged to one side, no two alike; two of them reach an eye.
+  for(const [a,down,to,thick] of [[-1.02,.030,-.20,.0030],[-.84,.052,-.16,.0034],[-.70,.022,-.02,.0022],[-.50,.040,.12,.0038],[-.38,.071,.10,.0030],[-.27,.028,.20,.0024],[-.06,.050,.26,.0040],[.03,.018,.16,.0020],[.17,.083,.24,.0034],[.30,.036,.22,.0030],[.52,.056,.16,.0036],[.66,.024,.10,.0022],[.84,.047,.14,.0032],[1.04,.034,.10,.0028]]){
+    const y=.088+.004*Math.sin(a*11)-.010*Math.abs(a)**2;
+    lock(a,y,a+to,y-down,thick,.045,.05,.9);
+    for(let i=0;i<5;i++)lock(a+(next()-.5)*.16,y+.006*next(),a+to+(next()-.5)*.07,y-down*(.45+.75*next()),.0008+.0009*next(),.035+.05*next(),.10*(next()-.3),.7+.5*next());
+  }
+  // Fine hair along the whole edge, round the temples and the ears, and a few that stand up.
+  for(let i=0;i<84;i++){const a=(next()<.35?next()*2-1:(next()<.5?-1:1)*(.62+next()))*1.0,y=.086-.012*Math.abs(a)**1.5+.010*next(),d=.006+.020*next()**2+(Math.abs(a)>1.15?.030*next():0);lock(a,y,a+(next()-.25)*.22,y-d,.0005+.0008*next(),.02+.03*next(),0,.6+.6*next());}
+  // Round the ears and down the neck: ends of their own instead of one cut.
+  for(let i=0;i<110;i++){const s=i%2?1:-1,b=1.45+1.6*next(),y=lerp(-.012,-.052,smoothstep(b,1.7,2.4))+.012*next();lock(s*b,y,s*(b+(next()-.6)*.14),y-.010-.026*next()*next(),.0011+.0013*next(),.035,.1*(next()-.5),.55+.5*next());}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));lg.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));lg.setAttribute('uv',new THREE.Float32BufferAttribute(lu,2));lg.setIndex(li);lg.computeVertexNormals();
+  const loose=new THREE.Mesh(lg,hair);loose.name='Stalker_LooseHair';head.add(loose);
   own.push(cap,loose);
+  // He hardly blinks. influences: lids, mouth, brow.
+  const lids=mask.morphTargetInfluences;if(lids){lids[0]=.10;lids[2]=.55;}
   return {skin,mask};
 }
 
@@ -226,7 +300,8 @@ export function dressStalker(root,rig){
   const find=name=>root.getObjectByName('Attendant_'+name),own=[];
   const {torso,hips}=rig;
   // A white coat that holds a little light of its own, so he reads as a pale shape at the far end of a dark hall.
-  const cloth=find('ScrubTop').material;cloth.color.set(0xdfdbcc);cloth.emissive=new THREE.Color(0x8d8c82);cloth.emissiveIntensity=.22;cloth.vertexColors=true;cloth.roughness=.9;
+  const cloth=find('ScrubTop').material;cloth.color.set(0xd9d4c4);cloth.emissive=new THREE.Color(0x8d8c82);cloth.emissiveIntensity=.15;cloth.vertexColors=true;cloth.roughness=.93;
+  const cotton=creasedCotton();cloth.map=cotton.map;cloth.bumpMap=cotton.bump;cloth.bumpScale=.0060;
   const lining=cloth.clone();lining.name='Stalker/CoatSkirt';lining.side=THREE.DoubleSide;
   const dark=find('Thigh_1').material;dark.color.set(0x31373a);dark.vertexColors=true;
   const upper=find('ScrubTop');upper.geometry.dispose();upper.geometry=trunkGeometry();
@@ -265,16 +340,19 @@ export function dressStalker(root,rig){
   const lapels=[];
   for(const s of [-1,1]){
     const lay=(points)=>s>0?points:points.map(([x,y])=>[-x,y]).map((p,i,all)=>all[[1,0,3,2][i]]);
-    lapels.push(patch(lay([[.003,.258],[.012,.258],[.121,.402],[.050,.436]]),(u,v)=>.0068+.0060*Math.sin(Math.PI*u)*v,(u,v)=>{const k=1.0-.16*u*v;return [k,k,k*.99];},4));
-    lapels.push(patch(lay([[.054,.441],[.112,.418],[.104,.470],[.064,.506]]),(u,v)=>.0088+.004*Math.sin(Math.PI*u),(u,v)=>[1.03,1.03,1.01],4));
+    // Rolled, not pressed: one side lies, the other has been caught under a strap and stands off at its point.
+    const off=s>0?1:.25,roll=(u,v)=>{const out=s>0?u:1-u;return .0075+.0085*Math.sin(Math.PI*Math.min(1,out*1.15))*(.35+.65*v)+.0120*off*out**2*bell(v-.92,.28)+.0016*Math.sin(v*17+s)*out;};
+    const tone=(u,v)=>{const out=s>0?u:1-u,k=(1.0-.30*(1-smoothstep(out,0,.22))-.10*Math.sin(v*17+s+1)*out)*(1-.10*smoothstep(v,.7,1)),d=.30*splash(out*5,v*.3,s+4)+.35*bell(v-.10,.12);return worn(d,v*3).map(q=>q*k);};
+    lapels.push(patch(lay([[.001,.250],[.013,.254],[.126,.404],[.050,.438]]),roll,tone,7,{rows:14,rim:.0045,bow:.0035}));
+    lapels.push(patch(lay(s>0?[[.052,.440],[.116,.424],[.110,.482],[.062,.512]]:[[.054,.446],[.107,.412],[.098,.462],[.066,.500]]),(u,v)=>{const out=s>0?u:1-u;return .0105+.006*Math.sin(Math.PI*u)+(s>0?.010*out*(1-v):.002*out);},(u,v)=>{const out=s>0?u:1-u,k=.80+.24*smoothstep(out,0,.35);return worn(.35*bell(v-1,.4),u*4).map(q=>q*k);},5,{rows:7,rim:.0045}));
   }
   const lapelMesh=new THREE.Mesh(mergeGeometries(lapels),lining);lapelMesh.name='Stalker_Lapels';lapelMesh.castShadow=true;torso.add(lapelMesh);
   // Collar standing round the neck, breast pocket, pens nobody has asked back, one button left.
   const trim=[];
   {const SEG=26,position=[],color=[],uv=[],index=[];
-    for(let r=0;r<3;r++)for(let i=0;i<=SEG;i++){const a=lerp(-2.25,2.25,i/SEG),k=[0,.020,.002][r],o=[0,.004,.017][r];const w=.071+o,d=.063+o;position.push(Math.sin(a)*w,.508+k-.016*smoothstep(Math.abs(a),1.2,2.25)+.006*Math.cos(a),Math.cos(a)*d+.008);color.push(1.02,1.02,1);uv.push(i/SEG*2,r*.2);if(r<2&&i<SEG){const p=r*(SEG+1)+i;index.push(p,p+1,p+SEG+1,p+1,p+SEG+2,p+SEG+1);}}
+    for(let r=0;r<3;r++)for(let i=0;i<=SEG;i++){const a=lerp(-2.25,2.25,i/SEG),up=Math.sin(a),k=[0,.022+.007*up,.003+.010*Math.max(0,up)+.0015*Math.sin(a*3)][r],o=[0,.004,.017-.006*Math.max(0,up)][r];const w=.071+o,d=.063+o;position.push(Math.sin(a)*w,.508+k-.016*smoothstep(Math.abs(a),1.2,2.25)+.006*Math.cos(a),Math.cos(a)*d+.008);color.push(...worn([.55,.40,.12][r]*(.7+.3*Math.sin(a*6)),a).map(q=>q*[.62,1,.94][r]));uv.push(i/SEG*2,r*.2);if(r<2&&i<SEG){const p=r*(SEG+1)+i;index.push(p,p+1,p+SEG+1,p+1,p+SEG+2,p+SEG+1);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();trim.push(g);}
-  trim.push(patch([[.044,.246],[.112,.240],[.116,.318],[.046,.323]],.0042,(u,v)=>{const k=v>.95?1.05:.95-.05*(1-v);return [k,k,k*.98];}));
+  trim.push(patch([[.044,.246],[.112,.238],[.117,.316],[.046,.324]],(u,v)=>.0050+.0060*Math.sin(Math.PI*u)*v,(u,v)=>{const k=v>.93?1.05:.93-.06*(1-v);return worn(.85*bell(u-.32,.16)*bell(v-.10,.20)+.25*bell(v-1,.1),u).map(q=>q*k);},6,{rows:8,rim:.0040}));
   const trimMesh=new THREE.Mesh(mergeGeometries(trim),lining);trimMesh.name='Stalker_CoatTrim';torso.add(trimMesh);
   const small=[];
   for(const [x,y] of [[-.004,.222]]){const b=new THREE.CylinderGeometry(.0075,.0075,.004,12);b.rotateX(Math.PI/2);b.translate(x,y,chestDepth(x,y)-.004);small.push(b);}
@@ -288,8 +366,8 @@ export function dressStalker(root,rig){
   for(let i=0;i<2;i++){
     const s=i?1:-1;
     rig.arms[i].position.set(s*.165,.418-(i?.008:0),.010);
-    sleeves.push(new ClothLimb({limb:rig.arms[i],joint:rig.elbows[i],length:.240,rings:SLEEVE,material:lining,name:'Stalker_Sleeve_'+s,inside:1,root:.075,segments:20,sag:.013,bunch:.011,seed:i*3.1+.7,
-      tint:(u,a)=>worn(.75*smoothstep(u,.86,1)*(.6+.4*Math.sin(a*3+i))+(i?.35*bell(u-.70,.10)*Math.max(0,-Math.cos(a)):0),a)}));
+    sleeves.push(new ClothLimb({limb:rig.arms[i],joint:rig.elbows[i],length:.240,rings:SLEEVE,material:lining,name:'Stalker_Sleeve_'+s,inside:1,root:.075,segments:26,sag:.015,bunch:.017,seed:i*3.1+.7,folds:1.45,
+      tint:(u,a,l)=>worn(1.15*smoothstep(u,.84,1)*(.65+.35*Math.sin(a*3+i))+(i?.55*bell(u-.70,.10)*Math.max(0,-Math.cos(a)):.25*bell(u-.55,.08)*Math.max(0,Math.sin(a)))+.45*splash(a,l,i*3+1)*smoothstep(u,.35,.8),a).map(v=>v*(1-.30*bell(l-.235,.030)*(.5+.5*Math.cos(a)*-1))*(1-.26*bell(l-.03,.05)*(Math.sin(a)*s<0?1:0)))}));
     trousers.push(new ClothLimb({limb:rig.legs[i],joint:rig.knees[i],length:.405,rings:TROUSER,material:dark,name:'Stalker_Trouser_'+s,inside:-1,root:.06,segments:18,sag:.005,bunch:.010,seed:i*2+4,
       tint:u=>{const k=1-.45*smoothstep(u,.84,1);return [k,k*.97,k*.92];}}));
     const wrist=rig.elbows[i].children.find(child=>child.isGroup);wrist.position.y=-.262;

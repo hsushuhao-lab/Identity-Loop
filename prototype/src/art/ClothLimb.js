@@ -14,7 +14,7 @@ export class ClothLimb{
    * rings: [distance down, half width, half depth, forward offset]. inside: +1 when the limb folds
    * towards -Z (an elbow), -1 towards +Z (a knee). root: how far down it is still held by the body.
    */
-  constructor({limb,joint,length,rings,material,name,inside=1,root=0,segments=18,sag=.010,bunch=.010,seed=1,tint=null}){
+  constructor({limb,joint,length,rings,material,name,inside=1,root=0,segments=18,sag=.010,bunch=.010,seed=1,tint=null,folds=1,shape=null}){
     Object.assign(this,{limb,joint,length,rings,inside,root,segments,sag,bunch});
     const n=rings.length*segments,rest=this.rest=new Float32Array(n*3),out=this.out=new Float32Array(n*3),color=new Float32Array(n*3),uv=new Float32Array(n*2),index=[];
     this.end=rings.at(-1)[0];
@@ -23,9 +23,11 @@ export class ClothLimb{
       for(let i=0;i<segments;i++){
         const a=i/segments*Math.PI*2,sn=Math.sin(a),cs=Math.cos(a),k=(r*segments+i)*3;
         // Long folds that wander round the limb, and short ones where the cloth stands on the cuff.
-        const fold=.0026*Math.sin(a*2+s*21+seed)+.0016*Math.sin(a*5-s*34+seed*2.3)+.0034*bell(this.end-s-.03,.035)*Math.sin(s*150+a*1.5+seed);
+        const fold=folds*(.0026*Math.sin(a*2+s*21+seed)+.0016*Math.sin(a*5-s*34+seed*2.3)+.0034*bell(this.end-s-.03,.035)*Math.sin(s*150+a*1.5+seed));
         rest[k]=sn*(w+fold);rest[k+1]=-s;rest[k+2]=cs*(d+fold)+z;
-        const shade=tint?tint(u,a,s):[1,1,1],crease=1-.05*Math.max(0,Math.sin(a*2+s*21+seed+1.2))-.05*Math.max(0,Math.sin(a*5-s*34+seed*2.3+1));
+        // Skin has no folds, but muscle, bone and torn edges: shape(a, s, point) moves the point.
+        if(shape){_g.set(rest[k],rest[k+1],rest[k+2]);shape(a,s,_g);rest[k]=_g.x;rest[k+1]=_g.y;rest[k+2]=_g.z;}
+        const shade=tint?tint(u,a,s):[1,1,1],crease=1-folds*(.05*Math.max(0,Math.sin(a*2+s*21+seed+1.2))+.05*Math.max(0,Math.sin(a*5-s*34+seed*2.3+1)));
         for(let j=0;j<3;j++)color[k+j]=shade[j]*crease;
         uv[(r*segments+i)*2]=i/segments*2;uv[(r*segments+i)*2+1]=s*6;
       }

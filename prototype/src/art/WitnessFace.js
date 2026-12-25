@@ -30,7 +30,9 @@ const portraits={
   log:       [181,144,276,145,230,209,231,257,231,312,108,102],
   second:    [171,141,265,141,216,212,218,251,218,315,103,102],
   technician:[186,125,258,127,223,176,223,213,222,255,79,75],
-  rounds:    [170,154,269,153,221,220,221,269,221,326,106,106]
+  rounds:    [170,154,269,153,221,220,221,269,221,326,106,106],
+  // The four doctors on one set of landmarks (scripts/build-stalker-face.py).
+  stalker:   [160,160,254,160,207,231,207,275,207,331,101,101]
 };
 const bell=(t,width)=>Math.exp(-((t/width)**2));
 export function sculpt(id){
