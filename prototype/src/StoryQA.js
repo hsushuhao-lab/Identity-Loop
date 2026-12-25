@@ -23,7 +23,7 @@ export function installStoryQA(runtime) {
     });
   };
   window.__storyQA={
-    gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,b2FireRecapDirector,identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,hospitalPanel,touchControls,qualitySettings,
+    gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,b2FireRecapDirector,get itemBar(){return runtime.itemBar;},get stalkerEncounters(){return runtime.stalkerEncounters;},identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,hospitalPanel,touchControls,qualitySettings,
     hospitalCasePanel,hospitalExcursion,signalLedgerQuest,signalLedgerPanel,echoSurvey,echoSurveyPanel,sightings,nightScareDirector,goldenOpeningShock,nightThreatDirector,
     get identityGoodEndingDirector(){return runtime.identityGoodEndingDirector;},
     get closingDirector(){return runtime.closingDirector;},

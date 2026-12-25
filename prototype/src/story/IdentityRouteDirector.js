@@ -16,6 +16,7 @@ import { doorFlash } from '../ui/DoorFlash.js';
 import {legendLead,galleryReminder} from './HospitalRules.js';
 import {leadForRoom} from './NightFinds.js';
 import {familyLead,familyDirection} from './FamilyRound.js';
+import {SIDE_TIES,nightTurn} from './NightQuestions.js';
 import {wardLead} from './WardTape.js';
 import {interviewLead} from './NightInterviews.js';
 import { callLead, callState } from './LastCall.js';
@@ -648,12 +649,16 @@ export class IdentityRouteDirector {
 
     this.renderObjective();
 
-    if (binding.auto&&!this.waitingForBriefing) {
-      clearTimeout(this.autoTimer);
-      this.autoTimer = setTimeout(() => {
-        if (!this.busy && !this.hunting && !this.manager.runSave.runEnded) this.inspect();
-      }, 180);
-    }
+    this.armAuto();
+  }
+
+  /** A beat that begins by itself does so a moment after everything else is out of the way. */
+  armAuto() {
+    if (!this.bindingFor().auto || this.waitingForBriefing) return;
+    clearTimeout(this.autoTimer);
+    this.autoTimer = setTimeout(() => {
+      if (!this.busy && !this.hunting && !this.manager.runSave.runEnded) this.inspect();
+    }, 180);
   }
 
   // Someone was here before the player, and used less care each time (shared.md 7.2).
@@ -1019,11 +1024,11 @@ export class IdentityRouteDirector {
         state: 'active',
         text:entry,main:true,from:this.worldRouter.activeZoneId,to:place,
         // Route instructions and directions stay behind the player's hint request.
-        guide:()=>[detour?'天橋連接一院八樓和二院二樓。':(this.awaitingZone||!binding.auto)&&this.taskGuide(binding,beat)||goal,
-          family&&familyDirection(this.manager.runSave)].filter(Boolean).join('\n')
+        guide:()=>detour?'天橋連接一院八樓和二院二樓。':(this.awaitingZone||!binding.auto)&&this.taskGuide(binding,beat)||goal
       },
-      ...this.side.sync(),
-      ...(family?[{id:'ward-family',state:'optional',text:family}]:[]),
+      // Everything below is for the notebook. The panel shows the one step above and nothing else.
+      ...[...this.side.sync(),
+      ...(family?[{id:'ward-family',state:'optional',text:family,way:familyDirection(this.manager.runSave)}]:[]),
       ...(chalk?[{id:'chalk-story',state:'optional',text:chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
       ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
       ...(ward?[{id:'ward-mystery',state:'optional',text:ward.text}]:[]),
@@ -1031,7 +1036,7 @@ export class IdentityRouteDirector {
       ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'找一名願意作證的人，委託對方接應 B2'}]:[]),
       ...(search?[{id:'room-investigation',state:'optional',text:search}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:person}]:[]),
-      ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])
+      ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])].map(item=>({...item,tie:SIDE_TIES[item.id]||''}))
     ]);
   }
 
@@ -1070,7 +1075,7 @@ export class IdentityRouteDirector {
     this.goalOverride = null;
     this.removeInteractionTarget();
     const step = this.step;
-    let carried = false;
+    let carried = false, turned = false;
 
     try {
       this.applyBeat(beat);
@@ -1098,6 +1103,10 @@ export class IdentityRouteDirector {
         const nextStep = this.manager.route[this.manager.route.indexOf(step) + 1];
         if (!this.manager.completeRouteStep(step)) throw new Error('Route completion rejected');
         if (nextStep) await this.loadCurrentStep({ forceLoad: false });
+        // One question is answered and the next one asked. The chapter is already saved,
+        // and a beat waiting to begin by itself waits for the card.
+        const turn = nextStep && nightTurn(this.manager.currentIdentity, step, nextStep);
+        if (turn) { turned = true; await this.showNight(turn); }
         // The way out of B2 was the beat itself, and so was stepping into the lift on the sixth floor.
         const leave = beat.bind.exit ? this.leaveArchive : beat.bind.ids?.includes('FLOOR6_SAFE_RETURN') ? this.leaveSixthFloor : null;
         carried = !!leave;
@@ -1108,10 +1117,16 @@ export class IdentityRouteDirector {
       return true;
     } finally {
       this.busy = false;
+      if (turned && !this.awaitingZone) this.armAuto();
       // Whoever is being carried off gets their legs back on the next floor.
       if (!carried) this.controller.enabled = !this.manager.runSave.runEnded && !this.uiManager.dialogueSequence;
       this.renderObjective();
     }
+  }
+
+  /** The card must never hold the shift: without it, or if it breaks, the story goes on. */
+  async showNight(turn){
+    try{await this.onNight?.(turn);}catch(error){console.warn('[route] night card skipped',error);}
   }
 
   triggerPatientization(reason='IDENTITY_ROUTE_PATIENTIZATION'){

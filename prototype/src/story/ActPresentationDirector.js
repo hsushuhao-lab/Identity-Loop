@@ -64,6 +64,9 @@ export class ActPresentationDirector {
       '.act-campus strong{display:block;color:#e9dfc7;font-size:20px;margin-bottom:9px}.act-campus small{display:block;color:#aeb9ae;line-height:1.7;font-size:14px}',
       '.act-route{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:30px;max-width:1050px}.act-route span{border:1px solid rgba(222,211,181,.25);padding:10px 15px;background:rgba(0,0,0,.22);font-size:15px}.act-route b{color:#b8a671;font-weight:400}',
       '.act-quote{margin-top:34px;padding:20px 26px;max-width:840px;border-left:3px solid #ad986a;background:rgba(0,0,0,.22);font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(17px,1.5vw,23px);line-height:1.8;color:#e5dcc9}',
+      '.act-found{margin:0 0 5vh;max-width:min(860px,88vw);padding:14px 22px;border-left:3px solid #ad986a;background:rgba(0,0,0,.28);font-size:clamp(16px,1.45vw,22px);line-height:1.8;color:#d8d4c9;text-wrap:balance}',
+      '.act-ask{margin:0 0 12px;letter-spacing:.3em;font-size:clamp(13px,1.1vw,17px);color:#e0c88c}',
+      '.act-ask+.act-title{max-width:min(980px,90vw);font-size:clamp(25px,3.4vw,50px);line-height:1.5;letter-spacing:.04em;margin:0;text-wrap:balance}',
       '.act-corner{position:absolute;right:28px;bottom:22px;font-size:12px;color:#88948c;letter-spacing:.12em}',
       '.act-progress{position:absolute;left:0;bottom:0;height:3px;width:0;background:#af9c70}.horror .act-progress{background:#62a680}.dawn .act-progress{background:#e9b878}',
       '.act-glitch{animation:act-glitch .34s steps(2) 2}@keyframes act-glitch{0%{transform:translate(0)}25%{transform:translate(-7px,2px);filter:hue-rotate(12deg)}50%{transform:translate(5px,-2px)}75%{transform:translate(-2px,3px)}100%{transform:translate(0)}}',
@@ -84,9 +87,15 @@ export class ActPresentationDirector {
       '<div class="act-vignette"></div>',
       '<div class="act-card"></div>',
       '<div class="act-progress"></div>',
-      '<div class="act-corner">E / SPACE 跳過</div>'
+      '<div class="act-corner"></div>'
     ].join('');
     document.body.appendChild(root);
+    // A tap or a click turns the card like the key does.
+    root.addEventListener('pointerup',event=>{
+      if(!this.active)return;
+      event.preventDefault();event.stopPropagation();
+      this.skipRequested=true;this.advanceResolve?.();
+    });
     return root;
   }
 
@@ -121,6 +130,7 @@ export class ActPresentationDirector {
     const target=root.querySelector('.act-card');
     const progress=root.querySelector('.act-progress');
     root.className='act-presentation active '+(card.theme||'warm');
+    root.querySelector('.act-corner').textContent=document.body.classList.contains('touch-mode')?'點一下畫面繼續':'E／點一下　繼續';
     target.className='act-card'+(card.glitch?' act-glitch':'')+(card.art?' has-art':'');
     target.replaceChildren();
 
@@ -146,7 +156,13 @@ export class ActPresentationDirector {
     title.textContent=card.title||'';
     target.appendChild(title);
 
-    if(card.subtitle){
+    if(card.kind==='night'){
+      // The answer is read first, then the question that comes out of it.
+      const found=document.createElement('p'),lead=document.createElement('div');
+      found.className='act-found';found.textContent=card.subtitle;
+      lead.className='act-ask';lead.textContent='今晚要查清楚';
+      title.before(found,lead);
+    }else if(card.subtitle){
       const subtitle=document.createElement('div');
       subtitle.className='act-subtitle';
       subtitle.textContent=card.subtitle;
@@ -256,6 +272,15 @@ export class ActPresentationDirector {
         duration:2700
       }
     ]);
+  }
+
+  /** Between two questions of a shift: what was found out, and what it makes the player ask. */
+  playNight({found,ask}){
+    if(!found||!ask||this.qaMode&&!new URLSearchParams(location.search).has('nightCard'))return Promise.resolve(false);
+    return this.run([{
+      theme:'horror',kind:'night',kicker:'青嶺醫療中心　／　夜班',subtitle:'查到了：'+found,title:ask,
+      duration:Math.min(9000,3200+(found.length+ask.length)*75)
+    }]);
   }
 
   playAct2(){

@@ -1,3 +1,4 @@
+import {furnishLiftHall} from './LiftHalls.js';
 import * as THREE from 'three';
 import {landingFurniture,recorder} from './LandingServices.js';
 import {addModel} from './NightFurnishings.js';
@@ -199,8 +200,12 @@ export function dressLanding(zone,id){
     }
   }
   if(core){
-    const bulb=new THREE.PointLight(second?0xffce91:0xbddfcf,9.2,7.8,2);
-    bulb.position.set(-.62,2.53,-1.45);root.add(bulb);
+    const halls=!compact;
+    for(const x of halls?[-3.7,3.7]:[-.62]){
+      const bulb=new THREE.PointLight(second?0xffce91:0xd9e4c9,halls?13:9.2,halls?8.6:7.8,2);
+      bulb.position.set(x,halls?2.7:2.53,halls?-.35:-1.45);root.add(bulb);
+    }
+    furnishLiftHall(zone,id,root);
   }
   const map=printed(128,512,sealDesign(id));
   const seal=face(root,map,.132,.52,-1.65,1.61,core?3.874:service?.135:1.84,Math.PI);

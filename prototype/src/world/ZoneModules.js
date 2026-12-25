@@ -15,6 +15,10 @@ const loaders={
   b1_dispatch_hub:()=>import('./zones/B1DispatchHub.js').then(m=>m.B1DispatchHub),
   ward_service_annex:()=>import('./zones/WardServiceAnnex.js').then(m=>m.WardServiceAnnex)
 };
+// The added rooms of every floor share one furniture chunk, fetched with the first floor.
+let buildWings=null;
+const loadWings=()=>import('../art/WingRooms.js').then(m=>{buildWings=m.installFloorWings;});
+export const installFloorWings=(zone,id)=>buildWings?.(zone,id);
 const aliases=['second_campus_4f_story','second_campus_5f'];
 const pending=new Map();
 export const zoneFactories=Object.create(null);
@@ -24,7 +28,7 @@ export function prepareFloor(zone){
   if(zoneFactories[id])return Promise.resolve(zoneFactories[id]);
   if(!Object.hasOwn(loaders,id))return Promise.reject(new Error('Unknown floor '+id));
   if(!pending.has(id)){
-    const task=loaders[id]().then(factory=>{
+    const task=Promise.all([loaders[id](),buildWings?null:loadWings()]).then(([factory])=>{
       if(typeof factory!=='function')throw Error('Missing floor '+id);
       zoneFactories[id]=factory;
       if(id==='second_campus_std')for(const alias of aliases)zoneFactories[alias]=factory;

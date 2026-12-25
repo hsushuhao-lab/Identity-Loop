@@ -18,6 +18,7 @@ import {setPortrait} from './DialoguePortrait.js';
 import {dialogueStage} from './DialogueStage.js';
 import {rosterPage} from './RosterPage.js';
 import {witnessesByName} from '../story/NightInterviews.js';
+import {namePlate} from '../story/NightQuestions.js';
 const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
 export class UIManager {
@@ -474,7 +475,7 @@ export class UIManager {
     const skip=document.getElementById('subtitle-skip');
     if(skip)skip.hidden=!sequence||sequence.index>=sequence.lines.length;
     if(sequence)document.getElementById('subtitle-progress').textContent=`${sequence.index} / ${sequence.lines.length}`;
-    const shownSpeaker=witness?witness[2]+'・'+speaker:isIdentityRouteMode()?anonymousNarrative(speaker):speaker;
+    const shownSpeaker=witness?witness[2]+'・'+speaker:isIdentityRouteMode()?anonymousNarrative(namePlate(speaker)):speaker;
     const shownText=isIdentityRouteMode()?anonymousNarrative(text):text;
     this.subtitleSpeakerEl.textContent=shownSpeaker;
     this.subtitleTextEl.textContent=shownText;
@@ -921,6 +922,7 @@ export class UIManager {
     }
 
     const structured = this.journalStructuredEntries;
+    if (this.journalFilter === 'all') this.renderQuestionLog?.(notes);
     if (structured?.length) {
       if (filtersEl) {
         filtersEl.replaceChildren();
@@ -1641,9 +1643,18 @@ export class UIManager {
       file.append(title,memory);
       listEl.append(file);
     }
-    // Keep the overlay compact. The notebook lists the complete set.
-    const cap=lead?2:3;
-    for (const item of shift?items.slice(0,cap):items) {
+    // During a shift the panel holds tonight's question and the one step that is next.
+    // People and papers beside the route are listed in the notebook only.
+    const question=this.nightQuestion?.();
+    if(question&&items.length){
+      const ask=document.createElement('div');
+      ask.className='night-question';
+      const head=document.createElement('small'),line=document.createElement('span');
+      head.textContent='今晚要查清楚';line.textContent=question;
+      ask.append(head,line);
+      listEl.append(ask);
+    }
+    for (const item of shift?items.filter(entry=>entry.id==='identity-route-objective').slice(0,1):items) {
       const row = document.createElement('div');
       row.id = item.id;
       row.className = shift?'task-item active':`task-item ${item.state}`;
@@ -1665,12 +1676,6 @@ export class UIManager {
       }
       row.append(box, label);
       listEl.appendChild(row);
-    }
-    if(shift&&items.length>cap){
-      const more=document.createElement('div');
-      more.className='task-list-more';
-      more.textContent='共 '+items.length+' 項　·　夜班筆記可查看全部';
-      listEl.append(more);
     }
     const item=items.find(entry=>typeof entry.guide==='function');
     if(!item)return;

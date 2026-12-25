@@ -27,7 +27,7 @@ for (const [zoneId, panelCount, beamCount] of [
   ['first_campus_4f', 6, 1],
   ['first_campus_8f', 2, 1],
   ['skybridge', 5, 2],
-  ['first_campus_1f', 4, 1],
+  ['first_campus_1f', 5, 1],
   ['first_campus_2f', 8, 1],
   ['second_campus_1f', 2, 1]
 ]) {

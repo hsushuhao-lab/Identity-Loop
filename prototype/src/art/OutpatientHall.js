@@ -88,8 +88,8 @@ function informationDesk(zone,art){
       s.box(-.903+i*.12,1.31,-.288,.105,.32,.215,i===2?teal:edge);
       s.box(-.903+i*.12,1.398,-.4,.08,.076,.011,ivory);
     }
-    for(const dx of [-.84,.84])s.box(dx,3.412,0,.026,1.175,.026,steel);
-    s.box(0,2.601,0,2.23,.482,.154,teal);
+    for(const dx of [-.84,.84])s.box(dx,3.212,0,.026,1.576,.026,steel);
+    s.box(0,2.2,0,2.23,.482,.154,teal);
   });
   desk.name='LobbyInformationDesk';desk.position.set(1,0,0);
   zone.colliders.push(new THREE.Box3(new THREE.Vector3(-.29,0,-.55),new THREE.Vector3(2.29,1.15,.49)));
@@ -99,7 +99,7 @@ function informationDesk(zone,art){
     type(c,'志 工 服 務 台',352,80,68);
     type(c,'VOLUNTEERS　／　樓層諮詢',352,127,29,gold);
   });
-  for(const side of [-1,1])face(desk,sign,2.19,.459,0,2.601,.08*side,side===1?0:Math.PI);
+  for(const side of [-1,1])face(desk,sign,2.19,.459,0,2.2,.08*side,side===1?0:Math.PI);
   const map=addModel(desk,'opd-map',s=>{
     s.box(0,.02,0,.605,.04,.382,teal);
     s.box(0,.052,0,.552,.024,.339,ivory);
@@ -385,12 +385,6 @@ export function furnishOutpatients(zone,art){
     type(c,'←　候 診 區',1373,88,39);
   });
   face(desk,header,5.128,.474,0,2.838,.292);
-  face(desk,printed(1536,144,c=>{
-    c.fillStyle=pine;c.fillRect(0,0,1536,144);
-    type(c,'←　候 診 區',222,91,51);
-    type(c,'掛 號 批 價　請 至 正 面',788,98,67);
-    type(c,'電 梯　→',1336,91,51);
-  }),5.128,.474,0,2.838,-1.778,Math.PI);
   face(desk,printed(592,144,c=>{
     c.fillStyle=pine;c.fillRect(0,0,592,144);
     type(c,'掛 號　批 價',296,98,72);

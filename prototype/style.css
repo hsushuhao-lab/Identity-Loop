@@ -1390,15 +1390,25 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
   letter-spacing: 0.05em;
 }
 
-.task-list-more {
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px dashed rgba(154, 173, 159, 0.26);
-  color: #9eb3a5;
-  font-size: 11.5px;
-  line-height: 1.45;
-  letter-spacing: 0.03em;
+/* Tonight's question: small and steady above the one step that is next. */
+.night-question {
+  padding-bottom: 8px;
+  margin-bottom: 3px;
+  border-bottom: 1px dashed rgba(196, 174, 120, 0.3);
+  color: #d9cfae;
+  font-size: 13px;
+  line-height: 1.6;
+  text-wrap: balance;
 }
+.night-question small { display: block; color: #b7a77b; font-size: 11.5px; letter-spacing: 0.12em; }
+.question-log { padding: 14px 4px 12px; border-bottom: 3px double #b6a98a; }
+.question-log h3 { margin: 0 0 10px; color: #7a2e26; font: 600 16px/1.6 "Noto Serif TC","PMingLiU",serif; }
+.question-log ol { margin: 0; padding-left: 1.5em; }
+.question-log li { padding: 5px 0 5px 4px; color: #2d3530; font-size: 16px; line-height: 1.65; }
+.question-log b, .question-log span { display: block; }
+.question-log b { font-weight: 600; }
+.question-log span { color: #55564b; }
+.question-log li.open span { color: #7a2e26; }
 
 #mainline-pulse {
   position: fixed;

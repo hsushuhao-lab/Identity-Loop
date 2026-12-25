@@ -4,7 +4,6 @@ import { nightPressure } from './art/NightPressure.js';
 import * as THREE from 'three';
 import { animateCabinets } from './art/NightCabinets.js';
 import {addShiftCast} from './art/ShiftCast.js';
-import {familyLead} from './story/FamilyRound.js';
 import { arrivalMode } from './story/WardWitnesses.js';
 import { people, protectedWitness } from './story/NightInterviews.js';
 import {nightTransfer} from './art/NightTransfer.js';
@@ -85,13 +84,6 @@ export function createFrameLoop(runtime,helpers,linear) {
         const actor=card?.dataset.witness||(card?.dataset.cut==='order'?'director':
           voice&&/急診/.test(voice)?'triage':voice&&/第二院區/.test(voice)?'ward5':'');
         zone.shiftCast(delta,controller.position,actor,identityManager.runSave);
-        const p=controller.position;
-        if(worldRouter.activeZoneId==='first_campus_4f'&&!zone.familyWelcome&&p.x>8.3&&p.z>2.2&&
-            controller.enabled&&!voice&&!identityRouteDirector.busy&&!gameState.getFlag('PHONE_RING_ACTIVE')){
-          zone.familyWelcome=true;
-          const lead=familyLead(identityManager.runSave);
-          if(lead)uiManager.showSubtitle('404・母親','「紅燈只錄音，別回話。出院單說我兒子走了，我卻還聽得到他敲杯子。」　'+lead,6400);
-        }
       }
     }
     if(worldRouter.activeZoneId==='first_campus_3f'){

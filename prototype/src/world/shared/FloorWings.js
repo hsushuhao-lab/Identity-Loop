@@ -1,0 +1,357 @@
+// FloorWings.js - rooms added to a finished floor.
+//
+//   const wing=addWing(zone,{
+//     id:'2f_radiology', name:'放射科',            // roomAreas id is the name
+//     rect:[x1,z1,x2,z2],                         // clear inside area, wall face to wall face
+//     height:3.2,
+//     openings:[{axis:'x',at:-3.5,center:-5.5,width:1.6}],
+//         // axis 'x': the existing wall runs along x at z=at; 'z': along z at x=at
+//     shared:['south'],                           // sides that already have a wall
+//     glazed:['east'],                            // sides with a window band instead of masonry
+//     sign:{title:'放射科',code:'',subtitle:''},   // plaque over the first opening, corridor side
+//     floor:'floorTile', dado:0x4f6b60,           // painted lower wall, null for none
+//     lamps:[{x,z,color,power,reach}],            // real lights (few!); tubes are drawn for tubes:[[x,z,turned]]
+//     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
+//   });
+//
+// The opening is cut out of whatever stands on that wall line: masonry,
+// skirting, panelling, paper and collision. Furniture is never cut; anything
+// else found in the way is listed in zone.wingConflicts, which must stay empty.
+import * as THREE from 'three';
+import {addModel} from '../../art/NightFurnishings.js';
+import {asset} from '../../art/ArtDetails.js';
+import {face,printed} from '../../art/LiftLanding.js';
+
+const V=THREE.Vector3,B=THREE.Box3;
+const LOW=.06;
+const structure=/WingLining|Skirting|NightWardJoinery|VerticalCore|MODELING_3F|BridgeHandrail|BridgeWindow|HospitalLocalizedWear|ArtRoot_Bridge$/;
+
+function chain(object,root){
+  const names=[];
+  for(let node=object;node&&node!==root;node=node.parent)if(node.name)names.push(node.name);
+  return names.join('<');
+}
+
+function volumeOf({axis,at,center,width,height=2.4,reach=.34}){
+  const a=center-width/2,b=center+width/2;
+  return axis==='x'
+    ?new B(new V(a,0,at-reach),new V(b,height,at+reach))
+    :new B(new V(at-reach,0,a),new V(at+reach,height,b));
+}
+
+// Everything of a triangle outside the opening is kept, exactly on the cut line.
+function clipOutside(points,u,a,b,top){
+  const kept=[];
+  const split=(polygon,value,limit)=>{
+    const inside=[],outside=[];
+    for(let i=0;i<polygon.length;i++){
+      const p=polygon[i],q=polygon[(i+1)%polygon.length],dp=value(p)-limit,dq=value(q)-limit;
+      (dp<=0?outside:inside).push(p);
+      if(dp<0&&dq>0||dp>0&&dq<0){
+        const t=dp/(dp-dq),mid=p.map((v,k)=>v+(q[k]-v)*t);
+        inside.push(mid);outside.push(mid);
+      }
+    }
+    return [outside,inside];
+  };
+  let rest=points;
+  for(const [value,limit] of [[p=>p[u],a],[p=>-p[u],-b],[p=>-p[1],-top]]){
+    const [outside,inside]=split(rest,value,limit);
+    if(outside.length>2)kept.push(outside);
+    if(inside.length<3)return kept;
+    rest=inside;
+  }
+  return kept;
+}
+
+function cutSurface(mesh,box,axis){
+  const source=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry;
+  const names=Object.keys(source.attributes).filter(name=>name!=='position');
+  const sizes=names.map(name=>source.attributes[name].itemSize);
+  const u=axis==='x'?0:2,w=axis==='x'?2:0,key=['x','y','z'];
+  const a=box.min[key[u]],b=box.max[key[u]],near=box.min[key[w]],far=box.max[key[w]];
+  const position=source.attributes.position,world=mesh.matrixWorld,back=world.clone().invert();
+  const out=[],p=new V();
+  let removed=0;
+  const vertex=i=>{
+    p.fromBufferAttribute(position,i).applyMatrix4(world);
+    const v=[p.x,p.y,p.z];
+    names.forEach((name,k)=>{for(let c=0;c<sizes[k];c++)v.push(source.attributes[name].getComponent(i,c));});
+    return v;
+  };
+  for(let i=0;i+2<position.count;i+=3){
+    const triangle=[vertex(i),vertex(i+1),vertex(i+2)];
+    const us=triangle.map(v=>v[u]),ws=triangle.map(v=>v[w]),mid=(ws[0]+ws[1]+ws[2])/3;
+    if(Math.max(...us)<=a||Math.min(...us)>=b||Math.min(...triangle.map(v=>v[1]))>=box.max.y||mid<near||mid>far){out.push(...triangle);continue;}
+    removed++;
+    for(const polygon of clipOutside(triangle,u,a,b,box.max.y))for(let k=1;k<polygon.length-1;k++)out.push(polygon[0],polygon[k],polygon[k+1]);
+  }
+  if(!removed)return false;
+  const geometry=new THREE.BufferGeometry(),points=new Float32Array(out.length*3);
+  out.forEach((v,i)=>{p.set(v[0],v[1],v[2]).applyMatrix4(back);p.toArray(points,i*3);});
+  geometry.setAttribute('position',new THREE.BufferAttribute(points,3));
+  let offset=3;
+  names.forEach((name,k)=>{
+    const data=new Float32Array(out.length*sizes[k]);
+    out.forEach((v,i)=>{for(let c=0;c<sizes[k];c++)data[i*sizes[k]+c]=v[offset+c];});
+    geometry.setAttribute(name,new THREE.BufferAttribute(data,sizes[k]));offset+=sizes[k];
+  });
+  if(!mesh.geometry.userData?.sharedAsset)mesh.geometry.dispose();
+  mesh.geometry=geometry;
+  if(Array.isArray(mesh.material))mesh.material=mesh.material[0];
+  return true;
+}
+
+const EDGE=.004;
+function pieces(box,cut,u){
+  // left of the opening, right of it, and the masonry over the door
+  const list=[],left=box.clone(),right=box.clone(),over=box.clone();
+  left.max[u]=cut.min[u];right.min[u]=cut.max[u];
+  over.min[u]=Math.max(box.min[u],cut.min[u]);over.max[u]=Math.min(box.max[u],cut.max[u]);over.min.y=cut.max.y;
+  for(const part of [left,right,over])if(part.max[u]-part.min[u]>EDGE&&part.max.y-part.min.y>EDGE)list.push(part);
+  return list;
+}
+
+/** Cuts one doorway out of the finished wall. Returns how deep the wall is there. */
+export function cutOpening(zone,opening){
+  const root=zone.zoneGroup,cut=volumeOf(opening),u=opening.axis==='x'?'x':'z',w=u==='x'?'z':'x';
+  root.updateMatrixWorld(true);
+  const found=[],bounds=new B(),scale=new V(),turn=new THREE.Quaternion(),spot=new V();
+  let near=Infinity,far=-Infinity;
+  root.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    if(mesh.isInstancedMesh){if(!mesh.boundingBox)mesh.computeBoundingBox();bounds.copy(mesh.boundingBox);}
+    else bounds.copy(mesh.geometry.boundingBox);
+    bounds.applyMatrix4(mesh.matrixWorld);
+    if(!bounds.intersectsBox(cut)||bounds.max.y<=LOW||bounds.min.y>=cut.max.y-EDGE)return;
+    if(bounds.max[u]<=cut.min[u]+EDGE||bounds.min[u]>=cut.max[u]-EDGE)return;
+    found.push({mesh,bounds:bounds.clone(),names:chain(mesh,root)});
+  });
+  for(const {mesh,bounds:box,names} of found){
+    if(/ExteriorCampus|Hillside|ArtRoot_Exterior|SmallPropContacts/.test(names))continue;
+    if(mesh.isInstancedMesh){
+      const matrix=new THREE.Matrix4(),zero=new THREE.Matrix4().makeScale(0,0,0);
+      let hidden=0;
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,matrix);matrix.premultiply(mesh.matrixWorld);
+        const part=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
+        if(part.intersectsBox(cut)){mesh.setMatrixAt(i,zero);hidden++;}
+      }
+      if(hidden){
+        mesh.instanceMatrix.needsUpdate=true;
+        if(!structure.test(names))(zone.wingConflicts??=[]).push(names||'instances');
+      }
+      continue;
+    }
+    mesh.matrixWorld.decompose(spot,turn,scale);
+    const wall=mesh.userData.wallpaper===true,size=mesh.geometry.parameters;
+    const plain=mesh.geometry.type==='BoxGeometry'&&size&&Math.abs(turn.w)>.9999&&!Array.isArray(mesh.material);
+    const longWall=box.max[u]-box.min[u]>cut.max[u]-cut.min[u]&&!/^Wing_/.test(names);
+    if(!(wall||structure.test(names)||longWall&&!mesh.userData.interactable)){
+      (zone.wingConflicts??=[]).push(names||mesh.geometry.type+' '+box.min.toArray().map(v=>v.toFixed(2)));
+      continue;
+    }
+    if(wall){near=Math.min(near,box.min[w]);far=Math.max(far,box.max[w]);}
+    if(!plain){cutSurface(mesh,cut,opening.axis);continue;}
+    const inverse=mesh.parent.matrixWorld.clone().invert();
+    for(const part of pieces(box,cut,u)){
+      const extent=part.getSize(new V()),piece=new THREE.Mesh(new THREE.BoxGeometry(extent.x,extent.y,extent.z),mesh.material);
+      part.getCenter(piece.position).applyMatrix4(inverse);
+      piece.name=mesh.name;piece.userData={...mesh.userData};
+      piece.castShadow=mesh.castShadow;piece.receiveShadow=mesh.receiveShadow;
+      mesh.parent.add(piece);
+    }
+    mesh.removeFromParent();mesh.geometry.dispose();
+  }
+  for(let i=zone.colliders.length-1;i>=0;i--){
+    const box=zone.colliders[i];
+    if(!box?.isBox3||!box.intersectsBox(cut)||box.max[u]<=cut.min[u]+EDGE||box.min[u]>=cut.max[u]-EDGE||box.min.y>=cut.max.y-EDGE)continue;
+    // Only what runs along the wall is masonry; a cupboard in the way stays, and is reported.
+    if(box.max.y<1.2&&box.max[w]-box.min[w]>.3&&box.max[u]-box.min[u]<3){(zone.wingConflicts??=[]).push('collider '+box.min.toArray().map(v=>v.toFixed(2)));continue;}
+    near=Math.min(near,box.min[w]);far=Math.max(far,box.max[w]);
+    zone.colliders.splice(i,1,...pieces(box,cut,u));
+  }
+  return {near:Number.isFinite(near)?near:opening.at-.11,far:Number.isFinite(far)?far:opening.at+.11};
+}
+
+const steel=0x7f8a85,iron=0x2c3532;
+function casing(group,opening,depth,paint){
+  const {axis,center,width,height=2.4}=opening,mid=(depth.near+depth.far)/2,d=depth.far-depth.near+.07;
+  const frame=addModel(group,`wing-casing-${width}-${height}-${d.toFixed(3)}-${paint}`,s=>{
+    for(const side of [-1,1]){
+      s.box(side*(width/2+.022),height/2,0,.085,height,d,paint);
+      s.box(side*(width/2-.024),.17,0,.008,.34,d+.004,steel);
+      s.box(side*(width/2+.03),1.02,d/2,.05,.12,.012,steel);
+    }
+    s.box(0,height+.03,0,width+.13,.085,d,paint);
+    s.box(0,.004,0,width,.012,d-.02,steel);
+    for(const z of [-d/2+.02,d/2-.02])s.box(0,.011,z,width,.006,.018,iron);
+  });
+  frame.name='WingCasing';
+  if(axis==='x')frame.position.set(center,0,mid);
+  else{frame.position.set(mid,0,center);frame.rotation.y=Math.PI/2;}
+  return frame;
+}
+
+const SIDES={north:['x',1,0,2],south:['x',3,0,2],west:['z',0,1,3],east:['z',2,1,3]};
+const gaps=(a,b,holes)=>holes.reduce((runs,[l,r])=>runs.flatMap(([p,q])=>r<=p||l>=q?[[p,q]]:[[p,Math.max(p,l)],[Math.min(q,r),q]].filter(([m,n])=>n-m>.02)),[[a,b]]);
+
+export function addWing(zone,spec){
+  const {id,name=id,rect,height=3.2,openings=[],shared=[],glazed=[],sign,floor='floorTile',ceiling='ceiling',dado=0x506a5f,casing:paint=0x55483a,lamps=[],tubes=[],furnish}=spec;
+  const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2;
+  const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
+  const wing={id,name,rect,height,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
+  gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
+  gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
+
+  const holes={north:[],south:[],west:[],east:[]},cuts={north:[],south:[],west:[],east:[]};
+  for(const opening of openings){
+    const depth=cutOpening(zone,opening),along=opening.axis==='x';
+    const inside=along?cz>opening.at?1:-1:cx>opening.at?1:-1;
+    const topped=opening.height??2.4,side=along?(inside>0?'north':'south'):inside>0?'west':'east';
+    cuts[side].push([opening.center-opening.width/2,opening.center+opening.width/2,topped]);
+    holes[side].push([opening.center-opening.width/2-.065,opening.center+opening.width/2+.065]);
+    // The floor continues through the thickness of the wall, up to this room.
+    const face=along?(inside>0?z1:z2):inside>0?x1:x2;
+    const outer=inside>0?depth.near:depth.far,from=Math.min(outer,face),to=Math.max(outer,face);
+    if(along)gf.buildFloor(group,zone.walkables,opening.center,.001,(from+to)/2,opening.width,to-from+.02,m[floor]||m.floorTile);
+    else gf.buildFloor(group,zone.walkables,(from+to)/2,.001,opening.center,to-from+.02,opening.width,m[floor]||m.floorTile);
+    const lined={near:Math.min(depth.near,face),far:Math.max(depth.far,face)};
+    casing(group,opening,lined,opening.paint??paint);
+    // A gap between the old wall and this room would show the outside.
+    if(shared.includes(side))for(const [low,high] of [[depth.far,lined.far],[lined.near,depth.near]])if(high-low>.02){
+      const place=(u,y,length,tall)=>along
+        ?gf.buildWall(group,zone.colliders,u,y,(low+high)/2,length,tall,high-low)
+        :gf.buildWall(group,zone.colliders,(low+high)/2,y,u,high-low,tall,length);
+      for(const s of [-1,1])place(opening.center+s*(opening.width/2+.11),height/2,.22,height);
+      place(opening.center,(topped+height)/2,opening.width,height-topped);
+    }
+    const corridor=along?[opening.center,1.7,outer-inside*.95]:[outer-inside*.95,1.7,opening.center];
+    const door=along?[opening.center,1.7,(from+to)/2]:[(from+to)/2,1.7,opening.center];
+    wing.openings.push({...opening,side,inside,outer,corridor,door});
+    if(sign&&wing.openings.length===1||opening.sign){
+      const words=opening.sign||sign,wide=words.width||Math.min(2.1,Math.max(1.35,opening.width+.1)),tall=.38,y=Math.min(height-.22,topped+.31);
+      const yaw=along?(inside>0?Math.PI:0):inside>0?-Math.PI/2:Math.PI/2,d=.03*-inside,at=along?[opening.center,y,outer+d]:[outer+d,y,opening.center];
+      const plate=addModel(group,`wing-sign-${wide}`,s=>{s.box(0,0,0,wide,tall,.05,0x2c3532);s.box(0,-tall/2+.012,.008,wide,.02,.055,0xa18452);});
+      plate.position.set(...at);plate.rotation.y=yaw;plate.name='WingSign';
+      face(plate,printed(512,Math.round(512*(tall-.06)/(wide-.05)),c=>{
+        const h=Math.round(512*(tall-.06)/(wide-.05)),sub=words.subtitle;
+        c.fillStyle='#17403b';c.fillRect(0,0,512,h);c.fillStyle='#ede4c6';c.textAlign='center';c.textBaseline='middle';
+        c.font=`bold ${sub?44:58}px sans-serif`;c.fillText(words.title||name,256,sub?h*.36:h*.53,480);
+        if(sub){c.fillStyle='#d8c48f';c.font='26px sans-serif';c.fillText(sub,256,h*.78,480);}
+      }),wide-.05,tall-.06,0,.006,.027);
+    }
+  }
+  const T=.22;
+  for(const [side,[axis,at,a,b]] of Object.entries(SIDES)){
+    const face=rect[at],outward=side==='north'||side==='west'?-1:1,from=rect[a],to=rect[b];
+    if(glazed.includes(side)){
+      // Parapet, one long pane and a header, with posts every 1.6 m.
+      const centre=face+outward*T/2,span=[from-(axis==='x'?T:0),to+(axis==='x'?T:0)],mid=(span[0]+span[1])/2,long=span[1]-span[0];
+      const slab=(y,h)=>axis==='x'?gf.buildWall(group,zone.colliders,mid,y,centre,long,h,T):gf.buildWall(group,zone.colliders,centre,y,mid,T,h,long);
+      slab(.45,.9);slab((2.7+height)/2,height-2.7);
+      zone.colliders.push(axis==='x'?new B(new V(span[0],.9,centre-T/2),new V(span[1],2.7,centre+T/2)):new B(new V(centre-T/2,.9,span[0]),new V(centre+T/2,2.7,span[1])));
+      const pane=new THREE.Mesh(new THREE.PlaneGeometry(long,1.8),m.glass);
+      pane.position.set(axis==='x'?mid:centre,1.8,axis==='x'?centre:mid);if(axis!=='x')pane.rotation.y=Math.PI/2;pane.name='WingPane';group.add(pane);
+      const posts=addModel(group,`wing-posts-${id}-${side}`,s=>{
+        const n=Math.max(1,Math.round(long/1.6));
+        for(let i=0;i<=n;i++){const p=span[0]+.04+i*(long-.08)/n;axis==='x'?s.box(p,1.8,centre,.07,1.8,.12,0x59655f):s.box(centre,1.8,p,.12,1.8,.07,0x59655f);}
+        for(const y of [.92,2.68])axis==='x'?s.box(mid,y,centre-outward*.03,long,.05,.2,0x6d6148):s.box(centre-outward*.03,y,mid,.2,.05,long,0x6d6148);
+      });
+      posts.name='WingLining';
+    }else if(!shared.includes(side)){
+      const centre=face+outward*T/2;
+      const brick=(p,q,y,h)=>axis==='x'?gf.buildWall(group,zone.colliders,(p+q)/2,y,centre,q-p,h,T):gf.buildWall(group,zone.colliders,centre,y,(p+q)/2,T,h,q-p);
+      for(const [p,q] of gaps(from-(axis==='x'?T:0),to+(axis==='x'?T:0),cuts[side]))brick(p,q,height/2,height);
+      for(const [p,q,top] of cuts[side])brick(p,q,(top+height)/2,height-top);
+    }
+    const runs=gaps(from,to,holes[side]);
+    const lining=addModel(group,`wing-lining-${id}-${side}`,s=>{
+      for(const [p,q] of runs){
+        const mid=(p+q)/2,long=q-p;
+        const strip=(y,tall,thick,color)=>axis==='x'?s.box(mid,y,face-outward*thick/2,long,tall,thick,color):s.box(face-outward*thick/2,y,mid,thick,tall,long,color);
+        strip(.07,.14,.03,0x2f3a35);
+        if(dado!==null){strip(.55,.82,.008,dado);strip(.98,.045,.034,0x8a7a58);strip(1.012,.014,.05,0xa99a76);}
+        else strip(.15,.012,.034,0x8a8b80);
+      }
+      if(!runs.length)s.box(cx,-.05,cz,.01,.01,.01,0);
+    });
+    lining.name='WingLining';lining.castShadow=false;
+  }
+  for(const [x,z,turned] of tubes)gf.buildCeilingLight(group,x,height-.05,z,.7,7,spec.tubeColor||0xe9efe2,!!turned);
+  // Lights stay outside the hideable group: changing their number would rebuild every shader.
+  for(const lamp of lamps){
+    const light=new THREE.PointLight(lamp.color??0xdfe8d8,lamp.power??11,lamp.reach??8.5,lamp.decay??2);
+    light.position.set(lamp.x,lamp.y??height-.55,lamp.z);light.name='WingLamp_'+id;zone.zoneGroup.add(light);wing.lights.push(light);
+  }
+
+  wing.solid=(x,z,w,d,h=1,y=0)=>{const box=new B(new V(x-w/2,y,z-d/2),new V(x+w/2,y+h,z+d/2));zone.colliders.push(box);return box;};
+  const offer=(object,data)=>{object.userData={interactable:true,...data};zone.interactables.push(object);return object;};
+  /** One merged prop. kind names its shared geometry; build(s) draws it with +Z as its front. */
+  wing.put=(kind,build,x,z,yaw=0,{y=0,solid=true,name,data,scale,pad=0}={})=>{
+    const model=addModel(group,'wing-'+kind,build);
+    model.name=name||'Wing_'+kind;model.position.set(x,y,z);model.rotation.y=yaw;if(scale)model.scale.setScalar(scale);
+    model.updateWorldMatrix(true,false);
+    if(solid){
+      const box=new B().setFromObject(model);if(pad)box.expandByVector(new V(pad,0,pad));
+      box.min.y=Math.max(0,box.min.y);zone.colliders.push(box);
+      if(data)model.userData.footprint=box;
+    }
+    if(data)offer(model,data);
+    return model;
+  };
+  /** A printed sheet, sign or screen. glow keeps it bright in the dark. */
+  wing.paper=(map,w,h,x,y,z,yaw=0,{data,glow=false,pitch=0,name='WingPaper',roll=0}={})=>{
+    const material=glow?new THREE.MeshBasicMaterial({map}):new THREE.MeshStandardMaterial({map,roughness:.86});
+    const sheet=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);
+    sheet.position.set(x,y,z);sheet.rotation.set(pitch,yaw,roll,'YXZ');sheet.name=name;group.add(sheet);
+    if(data)offer(sheet,data);
+    return sheet;
+  };
+  wing.offer=offer;
+  wing.asset=(kind,x,z,yaw=0,size=[1,1,1],w=0,d=0,h=1)=>{const model=asset(group,kind,[x,0,z],size,yaw);if(w)wing.solid(x,z,w,d,h);return model;};
+  /** A partition inside the room, with an optional gap [centre,width] at door height. */
+  wing.wall=(ax,az,bx,bz,{gap,tall=height,thick=.16,over=2.35}={})=>{
+    const alongX=az===bz,from=alongX?Math.min(ax,bx):Math.min(az,bz),to=alongX?Math.max(ax,bx):Math.max(az,bz),at=alongX?az:ax;
+    const build=(p,q,y,h)=>alongX?gf.buildWall(group,zone.colliders,(p+q)/2,y,at,q-p,h,thick):gf.buildWall(group,zone.colliders,at,y,(p+q)/2,thick,h,q-p);
+    for(const [p,q] of gaps(from,to,gap?[[gap[0]-gap[1]/2,gap[0]+gap[1]/2]]:[]))build(p,q,tall/2,tall);
+    if(gap&&tall>over)build(gap[0]-gap[1]/2,gap[0]+gap[1]/2,(over+tall)/2,tall-over);
+    if(gap)casing(group,{axis:alongX?'x':'z',center:gap[0],width:gap[1],height:over},{near:at-thick/2,far:at+thick/2},paint);
+  };
+  /** A partition window: parapet and header are solid, the opening stops everybody. */
+  wing.window=(ax,az,bx,bz,{sill=1,head=2.1,thick=.16,tint=true}={})=>{
+    const alongX=az===bz,mid=[(ax+bx)/2,(az+bz)/2],long=alongX?Math.abs(bx-ax):Math.abs(bz-az);
+    const slab=(y,h)=>gf.buildWall(group,zone.colliders,mid[0],y,mid[1],alongX?long:thick,h,alongX?thick:long);
+    slab(sill/2,sill);slab((head+height)/2,height-head);
+    wing.solid(mid[0],mid[1],alongX?long:thick,alongX?thick:long,head-sill,sill);
+    if(tint){const pane=new THREE.Mesh(new THREE.PlaneGeometry(long,head-sill),m.glass);pane.position.set(mid[0],(sill+head)/2,mid[1]);if(!alongX)pane.rotation.y=Math.PI/2;pane.name='WingPane';group.add(pane);}
+    const frame=addModel(group,`wing-window-${long.toFixed(2)}-${sill}-${head}`,s=>{
+      for(const y of [sill+.02,head-.02])s.box(0,y,0,long,.06,thick+.08,0x4c3527);
+      for(const x of [-long/2+.03,long/2-.03])s.box(x,(sill+head)/2,0,.06,head-sill,thick+.08,0x4c3527);
+    });
+    frame.position.set(mid[0],0,mid[1]);if(!alongX)frame.rotation.y=Math.PI/2;frame.name='WingCasing';
+  };
+  furnish?.(wing);
+  (zone.wings??=[]).push(wing);
+  const first=wing.openings[0];
+  if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
+  wing.parent=spec.parent||null;
+  return wing;
+}
+
+// A room round the corner costs nothing: it is drawn only from inside, or from
+// where its doorway can be looked through.
+export function showWings(zone,eye){
+  if(!zone?.wings)return;
+  for(const wing of zone.wings){
+    const [x1,z1,x2,z2]=wing.rect;
+    let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4;
+    for(const o of seen?[]:wing.openings){
+      const along=o.axis==='x',far=((along?eye.z:eye.x)-o.outer)*-o.inside,aside=Math.abs((along?eye.x:eye.z)-o.center)-o.width/2;
+      if(far>-.5&&aside<.6+Math.max(0,far)*4.6){seen=true;break;}
+    }
+    if(!seen&&zone.wings.some(other=>other.parent===wing.id&&other.group.visible))seen=true;
+    wing.group.visible=seen||wing.always===true;
+  }
+}

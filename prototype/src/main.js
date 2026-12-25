@@ -60,6 +60,9 @@ import { persistentMemory as classicMemory, PersistentMemory } from './core/Pers
 import { LoopManager } from './core/LoopManager.js';
 import { CinematicDirector } from './story/CinematicDirector.js';
 import { ActPresentationDirector } from './story/ActPresentationDirector.js';
+import { nightOf, questionLog } from './story/NightQuestions.js';
+import { renderQuestionLog } from './ui/QuestionLog.js';
+import { ItemBar } from './ui/ItemBar.js';
 import { closingDue } from './story/IdentityLoopEndings.js';
 import { endingContext, openingCard } from './story/EndingScript.js';
 import { FinalSuccessDirector } from './story/FinalSuccessDirector.js';
@@ -352,7 +355,7 @@ if (identityLoopMode && !exploring) {
   identityManager.recordEvidence = evidence => {
     const alreadyKnown = Boolean(evidence?.id && identityManager.runSave?.evidence?.[evidence.id]);
     const recorded = baseRecordEvidence(evidence);
-    if (recorded && !alreadyKnown && !loadingMask?.isConnected && !/^(asked:|rule:|4b:|route:M1:[1-4]$)/.test(evidence.id)) {
+    if (recorded && !alreadyKnown && !loadingMask?.isConnected && !/^(asked:|rule:|4b:|route:)/.test(evidence.id)&&!identityRouteDirector.busy) {
       const label = evidence?.label || evidence?.summary || String(evidence?.visibleText || '').split('｜')[0] || '';
       uiManager.showEvidenceToast?.(label);
     }
@@ -368,6 +371,9 @@ if(identityLoopMode&&!exploring){
   uiManager.shiftManager=identityManager;
   enableQuestionKeys();
   uiManager.updateTime();
+  // Tonight's question stays on the panel; the notebook opens on all of them, in order.
+  uiManager.nightQuestion=()=>nightOf(identityManager.currentIdentity,identityRouteDirector.step)?.ask||'';
+  uiManager.renderQuestionLog=container=>renderQuestionLog(container,questionLog(identityManager),anonymousNarrative);
 }
 uiManager.identityMediaContext=()=>identityLoopMode?{identity:identityManager.currentIdentity,step:identityManager.currentRouteStep,zoneId:worldRouter.activeZoneId}:null;
 uiManager.openFieldNotes = () => {
@@ -403,7 +409,8 @@ uiManager.openFieldNotes = () => {
     group:'note-'+note.cat,groupLabel:'今晚我記下的・'+tab[note.cat]
   })));
   structuredEntries.unshift(...(uiManager.fieldLeads||[]).map(item=>({
-    text:item.text,group:item.main?'main':'todo',groupLabel:item.main?'下一站':'待辦任務'
+    text:item.main?item.text:[item.text,item.tie,item.way].filter(Boolean).join('　'),
+    group:item.main?'main':'todo',groupLabel:item.main?'下一站':'順路可以看看'
   })));
   const entries = structuredEntries.map(item => item.text);
   uiManager.openJournal(entries, {
@@ -633,6 +640,10 @@ const actPresentationDirector=new ActPresentationDirector({
   pointerElement:renderer.domElement,
   getZoneId:()=>worldRouter.activeZoneId
 });
+const itemBar=identityLoopMode&&!exploring?new ItemBar({manager:identityManager,game:gameState,controller,ui:uiManager,mask:anonymousNarrative,
+  canOpen:()=>!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector.busy&&!stalkerEncounters?.busy&&!controller.mouseLookBlocked()&&!identityManager.runSave.runEnded,
+  away:()=>!!stalkerEncounters?.busy}):null;
+if(identityRouteDirector)identityRouteDirector.onNight=turn=>actPresentationDirector.playNight(turn);
 
 const finalSuccessDirector=new FinalSuccessDirector({
   soundManager
@@ -679,7 +690,7 @@ const runtime = {
   hospitalCasePanel, hospitalExcursion, signalLedgerQuest, signalLedgerPanel, echoSurvey,
   echoSurveyPanel, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector, nightScareDirector,
   stalkerEncounters,
-  actPresentationDirector, finalSuccessDirector, b2FireRecapDirector,
+  actPresentationDirector, finalSuccessDirector, b2FireRecapDirector, itemBar,
   loopManager, restartFreshExperience,
   get rounds(){return rounds;},
   get identityGoodEndingDirector(){return identityGoodEndingDirector;},

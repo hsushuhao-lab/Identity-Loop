@@ -75,10 +75,10 @@ function shapes() {
     g.setAttribute('color',new THREE.BufferAttribute(colors,3));parts.push(g);
   }
   return {
-    box:(x,y,z,w,h,d,c,rz=0,ry=0)=>put(new THREE.BoxGeometry(w,h,d),c,x,y,z,0,ry,rz),
+    box:(x,y,z,w,h,d,c,rz=0,ry=0,rx=0)=>put(new THREE.BoxGeometry(w,h,d),c,x,y,z,rx,ry,rz),
     rounded:(x,y,z,w,h,d,r,c,rx=0,wear)=>put(new RoundedBoxGeometry(w,h,d,1,r),c,x,y,z,rx,0,0,wear),
-    cylinder:(x,y,z,top,bottom,h,c)=>put(new THREE.CylinderGeometry(top,bottom,h,16),c,x,y,z),
-    ring:(x,y,z,r,wire,c,rx=0)=>put(new THREE.TorusGeometry(r,wire,7,24),c,x,y,z,rx),
+    cylinder:(x,y,z,top,bottom,h,c,rx=0,rz=0)=>put(new THREE.CylinderGeometry(top,bottom,h,16),c,x,y,z,rx,0,rz),
+    ring:(x,y,z,r,wire,c,rx=0,ry=0)=>put(new THREE.TorusGeometry(r,wire,7,24),c,x,y,z,rx,ry),
     oval:(x,y,z,rx,ry,rz,c,wear)=>put(new THREE.SphereGeometry(1,16,10).scale(rx,ry,rz),c,x,y,z,0,0,0,wear),
     lathe:(x,y,z,profile,c,wear)=>put(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),24),c,x,y,z,0,0,0,wear),
     sheet(x,y,z,width,depth,c,yaw,fold){

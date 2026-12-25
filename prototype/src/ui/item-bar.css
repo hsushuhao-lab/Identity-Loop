@@ -1,0 +1,89 @@
+/* The item bar: what is in the doctor's pockets. Same brass and enamel as the
+   dialogue box and the task panel. */
+#item-bar {
+  position:fixed; z-index:17; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%);
+  display:flex; align-items:stretch; gap:4px; padding:5px 6px; box-sizing:border-box;
+  background:var(--il-panel); border:var(--il-line); border-radius:var(--il-radius); box-shadow:0 8px 24px #02070680;
+  opacity:.86; transition:opacity .15s;
+}
+#item-bar:is(:hover,:focus-within) { opacity:1; }
+#item-bar[hidden] { display:none; }
+#item-bar button {
+  position:relative; display:grid; justify-items:center; align-content:center; gap:1px; box-sizing:border-box;
+  width:62px; min-height:50px; padding:4px 3px; cursor:pointer; touch-action:manipulation;
+  color:var(--il-parchment-2); background:#0a1614; border:1px solid #7d6d4966; border-radius:var(--il-radius);
+  font:500 11px/1.25 var(--il-font-body);
+}
+#item-bar button > span { max-width:100%; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; word-break:break-all; }
+#item-bar button svg { width:25px; height:25px; }
+#item-bar button:is(:hover,:focus-visible) { color:#fffaf0; border-color:var(--il-brass-hi); outline:none; }
+/* Belongs to the question of tonight. */
+#item-bar button.now { color:var(--il-brass-hi); border-color:var(--il-brass); background:#1c2c23; }
+/* Works on what is in front of the player. */
+#item-bar button.usable { border-color:var(--il-brass-hi); box-shadow:0 0 0 1px var(--il-brass-hi),0 0 14px #ecd29a66; color:#fff6dc; }
+#item-bar kbd {
+  align-self:center; margin:0 3px 0 5px; padding:0 5px; color:var(--il-brass-hi); background:#0a1614;
+  border:1px solid var(--il-brass-lo); border-bottom-width:2px; border-radius:var(--il-radius); font:600 12px/1.6 ui-monospace,Menlo,monospace;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #item-bar button.fresh { animation:item-in 1.6s ease-out 2; }
+  @keyframes item-in { 0% { box-shadow:0 0 0 2px var(--il-brass-hi),0 0 22px #ecd29aaa; } 100% { box-shadow:none; } }
+}
+/* Never over a line, a choice, a card, a page, an ending or somebody coming after the player. */
+#item-bar.away,
+body:is(:has(#subtitle-box.visible,#rule-prompt:not([hidden]),#story-act,#vent-knock,.act-presentation.active,.modal-overlay.active,.cutscene-overlay.active,dialog[open],
+  #identity-loop-panel:is(.visible,.m9-open,.ending-open),#quality-settings[open],#shift-menu:not([hidden]),#asset-loading-mask,.identity-ending-playing,#guard-handset:not([hidden]))) #item-bar,
+body:is(.identity-ending-playing,.open-rounds) #item-bar { display:none; }
+
+.touch-mode #item-bar { padding:3px; gap:3px; z-index:120; }
+.touch-mode #item-bar button { width:46px; min-height:46px; }
+.touch-mode #item-bar button > span { font-size:10px; }
+.touch-mode #item-bar button svg { width:20px; height:20px; }
+.touch-mode #item-bar kbd, .touch-mode #item-view kbd { display:none; }
+/* Upright, the row rides above both thumbs; sideways it lies between them. */
+@media (orientation:portrait) {
+  .touch-mode #item-bar { bottom:calc(var(--thumb-bottom) + 146px); }
+  .touch-mode:has(#item-bar:not([hidden])) #evidence-toast { bottom:calc(var(--thumb-bottom) + 212px); }
+}
+/* The way back out of the service corridor keeps its place at the bottom. */
+@media (orientation:landscape) { .touch-mode:has(#hospital-annex-return:not([hidden])) #item-bar { bottom:max(72px,calc(env(safe-area-inset-bottom) + 68px)); } }
+.touch-mode.touch-objective-open #item-bar { visibility:hidden; }
+
+#item-view .item-window {
+  width:min(760px,94vw); max-height:min(560px,88dvh); display:grid; grid-template-rows:auto minmax(0,1fr);
+  color:var(--il-parchment); background:var(--il-panel-solid); border:var(--il-line-hi); border-radius:var(--il-radius); box-shadow:var(--il-shadow);
+  font-family:var(--il-font-body);
+}
+#item-view header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 18px; border-bottom:var(--il-line); }
+#item-view h2 { margin:0; font:600 20px/1.4 var(--il-font-title); letter-spacing:.12em; }
+#item-view .item-body { display:grid; grid-template-columns:minmax(180px,232px) minmax(0,1fr); min-height:0; }
+#item-view nav { overflow:auto; padding:10px; display:grid; align-content:start; gap:5px; border-right:var(--il-line); }
+#item-view nav h3 { margin:8px 4px 2px; font:600 12px/1.5 var(--il-font-body); letter-spacing:.16em; color:var(--il-brass); }
+#item-view nav button {
+  display:flex; align-items:center; gap:9px; min-height:44px; padding:6px 10px; cursor:pointer; text-align:left;
+  color:var(--il-parchment-2); background:#0a161480; border:1px solid transparent; border-radius:var(--il-radius); font:500 14px/1.4 var(--il-font-body);
+}
+#item-view nav button svg { flex:none; width:22px; height:22px; }
+#item-view nav button:is(:hover,:focus-visible) { border-color:var(--il-brass-hi); color:#fffaf0; outline:none; }
+#item-view nav button[aria-current=true] { border-color:var(--il-brass); background:var(--il-enamel-600); color:#fff6dc; }
+#item-view article { overflow:auto; padding:18px 24px 24px; }
+#item-view .item-picture {
+  display:grid; place-items:center; width:104px; height:104px; margin:0 0 12px; color:var(--il-brass-hi);
+  background:radial-gradient(circle at 50% 36%,#2a4a40,#0a1614 78%); border:var(--il-line); border-radius:var(--il-radius);
+}
+#item-view .item-picture svg { width:64px; height:64px; }
+#item-view article h3 { margin:0 0 4px; font:600 21px/1.4 var(--il-font-title); letter-spacing:.06em; }
+#item-view .item-now { display:inline-block; margin:0 0 6px; color:var(--il-brass-hi); font-size:13px; }
+#item-view .item-from { margin:0 0 14px; color:var(--il-parchment-3); font-size:14px; line-height:1.6; }
+#item-view .item-page {
+  margin:0 0 10px; padding:14px 18px; white-space:pre-wrap; color:#2d3530; background:#eee7d6; border-left:3px solid #be9c62;
+  font:16px/1.85 "Noto Serif TC","PMingLiU",serif;
+}
+#item-view .item-close { min-height:40px; padding:6px 14px; cursor:pointer; color:var(--il-parchment); background:var(--il-enamel-700); border:var(--il-line); border-radius:var(--il-radius); font:500 14px var(--il-font-body); }
+@media (max-width:600px) {
+  #item-view .item-body { grid-template-columns:none; grid-template-rows:auto minmax(0,1fr); }
+  #item-view nav { display:flex; overflow:auto; border-right:0; border-bottom:var(--il-line); }
+  #item-view nav h3 { display:none; }
+  #item-view nav button { flex:none; }
+  #item-view article { padding:14px 16px 18px; }
+}

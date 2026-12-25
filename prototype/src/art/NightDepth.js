@@ -5,13 +5,14 @@ import * as THREE from 'three';
 // or the next lit stretch of bridge.
 export const NIGHT_DEPTH = {
   first_campus_1f: {
-    fill: .40, sky: 0x99bac0, ground: 0x76654d,
+    fill: .40, sky: 0xa9c2bd, ground: 0x8a7658,
     task: { name: 'OldGuardPost_WarmTaskLight', tone: 0xffc084, intensity: .74 },
     lamps: [
       { guide: true, at: [-7, 3.85, 0], target: [-9.6, 1.08, 2.8], tone: 0xffdaaa, intensity: 5.9, size: [3.3, 1.3] },
-      { at: [2, 3.85, -3], target: [2, 1.12, -.5], tone: 0xcde0e4, intensity: 4.15, size: [3.05, 1.30] },
-      { at: [2, 3.85, 3], tone: 0xb6c9cc, intensity: 2.55, size: [2.7, 1.18] },
-      { at: [12, 3.85, 0], tone: 0xe5dfcc, intensity: 3.85, size: [2.8, 1.12] }
+      { at: [-8.6, 3.84, -2.3], tone: 0xffe0ae, intensity: 8.4, size: [2.3, 2.3] },
+      { at: [2, 3.85, -3], target: [2, 1.12, -.5], tone: 0xdbe6e2, intensity: 6.4, size: [4.2, 1.6] },
+      { at: [3, 3.8, 4.35], target: [3, 1.3, 6.4], tone: 0xffd9a0, intensity: 9.5, size: [8.6, .62] },
+      { at: [12, 3.85, 0], tone: 0xf0e2c2, intensity: 6.2, size: [4.2, 1.6] }
     ],
     haze: [{ at: [2, 3.89, -3], color: 0xdce9f1, drop: 2.45, width: 1.5, amount: .095 }]
   },

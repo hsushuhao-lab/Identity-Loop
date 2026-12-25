@@ -187,12 +187,12 @@ export function dressFirstReception(zone,art){
     row.position.z=z;
     art.add(row);
   }
-  build(art,'First1F_WaitingWallBumper',[15.95,0,7.8],g=>{
-    g.box([0,.58,-.030],[2.67,.135,.060],timber);
-    g.box([0,.642,-.065],[2.57,.027,.026],brass);
-    for(const x of [-1.16,0,1.16])g.box([x,.575,-.064],[.062,.093,.022],steel);
+  build(art,'First1F_WaitingWallBumper',[16.77,0,7.8],g=>{
+    g.box([0,.58,-.030],[1.84,.135,.060],timber);
+    g.box([0,.642,-.065],[1.76,.027,.026],brass);
+    for(const x of [-.78,0,.78])g.box([x,.575,-.064],[.062,.093,.022],steel);
   });
-  SignAnchor.buildWallPlaque({scene:art,x:15.95,y:1.67,z:7.777,rotationY:Math.PI,width:1.98,height:.64,code:'等候',title:'夜間掛號候診席',subtitle:'聽見號碼後，請攜單到窗口',header:'青嶺醫療中心｜一樓大廳'});
+  SignAnchor.buildWallPlaque({scene:art,x:16.77,y:1.67,z:7.777,rotationY:Math.PI,width:1.86,height:.64,code:'等候',title:'夜間掛號候診席',subtitle:'聽見號碼後，請攜單到窗口',header:'青嶺醫療中心｜一樓大廳'});
 }
 
 export function dressHillsideGuard(zone,art){

@@ -70,7 +70,11 @@ try{
  });
  assert.match(await board.innerText(),/待辦任務/);
  assert.doesNotMatch(await board.innerText(),/主線|支線|選查|可略過|解開|取得/);
- await key('h');assert.match(await board.innerText(),/第一間是家屬室/);await key('h');
+ // The panel and its hint keep to the one step of the shift. The way to the mother is in the notebook.
+ assert.equal(await board.locator('.task-item').count(),1);
+ assert.equal(await board.locator('.night-question').count(),1);
+ await key('h');assert.doesNotMatch(await board.innerText(),/家屬/);await key('h');
+ assert.match(await run(()=>window.__storyQA.uiManager.fieldLeads.find(item=>item.id==='ward-family').way),/第一間是家屬室/);
  await view([4.28,1.7,6.65],[4.28,1,9.4]);await shot('planter');
  await view([10.7,1.7,5.62],[8.96,1.12,5.48]);await shot('tank');
  await face('staff:mother',[11.96,3.45],1.45);

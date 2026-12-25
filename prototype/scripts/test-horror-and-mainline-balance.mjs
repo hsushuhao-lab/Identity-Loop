@@ -727,12 +727,15 @@ test('Neutral shift tasks, spoiler scrubbing, WardDialogue de-escalation, and CS
   ]);
 
   assert.match(taskHeader.textContent, /待辦任務/);
-  assert.equal(taskList.querySelectorAll('.task-item').length,3);
-  assert.equal(taskList.querySelector('#opt-1').className,taskList.querySelector('#identity-route-objective').className);
+  // One step on the panel, whatever else waits; the notebook keeps the rest.
+  assert.equal(taskList.querySelectorAll('.task-item').length,1);
+  assert.ok(taskList.querySelector('#identity-route-objective'));
+  for(const id of ['#opt-1','#opt-2','#opt-3'])assert.equal(taskList.querySelector(id),null);
+  assert.doesNotMatch(taskList.textContent,/四樓家屬室|小滿的畫|共 \d+ 項/);
   assert.equal(taskList.querySelector('.task-progress-label'),null);
   assert.equal(taskList.querySelector('.task-badge-main'),null);
   assert.equal(ui.fieldLeads.length, 4);
-  assert.match(taskList.querySelector('.task-list-more').textContent, /共 4 項/);
+  assert.equal(taskList.querySelector('.task-list-more'),null);
   assert.ok(taskList.querySelector('#task-guide-text'));
 
   // loop_reset clears mainline pulse cleanly

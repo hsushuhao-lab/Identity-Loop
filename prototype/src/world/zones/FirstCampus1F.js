@@ -6,6 +6,7 @@ import { addStaff } from '../../art/NightWitnesses.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { artRoot, asset, storageCabinet, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
 import { furnishOutpatients, waitingRowPitch } from '../../art/OutpatientHall.js';
+import { furnishLobbyHall } from '../../art/LobbyHall.js';
 import { dressFirstReception } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
@@ -306,6 +307,7 @@ export class FirstCampus1F {
     }
     for(const [x,title] of [[-4,'夜間門診公告'],[-1.8,'院區平面圖'],[7,'病人安全宣導'],[11,'探病與門禁須知']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle:'青嶺醫療中心',header:''});
     furnishOutpatients(this,art);
+    furnishLobbyHall(this,art);
     this.volunteer=addStaff(this,['volunteer','楊阿姨','夜班志工',1.24,.92,0,0xbb573c]);
     this.interactables.at(-1).userData.type='volunteer';
     // The shared elevator-core opening is clear; no legacy directory board across it.

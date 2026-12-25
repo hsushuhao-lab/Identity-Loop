@@ -159,10 +159,13 @@ export class WardFloorplan {
     // Entrance plant bay beside the ward vestibule (restored after station refactor).
     const archive=!second&&this.floor===4;
     if(archive)buildWardArchive(this,walls);
-    const plantX=o+(archive?11.32:9.4);
-    asset(this.zoneGroup,'plant',[plantX,0,1],[.72,.72,.72]);
-    CollisionFactory.addBox(this.colliders,plantX,.45,1,.9,.9,.9);
-    this.entrancePlant=[plantX,0,1];
+    if(archive||second&&this.floor===5)this.entrancePlant=archive?[12.72,0,-1.6]:[84.72,0,-1]; // stands inside the added room; the corridor end is a doorway
+    else{
+      const plantX=o+9.4;
+      asset(this.zoneGroup,'plant',[plantX,0,1],[.72,.72,.72]);
+      CollisionFactory.addBox(this.colliders,plantX,.45,1,.9,.9,.9);
+      this.entrancePlant=[plantX,0,1];
+    }
 
     this.wardDoor=new AccessDoor(this,{id:second?'second_ward':'first_ward',x:o,z:2,width:2.4,title:'感應式鐵門'});
     this.innerWardDoor=new AccessDoor(this,{id:second?'second_ward_inner':'first_ward_inner',x:o,z:0,width:2.4,title:'感應式鐵門2'});

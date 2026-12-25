@@ -30,6 +30,7 @@ import { getMemorySequence, IDENTITY_CANDIDATES } from './story/NarrativeV22.js'
 import { photoSequence, sharedAlbum, FLOOR_PHOTO_KEYS } from './story/SharedMedia.js';
 import { installExploration } from './ui/ExplorationPanel.js';
 import { explorePass } from './story/ExplorationFinds.js';
+import { useHint } from './story/CarriedItems.js';
 
 export function installInteractions(runtime,events) {
   const {
@@ -120,6 +121,8 @@ export function installInteractions(runtime,events) {
     identityRouteDirector.renderObjective();
     controller.onHoverChange(controller.currentInteractable);
   }
+  // A door that already stands open needs no key.
+  const interactableOpen=item=>{const zone=worldRouter.activeZoneInstance,door=zone?.keyedDoors?.[item.doorId]||zone?.accessDoors?.[item.doorId];return !!door&&door.closed===false;};
   controller.highlightSurface=aimLight();
   controller.onHoverChange = (interactable) => {
     if (interactable) {
@@ -128,7 +131,7 @@ export function installInteractions(runtime,events) {
       const action=sightings?.action();
       const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
       const hint=action?.stop==='gallery'?'翻看題記，聽敲擊聲':interactable.type==='keepsake'?'紅線下有字':action?.direct?'查看守則線索':action?.shared?(controller.touchMode?'點提示細看':'長按 E 細看'):
-        key?'金色鑰匙':controller.touchMode?'長按觀察':'雙擊走近';
+        key?'金色鑰匙':(identityLoopMode&&!exploring&&!interactableOpen(interactable)&&useHint(interactable,identityManager,gameState))||(controller.touchMode?'長按觀察':'雙擊走近');
       uiManager.showPrompt(`${controller.touchMode ? '●' : '[E]'} ${identityLoopMode?anonymousNarrative(label):label} · ${hint}`);
     } else {
       uiManager.showPrompt(null);

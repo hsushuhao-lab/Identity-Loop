@@ -32,7 +32,8 @@ import {installRuins} from '../art/Ruins.js';
 import {installFlaskKeepsakes} from '../art/FlaskKeepsakes.js';
 
 import {annexDoor} from './shared/AnnexDoor.js';
-import {zoneFactories,prepareAllFloors} from './ZoneModules.js';
+import {zoneFactories,prepareAllFloors,installFloorWings} from './ZoneModules.js';
+import {showWings} from './shared/FloorWings.js';
 
 // Geometry tests build scenes synchronously outside Vite. Browser QA opts in from main.
 if(import.meta.env?.MODE===undefined)await prepareAllFloors();
@@ -173,6 +174,7 @@ export class WorldRouter {
     installMemoryEvidence(this.activeZoneInstance, zoneId);
     installIdentityFloorPhoto(this.activeZoneInstance, zoneId);
     addTravelFixtures(this.activeZoneInstance, zoneId);
+    installFloorWings(this.activeZoneInstance,zoneId);
     dressHospitalWalls(this.activeZoneInstance.zoneGroup,zoneId);
     installNightWear(this.activeZoneInstance,zoneId);
     installRuins(this.activeZoneInstance,zoneId);
@@ -189,6 +191,7 @@ export class WorldRouter {
     const corridorLights = new Set();
     this.roomLamps=[];
     for (const room of (authoredWard ? [] : this.activeZoneInstance.roomAreas || [])) {
+      if(room.wing)continue; // added rooms bring their own lamp
       for (const point of [room.point, room.corridor].filter(Boolean)) {
         const key = point[0] + ':' + point[2];
         if (corridorLights.has(key)) continue;
@@ -316,6 +319,7 @@ export class WorldRouter {
     soundManager.updateSpatialListener(this.camera);
     this.activeZoneInstance?.update?.(this.camera,delta);
     const zone=this.activeZoneInstance;
+    if(zone?.wings)showWings(zone,this.camera.position);
     zone?.swim?.(delta);
     zone?.echoSurveyVisual?.update(delta,this.camera,{blocked:!this.controller?.enabled||this.controller?.tapNavigationBlocked?.(),hidden:globalThis.document?.hidden});
     if(this.activeZoneId==='first_campus_4f' && !zone.staticBedBatchComplete){
