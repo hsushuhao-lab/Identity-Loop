@@ -102,6 +102,7 @@ export default defineConfig({
             'FilmPlaces.js',
             'FinalPatientizationDirector.js',
             'PageFilm.js',
+            'SideReplies.js',
             'StalkerCues.js',
             'StalkerEncounters.js',
             'StalkerProps.js'
