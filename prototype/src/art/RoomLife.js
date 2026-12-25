@@ -9,7 +9,8 @@ import {skitter,waterSound} from '../audio/RoomSounds.js';
 import {runWater} from './WaterDispensers.js';
 
 const V=THREE.Vector3,TAU=Math.PI*2;
-export const LIFE=Object.freeze({most:12,first:26,between:75,reach:4.4,near:2.3,mission:1.7,speed:1.25,longest:4.2,moths:3,segments:15,events:2});
+// large: on terrazzo one of true size cannot be told from the chips in the floor.
+export const LIFE=Object.freeze({most:12,first:26,between:75,reach:4.4,near:2.3,mission:1.7,speed:1.25,longest:4.2,moths:3,segments:15,events:2,large:1.85});
 const hash=text=>{let h=2166136261;for(const c of String(text)){h^=c.codePointAt(0);h=Math.imul(h,16777619);}h^=h>>>13;h=Math.imul(h,1274126177);return (h^h>>>16)>>>0;};
 const chance=text=>hash(text)/4294967296;
 
@@ -17,7 +18,7 @@ const chance=text=>hash(text)/4294967296;
 const wing=0x43210f,edge=0x6b3a1c,pale=0x7d5330,leg=0x3a2012;
 function roach(s){
   s.of('paint');
-  s.oval(0,.0062,-.004,.0098,.0040,.0215,0x2c170c);                                      // body
+  s.oval(0,.0062,-.004,.0098,.0040,.0215,0x1c0e08);                                      // body
   for(const e of [-1,1]){s.oval(e*.0032,.0092,-.0075,.0082,.0026,.0225,e>0?wing:0x4a2611);s.tube([[e*.0015,.0118,.010],[e*.0060,.0112,-.004],[e*.0068,.0092,-.024]],.0004,edge,4);}
   s.oval(0,.0096,.0135,.0098,.0036,.0068,edge);s.oval(0,.0112,.0132,.0066,.0028,.0044,0x2c170c); // the shield, light at its rim
   s.oval(0,.0070,.0208,.0042,.0034,.0036,0x24120a);for(const e of [-1,1]){s.oval(e*.0034,.0078,.0212,.0012,.0016,.0014,0x0e0a08);s.tube([[e*.0022,.0055,-.0255],[e*.0050,.0060,-.0300]],.0007,leg,2);}
@@ -152,9 +153,16 @@ export class RoomLife{
   }
   centipede(opts){
     const from=this.spot(opts,n=>n.wall);if(!from)return false;
-    const along=new V(from.out[1],0,-from.out[0]),sway=(chance(this.seed+'sway')-.5)*1.4,base=new V(from.x-from.out[0]*.045,0,from.z-from.out[1]*.045);
-    const points=[0,.35,.9,1.5,2.1,2.7,3.16].map((y,i)=>base.clone().addScaledVector(along,sway*Math.sin(i*.9)*.35+sway*.2*i).setY(y));
-    this.climber={path:new THREE.CatmullRomCurve3(points),at:0,out:new V(from.out[0],0,from.out[1]),speed:opts.calm?.5:.95};this.climber.long=this.climber.path.getLength();
+    const along=new V(from.out[1],0,-from.out[0]),out=new V(from.out[0],0,from.out[1]),base=new V(from.x-out.x*.045,0,from.z-out.z*.045),p=new V();
+    const walls=this.zone.colliders.filter(b=>b?.isBox3&&b.min.x<base.x+2&&b.max.x>base.x-2&&b.min.z<base.z+2&&b.max.z>base.z-2);
+    // Only where there is wall behind it all the way up, never across a doorway or a window.
+    let path=null;const lean=(chance(this.seed+'sway')-.5)*1.4;
+    for(const sway of [lean,-lean,lean*.3,-lean*.3,0]){
+      const line=new THREE.CatmullRomCurve3([0,.35,.9,1.5,2.1,2.7,3.16].map((y,i)=>base.clone().addScaledVector(along,sway*Math.sin(i*.9)*.35+sway*.2*i).setY(y)));
+      if(Array.from({length:33},(_,i)=>i/32).every(t=>[-.05,.05].every(side=>{line.getPoint(t,p).addScaledVector(along,side).addScaledVector(out,-.05);p.y=Math.min(p.y,3.05);return walls.some(b=>b.containsPoint(p));}))){path=line;break;}
+    }
+    if(!path)return false;
+    this.climber={path,at:0,out,speed:opts.calm?.5:.95};this.climber.long=this.climber.path.getLength();
     this.log.push({kind:'centipede',x:from.x,z:from.z,count:1});if(!opts.calm)skitter(this.sound,{x:from.x,y:1,z:from.z},1);return true;
   }
 
@@ -168,7 +176,7 @@ export class RoomLife{
       c.at=Math.min(c.long,c.at+v*dt);c.step+=v*dt;
       const u=c.at/c.long;c.path.getPointAt(u,p);c.path.getTangentAt(u,t);const yaw=Math.atan2(t.x,t.z);c.yaw=yaw+(v?.10*Math.sin(c.step*70):0);
       // It flattens itself into the gap at the end.
-      const left=c.long-c.at,low=Math.min(1,left/.08),size=c.size*1.12;c.done=left<=.001;
+      const left=c.long-c.at,low=Math.min(1,left/.08),size=c.size*LIFE.large;c.done=left<=.001;
       if(c.done)continue;
       body.compose(p.setY(.0072*size*low+.0004),q.setFromEuler(e.set(0,c.yaw,v?.05*Math.sin(c.step*70):0)),k.set(size,size*Math.max(.35,low),size));
       this.body.setMatrixAt(n,m.copy(body).multiply(new THREE.Matrix4().makeTranslation(0,-.0062,0)));
@@ -189,9 +197,9 @@ export class RoomLife{
   climb(dt){
     const c=this.climber,m=new THREE.Matrix4(),x=new V(),z=new V(),p=new V();c.at+=c.speed*dt;let n=0;
     for(let i=0;i<LIFE.segments;i++){
-      const s=c.at-i*.0085*1.35;if(s<=0||s>=c.long)continue;
+      const s=c.at-i*.0085*1.8;if(s<=0||s>=c.long)continue;
       c.path.getPointAt(s/c.long,p);c.path.getTangentAt(s/c.long,z);x.crossVectors(c.out,z).normalize();
-      p.addScaledVector(x,.004*Math.sin(s*60));const wave=1+.12*Math.sin(s*90+i);m.makeBasis(x.clone().multiplyScalar(1.35*wave),c.out.clone().multiplyScalar(1.35),z.clone().multiplyScalar(1.35)).setPosition(p.addScaledVector(c.out,.002));
+      p.addScaledVector(x,.004*Math.sin(s*60));const wave=1+.12*Math.sin(s*90+i);m.makeBasis(x.clone().multiplyScalar(1.8*wave),c.out.clone().multiplyScalar(1.8),z.clone().multiplyScalar(1.8)).setPosition(p.addScaledVector(c.out,.002));
       this.rings.setMatrixAt(n++,m);
     }
     show(this.rings,n);if(c.at-LIFE.segments*.0115>c.long||(!n&&c.at>c.long)){this.climber=null;show(this.rings,0);}

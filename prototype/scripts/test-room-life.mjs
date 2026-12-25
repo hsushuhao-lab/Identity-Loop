@@ -26,12 +26,13 @@ for(const zoneId of Object.keys(router.zones)){
     assert.notEqual(life.spot({...state,avoid:{x:where.x,z:where.z}}),where,'where the shift has to go on, nothing happens');
     life.update(.016,state);if(!life.busy)continue;
     events++;kinds[kind]=(kinds[kind]||0)+1;assert(life.crawlers.length<=LIFE.most);
-    let time=0,drawn=0;
+    let time=0,drawn=0;const out=life.climber?.out;
     while(life.busy&&time<14){
       life.update(.033,state);time+=.033;
       for(let i=0;i<life.body.count;i++){life.body.getMatrixAt(i,m);p.setFromMatrixPosition(m);drawn++;assert(p.y>-.02&&p.y<.03,'off the floor: '+p.y);
         const depth=Math.max(-9,...walls.map(b=>Math.min(p.x-b.min.x,b.max.x-p.x,p.z-b.min.z,b.max.z-p.z)));assert(depth<.09,`${zoneId} ${kind}: ${depth.toFixed(2)} m inside a wall`);}
-      if(life.rings)for(let i=0;i<life.rings.count;i++){life.rings.getMatrixAt(i,m);p.setFromMatrixPosition(m);drawn++;assert(p.y>=-.02&&p.y<=3.2);}
+      if(life.rings)for(let i=0;i<life.rings.count;i++){life.rings.getMatrixAt(i,m);p.setFromMatrixPosition(m);drawn++;assert(p.y>=-.02&&p.y<=3.2);
+        p.addScaledVector(out,-.06);p.y=Math.max(.02,Math.min(p.y,3.05));assert(zone.colliders.some(b=>b?.isBox3&&b.containsPoint(p)),`${zoneId}: a centipede climbs on air at ${p.toArray().map(v=>v.toFixed(2))}`);}
     }
     longest=Math.max(longest,time);assert(!life.busy,`${zoneId} ${kind} never ends`);assert(drawn>5,`${zoneId} ${kind} was not seen`);
     for(const mesh of life.root.children)assert.equal(mesh.count,0,'nothing is drawn afterwards');
