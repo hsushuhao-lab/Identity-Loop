@@ -43,7 +43,7 @@ try{
   assert.deepEqual(errors,[]);
   assert(rules.some(rule=>rule.startsWith('#touch-controls')));
   assert.deepEqual(state.settings,['fixed','90','14px']);
-  for(const name of ['FlaskStampInspection','IdentityGoodEndingDirector']){
+  for(const name of ['FilmPlaces','IdentityGoodEndingDirector']){
     assert(assets.some(f=>f.startsWith(name+'-')&&f.endsWith('.css')));
     assert(!requests.some(url=>url.includes(name)));
   }
