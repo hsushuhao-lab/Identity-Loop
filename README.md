@@ -163,9 +163,9 @@
 
 **病人與同事會記得你做過的事。** 和 504B 約好的一句話，之後會有人拿來考你。支線的文件、照片和交談已經改成和新故事一致。
 
-**一併修正。** 其中一條路線走完地下一樓後沒有出口，天橋中段的劇情走路觸發不了，316 中途重新整理會漏掉回答。
+**一併修正。** 小視窗裡，開場提示卡不再蓋住樓層名和待辦清單。紙條、錄音和螢幕不再配上人像。
 
-**驗證範圍。** 見下方「建置與驗證」。還沒有做的：真人不靠輔助從頭玩到結局、實體手機與顯示卡上的幀率、音效的實際聽感。
+**驗證範圍。** 全部 Node 測試通過。四條路線在瀏覽器裡由程式輔助從開場走到結局，另外也走過後面的輪次、簽錯名字、中途失敗與最後一章。還沒有做的：真人不靠輔助從頭玩到結局、實體手機與顯示卡上的幀率、音效的實際聽感。
 
 ## 歷次更新｜2026-12-25 上午
 
@@ -326,7 +326,6 @@ npx playwright install --with-deps chromium
 npm run test:name:browser
 node scripts/test-clinical-interactions-browser.mjs qa-results/clinical-v2/clinical
 node scripts/test-first-duty-bathroom-browser.mjs qa-results/clinical-v2/first-bathroom
-node scripts/test-identity-m6-cg-browser.mjs qa-results/clinical-v2/m6
 ```
 
 `test:identity` 並不代表已執行所有瀏覽器檢查。正式發布的完整結構檢查清單，以 [deploy-pages.yml](.github/workflows/deploy-pages.yml) 當下內容為準。

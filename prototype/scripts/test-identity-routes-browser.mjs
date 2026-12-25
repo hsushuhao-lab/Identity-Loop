@@ -254,9 +254,15 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
       const flags=state.run.runSave.story.flags;
       for(const step of IDENTITY_ROUTES[identity])for(const beat of storyStep(identity,step)?.beats||[])for(const item of beat.play)if(item.choice&&!item.if)
         assert(run.asked[item.choice.flag]!==undefined,`${step}:${beat.id} never asked ${item.choice.flag}`);
-      for(const [flag,value] of Object.entries(run.asked))assert.equal(flags[flag],value,'the answer on file: '+flag);
+      // In the second round he signs one refused slip himself, and that is what stays on file.
+      const signedOver=IDENTITY_ROUTES[identity].flatMap(step=>storyStep(identity,step)?.leave||[])
+        .filter(({if:when=[]})=>when.some(([kind,rounds])=>kind==='r'&&rounds.includes(round)));
+      const his=flag=>signedOver.some(({set})=>set[flag]!==undefined&&Object.entries(set).every(([key,value])=>flags[key]===value));
+      run.signedOver=Object.keys(run.asked).filter(his);
+      assert(run.signedOver.length<=1&&(round===2||!run.signedOver.length),'he signs once, and only in the second round');
+      for(const [flag,value] of Object.entries(run.asked))if(!his(flag))assert.equal(flags[flag],value,'the answer on file: '+flag);
       assert(run.lines>150,'only '+run.lines+' pages were read');
-      assert.equal(state.run.runSave.stalker.scratches>=run.scars,true,'every price was paid');
+      assert.equal((state.run.runSave.stalker?.scratches||0)>=run.scars,true,'every price was paid');
       await checkCandidates(page);
       const selected=wrong?Object.keys(IDENTITY_PROFILES).find(x=>x!==identity):identity;
       run.evidence=Object.values(await fillSignOut(page,selected)).map(note=>note.id);
