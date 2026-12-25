@@ -112,6 +112,32 @@ jobs:
           name: public-interior-evidence
           path: prototype/qa-results/
 
+  evidence-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - id: ready
+        run: npm ci && npm run build && npx playwright install --with-deps chromium
+      - name: Sign-in roster, guard desk, ER phone, night shelf and the wall tape
+        run: node scripts/test-echo-survey-browser.mjs qa-results/echo-survey
+      - name: Evidence and testimony on desktop and phone
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/test-confrontation-browser.mjs qa-results/confrontation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-browser-evidence
+          path: prototype/qa-results/
+
   contextual-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -152,14 +178,6 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: prototype
         run: node scripts/test-identity-routes-browser.mjs qa-results/identity-contextual
-      - name: Echo survey exploration, persistence and mobile QA
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        working-directory: prototype
-        run: node scripts/test-echo-survey-browser.mjs qa-results/echo-survey
-      - name: Evidence and testimony on desktop and phone
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        working-directory: prototype
-        run: node scripts/test-confrontation-browser.mjs qa-results/confrontation
       - uses: actions/upload-artifact@v4
         if: always()
         with:
