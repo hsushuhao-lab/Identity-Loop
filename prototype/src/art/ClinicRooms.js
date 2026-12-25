@@ -174,7 +174,7 @@ export function secondClinics(zone){
       bench(w,3,85.4,7.56,0);bench(w,2,82.6,9.4,P);plant(w,'ivy',2,87.75,7.55,-H,[.3,.5,.4,.3]);
       // 11 心臟內科
       leaf(w,81.86,7.02,H-.12,0x6b5a44);
-      desk(w,80.66,5.0,H,2);w.put('clinic-couch-wine',D.couch(0x5b332e),86.9,3.2,P);w.put('clinic-ecg',D.ecg,85.35,2.55,0,{data:thing('ECG_11','按一下心電圖機','ecg')});w.put('clinic-screen-2',D.screen(0x8f8a72),85.6,4.75,.1,loose);
+      desk(w,80.66,4.2,H,2);w.put('clinic-couch-wine',D.couch(0x5b332e),86.9,3.2,P);w.put('clinic-ecg',D.ecg,85.35,2.55,0,{data:thing('ECG_11','按一下心電圖機','ecg')});w.put('clinic-screen-2',D.screen(0x8f8a72),85.6,4.75,.1,loose);
       w.put('clinic-heart-table',s=>K.steelTable(s,.8,.45,.80),82.2,2.52);w.put('clinic-heart',D.heartModel,82.2,2.52,.3,{y:.80,solid:false});w.put('cabinet-glass-9',s=>K.cabinetGlass(s,9),83.6,2.52);
       wallBasin(w,88.2,5.9,-H);w.put('clinic-scale',D.heightScale,86.4,6.72,P);w.put('clinic-bins',D.bins,87.75,6.75,P);lightBox(w,'VIEWER_11',80.27,1.62,3.2,H);w.put('monitor-pole',K.monitorPole,84.7,6.65,P);
       signs.done();
