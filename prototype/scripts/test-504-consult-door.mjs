@@ -1,4 +1,5 @@
 // Exercise the actual duty-door branch and knob in isolation. No game session.
+import {explorePass} from '../src/story/ExplorationFinds.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -22,7 +23,7 @@ for(const currentIdentity of ['ZHOU','CHEN']){
     worldRouter:{activeZoneId:'second_campus_5f',activeZoneInstance:zone},
     gameState:{isTaskComplete:()=>false,getFlag:id=>id==='SECOND_5F_CONSULT_KEY_BORROWED'&&borrowed},
     soundManager:{playClick(){}},uiManager:{showPrompt(){},showSubtitle(_,text){message=text;}},
-    controller:{},interactable:door.interactionData
+    controller:{},interactable:door.interactionData,explorePass
   };
   const use=(target=door)=>{
     message='';fixture.interactable=target.interactionData;

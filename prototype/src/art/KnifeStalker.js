@@ -1,31 +1,39 @@
 import * as THREE from 'three';
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
+import {PLAYER_WALK_SPEED,PLAYER_SPRINT_SPEED} from '../player/FPSController.js';
 
-// The knife stalker: a theatre orderly who never left the operating floor.
-// This file holds the figure, his gait and the decision making. It knows
-// nothing about the DOM, saves or story; StalkerEncounters.js owns those.
+// The knife stalker: the other duty doctor, the one who signed in first on
+// the same night. Same white coat as the player, the same name badge scraped
+// blank, and the long-handled blade he scrapes badges with. This file holds
+// the figure, his gait and the decision making. It knows nothing about the
+// DOM, saves or story; story/StalkerEncounters.js owns those.
 
+// Every speed is read off the player's own walk and sprint, so a change to
+// the controller re-paces him with it. He hunts half-way between the two
+// and a burst still stops short of a sprint; winded, he is slower than a walk.
+const WALK=PLAYER_WALK_SPEED,SPRINT=PLAYER_SPRINT_SPEED,BAND=SPRINT-WALK;
 export const STALKER_TUNING=Object.freeze({
-  playerWalk:2.15,
-  playerSprint:3.35,
-  stalk:1.05,
-  search:1.5,
-  leave:1.75,
-  hunt:2.75,
-  surge:3.22,
+  playerWalk:WALK,
+  playerSprint:SPRINT,
+  stalk:WALK*.4,
+  search:WALK*.6,
+  leave:WALK*.72,
+  hunt:WALK+BAND*.5,
+  surge:WALK+BAND*.885,
   surgeFor:1.7,
   surgeEvery:[6.5,9.5],
-  tired:1.9,
-  noticeTime:1.5,
-  renoticeTime:.6,
+  tired:WALK*.85,
+  noticeTime:1.1,
+  renoticeTime:.5,
   catchRange:.92,
-  seeLit:17,
-  seeDark:9,
-  seeStill:2.6,
+  // A lit torch shows the length of a hall; a dark, still body only from arm's reach.
+  seeLit:30,
+  seeDark:13,
+  seeStill:3,
   viewCos:Math.cos(THREE.MathUtils.degToRad(105)),
-  hearSprint:7.5,
+  hearSprint:11,
   loseAfter:3.2,
-  witnessRange:8,
+  witnessRange:10,
   chaseLimit:38,
   searchLimit:16,
   poundTime:4.2,
@@ -38,6 +46,13 @@ export const STALKER_TUNING=Object.freeze({
 
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+/** Above this he breaks from a walk into a run. */
+export const STALKER_RUN_SPEED=WALK*.85;
+/** Ground covered by one full gait cycle (two footfalls) at a given speed. */
+export function stalkerStride(speed){
+  return THREE.MathUtils.clamp(speed*.6,WALK*.24,WALK*.75);
+}
 
 /**
  * Decision making for one stalker. Feed it what he could perceive of the
@@ -113,7 +128,7 @@ export class StalkerBrain{
       this.everChased=true;
       this.surgeLeft=0;
       // The first burst comes early, so the player learns he can close the gap.
-      this.nextSurge=3+2*this.random();
+      this.nextSurge=1.3+1.4*this.random();
     }
     if(state==='pound')this.pounds=0;
     if(state!=='chase'&&state!=='search'&&state!=='leave')this.path=null;
@@ -234,7 +249,7 @@ export class StalkerBrain{
         }
         return this.events;
       }
-      if(visible&&(this.seenFor>=t.lurkSeen||gap<5.5||this.stateTime>=t.lurkLimit))this.notice(p,t.noticeTime);
+      if(visible&&(this.seenFor>=t.lurkSeen||gap<7||this.stateTime>=t.lurkLimit))this.notice(p,t.noticeTime);
       else if(this.stateTime>=t.lurkLimit){
         // He never saw anyone. He comes to look.
         this.lastKnown??={x:p.x,z:p.z};
@@ -448,29 +463,36 @@ function bladeGeometry(length){
   return geometry;
 }
 
+export const STALKER_KNIFE=Object.freeze({handle:.2,blade:.36});
+
 function buildKnife(){
+  // A badge scraper: a long steel handle with a single-edged blade as long again.
   const knife=new THREE.Group();knife.name='Stalker_Knife';
-  const steel=new THREE.MeshStandardMaterial({name:'Stalker/KnifeSteel',color:0xd4dade,metalness:.92,roughness:.2,emissive:0x1b2226,emissiveIntensity:.55});
-  const blade=new THREE.Mesh(bladeGeometry(.46),steel);blade.name='Stalker_KnifeBlade';blade.position.y=-.118;blade.castShadow=true;knife.add(blade);
-  const stain=new THREE.Mesh(new THREE.PlaneGeometry(.026,.19),new THREE.MeshStandardMaterial({name:'Stalker/KnifeStain',color:0x3a0d0b,roughness:.55,metalness:.2,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false}));
-  stain.name='Stalker_KnifeStain';stain.position.set(-.006,-.455,.0036);knife.add(stain);
-  const guard=new THREE.Mesh(new THREE.BoxGeometry(.05,.012,.016),steel);guard.position.set(-.003,-.114,0);knife.add(guard);
-  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.0125,.0145,.118,10),new THREE.MeshStandardMaterial({name:'Stalker/KnifeEbony',color:0x17130f,roughness:.62}));
-  grip.name='Stalker_KnifeGrip';grip.position.y=-.055;knife.add(grip);
-  const pommel=new THREE.Mesh(new THREE.SphereGeometry(.0155,10,8),steel);pommel.position.y=.006;knife.add(pommel);
+  const {handle,blade:length}=STALKER_KNIFE;
+  // No reflection probe lights these halls, so the steel keeps some diffuse and a cold glint of its own.
+  const steel=new THREE.MeshStandardMaterial({name:'Stalker/KnifeSteel',color:0xe8eef1,metalness:.62,roughness:.2,emissive:0x66737b,emissiveIntensity:.5});
+  const blade=new THREE.Mesh(bladeGeometry(length),steel);blade.name='Stalker_KnifeBlade';blade.position.y=-handle;blade.castShadow=true;knife.add(blade);
+  const collar=new THREE.Mesh(new THREE.BoxGeometry(.046,.012,.015),steel);collar.name='Stalker_KnifeCollar';collar.position.set(-.003,-handle+.004,0);knife.add(collar);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.0085,.0095,handle,10),steel);shaft.name='Stalker_KnifeShaft';shaft.position.y=-handle/2;knife.add(shaft);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.0125,.0135,.105,10),new THREE.MeshStandardMaterial({name:'Stalker/KnifeGrip',color:0x15171a,roughness:.7}));
+  grip.name='Stalker_KnifeGrip';grip.position.y=-.05;knife.add(grip);
+  const pommel=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),steel);pommel.position.y=.006;knife.add(pommel);
   return {knife,steel};
 }
 
-function apronGeometry(){
-  // Rubber theatre apron: bib over the chest, skirt to the shin, cut by the wearer's own stride.
-  const columns=10,rows=14,positions=[],uvs=[],indices=[];
-  for(let row=0;row<=rows;row++)for(let col=0;col<=columns;col++){
-    const u=col/columns*2-1,v=row/rows;
-    const y=THREE.MathUtils.lerp(.44,-.62,v);
-    const half=v<.24?THREE.MathUtils.lerp(.105,.158,v/.24):THREE.MathUtils.lerp(.158,.205,(v-.24)/.76);
-    const bulge=v<.24?.118:THREE.MathUtils.lerp(.122,.105,(v-.24)/.76);
-    positions.push(u*half,y,-bulge-.012*(1-u*u)+Math.sin(u*5+v*7)*.003);
-    uvs.push(col/columns,v);
+function coatSkirtGeometry(){
+  // The white coat below the waist: knee length, open down the front.
+  const columns=28,rows=8,positions=[],uvs=[],indices=[];
+  for(let row=0;row<=rows;row++){
+    const v=row/rows,y=THREE.MathUtils.lerp(.07,-.5,v);
+    const rx=THREE.MathUtils.lerp(.153,.198,v),rz=THREE.MathUtils.lerp(.113,.17,v);
+    const gap=THREE.MathUtils.lerp(.05,.36,v);
+    for(let col=0;col<=columns;col++){
+      const u=col/columns,a=gap+(Math.PI*2-gap*2)*u;
+      const fold=1+Math.sin(a*7+v*3)*.014*v;
+      positions.push(Math.sin(a)*rx*fold,y,-Math.cos(a)*rz*fold);
+      uvs.push(u*3,v*2);
+    }
   }
   for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
     const a=row*(columns+1)+col,b=a+1,c=a+columns+1;
@@ -483,20 +505,24 @@ function apronGeometry(){
   return geometry;
 }
 
-function apronTexture(){
-  const size=64,bytes=new Uint8Array(size*size*4);
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const n=((x*37+y*61+x*y*5)%23)/23;
-    let r=96+n*12,g=104+n*12,b=98+n*10;
-    // Old spatter low on the skirt and one long wipe where a hand was dried.
-    const low=Math.max(0,(y-30)/34),blot=Math.sin(x*.9+y*.33)*Math.cos(x*.31-y*.57);
-    const wipe=Math.exp(-(((x-41)-(y-22)*.35)**2)/14)*(y>16&&y<44?1:0);
-    const stain=Math.min(1,Math.max(0,blot*.9+low*1.1-.55)+wipe*.85);
-    r=r*(1-stain)+74*stain;g=g*(1-stain)+16*stain;b=b*(1-stain)+14*stain;
-    bytes.set([r,g,b,255],(y*size+x)*4);
+function badgeTexture(){
+  // A staff badge with the name row scraped down to bare plastic.
+  const w=64,h=32,bytes=new Uint8Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let r=226,g=224,b=212;
+    if(x<2||y<2||x>w-3||y>h-3){r=120;g=126;b=124;}
+    else if(y<9){r=52;g=92;b=96;}
+    else{
+      const row=y>13&&y<27&&x>5&&x<w-6;
+      // Gouges run across the name row at a shallow angle.
+      const gouge=row&&((x*3+y*11)%7<3||(x+y*5)%13<2);
+      if(gouge){const n=((x*29+y*17)%11)/11;r=150+n*40;g=148+n*40;b=140+n*36;}
+      else if(row){r=206;g=203;b=190;}
+    }
+    bytes.set([r,g,b,255],(y*w+x)*4);
   }
-  const texture=new THREE.DataTexture(bytes,size,size);
-  texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearFilter;
+  const texture=new THREE.DataTexture(bytes,w,h);
+  texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.LinearFilter;
   texture.flipY=true;texture.needsUpdate=true;
   return texture;
 }
@@ -512,21 +538,33 @@ export function buildKnifeStalker(root=new THREE.Group()){
     const m=o.material;
     if(m?.name?.startsWith(prefix)){m.color.set(color);Object.assign(m,extra);}
   });
-  tint('Attendant/TailoredCotton',0x3f5a52);
-  tint('Attendant/CottonTrousers',0x34493f);
-  tint('Attendant/Skin',0xb9a798);
-  tint('Attendant/PleatedMask',0xcfd3c4);
-  tint('Attendant/WorkShoe',0xd9d6c8,{roughness:.6});
-  tint('Attendant/RubberSole',0x8f8b7c);
+  // The coat holds a little light of its own, so he reads as a pale shape at the far end of a dark hall.
+  tint('Attendant/TailoredCotton',0xe6e3d6,{emissive:new THREE.Color(0x8d8c82),emissiveIntensity:.3});
+  tint('Attendant/CottonTrousers',0x2a3033);
+  tint('Attendant/Seams',0xb4b1a4);
+  // The face stays unreadable: it is kept in its own shadow, eyes lost under the brow, head low.
+  tint('Attendant/Skin',0x8f8378);
+  tint('Attendant/FaceDetail',0x1c1b1a);
+  tint('Attendant/PleatedMask',0x8e9187);
+  const hands=root.getObjectByName('Attendant_AdultFace')?.material;
+  if(hands){
+    const shade=hands.clone();shade.name='Stalker/ShadowedFace';shade.color.set(0x2f2a27);shade.roughness=.95;
+    for(const name of ['Attendant_AdultFace','Attendant_NoseBridge','Attendant_Ears']){
+      const mesh=root.getObjectByName(name);if(mesh)mesh.material=shade;
+    }
+  }
+  tint('Attendant/WorkShoe',0x1b1d1c,{roughness:.5});
+  tint('Attendant/RubberSole',0x101211);
 
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.097,18,10,0,Math.PI*2,0,Math.PI*.56),
-    new THREE.MeshStandardMaterial({name:'Stalker/TheatreCap',color:0x37514a,roughness:.94}));
-  cap.name='Stalker_TheatreCap';cap.scale.set(1,1.02,1.1);cap.position.set(0,.044,.004);cap.castShadow=true;rig.head.add(cap);
-
-  const apron=new THREE.Mesh(apronGeometry(),new THREE.MeshStandardMaterial({name:'Stalker/RubberApron',map:apronTexture(),roughness:.42,metalness:.05,side:THREE.DoubleSide}));
-  apron.name='Stalker_RubberApron';apron.castShadow=true;rig.torso.add(apron);
-  const strap=new THREE.Mesh(new THREE.TorusGeometry(.105,.006,5,18,Math.PI),new THREE.MeshStandardMaterial({name:'Stalker/ApronStrap',color:0x4c5650,roughness:.6}));
-  strap.name='Stalker_ApronStrap';strap.position.set(0,.47,-.02);strap.rotation.x=-.5;rig.torso.add(strap);
+  const coatCloth=root.getObjectByName('Attendant_ScrubTop')?.material;
+  const skirtMaterial=coatCloth?coatCloth.clone():new THREE.MeshStandardMaterial({color:0xe6e3d6,roughness:.92});
+  skirtMaterial.name='Stalker/CoatSkirt';skirtMaterial.side=THREE.DoubleSide;
+  const skirt=new THREE.Mesh(coatSkirtGeometry(),skirtMaterial);
+  skirt.name='Stalker_CoatSkirt';skirt.castShadow=true;rig.torso.add(skirt);
+  const badge=new THREE.Mesh(new THREE.PlaneGeometry(.078,.039),new THREE.MeshStandardMaterial({name:'Stalker/ScrapedBadge',map:badgeTexture(),roughness:.38,emissive:0x2a2a26,emissiveIntensity:.35,side:THREE.DoubleSide}));
+  badge.name='Stalker_ScrapedBadge';badge.rotation.set(-.05,Math.PI-.17,0);badge.position.set(.068,.325,-.1135);rig.torso.add(badge);
+  const clip=new THREE.Mesh(new THREE.BoxGeometry(.016,.014,.006),new THREE.MeshStandardMaterial({name:'Stalker/BadgeClip',color:0x8f9698,metalness:.8,roughness:.35}));
+  clip.name='Stalker_BadgeClip';clip.position.set(.068,.349,-.114);rig.torso.add(clip);
 
   const hand=rig.elbows[1].children.find(child=>child.isGroup)||rig.elbows[1];
   const {knife,steel}=buildKnife();
@@ -537,14 +575,13 @@ export function buildKnifeStalker(root=new THREE.Group()){
   const pose=(delta,{speed=0,mode='stand',gaze=0,strike=0}={})=>{
     const dt=Number.isFinite(delta)?THREE.MathUtils.clamp(delta,0,.25):0;
     elapsed+=dt;
-    const running=speed>2.1;
-    const stride=running?1.18:.74;
-    phase+=speed*dt*Math.PI*2/stride;
+    const running=speed>STALKER_RUN_SPEED;
+    phase+=speed*dt*Math.PI*2/stalkerStride(speed);
     motion=THREE.MathUtils.damp(motion,speed>.08?1:0,8,dt);
     const hunting=mode==='chase'||mode==='strike'||mode==='pound';
-    raise=THREE.MathUtils.damp(raise,mode==='strike'?1:hunting?.78:mode==='notice'?.35:0,mode==='strike'?16:5,dt);
+    raise=THREE.MathUtils.damp(raise,hunting?1:mode==='notice'?.45:0,mode==='strike'?16:5,dt);
     lean=THREE.MathUtils.damp(lean,running?.2:hunting?.08:.02,5,dt);
-    const reach=running?.33:.2,lift=running?.11:.05;
+    const reach=running?.42:.24,lift=running?.13:.05;
     rig.hips.position.y=THREE.MathUtils.lerp(REST_HIP,running?RUN_HIP:.89,motion)+Math.cos(phase*2)*(running?.014:.004)*motion;
     rig.hips.position.x=Math.sin(elapsed*.5)*.003*(1-motion);
     rig.torso.rotation.x=-lean*motion-.03*raise;
@@ -563,27 +600,29 @@ export function buildKnifeStalker(root=new THREE.Group()){
       rig.contacts[i].position.set((i===0?-1:1)*.086+rig.hips.position.x,.01,z-.043);
       rig.contacts[i].material.opacity=1-up/Math.max(lift,.001)*.8;
     }
+    skirt.rotation.x=lean*motion*.55+Math.abs(Math.sin(phase))*.05*motion;
     // Left arm swings; the right arm carries the knife low, then lifts it to strike.
     rig.arms[0].rotation.x=-.05+Math.sin(phase)*(running?.55:.2)*motion;
     rig.arms[0].rotation.z=.04;
     rig.elbows[0].rotation.x=running?.9*motion+.14:.14;
+    // Raised in front of the shoulder with the blade up, where it can be seen; the cut comes down across the chest.
     const cut=mode==='strike'?Math.sin(Math.min(1,strike)*Math.PI)*1.25:0;
-    rig.arms[1].rotation.x=THREE.MathUtils.lerp(.22-Math.sin(phase)*.05*motion,-2.35+cut,raise);
-    rig.arms[1].rotation.z=THREE.MathUtils.lerp(-.1,-.22,raise);
-    rig.elbows[1].rotation.x=THREE.MathUtils.lerp(.06,1.05-cut*.6,raise);
-    // Dragged point-down at rest; turned edge-out when raised.
-    knife.rotation.set(THREE.MathUtils.lerp(-.2,1.05,raise),0,THREE.MathUtils.lerp(.12,0,raise));
+    rig.arms[1].rotation.x=THREE.MathUtils.lerp(.22-Math.sin(phase)*.05*motion,1.75-cut*.9,raise);
+    rig.arms[1].rotation.z=THREE.MathUtils.lerp(-.1,-.2,raise);
+    rig.elbows[1].rotation.x=THREE.MathUtils.lerp(.06,1.25-cut*.6,raise);
+    // Carried point-down at his side; turned up and a little forward when raised.
+    knife.rotation.set(THREE.MathUtils.lerp(-.2,-.5,raise),0,THREE.MathUtils.lerp(.12,0,raise));
     rig.head.rotation.y=THREE.MathUtils.damp(rig.head.rotation.y,THREE.MathUtils.clamp(gaze,-.7,.7),5,dt);
-    rig.head.rotation.x=THREE.MathUtils.damp(rig.head.rotation.x,mode==='lurk'?.2:hunting?.06:.1,4,dt);
-    rig.head.rotation.z=mode==='lurk'?.11+Math.sin(elapsed*.4)*.02:THREE.MathUtils.damp(rig.head.rotation.z,0,4,dt);
+    rig.head.rotation.x=THREE.MathUtils.damp(rig.head.rotation.x,mode==='lurk'?-.38:mode==='strike'?-.46:hunting?-.3:-.3,4,dt);
+    rig.head.rotation.z=mode==='lurk'?Math.sin(elapsed*.4)*.025:THREE.MathUtils.damp(rig.head.rotation.z,0,4,dt);
     return {phase,motion,raise};
   };
   pose(0,{});
-  return {root,rig,knife,steel,pose,
-    /** Height of the knife point above the floor, for the drag sparks and sound. */
+  return {root,rig,knife,steel,badge,skirt,pose,
+    /** Height of the knife point above the floor. */
     knifeTipHeight(){
       root.updateWorldMatrix(true,true);
-      const tip=new THREE.Vector3(-.01,-.578,0);
+      const tip=new THREE.Vector3(-.01,-(STALKER_KNIFE.handle+STALKER_KNIFE.blade),0);
       knife.localToWorld(tip);
       return tip.y-root.position.y;
     }};

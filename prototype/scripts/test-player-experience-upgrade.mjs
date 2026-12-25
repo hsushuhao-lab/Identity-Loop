@@ -296,6 +296,10 @@ class MockElement {
     return out;
   }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  contains(node) {
+    for (let cur = node; cur; cur = cur.parentElement) if (cur === this) return true;
+    return false;
+  }
   getClientRects() { return this.hidden ? [] : [{ width: 10, height: 10 }]; }
 }
 
@@ -469,12 +473,55 @@ test('QualitySettings sets 60 FPS quality preset, skips unnecessary throttling a
   assert.equal(qs.render(1000), true);
   assert.equal(qs.render(1016), true, '60 FPS quality preset must render at 16ms cadence without artificial 30 FPS skip');
 
+  // 30 FPS on a desktop screen is a motion-sickness trigger: the Performance
+  // preset no longer holds a mouse-and-keyboard player to it.
+  const { comfort } = await import('../src/player/ComfortSettings.js');
+  comfort.reset();
   qs.apply('performance');
+  assert.equal(QUALITY_PRESETS.performance.targetFPS, 30);
+  assert.equal(qs.frameCap(), 0, 'desktop Performance preset must not be capped unless the player asks');
   qs.lastRender = 2000;
-  assert.equal(qs.render(2016), false, '30 FPS performance preset must still throttle 16ms frames');
+  assert.equal(qs.render(2016), true, 'desktop Performance preset must render at 16ms cadence');
+
+  // A phone on the Performance preset keeps the battery-saving 30 FPS cadence.
+  qs.coarse = true;
+  qs.apply('performance');
+  assert.equal(qs.frameCap(), 30);
+  qs.lastRender = 2000;
+  assert.equal(qs.render(2016), false, '30 FPS performance preset must still throttle 16ms frames on a phone');
+  assert.equal(qs.render(2034), true, 'the phone preset renders again once a 30 FPS interval has passed');
+  qs.coarse = false;
+
+  // An explicit limit chosen in the comfort settings wins on any device.
+  comfort.set('frameCap', '30');
+  qs.lastRender = 3000;
+  assert.equal(qs.render(3016), false, 'a chosen 30 FPS limit must throttle 16ms frames');
+  comfort.set('frameCap', 'off');
+  qs.coarse = true;
+  qs.lastRender = 4000;
+  assert.equal(qs.render(4016), true, 'a player who lifts the limit is not throttled, even on a phone');
+  qs.coarse = false;
+  comfort.reset();
+
+  // The view cannot be turned while the drawer is open: a press outside it, or
+  // Esc, puts it away, while a press on one of its own controls keeps it open.
+  const drawer = doc.getElementById('quality-settings');
+  drawer.open = true;
+  doc.dispatchEvent({ type: 'pointerdown', target: drawer.querySelector('#comfort-fov') });
+  assert.equal(drawer.open, true, 'a press inside the settings drawer must keep it open');
+  doc.dispatchEvent({ type: 'pointerdown', target: renderer.domElement });
+  assert.equal(drawer.open, false, 'a press on the game view must close the settings drawer');
+  drawer.open = true;
+  doc.dispatchEvent({ type: 'keydown', key: 'KeyW', code: 'KeyW' });
+  assert.equal(drawer.open, true, 'walking keys must not close the settings drawer');
+  doc.dispatchEvent({ type: 'keydown', key: 'Escape', code: 'Escape' });
+  assert.equal(drawer.open, false, 'Esc must close the settings drawer');
 
   const controls = doc.getElementById('quality-settings').querySelectorAll('select, input, button');
   assert.equal(controls[0].tagName, 'SELECT', '畫質模式 select must remain first focusable control');
+  for (const id of ['comfort-fov', 'comfort-crosshair', 'comfort-vignette', 'comfort-staticPaint', 'comfort-cameraShake', 'comfort-sprintFov', 'comfort-invertY', 'comfort-frameCap', 'comfort-reset']) {
+    assert.ok(doc.getElementById(id), `Expected comfort control #${id} inside #quality-settings`);
+  }
   for (const id of ['audio-volume', 'audio-mute', 'look-sensitivity', 'reduce-headbob']) {
     assert.ok(doc.getElementById(id), `Expected control #${id} inside #quality-settings`);
   }

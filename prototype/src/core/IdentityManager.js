@@ -57,9 +57,12 @@ function readableSave(raw){
     parsed.runSave={};repaired=true;
   }else if(run.currentRouteStep!==undefined){
     const length=IDENTITY_ROUTES[run.currentIdentity]?.length||0;
+    // Only a finished shift sits past the last chapter. An unfinished one that
+    // points there has no chapter to resume and would never start.
+    const last=run.runEnded===true?length:Math.max(0,length-1);
     const step=run.currentRouteStep;
-    if(!Number.isInteger(step)||step<0||step>length){
-      run.currentRouteStep=Number.isFinite(step)?Math.max(0,Math.min(length,Math.trunc(step))):0;repaired=true;
+    if(!Number.isInteger(step)||step<0||step>last){
+      run.currentRouteStep=Number.isFinite(step)?Math.max(0,Math.min(last,Math.trunc(step))):0;repaired=true;
     }
   }
   return {parsed,repaired};
@@ -72,7 +75,9 @@ export class IdentityManager{
     this.storage=storage;this.rng=rng;
     // What the last read or write of the save went through. The title screen and
     // the in-game notice read this; onHealth hears about changes after start-up.
-    this.health={blocked:!!storage.blocked,damaged:false,backupSaved:false,writeFailed:false,superseded:false};
+    // damaged: the stored shift could not be used as written. repaired: enough
+    // of it was readable to carry on with; otherwise a clean shift replaced it.
+    this.health={blocked:!!storage.blocked,damaged:false,repaired:false,backupSaved:false,writeFailed:false,superseded:false};
     this.onHealth=null;
     this.diskText=null;
     this.state=this.load();
@@ -116,17 +121,27 @@ export class IdentityManager{
     console.warn('[save] the stored shift could not be read; a clean one replaces it'+(this.health.backupSaved?' (old copy kept)':''));
   }
 
-  // Another tab may have written since this one last did. Endings are merged so
-  // they never go backwards; a newer shift on disk makes this tab stand down.
-  reconcile(){
-    if(this.health.superseded)return false;
+  // What another tab left on disk since this one last read or wrote, or null.
+  diskChange(){
     const raw=this.readDisk();
-    if(!raw||raw===this.diskText)return true;
-    const disk=readableSave(raw)?.parsed;
-    if(!disk)return true;
-    const ends=(disk.metaSave?.completedGoodEnds||[]).filter(validIdentity);
+    if(!raw||raw===this.diskText)return null;
+    return readableSave(raw)?.parsed||null;
+  }
+
+  // Endings earned in any tab are kept by every tab. They never go backwards.
+  adoptEndings(disk){
+    const ends=(disk?.metaSave?.completedGoodEnds||[]).filter(validIdentity);
     for(const identity of ends)if(!this.metaSave.completedGoodEnds.includes(identity))this.metaSave.completedGoodEnds.push(identity);
     this.metaSave.m10Unlocked=IDENTITIES.every(identity=>this.metaSave.completedGoodEnds.includes(identity));
+  }
+
+  // Another tab may have written since this one last did. A newer shift on disk
+  // makes this tab stand down: it keeps playing in memory but no longer saves.
+  reconcile(){
+    if(this.health.superseded)return false;
+    const disk=this.diskChange();
+    if(!disk)return true;
+    this.adoptEndings(disk);
     const other=disk.runSave||{},mine=this.runSave;
     const sameShift=other.runSeed===mine.runSeed&&(other.currentIdentity||null)===(mine.currentIdentity||null);
     const otherStep=Number(other.currentRouteStep)||0,myStep=Number(mine.currentRouteStep)||0;
@@ -152,6 +167,7 @@ export class IdentityManager{
     if(!raw)return freshState();
     const readable=readableSave(raw);
     if(!readable||readable.repaired)this.setAsideDamagedSave(raw);
+    this.health.repaired=!!readable?.repaired;
     if(!readable){
       const state=freshState();
       this.state=state;this.write();
@@ -203,10 +219,13 @@ export class IdentityManager{
     return state;
   }
 
-  // takeOver: this tab deliberately starts or replaces the shift (restart, retry).
+  // takeOver: startNewRun has just replaced the shift, after checking that no
+  // other tab is ahead. The shift on disk is replaced; endings earned are kept.
   save({takeOver=false}={}){
-    if(takeOver)this.health.superseded=false;
-    else if(!this.reconcile())return this.snapshot();
+    if(takeOver){
+      if(this.health.superseded)return this.snapshot();
+      this.adoptEndings(this.diskChange());
+    }else if(!this.reconcile())return this.snapshot();
     this.state.rev=(Number(this.state.rev)||0)+1;
     this.write();
     return this.snapshot();
@@ -226,6 +245,9 @@ export class IdentityManager{
 
   startNewRun({forceIdentity=null,restart=false}={}){
     if(this.currentIdentity&&!this.runSave.runEnded&&!restart)return this.snapshot();
+    // A tab that another tab has overtaken starts nothing. Its reload shows the
+    // shift that is actually on disk instead of replacing it.
+    if(!this.reconcile())return this.snapshot();
     // The title screen can replay a full shift even after all four endings.
     // The usual post-ending new run still leads to the closing record.
     if(restart&&this.metaSave.m10Unlocked&&!forceIdentity){
@@ -249,8 +271,18 @@ export class IdentityManager{
     this.runSave.stepRetries=(Number(this.runSave.stepRetries)||0)+1;
     this.runSave.lastSetback={step:this.currentRouteStep,reason:reason||null};
     delete this.runSave.archivePressureElapsed;
-    this.save({takeOver:true});
+    // An overtaken tab does not write this; the reload that follows shows the newer shift.
+    this.save();
     return true;
+  }
+
+  // Read once after the reload that follows a retry, so the player can be told.
+  takeSetback(){
+    const setback=this.runSave.lastSetback;
+    if(!setback)return null;
+    delete this.runSave.lastSetback;
+    this.save();
+    return setback.step===this.currentRouteStep&&!this.runSave.runEnded?setback:null;
   }
 
   // GameState lives in memory. The director stores what it held when the

@@ -69,6 +69,23 @@ for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_P
   assert.equal(hits.find(h=>h.object===target||h.object.visible&&h.object.material.visible&&h.object.material.opacity>.5)?.object.name,target.name);
   checked.add(id);
 }
+// Optional exploration props: each needs a free standing spot in front of it and
+// must be the first thing a ray from that spot meets.
+for(const o of zone.interactables.filter(item=>item.userData.type==='explore_prop')){
+  const {id,entry}=o.userData;
+  const x=entry.x+Math.sin(entry.yaw)*.95,z=entry.z+Math.cos(entry.yaw)*.95;
+  clear(id+' viewing area',x,z);
+  const eye=new THREE.Vector3(x,1.7,z),box=new THREE.Box3().setFromObject(o),aim=new THREE.Vector3();
+  let seen=false;
+  for(const fx of [.5,.3,.7])for(const fy of [.5,.75,.25]){
+    aim.set(box.min.x+(box.max.x-box.min.x)*fx,box.min.y+(box.max.y-box.min.y)*fy,box.min.z+(box.max.z-box.min.z)*fx);
+    const hit=new THREE.Raycaster(eye,aim.sub(eye).normalize(),0,2.6).intersectObject(root,true)
+      .find(h=>h.object.visible&&h.object.material.visible&&h.object.material.opacity>.3);
+    if(hit&&(hit.object===o||hit.object.parent===o)){seen=true;break;}
+  }
+  assert(seen,id+' cannot be aimed at from in front');
+  checked.add(id);
+}
 assert.deepEqual(zone.interactables.filter(o=>!checked.has(o.userData.id)).map(o=>o.userData.id),[]);
 const ray=new THREE.Raycaster();
 function between(from,to){

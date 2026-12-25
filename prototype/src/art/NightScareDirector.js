@@ -23,6 +23,9 @@ const ELIGIBLE_SCARE_ZONES = new Set([
   'b2_archive'
 ]);
 
+// How long a completed story beat keeps the scares gentle.
+const BEAT_CALM_SECONDS = 60;
+
 const _dir = new THREE.Vector3();
 const _toGuard = new THREE.Vector3();
 export function buildBehindGuardRig(rig=makePatrolGuard()) {
@@ -226,6 +229,41 @@ export class NightScareDirector {
     this.transientElapsed = 0;
     this.transientDuration = 0;
     this.transientRunner = null;
+
+    // Seconds of playable time since the last story beat was completed.
+    this.sinceBeat = Infinity;
+    // Other directors hold the scares off by name; see suspend().
+    this.holds = new Set();
+  }
+
+  // Mutual exclusion for anything that must own the hall on its own, such
+  // as a chase: suspend('knife-chase') ends the running scare at once and
+  // nothing new starts until every holder has called resume().
+  suspend(reason = 'external') {
+    this.holds.add(String(reason));
+    if (this.busy) this.clearActive();
+    return true;
+  }
+
+  resume(reason = 'external') {
+    if (!this.holds.delete(String(reason))) return false;
+    // Give the hall a breather before the next scare is allowed.
+    if (!this.holds.size) this.cooldown = Math.max(this.cooldown, 40);
+    return true;
+  }
+
+  get suspended() {
+    return this.holds.size > 0;
+  }
+
+  // True while any scare owns the hall: guard, shoulder tap or a staging.
+  get busy() {
+    return this.stalker.active || !!this.transientRunner || !!this.staged;
+  }
+
+  get activeScare() {
+    if (this.staged) return this.staged.id;
+    return this.stalker.active ? 'behind_guard' : null;
   }
 
   get activeBehindGuard() {
@@ -305,10 +343,16 @@ export class NightScareDirector {
   armAfterBeat() {
     // Let the player absorb a discovery without accelerating the next encounter.
     this.cooldown=Math.max(this.cooldown,22);
+    this.sinceBeat=0;
+  }
+
+  // The first minute after a discovery only admits quiet scares.
+  get justFinishedBeat() {
+    return this.sinceBeat < BEAT_CALM_SECONDS;
   }
 
   triggerBehindGuard(zone, camera, controller = this.controller, { whisper = null, withTap = false } = {}) {
-    if (!this.isEnabled() || !zone) return false;
+    if (!this.isEnabled() || this.suspended || !zone) return false;
     if (this.stalker.active) return false;
     // A caught roll call outranks whatever the hall was staging.
     if (this.staged) this.endStaged();
@@ -348,7 +392,7 @@ export class NightScareDirector {
   // Start one named scare from the library. Returns false when this spot
   // has no room for it; nothing is left behind in that case.
   playScare(id, zone, zoneId, camera) {
-    if (!this.isEnabled() || !zone || this.stalker.active || this.staged) return false;
+    if (!this.isEnabled() || this.suspended || !zone || this.stalker.active || this.staged) return false;
     if (id === 'behind_guard' || id === 'shoulder_tap_guard') {
       return hallReady(zone) && this.triggerBehindGuard(zone, camera, this.controller, { withTap: id === 'shoulder_tap_guard' });
     }
@@ -364,7 +408,7 @@ export class NightScareDirector {
   }
 
   triggerRandomScare(zone, zoneId, camera, storyTime = '18:00') {
-    if (!zone || !this.isEnabled() || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return false;
+    if (!zone || !this.isEnabled() || this.suspended || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return false;
     if (this.stalker.active || this.staged || this.transientRunner) return false;
     if (zone.scareCast?.preparing || hallOccupied(zone)) return false;
     const env = this.stagingEnv(zone, zoneId, camera);
@@ -372,7 +416,7 @@ export class NightScareDirector {
     if (hallReady(zone)) caps.add('guard');
     if (env.torchOn) caps.add('torch');
     if (liftInReach(env)) caps.add('lift');
-    const ctx = { zoneId, time: storyTime, evidence: env.evidence, caps, exclude: new Set() };
+    const ctx = { zoneId, time: storyTime, evidence: env.evidence, caps, afterBeat: this.justFinishedBeat, exclude: new Set() };
     // A staging that finds no wall, run of floor or lift here steps aside
     // for the next one in the bag.
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -446,8 +490,8 @@ export class NightScareDirector {
       return;
     }
 
-    // Reading, talking and menus end a scare outright rather than pausing it.
-    if(this.blocked?.()){
+    // Reading, talking, menus and a chase end a scare outright rather than pausing it.
+    if(this.suspended||this.blocked?.()){
       if(this.stalker.active||this.transientRunner||this.staged)this.clearActive();
       this.updateShock(dt);
       return;
@@ -458,6 +502,7 @@ export class NightScareDirector {
 
     const quiet = Math.max(0, Math.min(0.15, Number(dt) || 0));
     this.scheduler.tick(quiet);
+    this.sinceBeat += quiet;
     this.cooldown -= quiet;
     if (this.cooldown <= 0) {
       const triggered = this.triggerRandomScare(zone, zoneId, camera, storyTime);

@@ -23,8 +23,25 @@ landscape.traverse(object => {
 });
 assert(!zoneAssetManifest.skybridge.essential.models.includes('campusTree'));
 assert(!zoneAssetManifest.skybridge.optional.models.includes('campusTree'), 'tree GLB must not gate or be requested during Skybridge entry');
+// The floor registry moved out of WorldRouter into ZoneModules. Check the
+// registry the router actually reads: the bridge is loadable, the outdoor
+// floors are not, and the router has no second table of its own.
+const { prepareFloor, zoneFactories } = await import('../src/world/ZoneModules.js');
+const { Skybridge } = await import('../src/world/zones/Skybridge.js');
+assert.equal(await prepareFloor('skybridge'), Skybridge, 'the bridge must stay a loadable floor');
+assert.equal(zoneFactories.skybridge, Skybridge, 'a prepared floor is what loadZone looks up');
+for (const outdoor of ['ecology_pond', 'hillside_route']) {
+  await assert.rejects(prepareFloor(outdoor), /Unknown floor/, `${outdoor} must not be a loadable floor`);
+  assert.equal(zoneFactories[outdoor], undefined, `${outdoor} must not be registered`);
+}
 const router = await readFile(new URL('../src/world/WorldRouter.js', import.meta.url), 'utf8');
-assert(router.includes("'skybridge': Skybridge"));
-assert(!router.includes("'ecology_pond':"));
-assert(!router.includes("'hillside_route':"));
+const registry = await readFile(new URL('../src/world/ZoneModules.js', import.meta.url), 'utf8');
+assert.match(router, /import\s*\{[^}]*\bzoneFactories\b[^}]*\}\s*from\s*'\.\/ZoneModules\.js'/, 'WorldRouter must read the shared floor registry');
+assert.match(router, /this\.zones\s*=\s*zoneFactories\b/, 'WorldRouter must not keep a separate floor table');
+assert.match(registry, /skybridge:\s*\(\)\s*=>\s*import\('\.\/zones\/Skybridge\.js'\)/);
+for (const source of [router, registry]) {
+  assert(!/['"]?ecology_pond['"]?\s*:/.test(source), 'no ecology_pond floor entry');
+  assert(!/['"]?hillside_route['"]?\s*:/.test(source), 'no hillside_route floor entry');
+  assert(!/zones\/(EcologyPond|HillsideRoute)\.js/.test(source), 'outdoor floor modules must not be imported by the runtime registry');
+}
 console.log('PASS distant landscape structure, gameplay exclusion, and Skybridge load manifest');

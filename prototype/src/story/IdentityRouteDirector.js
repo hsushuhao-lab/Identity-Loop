@@ -24,6 +24,7 @@ import { resumeM9WorldInput } from '../ui/IdentityLoopPanel.js';
 import { restoreEarnedArchiveAccess } from '../core/ArchiveAccessRecovery.js';
 import { captureStepState, restoreStepState, replayCompletedSteps } from '../core/RouteProgressState.js';
 import { PlayCountdown } from '../core/PlayCountdown.js';
+import { archiveReviewFiled } from '../core/ArchiveReviewState.js';
 
 const PHOTO_FILES = {
   history_group_1998: 'history-group.png',
@@ -160,7 +161,7 @@ export class IdentityRouteDirector {
       void soundManager.ensureRunning().then(ready=>{if(ready)soundManager.playComputerBeep();});
       this.uiManager.showSubtitle(
         '院內廣播',
-        '「04:09 系統資料總核銷即將封存。剩餘 12 分鐘。」\n走廊燈光切成暗紅色；門框輕輕震動，遠處傳來推車輪與沉重皮鞋聲。',
+        '「04:09 系統資料總核銷即將封存。剩餘 '+Math.max(1,Math.ceil(this.archivePressureClock.remaining/60000))+' 分鐘。」\n走廊燈光切成暗紅色；門框輕輕震動，遠處傳來推車輪與沉重皮鞋聲。',
         6200
       );
     }
@@ -169,13 +170,9 @@ export class IdentityRouteDirector {
   updateZhangArchivePressure(force=false){
     if(!this.gameState.getFlag('ZHANG_ARCHIVE_PRESSURE_ACTIVE'))return;
     const overlay=document.getElementById('zhang-archive-pressure');
-    const playing=this.controller.enabled&&!this.busy&&!this.uiManager.dialogueSequence&&!(typeof document!=='undefined'&&document.hidden);
+    const playing=this.archivePressurePlayable();
     const remaining=this.archivePressureClock?this.archivePressureClock.tick(performance.now(),!!playing):0;
-    if(this.archivePressureClock&&this.archivePressureClock.elapsed-this.archivePressureSavedAt>=5000){
-      this.archivePressureSavedAt=this.archivePressureClock.elapsed;
-      this.manager.runSave.archivePressureElapsed=Math.round(this.archivePressureClock.elapsed);
-      this.manager.save();
-    }
+    if(this.archivePressureClock&&this.archivePressureClock.elapsed-this.archivePressureSavedAt>=5000)this.saveArchivePressure();
     const min=Math.floor(remaining/60000);
     const sec=Math.floor((remaining%60000)/1000);
     if(overlay)overlay.textContent=`04:09 系統總核銷｜剩餘 ${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}｜ARCHIVE PURGE PENDING`;
@@ -208,6 +205,28 @@ export class IdentityRouteDirector {
         if(Math.floor(now/7200)%2===0)setTimeout(()=>soundManager.playDoorLockClack(),900);
       });
     }
+  }
+
+  // Keeps the time already spent with the shift. Runs every five played seconds
+  // and when the page is hidden or closed, so a reload continues from that second.
+  saveArchivePressure(){
+    if(!this.archivePressureClock||this.manager.runSave.runEnded)return false;
+    const elapsed=Math.round(this.archivePressureClock.elapsed);
+    this.archivePressureSavedAt=this.archivePressureClock.elapsed;
+    if(this.manager.runSave.archivePressureElapsed===elapsed)return false;
+    this.manager.runSave.archivePressureElapsed=elapsed;
+    this.manager.save();
+    return true;
+  }
+
+  // The deadline only runs while the player can actually walk and act: not in
+  // a conversation, a cutscene, an open card or settings sheet, or a hidden tab.
+  archivePressurePlayable(){
+    if(!this.controller.enabled||this.busy||this.uiManager.dialogueSequence)return false;
+    if(typeof document==='undefined')return true;
+    if(document.hidden)return false;
+    if(this.controller.mouseLookBlocked?.())return false;
+    return !document.querySelector?.('dialog[open],.modal-overlay.active');
   }
 
   stopZhangArchivePressure(){
@@ -468,7 +487,7 @@ export class IdentityRouteDirector {
     this.awaitingZone = null;
     if (this.step === 'B2') {
       if(this.manager.runSave.evidence['route:B2:1']||this.manager.runSave.evidence['archive:verdict'])this.gameState.setFlag('B2_FIRE_RECAP_SEEN',true);
-      if(this.manager.runSave.evidence['archive:verdict'])this.gameState.setFlag('B2_REVIEW_FILED',true);
+      if(archiveReviewFiled(this.manager.runSave))this.gameState.setFlag('B2_REVIEW_FILED',true);
       const ward=wardOutcome(this.manager.runSave);
       if(ward){
         this.beats[0].lines.unshift({speaker:ward.speaker,text:'「'+ward.reply+'」'});

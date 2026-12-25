@@ -27,6 +27,9 @@ export function installStoryQA(runtime) {
     hospitalCasePanel,hospitalExcursion,signalLedgerQuest,signalLedgerPanel,echoSurvey,echoSurveyPanel,sightings,nightScareDirector,goldenOpeningShock,nightThreatDirector,
     get identityGoodEndingDirector(){return runtime.identityGoodEndingDirector;},
     getAssetReadiness,
+    get stalkerEncounters(){return runtime.stalkerEncounters;},
+    // Stage the knife stalker on the current floor: stalker('ward_4f'|'er_2f'|'bridge'|'ward_5f'|'first_sight'|'hunt').
+    stalker:(scene='ward_4f')=>runtime.stalkerEncounters?.trigger(scene,{force:true,camera})??{ok:false,reason:'not installed'},
     prefetch:prefetchDestinationAssets,
     load:(zone,spawn)=>{worldRouter.loadZone(zone,spawn);worldRouter.activeZoneInstance?.syncStoryState?.();},
     enter:(zone,spawn)=>{
@@ -38,6 +41,12 @@ export function installStoryQA(runtime) {
     },
     setFlag:(k,v=true)=>gameState.setFlag(k,v),
     task:id=>gameState.markTaskComplete(id),
+    // 指定一種突發驚嚇，不經排程器；不帶參數時回報可用種類與目前進行中的驚嚇。
+    scare:kind=>{
+      if(!kind)return {kinds:nightScareDirector.scheduler.catalog.map(entry=>entry.id),active:nightScareDirector.activeScare,phase:nightScareDirector.stagedPhase,suspended:nightScareDirector.suspended};
+      nightScareDirector.clearActive();
+      return nightScareDirector.playScare(kind,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera);
+    },
     phase:p=>{floorStateManager.setPhase(p);worldRouter.activeZoneInstance?.applyGamePhase?.(p,gameState);},
     captureView:({position,target,anchorName})=>{
       const dx=target[0]-position[0],dy=target[1]-position[1],dz=target[2]-position[2];

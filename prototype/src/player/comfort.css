@@ -1,10 +1,10 @@
 /* Comfort HUD: edge shading while moving, and the hint that the mouse is free. */
-#comfort-vignette {
+#comfort-edge-shade {
   position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(3, 8, 8, .5) 78%, rgba(2, 5, 5, .9) 100%);
   will-change: opacity;
 }
-body:has(.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing) #comfort-vignette { display: none; }
+body:has(.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing) #comfort-edge-shade { display: none; }
 .comfort-no-crosshair #crosshair:not(.active) { opacity: 0; }
 
 #look-hint {

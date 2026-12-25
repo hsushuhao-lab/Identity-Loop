@@ -42,6 +42,14 @@ export class QualitySettings {
     root.addEventListener('toggle', () => {
       if (!root.open && root.contains?.(document.activeElement)) document.activeElement.blur?.();
     });
+    // The view cannot be turned while the drawer is open. A press anywhere
+    // outside it, or Esc, puts it away, so the same click can take the view back.
+    document.addEventListener?.('pointerdown', event => {
+      if (root.open && !root.contains?.(event.target)) root.open = false;
+    }, true);
+    document.addEventListener?.('keydown', event => {
+      if (event.key === 'Escape' && root.open) root.open = false;
+    });
     const paint=root.querySelector('#paint-strength');
     try{paint.value=localStorage.getItem(paint.id)??'1';}catch{}
     paintStrength.value=Number(paint.value);

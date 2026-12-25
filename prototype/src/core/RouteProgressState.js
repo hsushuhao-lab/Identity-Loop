@@ -34,10 +34,25 @@ export const STEP_LEGACY=Object.freeze({
   B2:{flags:['B2_TERMINAL_CONTACTED','B2_FIRE_RECAP_SEEN','RECORD_OVERWRITE_ACTIVE'],CHEN:['CHEN_B1_DISPATCH_ACCESS']}
 });
 
+// Restoring writes straight into the flag map: nothing on screen should react
+// as if the player had just earned these. A state object that only offers
+// setFlag (older harnesses, a future store) is written through that instead.
+const flagMap=gameState=>gameState?.flags instanceof Map?gameState.flags:null;
+function putFlag(gameState,flag,value){
+  const flags=flagMap(gameState);
+  if(flags)flags.set(flag,value);
+  else gameState?.setFlag?.(flag,value);
+}
+
 function completeTask(gameState,task){
-  if(gameState.completedTasks.has(task))return;
-  gameState.completedTasks.add(task);
-  gameState.flags.set(task,true);
+  const tasks=gameState?.completedTasks instanceof Set?gameState.completedTasks:null;
+  if(!tasks){
+    if(!gameState?.isTaskComplete?.(task))gameState?.markTaskComplete?.(task);
+    return;
+  }
+  if(tasks.has(task))return;
+  tasks.add(task);
+  putFlag(gameState,task,true);
 }
 
 // beatsFor(step) returns that chapter's beats for this doctor and seed.
@@ -52,26 +67,30 @@ export function replayCompletedSteps(gameState,runSave,route=[],beatsFor=()=>[])
     let beats=[];
     try{beats=beatsFor(step)||[];}catch{beats=[];}
     for(const beat of beats){
-      if(beat.flag)gameState.flags.set(beat.flag,true);
-      if(beat.annieFlag)gameState.flags.set(beat.annieFlag,true);
-      if(beat.cartCheck)gameState.flags.set('M2_CART_CHECKED',true);
-      if(beat.clearFlag)gameState.flags.set(beat.clearFlag,false);
+      if(beat.flag)putFlag(gameState,beat.flag,true);
+      if(beat.annieFlag)putFlag(gameState,beat.annieFlag,true);
+      if(beat.cartCheck)putFlag(gameState,'M2_CART_CHECKED',true);
+      if(beat.clearFlag)putFlag(gameState,beat.clearFlag,false);
     }
     const legacy=STEP_LEGACY[step];
     if(!legacy)continue;
-    for(const flag of [...(legacy.flags||[]),...(legacy[runSave.currentIdentity]||[])])gameState.flags.set(flag,true);
+    for(const flag of [...(legacy.flags||[]),...(legacy[runSave.currentIdentity]||[])])putFlag(gameState,flag,true);
     for(const task of legacy.tasks||[])completeTask(gameState,task);
   }
   return replayed;
 }
 
 export function captureStepState(gameState){
+  const held=flagMap(gameState);
+  // Nothing to read from: store no chapter state rather than an empty one that
+  // would later be restored in place of the replay.
+  if(!held)return null;
   const flags={};
-  for(const [flag,value] of gameState.flags){
+  for(const [flag,value] of held){
     if(TRANSIENT_FLAGS.has(flag)||!storable(value)||value===false||value===null)continue;
     flags[flag]=value;
   }
-  const state={flags,tasks:[...gameState.completedTasks]};
+  const state={flags,tasks:[...(gameState.completedTasks||[])]};
   for(const counter of COUNTERS)if(Number.isFinite(gameState[counter]))state[counter]=gameState[counter];
   return state;
 }
@@ -80,10 +99,11 @@ export function restoreStepState(gameState,state){
   if(!state||typeof state!=='object'||!state.flags||typeof state.flags!=='object')return false;
   for(const [flag,value] of Object.entries(state.flags)){
     if(TRANSIENT_FLAGS.has(flag)||!storable(value))continue;
-    gameState.flags.set(flag,value);
+    putFlag(gameState,flag,value);
   }
-  for(const task of Array.isArray(state.tasks)?state.tasks:[])if(typeof task==='string')completeTask(gameState,task);
-  if(gameState.completedTasks.has('KEY_PICKUP'))gameState.flags.set('STAFF_ACCESS_CARD',true);
+  const tasks=(Array.isArray(state.tasks)?state.tasks:[]).filter(task=>typeof task==='string');
+  for(const task of tasks)completeTask(gameState,task);
+  if(tasks.includes('KEY_PICKUP'))putFlag(gameState,'STAFF_ACCESS_CARD',true);
   for(const counter of COUNTERS)if(Number.isFinite(state[counter]))gameState[counter]=state[counter];
   return true;
 }

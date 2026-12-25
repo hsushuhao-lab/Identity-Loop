@@ -145,12 +145,44 @@ export class FPSController {
         !this.enabled || this.mouseLookBlocked?.()) return false;
     if (this.prefersDrag || !this.domElement.requestPointerLock) { this.resumeLock = false; return false; }
     this.requestPointerLock();
-    return this.lockPending;
+    // A request was made. One the browser refuses on the spot still counts as a try.
+    return true;
+  }
+
+  // Code that frees the cursor (a panel, a cutscene) still owes the player the lock.
+  // Only the browser's own Esc may leave the mouse free for good.
+  noteCodeRelease() {
+    if (this.touchMode) return;
+    if (this.isLocked || globalThis.document?.pointerLockElement === this.domElement) {
+      this.resumeLock = true;
+      this.relockTries = 0;
+    }
+  }
+
+  // A choice or close button keeps keyboard focus after its panel is gone, and
+  // would then swallow Space and Enter. Controls that are still on screen keep it.
+  releaseStaleFocus() {
+    const doc = globalThis.document, focused = doc?.activeElement;
+    if (!focused || focused === doc.body || typeof focused.blur !== 'function') return false;
+    const shown = typeof focused.checkVisibility === 'function'
+      ? focused.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+      : (focused.getClientRects?.().length ?? 1) > 0;
+    if (shown) return false;
+    focused.blur();
+    return true;
   }
 
   // Shown as a hint next to the reticle: the mouse is free while the player is in control.
   syncLookState() {
-    const released = !this.touchMode && !this.isLocked && !this.dragLooked && this.enabled && !this.mouseLookBlocked?.();
+    const blocked = Boolean(this.mouseLookBlocked?.());
+    // A panel that opened without freeing the cursor would be unclickable.
+    if (blocked && this.isLocked && !this.touchMode) {
+      this.resumeLock = true;
+      this.relockTries = 0;
+      globalThis.document?.exitPointerLock?.();
+    }
+    if (!blocked && this.enabled) this.releaseStaleFocus();
+    const released = !this.touchMode && !this.isLocked && !this.dragLooked && this.enabled && !blocked;
     if (released === this.lookReleased) return;
     this.lookReleased = released;
     globalThis.document?.body?.classList?.toggle?.('look-released', released);
@@ -280,6 +312,50 @@ export class FPSController {
     };
     document.addEventListener('pointerdown',regain,true);
     document.addEventListener('keydown',regain,true);
+    // The click or key press that closes a panel is itself the gesture: take the
+    // lock back as soon as its handlers have run, not on the next retry.
+    const settle=event=>{
+      if(!this.resumeLock||this.isLocked||event.repeat)return;
+      setTimeout(()=>this.tryResumeLock(),0);
+    };
+    document.addEventListener('click',settle,true);
+    document.addEventListener('keydown',settle,true);
+    // Same attempt once the page's own handlers have run, still inside the gesture.
+    const settleInGesture=event=>{
+      if(this.resumeLock&&!this.isLocked&&!event.repeat)queueMicrotask(()=>this.tryResumeLock());
+    };
+    globalThis.window?.addEventListener?.('click',settleInGesture);
+    globalThis.window?.addEventListener?.('keydown',settleInGesture);
+    // The task list and the location bar cover part of the view. A press on them
+    // that is not on a control turns and locks the view like a press beside them.
+    const onPassiveHud=event=>{
+      const target=event.target;
+      return event.button===0&&target!==this.domElement&&typeof target?.closest==='function'&&
+        !target.closest(UI_SURFACE)&&!this.mouseLookBlocked?.();
+    };
+    document.addEventListener('mousedown',event=>{
+      if(!onPassiveHud(event))return;
+      this.dragging=this.enabled&&!this.touchMode&&!this.isLocked;
+      dragged=false;
+      // Turning the view must not select the HUD text under the cursor.
+      if(this.dragging)event.preventDefault?.();
+    });
+    document.addEventListener('click',event=>{
+      if(!onPassiveHud(event))return;
+      void soundManager.ensureRunning();
+      if(this.enabled&&!this.isLocked&&!dragged)this.requestPointerLock(true);
+    });
+    // Panels free the cursor with document.exitPointerLock() directly. Mark every
+    // such release as owed, so it is never mistaken for the player's Esc.
+    const release=document.exitPointerLock;
+    if(typeof release==='function'){
+      if(release.lookOwner)release.lookOwner=this;
+      else{
+        const noted=function(...args){noted.lookOwner?.noteCodeRelease();return release.apply(this,args);};
+        noted.lookOwner=this;
+        try{document.exitPointerLock=noted;}catch{/* read-only in this browser: the state check below still applies */}
+      }
+    }
     document.addEventListener('pointerlockerror',()=>{
       this.lockPending=false;
       if(!this.touchMode&&!this.isLocked)document.body.classList.add('mouse-look-fallback');

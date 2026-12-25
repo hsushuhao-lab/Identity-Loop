@@ -6,6 +6,7 @@ import {guardHandset} from './ui/GuardHandset.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
+import { archiveReviewFiled } from './core/ArchiveReviewState.js';
 import { flaskProgress } from './story/FlaskProgress.js';
 import { withFlaskStory } from './story/LoadFlaskStory.js';
 import { FlaskPhone } from './story/FlaskPhone.js';
@@ -27,6 +28,8 @@ import { floorStateManager, GamePhase } from './core/FloorStateManager.js';
 import { canAccess } from './core/AccessGraph.js';
 import { getMemorySequence, IDENTITY_CANDIDATES } from './story/NarrativeV22.js';
 import { photoSequence, sharedAlbum, FLOOR_PHOTO_KEYS } from './story/SharedMedia.js';
+import { installExploration } from './ui/ExplorationPanel.js';
+import { explorePass } from './story/ExplorationFinds.js';
 
 export function installInteractions(runtime,events) {
   const {
@@ -58,6 +61,7 @@ export function installInteractions(runtime,events) {
       !gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active')&&
       (!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'));
   }
+  const exploration=installExploration(runtime,{canInspect:canInspectFlask});
   if(sightings){
     const available=()=>!document.hidden&&!isBaseScareBlocked()&&!controller.mouseLookBlocked()&&
       !identityManager.runSave.runEnded&&!identityRouteDirector.bindingFor()?.auto&&
@@ -200,6 +204,7 @@ export function installInteractions(runtime,events) {
   }
 
   controller.onInteract = async (interactable) => {
+    if(runtime.stalkerEncounters?.handleInteract(interactable))return;
     flaskPhone.cancelExtension?.();
     if(interactable.type==='rain_boots'){
       if(!controller.enabled||!interactable.interactable)return;
@@ -268,7 +273,7 @@ export function installInteractions(runtime,events) {
       controller.resetInput();
       const result=await reviewArchive(identityManager,soundManager);
       // Esc on the confirmation card returns 'leave' after the review was already filed.
-      if(result==='filed'||identityManager.runSave.evidence['archive:verdict'])gameState.setFlag('B2_REVIEW_FILED',true);
+      if(archiveReviewFiled(identityManager.runSave,result))gameState.setFlag('B2_REVIEW_FILED',true);
       controller.enabled=true;
       return;
     }
@@ -457,6 +462,7 @@ export function installInteractions(runtime,events) {
       text=>uiManager.showSubtitle('七號寄物',text,2400));
       return;
     }
+    if(interactable.type==='explore_prop'){exploration.use(interactable);return;}
     if(interactable.type==='echo_survey'){echoSurveyPanel.open(interactable.target);return;}
     if(interactable.type==='hospital_ledger'){signalLedgerPanel.open(interactable.point);return;}
     if(interactable.type==='hospital_annex'){await hospitalExcursion.travel(interactable.action);return;}
@@ -632,7 +638,7 @@ export function installInteractions(runtime,events) {
       const borrowedSecondConsultKey=consultDoor&&gameState.getFlag('SECOND_5F_CONSULT_KEY_BORROWED');
       const consultAccess=borrowedSecondConsultKey||consultDoor?.consultUnlocked;
       const sharedStorage=identityLoopMode&&worldRouter.activeZoneId==='second_campus_5f'&&interactable.doorId==='storage_STORE_ENTRY';
-      if (!gameState.isTaskComplete('KEY_PICKUP') && !borrowedWardSpareKey && !consultAccess && !sharedStorage) {
+      if (!gameState.isTaskComplete('KEY_PICKUP') && !borrowedWardSpareKey && !consultAccess && !sharedStorage && !explorePass(identityManager,worldRouter.activeZoneId,interactable.doorId)) {
         soundManager.playClick();
         let lockLine='「這是傳統喇叭鎖，先去 316 拿值班室鑰匙與感應卡。」';
         if(worldRouter.activeZoneId==='first_campus_4f'&&interactable.doorId==='duty_room'){

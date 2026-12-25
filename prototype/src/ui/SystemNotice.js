@@ -57,14 +57,25 @@ export function showSystemNotice(id,text,{tone='info',duration=9000,action=null}
     line.appendChild(button);
   }
   el.appendChild(line);
-  const timer=duration>0?setTimeout(()=>hideSystemNotice(id),duration):null;
-  active.set(id,{line,timer});
+  const entry={line,timer:null,covered:false};
+  // A sheet or card opened as a modal sits above this strip. Time spent under
+  // one does not count: the line stays until it has been readable for its turn.
+  const expire=()=>{
+    if(active.get(id)!==entry)return;
+    if(document.querySelector?.('dialog[open]')){entry.covered=true;entry.timer=setTimeout(expire,1000);return;}
+    if(entry.covered){entry.covered=false;entry.timer=setTimeout(expire,duration);return;}
+    hideSystemNotice(id);
+  };
+  if(duration>0)entry.timer=setTimeout(expire,duration);
+  active.set(id,entry);
   return line;
 }
 
 export const SAVE_NOTICES=Object.freeze({
   damagedKept:'上一班的紀錄讀不出來，舊檔已另外留一份。這一班從頭接。',
   damagedLost:'上一班的紀錄讀不出來，也沒能留下舊檔。這一班從頭接。',
+  repairedKept:'上一班的紀錄有幾欄讀不出來。還認得的部分已經接回，舊檔另外留了一份。',
+  repairedLost:'上一班的紀錄有幾欄讀不出來。還認得的部分已經接回。',
   blocked:'這個瀏覽器不讓本頁保存資料。關掉分頁，這一班就不會留下。',
   writeFailed:'剛才的進度沒有寫進這台裝置。可以繼續值班，稍後會再存一次。',
   writeRecovered:'進度已經補存。',
@@ -81,7 +92,12 @@ export function installSaveNotice(manager,{reload=()=>location.reload()}={}){
   };
   manager.onHealth=tell;
   const health=manager.health||{};
-  if(health.damaged)showSystemNotice('save-damaged',health.backupSaved?SAVE_NOTICES.damagedKept:SAVE_NOTICES.damagedLost,{tone:'warn',duration:14000});
+  if(health.damaged){
+    const text=health.repaired
+      ?(health.backupSaved?SAVE_NOTICES.repairedKept:SAVE_NOTICES.repairedLost)
+      :(health.backupSaved?SAVE_NOTICES.damagedKept:SAVE_NOTICES.damagedLost);
+    showSystemNotice('save-damaged',text,{tone:'warn',duration:14000});
+  }
   if(health.blocked)tell('blocked');
   if(health.writeFailed)tell('write-failed');
   if(health.superseded)tell('superseded');

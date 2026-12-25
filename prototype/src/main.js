@@ -12,6 +12,7 @@ import { GoldenOpeningShock } from './art/GoldenOpeningShock.js';
 import { signatureConflict } from './story/ShiftEvidence.js';
 import { torchAir } from './art/TorchAir.js';
 import { NightThreatDirector } from './art/NightThreatDirector.js';
+import { installStalkerEncounters } from './story/StalkerEncounters.js';
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -105,7 +106,12 @@ if(selection==='restart'){
   clearShiftMemory(classicMemory);
 }
 const forcedIdentity=new URLSearchParams(location.search).get('identity');
-if(identityLoopMode&&forcedIdentity&&new URLSearchParams(location.search).get('qa')==='story')identityManager.startNewRun({forceIdentity:forcedIdentity,restart:true});
+// Only a QA fixture may name its doctor, and it does so in the QA slot. A
+// mistyped identity= is ignored instead of stopping the page from starting.
+if(identityLoopMode&&forcedIdentity&&new URLSearchParams(location.search).get('qa')==='story'){
+  try{identityManager.startNewRun({forceIdentity:forcedIdentity,restart:true});}
+  catch(error){console.warn('[qa] identity= ignored',error);}
+}
 if(identityLoopMode)identityManager.restoreOrStartRun();
 // Chapter fixtures normally begin with the player already on duty.
 const fixture=query.get('qa')==='story'&&query.get('briefing')!=='1';
@@ -295,7 +301,7 @@ const cinematicDirector = new CinematicDirector({ camera, controller, gameState 
 const worldRouter = new WorldRouter(scene, camera, controller);
 controller.getZoneId = () => worldRouter.activeZoneId;
 bindPlayerSettings(controller);
-let hospitalStorage; try { hospitalStorage = exploring?roundsStorage:localStorage; } catch {}
+let hospitalStorage; try { hospitalStorage = exploring?roundsStorage:(qaStorage||localStorage); } catch {}
 const hospitalSimulation = new HospitalSimulation({ storage: hospitalStorage, runKey: identityLoopMode ? identityManager.runSave.runSeed : 'linear-session' });
 window.addEventListener('pagehide',()=>hospitalSimulation.save());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hospitalSimulation.save();});
@@ -553,6 +559,7 @@ const isBaseScareBlocked = () =>
   ['B2', 'M8', 'M9'].includes(identityRouteDirector.step);
 let goldenOpeningShock = null;
 let nightThreatDirector = null;
+let stalkerEncounters = null;
 const nightScareDirector = new NightScareDirector({
   soundManager,
   controller,
@@ -569,7 +576,7 @@ goldenOpeningShock = new GoldenOpeningShock({
   uiManager,
   persistentMemory,
   isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
-  isBlocked: isBaseScareBlocked,
+  isBlocked: () => isBaseScareBlocked() || !!stalkerEncounters?.busy,
   isFixture: () => fixture && query.get('openingShock') !== '1'
 });
 nightThreatDirector = new NightThreatDirector({
@@ -578,7 +585,7 @@ nightThreatDirector = new NightThreatDirector({
   uiManager,
   nightScareDirector,
   isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
-  isBlocked: () => isBaseScareBlocked() || !!goldenOpeningShock?.active,
+  isBlocked: () => isBaseScareBlocked() || !!goldenOpeningShock?.active || !!stalkerEncounters?.busy,
   isTorchOn: () => !!torchSwitch.checked && nightThreatDirector.torchOverload <= 0,
   isTouchMode: () => document.body.classList.contains('touch-mode')
 });
@@ -594,6 +601,18 @@ document.getElementById('rounds-scares')?.addEventListener('change', event => {
 });
 hospitalExcursion.beforeTravel=()=>{goldenOpeningShock.clearActive();nightThreatDirector.clearActive();nightScareDirector.clearActive();echoSurveyPanel.close();};
 worldRouter.beforeZoneChange=()=>{goldenOpeningShock.clearActive();nightThreatDirector.clearActive();nightScareDirector.clearActive();signalLedgerPanel.close();echoSurveyPanel.close({restore:false});};
+// The other duty doctor. He shares the hall with no other scare, and never starts over a conversation, a page or a call.
+stalkerEncounters = installStalkerEncounters({
+  controller, soundManager, uiManager, identityManager, nightScareDirector,
+  isEnabled: () => identityLoopMode && !exploring && !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
+  isBlocked: () => isBaseScareBlocked() || !!goldenOpeningShock?.active || !!nightThreatDirector?.active || !!nightScareDirector.busy ||
+    !!gameState.getFlag('PHONE_RING_ACTIVE') || !!identityRouteDirector.bindingFor?.()?.auto,
+  isPaused: isBaseScareBlocked,
+  isTorchOn: () => !!torchSwitch.checked,
+  isTouchMode: () => document.body.classList.contains('touch-mode'),
+  routeProgress: () => ({ index: Number(identityManager.runSave.currentRouteStep) || 0, length: identityManager.route?.length || 16 }),
+  journal: (id, text) => persistentMemory.addJournalNote(id, text)
+}, { worldRouter, hospitalExcursion, scaresSwitch: document.getElementById('rounds-scares') });
 gameState.addListener((event,data)=>{if(event==='flag_changed'&&data?.flag==='M8_IDENTITY_BATTLE_ACTIVE'&&gameState.getFlag(data.flag))echoSurveyPanel.close({restore:false});});
 gameState.addListener((event,data)=>{if(event==='flag_changed'&&data?.flag==='M8_IDENTITY_BATTLE_ACTIVE'&&gameState.getFlag(data.flag))signalLedgerPanel.close();});
 
@@ -653,6 +672,7 @@ const runtime = {
   hospitalPanel, touchControls, identityLoopPanel, identityRouteDirector, warningLamp, sightings,
   hospitalCasePanel, hospitalExcursion, signalLedgerQuest, signalLedgerPanel, echoSurvey,
   echoSurveyPanel, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector, nightScareDirector,
+  stalkerEncounters,
   actPresentationDirector, finalPatientizationDirector, finalSuccessDirector, b2FireRecapDirector,
   loopManager, restartFreshExperience,
   get rounds(){return rounds;},
@@ -678,14 +698,22 @@ recoverStrandedInput=()=>{
 worldRouter.onZoneLoadFailed=(error,{restored})=>{
   showSystemNotice('floor',restored?'那一層暫時進不去，你還在原來的樓層。再試一次，或換一條路。':'這一層沒能載入。請重新載入，這一班會從這一章接回去。',
     {tone:'warn',duration:restored?9000:0,action:restored?null:{label:'重新載入',run:()=>location.reload()}});
+  // The floor that was put back starts from its defaults. Give it the story's
+  // doors and the current chapter's target again, once the router has settled.
+  if(restored)setTimeout(()=>{
+    try{worldRouter.activeZoneInstance?.syncStoryState?.();}catch(syncError){console.warn('[floor] story state not re-applied',syncError);}
+    if(identityLoopMode&&identityRouteDirector.step&&!identityRouteDirector.busy&&!identityManager.runSave.runEnded){
+      void identityRouteDirector.placeBeat({forceLoad:false}).catch(placeError=>console.warn('[floor] chapter target not re-placed',placeError));
+    }
+  },0);
   setTimeout(recoverStrandedInput,1500);
 };
 // Another tab wrote the shift, or an earlier write failed and can be retried.
 window.addEventListener('storage',event=>{
   if(event.key===null||event.key.endsWith(IDENTITY_STORAGE_KEY))identityManager.noticeExternalChange();
 });
-document.addEventListener('visibilitychange',()=>identityManager.flush());
-window.addEventListener('pagehide',()=>identityManager.flush());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)identityRouteDirector.saveArchivePressure();identityManager.flush();});
+window.addEventListener('pagehide',()=>{identityRouteDirector.saveArchivePressure();identityManager.flush();});
 setInterval(()=>identityManager.flush(),20000);
 if(query.get('qa')==='story'){
   const {installStoryQA}=await import('./StoryQA.js');
@@ -771,6 +799,8 @@ animate();
 performance.mark('opening:render-submitted');
 window.openingScreen.done();
 loadingMask.remove();
+// A failed choice sent the doctor back to the start of this chapter. Say once that nothing was lost.
+if(identityManager.takeSetback())showSystemNotice('setback','筆記還在口袋裡，前面查到的一頁都沒少。這一段從頭再走一次。',{duration:10000});
 if(introduction){
   controller.enabled=false;
   introduction.then(()=>{

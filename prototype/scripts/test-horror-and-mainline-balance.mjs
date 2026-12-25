@@ -534,6 +534,17 @@ test('FPSController.triggerCameraJolt applies decaying roll/pitch jolt without m
   assert.equal(controller.joltIntensity, 0);
 });
 
+function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 test('NightScareDirector honors scare toggle, cycles scare varieties without repeating, arms on beat, and clears cleanly', async () => {
   const { doc } = installDomEnv();
   const overlay = doc.createElement('div');
@@ -566,7 +577,8 @@ test('NightScareDirector honors scare toggle, cycles scare varieties without rep
     controller,
     uiManager: { showSubtitle() {} },
     isEnabled: () => enabled,
-    blocked: () => false
+    blocked: () => false,
+    random: seededRandom(20261224)
   });
 
   // Disabled blocks manual and random triggers
@@ -582,17 +594,43 @@ test('NightScareDirector honors scare toggle, cycles scare varieties without rep
   assert.equal(director.stalker.active, false);
   assert.equal(director.stalker.state, 'IDLE');
 
-  // Cycling never repeats lastKind once past first scare
+  // The library never deals the same scare twice in a row. A scare that
+  // finds no room here, or a tension peak that only admits quiet scares,
+  // returns false and leaves lastKind alone, so only count what played and
+  // let the hall go quiet in between as the frame loop would.
   enabled = true;
   const seenKinds = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 16; i++) {
     director.clearActive();
-    director.triggerRandomScare(zone, 'first_campus_3f', camera, '02:00');
+    director.scheduler.tick(150);
+    const played = director.triggerRandomScare(zone, 'first_campus_3f', camera, '02:00');
+    if (!played) continue;
+    assert.equal(director.busy, true, 'a dealt scare owns the hall until it ends');
+    assert.equal(director.lastKind, director.scheduler.last);
     seenKinds.push(director.lastKind);
-    if (i >= 2) {
-      assert.notEqual(seenKinds[i], seenKinds[i - 1], 'must not repeat identical scare kind consecutively');
-    }
   }
+  assert.ok(seenKinds.length >= 8, 'most draws find a scare that fits the hall: ' + seenKinds.join(','));
+  for (let i = 1; i < seenKinds.length; i++) {
+    assert.notEqual(seenKinds[i], seenKinds[i - 1], 'must not repeat identical scare kind consecutively');
+  }
+  assert.ok(new Set(seenKinds).size >= 5, 'the shuffle bag cycles through different scares: ' + seenKinds.join(','));
+  director.clearActive();
+  assert.equal(zone.zoneGroup.children.filter(child => child.userData.scare).length, 0, 'ended stagings leave nothing in the hall');
+
+  // A chase or any other owner of the hall holds every scare off by name.
+  director.suspend('knife-chase');
+  assert.equal(director.suspended, true);
+  assert.equal(director.triggerRandomScare(zone, 'first_campus_3f', camera, '02:00'), false);
+  assert.equal(director.triggerBehindGuard(zone, camera, controller), false);
+  assert.equal(director.playScare('wheelchair_turn', zone, 'first_campus_3f', camera), false);
+  assert.equal(director.resume('someone-else'), false);
+  assert.equal(director.suspended, true);
+  assert.equal(director.resume('knife-chase'), true);
+  assert.equal(director.suspended, false);
+  assert.equal(director.playScare('wheelchair_turn', zone, 'first_campus_3f', camera), true);
+  director.suspend('knife-chase');
+  assert.equal(director.busy, false, 'suspending ends the running scare at once');
+  director.resume('knife-chase');
 
   director.cooldown = 50;
   director.armAfterBeat();

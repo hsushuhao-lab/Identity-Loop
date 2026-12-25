@@ -1001,6 +1001,12 @@ export class UIManager {
     notes.replaceChildren();
     notes.scrollTop=0;
 
+    if (this.journalTab === 'finds' && this.renderExploreFinds) {
+      if (filtersEl) { filtersEl.hidden = true; filtersEl.replaceChildren(); }
+      this.renderExploreFinds(notes);
+      return;
+    }
+
     if (this.journalTab === 'transcript') {
       if (filtersEl) { filtersEl.hidden = true; filtersEl.replaceChildren(); }
       if (!this.dialogueHistory.length) {

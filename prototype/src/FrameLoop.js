@@ -191,6 +191,7 @@ export function createFrameLoop(runtime,helpers,linear) {
       const pressure=nightPressure(gameState.gameTime);
       shiftLight=THREE.MathUtils.damp(shiftLight,pressure.light,1.2,delta);
       if(controller.enabled&&nightThreatDirector.isEnabled()&&!isBaseScareBlocked())soundManager.nightPulse(pressure.pulse);
+      runtime.stalkerEncounters?.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera);
       nightThreatDirector.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera,pressure.pace);
       nightScareDirector.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera,gameState.gameTime);
       if(!runtime.identityGoodEndingDirector?.active){syncOutputGrading(performance.now());qualitySettings.render(performance.now());}

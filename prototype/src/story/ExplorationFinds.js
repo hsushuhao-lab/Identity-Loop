@@ -64,8 +64,8 @@ export const FINDS=Object.freeze({
     '那一晚的排班表，只剩下右半張。\n\n夜間值班醫師有四格。其中三格被立可白塗掉，塗得很厚，指甲刮不開。\n\n剩下那一格沒有塗，可是本來就是空的。旁邊有人寫：「這格每天晚上填一個人，天亮再擦掉。」'),
 
   // ── 病人塗鴉 ─────────────────────────────────────────────────
-  scrawl_4f_door:f('scrawl','first_campus_4f','床底下的蠟筆畫',
-    '蹲下去才看得到。床板底下有人用蠟筆畫了一扇門，門上寫著 33。\n\n門把畫在很低的地方，是小孩子搆得到的高度。\n\n門縫底下畫了兩條短短的線，像是有人站在門的另一邊。'),
+  scrawl_4f_door:f('scrawl','first_campus_4f','牆腳的蠟筆畫',
+    '蹲下去才看得到。床頭櫃背後的牆腳，有人用蠟筆畫了一扇門，門上寫著 33。\n\n門把畫在很低的地方，是小孩子搆得到的高度。\n\n門縫底下畫了兩條短短的線，像是有人站在門的另一邊。'),
   scrawl_4f_boat:f('scrawl','first_campus_4f','摺到一半的紙船',
     '用衛教單摺的紙船，只摺了一半，攤開還看得到字。\n\n「等爸爸的醫生來，我要問他三件事。一，爸爸在哪一間。二，為什麼每個醫生都說自己是今天才來的。三，今天是哪一天。」'),
   scrawl_5f_diary:f('scrawl','second_campus_5f','病人的小記事本',
@@ -133,7 +133,7 @@ export const FINDS=Object.freeze({
     '公用電話的退幣口卡著一枚舊版十元。摳了幾下，它掉進手心，是溫的。\n\n硬幣邊緣被人用銼刀磨出一個小缺口，像是記號。\n\n話筒垂在半空，裡面有人在說話，很小聲：「……投了就要講完。上一個人沒有講完。」'),
   note_2f_keys:f('note','first_campus_2f','檢傷櫃台的鑰匙串',
     '抽屜最裡面有一串鑰匙，其中一把繫著綠色的塑膠牌。\n\n「二院 5F 護理站　小抽屜」\n\n牌子背面：「這把不是我們的。有個二院來支援的醫師落在這裡，說他等等回來拿。那是很久以前的『等等』了。」'),
-  note_b1_thermos:f('note','b1_dispatch_hub','駕駛座旁的保溫瓶',
+  note_b1_thermos:f('note','b1_dispatch_hub','司機休息椅上的保溫瓶',
     '保溫瓶底下壓著一張加油站的發票，背面有字。\n\n「跑 094 的規矩：一，出車前數人頭。二，到站後再數一次。三，兩次不一樣的時候，不要回頭看是哪一個多出來。」\n\n「四，如果多出來的是你——把車開回來，換下一個人。」'),
   note_6f_checklist:f('note','phantom_6f','急救演練評分表',
     '「受測者：＿＿＿＿　　評分者：＿＿＿＿」\n\n兩欄都是空的。評語欄卻寫滿了。\n\n「按壓深度足夠。速率正確。唯一的錯誤：受測者始終沒有先確認病人身分。」\n\n「本項不及格者，須於次日重考。」\n\n「次日」兩個字底下，畫了一長排的正字記號。'),
@@ -227,11 +227,23 @@ export function puzzleReady(manager,id){
   return Boolean(puzzle)&&puzzle.needs.every(need=>hasFind(manager,need));
 }
 
-export function findPages(id,identity){
+// The hand remembers late. Until the shift has reached the sealed floor the
+// reward ends on the same line for everyone; re-reading it afterwards adds the
+// habit this body recognises. Neither version names a doctor.
+const ECHO_PENDING='讀完，我的手好像想做一個動作。現在還想不起來是哪一個。晚一點再回來讀一次。';
+export const PROOF_ECHOES=PROOF_ECHO;
+export function echoReady(manager){
+  const run=manager?.runSave;
+  if(!run)return false;
+  if(run.runEnded||run.b2Entered)return true;
+  const route=manager.route||[],sealed=route.indexOf('B2');
+  return sealed>=0&&Number(run.currentRouteStep)>=sealed;
+}
+export function findPages(id,identity,late=true){
   const find=FINDS[id];
   if(!find)return [];
   const echo=PROOF_ECHO[id]?.[identity];
-  return echo?[...find.pages,echo]:[...find.pages];
+  return echo?[...find.pages,late?echo:ECHO_PENDING]:[...find.pages];
 }
 
 export function collectionProgress(manager){
@@ -282,14 +294,14 @@ export function inspectProp(prop,manager){
   if(prop.puzzle){
     const puzzle=PUZZLES[prop.puzzle];
     if(!puzzle)return null;
-    if(puzzleSolved(manager,prop.puzzle))return {type:'read',find:puzzle.reward,title:FINDS[puzzle.reward].title,pages:findPages(puzzle.reward,identity),fresh:false,open:true};
+    if(puzzleSolved(manager,prop.puzzle))return {type:'read',find:puzzle.reward,title:FINDS[puzzle.reward].title,pages:findPages(puzzle.reward,identity,echoReady(manager)),fresh:false,open:true};
     if(puzzle.lock==='code')return {type:'code',puzzle:prop.puzzle,title:puzzle.title,line:puzzle.lockedLine,known:puzzleReady(manager,prop.puzzle)};
     if(!puzzleReady(manager,prop.puzzle))return {type:'locked',speaker:puzzle.title,text:puzzle.lockedLine};
     return solvePuzzle(manager,prop.puzzle);
   }
   if(prop.find&&FINDS[prop.find]){
     const fresh=collectFind(manager,prop.find);
-    return {type:'read',find:prop.find,title:FINDS[prop.find].title,pages:findPages(prop.find,identity),fresh,open:true};
+    return {type:'read',find:prop.find,title:FINDS[prop.find].title,pages:findPages(prop.find,identity,echoReady(manager)),fresh,open:true};
   }
   if(prop.text)return flavour(prop.speaker||'現場',prop.text);
   return null;
@@ -302,7 +314,7 @@ export function solvePuzzle(manager,id){
   state.opened[id]=1;
   const fresh=collectFind(manager,puzzle.reward);
   if(!fresh)manager?.save?.();
-  return {type:'read',find:puzzle.reward,title:FINDS[puzzle.reward].title,pages:findPages(puzzle.reward,manager?.currentIdentity||null),fresh,open:true,solved:id};
+  return {type:'read',find:puzzle.reward,title:FINDS[puzzle.reward].title,pages:findPages(puzzle.reward,manager?.currentIdentity||null,echoReady(manager)),fresh,open:true,solved:id};
 }
 
 export function tryCode(manager,id,input){
@@ -324,11 +336,12 @@ export function journalFinds(manager){
   const state=exploreState(manager);
   const identity=manager?.currentIdentity||null;
   const seen=new Set(manager?.metaSave?.exploreSeen||[]);
+  const late=echoReady(manager);
   const groups=Object.keys(FIND_KINDS).map(kind=>{
     const ids=FIND_IDS.filter(id=>FINDS[id].kind===kind);
     return {
       kind,label:FIND_KINDS[kind],total:ids.length,
-      items:ids.filter(id=>state.found[id]).map(id=>({id,title:FINDS[id].title,place:ZONE_SHORT[FINDS[id].zone]||'',pages:findPages(id,identity)})),
+      items:ids.filter(id=>state.found[id]).map(id=>({id,title:FINDS[id].title,place:ZONE_SHORT[FINDS[id].zone]||'',pages:findPages(id,identity,late)})),
       remembered:ids.filter(id=>!state.found[id]&&seen.has(id)).length
     };
   });

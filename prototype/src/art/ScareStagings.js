@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { findBehindFloorSpot, obstacles, pathClear } from './HallClearance.js';
 import { lightDipLevel, lightDipPlan } from './ScareLibrary.js';
+import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
 
 // Every staging here is built from primitives and painted canvases, owns no
 // collider, ignores the E ray, and releases all of its resources on dispose.
@@ -85,37 +86,90 @@ function drawStander(c, w, h) {
   c.fillRect(w * .78, h * .22, w * .09, h * .38);
 }
 
-function drawBust(c, w, h, eyes) {
-  c.clearRect(0, 0, w, h);
-  c.fillStyle = eyes ? 'rgba(4,5,5,.9)' : 'rgba(16,20,19,.62)';
-  c.beginPath(); c.ellipse(w / 2, h * .36, w * .19, h * .25, 0, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.ellipse(w / 2, h * 1.02, w * .46, h * .42, 0, 0, Math.PI * 2); c.fill();
-  if (eyes) {
-    c.fillStyle = '#d8d6c2';
-    for (const side of [-1, 1]) { c.beginPath(); c.arc(w / 2 + side * w * .07, h * .34, w * .016, 0, Math.PI * 2); c.fill(); }
+// One standing person as a dark shape with a neck and sloping shoulders.
+// x, top, bottom in pixels; sx, sy pixels per metre; lean and tilt turn the
+// head a little toward whoever is looking in.
+function drawPerson(c, { x, top, bottom, sx, sy, build = 1, lean = 0, tilt = 0, slouch = 0, hair = 0, fill, rim = 0, glint = 0 }) {
+  const headW = .168 * build * sx, headH = .235 * sy;
+  const hx = x + lean * sx, hy = top + headH / 2;
+  const neckY = top + headH * .86, shoulderY = top + headH + .075 * sy;
+  const neckW = .058 * build * sx, half = .215 * build * sx;
+  c.fillStyle = fill;
+  // Trapezius into rounded shoulders, then straight down past the frame.
+  c.beginPath();
+  c.moveTo(x - neckW, neckY);
+  c.quadraticCurveTo(x - neckW * 1.25, shoulderY - .012 * sy, x - half * .72, shoulderY + slouch * sy);
+  c.quadraticCurveTo(x - half * 1.04, shoulderY + (.035 + slouch) * sy, x - half * 1.07, shoulderY + (.16 + slouch) * sy);
+  c.lineTo(x - half * 1.12, bottom); c.lineTo(x + half * 1.12, bottom);
+  c.lineTo(x + half * 1.07, shoulderY + (.16 - slouch) * sy);
+  c.quadraticCurveTo(x + half * 1.04, shoulderY + (.035 - slouch) * sy, x + half * .72, shoulderY - slouch * sy);
+  c.quadraticCurveTo(x + neckW * 1.25, shoulderY - .012 * sy, x + neckW, neckY);
+  c.closePath(); c.fill();
+  c.save();
+  c.translate(hx, hy); c.rotate(tilt);
+  c.beginPath(); c.ellipse(0, 0, headW / 2, headH / 2, 0, 0, Math.PI * 2); c.fill();
+  // Hair hanging past the jaw on some of them.
+  if (hair) { c.beginPath(); c.ellipse(0, headH * .3, headW * .56, headH * (.5 + hair), 0, 0, Math.PI * 2); c.fill(); }
+  if (rim) {
+    // The car's ceiling lamp only catches the crown.
+    c.strokeStyle = 'rgba(176,194,164,' + rim + ')'; c.lineWidth = Math.max(1, sy * .008);
+    c.beginPath(); c.ellipse(0, 0, headW / 2 - 1, headH / 2 - 1, 0, Math.PI * 1.18, Math.PI * 1.82); c.stroke();
+  }
+  if (glint) {
+    // Not eyes: the faintest wet reflection where eyes would be.
+    c.fillStyle = 'rgba(96,108,96,' + glint + ')';
+    for (const side of [-1, 1]) { c.beginPath(); c.ellipse(side * headW * .19, -headH * .04, headW * .06, headH * .018, 0, 0, Math.PI * 2); c.fill(); }
+  }
+  c.restore();
+  if (rim) {
+    c.strokeStyle = 'rgba(168,186,158,' + rim * .7 + ')'; c.lineWidth = Math.max(1, sy * .007);
+    for (const side of [-1, 1]) {
+      c.beginPath(); c.moveTo(x + side * half * .42, shoulderY - side * slouch * sy - .004 * sy);
+      c.quadraticCurveTo(x + side * half * .8, shoulderY - side * slouch * sy, x + side * half * 1.02, shoulderY + (.05 - side * slouch) * sy); c.stroke();
+    }
   }
 }
 
+// A reflection from the chest up. The second one is darker, hair hanging,
+// head tipped toward your shoulder; it has no eyes to find.
+function drawBust(c, w, h, other) {
+  c.clearRect(0, 0, w, h);
+  const sx = w / .9, sy = h / .9;
+  drawPerson(c, {
+    x: w / 2, top: h * .14, bottom: h, sx, sy,
+    build: other ? 1.04 : 1, lean: other ? -.025 : 0, tilt: other ? -.24 : 0, slouch: other ? .012 : 0, hair: other ? .42 : 0,
+    fill: other ? 'rgba(3,4,4,.93)' : 'rgba(16,20,19,.6)', glint: other ? .1 : 0
+  });
+}
+
+// [x across the car 0..1, height m, build, row 0 back / 1 front, hair]
+const LIFT_RIDERS = Object.freeze([
+  [.14, 1.63, .94, 0, 0], [.31, 1.79, 1.08, 0, 0], [.47, 1.55, .9, 0, .4], [.63, 1.74, 1.0, 0, 0], [.8, 1.68, 1.14, 0, 0], [.93, 1.58, .92, 0, .3],
+  [.07, 1.71, 1.1, 1, 0], [.25, 1.52, .93, 1, .45], [.43, 1.83, 1.06, 1, 0], [.6, 1.6, 1.18, 1, 0], [.78, 1.76, .98, 1, 0], [.95, 1.66, 1.04, 1, .35]
+]);
+
 function drawCrowd(c, w, h) {
+  // The plane is 2.24 m wide and 2.4 m tall, floor at the bottom edge.
+  const sx = w / 2.24, sy = h / 2.4;
   const wall = c.createLinearGradient(0, 0, 0, h);
-  wall.addColorStop(0, '#9fae8c'); wall.addColorStop(.25, '#55624e'); wall.addColorStop(1, '#141a16');
+  wall.addColorStop(0, '#9fae8c'); wall.addColorStop(.2, '#566450'); wall.addColorStop(.62, '#232c26'); wall.addColorStop(1, '#0d120f');
   c.fillStyle = wall; c.fillRect(0, 0, w, h);
   c.fillStyle = 'rgba(232,240,206,.85)'; c.fillRect(w * .2, 0, w * .6, h * .03);
   c.strokeStyle = 'rgba(10,14,12,.5)'; c.lineWidth = 3;
   for (const x of [.33, .66]) { c.beginPath(); c.moveTo(w * x, 0); c.lineTo(w * x, h); c.stroke(); }
-  const rows = [
-    [.2, .52, .3], [.4, .5, .31], [.6, .51, .3], [.8, .53, .3],
-    [.1, .62, .36], [.3, .64, .38], [.5, .6, .4], [.7, .65, .37], [.9, .62, .36],
-    [.44, .86, .2]
-  ];
-  for (const [x, y, s] of rows) {
-    const px = w * x, py = h * y, r = w * s * .16;
-    c.fillStyle = '#050706';
-    c.beginPath(); c.ellipse(px, py - r * 2.1, r * .78, r, 0, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.moveTo(px - r * 1.9, h); c.lineTo(px - r * 1.7, py - r * .7);
-    c.quadraticCurveTo(px, py - r * 1.5, px + r * 1.7, py - r * .7); c.lineTo(px + r * 1.9, h); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(214,214,190,.9)';
-    for (const side of [-1, 1]) { c.beginPath(); c.arc(px + side * r * .28, py - r * 2.15, Math.max(1.2, r * .07), 0, Math.PI * 2); c.fill(); }
+  c.strokeStyle = 'rgba(150,164,142,.28)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, h - .92 * sy); c.lineTo(w, h - .92 * sy); c.stroke();
+  for (const [at, height, build, row, hair] of LIFT_RIDERS) {
+    // The back row stands further in: a little smaller, a little greyer.
+    const scale = row ? 1 : .9;
+    const x = w * (.5 + (at - .5) * (row ? 1 : .88));
+    const off = at - .5;
+    drawPerson(c, {
+      x, top: h - height * scale * sy - (row ? 0 : .05 * sy), bottom: h, sx: sx * scale, sy: sy * scale, build, hair,
+      // Every head tips a few degrees toward the open doors.
+      lean: -off * .05, tilt: -off * .34 + (row ? .05 : -.04), slouch: off * .03,
+      fill: row ? '#040605' : '#0b100d', rim: row ? .2 : .13, glint: row && Math.abs(off) < .3 ? .1 : 0
+    });
   }
 }
 
@@ -159,7 +213,14 @@ export function buildPatientFigure() {
   cap.scale.set(1.02, 1.2, 1.08);
   mesh(head, new THREE.BoxGeometry(.22, .34, .05), hair, 0, -.13, -.085);
   const face = plane(head, paint(128, 160, drawFace), .2, .25, { color: 0xb9b9ac, z: .104, fallback: 0x6f7366 });
-  return { root, head, arms, face };
+  // A pale figure has to read at the dark end of a hall. glow(0) is the
+  // close-up look; glow(1) lifts gown and skin just clear of the shadows.
+  const glow = level => {
+    const k = clamp01(level);
+    gown.emissive.setRGB(.043 + .15 * k, .055 + .18 * k, .051 + .17 * k);
+    skin.emissive.setRGB(.051 + .13 * k, .051 + .13 * k, .043 + .11 * k);
+  };
+  return { root, head, arms, face, glow };
 }
 
 function horizontalForward(env, out = _fwd) {
@@ -235,7 +296,7 @@ function wallBeside(env, px, pz, dx, dz, max = 4.2) {
 }
 
 // A side wall a few metres ahead of the player, away from signs and doors.
-function wallAhead(env, distances = [5.2, 4.4, 6, 3.6, 6.8]) {
+function wallAhead(env, distances = [5.2, 4.4, 6, 3.6, 6.8], half = .6) {
   const eye = env.controller.position, f = horizontalForward(env).clone();
   const right = new THREE.Vector3(-f.z, 0, f.x);
   // Walls are axis aligned. Probe along the axis closest to the player's side.
@@ -248,10 +309,60 @@ function wallAhead(env, distances = [5.2, 4.4, 6, 3.6, 6.8]) {
       const wall = wallBeside(env, px, pz, axis.x * side, axis.z * side);
       if (!wall || !sightClear(env, wall.point.clone().addScaledVector(wall.normal, .3))) continue;
       if (wallOccupied(env, wall)) continue;
+      // Mount on the painted surface itself, and only on plain solid wall.
+      const depth = blankWall(env, wall, half);
+      if (depth == null) continue;
+      wall.point.addScaledVector(wall.normal, PROBE_OUT - depth);
       return wall;
     }
   }
   return null;
+}
+
+const PROBE_OUT = 1.2;
+const NOT_WALL = /glass|window|pane|mirror|screen|poster|sign|board|frame|door|curtain|lamp|light|vent|plant|cabinet|locker/i;
+const _ray = new THREE.Raycaster();
+const _from = new THREE.Vector3();
+const _into = new THREE.Vector3();
+
+function shown(object) {
+  for (let o = object; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
+
+// Distance from a point out in the hall to the first opaque wall surface.
+function surfaceAt(env, wall, along, height) {
+  _from.copy(wall.point).addScaledVector(wall.tangent, along).addScaledVector(wall.normal, PROBE_OUT);
+  _from.y = wall.point.y + height;
+  _ray.set(_from, _into.copy(wall.normal).negate());
+  _ray.near = 0; _ray.far = PROBE_OUT + .45; _ray.camera = env.camera;
+  let hit = null;
+  try {
+    hit = _ray.intersectObject(env.zone.zoneGroup, true).find(h => h.object.isMesh && shown(h.object) && !h.object.userData.scare && !h.object.parent?.userData.scare && !/^Scare/.test(h.object.name));
+  } catch { return null; }
+  if (!hit) return null;
+  const material = Array.isArray(hit.object.material) ? hit.object.material[hit.face?.materialIndex ?? 0] : hit.object.material;
+  if (!material || material.transparent || material.opacity < .98 || material.transmission > 0) return null;
+  for (let o = hit.object, i = 0; o && o !== env.zone.zoneGroup && i < 3; o = o.parent, i++) if (NOT_WALL.test(o.name)) return null;
+  if (NOT_WALL.test(material.name || '')) return null;
+  return hit.distance;
+}
+
+// A flat stretch of plain wall, wide and tall enough to hang something on.
+// Returns its distance from the probe line, or null.
+function blankWall(env, wall, half = .6) {
+  let near = Infinity, far = 0;
+  const probe = (along, height) => {
+    const depth = surfaceAt(env, wall, along, height);
+    if (depth == null) return false;
+    near = Math.min(near, depth); far = Math.max(far, depth);
+    return true;
+  };
+  for (const along of [-half, 0, half]) for (const height of [.3, .9, 1.2, 1.6, 2.05]) if (!probe(along, height)) return null;
+  // A handrail or dado rail is thin: sweep the height where one would run.
+  for (let height = .7; height < 1.12; height += .05) if (!probe(half * .5, height) || !probe(-half * .5, height)) return null;
+  if (far - near > .05 || Math.abs(near - PROBE_OUT) > .3) return null;
+  return near;
 }
 
 function wallOccupied(env, wall) {
@@ -266,14 +377,26 @@ function wallOccupied(env, wall) {
   return (env.zone.roomAreas || []).some(room => room.door && Math.hypot(room.door[0] - wall.point.x, room.door[2] - wall.point.z) < 1.5);
 }
 
+const CEILING_FITTING = /lamp|light|tube|fixture|sign|exit|sprinkler|speaker|fan/i;
+
+// Height of the ceiling over a point, and whether a fitting already hangs there.
 function ceilingAbove(env, x, z) {
   const y = groundY(env);
   try {
-    const ray = new THREE.Raycaster(new THREE.Vector3(x, y + 1.95, z), UP, .05, 3.2);
-    const hit = ray.intersectObject(env.zone.zoneGroup, true).find(h => h.object.visible && h.object.isMesh && !h.object.name.startsWith('Scare'));
-    if (hit && hit.point.y - y > 2.3) return hit.point.y;
+    _ray.set(_from.set(x, y + 1.95, z), UP);
+    _ray.near = .05; _ray.far = 3.2; _ray.camera = env.camera;
+    const hit = _ray.intersectObject(env.zone.zoneGroup, true).find(h => h.object.isMesh && shown(h.object) && !h.object.name.startsWith('Scare'));
+    if (hit && hit.point.y - y > 2.3) {
+      const material = Array.isArray(hit.object.material) ? hit.object.material[hit.face?.materialIndex ?? 0] : hit.object.material;
+      const lit = !!material?.emissive && material.emissiveIntensity > 0 && material.emissive.r + material.emissive.g + material.emissive.b > .2;
+      // An unlit bright panel is a lamp diffuser.
+      const bright = !!material?.isMeshBasicMaterial && material.color.r + material.color.g + material.color.b > 1.8;
+      let fitting = lit || bright;
+      for (let o = hit.object, i = 0; o && o !== env.zone.zoneGroup && i < 3; o = o.parent, i++) fitting ||= CEILING_FITTING.test(o.name);
+      return { y: hit.point.y, fitting };
+    }
   } catch {}
-  return y + 3;
+  return { y: y + 3, fitting: false };
 }
 
 let building = null;
@@ -287,11 +410,36 @@ class Staging {
     this.done = false;
   }
   to(phase) { this.phase = phase; this.pt = 0; }
+  // A prop leaves while nobody is looking, or once the player has walked
+  // off; it never blinks out in front of them unless they stare for a minute.
+  leave(look, after, far = 9) {
+    if (this.pt < after) return true;
+    if (unseen(look) || look.dist > far) return false;
+    this.maxLife = Math.max(this.maxLife, this.t + 1);
+    return this.pt < after + 60;
+  }
   cue(kind, point) { try { this.env.audio?.playScareCue?.(kind, point); } catch {} }
+  // Anything that would otherwise pop into plain view arrives inside one
+  // short failure of the lights: a single slow dim under reduced motion.
+  arriveInDip() {
+    this.arrival = lightDipPlan(1, { hold: .3, reduced: this.env.reduced })[0];
+    this.arriving = 0;
+    this.root.visible = false;
+    this.cue('lightDip');
+  }
   update(dt) {
-    if (this.done) return false;
+    if (this.done || !this.root.parent) return false;
+    if (this.arrival) {
+      this.arriving += dt;
+      const end = this.arrival[1];
+      this.env.lamp(lightDipLevel([this.arrival], this.arriving, { dark: .12, reduced: this.env.reduced }));
+      if (this.arriving >= end / 2) this.root.visible = true;
+      if (this.arriving < end) return true;
+      this.arrival = null;
+      this.env.lamp(1);
+    }
     this.t += dt; this.pt += dt;
-    if (this.t > this.maxLife || !this.root.parent) return false;
+    if (this.t > this.maxLife) return false;
     return this.step(dt) !== false;
   }
   dispose() {
@@ -308,7 +456,7 @@ class Staging {
 class CorridorLunge extends Staging {
   static stage(env) {
     const eye = env.controller.position, f = horizontalForward(env).clone();
-    const run = freeRun(env, eye.x, eye.z, f.x, f.z, 15, .25);
+    const run = freeRun(env, eye.x, eye.z, f.x, f.z, 13, .25);
     if (run < 8.5) return null;
     const far = new THREE.Vector3(eye.x + f.x * (run - .5), groundY(env), eye.z + f.z * (run - .5));
     if (!sightClear(env, far)) return null;
@@ -327,6 +475,7 @@ class CorridorLunge extends Staging {
     this.plan = lightDipPlan(this.stops.length, { gap: .66, hold: .26, reduced: this.reduced });
     this.moved = 0;
     this.cue('hum', this.figure.root.position);
+    this.arriveInDip();
   }
   place(distance) {
     const p = this.figure.root.position;
@@ -335,6 +484,7 @@ class CorridorLunge extends Staging {
     const along = (eye.x - this.origin.x) * this.dir.x + (eye.z - this.origin.z) * this.dir.z;
     const d = Math.max(distance, along + 2.2);
     p.set(this.origin.x + this.dir.x * d, this.origin.y, this.origin.z + this.dir.z * d);
+    this.figure.glow((d - along - 3) / 8);
     this.figure.root.rotation.y = Math.atan2(-this.dir.x, -this.dir.z);
   }
   step() {
@@ -381,27 +531,37 @@ function mountOnWall(root, wall, height = 1.5, proud = .012) {
 // 門上小窗貼上一張臉。
 class DoorFace extends Staging {
   static stage(env) {
-    const wall = wallAhead(env);
+    const wall = wallAhead(env, undefined, .8);
     return wall ? new DoorFace(env, wall) : null;
   }
   constructor(env, wall) {
     super(env, 'door_face');
     mountOnWall(this.root, wall, 1.52);
     this.anchor = this.root.position.clone();
+    // A locked service door that this wall does not have by day.
+    const floor = -1.52;
+    const jamb = lambert(0x2f3532), leaf = lambert(0x66736b, { emissive: 0x070908 });
+    for (const x of [-.5, .5]) mesh(this.root, new THREE.BoxGeometry(.07, 2.12, .05), jamb, x, floor + 1.06, .014);
+    mesh(this.root, new THREE.BoxGeometry(1.07, .07, .05), jamb, 0, floor + 2.155, .014);
+    mesh(this.root, new THREE.BoxGeometry(.93, 2.1, .02), leaf, 0, floor + 1.05, -.008);
+    mesh(this.root, new THREE.BoxGeometry(.93, .2, .006), lambert(0x7c8581), 0, floor + .12, .012);
+    mesh(this.root, new THREE.BoxGeometry(.16, .03, .03), lambert(0x8f9793), .33, floor + 1.02, .036);
+    mesh(this.root, new THREE.BoxGeometry(.05, .16, .012), lambert(0x8f9793), .39, floor + 1.02, .014);
     const steel = lambert(0x59605c);
     for (const [x, y, w, h] of [[0, .3, .5, .05], [0, -.3, .5, .05], [-.225, 0, .05, .6], [.225, 0, .05, .6]]) {
       mesh(this.root, new THREE.BoxGeometry(w, h, .035), steel, x, y, .012);
     }
-    this.glass = plane(this.root, null, .4, .55, { fallback: 0x040606, opacity: .96, z: .002 });
-    this.face = plane(this.root, paint(128, 160, drawFace), .3, .38, { color: 0xd8d8cc, opacity: 0, y: -.18, z: .006 });
+    this.glass = plane(this.root, null, .4, .55, { fallback: 0x040606, opacity: .96, z: .006 });
+    this.face = plane(this.root, paint(128, 160, drawFace), .3, .38, { color: 0xd8d8cc, opacity: 0, y: -.18, z: .009 });
     const palm = paint(64, 80, drawPalm);
     this.palms = [-1, 1].map(side => {
-      const p = plane(this.root, palm, .11, .14, { opacity: 0, x: side * .12, y: -.12, z: .008, fallback: 0xb9b9a8 });
+      const p = plane(this.root, palm, .11, .14, { opacity: 0, x: side * .12, y: -.12, z: .012, fallback: 0xb9b9a8 });
       p.rotation.z = -side * .3; p.scale.x = side;
       return p;
     });
-    this.fog = plane(this.root, null, .2, .14, { fallback: 0xa9b3ad, opacity: 0, y: -.06, z: .01 });
+    this.fog = plane(this.root, null, .2, .14, { fallback: 0xa9b3ad, opacity: 0, y: -.06, z: .015 });
     this.maxLife = 30;
+    this.arriveInDip();
   }
   step(dt) {
     const look = gaze(this.env, this.anchor);
@@ -430,15 +590,14 @@ class DoorFace extends Staging {
     this.face.material.opacity = 1 - drop;
     for (const p of this.palms) { p.position.y = -.12 - .22 * drop; p.material.opacity = .9 * (1 - smooth(this.pt, .2, 1.4)); }
     this.fog.material.opacity = .22 * smooth(this.pt, 0, .4) * (1 - smooth(this.pt, 1.4, 4));
-    if (this.pt > 4 && (unseen(look) || look.dist > 9)) return false;
-    return this.pt < 14;
+    return this.leave(look, 4);
   }
 }
 
 // 玻璃櫃的倒影裡，跟在你後面的那個人慢了半拍。
 class GlassDouble extends Staging {
   static stage(env) {
-    const wall = wallAhead(env, [4.6, 5.4, 3.8, 6.2]);
+    const wall = wallAhead(env, [4.6, 5.4, 3.8, 6.2], .7);
     return wall ? new GlassDouble(env, wall) : null;
   }
   constructor(env, wall) {
@@ -454,11 +613,12 @@ class GlassDouble extends Staging {
       mesh(this.root, new THREE.PlaneGeometry(.17, .24), basic([0x8d8a74, 0x7c8079, 0x93886c][i % 3]), -.44 + i * .22, .08 - (i % 2) * .12, .009).rotation.z = (i % 3 - 1) * .04;
     }
     this.glass = plane(this.root, null, 1.18, .8, { fallback: 0x0a1210, opacity: .5, z: .03 });
-    this.self = plane(this.root, paint(96, 96, (c, w, h) => drawBust(c, w, h, false)), .46, .46, { opacity: 0, y: -.17, z: .034, fallback: 0x101413 });
-    this.other = plane(this.root, paint(96, 96, (c, w, h) => drawBust(c, w, h, true)), .52, .52, { opacity: 0, y: -.12, z: .032, fallback: 0x050606 });
+    this.self = plane(this.root, paint(128, 128, (c, w, h) => drawBust(c, w, h, false)), .46, .46, { opacity: 0, y: -.17, z: .034, fallback: 0x101413 });
+    this.other = plane(this.root, paint(128, 128, (c, w, h) => drawBust(c, w, h, true)), .52, .52, { opacity: 0, y: -.12, z: .032, fallback: 0x050606 });
     this.trail = [];
     this.along = 0; this.otherAlong = -2;
     this.maxLife = 34;
+    this.arriveInDip();
   }
   // The player's coordinate along the wall, zero at the middle of the case.
   playerAlong() {
@@ -480,9 +640,10 @@ class GlassDouble extends Staging {
       this.other.position.x = THREE.MathUtils.clamp(lagged, -.6, .6);
       this.other.material.opacity = .85 * inPane(lagged) * near;
       // The second reflection only shows once the player has stepped in front.
-      if (Math.abs(along) < .5 && look.dist < 2.7 && this.pt > .5) {
+      if (Math.abs(along) < .85 && look.dist < 2.9 && this.pt > .5) {
         this.still = (this.still || 0) + dt;
-        if (this.still > .55) { this.to('payoff'); this.cue('swell', this.anchor); this.from = this.other.position.x; }
+        // Long enough to register, short enough to catch someone walking by.
+        if (this.still > Math.min(.3, 1.3 / PLAYER_WALK_SPEED)) { this.to('payoff'); this.cue('swell', this.anchor); this.from = this.other.position.x; }
       } else this.still = 0;
       if (this.pt > 16 && unseen(look)) return false;
       return true;
@@ -499,8 +660,7 @@ class GlassDouble extends Staging {
       return true;
     }
     this.other.material.opacity = .95 * (1 - smooth(this.pt, 0, .35));
-    if (this.pt > 3 && (unseen(look) || look.dist > 9)) return false;
-    return this.pt < 14;
+    return this.leave(look, 3);
   }
 }
 
@@ -544,6 +704,7 @@ class ScreenRiser extends Staging {
     this.shadow.scale.y = .3;
     this.hand = plane(this.root, paint(64, 80, drawPalm), .13, .16, { color: 0x1a1e1c, opacity: 0, x: .2, y: 1.25, z: .012, fallback: 0x101211 });
     this.maxLife = 34;
+    this.arriveInDip();
   }
   glow(level) { for (const cloth of this.cloths) cloth.material.emissiveIntensity = level; }
   step(dt) {
@@ -573,8 +734,7 @@ class ScreenRiser extends Staging {
     this.glow(.9 * (1 - off));
     this.shadow.material.opacity = .78 * (1 - off);
     this.hand.material.opacity = .9 * (1 - off);
-    if (this.pt > 3.5 && (unseen(look) || look.dist > 10)) return false;
-    return this.pt < 16;
+    return this.leave(look, 3.5, 10);
   }
 }
 
@@ -582,10 +742,18 @@ class ScreenRiser extends Staging {
 class VentHand extends Staging {
   static stage(env) {
     const eye = env.controller.position, f = horizontalForward(env).clone();
+    const right = { x: -f.z, z: f.x };
     for (const d of [3.1, 2.7, 3.6]) {
       if (freeRun(env, eye.x, eye.z, f.x, f.z, d + .4) < d + .19) continue;
-      const x = eye.x + f.x * d, z = eye.z + f.z * d;
-      return new VentHand(env, x, z, ceilingAbove(env, x, z));
+      // Keep clear of the lamps that run down the middle of a hall.
+      for (const side of [0, .75, -.75]) {
+        const x = eye.x + f.x * d + right.x * side, z = eye.z + f.z * d + right.z * side;
+        if (side && !standable(env, x, z)) continue;
+        const ceiling = ceilingAbove(env, x, z);
+        if (!ceiling.fitting && [[.4, 0], [-.4, 0], [0, .4], [0, -.4]].every(([ox, oz]) => !ceilingAbove(env, x + ox, z + oz).fitting)) {
+          return new VentHand(env, x, z, ceiling.y);
+        }
+      }
     }
     return null;
   }
@@ -604,11 +772,11 @@ class VentHand extends Staging {
     const reach = Math.max(.9, Math.min(1.6, ceiling - floor - 1.93));
     this.reach = reach;
     this.arm = new THREE.Group(); this.arm.position.set(.05, 0, 0); this.root.add(this.arm);
-    const skin = lambert(0xa9a694, { emissive: 0x11110e });
-    mesh(this.arm, new THREE.CylinderGeometry(.05, .04, reach * .55, 8), lambert(0x7f8b86), 0, -reach * .275, 0);
+    const skin = lambert(0xb4b19f, { emissive: 0x23231d });
+    mesh(this.arm, new THREE.CylinderGeometry(.075, .058, reach * .55, 8), lambert(0x8a9691, { emissive: 0x141816 }), 0, -reach * .275, 0);
     this.fore = new THREE.Group(); this.fore.position.y = -reach * .55; this.arm.add(this.fore);
-    mesh(this.fore, new THREE.CylinderGeometry(.038, .03, reach * .36, 8), skin, 0, -reach * .18, 0);
-    this.palm = new THREE.Group(); this.palm.position.y = -reach * .36; this.fore.add(this.palm);
+    mesh(this.fore, new THREE.CylinderGeometry(.054, .04, reach * .36, 8), skin, 0, -reach * .18, 0);
+    this.palm = new THREE.Group(); this.palm.position.y = -reach * .36; this.palm.scale.setScalar(1.45); this.fore.add(this.palm);
     mesh(this.palm, new THREE.BoxGeometry(.075, .09, .026), skin, 0, -.045, 0);
     this.fingers = [];
     for (let i = 0; i < 4; i++) {
@@ -649,8 +817,7 @@ class VentHand extends Staging {
     this.arm.scale.y = Math.max(.001, 1 - up);
     if (up >= 1) this.arm.visible = false;
     this.grille.rotation.z = -1.35 + .12 * Math.exp(-this.pt * 1.2) * Math.sin(this.pt * 6);
-    if (this.pt > 3 && (unseen(look) || look.dist > 9)) return false;
-    return this.pt < 12;
+    return this.leave(look, 3);
   }
 }
 
@@ -707,7 +874,8 @@ class GurneyPass extends Staging {
   }
   constructor(env, from, to, crossing) {
     super(env, 'gurney_pass');
-    Object.assign(this, { from, to, crossing });
+    // Not `this.to`: that is the phase switch every staging inherits.
+    Object.assign(this, { from, dest: to, crossing });
     this.gurney = buildGurney();
     this.root.add(this.gurney.root);
     this.gurney.root.position.copy(from);
@@ -715,10 +883,14 @@ class GurneyPass extends Staging {
     this.heading = to.clone().sub(from).normalize();
     this.gurney.root.rotation.y = Math.atan2(this.heading.x, this.heading.z);
     this.gurney.root.visible = !crossing;
-    this.speed = crossing ? 3.1 : 2.3;
+    // Paced against the player: a crossing is gone before they can reach it,
+    // and one coming head-on can always be out-walked.
+    this.speed = PLAYER_WALK_SPEED * (crossing ? .8 : .6);
     this.gone = 0;
     this.cue('wheelSqueak', from);
     this.maxLife = 30;
+    // A crossing comes out from behind the corner; a head-on one needs cover.
+    if (!crossing) this.arriveInDip();
   }
   step(dt) {
     const p = this.gurney.root.position;
@@ -736,7 +908,7 @@ class GurneyPass extends Staging {
     if (this.phase === 'payoff') {
       // It coasts: quick off the mark, slowing as it runs out of push.
       const left = this.travel - this.gone;
-      const speed = this.crossing ? this.speed : Math.max(.25, this.speed * Math.min(1, left / 2.2));
+      const speed = this.crossing ? this.speed : Math.max(.25, this.speed * Math.min(1, left / (this.speed * .95)));
       // Stop short of the player however they have moved since it set off.
       const blocked = !this.crossing && look.dist < 2.3;
       const stride = blocked ? 0 : Math.min(left, speed * dt);
@@ -759,8 +931,7 @@ class GurneyPass extends Staging {
     // The brake catches and an arm slips out from under the sheet.
     const fall = smooth(this.pt, 0, .28);
     this.gurney.arm.rotation.z = (Math.PI / 2 - .12) * (1 - fall) + .1 * Math.exp(-this.pt * 2) * Math.sin(this.pt * 9);
-    if (this.pt > 3 && (unseen(look) || look.dist > 11)) return false;
-    return this.pt < 15;
+    return this.leave(look, 3, 11);
   }
 }
 
@@ -796,7 +967,7 @@ class LiftCrowd extends Staging {
       mesh(pivot, new THREE.BoxGeometry(.012, 2.4, .024), lambert(0x2c302f), -side * 1.115, 0, 0);
       return pivot;
     });
-    this.crowd = plane(this.root, paint(256, 256, drawCrowd), 2.24, 2.4, { color: 0x999999, y: 1.2, z: 3.752, fallback: 0x1a211c });
+    this.crowd = plane(this.root, paint(512, 512, drawCrowd), 2.24, 2.4, { color: 0x999999, y: 1.2, z: 3.752, fallback: 0x1a211c });
     this.crowd.rotation.y = Math.PI; this.crowd.renderOrder = 0; this.crowd.material.opacity = 1; this.crowd.material.transparent = false; this.crowd.material.depthWrite = true;
     this.lamp = mesh(this.root, new THREE.BoxGeometry(.34, .05, .02), basic(0xffb84a), 0, 2.62, 3.69);
     this.env.audio?.playElevatorChime?.();
@@ -831,9 +1002,13 @@ const OWN_VOICE = Object.freeze([
   '「我已經交班了。現在拿著手電筒的那個，是誰？」'
 ]);
 
-// 聽筒裡是自己的聲音；話說完，整層的燈一起滅。
+// 牆上的院內電話響了。聽筒裡是自己的聲音；話說完，整層的燈一起滅。
 class PhoneBlackout extends Staging {
   static stage(env) {
+    // A handset on the next stretch of plain wall, where the player can see it ring.
+    const wall = wallAhead(env, [4.2, 3.4, 5.2, 6.2, 2.8], .35);
+    if (wall) return new PhoneBlackout(env, null, wall);
+    // Otherwise it is a telephone this floor already has, somewhere in earshot.
     const eye = env.controller.position;
     let point = null, best = 14;
     try {
@@ -844,26 +1019,66 @@ class PhoneBlackout extends Staging {
         if (d > 2 && d < best) { best = d; point = p; }
       });
     } catch {}
-    if (!point) {
-      const f = horizontalForward(env);
-      point = new THREE.Vector3(eye.x - f.x * 4.5 - f.z * 2, groundY(env) + 1.1, eye.z - f.z * 4.5 + f.x * 2);
-    }
-    return new PhoneBlackout(env, point);
+    return point ? new PhoneBlackout(env, point, null) : null;
   }
-  constructor(env, point) {
+  constructor(env, point, wall) {
     super(env, 'phone_blackout');
-    this.point = point;
+    if (wall) {
+      mountOnWall(this.root, wall, 1.42, .002);
+      this.buildPhone();
+      point = this.root.position.clone();
+    }
+    this.point = point; this.anchor = point.clone();
     this.line = OWN_VOICE[Math.floor(env.random() * OWN_VOICE.length) % OWN_VOICE.length];
     this.dark = env.reduced ? .5 : .1;
     this.cue('phoneRing', point);
-    this.maxLife = 20;
+    this.maxLife = 24;
+    if (wall) this.arriveInDip();
+  }
+  // An old ward wall set: back plate, keypad, line lamp, handset on a cord.
+  buildPhone() {
+    const shell = lambert(0xb6b09a, { emissive: 0x0c0c0a }), dark = lambert(0x1a1c1b), steel = lambert(0x7d8582);
+    mesh(this.root, new THREE.BoxGeometry(.3, .44, .012), steel, 0, 0, .006);
+    mesh(this.root, new THREE.BoxGeometry(.2, .3, .07), shell, 0, -.02, .047);
+    mesh(this.root, new THREE.BoxGeometry(.13, .13, .006), dark, 0, -.075, .085);
+    const key = basic(0x8d8875);
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++) {
+      mesh(this.root, new THREE.BoxGeometry(.026, .018, .006), key, -.038 + col * .038, -.03 - row * .03, .09);
+    }
+    mesh(this.root, new THREE.BoxGeometry(.17, .028, .05), dark, 0, .085, .1);
+    this.lineLamp = mesh(this.root, new THREE.BoxGeometry(.034, .014, .008), basic(0x2a0907), .066, .03, .084);
+    const handset = parent => {
+      const group = new THREE.Group(); parent.add(group);
+      mesh(group, new THREE.BoxGeometry(.2, .036, .04), dark);
+      for (const x of [-.085, .085]) mesh(group, new THREE.BoxGeometry(.055, .05, .055), dark, x, -.012, 0);
+      return group;
+    };
+    this.cradled = handset(this.root); this.cradled.position.set(0, .118, .115);
+    // Off the hook it hangs from the bottom of the set and swings.
+    this.hang = new THREE.Group(); this.hang.position.set(-.07, -.17, .06); this.hang.visible = false; this.root.add(this.hang);
+    this.cord = mesh(this.hang, new THREE.CylinderGeometry(.005, .005, 1, 5), dark, 0, -.5, 0);
+    this.dropped = handset(this.hang); this.dropped.rotation.z = Math.PI / 2;
+  }
+  hangBy(length, swing) {
+    this.cord.scale.y = length; this.cord.position.y = -length / 2;
+    this.dropped.position.y = -length - .09;
+    this.hang.rotation.z = swing;
   }
   step() {
+    const look = gaze(this.env, this.anchor);
+    if (this.hang?.visible) {
+      // The handset drops to the end of its cord and settles.
+      const t = this.t - this.fellAt;
+      this.hangBy(.06 + .5 * smooth(t, 0, .32), this.env.reduced ? 0 : .5 * Math.exp(-t * .8) * Math.sin(t * 4.2) * smooth(t, .2, .5));
+    }
     if (this.phase === 'precursor') {
+      // The line lamp follows the two rings, a little over once a second.
+      if (this.lineLamp) this.lineLamp.material.color.setHex(this.pt < 1.8 && (this.env.reduced || this.pt % .9 < .46) ? 0xff3a22 : 0x2a0907);
       if (this.pt > 2.3 && !this.spoke) {
         this.spoke = true;
         this.cue('ownVoice', this.point);
         this.env.subtitle('聽筒', this.line, 3200);
+        if (this.hang) { this.cradled.visible = false; this.hang.visible = true; this.fellAt = this.t; this.lineLamp.material.color.setHex(0xff3a22); }
       }
       if (this.pt > 5.3) { this.to('payoff'); this.cue('breaker'); this.env.shock('blackout', .35); }
       return true;
@@ -872,13 +1087,15 @@ class PhoneBlackout extends Staging {
       // One slow fall into the dark. Nothing flickers.
       const fall = this.env.reduced ? 1.1 : .32;
       this.env.lamp(1 - (1 - this.dark) * smooth(this.pt, 0, fall));
+      if (this.lineLamp) this.lineLamp.material.color.setHex(0x2a0907);
       if (this.pt > 1.1 && !this.ran) { this.ran = true; this.cue('runPast', this.point); }
       if (this.pt > 2.9 && !this.breathed) { this.breathed = true; this.env.audio?.playThreatApproach?.('breath'); }
       if (this.pt > 4.2) { this.to('aftermath'); this.cue('lightDip'); }
       return true;
     }
     this.env.lamp(this.dark + (1 - this.dark) * smooth(this.pt, 0, 1.3));
-    return this.pt < 1.9;
+    // The handset is left hanging until the player looks away.
+    return this.hang ? this.leave(look, 2.4) : this.pt < 1.9;
   }
 }
 
@@ -997,6 +1214,7 @@ class WheelchairTurn extends Staging {
     this.yaw0 = Math.atan2(away.x, away.z) + (env.random() - .5) * .5;
     this.chair.root.rotation.y = this.yaw0;
     this.maxLife = 34;
+    this.arriveInDip();
   }
   step(dt) {
     const p = this.chair.root.position;
@@ -1024,8 +1242,7 @@ class WheelchairTurn extends Staging {
       if (this.pt > 2.25) { this.to('aftermath'); this.env.audio?.playDoorLockClack?.(); }
       return true;
     }
-    if (this.pt > 2.5 && (unseen(look) || look.dist > 11)) return false;
-    return this.pt < 16;
+    return this.leave(look, 2.5, 11);
   }
 }
 
@@ -1034,8 +1251,10 @@ class TorchFace extends Staging {
   static stage(env) {
     if (!env.torchOn) return null;
     const eye = env.controller.position, f = horizontalForward(env).clone();
-    for (const side of env.random() < .5 ? [1, -1] : [-1, 1]) {
-      const dir = f.clone().applyAxisAngle(UP, side * 1.22);
+    // Just outside the beam; a narrow hall pushes it further round to the front.
+    const sides = env.random() < .5 ? [1, -1] : [-1, 1];
+    for (const angle of [1.22, .98]) for (const side of sides) {
+      const dir = f.clone().applyAxisAngle(UP, side * angle);
       if (freeRun(env, eye.x, eye.z, dir.x, dir.z, 1.9, .15) < 1.55) continue;
       return new TorchFace(env, new THREE.Vector3(eye.x + dir.x * 1.5, groundY(env), eye.z + dir.z * 1.5));
     }
@@ -1079,7 +1298,8 @@ class TorchFace extends Staging {
       p.copy(this.from).addScaledVector(this.lunge, k * this.reach);
       this.figure.head.rotation.z = .3 * k;
       this.figure.face.scale.y = 1 + .22 * k;
-      if (this.pt > .58) { this.to('aftermath'); this.figure.root.visible = false; this.cue('settle'); }
+      // A player still walking forward must not pass through it.
+      if (this.pt > .58 || look.dist < .6) { this.to('aftermath'); this.figure.root.visible = false; this.cue('settle'); }
       return true;
     }
     return this.pt < 1.6;

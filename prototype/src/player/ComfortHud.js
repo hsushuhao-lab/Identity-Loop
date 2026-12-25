@@ -5,7 +5,8 @@ import { PLAYER_WALK_SPEED } from './FPSController.js';
 
 export function installComfortHud(controller, comfort = sharedComfort) {
   const vignette = document.createElement('div');
-  vignette.id = 'comfort-vignette';
+  // Not 'comfort-vignette': that id belongs to the settings checkbox for this effect.
+  vignette.id = 'comfort-edge-shade';
   vignette.setAttribute('aria-hidden', 'true');
   const hint = document.createElement('div');
   hint.id = 'look-hint';

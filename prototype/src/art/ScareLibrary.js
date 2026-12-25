@@ -19,6 +19,7 @@ export const SCARE_PHASES = Object.freeze(['precursor', 'payoff', 'aftermath']);
 // minEvidence: story progress gate, counted in collected evidence.
 // needs: capabilities the director reports for the current moment.
 // flash: the staging dims the lights; reduced motion gets one slow dim instead.
+//        Held back for a minute after a story beat (ctx.afterBeat).
 export const SCARE_CATALOG = Object.freeze([
   { id: 'behind_guard', label: '背後的巡夜警衛', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['guard'], cooldown: [118, 188] },
   { id: 'shoulder_tap_guard', label: '拍肩後回頭', tier: 3, floors: HALL_FLOORS, minCount: 2, minEvidence: 0, needs: ['guard'], cooldown: [130, 200] },
@@ -117,8 +118,10 @@ export class ScareScheduler {
     this.tension = Math.max(0, this.tension - dt / 360);
   }
 
-  tierCap({ time = '18:00', count = this.count } = {}) {
+  tierCap({ time = '18:00', count = this.count, afterBeat = false } = {}) {
     let cap = count < 1 ? 2 : 3;
+    // Right after a discovery nothing comes at the player.
+    if (afterBeat) cap = Math.min(cap, 2);
     if (!isDeepNight(time) && count < 3) cap = Math.min(cap, 2);
     if (this.lastTier >= 3) cap = Math.min(cap, 2);
     if (this.tension > 0.78) cap = 1;
@@ -134,6 +137,8 @@ export class ScareScheduler {
     const caps = ctx.caps || new Set();
     if (entry.needs.some(need => !caps.has(need))) return false;
     if (ctx.exclude?.has?.(entry.id)) return false;
+    // A floor-wide light failure would bury the beat the player just read.
+    if (ctx.afterBeat && entry.flash) return false;
     return entry.tier <= this.tierCap(ctx);
   }
 
@@ -162,9 +167,11 @@ export class ScareScheduler {
       // catalogue still has a candidate, otherwise keep the remainder.
       const fresh = this.catalog.some(entry => !this.bag.includes(entry.id) && this.allows(entry, ctx));
       if (!fresh) return null;
+      // Whatever this moment held back goes to the front of the new bag,
+      // so a run of bad timing can never starve a scare out of the shift.
       const keep = this.bag;
       this.refill();
-      this.bag = this.bag.filter(id => !keep.includes(id)).concat(keep);
+      this.bag = keep.concat(this.bag.filter(id => !keep.includes(id)));
     }
     return null;
   }

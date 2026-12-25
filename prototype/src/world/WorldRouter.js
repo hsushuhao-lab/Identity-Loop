@@ -1,5 +1,6 @@
 import {groupContactShadows} from '../art/ShadowBudget.js';
 import {installGardens} from '../art/HospitalGardens.js';
+import {installExplorationProps} from '../art/ExplorationProps.js';
 // WorldRouter.js - Milestone M13: Central Scene/Zone Router, Traversal Verification & Debug Spawns
 import * as THREE from 'three';
 import { applyZoneLighting } from '../art/VisualProfile.js';
@@ -179,6 +180,7 @@ export class WorldRouter {
     installGardens(this.activeZoneInstance,zoneId);
     this.installReadySurfaceKit(zoneId,this.activeZoneInstance);
     floorStateManager.apply(zoneId,this.activeZoneInstance);
+    installExplorationProps(this.activeZoneInstance,zoneId);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
 
     // The new wards have an authored light plan. Do not multiply shader lights
