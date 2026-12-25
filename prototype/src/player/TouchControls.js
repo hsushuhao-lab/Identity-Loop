@@ -82,8 +82,11 @@ export class TouchControls {
     };
     // A mouse press or a real mouse movement hands the view back to the mouse.
     // Touch never reports pointerType "mouse", so a tap cannot undo itself.
+    // A phone has no fine pointer at all: anything mouse-like there is synthetic
+    // and must never take the on-screen controls away.
+    const hasFinePointer = () => typeof matchMedia !== 'function' || matchMedia('(any-pointer: fine)').matches !== false;
     this.leaveTouch = e => {
-      if (!this.active || e?.pointerType !== 'mouse') return;
+      if (!this.active || e?.pointerType !== 'mouse' || !hasFinePointer()) return;
       if (e.type === 'pointermove' && Math.hypot(e.movementX || 0, e.movementY || 0) < 2) return;
       this.reset();
       this.setActive(false);

@@ -129,6 +129,17 @@ jobs:
           node scripts/test-player-experience-upgrade.mjs
           node scripts/test-horror-and-mainline-balance.mjs
           node scripts/test-opening-counterplay-and-bundle.mjs
+          node scripts/test-comfort-controls.mjs
+          node scripts/test-dialogue-stage.mjs
+          node scripts/test-scare-library.mjs
+          node scripts/test-knife-stalker.mjs
+          node scripts/test-knife-stalker-floors.mjs
+          node scripts/test-exploration.mjs
+          node scripts/test-save-resilience.mjs
+          node scripts/test-step-resume.mjs
+          node test_ground_movement_qa.js
+          node scripts/test-208-316-clearance.mjs
+          node scripts/test-distant-landscape.mjs
       - name: Report runtime asset budget
         if: steps.freshness.outputs.current == 'true'
         working-directory: prototype

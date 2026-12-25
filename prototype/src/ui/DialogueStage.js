@@ -238,6 +238,18 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
   const scrim = el('div'); scrim.id = 'ds-scrim'; scrim.setAttribute('aria-hidden', 'true');
   doc.body.append(scrim);
 
+  // A conversation can be dropped by clearing the sequence directly. The stage
+  // must never outlive the conversation it frames, or it would keep the touch
+  // controls hidden with nothing on screen to dismiss.
+  if (ui) {
+    let sequence = ui.dialogueSequence ?? null;
+    Object.defineProperty(ui, 'dialogueSequence', {
+      configurable: true, enumerable: true,
+      get: () => sequence,
+      set: value => { sequence = value; if (!value) dialogueStage.lineEnd(); }
+    });
+  }
+
   const session = new StageSession({
     onOpen: () => doc.body.classList.add('ds-on'),
     onClose: () => {

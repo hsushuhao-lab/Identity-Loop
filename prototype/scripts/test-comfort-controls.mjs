@@ -62,7 +62,7 @@ async function world(run, { reducedMotion = false, coarse = false } = {}) {
   const win = eventTarget();
   Object.assign(globalThis, {
     document: doc, window: win, innerWidth: 1280, innerHeight: 720,
-    matchMedia: query => ({ matches: /reduced-motion/.test(query) ? reducedMotion : /coarse/.test(query) ? coarse : false, addEventListener() {}, removeEventListener() {} }),
+    matchMedia: query => ({ matches: /reduced-motion/.test(query) ? reducedMotion : /any-pointer: fine/.test(query) ? !coarse : /coarse/.test(query) ? coarse : false, addEventListener() {}, removeEventListener() {} }),
     MutationObserver: class { observe() {} disconnect() {} }
   });
   const { FPSController, PLAYER_WALK_SPEED, PLAYER_SPRINT_SPEED, SPRINT_FOV_KICK } = await import('../src/player/FPSController.js');
@@ -232,6 +232,20 @@ test('arrow keys on a slider adjust the slider; text fields keep every key; the 
   await w.fire('keyup', document.body, { code: 'ArrowUp' });
   assert.equal(w.controller.keys.forward, false);
 }));
+
+test('a phone without any fine pointer never loses its on-screen controls to mouse-like events', async () => {
+  const { TouchControls } = await import('../src/player/TouchControls.js');
+  await world(async w => {
+    const touch = new TouchControls(w.controller, { blocked: () => false, inspect() {}, journal() {}, continueDialogue() {}, hasDialogue: () => false });
+    try {
+      touch.setActive(true);
+      await w.press(w.canvas);
+      await w.fire('pointermove', w.canvas, { movementX: 30, movementY: 12 });
+      assert.equal(w.controller.touchMode, true, 'synthetic mouse events on a touch-only device keep touch mode');
+      assert.equal(document.body.classList.contains('touch-mode'), true);
+    } finally { touch.dispose?.(); }
+  }, { coarse: true });
+});
 
 test('touch mode ends as soon as the mouse is used again, and never from a touch or a resting mouse', async () => {
   const { TouchControls } = await import('../src/player/TouchControls.js');

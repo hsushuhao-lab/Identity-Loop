@@ -68,7 +68,8 @@ export default defineConfig({
         return html.replace(/<link rel="stylesheet" crossorigin href="\.\/(assets\/index-[^"]+\.css)">/g,(link,file)=>{
           const css=String(bundle[file].source);
           // Vite embeds the paper grain as a self-contained SVG, including its own url(#grain).
-          const external=css.replace(/url\("data:image\/[^"]*"\)/gi,'');
+          // A bare fragment such as url(#ds-oil) points into this document, not at a file.
+          const external=css.replace(/url\("data:image\/[^"]*"\)/gi,'').replace(/url\(#[\w-]+\)/g,'');
           return /url\(|image-set\(|@import/i.test(external)?link:`<style>${css}</style>`;
         });
       }}
