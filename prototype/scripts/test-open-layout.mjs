@@ -31,8 +31,8 @@ for(const [floor,id] of Object.entries(zones)){
       const opening=new T.Box3().setFromCenterAndSize(new T.Vector3(x,1,depth),new T.Vector3(w,1.8,d));
       assert(!blockers.some(b=>b.intersectsBox(opening)),'4B threshold obstructed');
     }
-    const files=z.interactables.filter(o=>o.userData.type==='ward4b_file');
-    assert.equal(files.length,3);
+    assert(!z.interactables.some(o=>o.userData.type==='ward4b_file'));
+    const files=['phone','lift','cooler'].map(name=>z.zoneGroup.getObjectByName('Ward4B_'+name));
     for(const o of files){
       const v=new T.Vector3(0,0,1).applyQuaternion(o.quaternion);
       const origin=o.position.clone().addScaledVector(v,1.45);origin.y=1.35;

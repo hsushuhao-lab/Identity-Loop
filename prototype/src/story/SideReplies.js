@@ -7,7 +7,8 @@
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { callWitness, guardRecording } from './LastCall.js';
 import { testimony } from './NightInterviews.js';
-import { reviewDossier, wardOutcome } from './WardTape.js';
+import { reviewDossier } from './WardTape.js';
+import { backupVoice } from './WardWitnesses.js';
 import { storyStep } from './StoryScript.js';
 import { bridgeReply, callsAnswered, lastLine, lineReport, offerLastLine, offerRainPhrase, offerSwitchboard, rainPhrase } from './NightPromises.js';
 
@@ -21,31 +22,23 @@ const REMARKS=[
     :e['interview:sealed']?(e['copy:original']
       ?'「我把複寫聯傳下去了。樓下說對得上，不必拆信封。你先聽聽，裡面怎麼還有人在呼吸？」'
       :'「你的匿名件被退回來了。你聽，信封裡有個人一直在喘氣。」'):''],
-  ['ward',(e,run)=>{const ward=wardOutcome(run);return ward?'「'+ward.guard+'」':'';}],
-  ['number',e=>{
-    const call=e['rule:gallery:first_campus_1f'];
-    return !call?'':call.category==='witness'
-      ?'「你把號碼牌還給她了。她爸等了整晚，等的就是有人肯把她當成還沒走的人。」'
-      :'「你點過名以後，門禁一直在響。每一筆都是十七號，每一筆用的都是你的卡。」';
-  }],
   ['child',e=>guardRecording(e)||'','王世榮・值勤錄音'],
   ['line',e=>lineReport(e)]
 ];
 export function guardRemarks(run){
   const heard=run.heard||[];
-  return REMARKS.map(([id,say,speaker='王世榮'])=>({id,speaker,text:say(run.evidence||{},run)}))
+  return REMARKS.map(([id,say,speaker='王世榮'])=>({id,speaker,text:say(run.evidence||{})}))
     .filter(item=>item.text&&!heard.includes(item.id));
 }
 
 /** Who is on the intercom when the player sits down at the review desk. */
 export function basementVoices(run){
-  const e=run.evidence||{},ward=wardOutcome(run);
-  return [testimony(run.currentIdentity,e),callWitness(e),ward?.backup,
-    ward&&{speaker:ward.speaker,text:'「'+ward.reply+'」'}].filter(Boolean);
+  const e=run.evidence||{};
+  return [testimony(run.currentIdentity,e),callWitness(e),backupVoice(run.wardTape)].filter(Boolean);
 }
 /** The desk takes a case only from someone who has found part of one. */
 export const sideCaseReady=run=>!run.runEnded&&!run.evidence?.['archive:verdict']&&
-  (run.wardTape?.stage==='done'||reviewDossier(run).corroborated||basementVoices(run).length>0);
+  (reviewDossier(run).corroborated||basementVoices(run).length>0);
 
 /**
  * What can be done beside the route right now.

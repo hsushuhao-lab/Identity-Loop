@@ -756,7 +756,7 @@ test('Neutral shift tasks, spoiler scrubbing, WardDialogue de-escalation, and CS
   const wardSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/ui/WardDialogue.js'), 'utf8');
   assert.doesNotMatch(wardSrc, /if\(stop==='ring'\)card\.toggle\(\)/, '4F rules modal must not hijack player automatically on arrival');
   assert.match(wardSrc, /醫院守則/);
-  for (const required of ['四樓病房', '出院原件覆核台', '已收件', '繼續查房', '收好覆核聯', '收起守則']) {
+  for (const required of ['四樓病房', '出院原件覆核台', '已收件', '鬆開安妮的手', '結束交談', '再問一件事', '收好覆核聯', '收起守則']) {
     assert.ok(wardSrc.includes(required), `WardDialogue.js must preserve ${required}`);
   }
 

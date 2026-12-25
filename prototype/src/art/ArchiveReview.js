@@ -51,10 +51,10 @@ export function buildArchiveReview(zone){
   const sign=(x,y,z,rotationY,code,title,subtitle,width=2)=>SignAnchor.buildWallPlaque({
     scene:root,x,y,z,rotationY,width,height:.55,code,title,subtitle,header:'病歷管理室　／　封存原件'
   });
-  sign(2.85,2.12,-15.82,0,'→','出院原件覆核台','右側黃線　／　1998・2018',2.2);
+  sign(2.85,2.12,-15.82,0,'→','出院原件覆核台','右側黃線　／　1998',2.2);
   sign(4.82,2.79,-11,-Math.PI/2,'B2','原始卷宗覆核室','直行至綠色螢幕');
   sign(5.18,2.79,-11,Math.PI/2,'↑','返回驗證區','出門左轉往逃生門');
-  sign(13.82,2.04,-11,-Math.PI/2,'02','出院原件覆核台','1998・2018　／　兩案併查',2.5);
+  sign(13.82,2.04,-11,-Math.PI/2,'02','出院原件覆核台','1998　／　夜班名冊',2.5);
   const block=(x,z,w,h,d)=>colliders.push(new THREE.Box3(
     new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,h,z+d/2)));
   addModel(root,'B2_ReviewFittings',s=>{
@@ -97,11 +97,11 @@ export function buildArchiveReview(zone){
   const {hitbox}=buildLegacyArchiveTerminal({
     parent:root,materials:gf.materials,position:[12.65,.9,-11],rotationY:-Math.PI/2,
     id:'B2_FINAL_TERMINAL',type:'archive_document',label:'查閱出院原件覆核台',
-    name:'B2_ReviewTerminal',screenTitle:'REVIEW / 1998 + 2018'
+    name:'B2_ReviewTerminal',screenTitle:'1998 夜班名冊'
   });
-  Object.assign(hitbox.userData,{documentTitle:'出院原件覆核台　／　雙案比對',pages:[
+  Object.assign(hitbox.userData,{documentTitle:'出院原件覆核台　／　1998 夜班名冊',pages:[
     '1998　火災當夜\n\n夜班名冊上，一個姓名被劃掉了。蓋在上面的「已離院」壓住了那一筆，卻沒有壓到下面的複寫紙。\n\n底聯上，那個人還在。',
-    '2018.10.13　四樓病房\n\n04:10　要求補簽出院。家屬的話錄在背面：「他連眼睛都沒睜開，是誰扶他出去的？」\n\n兩份名冊，隔了二十年。「已離院」的右下角，同樣缺了一塊。'
+    '「已離院」的章右下角缺了一塊。\n\n整張名冊上，只有這一個章蓋在人名上面。蓋章的人沒有簽名。'
   ]});
   interactables.push(hitbox);
 
@@ -132,7 +132,7 @@ export function buildArchiveReview(zone){
     bench.position.set(8.6,0,z);block(8.6,z,2.2,.936,.94);
     const copy=side<0;
     dressEvidenceTable(root,z,copy);
-    sign(9.5,2.76,-11+side*3.82,copy?0:Math.PI,copy?'1998':'2018',copy?'夜班名冊底聯':'出院章移交簿','證物留存　／　限室內閱覽');
+    sign(9.5,2.76,-11+side*3.82,copy?0:Math.PI,'1998',copy?'夜班名冊底聯':'出院章移交簿','證物留存　／　限室內閱覽');
     const exhibit=addModel(root,copy?'B2_Duplicate':'B2_Seal',s=>{
       s.box(0,.042,0,.72,.084,.52,brass);
       s.box(0,.089,0,.682,.01,.473,paper);
@@ -149,8 +149,8 @@ export function buildArchiveReview(zone){
     });
     exhibit.position.set(8.6,.936,z-side*.085);
     exhibit.userData={interactable:true,type:'archive_document',id:copy?'B2_CARBON_COPY':'B2_NAME_STAMP',
-      label:copy?'翻開夜班名冊底聯':'檢查缺角的出院章',documentTitle:copy?'1998　／　複寫紙夾層':'2018　／　印章移交簿',
-      pages:[copy?'我掀開藍色複寫紙。上聯已經劃去的名字，在底下還是完整的一行。\n\n旁邊有鉛筆字：「如果我也不見了，把底下這張留給家屬。」':'「舊章右下角缺損，應予銷毀。」\n\n移交簿上貼著一枚二十年前的試印。我把章翻過來。木頭上那道裂口，一直裂進掌心。\n\n保管人一欄還溼著，指腹沾了一點紅。']};
+      label:copy?'翻開夜班名冊底聯':'檢查缺角的出院章',documentTitle:copy?'1998　／　複寫紙夾層':'1998　／　印章移交簿',
+      pages:[copy?'我掀開藍色複寫紙。上聯已經劃去的名字，在底下還是完整的一行。\n\n旁邊有鉛筆字：「如果我也不見了，把底下這張留給家屬。」':'「舊章右下角缺損，應予銷毀。」\n\n移交簿上貼著一枚試印，缺角跟名冊上那一個一樣。\n\n日期是火災之後。保管人那一欄沒有人簽名。']};
     interactables.push(exhibit);
   }
 }

@@ -26,7 +26,7 @@ export class B1DispatchHub {
 
     SignAnchor.buildWallPlaque({
       scene:this.zoneGroup,x:-7.1,y:2.35,z:2.82,rotationY:0,width:1.75,height:.48,
-      code:'B1',title:'救護車接駁調度室',subtitle:'AMBULANCE / LOGISTICS DISPATCH',header:'地下後勤網絡'
+      code:'B1',title:'救護車接駁調度室',subtitle:'出車請登記人數',header:'地下後勤網絡'
     });
 
     const vehicle=buildDispatchVehicle(this.zoneGroup,m);
@@ -87,7 +87,7 @@ export class B1DispatchHub {
     liftHit.userData={interactable:false,id:'CHEN_DISPATCH_SERVICE_LIFT',type:'chen_dispatch_service_lift',label:isIdentityRouteMode()?'後勤工務電梯：回三樓':'搭乘後勤工務電梯返回 3F'};
     this.zoneGroup.add(liftHit);this.interactables.push(liftHit);this.serviceLiftHit=liftHit;
     const panel=solid(lift,m.metal,[-.075,1.25,1.33],[.07,.34,.18]);panel.name='B1_ServiceLift_CallPanel';
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:8.838,y:2.75,z:-4.2,rotationY:-Math.PI/2,width:1.65,height:.38,code:'B1',title:'後勤工務電梯',subtitle:'3F / 316 ACCESS',header:''});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:8.838,y:2.75,z:-4.2,rotationY:-Math.PI/2,width:1.65,height:.38,code:'B1',title:'後勤工務電梯',subtitle:'直達三樓',header:''});
 
     // Route map / pipes reinforce the logistics identity without naming the player.
     const mapCanvas=document.createElement('canvas');mapCanvas.width=1000;mapCanvas.height=620;

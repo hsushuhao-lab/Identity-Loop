@@ -82,7 +82,7 @@ export function ordinaryRoom(zone,walls,{id,label=id+' 病房',rect,side,door,ki
   const plaqueOffset=.115;
   const plaqueX=kind==='storage'?x:x+(alongX?-1.5:outward[0]*plaqueOffset);
   const plaqueZ=kind==='storage'?z+outward[1]*plaqueOffset:z+(alongX?outward[1]*plaqueOffset:-1.5);
-  SignAnchor.buildWallPlaque({scene:zone.zoneGroup,x:plaqueX,y:kind==='storage'?2.62:1.75,z:plaqueZ,rotationY:yaw,width:1,height:.34,code:id,title:label.replace(id,'').trim(),subtitle:'',header:''});
+  SignAnchor.buildWallPlaque({scene:zone.zoneGroup,x:plaqueX,y:kind==='storage'?2.62:1.75,z:plaqueZ,rotationY:yaw,width:1,height:.34,code:kind==='storage'?'':id,title:label.replace(id,'').trim(),subtitle:'',header:''});
 
   if(kind==='ward'){
     const dx=Math.min(1.4,(x2-x1)*.28),dz=Math.min(2.2,(z2-z1)*.28);

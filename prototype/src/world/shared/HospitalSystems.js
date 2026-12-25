@@ -25,18 +25,18 @@ export function installHospitalSystems(zone, zoneId, simulation) {
   box(shelf,[1.95,.06,.60],[3.05,.80,-2.4],metal);
   for(const x of [2.17,3.93])for(const z of [-2.62,-2.18])box(shelf,[.035,.77,.035],[x,.385,z],metal);
   zone.colliders.push(new THREE.Box3(new THREE.Vector3(2.075,0,-2.70),new THREE.Vector3(4.025,.83,-2.10)));
-  const terminal = anchor('HOSPITAL_TERMINAL', '查看護理站夜間設備', [2.3, .83, -2.4]);
+  const terminal = anchor('HOSPITAL_TERMINAL', '翻看夜間呼叫紀錄', [2.3, .83, -2.4]);
   box(terminal, [.46,.32,.055], [0,.20,0], dark);
   box(terminal, [.40,.25,.012], [0,.20,.0325], screen);
   box(terminal, [.30,.035,.23], [0,.0175,.09], metal);
   box(terminal,[.045,.07,.035],[0,.060,0],metal);
-  const phone = anchor('HOSPITAL_PHONE', '撥打院內分機', [3.12,.83,-2.25]);
+  const phone = anchor('HOSPITAL_PHONE', '拿起護理站的分機', [3.12,.83,-2.25]);
   hospitalPhone(phone,'708');
-  const badge = anchor('HOSPITAL_BADGE', '核對夜間門禁紀錄', [3.75,.83,-2.28]);
+  const badge = new THREE.Group(); badge.name='HospitalSystems_BadgeReader'; badge.position.set(3.75,.83,-2.28); group.add(badge); // a reader, only part of the shelf
   box(badge,[.19,.26,.07],[0,.13,0],dark);
   box(badge,[.13,.055,.015],[0,.17,.042],screen);
   const lamp = new THREE.PointLight(0xb4cfb8, .5, 4, 2); lamp.position.set(2.4,2.2,-2.8); group.add(lamp);
-  const wheelchair = anchor('HOSPITAL_WHEELCHAIR', '移動輪椅／查看收納袋', [pads[0][0],0,pads[0][1]]);
+  const wheelchair = anchor('HOSPITAL_WHEELCHAIR', '把輪椅推開', [pads[0][0],0,pads[0][1]]);
   const wheels = buildHospitalWheelchair(wheelchair);
   const collider = new THREE.Box3(); zone.colliders.push(collider);
   const placeChair = z => {

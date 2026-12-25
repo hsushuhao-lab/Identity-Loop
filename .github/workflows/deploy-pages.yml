@@ -96,7 +96,13 @@ jobs:
           node scripts/test-touch-tap-gestures.mjs
           node scripts/test-fullscreen-toggle.mjs
           node scripts/test-echo-survey.mjs
-          node scripts/test-echo-acoustics.mjs
+          node scripts/test-night-equipment.mjs
+          node scripts/test-task-words.mjs
+          node scripts/test-doorways-clear.mjs
+          node scripts/test-floor-shaders.mjs
+          node scripts/test-bedside-stays.mjs
+          node scripts/test-bridge-hall.mjs
+          node scripts/test-duty-rooms.mjs
           node scripts/test-m9-defer-recovery.mjs
           node scripts/test-archive-access-recovery.mjs
           node scripts/test-duty-log-status.mjs
@@ -104,7 +110,6 @@ jobs:
           node scripts/test-hospital-simulation.mjs
           node scripts/test-static-ward-beds.mjs
           node scripts/test-hospital-side-case.mjs
-          node scripts/test-signal-ledger-quest.mjs
           node scripts/test-hospital-surface-kit.mjs
           node scripts/test-station-prop-support.mjs
           node scripts/test-metric-surface.mjs
@@ -118,8 +123,9 @@ jobs:
           node scripts/test-opening-load-deadline.mjs
           node scripts/test-opening-materials.mjs
           node scripts/test-ceiling-grid.mjs
-          node scripts/test-flask-records.mjs --story-only
-          node scripts/test-flask-phone.mjs
+          node scripts/test-papers-on-line.mjs
+          node scripts/test-return-to-floor.mjs
+          node scripts/test-xiaoman.mjs
           node scripts/test-hillside-ferns.mjs
           node test_world_traversal_qa.js
           node test_screenshot_access_qa.js

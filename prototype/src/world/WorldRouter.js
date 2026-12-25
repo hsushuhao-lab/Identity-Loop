@@ -22,14 +22,13 @@ import {furnishNightRooms} from '../art/NightFurnishings.js';
 import { batchStaticWardBeds } from '../art/StaticWardBeds.js';
 import {installHospitalSurfaceKit,finishHospitalLighting} from '../art/HospitalSurfaceKit.js';
 import {isMaterialSurfaceReady} from '../art/MaterialRegistry.js';
-import {installSignalLedgerProps} from '../art/SignalLedgerProps.js';
 import {installEchoSurveyProps} from '../art/EchoSurveyProps.js';
 import {installNightInteriors} from '../art/NightInteriors.js';
 import {dressHospitalWalls} from '../art/HospitalWallpaper.js';
 import {installNightWear} from '../art/NightWear.js';
 import {installNightLitter} from '../art/NightLitter.js';
 import {installRuins} from '../art/Ruins.js';
-import {installFlaskKeepsakes} from '../art/FlaskKeepsakes.js';
+import {installBedsideCabinets} from '../art/BedsideCabinets.js';
 
 import {annexDoor} from './shared/AnnexDoor.js';
 import {zoneFactories,prepareAllFloors,installFloorWings} from './ZoneModules.js';
@@ -164,13 +163,12 @@ export class WorldRouter {
     if (this.hospitalSimulation) installHospitalSystems(this.activeZoneInstance, zoneId, this.hospitalSimulation);
     if(zoneId==='first_campus_4f')annexDoor(this.activeZoneInstance,[-11.82,0,1],Math.PI/2,'HOSPITAL_ANNEX_ENTRY','enter');
     if (zoneId === 'first_campus_4f') batchStaticWardBeds(this.activeZoneInstance);
-    if(zoneId==='first_campus_4f'&&this.hospitalSimulation)installSignalLedgerProps(this.activeZoneInstance);
     installEchoSurveyProps(this.activeZoneInstance,this.echoSurvey,zoneId,this.camera);
     applyExteriorTime(this.activeZoneInstance.zoneGroup,gameState.gameTime);
     installEraPosters(this.activeZoneInstance, zoneId);
     installNightInteriors(this.activeZoneInstance,zoneId);
     furnishNightRooms(this.activeZoneInstance,zoneId);
-    installFlaskKeepsakes(this.activeZoneInstance,zoneId);
+    installBedsideCabinets(this.activeZoneInstance,zoneId);
     installMemoryEvidence(this.activeZoneInstance, zoneId);
     installIdentityFloorPhoto(this.activeZoneInstance, zoneId);
     addTravelFixtures(this.activeZoneInstance, zoneId);
@@ -321,7 +319,7 @@ export class WorldRouter {
     const zone=this.activeZoneInstance;
     if(zone?.wings)showWings(zone,this.camera.position);
     zone?.swim?.(delta);
-    zone?.echoSurveyVisual?.update(delta,this.camera,{blocked:!this.controller?.enabled||this.controller?.tapNavigationBlocked?.(),hidden:globalThis.document?.hidden});
+    zone?.echoSurveyVisual?.update(delta,this.camera);
     if(this.activeZoneId==='first_campus_4f' && !zone.staticBedBatchComplete){
       zone.bedBatchWait=(zone.bedBatchWait||0)+delta;
       if(zone.bedBatchWait>=1){zone.bedBatchWait=0;batchStaticWardBeds(zone);}

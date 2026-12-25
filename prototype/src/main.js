@@ -33,13 +33,13 @@ import { IdentityRouteDirector } from './story/IdentityRouteDirector.js';
 import { ROUTE_STEPS } from './story/IdentityRoutes.js';
 import { anonymousNarrative, maskIdentity } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
-import { HospitalPanel } from './ui/HospitalPanel.js';
+import { LightSlots, shareLightLoops } from './art/LightSlots.js';
+import { FloorShaders } from './art/FloorShaders.js';
+import { NightEquipment } from './story/NightEquipment.js';
 import {VentCase} from './story/VentCase.js';
 import {HospitalExcursion} from './story/HospitalExcursion.js';
-import {SignalLedgerQuest} from './optional/SignalLedgerQuest.js';
-import {SignalLedgerPanel} from './ui/SignalLedgerPanel.js';
 import {EchoSurvey} from './optional/EchoSurvey.js';
-import {EchoSurveyPanel} from './ui/EchoSurveyPanel.js';
+import {WallRecording} from './story/WallRecording.js';
 import { TouchControls, installEvidenceZoom } from './player/TouchControls.js';
 import { QualitySettings } from './art/QualitySettings.js';
 import {zones as roundsZones,serviceFloors} from './story/OpenCase.js';
@@ -204,12 +204,9 @@ const debugFloors=(query.get('qa')==='story'&&!query.has('entryOnly'))||query.ha
 // Dispatch the asset queue's microtasks before lighting and reflections take the main thread.
 await new Promise(resolve=>setTimeout(resolve,0));
 RectAreaLightUniformsLib.init();
-// Keep one WebGL2 loop over the light panels. Unrolling duplicates the full
-// diffuse and specular area-light integrals for every lamp in every shader.
-THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
-  /#pragma unroll_loop_start(\s+for \( int i = 0; i < NUM_RECT_AREA_LIGHTS;[^}]*})\s+#pragma unroll_loop_end/,
-  '$1'
-);
+// Keep one WebGL2 loop over the lamps and light panels. Unrolling duplicates the full
+// light sums for every lamp in every shader (art/LightSlots.js).
+THREE.ShaderChunk.lights_fragment_begin=shareLightLoops(THREE.ShaderChunk.lights_fragment_begin);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -236,6 +233,8 @@ const output = new OutputPass();
 const paintStrength=paintNight(output);
 composer.addPass(output);
 const qualitySettings = new QualitySettings(renderer, composer, paintStrength);
+// Reading a program's log waits for it; only a developer wants the log.
+renderer.debug.checkShaderErrors=!!import.meta.env.DEV||query.get('debug')==='1';
 const settingsRoot=document.getElementById('quality-settings');
 if(exploring||!identityLoopMode){
   const home=document.createElement('a');
@@ -426,12 +425,8 @@ uiManager.openFieldNotes = () => {
   });
   return true;
 };
-const hospitalPanel = new HospitalPanel({ manager:uiManager.shiftManager, simulation: hospitalSimulation, controller, worldRouter,
-  context: () => ({ identity: identityManager.currentIdentity, seed: identityManager.runSave.runSeed, time: gameState.gameTime }),
-  onClose: soundCaption => {
-    controller.requestPointerLock();
-    if (soundCaption) uiManager.showSubtitle('現場', soundCaption, 2300);
-  } });
+const nightEquipment = new NightEquipment({ ui:uiManager, manager:uiManager.shiftManager, controller, worldRouter,
+  simulation: hospitalSimulation, stalker: () => runtime.stalkerEncounters || null, sound: soundManager });
 const touchControls = new TouchControls(controller, {
   blocked: () => Boolean(document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #asset-loading-mask, .identity-ending-playing, details#quality-settings[open], #identity-loop-panel.visible, dialog.ward-card[open]')),
   inspect: item => { if (item) uiManager.showSubtitle('觀察', identityLoopMode ? anonymousNarrative(item.label) : item.label, 3000); },
@@ -559,14 +554,13 @@ const hospitalCasePanel=new VentCase({simulation:hospitalSimulation,controller,w
 hospitalCasePanel.onTasks=text=>uiManager.renderTaskBoard('待辦任務',[{id:'service-check',state:'active',text,guide:()=>text}]);
 const hospitalExcursion=new HospitalExcursion({simulation:hospitalSimulation,worldRouter,controller,
   director:identityLoopMode?identityRouteDirector:null,gameState,uiManager,casePanel:hospitalCasePanel});
-const signalLedgerQuest=new SignalLedgerQuest({storage:hospitalStorage,runKey:identityLoopMode?identityManager.runSave.runSeed:'linear-session',identity:identityManager.currentIdentity||'LI'});
-const signalLedgerPanel=new SignalLedgerPanel({quest:signalLedgerQuest,controller,worldRouter,uiManager,
-  canOptIn:()=>controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!document.querySelector('.modal-overlay.active, .cutscene-overlay.active')&&!hospitalExcursion.transitioning&&(!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'))&&!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')});
 const echoSurvey=new EchoSurvey({storage:hospitalStorage,runKey:identityLoopMode?identityManager.runSave.runSeed:'linear-session'});
 worldRouter.echoSurvey=echoSurvey;
-const echoSurveyPanel=new EchoSurveyPanel({quest:echoSurvey,controller,worldRouter,uiManager,
-  returnToMainline:()=>hospitalExcursion.travel('return'),
-  canOptIn:()=>controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active')&&!hospitalExcursion.transitioning&&!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&(!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'))});
+const wallRecording=new WallRecording({quest:echoSurvey,ui:uiManager,sound:soundManager,onTape:()=>{
+  if(!identityLoopMode)return;
+  identityManager.recordEvidence({id:'paper:wall-tape',category:'paper',milestone:identityManager.currentRouteStep,visibleText:'四樓檢修廊　牆裡的錄音：四下，停，九下。'});
+  identityRouteDirector.renderObjective();
+}});
 const isBaseScareBlocked = () =>
   !controller.enabled ||
   !!uiManager.dialogueSequence ||
@@ -574,8 +568,6 @@ const isBaseScareBlocked = () =>
   !!identityRouteDirector.busy ||
   !!hospitalExcursion.active ||
   !!hospitalExcursion.transitioning ||
-  !!signalLedgerPanel.active ||
-  !!echoSurveyPanel.active ||
   !!document.querySelector('.modal-overlay.active,.cutscene-overlay.active,dialog.ward-card[open],#shift-sheet[open],#shift-menu:not([hidden]),#identity-loop-panel.visible,#quality-settings[open]') ||
   !!gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE') ||
   ['B2', 'M8', 'M9'].includes(identityRouteDirector.step);
@@ -611,6 +603,9 @@ nightThreatDirector = new NightThreatDirector({
   isTorchOn: () => !!torchSwitch.checked && nightThreatDirector.torchOverload <= 0,
   isTouchMode: () => document.body.classList.contains('touch-mode')
 });
+const lightSlots=new LightSlots(scene);
+const floorShaders=new FloorShaders({renderer,scene,lights:lightSlots,camera,composer,zone:()=>worldRouter.activeZoneInstance,veil:document.getElementById('floor-veil')});
+qualitySettings.floorReady=()=>floorShaders.ready();
 worldRouter.scareCast=new ScareCast({renderer,camera,scene,composer,
   opening:goldenOpeningShock,audio:soundManager,enabled:nightScareDirector.isEnabled});
 document.getElementById('rounds-scares')?.addEventListener('change', event => {
@@ -621,8 +616,8 @@ document.getElementById('rounds-scares')?.addEventListener('change', event => {
     nightScareDirector.clearActive();
   }
 });
-hospitalExcursion.beforeTravel=()=>{goldenOpeningShock.clearActive();nightThreatDirector.clearActive();nightScareDirector.clearActive();echoSurveyPanel.close();};
-worldRouter.beforeZoneChange=()=>{goldenOpeningShock.clearActive();nightThreatDirector.clearActive();nightScareDirector.clearActive();signalLedgerPanel.close();echoSurveyPanel.close({restore:false});};
+hospitalExcursion.beforeTravel=()=>{goldenOpeningShock.clearActive();nightThreatDirector.clearActive();nightScareDirector.clearActive();};
+worldRouter.beforeZoneChange=()=>{goldenOpeningShock.clearActive();nightThreatDirector.clearActive();nightScareDirector.clearActive();};
 // The other duty doctor. He shares the hall with no other scare, and never starts over a conversation, a page or a call.
 stalkerEncounters = installStalkerEncounters({
   controller, soundManager, uiManager, identityManager, nightScareDirector,
@@ -637,8 +632,6 @@ stalkerEncounters = installStalkerEncounters({
   routeProgress: () => ({ index: Number(identityManager.runSave.currentRouteStep) || 0, length: identityManager.route?.length || 16 }),
   journal: (id, text) => persistentMemory.addJournalNote(id, text)
 }, { worldRouter, hospitalExcursion, scaresSwitch: document.getElementById('rounds-scares') });
-gameState.addListener((event,data)=>{if(event==='flag_changed'&&data?.flag==='M8_IDENTITY_BATTLE_ACTIVE'&&gameState.getFlag(data.flag))echoSurveyPanel.close({restore:false});});
-gameState.addListener((event,data)=>{if(event==='flag_changed'&&data?.flag==='M8_IDENTITY_BATTLE_ACTIVE'&&gameState.getFlag(data.flag))signalLedgerPanel.close();});
 
 const actPresentationDirector=new ActPresentationDirector({
   gameState,
@@ -690,12 +683,13 @@ function restartFreshExperience(){
 }
 
 const runtime = {
+  floorShaders,
   identityLoopMode, exploring, identityManager, loadingMask, prefetchDestinationAssets,
   persistentMemory, scene, camera, renderer, output, qualitySettings, torchSwitch, torch, updateAir,
   torchSpill, controller, cinematicDirector, worldRouter, hospitalSimulation, dutyEvents, uiManager,
-  hospitalPanel, touchControls, identityLoopPanel, identityRouteDirector, warningLamp, sightings,
-  hospitalCasePanel, hospitalExcursion, signalLedgerQuest, signalLedgerPanel, echoSurvey,
-  echoSurveyPanel, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector, nightScareDirector,
+  nightEquipment, touchControls, identityLoopPanel, identityRouteDirector, warningLamp, sightings,
+  hospitalCasePanel, hospitalExcursion, echoSurvey,
+  wallRecording, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector, nightScareDirector,
   stalkerEncounters,
   actPresentationDirector, finalSuccessDirector, b2FireRecapDirector, itemBar,
   loopManager, restartFreshExperience,
@@ -714,7 +708,7 @@ const animate=createFrameLoop(runtime,interactions,linear);
 recoverStrandedInput=()=>{
   if(controller.enabled||loadingMask.isConnected||identityManager.runSave.runEnded||gameState.getFlag('GAME_COMPLETE'))return false;
   if(uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return false;
-  if(hospitalExcursion.active||hospitalExcursion.transitioning||signalLedgerPanel.active||echoSurveyPanel.active)return false;
+  if(hospitalExcursion.active||hospitalExcursion.transitioning)return false;
   if(document.querySelector('dialog[open],.modal-overlay.active,#identity-loop-panel.m9-open,#identity-loop-panel.ending-open'))return false;
   controller.resetInput?.();
   controller.enabled=true;
@@ -823,6 +817,7 @@ if (import.meta.env.DEV || urlParams.get('debug') === '1') {
 performance.mark('opening:world-ready');
 errorBoundary.started();
 animate();
+await floorShaders.settled();
 performance.mark('opening:render-submitted');
 window.openingScreen.done();
 loadingMask.remove();

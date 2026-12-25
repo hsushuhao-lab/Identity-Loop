@@ -3,6 +3,7 @@
 export default {
   M1: { label: "316 交班", time: "17:00", leave: [{"if":[["r",[2]],["f","LI_M1_WRITEOFF_PRESIGNED",["B"]]],"set":{"LI_M1_WRITEOFF_PRESIGNED":"A","LI_M1_SIGNED_BY_OTHER":"true"}}], beats: [
     // （扉頁｜只有第 1 輪出這三條，翻開值班簿時顯示，可重看，照 shared.md 7.0）
+    // 值班名冊（玩家簽名、蓋章）
     // 工程註：分機表照 shared.md 7.6，四輪都在，可重看。空鏈子旁放 shared.md 6.4 的紙條（第 1 輪：「刀我借走了。簽完還。」）。扉頁頁角有四個鉛筆數字，是電子櫃的密碼。
     { id: "1", goal: "在 316 簽到", bind: {"office":true,"ids":["DUTY_LOG"]}, play: [
       {"cue":"seated","if":[["r",[4]]]},
@@ -12,7 +13,9 @@ export default {
       {"who":"內心","text":"椅子是拉開的。椅墊還是溫的。","if":[["r",[2]]]},
       {"who":"內心","text":"值班簿旁有一條鏈子，尾端是空的。桌面被它刮出一道一道白痕。"},
       {"flyleaf":true,"if":[["r",[1]]]},
-      {"who":"內心","text":"筆尖停在紙上。我寫不出名字。我寫了：值班醫師。"},
+      {"who":"內心","text":"筆尖停在紙上。我寫不出名字。"},
+      {"register":true},
+      {"who":"內心","text":"我寫了：值班醫師。"},
       {"who":"內心","text":"底聯同一格已經有一行。墨是乾的。","if":[["r",[1]]]},
       {"who":"內心","text":"上面三行。紙快磨穿了。","if":[["r",[4]]]},
       {"who":"內心","text":"上面兩行。第二行最後一筆拖得很長，寫的人趕時間。","if":[["r",[3]]]},
@@ -56,7 +59,7 @@ export default {
   ] },
   M2: { label: "病房查房", time: null, leave: [{"if":[["r",[2]],["f","LI_M2_FOLLOW_ORDER",["B"]],["n","LI_M1_SIGNED_BY_OTHER",["true"]]],"set":{"LI_M2_FOLLOW_ORDER":"A","LI_M2_SIGNED_BY_OTHER":"true"}}], beats: [
     // 工程註：全線唯一一次「認錯→身體更正→證人改口」。後面三位證人認錯時都不講評。
-    { id: "1", goal: "到四樓護理站", bind: {"ids":["IDENTITY_4F_NURSE_STATION"]}, play: [
+    { id: "1", goal: "到四樓護理站找林婉真", bind: {"ids":["IDENTITY_4F_NURSE_STATION"]}, play: [
       {"who":"內心","text":"杯子已經在檯面上。","if":[["r",[3]]]},
       {"who":"林婉真","text":"「黑的，剛泡。408C 等你很久了。」","if":[["r",[1]]]},
       {"who":"林婉真","text":"「今天不喝了吧。你看起來像要下班的人。」","if":[["r",[4]]]},
@@ -86,7 +89,7 @@ export default {
     ] },
     // 後果：A：刮痕 +1；四樓變安靜；M7 拍 1，王世榮當面：「四樓報下來，那張你簽了『照單』。我這張你空著。」B：LI_DUTY_CALL_2000，林婉真來電：「系統寫的是你那台終端。」；M7 拍 1，王世榮當面：「四樓報下來，那張你扣著。我這張你也空著。」不加刮痕。
     // （兩邊都接）
-    { id: "4", goal: "回護理站找林婉真", bind: {"ids":["BED33_ASSIGNMENT","IDENTITY_4F_CLINICAL_CART"]}, play: [
+    { id: "4", goal: "回護理站找林婉真，看 0217 轉送單", bind: {"ids":["BED33_ASSIGNMENT","IDENTITY_4F_CLINICAL_CART"]}, play: [
       {"who":"林婉真","text":"「0217，急診的臨時編號，不是名字。單子說人已經送進 409-A，收件欄等我簽。我沒收到人。」"},
       {"who":"林婉真","text":"「開立是第一線章。」她抬頭看牆上的班表。「今晚第一線……是你？」"},
       {"who":"內心","text":"章是紅的。我把拇指收進掌心。"},
@@ -136,7 +139,7 @@ export default {
       {"note":"LI_ER_READ_STAMP"},
       {"note":"LI_ER_LIU"},
     ] },
-    // 後果：A：刮痕 +1；本步驟結尾，急診護理師：「0217 還掛在系統上。底下沒有人了。」；LI_ER_0033，急診護理師：「確認人是值班醫師。那就是你。」不硬失敗（這一筆底下有真人）。B：LI_ER_0033，急診護理師：「可是那時候櫃台只有你。」
+    // 後果：A：刮痕 +1；本步驟結尾，急診護理師：「0217 還掛在系統上。他說那不是他。」；LI_ER_0033，急診護理師：「確認人是值班醫師。那就是你。」不硬失敗（這一筆底下有真人）。B：LI_ER_0033，急診護理師：「可是那時候櫃台只有你。」
     // 工程註：事實照 bible 2.3。系統裡那一筆永遠是「建檔 20:05，支援帳號」；紙本上的名字是 20:16 補的，系統不收。玩家今晚按不按，20:05 那一行都在。
     { id: "2", goal: "到急診醫師電腦", bind: {"ids":["ER_DOCTOR_CHARTING"]}, play: [
       {"who":"內心","text":"印表機吐出 04:09 核銷單。值班欄：值班醫師。墨是濕的。","if":[["f","LI_M1_SIGNED_BY_OTHER",["true"]]]},
@@ -160,14 +163,14 @@ export default {
       {"who":"劉志遠","text":"「面板停用單。你現在簽，我現在下去掛牌，今晚誰都不准碰那三個。」"},
       {"who":"內心","text":"他把筆塞進我手裡。筆桿上都是煙灰。"},
       {"who":"急診護理師","text":"「他還在喘。你簽了他就走了。」"},
-      {"choice":{"flag":"LI_ER2005_TAGOUT_SIGNED","title":"B-Panel 停用單　／　批示欄","body":"他把氧氣拔了，一手扶著床欄。那隻手在抖。","options":[{"text":"簽「值班醫師」，讓他去掛牌","value":"A","then":[{"who":"劉志遠","text":"「四個字也好。有人簽就好。」"},{"who":"內心","text":"他撕走正本。床上剩一個面罩，還在出氣。"}]},{"text":"「你先躺回去。評鑑完再說。」","value":"B","then":[{"who":"劉志遠","text":"「明天。我寫了四次單子，四次都是明天。」"},{"who":"內心","text":"我轉身去拿血壓計。再轉回來，床是空的，面罩還在出氣。"}]}]}},
-      {"who":"急診護理師","text":"「人走了。床我先不撤。」"},
-      {"who":"急診護理師","text":"「0217 還掛在系統上。底下沒有人了。」","if":[["f","LI_ER2005_FILE_UNKNOWN",["A"]]]},
+      {"choice":{"flag":"LI_ER2005_TAGOUT_SIGNED","title":"B-Panel 停用單　／　批示欄","body":"他把氧氣拔了，一手扶著床欄。那隻手在抖。","options":[{"text":"簽「值班醫師」，讓他去掛牌","value":"A","then":[{"who":"劉志遠","text":"「四個字也好。有人簽就好。」"},{"who":"內心","text":"他撕走正本，摺好塞進胸口，躺回去喘。眼睛看著電梯。"}]},{"text":"「你先躺回去。評鑑完再說。」","value":"B","then":[{"who":"劉志遠","text":"「明天。我寫了四次單子，四次都是明天。」"},{"who":"內心","text":"我轉身去拿血壓計。再轉回來，面罩放在枕頭邊，還在出氣。他看著電梯。"}]}]}},
+      {"who":"急診護理師","text":"「他等一下一定會跑。床我先不撤。」"},
+      {"who":"急診護理師","text":"「0217 還掛在系統上。他說那不是他。」","if":[["f","LI_ER2005_FILE_UNKNOWN",["A"]]]},
     ] },
   ] },
   LI_RETURN_DUTY_2117: { label: "急診轉接查哨電話", time: "21:17", beats: [
     // 工程註：批示單是八種單據以外唯一多出來的一張，修改單 3.3 指定留，M7 拍 1 收回。
-    { id: "1", goal: "到檢傷櫃台接電話", bind: {"ids":["ER_NURSE_COMPUTERS"]}, play: [
+    { id: "1", goal: "到檢傷櫃台接電話", bind: {"ids":["ER_DESK_PHONE","ER_NURSE_COMPUTERS"]}, play: [
       {"who":"王世榮・電話","text":"「醫師。三樓 21:17 那一格，我還沒巡到就簽好了。」"},
       {"who":"王世榮・電話","text":"「醫師，是不是又是你替他簽的。」"},
       {"who":"值班醫師","text":"「我今晚沒有碰過三樓的板子。」"},
@@ -228,7 +231,7 @@ export default {
     ] },
   ] },
   LI_316_ARCHIVE: { label: "316 舊終端", time: "01:05", beats: [
-    { id: "1", goal: "到檢傷櫃台接 316 轉來的電話", bind: {"ids":["ER_NURSE_COMPUTERS"]}, play: [
+    { id: "1", goal: "到檢傷櫃台接 316 轉來的電話", bind: {"ids":["ER_DESK_PHONE","ER_NURSE_COMPUTERS"]}, play: [
       {"who":"急診護理師","text":"「二院五樓，找開單醫師。」這次她遞過來的是話筒。"},
       {"who":"二院護理師・電話","text":"「0217 找到了。他自稱是你們第一線。執行嗎？」"},
       {"who":"內心","text":"聽筒還沒貼到耳朵。"},
@@ -246,7 +249,7 @@ export default {
     ] },
   ] },
   LI_OUTBOUND_8F: { label: "前往第二院區", time: null, beats: [
-    { id: "1", goal: "到八樓院史長廊", bind: {"ids":["IDENTITY_HISTORY_GROUP_PHOTO"]}, play: [
+    { id: "1", goal: "到八樓院史長廊看那張合照", bind: {"ids":["IDENTITY_HISTORY_GROUP_PHOTO"]}, play: [
       {"who":"內心","text":"合照旁釘著一塊銅牌：「堅守崗位」。底下七行名字都被刮掉了。"},
       {"who":"內心","text":"刮痕很新。銅屑還卡在螺絲頭上。"},
       {"who":"內心","text":"第八行沒有刮痕。那一行本來就沒有字。二院找到的那個人，名冊上也查不到。"},
@@ -272,7 +275,7 @@ export default {
   ] },
   M4: { label: "504B 會診", time: "01:15", beats: [
     // 工程註：被劃掉的是「二院護理師｜您剛才說執行」那一條（`scratched=true`），筆記本在那一頁播刀痕。
-    { id: "1", goal: "到二院五樓護理站", bind: {"ids":["IDENTITY_SECOND_5F_NURSE_STATION"]}, play: [
+    { id: "1", goal: "到二院五樓護理站找護理師", bind: {"ids":["IDENTITY_SECOND_5F_NURSE_STATION"]}, play: [
       {"who":"二院護理師","text":"「醫師，不好意思，你晚了。人剛推走。」"},
       {"who":"二院護理師","text":"「你不是剛來過？我都跟另一位講了。」","if":[["r",[1]],["f","LI_2117_ROLLCALL_ANSWERED",["B"]]]},
       {"who":"內心","text":"我的筆記有一行被劃掉了。刀尖劃的，很細。","if":[["r",[1]],["f","LI_2117_ROLLCALL_ANSWERED",["B"]]]},
@@ -284,7 +287,7 @@ export default {
       {"who":"二院護理師","text":"「他說到了四樓有人認得他。」"},
       {"who":"內心","text":"櫃台上留著一截手圈的底紙。撕口很齊，是慢慢撕的。"},
     ] },
-    { id: "2", goal: "到 504 病房", bind: {"ids":["SECOND_CHEST_PATIENT"]}, play: [
+    { id: "2", goal: "到 504 看 B 床", bind: {"ids":["SECOND_CHEST_PATIENT"]}, play: [
       {"who":"504B 病人","text":"「我胸口不痛了。那個醫師看過，叫我睡。我睡不著。」"},
       {"who":"504B 病人","text":"「他蹲在阿伯床邊問他叫什麼。問了三次，阿伯才聽到。」"},
       {"who":"504B 病人","text":"「阿伯是耳朵不好。他姓許。」"},
@@ -296,7 +299,7 @@ export default {
     // 後果：A：刮痕 +1；M5 拍 1，休班警衛當面：「五樓剛才打下來，說你補簽了，她今天可以準時交班。」；結局加一頁（shared.md 4.2）。B：M5 拍 1，休班警衛當面：「五樓剛才打下來問我：單作廢了，人在路上，他現在算什麼。」不加刮痕。都不硬失敗。
     // （兩邊都接）
     // 工程註：沿用 `lightFlicker`。
-    { id: "3", goal: "找二院護理師", bind: {"transfer":true,"ids":["SECOND_CHEST_PATIENT"]}, play: [
+    { id: "3", goal: "到 504B 床邊找二院護理師", bind: {"transfer":true,"ids":["SECOND_CHEST_PATIENT"]}, play: [
       {"who":"二院護理師","text":"「送達聯。你補一個『已執行』，我就可以下班了。」"},
       {"who":"二院護理師","text":"「送達人那一格已經蓋了。推的那位沒有等你。」"},
       {"who":"內心","text":"她把筆遞過來。"},
@@ -309,7 +312,7 @@ export default {
     ] },
   ] },
   M5: { label: "天橋回程", time: "01:15", beats: [
-    { id: "1", goal: "到二院二樓 201 警衛休息室", bind: {"ids":["LI_GUARD_LOUNGE_CCTV_CLUE"]}, bindIn: {"3":{"auto":true},"4":{"auto":true}}, play: [
+    { id: "1", goal: "到二院二樓 201 警衛休息室找休班警衛", bind: {"ids":["LI_GUARD_LOUNGE_CCTV_CLUE"]}, bindIn: {"3":{"auto":true},"4":{"auto":true}}, play: [
       {"who":"休班警衛","text":"「醫師，別開大燈。這卷我倒了三次，每次他都抬手。」","if":[["r",[1,2]]]},
       {"who":"休班警衛","text":"「五樓剛才打下來，說你補簽了，她今天可以準時交班。」","if":[["f","LI_M4_EXECUTED_COUNTERSIGNED",["A"]]]},
       {"who":"休班警衛","text":"「五樓剛才打下來問我：單作廢了，人在路上，他現在算什麼。」","if":[["f","LI_M4_EXECUTED_COUNTERSIGNED",["B"]]]},
@@ -376,7 +379,7 @@ export default {
     ] },
   ] },
   M7: { label: "備援控制盤", time: "02:17", beats: [
-    { id: "1", goal: "到一樓警衛台", bind: {"ids":["OLD_GUARD_POST"]}, play: [
+    { id: "1", goal: "到一樓警衛台找王世榮", bind: {"ids":["OLD_GUARD_POST"]}, play: [
       {"who":"王世榮","text":"「又是你。書面呢？」","if":[["r",[1]]]},
       {"who":"王世榮","text":"「茶我泡了兩杯。另一杯不知道給誰。」","if":[["r",[4]]]},
       {"who":"王世榮","text":"「醫師。你後面那位剛走。你們長得……算了。」","if":[["r",[3]]]},

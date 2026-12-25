@@ -1,3 +1,5 @@
+import {furnishBridgeHall} from '../../art/BridgeHall.js';
+import {furnishPassageDutyRoom} from '../../art/DutyRooms.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 // SecondCampus2F.js - Milestone M9: Second Campus 2F Special Bridge Landing & Gallery
@@ -251,6 +253,8 @@ export class SecondCampus2F {
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_60_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
     new AccessDoor(this,{id:'BRIDGE_ACCESS',x:60,z:0,yaw:Math.PI/2,width:2.8,title:'天橋感應門',portal:'bridge_from_second',portalFace:1,signDepth:.209});
+    furnishBridgeHall(this);
+    furnishPassageDutyRoom(this);
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;
   }

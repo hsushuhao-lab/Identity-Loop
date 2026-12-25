@@ -111,8 +111,8 @@ test('name plates keep the label text and tell title from name', () => {
   assert.deepEqual(nameParts('王世榮・對講機').map(p => p.kind), ['nm', 'sep', 'role']);
 });
 
-test('answers that open a thread or show evidence carry a written mark', () => {
-  assert.equal(optionMark('拿出髮夾，問起小滿', 'keepsake'), 'thread');
+test('answers that show evidence or end the talk carry a written mark', () => {
+  assert.equal(optionMark('拿出失物匣裡的保溫瓶', 'found'), 'evidence');
   assert.equal(optionMark('請林婉真一起作證，留下聯絡方式', 'ally'), 'evidence');
   assert.equal(optionMark('結束交談', 'leave'), 'leave');
   assert.equal(optionMark('問走廊的推床聲', 'wheels'), '');

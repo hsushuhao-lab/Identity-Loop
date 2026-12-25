@@ -35,6 +35,7 @@ export const PLACES=Object.freeze({
   LI_GUARD_LOUNGE_CCTV_CLUE:at(S2,'m9_second_campus_2f','找休班警衛',{room:'201',yaw:0}),
   '2F_JANE_DOE_ASSESSMENT':at(F2,'m4_2f_er_bays','01 床邊'),
   ER_NURSE_COMPUTERS:at(F2,'m4_2f_er_triage','檢傷櫃台'),
+  ER_DESK_PHONE:at(F2,'m4_2f_er_triage','接檢傷櫃台的電話'),
   ER_DOCTOR_CHARTING:at(F2,'m4_2f_er_triage','急診醫師電腦'),
   OLD_GUARD_POST:at(F1,'first_1f_guard_back','找王世榮'),
   IDENTITY_GUARD_REFLECTION_PHOTO:at(F1,'first_1f_guard_back','牆上的舊照片'),

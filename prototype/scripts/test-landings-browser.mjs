@@ -43,16 +43,13 @@ for(const id of ['second_campus_2f','first_campus_3f','first_campus_4f','second_
     await shot(id+'-empty');
   }
   const seal=await page.evaluate(()=>{const q=window.__storyQA;return q.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('LiftPaperSeal').getWorldPosition(q.controller.position.clone()).toArray()});
-  assert.equal(await view([x-1.63,z+2.32],seal),'LIFT_SEAL_'+id,id+' seal');
+  assert.notEqual(await view([x-1.63,z+2.32],seal),'LIFT_SEAL_'+id,id+' the seal asks to be read');
   if(id==='second_campus_2f'){
-    await page.keyboard.press('KeyE');await page.waitForSelector('#archive-modal.active',{timeout:10000});
-    assert.match(await page.locator('#archive-document-page').innerText(),/監視器/);
-    await shot(id+'-read');await page.locator('#btn-close-archive').click();
     await view([x+1.58,z+2.3],[74,1.36,9.5]);await shot(id+'-bed');
   }
   assert.equal(await view([x+1.65,z+2.4],[x+1.65,1.23,z+3.72]),id+'_elevator');
   const first=id.startsWith('first'),sz=id==='first_campus_2f'?1:0;
-  assert.equal(await view(first?[x+6.2,z+sz]:[x-5,z+2.2],first?[x+7.78,1.47,z+sz]:[x-5,1.47,z+3.78]),'NIGHT_NOTE_'+id);
+  assert.notEqual(await view(first?[x+6.2,z+sz]:[x-5,z+2.2],first?[x+7.78,1.47,z+sz]:[x-5,1.47,z+3.78]),'NIGHT_NOTE_'+id);
   if(id==='first_campus_3f'||id==='first_campus_8f'){
     const third=id==='first_campus_3f',px=third?7.06:12.32,eye=[px,third?.45:0];
     if(!third)await page.evaluate(async()=>{const q=window.__storyQA;await q.prefetch({zoneId:'skybridge'});q.load('skybridge');q.controller.enabled=true;});

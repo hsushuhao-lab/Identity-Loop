@@ -45,10 +45,10 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
  });
  check(id+' core entrance reachable',()=>walk([x,1.7,z0+1.5],[x,1.7,z0-(z.wardDoor?2.8:4.6)]));
  for(const [key,spawn] of Object.entries(WORLD_SPAWNS).filter(([,v])=>v.zoneId===id))check(key+' collision and ground',()=>{c.teleport(...spawn.pos);assert(!c.checkCollision(c.position.x,c.position.z));assert.notEqual(c.supportedHeight(c.position.x,c.position.z),null);});
- check(id+' readable night note mounted on a solid wall, lift travel only',()=>{
-  const note=z.interactables.find(o=>o.userData?.id==='NIGHT_NOTE_'+id);
-  assert.equal(note.userData.type,'archive_document');
-  const p=note.getWorldPosition(new THREE.Vector3());
+ check(id+' painting mounted on a solid wall, lift travel only',()=>{
+  const bay=z.zoneGroup.getObjectByName('NightNoteBay');
+  assert(!z.interactables.some(o=>o.userData?.id==='NIGHT_NOTE_'+id));
+  const p=bay.localToWorld(new THREE.Vector3(1.43,2.435,-.05));
   assert(c.checkCollision(p.x,p.z));
   assert(!z.interactables.some(o=>o.userData?.kind==='stairs'));
   for(const d of r.floorDestinations()){
@@ -76,10 +76,10 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
     beds:z.bedAreas.slice(0,32).map(b=>local(b.position)),
     desks:z.workstations.filter(w=>w.id.includes('_station_')).map(w=>[local(w.chair),local(w.screen.getWorldPosition(new THREE.Vector3()).toArray())]),
     carts:['medication','treatment'].map(kind=>local(z.zoneGroup.getObjectByName('ClinicalProp_'+z.campus+'_station_'+kind+'_cart').getWorldPosition(new THREE.Vector3()).toArray())),
-    log:local(z.interactables.find(o=>o.userData.id==='WARD_'+(second?'5':'4')+'F_ACTIVITY_LOG').getWorldPosition(new THREE.Vector3()).toArray())
+    table:local(z.zoneGroup.getObjectByName(second?'NightFurnishing_Ward5F_FamilyTea':'NightFurnishing_Ward4F_ActivityTable').getWorldPosition(new THREE.Vector3()).toArray())
   };
   if(!second)firstWard=layout;
-  else check('Ward rooms, 32 beds, workstations, carts and activity log share local positions',()=>assert.deepEqual(layout,firstWard));
+  else check('Ward rooms, 32 beds, workstations, carts and activity table share local positions',()=>assert.deepEqual(layout,firstWard));
   check(id+' exact nine V5 perimeter rooms',()=>assert.deepEqual(roomIds,Array.from({length:9},(_,i)=>String((second?500:400)+i+1))));
   check(id+(second?' exactly 36 ward beds':' exactly 32 first-campus ward beds'),()=>{
    assert.equal(z.bedAreas.length,second?36:32);

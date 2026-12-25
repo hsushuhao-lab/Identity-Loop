@@ -162,11 +162,6 @@ async function readDocument(device,id,room) {
 }
 async function playRooms(device) {
   await readDocument(device,'SECOND_2F_CCTV_ARCHIVE_WALL',202);
-  if(mode==='current') {
-    await readDocument(device,'SECURITY_201_BREAK_BOOK',201);
-    await readDocument(device,'SECURITY_201_RESERVOIR',201);
-    await readDocument(device,'SECURITY_202_TAPE_INDEX',202);
-  }
   for(const [room,id,needle] of [[201,'LI_GUARD_LOUNGE_CCTV_CLUE','帶子'],[202,'SECOND_2F_CCTV_DESK','鏡頭']]){
     const approach=await aimAt(id,room);
     await use(device);
@@ -191,7 +186,7 @@ async function playBound(device,identity,beat,id,room,needle) {
 }
 
 const furnishingViews={
-  ward_service_annex:{eye:[1.85,3],aim:[4.75,1.6,6.2]},
+  ward_service_annex:{eye:[-2.3,6.3],aim:[-5.88,1.55,5.7]},
   b2_archive:{eye:[-1.97,-.77],aim:[-2.95,1.32,1.82]},
   b1_dispatch_hub:{eye:[6.96,-14.35],aim:[8.80,1.50,-13.75]},
   first_campus_1f:{eye:[14.95,-.76],aim:[17.75,1.65,-.72]},
@@ -372,8 +367,8 @@ async function surveyZones(before) {
           // Sample the old sign face, including its corners. Earlier builds
           // left the poster selectable while covering its bottom half.
           const poster=root.getObjectByName('EraPosterFace/poster_01_restraint_sop');
-          const clock=root.getObjectByName('EchoSurvey_LocalTestClock');
-          const target=zone==='first_campus_1f'?poster:zone==='ward_service_annex'?clock:null;
+          const notice=root.getObjectByName('WallSound_Notice');
+          const target=zone==='first_campus_1f'?poster:zone==='ward_service_annex'?notice:null;
           if(target){
             const box=c.colliders[0].clone().setFromObject(target),center=box.getCenter(c.position.clone());
             const span=box.getSize(center.clone()),ray=new c.raycaster.constructor();

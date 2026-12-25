@@ -13,7 +13,7 @@ const within=(promise,seconds)=>{
 };
 
 export class BeatPlayer{
-  /** hooks: {context, alive, flag, scar, note, strike, goal, cue, act, puzzle, opened, drafts, sound, tape, blank, flash, pause, free}
+  /** hooks: {context, alive, flag, scar, note, strike, goal, cue, act, register, puzzle, opened, drafts, sound, tape, blank, flash, pause, free}
       Every hook but context may be missing. */
   constructor({ui,hooks}){this.ui=ui;this.hooks=hooks;this.scarred=false;}
 
@@ -70,6 +70,7 @@ export class BeatPlayer{
         await (this.hooks.pause||wait)((item.blank||item.pause)*1000);if(!this.alive())return {stopped:true};
       }
       else if(item.flash){await this.hooks.flash?.(item.flash);if(!this.alive())return {stopped:true};}
+      else if(item.register){await this.hooks.register?.();if(!this.alive())return {stopped:true};}
       else if(item.act){await this.hooks.act?.(item);if(!this.alive())return {stopped:true};}
       else if(item.drafts){
         // Read once. After that the drafts are an open drawer nobody has to pull.

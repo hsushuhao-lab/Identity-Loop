@@ -1,43 +1,31 @@
+// The gallery-and-lost-property comparisons are over. What an earlier save settled still
+// counts at the review desk; nothing on the floors starts a new one.
 import assert from 'node:assert/strict';
 import {IdentityManager} from '../src/core/IdentityManager.js';
-import {leadForRoom,roomCase,settleCase,submittedFinds} from '../src/story/NightFinds.js';
-import {wardScene,reviewDossier,fileReview,archiveEnding} from '../src/story/WardTape.js';
+import {reviewDossier,fileReview,archiveEnding,submittedFinds} from '../src/story/WardTape.js';
 import {lostProperty} from '../src/art/LostProperty.js';
 import {nightEntries} from '../src/story/NightPromises.js';
 
-const floors=Object.keys(lostProperty).filter(id=>id.includes('_campus_'));
-assert.equal(floors.length,10);
+assert.deepEqual(Object.keys(lostProperty),['first_campus_1f','b1_dispatch_hub']);
+const floors=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f','phantom_6f','b1_dispatch_hub','b2_archive'];
 let paths=0;
-for(const zone of [...floors,'clinic'])for(const reverse of [false,true])for(const share of [false,true]){
- const m=IdentityManager.createForTest('LI'),run=m.runSave,e=run.evidence;
- const current=zone==='clinic'?'first_campus_1f':zone;
- const ids=zone==='clinic'?['CLINIC_RX','CLINIC_CHART']:['found:'+zone,'stairs:'+zone];
- if(reverse)ids.reverse();
- m.recordEvidence({id:ids[0]});
- assert(leadForRoom(current,e));
- assert.equal(roomCase(ids[0],current,e),undefined);
- m.recordEvidence({id:ids[1]});
- const pair=roomCase(ids[1],current,e);
- assert.equal(pair.key,zone);
- assert(!reviewDossier(run).corroborated);
- settleCase(m,pair,share);
- assert.equal(roomCase(ids[0],current,e),undefined);
+for(const zone of [...floors,'clinic'])for(const share of [false,true]){
+ const db={getItem(){return this.json},setItem(k,v){this.json=v}};
+ let m=IdentityManager.createForTest('LI',db);
+ for(const id of zone==='clinic'?['CLINIC_RX','CLINIC_CHART']:['found:'+zone,'stairs:'+zone]){
+   m.recordEvidence({id,category:'route',visibleText:'舊存檔'});
+ }
+ assert(!reviewDossier(m.runSave).corroborated);
+ // An older version of the shift wrote this down.
+ m.recordEvidence({id:'linked:'+zone,category:share?'witness':'private',visibleText:'兩份紀錄放在一起　原件證明他還在院內。'});
+ m=new IdentityManager(db);
+ const run=m.runSave,e=run.evidence;
  assert.equal(submittedFinds(e).length,Number(share));
  assert.equal(reviewDossier(run).corroborated,share);
- assert.equal(reviewDossier(run).body.includes(pair.fact),share);
- assert(nightEntries(e).find(item=>item.id==='linked:'+zone).visibleText.includes(pair.fact));
- if(zone==='clinic')assert.equal(wardScene('mother',run).options.length,share?3:2);
+ assert.equal(reviewDossier(run).body.includes('原件證明他還在院內'),share);
+ assert(nightEntries(e).some(item=>item.id==='linked:'+zone));
  fileReview(m,true);
- assert.equal(archiveEnding(run).includes(zone==='clinic'?'兩案併查':'名冊已送交複查'),share);
- assert.doesNotMatch(archiveEnding(run),/小滿/);
- assert.equal(archiveEnding(run).includes('這是我兒子的杯子'),zone==='clinic'&&share);
+ assert.equal(archiveEnding(run).includes('名冊已送交複查'),share);
  paths++;
 }
-const annie=IdentityManager.createForTest('ZHOU');
-annie.recordEvidence({id:'found:phantom_6f'});
-assert(!reviewDossier(annie.runSave).body.includes('安妮'));
-annie.recordEvidence({id:'found:b2_archive'});
-assert.match(reviewDossier(annie.runSave).body,/安妮是示範人偶/);
-fileReview(annie,false);
-assert.match(archiveEnding(annie.runSave),/新手環/);
-console.log('PASS',paths,'local investigation choices, both discovery orders, family and B2 outcomes');
+console.log('PASS',paths,'older investigations survive a reload and nothing new is offered');

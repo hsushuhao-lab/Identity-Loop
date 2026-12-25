@@ -15,7 +15,7 @@ const zone=router.loadZone('first_campus_3f');
 assert.equal(zone.explorationArea?.id,'3F_ELEVATOR_LOBBY');
 assert.deepEqual(zone.explorationArea.bounds,[-12,-3.5,-4,3.5]);
 assert.equal(zone.secretArchive?.bookshelfCount,4);
-assert.equal(zone.secretArchive?.documentIds.length,5);
+assert.equal(zone.secretArchive?.documentIds.length,3);
 assert(zone.keyedDoors['3F_ARCHIVE_DOOR']?.closed,'Museum keyed door must default closed');
 assert.equal(zone.secretArchive?.requires,'ARCHIVE_ACCESS_KEY');
 assert(zone.levelInstance?.officeDoorLeaf?.userData?.type==='office_316_door','316 office must begin as a locked interactive door');
@@ -25,37 +25,24 @@ assert(zone.levelInstance?.lockerMesh?.userData?.type==='locker_316','316 keypad
 assert(zone.levelInstance?.credentialDrawerMesh?.userData?.type==='credential_drawer_316','316 under-desk credential drawer missing');
 
 const documents=zone.interactables.filter(o=>o.userData?.type==='archive_document');
-const teaNote=documents.find(o=>o.userData.id==='NIGHT_FURNISHING_first_campus_3f_0');
-assert.equal(teaNote?.userData.documentTitle,'辦公室茶櫃');
-assert(teaNote.userData.pages[0].includes('巡房'));
-const windowNote=documents.find(o=>o.userData.id==='ADMIN_WINDOW_RAIN_LEDGER');
-assert.match(windowNote?.userData.pages.at(-1)??'',/水在窗外往上走/);
-const liftNote=documents.find(o=>o.userData.id==='LIFT_SEAL_first_campus_3f');
-assert.match(liftNote?.userData.pages[0]??'',/濕腳印/);
-const lost=documents.find(o=>o.userData.id==='FOUND_ITEM_first_campus_3f');
-const nightNote=documents.find(o=>o.userData.id==='NIGHT_NOTE_first_campus_3f');
-assert.match(lost?.userData.documentTitle??'',/磨損名牌/);
-assert.match(lost.userData.pages[1],/東廊盡頭/);
-assert.match(nightNote?.userData.documentTitle??'',/備鑰借用簿/);
-assert.match(nightNote.userData.pages[1],/兩行一樣的簽名/);
+// Papers that had nothing to do with 0217 are gone, prompt and all.
+for(const gone of [/^NIGHT_FURNISHING_/,/^ADMIN_WINDOW_RAIN_LEDGER$/,/^LIFT_SEAL_/,/^FOUND_ITEM_/,/^NIGHT_NOTE_/,/^316_/,/^ARCHIVE_(NIGHT_RECORD|PHOTO_ENVELOPE)$/])
+  assert(!documents.some(o=>gone.test(o.userData.id)),'still readable: '+gone);
 const wings=documents.filter(o=>o.userData.id.startsWith('WING_'));
 assert.deepEqual(wings.map(o=>o.userData.id).sort(),['WING_3F_BOARD','WING_3F_MANUAL']);
-const docs=documents.filter(o=>![teaNote,windowNote,liftNote,lost,nightNote,...wings].includes(o));
-assert.equal(docs.length,12,'3F must expose a claim slip, five museum files, the interactive history-photo wall, two office secrets and three 1F hint files');
+const docs=documents.filter(o=>!wings.includes(o));
+assert.equal(docs.length,5,'3F must expose a claim slip, three museum files and the interactive history-photo wall');
 assert.deepEqual(new Set(docs.map(o=>o.userData.id)),new Set([
-  '316_HINT_1F_SECURITY','316_HINT_1F_SERVICE','316_HINT_OLD_ROUTE',
-  'ARCHIVE_NIGHT_RECORD','ARCHIVE_BUILDING_NOTE','ARCHIVE_PHOTO_ENVELOPE',
-  'ARCHIVE_UNINDEXED_HANDOFF','ARCHIVE_PERSONNEL_1998','ARCHIVE_HISTORY_PHOTO_WALL',
-  '316_DRAWER_NOTE','316_OLD_SHIFT_MEMO','302_CLAIM_SLIP'
+  'ARCHIVE_BUILDING_NOTE','ARCHIVE_UNINDEXED_HANDOFF','ARCHIVE_PERSONNEL_1998','ARCHIVE_HISTORY_PHOTO_WALL','302_CLAIM_SLIP'
 ]));
-assert.equal(zone.officeSecrets?.count,2,'316 must contain two optional secret clues');
+assert.equal(zone.officeSecrets,undefined,'316 holds no papers beside the ones the shift needs');
 assert(zone.secretArchive?.documentIds.includes('ARCHIVE_PERSONNEL_1998'),'3F archive must include the 1998 4+3 personnel file');
 assert(zone.interactables.some(o=>o.userData?.id==='ARCHIVE_HISTORY_PHOTO_WALL'),'3F archive must expose the history photo wall for the Zhang post-B2 route');
-assert.equal(zone.secretArchive?.documentIds.length,5);
+assert.equal(zone.secretArchive?.documentIds.length,3);
 for(const doc of docs){
   assert(doc.userData.documentTitle);
   assert(doc.userData.pages.length>=2);
-  assert.match(doc.userData.label,/翻閱/);
+  assert.match(doc.userData.label,/翻閱|看/);
 }
 assert.equal(zone.levelInstance?.office302?.code,'3082');
 assert.equal(zone.levelInstance?.office302Keypad?.userData?.type,'office_302_keypad');

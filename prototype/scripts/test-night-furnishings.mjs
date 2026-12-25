@@ -31,8 +31,7 @@ function readable(mesh){
   if(!mesh.isMesh)return false;
   for(let p=mesh.parent;p;p=p.parent)if(p.userData.furnishingKind)return false;
   if(mesh.name.startsWith('EraPosterFace/'))return true;
-  if(mesh.geometry.type==='CircleGeometry')return mesh.parent.name==='EchoSurvey_LocalTestClock'||
-    (mesh.parent.name==='ArtRoot_3F_316'&&mesh.geometry.parameters.radius===.30);
+  if(mesh.geometry.type==='CircleGeometry')return mesh.parent.name==='ArtRoot_3F_316'&&mesh.geometry.parameters.radius===.30;
   return mesh.geometry.type==='PlaneGeometry'&&mesh.material.map?.isCanvasTexture&&!mesh.material.transparent&&
     Math.abs(mesh.getWorldDirection(new THREE.Vector3()).y)<.2;
 }
@@ -108,8 +107,7 @@ function checkWallDisplays(root){
 
 const failures=[];
 const oldPlacements={
-  first_campus_1f:['queue',17.8,-.35,-1,o=>o.name==='EraPosterFace/poster_01_restraint_sop'],
-  ward_service_annex:['peg',5.89,5.05,-1,o=>o.parent.name==='EchoSurvey_LocalTestClock'&&o.position.y<0],
+  ward_service_annex:['peg',-5.89,5.7,1,o=>o.name==='WallSound_Notice'],
   first_campus_3f:['files',-21.89,8.9,1,o=>o.name==='MemoryEvidenceFace/M1_ADMIN_DUTY_PHOTO'],
   first_campus_4f:['files',-11.89,1,1,o=>o.parent.children.some(n=>n.userData.id==='HOSPITAL_ANNEX_ENTRY')],
   second_campus_1f:['files',74.35,-7.8,0,o=>o.parent.name==='Plaque_EXIT_山側環山步道出口']

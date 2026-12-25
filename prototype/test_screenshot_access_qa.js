@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {WorldRouter} from './src/world/WorldRouter.js';
 import {FPSController} from './src/player/FPSController.js';
-import {firstWorldSurface} from './src/player/TapDestination.js';
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))})})};
 const camera=new THREE.PerspectiveCamera(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]);
 const router=new WorldRouter(new THREE.Scene(),camera,controller);
@@ -10,17 +9,19 @@ let assertions=0;
 const check=(name,fn)=>{fn();assertions++;console.log('PASS',name);};
 function walk(a,b){controller.teleport(...a);for(let i=0;i<180;i++)controller.moveWithCollision((b[0]-a[0])/180,(b[2]-a[2])/180);assert(Math.hypot(controller.position.x-b[0],controller.position.z-b[2])<.05);}
 let zone=router.loadZone('first_campus_1f');
-for(const [z,desk,side] of [[-4,'1F_PHARM_GATE','CLINIC_RX'],[4,'1F_OPD_GATE','CLINIC_CHART']]){
- check(desk+' public entrance and two unobstructed records',()=>{
+for(const [z,desk,name] of [[-4,'pharmacy','NightPharmacy'],[4,'clinic','OutpatientClinic']]){
+ check(desk+' public entrance, a clear counter and nothing left to read on it',()=>{
   assert(!controller.checkCollision(18,z));
-  for(const [id,x,dz] of [[desk,21,-.58],[side,20,-1.35]]){
-   const record=zone.interactables.find(o=>o.userData.id===id);
-   assert.equal(record.userData.type,'archive_document');
-   assert(!controller.checkCollision(x,z+dz),id+' reading area blocked');
+  for(const [id,x,dz] of [['opd-docket',21,-.58]]){
+   const record=zone.zoneGroup.getObjectByName(name).getObjectByName(id);
+   assert(record,id);
+   record.traverse(o=>assert(!zone.interactables.includes(o),id+' still asks to be read'));
+   assert(!controller.checkCollision(x,z+dz),id+' standing area blocked');
    const origin=new THREE.Vector3(x,1.7,z+dz);
    const aim=new THREE.Box3().setFromObject(record).getCenter(new THREE.Vector3());
-   const hit=firstWorldSurface(controller,new THREE.Raycaster(origin,aim.sub(origin).normalize(),0,2.5));
-   assert.equal(hit?.object?.userData.id,id,id+' obstructed');
+   const hit=new THREE.Raycaster(origin,aim.sub(origin).normalize(),0,2.5).intersectObject(zone.zoneGroup,true).find(h=>h.object.visible&&h.object.material?.visible!==false&&h.object.material?.opacity!==0);
+   let node=hit?.object;while(node&&node!==record)node=node.parent;
+   assert(node,id+' obstructed');
   }
  });
 }

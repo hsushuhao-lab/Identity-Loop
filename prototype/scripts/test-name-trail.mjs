@@ -3,9 +3,7 @@ import {IdentityManager,IDENTITY_PROFILES} from '../src/core/IdentityManager.js'
 import {IDENTITY_ROUTES} from '../src/story/IdentityRoutes.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {portraitFor} from '../src/ui/DialoguePortrait.js';
-import {redThread} from '../src/story/NameTrail.js';
 import {notesFor,recordNote,requiredNotes} from '../src/story/CaseNotes.js';
-import {answerKeepsake,readKeepsake,keepsakes} from '../src/story/XiaomanKeepsakes.js';
 import {GuardCall,guardTopic} from '../src/story/GuardCall.js';
 import {questionRoles,questionsFor,askWitness} from '../src/story/WitnessQuestions.js';
 import {speakerRole} from '../src/ui/AskWitness.js';
@@ -38,34 +36,19 @@ for(const name of cast)assert(!['張守恆','李承禮','周啟文','陳柏勳']
 console.log('PASS scene speakers across all routes,',cast.size,'dialogue labels with portraits and follow-ups');
 
 for(const role of Object.keys(IDENTITY_PROFILES)){
- for(const variant of ['skip','ask','item','chalk']){
+ for(const variant of ['skip','old']){
    let saved;
    const storage={getItem:()=>saved,setItem:(k,v)=>{saved=v}};
    let manager=IdentityManager.createForTest(role,storage);
    // The shift begins with an empty sheet and no thread. Nothing says who he is.
    assert.deepEqual(notesFor(manager),[]);
-   assert.equal(redThread(manager.runSave),'');
-   if(variant==='chalk'){
-     manager.recordEvidence({id:'rule:chalk:office',category:'route'});
-     assert.match(redThread(manager.runSave),/指印/);
-     assert.match(questionsFor(manager.runSave,'admin')[1].reply,/替她簽/);
-   }else if(variant!=='skip'){
-     const fragments=new Set();
-     for(const actor of ['clerk','admin','lin','watch']){
-       const item=()=>readKeepsake(manager,actor).pages[0];
-       if(variant==='item'){
-         assert.match(item(),new RegExp(keepsakes[actor].person));
-         assert(questionsFor(manager.runSave,actor).some(q=>q.id.endsWith(':object')));
-       }
-       assert(answerKeepsake(manager,actor,keepsakes[actor].right).correct);
-       assert.equal(answerKeepsake(manager,actor,keepsakes[actor].right),undefined);
-       assert(!item().includes('undefined'));
-       fragments.add(redThread(manager.runSave));
-       manager=new IdentityManager(storage);
-       assert(questionsFor(manager.runSave,actor).some(q=>q.id.endsWith(':voice')));
-     }
-     assert.equal(fragments.size,4);
-     assert.match(redThread(manager.runSave),/離院聯/);
+   // A shift begun before the child's drawings and keepsakes were taken down.
+   if(variant==='old'){
+     manager.runSave.xiaomanMistakes=2;
+     for(const id of ['rule:chalk:office','rule:keepsake:admin','rule:voice:admin','rule:voice:lin','rule:homecoming'])manager.recordEvidence({id,category:'route',visibleText:'舊存檔'});
+     manager=new IdentityManager(storage);
+     for(const actor of ['clerk','admin','lin','watch'])
+       assert.deepEqual(questionsFor(manager.runSave,actor).map(q=>q.id.split(':').at(-1)),['first'],actor+' still asks about a keepsake');
    }
    assert.equal(manager.runSave.currentRouteStep,0);
    assert(!manager.runSave.runEnded);
@@ -76,19 +59,16 @@ for(const role of Object.keys(IDENTITY_PROFILES)){
    }
    manager=new IdentityManager(storage);
    assert.equal(manager.currentRouteStep,'M9');
-   // What he signs with is on the sheet, whichever way he went. It never names him,
-   // and 小滿's thread stays what the hand remembers: no name in it at all.
+   // What he signs with is on the sheet, whichever way he went. It never names him.
    for(const note of requiredNotes(role))recordNote(manager,note.id);
-   const sheet=notesFor(manager),thread=redThread(manager.runSave);
+   const sheet=notesFor(manager);
    assert.deepEqual(new Set(requiredNotes(role).map(note=>note.id)),new Set(sheet.map(note=>note.id)));
    assert(!sheet.some(note=>note.text.includes(IDENTITY_PROFILES[role].name)||note.text.includes(IDENTITY_PROFILES[role].employeeId)));
-   assert.equal(!!thread,variant!=='skip');
-   for(const {name,employeeId} of Object.values(IDENTITY_PROFILES))assert(!thread.includes(name)&&!thread.includes(employeeId));
    assert.equal(manager.commitM9(role).type,'GOOD_END');
    assert(manager.runSave.runEnded);
  }
 }
-console.log('PASS four roles × skip, chalk-first, witness-first and item-first through saved name selection');
+console.log('PASS four roles × a new shift and an older save through name selection');
 for(const role of questionRoles){
  let saved;
  const storage={getItem:()=>saved,setItem:(k,v)=>{saved=v}};
@@ -114,12 +94,13 @@ const sound=new SoundManager();
 let pairs=0;
 sound.playPhoneRingPattern=()=>{pairs++};
 const run={evidence:{}};
-const item={type:'keepsake',keeper:'admin'};
+const item={id:'404A_PATIENT'};
 const topic=guardTopic(run,item);
 assert(!guardTopic(run,{id:'DUTY_PHONE'}));
-assert(!guardTopic({evidence:{'rule:keepsake:admin':{}}},item));
+assert(!guardTopic({evidence:{'4b:bed404':{}}},item));
+for(const gone of [{type:'keepsake',keeper:'admin'},{type:'chalk_page',key:'office'},{type:'ward4b_file',id:'4b:news'}])assert(!guardTopic(run,gone),gone.type);
 assert(!guardTopic({evidence:{},runEnded:true},item));
-assert.notEqual(guardTopic(run,{id:'404A_PATIENT'}).text,topic.text);
+assert.notEqual(guardTopic(run,null,{stop:'mark',kind:'shadow'}).text,topic.text);
 for(const mode of ['decline','accept','timeout','leave','desk','modal','walk']){
  let display;
  const g=new GuardCall(sound,c=>{display=c;});

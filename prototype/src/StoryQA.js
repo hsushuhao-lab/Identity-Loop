@@ -9,9 +9,9 @@ export function installStoryQA(runtime) {
   const {
     identityManager, prefetchDestinationAssets, persistentMemory, scene, camera, renderer,
     qualitySettings, controller, cinematicDirector, worldRouter, hospitalSimulation, dutyEvents,
-    uiManager, hospitalPanel, touchControls, identityLoopPanel, identityRouteDirector, sightings,
-    hospitalCasePanel, hospitalExcursion, signalLedgerQuest, signalLedgerPanel, echoSurvey,
-    echoSurveyPanel, goldenOpeningShock, nightThreatDirector, nightScareDirector,
+    uiManager, nightEquipment, touchControls, identityLoopPanel, identityRouteDirector, sightings,
+    hospitalCasePanel, hospitalExcursion, echoSurvey, wallRecording, stalkerEncounters,
+    goldenOpeningShock, nightThreatDirector, nightScareDirector,
     actPresentationDirector, b2FireRecapDirector, loopManager
   } = runtime;
 
@@ -23,8 +23,8 @@ export function installStoryQA(runtime) {
     });
   };
   window.__storyQA={
-    gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,b2FireRecapDirector,get itemBar(){return runtime.itemBar;},get stalkerEncounters(){return runtime.stalkerEncounters;},identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,hospitalPanel,touchControls,qualitySettings,
-    hospitalCasePanel,hospitalExcursion,signalLedgerQuest,signalLedgerPanel,echoSurvey,echoSurveyPanel,sightings,nightScareDirector,goldenOpeningShock,nightThreatDirector,
+    gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,b2FireRecapDirector,get itemBar(){return runtime.itemBar;},floorShaders:runtime.floorShaders,get stalkerEncounters(){return runtime.stalkerEncounters;},identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,touchControls,qualitySettings,
+    hospitalCasePanel,hospitalExcursion,nightEquipment,echoSurvey,wallRecording,sightings,nightScareDirector,goldenOpeningShock,nightThreatDirector,
     get identityGoodEndingDirector(){return runtime.identityGoodEndingDirector;},
     get closingDirector(){return runtime.closingDirector;},
     get patientization(){return uiManager.patientization||null;},

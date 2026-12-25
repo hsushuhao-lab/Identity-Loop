@@ -244,11 +244,10 @@ body:has(dialog.ward-card.ds-stage[open], #story-choice-modal.story-conversation
 }
 .ds-box:not(#_#_#_) #btn-story-primary.ds-opt { order: -1; }
 /* What an answer does is written on it, not only coloured. */
-.ds-box:not(#_#_#_) .ds-opt[data-mark]:not([data-mark="thread"])::before {
+.ds-box:not(#_#_#_) .ds-opt[data-mark]::before {
   order: 9; flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid currentColor; border-radius: var(--il-radius);
   font: 600 12px/1.5 var(--il-font-body); letter-spacing: .12em; white-space: nowrap;
 }
-.ds-box:not(#_#_#_) .ds-opt[data-mark="thread"] { border-left: 3px solid var(--il-alert); }
 .ds-box:not(#_#_#_) .ds-opt[data-mark="evidence"] { border-left: 3px solid var(--il-brass); }
 .ds-box:not(#_#_#_) .ds-opt[data-mark="evidence"]::before { content: "▣ 證物"; color: var(--il-brass-hi); }
 .ds-box:not(#_#_#_) .ds-opt[data-mark="leave"] { color: var(--il-parchment-2); }
@@ -343,9 +342,6 @@ dialog.ward-card.ds-stage:not(#_#_#_) > section.ds-box { padding-top: 14px; }
 .touch-mode .ds-box:not(#_#_#_) .ds-meta button { min-height: 44px; }
 .ds-box:not(#_#_#_) .ds-meta button:is(:hover, :focus-visible) { color: #fffaf0; border-color: var(--il-brass-hi); background: #24463e88; outline: none; }
 dialog.ward-card.ds-stage:not(#_#_#_) .ds-bust > span { display: none; }
-/* The cup code: two wide keys, then the rest. */
-dialog.ward-card.ds-stage[data-keypad]:not(#_#_#_) .ds-menu { flex-direction: row; flex-wrap: wrap; }
-dialog.ward-card.ds-stage[data-keypad]:not(#_#_#_) .ds-opt:nth-child(-n+2) { flex: 1 1 40%; width: auto; min-height: 56px; justify-content: center; }
 /* The rule sheet stays paper. */
 dialog.ward-card.ds-stage:not(#_#_#_) > article {
   position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: min(720px, 92vw); height: fit-content; max-height: 88dvh; overflow: auto;

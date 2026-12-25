@@ -4,7 +4,7 @@ import {ERA_POSTERS} from './src/art/PosterRegistry.js';
 import {ERA_POSTER_PLACEMENTS} from './src/art/PosterPlacements.js';
 
 const posters=Object.values(ERA_POSTERS);
-assert.equal(posters.length,8,'all eight era posters must be registered');
+assert.deepEqual(posters.map(poster=>poster.id.slice(7,9)),['01','06','08'],'only the posters whose rule was broken for 0217 stay');
 for(const poster of posters){
   for(const property of ['displayTexture','inspectTexture']){
     const path=`./public/${poster[property]}`;
@@ -14,10 +14,7 @@ for(const poster of posters){
   const raw=`./public/assets/posters/era/raw/${poster.id}.png`;
   assert(existsSync(raw),`raw poster missing for ${poster.id}`);
 }
-const placements=Object.values(ERA_POSTER_PLACEMENTS).flat();
-assert(placements.length>=20,'at least twenty poster placements are required');
-assert(placements.filter(item=>item.inspectable!==false).length>=5,'at least five posters must be inspectable');
-for(const zone of ['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','second_campus_5f','skybridge','phantom_6f','b2_archive']){
-  assert(ERA_POSTER_PLACEMENTS[zone]?.length>0,`${zone} needs a visible poster placement`);
-}
+const floors=Object.fromEntries(Object.entries(ERA_POSTER_PLACEMENTS).map(([zone,list])=>[zone,list.map(item=>item.posterId.slice(7,9))]));
+assert.deepEqual(floors,{first_campus_2f:['08'],first_campus_3f:['06'],first_campus_4f:['01']},'each hangs once, on the floor it is about');
+assert(Object.values(ERA_POSTER_PLACEMENTS).flat().every(item=>item.inspectable&&ERA_POSTERS[item.posterId]));
 console.log('ERA POSTER ASSETS + PLACEMENTS QA PASS');

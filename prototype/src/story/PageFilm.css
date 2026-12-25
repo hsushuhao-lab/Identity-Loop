@@ -33,6 +33,7 @@
 .pf-act button :is(kbd, span) { position: relative; }
 .pf-act kbd { display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; box-sizing: border-box; color: var(--il-brass-hi); background: #0a1614; border: 1px solid var(--il-brass-lo); border-bottom-width: 2px; border-radius: var(--il-radius); font: 600 14px/1 ui-monospace, Menlo, monospace; }
 .touch-mode .pf-act kbd, .touch-mode .pf-next kbd { display: none; }
+.touch-mode .pf-next { min-height: 46px; padding-inline: 16px; }
 
 .pf-mark { position: absolute; z-index: 4; width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 0; border: 2px solid var(--il-brass-hi); border-radius: 50%; background: #ecd29a1f; cursor: pointer; }
 .pf-mark:is(:hover, :focus-visible) { background: #ecd29a4d; outline: none; }

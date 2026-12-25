@@ -5,7 +5,7 @@ import {WorldRouter} from '../src/world/WorldRouter.js';
 import {FPSController} from '../src/player/FPSController.js';
 import {addShiftCast} from '../src/art/ShiftCast.js';
 import {familyScene,recordFamily,familyLead} from '../src/story/FamilyRound.js';
-import {wardScene,recordStop,reviewDossier} from '../src/story/WardTape.js';
+import {reviewDossier} from '../src/story/WardTape.js';
 import {portraitFor} from '../src/ui/DialoguePortrait.js';
 
 for(const role of ['LI','ZHOU','ZHANG','CHEN']){
@@ -21,22 +21,23 @@ for(const role of ['LI','ZHOU','ZHANG','CHEN']){
      assert.equal(recordFamily(m,scene,answer),false);
    };
    if(bad)choose(true);else choose(false);
-   const stops=bad?['lift','news','cooler']:['news','cooler','lift'];
-   for(const stop of stops)recordStop(m,stop,wardScene(stop,m.runSave).options[0]);
+   // An older shift may also hold the three files of the old ward. They change nothing.
+   if(bad)for(const stop of ['lift','news','cooler'])m.recordEvidence({id:'4b:'+stop,category:'route',visibleText:'舊存檔'});
    m=new IdentityManager(save);
    if(!bad){
      assert.match(familyLead(m.runSave),/404 A/);
      choose(true);
    }
-   assert.match(familyLead(m.runSave),/杯子/);
+   assert.match(familyLead(m.runSave),/等候的母親/);
+   assert.doesNotMatch(familyLead(m.runSave),/剪報|退藥|貨梯/);
    choose(false);
    assert(!familyLead(m.runSave));
    assert.equal(m.currentRouteStep,start);
    assert.equal(familyScene(m.runSave,false).choices.length,0);
-   assert.match(reviewDossier(m.runSave).body,bad?/拍門/:/陪病椅/);
+   assert.match(reviewDossier(m.runSave).body,bad?/先簽，明天再改/:/409/);
  }
 }
-for(const [name,id] of [['404 A 床病人','bed-404'],['碎花衫的母親','mother'],['林主任','director'],['第二院區護理師','ward5'],['急診護理師','triage']])assert.equal(portraitFor(name),'witnesses/'+id);
+for(const [name,id] of [['404 A 床病人','bed-404'],['碎花衫的母親','mother'],['第二院區護理師','ward5'],['急診護理師','triage']])assert.equal(portraitFor(name),'witnesses/'+id);
 console.log('PASS family choices, four identities, both visit orders, persistence, portraits and final testimony');
 
 const ctx=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
@@ -105,10 +106,10 @@ for(const floor of floors){
    assert(!cup.visible,'The blue cup leaves the bed once the patient hands it over');
  }
  zone.zoneGroup.updateMatrixWorld(true);
- for(const o of zone.interactables.filter(o=>o.userData?.type==='round_staff'||o.userData?.type==='ward4b_file')){
+ for(const o of zone.interactables.filter(o=>o.userData?.type==='round_staff')){
    const id=o.userData.id;
    const p=o.getWorldPosition(new Vector3());
-   p.y=id==='404A_PATIENT'?.91:o.userData.type==='ward4b_file'?1.3:1.47;
+   p.y=id==='404A_PATIENT'?.91:1.47;
    let visible=0,from;
    for(let i=0;i<16;i++){
      const x=p.x+1.38*Math.cos(i*Math.PI/8),z=p.z+1.38*Math.sin(i*Math.PI/8);

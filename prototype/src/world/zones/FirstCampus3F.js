@@ -1,3 +1,4 @@
+import {clearDoorways} from '../shared/FloorWings.js';
 import {furnishAdministration} from '../../art/AdministrativeOffice.js';
 import {hospitalKey} from '../../art/HospitalKey.js';
 import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
@@ -188,7 +189,7 @@ export class FirstCampus3F {
     const osctx=officeSignCanvas.getContext('2d');
     osctx.fillStyle='#edf2ee';osctx.fillRect(0,0,720,200);osctx.fillStyle='#24513a';osctx.fillRect(0,0,720,48);
     osctx.fillStyle='#173127';osctx.font='bold 38px sans-serif';osctx.fillText('3F 行政辦公室',34,125);
-    osctx.font='20px sans-serif';osctx.fillStyle='#607168';osctx.fillText('ADMINISTRATIVE OFFICE',36,164);
+    
     const officeSignTex=new THREE.CanvasTexture(officeSignCanvas);officeSignTex.colorSpace=THREE.SRGBColorSpace;
     const officeSign=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.43),new THREE.MeshBasicMaterial({map:officeSignTex}));
     officeSign.position.set(-15.885,2.45,6.05);officeSign.rotation.y=Math.PI/2;this.zoneGroup.add(officeSign);
@@ -217,7 +218,7 @@ export class FirstCampus3F {
     this.archiveDoor=new KeyedKnobDoor(this,{id:'3F_ARCHIVE_DOOR',x:19,z:-1.8,width:1.6,title:'文史館'});
     this.archiveDoor.setClosed(true);
     SignAnchor.buildWallPlaque({scene:this.archiveDoor.hinge,x:.8,y:1.65,z:.056,
-      width:.94,height:.36,code:'3F',title:'文史館',header:'院史典藏　｜　HOSPITAL ARCHIVES',subtitle:'鑰匙借用・行政辦公室　林佩文'});
+      width:.94,height:.36,code:'3F',title:'文史館',header:'院史典藏',subtitle:'鑰匙借用・行政辦公室　林佩文'});
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:19,y:2.81,z:-1.63,rotationY:0,
       width:2.12,height:.61,code:'3F',title:'文史館',header:'院史典藏　｜　檔案閱覽',subtitle:'借鑰匙請洽行政辦公室・林佩文'});
     SignAnchor.buildHangingSign({scene:this.zoneGroup,x:-7.4,y:2.78,z:0,width:3.4,
@@ -312,40 +313,19 @@ export class FirstCampus3F {
 
     const documents=[
       {
-        id:'ARCHIVE_NIGHT_RECORD',shelf:shelves[0],x:.26,y:1.66,
-        title:'夜間值勤異常紀錄｜2001–2004',
-        pages:[
-          '二〇〇一年三月起，舊行政區的電話每天凌晨響一次，都在 02:10 到 02:30 之間。來電分機：無。\n\n工務查了三次，線路正常。第三次，查線的人把電話接起來。備註欄寫著：\n\n「他問我現在幾點。我說兩點十五。他說，那還來得及。」',
-          '二〇〇二年十一月。三樓備鑰全數歸還，借用簿卻多了一個簽名。簽的是「值班醫師」。\n\n旁邊有人用鉛筆寫：\n\n「這一格每天晚上都有人簽。不要去比筆跡。」',
-          '二〇〇四年以後，同類紀錄一律改寫成「設備異常」，不再列入交班。\n\n最後一頁夾著一張便條：\n\n「名目改了。它還是會響。」'
-        ]
-      },
-      {
         id:'ARCHIVE_BUILDING_NOTE',shelf:shelves[1],x:-.18,y:1.20,
-        title:'舊院區工程圖附註｜缺頁',
+        title:'缺了七頁的工程圖冊',
         pages:[
-          '圖冊原有四十八頁，剩四十一頁。缺的七頁都撕得很整齊。索引上還看得到頁名：\n\n四樓病房。六樓。地下二樓連通道。',
-          '手寫附註：\n\n「四樓盡頭那面牆，比圖上厚了兩公尺四。」\n\n底下換了一枝筆：\n\n「裡面是空的。敲得出來。」',
-          '複勘申請：取消。\n\n原因欄只有一行：\n\n「敲完以後，裡面照樣敲回來。」'
-        ]
-      },
-      {
-        id:'ARCHIVE_PHOTO_ENVELOPE',shelf:shelves[2],x:.08,y:.74,
-        title:'未編目照片袋｜夜間巡視',
-        pages:[
-          '牛皮紙袋。外面只寫著「3F／夜間」，沒有寫是誰拍的。裡面的照片都印著同一年：二〇〇二。',
-          '第一張：空的電梯前廳，牆上的鐘指著 02:17。備鑰架上只剩一把鑰匙。照片邊緣有半截白袖子。\n\n背面有兩種字：\n\n「底片洗出來，總該看清楚是誰了吧？」\n「聽得見他在還鑰匙。看不見。」',
-          '最後一張拍的是這個房間的門牌。照片邊上有一行鉛筆字：\n\n「第一次拍的時候，這裡沒有門。」'
+          '圖冊原有四十八頁，剩四十一頁。缺的七頁都撕得很整齊。索引上還看得到頁名：\n\n四樓病房。六樓。地下二樓。',
+          '四樓那一頁的附註還在：\n\n「409　鐵床一張。不列入床位統計。」'
         ]
       },
       {
         id:'ARCHIVE_UNINDEXED_HANDOFF',shelf:shelves[3],x:-.26,y:1.66,
-        title:'未編目交班紀錄｜無年份',
+        title:'沒有日期的交班紀錄',
         pages:[
-          '封面沒有日期，也沒有歸檔編號。第一頁只有一行：\n\n「接班的人：你又晚到了。先坐下，把這三頁看完。」',
-          '第二頁抄了四組數字，一行一組：\n\n02:17\n03:16\n04:09\n06:05\n\n旁邊用鉛筆寫：\n\n「不要把它們當成時間。」',
-          '最後一頁：\n\n「燈都關了，也要有人點名。點到的人要答。沒有人答的，就替他敲一次。」\n\n頁角的院章只蓋到一半，像是蓋的人聽見了什麼。',
-          '封底夾著一張索引，缺了一角：\n\n409　封起來的那一間\n316　簽到，簽退\n1F　警衛台後面的配電盤\n2F　檢傷台的手圈底紙\n\n第五行整條撕掉了，只剩一個「6」的上半。'
+          '封面沒有日期，也沒有歸檔編號。第一頁只有一行：\n\n「接班的人：這幾樣東西分開放著。湊齊了，才知道那天晚上是誰簽的名。」',
+          '封底夾著一張索引，缺了一角：\n\n409　封起來的那一間\n316　簽到，簽退\n1F　警衛台後面的配電盤\n2F　留觀區桌上的手圈盒\n\n第五行整條撕掉了，只剩一個「6」的上半。'
         ]
       },
       {
@@ -411,29 +391,6 @@ export class FirstCampus3F {
 
     this.secretArchive={id:'3F_ARCHIVE',label:'文史館・封存資料室',doorId:'3F_ARCHIVE_DOOR',requires:'ARCHIVE_ACCESS_KEY',bookshelfCount:4,documentIds:documents.map(d=>d.id),lore:['night_anomaly_records','missing_floorplans','unlabelled_photos','unindexed_handoff']};
 
-    // Two optional secrets inside 316. They are discoverable but not required for the duty workflow.
-    const officeSecrets=[
-      {
-        id:'316_DRAWER_NOTE',position:[7.08,.62,6.55],size:[.34,.05,.24],title:'316 抽屜內的便條',
-        pages:[
-          '一張便條，壓在抽屜最底層。\n\n「半夜內線響一聲就斷，不要回撥。等它響第二次。會響第二次的，是真的有事。」',
-          '翻過來，背面還有一行，字很急：\n\n「我等了。沒有第二次。」'
-        ]
-      },
-      {
-        id:'316_OLD_SHIFT_MEMO',position:[7.35,2.02,8.18],size:[.42,.52,.03],title:'舊值班備忘錄',
-        pages:[
-          '舊的值班備忘錄，日期撕掉了。\n\n「一、電梯停在沒有按的樓層，不要出去，再按一次關門。\n二、看到平面圖上沒有的門，先記下位置，不要開。\n三、有人先替你簽好的，不要跟著簽。」',
-          '第三條底下，有人用另一枝筆補了一句：\n\n「來不及了。」'
-        ]
-      }
-    ];
-    for(const s of officeSecrets){
-      const paper=solid(this.zoneGroup,m.lightWarm,s.position,s.size);
-      paper.name=s.id;paper.userData={interactable:true,id:s.id,type:'archive_document',label:`翻閱：${s.title}`,documentTitle:s.title,pages:s.pages};
-      this.interactables.push(paper);
-    }
-    this.officeSecrets={count:officeSecrets.length,ids:officeSecrets.map(s=>s.id)};
 
     // References for gameplay state
     this.keyMesh = this.levelInstance.keyMesh;
@@ -470,7 +427,7 @@ export class FirstCampus3F {
       }
     });
     this.applyGamePhase(gameState.getGamePhase?.()||'Phase0_1700_FirstArrival');
-    void attachRemaster(this.zoneGroup,'room316',root=>this.install316Details(root));
+    void attachRemaster(this.zoneGroup,'room316',root=>{clearDoorways(this,root);return this.install316Details(root);});
 
     return this;
   }

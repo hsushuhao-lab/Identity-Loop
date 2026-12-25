@@ -15,8 +15,6 @@ try{
  const oldSave=new PersistentMemory({getItem:()=>null}).data;
  oldSave.journalNotes.push({id:'FLASK_316',text:'已讀電話紙。',loop:0});
  await page.addInitScript(data=>localStorage.setItem('IdentyLoop_RuntimeData',JSON.stringify(data)),oldSave);
- const storyRequests=[];
- page.on('request',req=>{if(/\/FlaskRecords-[^/]+\.js(\?|$)/.test(req.url()))storyRequests.push(req.url());});
  page.on('pageerror',e=>report.errors.push(e.message));
  await page.goto(base+'?qa=story&mode=linear&zone=first_campus_3f',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__storyQA?.controller.enabled&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
@@ -30,15 +28,15 @@ try{
    q.controller.teleport(5.144,1.7,4.981);return q.lookAt([5.379,1.125,5.548]).current;
  });
  assert.equal(aim,'316_PHONE');
- const lamp=()=>page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.levelInstance.flaskLineLamp.material.emissiveIntensity);
- await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.levelInstance.flaskLineLamp.material.emissiveIntensity>0);
- assert.equal(storyRequests.length,0,'legacy save restores the lamp without fetching dialogue');
- report.legacyLampWithoutStoryDownload=true;
- await page.keyboard.press('e');await page.locator('#story-choice-modal.active').waitFor();
- assert.match(await page.locator('#story-choice-title').innerText(),/七號/);
+ const lamp=()=>page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.levelInstance.deskLineLamp.material.emissiveIntensity);
+ // Nobody is on the line before the story calls: no lamp, and no card for an errand of an older version.
+ await page.waitForTimeout(900);
+ assert.equal(await lamp(),0,'an old note does not light the lamp');
+ await page.keyboard.press('e');await page.waitForTimeout(400);
+ assert.equal(await page.locator('#story-choice-modal.active').count(),0);
+ report.quietBeforeTheCall=true;
+ await page.evaluate(()=>{const q=window.__storyQA;q.uiManager.dialogueSequence=null;q.uiManager.closeAllTransientOverlays();q.controller.enabled=true;});
  await page.evaluate(()=>{const q=window.__storyQA;q.setFlag('SECOND_CAMPUS_PHONE_PENDING',true);q.setFlag('PHONE_RING_ACTIVE',true);});
- await page.locator('#story-choice-modal').waitFor({state:'hidden'});
- assert.equal(await lamp(),0);
  await page.keyboard.press('e');
  const text=()=>page.locator('#subtitle-text').innerText();
  report.lines.push(await text());assert.match(report.lines[0],/怎麼知道我在 316 辦公室/);
@@ -53,10 +51,10 @@ try{
  assert.equal(await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence),false);
  assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('SECOND_CAMPUS_ACCESS')),true);
  assert.match(await page.locator('#task-panel').innerText(),/第二院區 5F/);
- await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.levelInstance.flaskLineLamp.material.emissiveIntensity>0);
- await page.keyboard.press('e');await page.locator('#story-choice-modal.active').waitFor();
- assert.match(await page.locator('#story-choice-title').innerText(),/七號/);
- report.mutedOptionalLineReturnedAfterMainCall=true;
+ await page.waitForTimeout(900);
+ assert.equal(await lamp(),0,'the lamp goes out with the call');
+ assert.deepEqual(await page.evaluate(()=>window.__storyQA.memory?.data.journalNotes.filter(n=>n.id==='FLASK_316').length??JSON.parse(localStorage.getItem('IdentyLoop_RuntimeData')).journalNotes.filter(n=>n.id==='FLASK_316').length),1,'the old note is kept');
+ report.quietAfterTheCall=true;
  assert.deepEqual(report.errors,[]);report.verdict='PASS';
 }catch(e){report.error=e.stack;process.exitCode=1;}finally{await writeFile(output+'/result.json',JSON.stringify(report,null,2));await browser.close();if(server)await new Promise(resolve=>server.httpServer.close(resolve));}
 console.log(JSON.stringify(report));

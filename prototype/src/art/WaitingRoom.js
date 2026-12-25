@@ -37,13 +37,6 @@ export function vendingMachine(root,zone,id){
   const glass=new THREE.Mesh(new THREE.BoxGeometry(1.14,.74,.012),
     new THREE.MeshBasicMaterial({color:0xccfff9,transparent:true,opacity:.13,depthWrite:false}));
   glass.position.set(0,1.39,.497);root.add(glass);
-  if(id==='second_campus_2f'){
-    addModel(root,'VendingSlip',s=>s.box(-.08,.306,.454,.143,.008,.11,0xf7e5b4));
-    root.userData={interactable:true,id:'GALLERY_VENDING_SLIP',type:'archive_document',
-      label:'抽出取物口的紙條',documentTitle:'販賣機　／　找零明細',
-      pages:['02:17　麥茶　兩罐　40 元\n投入　20 元　　找零　20 元\n\n有一罐還卡在裡面。拉環上套著一圈細白線。','背後有警衛的筆跡。\n「我在監控室把兩點十七分那段倒回去看了三次。每倒一次，畫裡的長椅就多坐一個人。」']};
-    zone.interactables.push(root);
-  }
 }
 
 // Woven basket, easel, paper streamers and clusters of small paper flowers.
@@ -68,6 +61,6 @@ export function openingBasket(root){
   });
   face(root,printed(512,180,c=>{
     c.fillStyle='#ffe8cc';c.fillRect(0,0,512,180);c.fillStyle='#a81b2b';c.textAlign='center';
-    c.font='bold 64px serif';c.fillText('恭賀　院慶',256,84);c.font='bold 38px serif';c.fillText('志工服務隊　敬賀',256,145);
+    c.font='bold 64px serif';c.fillText('志工服務隊',256,112);
   }),.68,.24,0,1.96,.07);
 }

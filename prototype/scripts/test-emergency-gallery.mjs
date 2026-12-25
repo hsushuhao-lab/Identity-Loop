@@ -66,7 +66,7 @@ try{
   await load('mode=linear&zone=first_campus_2f','emergency2');
   await view('triage',[3.5,1.7,5],[3.5,1.48,3.48],'ER_NURSE_COMPUTERS');
   await view('doctor',[12.53,1.7,-6.87],[13,1.19,-8.28],'ER_DOCTOR_CHARTING');
-  await view('wash',[3.46,1.7,-8.05],[3.45,.89,-8.91],'ER_WASH_LOG');
+  await view('wash',[3.46,1.7,-8.05],[3.45,.89,-8.91]);
   await view('inventory',[4.85,1.7,-7.65],[4.76,1.97,-9.1],'ER_TREATMENT_INVENTORY');
   await read('處置室・夜間交接');
   assert(await page.evaluate(()=>{

@@ -56,7 +56,7 @@ try{
    await capture(name);
    const stats=await page.evaluate(()=>window.__storyQA.qualitySettings.snapshot());
    console.log(name,hit,stats.drawCalls,stats.triangles);
-   if(name==='gallery')assert.equal(hit,'NIGHT_NOTE_first_campus_4f');
+   if(name==='gallery')assert.notEqual(hit,'NIGHT_NOTE_first_campus_4f');
    if(name==='volunteer')assert.equal(hit,'staff:volunteer');
    if(name==='gallery'||name==='volunteer'||name==='bridge'||name==='window'){
      const detail={gallery:'GalleryOil_first_campus_4f',volunteer:'WitnessFace_volunteer',

@@ -192,7 +192,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  skin.roughness=.92;
  root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x99aaa3);
  hair.color.setHex(({patient:0x65615b,history:0x514e4a,log:0x403934,monitor:0x504e4a,volunteer:0x514941})[id]||0x272221);
- const outfit=({mother:'history',director:'office',ward5:'lin',triage:'lin',patrol:'watch'})[id]||id;
+ const outfit=({mother:'history',ward5:'lin',triage:'lin',patrol:'watch'})[id]||id;
  if(outfit==='history'||outfit==='office'||id==='patrol')hair.color.setHex(0x504943);
  tailorWitness(root,rig,outfit);
  dressWitness(root,rig,outfit);
@@ -241,7 +241,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    fabric.color.setHex(0xcd8893);
    for(const side of [-1,1])root.getObjectByName('Attendant_Sleeve_'+side).material=fabric;
  }
- if(['director','mother','ward5','triage'].includes(id)){
+ if(['mother','ward5','triage'].includes(id)){
    // The edge lies on the fingertips, with the thumb folded over the top.
    // Local -Y points out along the forearm. All motion inherits the palm pose.
    const palm=root.getObjectByName('Attendant_Hand_-1');
@@ -359,7 +359,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  const mask=root.getObjectByName('Attendant_FittedMask');
  const lids=rig.eyes.geometry.attributes.position,rest=lids.array.slice();
  const [incline,hand,tilt,tempo]=({
-   mother:[-.105,1.06,-.046,.86],director:[.011,.72,.048,.88],
+   mother:[-.105,1.06,-.046,.86],
    triage:[-.027,.53,-.03,1.08],ward5:[-.041,.47,.02,.95],patrol:[-.043,.83,.036,.97],
    volunteer:[-.054,.66,.076,.91],rounds:[-.05,.21,-.032,1.03],
    office:[-.04,.5,.033,.86],bridge:[-.08,.36,.03,1.12],monitor:[-.07,.4,-.034,.91],
@@ -416,8 +416,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    rig.head.rotation.z=tilt*(.45+attention*.55)+.016*Math.sin(time*.81);
    rig.head.rotation.x+=dt*(nod*.73-tension*.78-check*.82+reach*1.1);
    rig.head.rotation.y+=dt*(tension*-1.38+.18*Math.sin(time*1.47));
-   if(['director','mother','triage','ward5'].includes(id)){
-     const offer=id==='director'?.15:.03;
+   if(['mother','triage','ward5'].includes(id)){
+     const offer=.03;
      rig.arms[0].rotation.x=.14+offer+.042*phrase;
      rig.elbows[0].rotation.set(1.08+.10*phrase+offer,-.28,.19);
      rig.arms[1].rotation.x=.06+.12*attention;

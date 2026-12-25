@@ -8,10 +8,10 @@ import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
 
 const physical=new Set(['bathroom_door','access_door','elevator','travel_selector','era_poster','archive_document','identity_floor_photo','identity_photo','memory_evidence','closed_door','exit_door','acute_gate','ward_gate']);
 const intros={
- ZHANG:'我數了兩次，只有三十二床。林婉真為什麼把最後一張單子藏起來？',
- LI:'我的簽名被印在病人那一欄。先看看 316 裡的原件。',
- ZHOU:'相片裡的八個人全是同事，背面卻寫著「收治」。',
- CHEN:'我守著這條橋，沒有推床經過。對岸怎麼會有一張簽收單？'
+ ZHANG:'我數了兩次，只有三十二床。林婉真為什麼把紀錄翻過去蓋住？',
+ LI:'班表第一線那一格改過。先去看看 316 裡的原件。',
+ ZHOU:'照片裡有八個人，牌子上只刻了七個名字。',
+ CHEN:'輪椅過了橋，沒有回來。那晚坐在上面的是誰？'
 };
 export class OpenRounds{
  constructor({manager,world,controller,ui,audio,state,onGuardScare = null}){
@@ -85,18 +85,17 @@ export class OpenRounds{
  interact(d){
    const {zone,controller,ui,audio}=this;
    if(d.type==='archive_call'){
-     audio.playIntercomBurst();ui.showSubtitle('王世榮','「我在樓上替你留了電梯。看向空處按 E 選樓層。還有，別回答那卷錄音裡的點名。」',6000);return true;
+     audio.playIntercomBurst();ui.showSubtitle('王世榮','「我在樓上替你留了電梯。看向空處按 E 選樓層。還有，那卷錄音，聽到最後一句再走。」',6000);return true;
    }
    const l=this.lookup(d);
    if(d.type==='witness'&&l?.id==='office'){
-     ui.showSubtitle(d.label,'「交班簿還在 316 裡。把兩聯疊起來，看看誰簽了兩次。」',4800);
+     ui.showSubtitle(d.label,'「班表還在 316 裡。把底聯疊上去，看看哪一格不一樣。」',4800);
      return true;
    }
    const detail={
-     BED33_BOARD:'登記板只排到 408。第 33 格背面，一條舊電線接到值班廣播。',
-     SIGNAL_LEDGER_FOLDER:'把複寫底板斜過來，讀出一行壓痕。「留守人員改列轉院，不列失蹤。」',
-     HOSPITAL_TERMINAL:'最後一筆列印工作來自 B2。檔名是「留守名冊」，紙匣卻裝著轉院單。',
-     IDENTITY_GUARD_REFLECTION_PHOTO:'王世榮坐在桌前。玻璃裡的他卻推著一張床，胸牌寫著 033。'
+     BED33_BOARD:'床位板排到三十二床。旁邊夾著一張舊卡：33，409-A，不列入統計。',
+     HOSPITAL_TERMINAL:'最後一筆查詢是 1998-ER-0217。姓名欄是空的。',
+     IDENTITY_GUARD_REFLECTION_PHOTO:'王世榮坐在桌前。玻璃反光裡，有人一隻手拍在櫃台上。'
    }[d.id];
    if(detail){
      controller.enabled=false;
@@ -126,7 +125,7 @@ export class OpenRounds{
      this.inspect(leads.find(l=>l.id===local[this.floor]),d);return true;
    }
    const note=d.documentTitle||d.label||'值班物件';
-   const extra={locker_316:'櫃裡只有四個空掛鉤。今晚的鑰匙都已發給當班的人。',credential_drawer_316:'登入卡背面寫著「不要覆蓋原件」。',cpr_anne:'訓練人偶的胸牌上，印著急診 033。',hospital_annex:'檢修廊已封閉。門後只剩廣播線的雜音。',flask_record:'杯蓋內側刻著 409。杯子裡的茶還是熱的。'};
+   const extra={locker_316:'櫃裡只有四個空掛鉤。今晚的鑰匙都已發給當班的人。',credential_drawer_316:'登入卡背面寫著「不要覆蓋原件」。',cpr_anne:'訓練人偶的手圈上寫著：不詳男。',hospital_annex:'檢修廊已封閉。門後的風扇沒有在轉。'};
    ui.showSubtitle('現場筆記',extra[d.type]||note+'。標籤上蓋著「留存」，翻不到當晚的簽收紀錄。',3100);
    return true;
  }
@@ -154,17 +153,17 @@ export class OpenRounds{
      this.save();
      const answer=l.answers[index][1];
      const source=l.id==='lin'&&data.log.bed!==undefined?'「他說的沒錯，點的全是我們的名字。」':'';
-     const next={bed:'去 408C 問問那晚醒著的人。',order:'對一下護理站的床位分配聯。',seal:'如果真的轉進 409，門口的封條應該拆過。'}[this.chapter.id];
+     const next={bed:'去 408C 問問那晚醒著的人。',order:'去護理站看那張處置單。',seal:'去 409 門口看看，裡面是不是真的沒有人。'}[this.chapter.id];
      ui.showDialogue([{speaker:l.speaker,text:source+answer},{speaker:'筆記　／　'+kinds[l.kind],text:l.proof+(ready?(data.traces.length<3?'　先核對更正人，再按 M 交班。':'　按 M 查看交班紀錄。'):next||'')}],()=>{
        this.review(()=>{close();this.arm(l.id)});
      });
    };
    const speaker=d.type==='witness'?d.label:l.speaker;
    const testimony={
-     office:'「我是最後一個蓋章的人。你看，這一聯還黏在簿子裡。」',
-     er:'「那晚是我帶的急救課。別看電腦，檢傷台下還有我的底聯。」',
-     monitor:'「我換了三台機器。每一台都跳過同一分鐘。你自己看。」',
-     second:'「我親自去數過床。你也問問他，轉院那晚他在哪裡。」'
+     office:'「那張班表是下午改的。原來的還在底下。」',
+     er:'「20:05 那個人我記得。滿身煙灰，講不出話。」',
+     monitor:'「我換了三台機器，畫面都一樣。你自己看。」',
+     second:'「單子寫 504A。我去看的時候，504A 的人還在睡。」'
    };
    const echo=speaker.includes(this.profile.name)?'他轉向我。胸牌上是我的名字，連照片也是我。\n':
      d.type==='witness'&&testimony[l.id]?testimony[l.id]+'\n':'';
@@ -201,12 +200,12 @@ export class OpenRounds{
      if(!this.onGuardScare?.())return;
    }else{
      const notes={
-       seal:'印泥還濕。把紙翻過來，底聯上壓著「空床」兩個字。',
-       monitor:'我把監視器倒回去。推床的前輪經過三次，推床員只走過兩次。',
-       history:'舊照片裡，夜班警衛擋住了鏡頭。我認得他手裡那張回程聯。',
-       er:'床煞車一鬆，底下掉出半截手環。剪口剛好穿過姓名那一欄。',
-       training:'訓練床的皮面壓出幾個反字。對著玻璃讀，是「本人簽收」。',
-       archive:'註銷的是床號。簽收欄裡，還留著一個人的指印。',
+       seal:'門縫裡夾著一張紙，壓著三個字：無病人。',
+       monitor:'我把畫面倒回去看。推輪椅的人，一次都沒有抬頭。',
+       history:'照片邊上有半隻手，拿著相機。他也在那一晚。',
+       er:'抽屜裡有一條沒戴過的手圈。姓名那一欄寫著：不詳男。',
+       training:'訓練床的皮面上有一個人躺過的凹痕。比人偶重。',
+       archive:'名冊的第八行沒有字，紙面卻被橡皮擦磨薄了。',
        bridge:'廣播喊了「'+this.profile.name+'」。我沒出聲。對岸先答了「到」。'
      };
      this.ui.showSubtitle('值班紀錄',notes[p.id],4800);
@@ -218,8 +217,8 @@ export class OpenRounds{
    if(i===null||data.ending){done();return}
    this.controller.enabled=false;
    const [shared,recorded]=data.traces;
-   const titles=[a.token,a.witness+'　／　辨認','第三十三筆更正'];
-   const body=[a.find,shared?a.tell:a.hide,a.last+'\n'+a.mark+'　　留守 → 轉院'][i];
+   const titles=[a.token,a.witness+'　／　辨認','那一格更正'];
+   const body=[a.find,shared?a.tell:a.hide,a.last+'\n'+a.mark+'　　值班醫師 → 不詳男'][i];
    const [yes,no]=[a.choices,['開啟錄音，保留證詞','關掉錄音，不留證詞'],['在更正欄留下我的名字','把更正推給上一班']][i];
    const choose=value=>{
      data.traces.push(value);this.save();
@@ -249,7 +248,7 @@ export class OpenRounds{
      }
      const who=data.log.lin===0?'林婉真張開手，剪斷的那截銅線已經不見了。':data.log.guard===0?'王世榮守了一整夜。這次他答「到」的時候，椅子上只有一個人。':data.log.bed!==undefined?'408C 的收音機靜了下來。這次，牆的另一邊沒有再敲。':'走廊另一頭，有人終於叫對了你的名字。';
      ui.showDialogue(data.ending==='staff'?
-       [{speaker:'交班　／　留名',text:'你劃掉「病人」，把名字寫回夜班人員欄。第三十三格呼叫燈熄了。'+who},{speaker:'清晨的錄音',text:'門口有人問：「這次，家屬能來領人了嗎？」王世榮把名冊攤開，從你的名字開始念。'}]:
+       [{speaker:'交班　／　留名',text:'你劃掉「病人」，把名字寫回夜班人員欄。409 的呼叫燈熄了。'+who},{speaker:'清晨的錄音',text:'門口有人問：「這次，家屬能來領人了嗎？」王世榮把名冊攤開，從你的名字開始念。'}]:
        [{speaker:'交班　／　空床',text:'你在接收欄簽了名。印表機沒有停。新印出的腕帶上寫著「409-A　'+this.profile.name+'」。'},{speaker:'廣播',text:'「請下一班同仁重新點名。」名冊上少了一個人。'}],()=>ui.onTerminalClose());
    };
    if(data.ending){show();return}

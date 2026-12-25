@@ -10,6 +10,6 @@ export function shiftWarning(manager){
   const run=manager.runSave,count=violations(run);
   if(count<2||run.evidence['rule:rollcall'])return 'lights';
   manager.recordEvidence({id:'rule:rollcall',category:'route',milestone:manager.currentRouteStep,
-    visibleText:'玻璃上畫著跳房子的格子。最後一格寫著「值班醫師」，底下的姓名被擦掉了。'});
+    visibleText:'玻璃上有人用手指寫了「值班醫師」。底下的姓名被擦掉了。'});
   return 'visit';
 }

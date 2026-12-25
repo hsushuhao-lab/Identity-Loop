@@ -95,10 +95,6 @@ try{
     await pose('5F-duty',82.89,7.97,[81.86,.67,9.30]);
     await checkBeds(true);
     await pose('504A',66.52,-18.96,[65.1,.66,-20.24]);
-    assert.equal(await pose('loan-book',81.684,7.631,[81.986,.566,8.361]),'WARD_5F_DUTY_BLANKET');
-    if(touch)await page.locator('#touch-interact').tap();else await page.keyboard.press('KeyE');
-    await page.waitForSelector('#archive-modal.active',{timeout:15000});
-    assert.match(await page.locator('#archive-document-title').innerText(),/借物簿/);
     await page.close();
   }
   assert.deepEqual(report.errors,[]);

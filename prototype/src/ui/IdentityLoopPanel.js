@@ -1,6 +1,5 @@
 import {prepareSignOut,SIGN_OUT_TEXT} from '../story/CaseNotes.js';
 import {SignOutPanel} from './SignOutPanel.js';
-import {chalkEnding} from '../story/ShiftStory.js';
 import {ruleEnding} from '../story/HospitalRules.js';
 import {archiveEnding} from '../story/WardTape.js';
 import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
@@ -84,11 +83,6 @@ export class IdentityLoopPanel{
     // What happened has just been played, page by page. This is the ledger afterwards.
     const title=document.createElement('h3');title.textContent=result.type==='GOOD_END'?getGoodEnding(result.identity).title:'簽名不符';body.append(title);
     if(result.type==='GOOD_END'){
-      const child=chalkEnding(this.manager.runSave.evidence);
-      if(child){
-        const note=document.createElement('blockquote');
-        note.className='night-letter';note.textContent='小滿的畫　'+child;body.append(note);
-      }
       const report=archiveEnding(this.manager.runSave);
       if(report){
         const note=document.createElement('blockquote');

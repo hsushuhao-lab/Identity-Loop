@@ -92,7 +92,7 @@ for(const [floor,station] of [['first_campus_4f','first_station'],['second_campu
   if(bag.parent!==iv||!bounds(bag.children[2]??bag).intersectsBox(bounds(iv.children[3])))failures.push(`${floor} IV bag is detached from its hook`);
 
   if(floor==='first_campus_4f'){
-    for(const [name,letter] of [['Bed33_AssignmentForm','A'],['Bed33_HIS409Sheet','B'],['FLASK_STATION','B']]){
+    for(const [name,letter] of [['Bed33_AssignmentForm','A'],['Bed33_HIS409Sheet','B']]){
       const item=find(name);
       seated(item,worktop(letter),name);
       if(!reachable(item))failures.push(`${name} cannot be selected from the aisle`);
@@ -102,10 +102,11 @@ for(const [floor,station] of [['first_campus_4f','first_station'],['second_campu
     if(!reachable(cartHit))failures.push('The clinical cart cannot be selected from the aisle');
     const shelf=find('HospitalSystems_EquipmentShelf').children[0];
     seated(find('HospitalCase_ReturnReceipt'),shelf,'equipment shelf receipt');
-    for(const [id,index] of [['HOSPITAL_TERMINAL',2],['HOSPITAL_PHONE',0],['HOSPITAL_BADGE',0]]){
-      const item=zone.interactables.find(o=>o.userData.id===id);
+    for(const [id,index] of [['HOSPITAL_TERMINAL',2],['HOSPITAL_PHONE',0],['HospitalSystems_BadgeReader',0]]){
+      const reader=id==='HospitalSystems_BadgeReader',item=reader?find(id):zone.interactables.find(o=>o.userData.id===id);
       seated(item.children[index],shelf,id);
-      if(!reachable(item))failures.push(`${id} cannot be selected from the aisle`);
+      if(reader)assert(!item.userData.interactable,'the reader is only part of the shelf');
+      else if(!reachable(item))failures.push(`${id} cannot be selected from the aisle`);
     }
   }else{
     const order=find('SecondCampus_ChestTreatmentOrder');

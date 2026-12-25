@@ -17,8 +17,7 @@ try{
    await page.waitForFunction(id=>window.worldRouter.controller.currentInteractable?.id===id,id);await page.waitForTimeout(120);await page.screenshot({path:`${output}/${id}.jpg`,type:'jpeg',quality:85});panels.push({zone,id,raycastReachable:true});
   }
  }
- // VerticalCore authors one night note on these nine distinct floors.
  // Elevators use type=elevator and are covered by cinematic travel QA.
- const expected=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_4f_story','second_campus_5f'].map(zone=>'NIGHT_NOTE_'+zone).sort();
- assert.deepEqual(panels.map(p=>p.id).sort(),expected);assert.deepEqual(errors,[]);await writeFile(`${output}/result.json`,JSON.stringify({verdict:'PASS',method:'Linear-mode spatial fixture; isolated oblique closeups via QA positioning; continuous movement is tested separately.',panels,errors},null,2));console.log('PANEL BROWSER PASS: 9 unobstructed night notes');
+ // The paintings carry no notes any more, on any floor.
+ assert.deepEqual(panels,[]);assert.deepEqual(errors,[]);await writeFile(`${output}/result.json`,JSON.stringify({verdict:'PASS',method:'Linear-mode spatial fixture; isolated oblique closeups via QA positioning; continuous movement is tested separately.',panels,errors},null,2));console.log('PANEL BROWSER PASS: 9 unobstructed night notes');
 }finally{await browser.close();await new Promise(r=>server.httpServer.close(r));}

@@ -5,10 +5,8 @@ import {addModel} from './NightFurnishings.js';
 import {face,printed} from './LiftLanding.js';
 
 const clinics=[
-  {x:-15,number:'201',name:'家庭醫學科',queue:'037',title:'家醫科・過號單',
-    pages:['末診紀錄　18:00　停掛。\n\n第 37 號來了兩次。頭一次，女孩請我幫她量身高。第二次，她踮著腳問，能不能把名字寫高一點。','「這樣媽媽從電梯出來，就看得見我了。」\n\n她帶著號碼牌去了隔壁眼科。量尺上那道紅線，正好和電梯的上樓鍵一樣高。']},
-  {x:-21,number:'202',name:'眼科',queue:'038',title:'眼科・視力檢查紀錄',
-    pages:['夾在檢查表裡的家醫科 37 號。\n\n遮左眼，她讀得出每一排。遮右眼，她說有人擋在最上面。\n我把視力表摘下來，問她現在呢？','「現在看得到了。媽媽的名字被寫在牆上，好高。」\n\n我踩上椅子，在牆上摸到一張掛號單。38 號，和她一樣的姓。時間是明天。']}
+  {x:-15,number:'201',name:'家庭醫學科',queue:'037'},
+  {x:-21,number:'202',name:'眼科',queue:'038'}
 ];
 
 function healthPoster(root,x,y,z,yaw,eye=false){
@@ -16,7 +14,7 @@ function healthPoster(root,x,y,z,yaw,eye=false){
     c.fillStyle='#f8efd7';c.fillRect(0,0,384,512);
     c.fillStyle='#165959';c.fillRect(0,0,384,82);
     c.textAlign='center';c.font='bold 38px sans-serif';c.fillStyle='#fff7e5';
-    c.fillText(eye?'遠 距 視 力 表':'勤洗手　保健康',192,55);
+    c.fillText(eye?'遠 距 視 力 表':'看 診 核 對',192,55);
     if(eye){
       c.fillStyle='#203837';
       [84,62,42,30,20,14].forEach((h,row)=>{
@@ -30,22 +28,10 @@ function healthPoster(root,x,y,z,yaw,eye=false){
         }
       });
     }else{
-      c.fillStyle='#c6ddd0';c.beginPath();c.arc(192,243,135,0,2*Math.PI);c.fill();
-      for(const side of [-1,1]){
-        c.save();c.translate(192+side*41,280);c.rotate(side*.42);
-        c.lineCap='round';c.strokeStyle=side===1?'#b55235':'#e5915a';
-        for(let i=-2;i<=2;i++){
-          c.lineWidth=17;c.beginPath();c.moveTo(i*20,6);c.lineTo(i*23,-110+Math.abs(i)*17);c.stroke();
-        }
-        c.lineWidth=83;c.beginPath();c.moveTo(0,-6);c.lineTo(0,24);c.stroke();c.restore();
-      }
-      for(let i=0;i<16;i++){
-        c.beginPath();c.arc(188+112*Math.sin(i*4),155+i*11,4+i%5*2,0,Math.PI*2);
-        c.fillStyle='#ffffed';c.fill();
-      }
-      c.fillStyle='#165959';c.font='bold 30px sans-serif';c.fillText('濕　搓　沖　捧　擦',192,417);
+      c.fillStyle='#165959';c.font='bold 62px sans-serif';c.fillText('請本人',192,212);c.fillText('說出姓名',192,296);
+      c.font='bold 27px sans-serif';c.fillText('家屬代答不算核對',192,378);
     }
-    c.fillStyle='#803e32';c.font='bold 23px sans-serif';c.fillText(eye?'青嶺醫療中心　／　眼科':'探病前後，記得清潔雙手',192,476);
+    c.fillStyle='#803e32';c.font='bold 23px sans-serif';c.fillText(eye?'青嶺醫療中心　／　眼科':'問不出姓名，請再問一次',192,476);
   });
   return face(root,map,.85,1.14,x,y,z,yaw);
 }
@@ -57,7 +43,7 @@ function furniture(zone,name,x,z,draw){
   return mesh;
 }
 
-function furnish(zone,{x,number,name,queue,title,pages}){
+function furnish(zone,{x,number,name,queue}){
   const root=zone.zoneGroup;
   const enamel=0x387772,linen=0xece3cb,steel=0x96a69e,trim=0x345550;
   SignAnchor.buildWallPlaque({scene:root,x,y:2.79,z:-2.06,width:1.87,height:.59,
@@ -101,10 +87,6 @@ function furnish(zone,{x,number,name,queue,title,pages}){
     s.box(-.41,.89,-.096,.18,.028,.07,steel);
     for(let j=0;j<6;j++)s.box(-.41,.882,.024+j*.056,.3,.002,.009,trim);
   });
-  const chart=new THREE.Mesh(new THREE.BoxGeometry(.54,.14,.54),new THREE.MeshBasicMaterial({visible:false}));
-  chart.position.set(x+.98,.90,-5.49);
-  chart.userData={interactable:true,id:'OUTPATIENT_'+number,type:'archive_document',label:'翻看'+title,documentTitle:title,pages};
-  zone.interactables.push(chart);root.add(chart);
   furniture(zone,'ClinicStool',x+1.91,-4.12,s=>{
     s.cylinder(0,.045,0,.22,.27,.07,trim);s.cylinder(0,.24,0,.04,.04,.42,steel);
     s.cylinder(0,.47,0,.245,.24,.102,enamel);

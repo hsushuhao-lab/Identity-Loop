@@ -162,8 +162,6 @@ export class NightThreatDirector {
   }
 
   clearActive({ keepBanner = false } = {}) {
-    if(this.clue)this.disposeThreatMesh(this.clue);
-    this.clue=null;
     if (this.activeThreat) {
       // Do not replay an interrupted warning as soon as a menu closes.
       this.activeThreat.zone.scareCast?.schedule.rest();
@@ -182,7 +180,7 @@ export class NightThreatDirector {
       return false;
     }
     if(!hallReady(zone)&&!force)return false;
-    if (this.activeThreat||this.clue) this.clearActive();
+    if (this.activeThreat) this.clearActive();
     this.previousZone = zone;
 
     const resolvedKind = kind === 'patrol_sweep' || kind === 'wet_trace'
@@ -269,12 +267,7 @@ export class NightThreatDirector {
     const threat = this.activeThreat;
     if (!threat) return;
     const zone = threat.zone;
-    if(survived&&kind==='wet_trace'){
-      this.clue=threat;
-      threat.elapsed=0;
-      threat.mesh.userData.interactable=true;
-      zone.interactables?.push(threat.mesh);
-    }else this.disposeThreatMesh(threat);
+    this.disposeThreatMesh(threat);
     this.activeThreat = null;
     this.lampLevel = 1;
 
@@ -286,9 +279,9 @@ export class NightThreatDirector {
       this.updateCue({
         visible: true,
         state: 'safe',
-        badge: kind === 'patrol_sweep' ? '安全通過' : '找到紅雨鞋',
-        title: kind === 'patrol_sweep' ? '警衛沒有停下腳步' : '腳印停在一雙小鞋前',
-        hint: kind === 'patrol_sweep' ? '有人替你答了「到」。聲音從床底傳來。' : '靠近查看鞋底，那裡黏著半張回程聯。',
+        badge: kind === 'patrol_sweep' ? '安全通過' : '腳印乾了',
+        title: kind === 'patrol_sweep' ? '警衛沒有停下腳步' : '腳印走到牆邊就沒有了',
+        hint: kind === 'patrol_sweep' ? '有人替你答了「到」。聲音從床底傳來。' : '牆的那一頭是 409 的方向。',
         progress: null,
         autoHideMs: 2400
       });
@@ -344,10 +337,6 @@ export class NightThreatDirector {
       return;
     }
 
-    if(this.clue){
-      if(!this.isBlocked?.())this.clue.elapsed+=stepDt;
-      if(this.clue.elapsed>18&&this.controller?.currentInteractable!==this.clue.mesh.userData)this.clearActive();
-    }
 
     if (this.activeThreat) {
       const threat = this.activeThreat;

@@ -1,3 +1,4 @@
+import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {hospitalKey} from '../../art/HospitalKey.js';
 // FirstCampus1F.js - Milestone M5: First Campus 1F Public Lobby
@@ -117,9 +118,9 @@ export class FirstCampus1F {
       y: 3.2,
       z: -7.78,
       rotationY: Math.PI,
-      code: 'NIGHT',
+      code: '關閉',
       title: '夜間正門已關閉 ｜ 門禁管制',
-      subtitle: 'MAIN ENTRANCE CLOSED AT NIGHT',
+      subtitle: '急診請上二樓',
       header: '青嶺醫療中心 ｜ 總務保全課'
     });
 
@@ -131,7 +132,7 @@ export class FirstCampus1F {
       rotationY: 0,
       width: 1.1,
       height: 0.45,
-      code: 'CLOSED',
+      code: '關閉',
       title: '【夜間大門已關閉】',
       subtitle: '夜間到勤／急診洽公請由 2F 急診夜間出入口進出',
       header: ''
@@ -191,7 +192,7 @@ export class FirstCampus1F {
     hiddenHit.position.set(-13.58,1.18,4.55);
     hiddenHit.userData={
       interactable:false,
-      id:'1F_HIDDEN_SERVICE_DOOR',type:'hidden_service_door_1f',label:'檢查警衛台後方浮現的舊門框'
+      id:'1F_HIDDEN_SERVICE_DOOR',type:'hidden_service_door_1f',label:'警衛台後面的配電盤'
     };
     this.zoneGroup.add(hiddenHit);this.interactables.push(hiddenHit);
     this.hiddenServiceHit=hiddenHit;this.hiddenServiceFrame=discoveredFrame;this.hiddenServiceKeyhole=oldKeyhole;this.hiddenServiceLed=discoveredLed;this.hiddenServiceLight=discoveredLight;
@@ -277,7 +278,7 @@ export class FirstCampus1F {
     });
     storageCabinet(this,guardPost,[-1.25,0,-.16],[.45,.9,.55]);
     CollisionFactory.addBox(this.colliders,-10.7,.55,3.2,2.3,1.1,1.9);
-    SignAnchor.buildWallPlaque({scene:guardPost,x:0,y:.72,z:.43,rotationY:0,width:1.2,height:.34,code:'SECURITY',title:'警衛台',subtitle:'NIGHT SECURITY POST',header:''});
+    SignAnchor.buildWallPlaque({scene:guardPost,x:0,y:.72,z:.43,rotationY:0,width:1.2,height:.34,code:'1F',title:'警衛台',subtitle:'借鑰匙請出示書面',header:''});
     this.guardPost={id:'OLD_GUARD_POST',position:[-10.7,0,3.2],cctv:'OldGuardPost_CCTVMonitor',logbook:'OldGuardPost_NightLogbook',phone:'OldGuardPost_DeskPhone',keys:'OldGuardPost_KeyRing',lamp:'OldGuardPost_TaskLamp',serviceDoor:'1F_HIDDEN_SERVICE_DOOR'};
 
     // ==========================================
@@ -305,7 +306,7 @@ export class FirstCampus1F {
       solid(stand,this.gf.materials.lightWarm,[0,1.02,-.033],[.69,.42,.012]);
       solid(stand,this.gf.materials.metal,[0,.03,0],[.72,.06,.42]);
     }
-    for(const [x,title] of [[-4,'夜間門診公告'],[-1.8,'院區平面圖'],[7,'病人安全宣導'],[11,'探病與門禁須知']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle:'青嶺醫療中心',header:''});
+    for(const [x,title,subtitle] of [[-4,'失物招領','請本人簽全名'],[11,'候診區','聽見姓名再起身']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle,header:''});
     furnishOutpatients(this,art);
     furnishLobbyHall(this,art);
     this.volunteer=addStaff(this,['volunteer','楊阿姨','夜班志工',1.24,.92,0,0xbb573c]);
@@ -358,7 +359,8 @@ export class FirstCampus1F {
   syncStoryState(){
     const unlocked=gameState.getFlag('M6_FLOOR6_RESOLVED')===true&&!gameState.getFlag('B2_EXITED_PERMANENTLY');
     const discovered=unlocked&&gameState.getFlag('HIDDEN_SERVICE_DOOR_DISCOVERED')===true&&!gameState.getFlag('B2_EXITED_PERMANENTLY');
-    if(this.guardPostObject)this.guardPostObject.userData.interactable=unlocked&&!discovered;
+    // On a shift the desk can always be looked at; what it answers depends on the hour.
+    if(this.guardPostObject)this.guardPostObject.userData.interactable=isIdentityRouteMode()||(unlocked&&!discovered);
     if(this.panelKey)this.panelKey.visible=!gameState.getFlag('FIRST_FLOOR_GUARD_KEY');
     if(this.hiddenServiceHit)this.hiddenServiceHit.userData.interactable=discovered;
     if(this.hiddenServiceFrame)this.hiddenServiceFrame.visible=discovered;

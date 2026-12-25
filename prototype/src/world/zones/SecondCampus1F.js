@@ -93,7 +93,7 @@ export class SecondCampus1F {
       rotationY: 0,
       code: 'EXIT',
       title: '山側環山步道出口',
-      subtitle: 'HILLSIDE TRAIL EXIT',
+      subtitle: '夜間上鎖',
       header: '青嶺醫療中心 ｜ 第二院區'
     });
 
@@ -122,7 +122,7 @@ export class SecondCampus1F {
       pages:[
         '訪客登記。日期那一欄磨掉了。\n\n15:10　器材保養，兩位。借識別牌兩張。\n15:45　離開。識別牌收回兩張。\n16:05　探病，一位。病房的人下來帶。\n\n姓名欄整排貼了遮條。字從紙背浮出來，是反的，一個也讀不出來。',
         '背面是警衛自己寫的規矩。\n\n「識別牌借出去寫一次，收回來再寫一次。不要一起寫。」\n「從大廳走過去的人，不一定有走到病房。」\n「監視器上看不清楚的，不要替他填名字。」\n\n最後一條底下畫了兩道線，第二道把紙劃破了。',
-        '16:05 那位訪客，離開的時間沒有填。\n\n隔天早班在旁邊補了一行：「傘還在傘架上。打電話去病房問，病房說今天沒有人來過。」\n\n再下面是空白的，一直空到最後一頁。我把簿子放回桌上。'
+        '最後一頁只有一行：\n\n「01:15　兩個人從二樓過橋，往一院。這本是一樓的，寫在二樓那一本。」\n\n底下補了一句：「二樓那本，姓名也是空的。」'
       ]
     };
     const coverCanvas=document.createElement('canvas');coverCanvas.width=512;coverCanvas.height=384;
@@ -189,7 +189,7 @@ export class SecondCampus1F {
 
     solid(art, this.gf.materials.metal, [73.2, 1.25, -4.5], [0.08, 0.22, 0.08]);
     CollisionFactory.addBox(this.colliders, 74, .6, -4.5, 2.7, 1.2, .9);
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:74,y:.73,z:-4.02,rotationY:0,code:'SEC-1',title:'1F 警衛駐守台',subtitle:'SECURITY POST',header:'青嶺醫療中心 ｜ 第二院區'});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:74,y:.73,z:-4.02,rotationY:0,code:'SEC-1',title:'1F 警衛駐守台',subtitle:'過橋、進出都要登記',header:'青嶺醫療中心 ｜ 第二院區'});
 
     asset(art,'bench',[76.5,0,-2],[1,1,1],-Math.PI/2);
     asset(art,'plant',[67.3,0,1]);

@@ -52,7 +52,6 @@ export function patrolLine(e={},zone,visit=0){
  if(e['porter:imprint'])return '「我守了這扇門一整晚。每次你寫『值班醫師』簽退，走廊那頭就又來了一個你。」';
  if(stopsHeard(e)>=2)return '「看你手上那張紙。你每簽收一次，他就得再推一趟。」';
  if(stopsHeard(e))return '「他說推的是空床？那我點名的時候，是誰在枕頭底下答到？」';
- if(e['rule:keepsake:cleaner'])return '「那雙雨鞋我收過。鞋底那張紙，跟你名牌背面的缺口合得上。」';
  if(visit>1)return '「你剛才也問過時間。我才低頭看了一眼錶，你就換了一張臉。」';
  if(zone==='first_campus_4f')return '「聽見第三聲了嗎？推床過門檻只會響兩聲。」';
  if(zone==='first_campus_3f')return '「你上次從那扇門出來的時候，名牌上還有字。」';

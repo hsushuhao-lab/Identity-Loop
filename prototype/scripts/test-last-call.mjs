@@ -43,20 +43,13 @@ for(const id of [...Object.keys(CORE_ORIGINS).filter(id=>id!=='second_campus_std
   }
   if(id==='first_campus_1f'){
     for(const name of ['BillingWindows','WaitingBoard','ClinicPrioritySeats'])assert(zone.zoneGroup.getObjectByName(name),name);
-    sight(zone,'FIRST_1F_REGISTRATION_SLIP',[4.14,1.7,4]);
     sight(zone,'call:desk',[3,1.7,4]);
     sight(zone,'call:bag',[9.9,1.7,-1.42]);
     for(const [z,key] of [[-4,'1F_PHARM_GATE'],[4,'1F_OPD_GATE']]){
       const aisle=new THREE.Box3(new THREE.Vector3(15,.12,z-.6),new THREE.Vector3(21.7,1.9,z+.6));
       assert(!zone.colliders.some(box=>box.intersectsBox(aisle)),key+' blocked entrance');
       assert(zone.walkables.some(floor=>new THREE.Box3().setFromObject(floor).expandByScalar(.001).containsPoint(new THREE.Vector3(21,0,z))),key+' floor');
-      sight(zone,key,[21,1.7,z-.58]);
-      assert(zone.interactables.find(o=>o.userData?.id===key).userData.pages[0].length>30);
-      const record=z<0?'CLINIC_RX':'CLINIC_CHART';
-      sight(zone,record,[20,1.7,z-1.35]);
-      const paper=zone.interactables.find(o=>o.userData?.id===record).userData;
-      assert.equal(paper.type,'archive_document');
-      assert.match(paper.pages.join(''),/2018\.10\.13.*404[\s\S]*搪瓷杯/);
+      for(const id of [key,z<0?'CLINIC_RX':'CLINIC_CHART'])assert(!zone.interactables.some(o=>o.userData?.id===id),id+' tells another story');
     }
     const bag=zone.interactables.find(o=>o.userData?.id==='call:bag');
     zone.showLastCall('answer');assert.equal(bag.visible,false);
@@ -124,7 +117,6 @@ worldRouter.activeZoneId='first_campus_8f';
 director.renderObjective();
 assert.match(board[0].text,/合照/);
 assert.doesNotMatch(board[0].text,/第一院區|（/,'a floor is named only from another one');
-assert.deepEqual(board.slice(1).map(item=>item.id),['room-investigation','night-interview']);
-assert.match(board[1].text,/病友畫廊.*失物匣/);
-assert.doesNotMatch(board[1].text,/支線|\d/);
+assert.deepEqual(board.slice(1).map(item=>item.id),['night-interview'],'no lead points at a paper that is gone');
+assert.doesNotMatch(board[1].text,/支線|病友畫廊|失物匣/);
 console.log('PASS 4 roles × 4 page patterns, tape sides, optional leads, persistence and B2 responses');

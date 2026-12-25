@@ -1,10 +1,12 @@
+// The review desk in B2: it opens once the main story is done with it, takes what the
+// player has, and changes nothing about the route. Four doctors, new shifts and old ones.
 import assert from 'node:assert/strict';
 import {IdentityManager} from '../src/core/IdentityManager.js';
 import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {people} from '../src/story/NightInterviews.js';
-import {conversation,settleWitness,arrivalMode,files} from '../src/story/WardWitnesses.js';
-import {answerCup,wardStop,wardScene,recordStop,reviewDossier,fileReview,wardOutcome,rules} from '../src/story/WardTape.js';
+import {conversation,arrivalMode,backupVoice} from '../src/story/WardWitnesses.js';
+import {reviewDossier,fileReview,archiveEnding,rules} from '../src/story/WardTape.js';
 import {SIDE_IDS,basementVoices,guardRemarks,playSide,sideCaseReady,sideOffers} from '../src/story/SideReplies.js';
 import {ruleSightings} from '../src/art/RuleSightings.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
@@ -15,6 +17,7 @@ const paint=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(
 global.document={getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},createElement:()=>({getContext:()=>paint,style:{},append(){}})};
 const floor4=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone('first_campus_4f');
 const bedBoard=floor4.interactables.find(o=>o.userData?.id==='BED33_BOARD');
+assert(!floor4.interactables.some(o=>o.userData?.type==='ward4b_file'));
 /** Sits down at the review desk the way the game does. free: the main story is done with it. */
 async function atDesk(manager,{free=true,send=true}={}){
  const heard=[];let filed='';
@@ -23,17 +26,8 @@ async function atDesk(manager,{free=true,send=true}={}){
  if(offer)await playSide(offer.kind,{manager,ui:{showDialogue(lines,then){heard.push(...lines);then?.();}},review:async()=>{filed=fileReview(manager,send);}});
  return {answered:!!offer,heard,filed};
 }
-const traces=new Set(),speakers=new Set();
 const findings={ZHANG:/409-A.*左手/,LI:/行政室/,ZHOU:/照片/,CHEN:/車次/};
 const storage=()=>({setItem(k,v){this.json=v;},getItem(){return this.json;}});
-const has=(m,stop,key)=>wardScene(stop,m.runSave).options.some(([,change])=>change[key]);
-function choose(m,stop,index){
- const scene=wardScene(stop,m.runSave),choice=scene.options[index];
- assert(scene.body&&scene.title&&choice,stop);
- assert(!/4B/.test(scene.body+scene.title));
- const response=recordStop(m,stop,choice);
- assert(m.runSave.evidence['4b:'+stop].visibleText.includes(response));
-}
 function toB2(m){
  for(const step of m.route){
    if(step==='B2')break;
@@ -41,88 +35,47 @@ function toB2(m){
  }
  assert.equal(m.currentRouteStep,'B2');
 }
-assert.equal(rules.length,8);
-assert(rules.some(rule=>rule.includes('408C')&&rule.includes('二短一長')));
-{
- const db=storage(),m=IdentityManager.createForTest('LI',db),step=m.currentRouteStep;
- assert(!answerCup(m,['long','short','short']));
- assert(!m.runSave.evidence['4b:cup']);
- assert(answerCup(m,['short','short','long']));
- const restored=new IdentityManager(db);
- assert.equal(restored.currentRouteStep,step);
- assert.match(reviewDossier(restored.runSave).body,/杯底的床號是 404/);
-}
+// The rule sheet every card can open says what should have been done for 0217.
+assert.equal(new Set(rules).size,rules.length);
+for(const word of [/名字/,/不詳/,/鑰匙/,/無病人/,/簽/])assert(rules.some(rule=>word.test(rule)),String(word));
+assert.doesNotMatch(rules.join(''),/404|408C|貨梯|小滿|林主任|冰箱/);
 let paths=0;
 for(const role of roles){
- const m=IdentityManager.createForTest(role);
- const bindings=step=>{
-   const beats=getIdentityRouteScene(step,role);
-   return beats.map((_,beatIndex)=>IdentityRouteDirector.prototype.bindingFor.call({manager:m,step,beatIndex,beats}));
- };
- const ward=bindings('M2');
- if(role==='ZHANG')ward.unshift(bindings('ZHANG_OPEN_4F')[0]);
+ // Nothing on the route, the bed board included, opens a second story any more.
  const field=IdentityManager.createForTest(role);
- const stops=ward.map(b=>{
-   const stop=wardStop(field.runSave,b);
-   if(stop)choose(field,stop,0);
-   return stop;
- });
- // The route itself passes three of the four. The script checks the cart at the station
- // together with the order, and Zhou never asks for the order at all.
- assert.deepEqual(stops,['ring','mother','order',undefined].slice(0,role==='ZHOU'?3:4));
- if(role!=='ZHOU')assert.equal(ward.at(-1).id,'BED33_ASSIGNMENT');
- // The fourth is on the wall of the real station, and one press opens it.
  assert.equal(bedBoard.userData.interactable,true);
- assert.equal(wardStop(field.runSave,bedBoard.userData),'board');
- const aimed=ruleSightings(field,{activeZoneId:'first_campus_4f',activeZoneInstance:floor4},new PerspectiveCamera(),{currentInteractable:bedBoard.userData},{},()=>{}).action();
- assert.deepEqual([aimed.stop,aimed.direct],['board',true]);
- choose(field,'board',0);
- assert.equal(field.runSave.wardTape.stage,'done');
- // B2: the main story reads at the review desk first. Until it has, the desk is not free.
+ assert.equal(ruleSightings(field,{activeZoneId:'first_campus_4f',activeZoneInstance:floor4},new PerspectiveCamera(),{currentInteractable:bedBoard.userData},{},()=>{}).action(),undefined);
  const b2=getIdentityRouteScene('B2',role),desk=b2.findIndex(beat=>beat.bind.ids?.includes('B2_FINAL_TERMINAL'));
  assert(desk>0);
  assert.equal(SIDE_IDS.desk,'B2_FINAL_TERMINAL');
 
- // Exercise each choice on the optional ward stops without optional witnesses.
- for(const ring of [0,1])for(const mother of [0,1])for(const order of [0,1,2])
- for(const board of [0,1])for(const send of [true,false]){
+ for(const exhibits of [[],['archive:copy'],['archive:stamp'],['archive:copy','archive:stamp']])for(const send of [true,false]){
    const db=storage(),game=IdentityManager.createForTest(role,db);
-   choose(game,'ring',ring);
-   assert.match(wardScene('mother',game.runSave).body,ring?/床底下/:/錄音/);
-   assert(!has(game,'mother','family'));
-   choose(game,'mother',mother);
-   const scene=wardScene('order',game.runSave);
-   traces.add(scene.options[0][0]);
-   assert.match(scene.body,mother?/昨天你也/:/杯把/);
-   choose(game,'order',order);
-   assert(!has(game,'board','erased'));
-   choose(game,'board',board);
-   const run=game.runSave;
-   const report=reviewDossier(run);
-   assert.match(report.body,/1998.*2018/);
-   assert.match(report.body,findings[role]);
-   assert.equal(report.corroborated,ring===0&&order===0);
-   assert.equal(report.body.includes('副署是我的筆跡'),order===2);
    toB2(game);
    assert(game.enterB2());
+   for(const id of exhibits)game.recordEvidence({id,category:'route',visibleText:id});
+   const run=game.runSave,report=reviewDossier(run),proven=exhibits.length===2;
+   assert.match(report.body,/1998/);
+   assert.match(report.body,findings[role]);
+   assert.doesNotMatch(report.body,/2018|404|小滿|林主任/);
+   assert.equal(report.corroborated,proven,'only a matched pair of exhibits proves the case');
+   assert.equal(/底聯證明/.test(report.body),exhibits.includes('archive:copy'));
+   assert.equal(/移交簿上的出院章/.test(report.body),exhibits.includes('archive:stamp'));
    assert.equal(game.commitM9(role).reason,'M9_NOT_ACTIVE');
    assert.deepEqual(await atDesk(game,{free:false}),{answered:false,heard:[],filed:''},'the main story has the desk first');
-   const visit=await atDesk(game,{send}),result=visit.filed;
-   assert(visit.answered&&result);
-   assert.equal(visit.heard.at(-1).text,'「'+wardOutcome(run).reply+'」','the family answers before the papers are opened');
-   assert.equal((await atDesk(game)).answered,false,'filed once');
-   assert.equal(run.wardTape.reopened,send&&report.corroborated);
-   assert.match(result,!send?/保管/:report.corroborated?/併查/:/旁證不足/);
-   const outcome=wardOutcome(run);
-   assert(outcome.ending.includes(result));
-   assert.match(outcome.ending,board?/紅字/:/沒有床號/);
-   assert.match(outcome.guard,ring?/別回話/:/電梯/);
-   assert(guardRemarks(run).some(line=>line.speaker==='王世榮'&&line.text==='「'+outcome.guard+'」'),'the guard passes it on');
-   assert.match(outcome.reply,mother?/昨天出院/:/杯把/);
+   const visit=await atDesk(game,{send});
+   assert.equal(visit.answered,proven,'an ordinary shift has an ordinary desk');
+   if(proven){
+     assert.match(visit.filed,send?/複查/:/保管/);
+     assert.equal(run.wardTape.reopened,send);
+     assert.equal((await atDesk(game)).answered,false,'filed once');
+     assert.equal(archiveEnding(run),visit.filed);
+   }else assert.equal(archiveEnding(run),'');
+   assert(!guardRemarks(run).some(line=>/四樓的家屬|報床號/.test(line.text)));
    assert(game.completeRouteStep('B2'));
    const restored=new IdentityManager(db);
    assert.equal(restored.currentRouteStep,game.route[game.route.indexOf('B2')+1],'filing a side case skips nothing');
-   assert.deepEqual(wardOutcome(restored.runSave),outcome);
+   assert.equal(archiveEnding(restored.runSave),archiveEnding(run));
    while(restored.currentRouteStep!=='M9')assert(restored.completeRouteStep(restored.currentRouteStep));
    assert.equal(restored.commitM9(role).type,'GOOD_END');
    paths++;
@@ -133,62 +86,23 @@ for(const role of roles){
  legacy.save();
  const resumed=new IdentityManager(old);
  assert.deepEqual(resumed.runSave.wardTape,legacy.runSave.wardTape);
- choose(resumed,'board',0);
- assert.match(wardOutcome(resumed.runSave).guard,/別回話/);
  toB2(resumed);
  assert(resumed.completeRouteStep('B2'));
- assert.equal(new IdentityManager(old).currentRouteStep,m.route[m.route.indexOf('B2')+1],'legacy follow-up must survive');
-
- // Without audio or witnesses, only a matched pair of exhibits proves the case.
- for(const id of ['archive:copy','archive:stamp']){
-   assert(!reviewDossier(m.runSave).corroborated);
-   m.recordEvidence({id});
- }
- assert(reviewDossier(m.runSave).corroborated);
- assert.match(reviewDossier(m.runSave).body,/底聯[\s\S]*出院章/);
+ assert.equal(new IdentityManager(old).currentRouteStep,resumed.route[resumed.route.indexOf('B2')+1],'legacy follow-up must survive');
 }
-assert.equal(traces.size,4);
-
-for(const seed of [0,128])for(const action of [0,1]){
- const m=IdentityManager.createForTest('LI');
- m.runSave.runSeed=seed;
- assert.match(wardScene('lift',m.runSave).title,seed?/藍袖/:/綠色/);
- choose(m,'lift',action);
- assert.equal(m.runSave.wardTape.wrong,seed?!!action:!action);
- choose(m,'news',action);
- assert(has(m,'mother','family'));
- choose(m,'mother',2);
- assert(reviewDossier(m.runSave).corroborated);
- choose(m,'cooler',action);
- assert(has(m,'board','erased'));
- choose(m,'board',0);
- assert.match(wardOutcome(m.runSave).ending,m.runSave.wardTape.wrong||action?/兩張/:/下班卡/);
-}
-for(const board of [0,1]){
- const m=IdentityManager.createForTest('ZHOU');
- choose(m,'board',board);
- choose(m,'cooler',0);
- assert.equal(!!m.runSave.wardTape.erased,!board,'a late swab cannot restore smeared ink');
-}
+const speakers=new Set();
 for(const [index,zone] of Object.keys(people).entries()){
  const db=storage(),m=IdentityManager.createForTest('ZHANG',db);
  const p=conversation(zone,m.runSave);
  assert.equal(arrivalMode(7<<(index*3),index,true),'startle');
  assert.equal(arrivalMode(7<<(index*3),index,false),'late');
  assert.equal(arrivalMode(0,index,true),'fixed');
- settleWitness(p,'silence',m);
- const can=answer=>conversation(zone,m.runSave).options.some(([,key])=>key===answer);
- assert(!can('ally'));
- for(const file in files)m.recordEvidence({id:'4b:'+file});
- assert(can('ally'));
- settleWitness(p,'ally',m);
- assert(!can('call'));
- choose(m,'order',2);
- choose(m,'board',0);
- assert(can('call'));
+ assert(!p.options.some(([,key])=>['ask','ally','silence','call'].includes(key)));
+ // A shift in which this witness had already agreed to come down to B2.
+ m.recordEvidence({id:'ally:'+p.id,category:'route',visibleText:p.name});
  assert(!reviewDossier(m.runSave).corroborated);
- m.runSave.wardTape.partner=p.id;
- assert(!can('call'));
+ m.runSave.wardTape={stage:'done',partner:p.id};
+ assert.equal(conversation(zone,m.runSave).state,'B2 接應人');
  assert(reviewDossier(m.runSave).corroborated);
  toB2(m);
  // Arriving puts nothing of the side case into the main story's mouth.
@@ -197,26 +111,28 @@ for(const [index,zone] of Object.keys(people).entries()){
  await IdentityRouteDirector.prototype.onArriveTargetZone.call(scene);
  assert.equal(JSON.stringify(scene.beats[0].lines),script);
  assert(m.runSave.b2Entered);
- const after=wardOutcome(m.runSave);
- assert(basementVoices(m.runSave).some(l=>l.text===after.backup.text&&l.speaker===after.backup.speaker));
- assert(after.ending.includes(p.name));
+ const voice=backupVoice(m.runSave.wardTape);
+ assert.equal(voice.speaker,p.name);
  const visit=await atDesk(m);
- assert(visit.heard.some(l=>l.text===after.backup.text));
- assert.match(visit.filed,/併查/);
+ assert(visit.answered);
+ assert(visit.heard.some(line=>line.speaker===voice.speaker&&line.text===voice.text),'the promised witness speaks before the papers are opened');
+ assert.match(visit.filed,/複查/);
  // A reload before closing the filed receipt must not strand the player behind the one-way exit.
  const resumed=new IdentityManager(db);
  assert.equal(sideCaseReady(resumed.runSave),false);
  assert.equal(resumed.currentRouteStep,'B2');
  assert(resumed.completeRouteStep('B2'));
  assert.equal(resumed.currentRouteStep,'ZHANG_3F_ARCHIVE');
- speakers.add(after.backup.speaker);
+ speakers.add(voice.speaker);
 }
 assert.equal(speakers.size,7);
+assert.equal(backupVoice({partner:'nobody'}),null);
 // A shift without side business has an ordinary desk.
 {
  const m=IdentityManager.createForTest('CHEN');toB2(m);m.enterB2();
  assert.equal(sideCaseReady(m.runSave),false);
+ assert.deepEqual(basementVoices(m.runSave),[]);
  assert.equal((await atDesk(m)).answered,false);
  assert.deepEqual(guardRemarks(m.runSave),[]);
 }
-console.log('PASS 4 roles, '+paths+' ward and review paths, 7 B2 witnesses, evidence, legacy saves and M9');
+console.log('PASS 4 roles, '+paths+' review paths, 7 promised witnesses, evidence, legacy saves and M9');

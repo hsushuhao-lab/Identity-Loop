@@ -39,14 +39,12 @@ const surface=(origin,target)=>{
 };
 const checked=new Set();
 for(const [prefix,x,z] of [
-  ['1F_MAIN_DOOR',1,-6.5],['1F_DOCTOR_ROSTER',-2.3,0],['1F_SHOP_TAB',15.2,13.4],['1F_BLANK_LAMP',3.7,10.1],['1F_PRAYER_BOOK',7.1,9.1],['1F_RECORDS_INDEX',-15.95,-3.6],['FIRST_1F_REGISTRATION_SLIP',4.14,4],['call:desk',3,4],
+  ['1F_MAIN_DOOR',1,-6.5],['1F_DOCTOR_ROSTER',-2.3,0],['1F_SHOP_TAB',15.2,13.4],['1F_BLANK_LAMP',3.7,10.1],['1F_PRAYER_BOOK',7.1,9.1],['1F_RECORDS_INDEX',-15.95,-3.6],['call:desk',3,4],
   ['call:bag',9.9,-1.42],['OPD_NIGHT_DISPENSER',6.72,4.22],['1F_INFO_MAP',1.59,-1.8],['staff:volunteer',1.24,-1.13],
-  ['1F_PHARM_GATE',21,-4.58],['1F_OPD_GATE',21,3.42],['CLINIC_RX',20,-5.35],['CLINIC_CHART',20,2.65],
   ['IDENTITY_GUARD_REFLECTION_PHOTO',-11.54,6.5],['OLD_GUARD_POST',-9.06,2.12],
-  ['ERA_POSTER_poster_04_',6.65,-5.86],['ERA_POSTER_poster_06_',-12.23,1.55],
-  ['NIGHT_FURNISHING_first_campus_1f_0',16.4,-1.49],['MEMORY_M7_GUARD_0217',-12.45,2.65],
-  ['NIGHT_NOTE_first_campus_1f',-1.8,12],['first_campus_1f_elevator',-6.35,14.3],
-  ['FOUND_ITEM_first_campus_1f',-11.25,10.1],['LIFT_SEAL_first_campus_1f',-9.65,14.19]
+  ['MEMORY_M7_GUARD_0217',-12.45,2.65],
+  ['first_campus_1f_elevator',-6.35,14.3],
+  ['FOUND_ITEM_first_campus_1f',-11.25,10.1]
 ]){
   const o=zone.interactables.find(item=>item.userData.id.startsWith(prefix));
   assert(o,prefix);

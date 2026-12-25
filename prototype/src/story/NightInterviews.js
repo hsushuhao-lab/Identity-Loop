@@ -1,12 +1,12 @@
 import {copyReply} from './CabinetCopies.js';
 
 export const people={
- first_campus_1f:['clerk','方秀蘭','批價員',0x906055,'「我把收據塞進抽屜時，裡面有隻手接了過去。」'],
+ first_campus_1f:['clerk','方秀蘭','批價員',0x906055,'「紅書包還在椅子上。單子卻寫她已經被接走了。」'],
  first_campus_2f:['er','徐明哲','急診醫師',0xd9dfcc,'「那晚我們救回來一個人。隔天，病歷上的人數反而少了一個。」'],
- first_campus_3f:['cleaner','吳月娥','清潔員',0xb48754,'「每天拖到這裡，地上就多一雙濕腳印。只有左腳穿鞋。」'],
- first_campus_4f:['lin','林婉真','夜班護理師',0x92bab3,'「他還在按鈴。你聽，兩短一長，是他以前叫我換水的暗號。」'],
- first_campus_8f:['history','謝玉琴','文史管理員',0x884b42,'「院史第四十一頁，攝影者那一欄空了二十幾年。有人來問，我就說底片還沒交。」'],
- second_campus_1f:['watch','趙志成','警衛',0x344762,'「夜裡這班電梯只准出，不准進。你剛剛有看見誰跟著你嗎？」'],
+ first_campus_3f:['cleaner','吳月娥','清潔員',0xb48754,'「今晚有一張班表改過，紅墨水沾到我的抹布上，洗不掉。」'],
+ first_campus_4f:['lin','林婉真','夜班護理師',0x92bab3,'「408C 又按鈴了。他說隔壁有人在敲牆。」'],
+ first_campus_8f:['history','謝玉琴','文史管理員',0x884b42,'「銅牌上刻了七個名字，第八行是空的。沒有人來問過那是誰。」'],
+ second_campus_1f:['watch','趙志成','警衛',0x344762,'「二樓連通道的簿子，有一行寫了兩個人過橋，沒有寫名字。」'],
  second_campus_5f:['patient','許阿福','住院病人',0x96a9b6,'「我床頭的名條，睡一覺起來只剩半張。剪得很直，是用剪刀。」']
 };
 export const witnessesByName=new Map(Object.values(people).map(p=>[p[1],p]));

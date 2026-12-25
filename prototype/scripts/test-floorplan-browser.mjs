@@ -258,9 +258,8 @@ await log('key / log / HIS via real UI');
  await go(6,-1.2);await shot('first-glass-bypass',Math.PI);await card('first_ward_glass');await go(6,1);await shot('first-glass-vestibule',Math.PI);await card('first_ward_glass',true);await card('first_ward_glass');await go(6,-1.2);
  await roomTour();await go(0,3.2);
  await travel('first_campus_3f');await travel('first_campus_1f');await go(1,-6.8);await use('1F_MAIN_DOOR');assert((await page.locator('#subtitle-text').innerText()).includes('出不去'));await shot('1f-locked-glass',Math.PI);
- for(const [z,id] of [[-4,'1F_PHARM_GATE'],[4,'1F_OPD_GATE']]){
+ for(const [z,id] of [[-4,'pharmacy'],[4,'clinic']]){
   await go(16.5,z);await straight(21,z);await shot(`open-${id}`,-Math.PI/2);
-  assert.equal(await page.evaluate(id=>window.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.id===id).userData.type,id),'archive_document');
   await straight(16.5,z);
  }
  await go(-8,6.3);await shot('1f-clear-lift-opening',Math.PI);await travel('first_campus_2f');

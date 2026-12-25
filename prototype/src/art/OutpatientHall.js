@@ -97,7 +97,7 @@ function informationDesk(zone,art){
   const sign=printed(704,148,c=>{
     c.fillStyle=pine;c.fillRect(0,0,704,148);
     type(c,'志 工 服 務 台',352,80,68);
-    type(c,'VOLUNTEERS　／　樓層諮詢',352,127,29,gold);
+    type(c,'樓 層 諮 詢',352,127,29,gold);
   });
   for(const side of [-1,1])face(desk,sign,2.19,.459,0,2.2,.08*side,side===1?0:Math.PI);
   const map=addModel(desk,'opd-map',s=>{
@@ -108,7 +108,7 @@ function informationDesk(zone,art){
   });
   map.position.set(.59,1.15,-.302);
   map.userData={type:'archive_document',interactable:true,id:'1F_INFO_MAP',label:'查看櫃檯上的門診指南',
-    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是內科。\n\n鉛筆字　「如果叫到十七號，請先去看看中排的孩子。她說她不是來看病的。」']};
+    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是內科。\n\n急診在二樓，病房在四樓，電梯在警衛台旁邊。']};
   zone.interactables.push(map);
 }
 
@@ -153,15 +153,6 @@ function evidenceBay(zone,room,pharmacy){
       for(const x of [.63,.824,.994])s.box(x,1.05,.055,.037,.024,.32,ink,0,x-.802);
     }
   });
-  const accent=printed(640,124,c=>{
-    c.fillStyle='#d3b669';c.fillRect(0,0,640,124);
-    type(c,'←　'+title+'　404',320,84,52,'#31241c');
-  });
-  face(bay,accent,1.9,.368,1,2.789,1.4,-Math.PI/2);
-  addModel(bay,'OPD_FileHanger',s=>{
-    for(const dz of [.61,2.19])s.box(1,3.48,dz,.024,1.04,.024,steel);
-    s.box(1.042,2.789,1.4,.076,.425,1.96,ink);
-  });
   if(!pharmacy)face(bay,printed(288,360,c=>{
     c.fillStyle='#152b32';c.fillRect(0,0,288,360);
     c.fillStyle='#9dc3c5';c.fillRect(138,0,12,312);
@@ -169,28 +160,8 @@ function evidenceBay(zone,room,pharmacy){
       c.strokeStyle='rgba(193,225,224,.68)';c.lineWidth=6;
       c.beginPath();c.ellipse(144+side*55,59+i*22,53+i*1.5,36,side*.18,0,Math.PI*1.65);c.stroke();
     }
-    type(c,'L    404    04:26',144,341,23,'#cae1df');
+    type(c,'L',40,341,23,'#cae1df');
   }),.893,1.096,.769,1.717,-.109);
-  const record=addModel(bay,'OPD_404_record',s=>{
-    s.box(0,0,0,.568,.794,.036,edge);
-    s.box(0,0,.026,.514,.738,.016,ivory);
-    s.box(0,.366,.044,.194,.067,.038,steel);
-    s.box(-.134,.412,0,.224,.066,.026,0xc08d32);
-  });
-  record.position.set(-.25,1.609,-.129);
-  face(record,printed(320,448,c=>{
-    c.fillStyle='#dfd2b1';c.fillRect(0,0,320,448);
-    type(c,title,160,72,38,pine);type(c,'404',160,168,87,'#913e30');
-    type(c,pharmacy?'04 : 32':'04 : 26',160,218,34,pine);
-    c.fillStyle='#736049';
-    for(let i=0;i<8;i++)c.fillRect(25,257+19*i,i%3===0?184:270,4);
-    c.strokeStyle='#992e24';c.lineWidth=6;c.strokeRect(213,345,74,74);
-    type(c,'留存',250,392,29,'#992e24');
-  }),.513,.733,0,0,.035);
-  record.userData={type:'archive_document',interactable:true,id:pharmacy?'CLINIC_RX':'CLINIC_CHART',
-    label:'查看 404 '+title,documentTitle:'四樓病房　／　'+title,
-    pages:[pharmacy?'2018.10.13　04:32　404　藥局退藥交接單\n\n出院退藥，退件。藥師打到床邊確認時，聽見金屬響了兩下。\n\n護理師說：「他拿左手敲那只藍搪瓷杯。杯口缺了一角，我怕割到他，剛用膠布纏過。」\n\n附註　六分鐘前，門診值班醫師留了一張病歷附頁。':'2018.10.13　04:26　404　門診值班醫師補記\n\n接獲會診，上四樓。病人未睜眼。我問他，聽得見媽媽的聲音嗎？\n\n他用左手敲了兩下床邊的藍搪瓷杯。杯口缺了一角，請護理師包好。\n\n回診間才發現，系統說他已經出院。請查藥局的退藥交接單。']};
-  zone.interactables.push(record);
   zone.colliders.push(new THREE.Box3(new THREE.Vector3(18.67,0,room.position.z-3.89),new THREE.Vector3(21.63,2.6,room.position.z-3.12)));
 }
 
@@ -208,7 +179,7 @@ function serviceRoom(zone,art,z){
       type(c,title,384,84,68);type(c,small,384,134,29,gold);
     }),2.9,.604,x,y,0,-Math.PI/2);
   };
-  sign(17.78,3.19,pharmacy?'門 診 藥 局':'門 診 診 間',pharmacy?'PHARMACY   /   夜間領藥':'OUTPATIENT   /   夜間複診');
+  sign(17.78,3.19,pharmacy?'門 診 藥 局':'門 診 診 間',pharmacy?'夜 間 領 藥':'夜 間 複 診');
   if(!pharmacy)sign(25.78,2.76,'０１　內 科','看診中　請輕聲');
   if(pharmacy){
     sign(21.963,.63,'領 藥　０１','核對藥袋姓名、數量');
@@ -331,12 +302,7 @@ function serviceRoom(zone,art,z){
     s.box(.174,.058,0,.049,.025,.181,steel);
     s.box(-.111,.058,.148,.073,.006,.076,0x9c3924);
   });
-  record.position.set(22.18,surface,-.58);
-  record.userData={interactable:true,type:'archive_document',id:pharmacy?'1F_PHARM_GATE':'1F_OPD_GATE',
-    label:pharmacy?'查看未領藥袋的退回單':'翻閱最後一本門診病歷',
-    documentTitle:pharmacy?'退藥登記簿　／　未領':'內科第一診　／　家屬代述',
-    pages:[pharmacy?'藥袋上的姓名被水暈開，只剩病床欄「409-A」。\n\n我把它放回架上，妹妹踮著腳說：「媽媽還在看診。她說不可以讓別人代領。」\n\n那孩子一走，袋底又多出一行字。\n領藥人：本人。':'「我沒有看病。我只是陪媽媽來的。」\n\n孩子說，媽媽進診間前，交代她聽見名字才可以起來。她說得很小聲，怕蓋過廣播。\n\n診間紀錄最後一筆只有四個字：\n隨母離院。']};
-  zone.interactables.push(record);
+  record.name='opd-docket';record.position.set(22.18,surface,-.58);
 }
 
 export function furnishOutpatients(zone,art){
@@ -441,7 +407,7 @@ export function furnishOutpatients(zone,art){
   dispenser.updateWorldMatrix(true,false);
   zone.colliders.push(new THREE.Box3().setFromObject(dispenser));
   dispenser.userData={id:'OPD_NIGHT_DISPENSER',type:'archive_document',interactable:true,label:'查看取號機上的封條',
-    documentTitle:'門診夜間停發',pages:['末號 016。取號機裡的紙捲已經拆下。\n\n「今晚若又跳到 017，先去看看候診區中排的紅書包。上次有人按了廣播，整夜都關不掉。」']};
+    documentTitle:'門診夜間停發',pages:['今晚發到 016 就停了。\n\n封條上有人寫：「017 是一個孩子拿走的。她在候診區中排等爸爸，旁邊有紅書包。還沒有人來接。」']};
   zone.interactables.push(dispenser);
 
   const seats=addModel(art,'opd-priority',s=>{

@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import {leaveMark} from './Afterimage.js';
-import {bloodRule,noteRule,resolveMark,rulesByMark,galleryRules} from '../story/HospitalRules.js';
+import {bloodRule,noteRule,resolveMark,rulesByMark} from '../story/HospitalRules.js';
 import {shiftWarning} from '../story/ShiftWarning.js';
-import {wardStop} from '../story/WardTape.js';
 import {soundManager} from '../audio/SoundManager.js';
 
 const hit=new THREE.Vector3(),target=new THREE.Vector3(),look=new THREE.Vector3();
@@ -55,15 +54,11 @@ export function facingAnnie(zone,id,camera,item){
 // The shift keeps running. An ignored sighting expires without moving the player or changing a task.
 export function ruleSightings(manager,world,camera,controller,ui,refresh,reserved=()=>false,warning){
  let floor,windows,pane,mark,wait=0,dwell=0,hand;
- let focused,focusTime=0,quiet=0;
- const whispers={
-   ring:'綠燈旁邊，還有一個人在呼吸。',mother:'杯沿響了兩短一長。',
-   order:'封條下夾了一張空白單。',board:'住院欄多了一行紅字。'
- };
+ let quiet=0;
  const panel=document.getElementById('rule-prompt');
  function prompt(text){
    if(text&&document.body?.classList.contains('touch-mode')){
-     text=text.replace(/長?按 E/g,'點此').replace('按 F ','');
+     text=text.replace(/按 E/g,'點此').replace('按 F ','');
    }
    if(panel.textContent!==text){panel.textContent=text;panel.hidden=!text;}
  }
@@ -82,15 +77,6 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    if(!zone||run.runEnded||e['archive:verdict'])return;
    const item=controller.currentInteractable;
    if(item&&reserved(item))return;
-   if(item?.id==='NIGHT_NOTE_'+id&&galleryRules[id]&&!e['rule:gallery:'+id])
-     return {stop:'gallery',shared:true,hint:'按 E 翻看題記，或長按 E 直接聽畫框背後的敲擊聲。'};
-   if(id==='first_campus_4f'&&item){
-     const stop=wardStop(run,item);
-     if(stop){
-       const direct=item.id==='408C_PATIENT'||item.id==='BED33_BOARD'&&stop==='board';
-       return {stop,shared:true,direct,hint:whispers[stop]+(direct?'按 E 查看。':'長按 E 查看。')};
-     }
-   }
    // An ambient sound must never take a keypress from an unrelated object.
    if(item&&!['CPR_ANNE','SECOND_5F_STORAGE_ANNIE'].includes(item.id))return;
    if(e['rule:glass']&&!e['rule:annie']&&facingAnnie(zone,id,camera,item))return {stop:'annie',hint:'她把左手伸了出來。按 E 查看。'};
@@ -100,10 +86,10 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    const zone=world.activeZoneInstance,run=manager.runSave,e=run.evidence;
    playing=playing&&!!zone&&!run.runEnded&&!e['archive:verdict'];
    warning?.update(zone,playing);
-   if(!playing){prompt('');mark=null;focused=null;dwell=0;return;}
+   if(!playing){prompt('');mark=null;dwell=0;return;}
    quiet=Math.max(0,quiet-dt);
    if(floor!==zone){
-     floor=zone;windows=null;pane=null;hand=null;dwell=0;wait=.85;focused=null;
+     floor=zone;windows=null;pane=null;hand=null;dwell=0;wait=.85;
      if(mark?.zone!==zone)mark=null;
    }
    if(mark&&((mark.remaining-=dt)<=0||mark.origin.distanceTo(camera.position)>5))mark=null;
@@ -128,14 +114,7 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
        refresh();
      }
    }
-   const next=action();
-   if(focused!==next?.stop){focused=next?.stop;focusTime=0;}
-   focusTime+=dt;
-   // A deliberate look uncovers a single whisper. Passing the lift or
-   // continuing a round never posts a persistent second objective.
-   const glimpsed=focusTime>=1.35&&focusTime<7.35&&quiet<=0;
-   const visible=next&&(!next.shared||glimpsed);
-   prompt(visible?next.hint:'');
+   prompt(action()?.hint||'');
  }
  function listen(lit){
    const {kind,dir}=mark;
@@ -158,30 +137,11 @@ export function ruleSightings(manager,world,camera,controller,ui,refresh,reserve
    zone.breachRetry=0;
    mark=null;
  }
- function visit(){
-   const zone=world.activeZoneInstance;
-   quiet=22;mark=null;
-   zone.ruleBreach=0;
-   warning?.start(zone,'answer');
- }
- // Keep the same aim and occlusion rules for the optional reminder. A player
- // walking past a drawing need not aim at the exact centre of its hit box.
  function nearby(){
    const item=controller.currentInteractable;
    if(item)return reserved(item)?null:{item,action:action()};
    const cue=action();
    if(cue)return {action:cue};
-   const zone=world.activeZoneInstance;
-   if(!zone)return;
-   camera.getWorldDirection(look);
-   for(const obj of [zone.chalkPage,...(zone.keepsakes||[]).map(v=>v.root)]){
-     if(!obj?.visible)continue;
-     obj.getWorldPosition(target).sub(camera.position);
-     const d=target.length();
-     if(d>2.65||d<.1||look.dot(target.normalize())<.43)continue;
-     ray.set(camera.position,target);
-     if(!blocked(zone,camera.position,d,.32))return {item:obj.userData};
-   }
  }
- return {tick,observe,action,listen,breach,visit,nearby};
+ return {tick,observe,action,listen,breach,nearby};
 }

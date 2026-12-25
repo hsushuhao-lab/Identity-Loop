@@ -173,6 +173,7 @@ export class UIManager {
     const btnSignLog = document.getElementById('btn-sign-log');
     if (btnSignLog) {
       btnSignLog.addEventListener('click', () => {
+        if(this.pressDutyLog())return;
         soundManager.playPaperSign();
         this.gameState.markTaskComplete('DUTY_LOG');
         this.closeDutyLog();
@@ -202,7 +203,6 @@ export class UIManager {
     document.getElementById('btn-close-identity-matrix')?.addEventListener('click',()=>this.closeIdentityMatrix());
     document.getElementById('btn-archive-prev')?.addEventListener('click',()=>this.turnArchivePage(-1));
     document.getElementById('btn-archive-next')?.addEventListener('click',()=>this.turnArchivePage(1));
-    document.getElementById('btn-archive-compare')?.addEventListener('click',()=>this.inspectFlaskSlips());
 
     document.getElementById('btn-close-locker')?.addEventListener('click',()=>this.closeLocker());
     document.getElementById('btn-unlock-locker')?.addEventListener('click',()=>{
@@ -284,6 +284,11 @@ export class UIManager {
       if(this.dialogueSequence&&!event.target?.closest?.('#subtitle-next,.ask-witness,.ds-log-open'))this.confirmDialogue();
     });
 
+    globalThis.window?.addEventListener?.('keydown', event => {
+      if(!this.dutyLogDone||event.ctrlKey||event.altKey||event.metaKey||event.key==='Tab')return;
+      event.preventDefault();event.stopImmediatePropagation();
+      if(!event.repeat&&['KeyE','Enter','NumpadEnter','Space'].includes(event.code))this.pressDutyLog();
+    },true);
     document.addEventListener('keydown', event => {
       if(this.storyChoiceModal?.classList.contains('active')&&this.storyChoiceModal.classList.contains('story-conversation')&&
         !event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.isComposing&&/^[12]$/.test(event.key)){
@@ -314,7 +319,6 @@ export class UIManager {
 
     // Debug toggle with Backquote (~)
     document.addEventListener('keydown', (e) => {
-      if(this.closeSlipInspection)return;
       if(this.elevatorCutscene?.dataset.selecting==='true'&&/^[1-9]$/.test(e.key)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){
         const quickBtn=this.travelQuickButtons?.[Number(e.key)-1];
         if(quickBtn&&!quickBtn.disabled){
@@ -324,11 +328,6 @@ export class UIManager {
         }
       }
       if(this.archiveModal?.classList.contains('active')){
-        if(e.code==='KeyE'&&this.listenButton&&!this.listenButton.hidden&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
-          e.preventDefault();
-          if(!e.repeat)this.listenButton.click();
-          return;
-        }
         if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
           e.preventDefault();
           if(!e.repeat)this.turnArchivePage(e.code==='ArrowLeft'?-1:1);
@@ -564,7 +563,39 @@ export class UIManager {
     this.dutyLogModal.classList.add('active');
   }
 
+  /** The night roster as a page of the story: it has to be signed before it can be put
+      down, and it says where the keys are. Resolves when it is closed. */
+  signDutyLog({earlier=0}={}) {
+    if(!this.dutyLogModal)return Promise.resolve();
+    document.exitPointerLock?.();
+    soundManager.playClick();
+    renderDutyLogStatus(this.dutyLogModal,{signed:false,itemsCollected:this.gameState.isTaskComplete('KEY_PICKUP'),story:true,earlier});
+    this.dutyLogModal.classList.add('active');
+    document.getElementById('btn-sign-log')?.focus({preventScroll:true});
+    return new Promise(done=>{this.dutyLogDone={done,signed:false,opened:performance.now()};});
+  }
+
+  // One button: first it signs and stamps, then it closes the book.
+  pressDutyLog() {
+    const book=this.dutyLogDone;
+    if(!book)return false;
+    if(!book.signed){
+      if(performance.now()-book.opened<250)return true;
+      book.signed=true;book.opened=performance.now();
+      soundManager.playPaperSign();
+      renderDutyLogStatus(this.dutyLogModal,{signed:true,itemsCollected:this.gameState.isTaskComplete('KEY_PICKUP'),story:true,fresh:true});
+      return true;
+    }
+    if(performance.now()-book.opened<350)return true;
+    soundManager.playClick();
+    this.dutyLogDone=null;
+    this.dutyLogModal.classList.remove('active','signing');
+    book.done();
+    return true;
+  }
+
   closeDutyLog() {
+    if(this.dutyLogDone)return;
     this.dutyLogModal.classList.remove('active');
     if (this.onTerminalClose) this.onTerminalClose();
   }
@@ -683,16 +714,6 @@ export class UIManager {
   }
 
   openArchiveDocument(documentData) {
-    this.closeSlipInspection?.();
-    this.listenButton=document.getElementById('btn-archive-listen');
-    if(this.listenButton){
-      this.listenButton.hidden=!documentData.onListen;
-      this.listenButton.onclick=documentData.onListen?()=>{
-        this.closeArchiveDocument();
-        documentData.onListen();
-      }:null;
-    }
-    this.stampComparison=documentData.stampComparison?{...documentData.stampComparison}:null;
     document.exitPointerLock?.();
     const context=this.identityMediaContext?.();
     const personnel=documentData.pages?.some(page=>page?.kind==='personnel');
@@ -726,25 +747,6 @@ export class UIManager {
       this.archiveCompleted=true;
       this.archiveCompletionHandler?.();
     }
-  }
-
-  async inspectFlaskSlips(){
-    const comparison=this.stampComparison;
-    if(!comparison||this.closeSlipInspection)return;
-    const button=document.getElementById('btn-archive-compare');
-    button.disabled=true;
-    try{
-      const {openSlipInspection}=await import('./FlaskStampInspection.js');
-      if(this.stampComparison!==comparison||!this.archiveModal.classList.contains('active')||button.hidden)return;
-      this.closeSlipInspection=openSlipInspection(this.archiveModal,comparison,()=>{
-        this.closeSlipInspection=null;
-        button.textContent=comparison.confirmed?'重看對章':'比對兩聯';
-        button.focus({preventScroll:true});
-      });
-    }catch(error){
-      button.textContent='重新開啟對章';
-      console.warn('[archive] stamp inspection unavailable',error);
-    }finally{button.disabled=false;}
   }
 
   renderArchivePage() {
@@ -808,17 +810,11 @@ export class UIManager {
     this.archiveIndicatorEl.textContent = `${this.archivePageIndex+1} / ${Math.max(1,this.archivePages.length)}`;
     document.getElementById('btn-archive-prev').disabled=this.archivePageIndex===0;
     const last=this.archivePageIndex>=this.archivePages.length-1;
-    const next=document.getElementById('btn-archive-next'),compare=document.getElementById('btn-archive-compare');
-    next.disabled=last;
-    next.hidden=Boolean(this.stampComparison&&last);
-    compare.hidden=!next.hidden;
-    compare.textContent=this.stampComparison?.confirmed?'重看對章':'比對兩聯';
+    document.getElementById('btn-archive-next').disabled=last;
   }
 
   closeArchiveDocument() {
     if(!this.archiveModal?.classList.contains('active'))return;
-    this.closeSlipInspection?.();
-    this.stampComparison=null;
     this.archiveModal?.classList.remove('active');
     this.archiveCompletionHandler=null;
     soundManager.playClick();
@@ -1344,8 +1340,8 @@ export class UIManager {
   }
 
   closeAllTransientOverlays(){
-    this.closeSlipInspection?.();
-    this.stampComparison=null;
+    // A page the story is waiting for is put down, not forgotten.
+    const book=this.dutyLogDone;this.dutyLogDone=null;book?.done();
     document.querySelectorAll('.modal-overlay.active,.cutscene-overlay.active').forEach(el=>{
       el.classList.remove('active');
     });

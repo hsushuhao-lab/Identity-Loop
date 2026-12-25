@@ -500,6 +500,10 @@ kbd {
   background: #2f4b3d;
 }
 
+/* Between two floors: the picture comes up out of the dark, not out of a frozen frame. */
+#floor-veil { position: fixed; inset: 0; z-index: 1; background: #070d0b; opacity: 0; pointer-events: none; transition: opacity .32s ease-out; }
+#floor-veil.on { opacity: 1; transition-duration: .09s; }
+
 /* Duty Log Modal */
 .dutylog-book {
   width: 720px;
@@ -575,6 +579,28 @@ kbd {
   color: #383d41;
 }
 
+/* Signed: the footnote gives way to the reminder, and the button stays in reach. */
+#dutylog-modal[data-story=signed] .sign-prompt-box { display: none; }
+#dutylog-modal .book-actions { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px 16px; background: #fbf9f4; border-top: 1px solid #d8d0bd; }
+@media (max-width: 640px) {
+  #dutylog-modal[data-story]:not([data-story='']) .dutylog-book { width: 94vw; max-width: 94vw; padding: 16px; }
+  #dutylog-modal .log-table { font-size: 13px; }
+  #dutylog-modal .log-table th, #dutylog-modal .log-table td { padding: 6px 3px; }
+  #dutylog-modal .log-table :is(th,td):nth-child(2), #dutylog-modal .log-table :is(th,td):nth-child(3) { display: none; }
+  #dutylog-modal .book-actions { bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 14px; }
+  #dutylog-modal .book-actions button { min-height: 46px; flex: 1; }
+}
+#log-key-reminder { margin: 0 0 14px; padding: 12px 16px; border-left: 4px solid #a5402f; background: #fff3d6; color: #4a2b1c; font: 600 16px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif; }
+#log-key-reminder[hidden] { display: none; }
+#log-key-reminder b { display: block; color: #a5402f; font-size: 17px; }
+#dutylog-modal .earlier-shift { opacity: .55; }
+#dutylog-modal[data-story=signed] .status-tag.ready { background: #a5402f; color: #fff4dc; }
+@media (prefers-reduced-motion: no-preference) {
+  #dutylog-modal.signing .log-table tr:not(.earlier-shift) .signature-font { display: inline-block; animation: log-sign .7s ease-out both; }
+  #dutylog-modal.signing .status-tag.ready { display: inline-block; animation: log-stamp .34s .55s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes log-sign { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes log-stamp { from { transform: scale(2.4) rotate(-9deg); opacity: 0; } to { transform: rotate(-3deg); opacity: 1; } }
+}
 .sign-prompt-box {
   font-size: 13px;
   color: #555;
@@ -1279,9 +1305,6 @@ button.travel-target {
 }
 .touch-mode #rule-prompt { z-index:181; bottom:36%; font-size:14px; padding:6px 10px; }
 body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule-prompt { display:none; }
-.ward-card[data-keypad] nav { grid-template-columns:1fr 1fr; }
-.ward-card[data-keypad] nav button:nth-child(n+3) { grid-column:1/-1; }
-.ward-card[data-keypad] nav button:nth-child(-n+2) { background:#233c38; color:#ffe9b6; min-height:54px; }
 
 /* Dialogue portraits share a square matte, including crops of the 3x3 cast sheet. */
 .dialogue-face {

@@ -123,9 +123,7 @@ try{
   await p.evaluate(async()=>{
     document.body.replaceChildren();
     await import('/src/ui/ward-dialogue.css');
-    const {talkToWitness,onWardFloor,askAnnie,reviewArchive,talkToClinic,compareFinds}=await import('/src/ui/WardDialogue.js');
-    const {roomCase}=await import('/src/story/NightFinds.js');
-    const {wardOutcome}=await import('/src/story/WardTape.js');
+    const {talkToWitness,askAnnie,reviewArchive,talkToClinic}=await import('/src/ui/WardDialogue.js');
     const {soundManager}=await import('/src/audio/SoundManager.js');
     await import('/style.css');
     const start=document.createElement('button');
@@ -138,15 +136,10 @@ try{
         await askAnnie(manager,soundManager);
         if(manager.runSave.evidence['rule:annie'].category!==(i%2?'route':'witness'))throw Error(role+' handprint outcome');
         await talkToClinic(i%2?'outpatient':'pharmacist',manager,soundManager);
-        const caseFile=roomCase('CLINIC_RX','first_campus_1f',{CLINIC_RX:true,CLINIC_CHART:true});
-        await compareFinds(manager,caseFile,{documentTitle:'退藥單',pages:['04:32　藍色搪瓷杯']},soundManager);
-        if(manager.runSave.evidence['linked:clinic'].category!==(i%2?'private':'witness'))throw Error(role+' evidence mismatch');
-        await talkToWitness('first_campus_4f',manager,soundManager);
-        for(const stop of ['ring','mother','order','lift','cooler','board'])await onWardFloor(manager,stop,soundManager);
         await talkToWitness('first_campus_4f',manager,soundManager);
         await reviewArchive(manager,soundManager);
-        const result=wardOutcome(manager.runSave);
-        if(!result.backup||!manager.runSave.evidence['archive:verdict']||!result.ending.includes(i%2?'由你保管':'兩案併查'))throw Error(role+' outcome mismatch');
+        const {evidence,wardTape}=manager.runSave;
+        if(!evidence['archive:verdict']||wardTape.send!==!(i%2)||wardTape.reopened!==!(i%2))throw Error(role+' review mismatch');
       }
       document.body.textContent='覆核完成';
     };
@@ -157,26 +150,13 @@ try{
     if(!i)await p.screenshot({path:'qa-results/cast/annie.png'});
     await click(i%2?/輕聲回答自己的姓/:/用複寫紙拓下/);
     await click(/鬆開安妮的手/);
-    await click(/問最後一次/);
+    await click(/問最後一次看見孩子/);
     if(i<2)await p.screenshot({path:'qa-results/cast/clinic-'+i+'.png'});
     await click(/結束交談/);
-    await click(/把兩份紀錄放在一起/);
-    if(!i)await p.screenshot({path:'qa-results/cast/blue-cup.png'});
-    await click(i%2?/保護知情人/:/副本留給他的母親/);
-    await click(/收好文件/);
-    await click(/聽完舊/);
     if(!i)await p.screenshot({path:'qa-results/cast/interview.png'});
-    await click(/一起作證/);await click(/結束交談/);
-    await click(/收起守則/);
-    for(const [j,button] of [/按住錄音鍵/,/把杯把轉向左邊/,/退三步/,i%2?/溫水放在門邊/:/扣上門閂/,/從外側拉出退藥盤/,/用酒精棉片/].entries()){
-      if(!i&&j===1)await p.screenshot({path:'qa-results/cast/mother.png'});
-      await click(button);await click(/繼續查房/);
-    }
-    await click(/委託林婉真/);
-    if(!i)await p.screenshot({path:'qa-results/cast/partner.png'});
-    await click(/結束交談/);
+    await click(/先讓對方休息/);
     if(!i)await p.screenshot({path:'qa-results/cast/review.png'});
-    await click(i%2?/遮住小滿/:/連同旁證/);
+    await click(i%2?/封存證人姓名/:/連同旁證送交家屬/);
     await click(/收好覆核聯/);
   }
   await p.getByText('覆核完成').waitFor();

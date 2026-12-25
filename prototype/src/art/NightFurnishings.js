@@ -1,34 +1,34 @@
 import * as THREE from 'three';
 import {attachSeal} from './ClosureNotice.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {KIND,faceSpots,finishMaterial,kindOf,madeOf} from './FinishSurface.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Anchors are on the room side of the masonry. Yaw is in quarter turns.
 const arrangements = {
   first_campus_1f: [
-    ['queue',17.8,-1.55,-1,'夜間候位','末班志工收走號碼牌之前，會把長椅逐排看過一遍。最後一格留給自己走不到窗口的人。'],
+    ['queue',17.8,-1.55,-1,'夜間候位'],
     ['rain',-13.8,-1.15,1,'訪客寄傘處']
   ],
   first_campus_2f: [
-    ['linen',18.05,-3.3,0,'急診備用毯','值夜的人把毛毯摺成三層，開口朝外。這樣等候的人單手就能抽出一條。'],
+    ['linen',18.05,-3.3,0,'急診備用毯'],
     ['tea',9.2,-6.25,1,'值班茶水']
   ],
   first_campus_3f: [
-    ['tea',6.25,2.70,0,'辦公室茶櫃','保溫壺底的圓印已經洗不掉。有人在杯墊背面寫了「要去巡房，先等茶涼」。'],
+    ['tea',6.25,2.70,0,'辦公室茶櫃'],
     ['files',-21.89,4.43,1,'行政留件'],
     ['archive',-11.47,-6.65,1,'科秘書舊卷'],
     ['archive',21.85,1.7,2,'院史索引'],
     ['peg',15.88,4.55,-1,'器材保養']
   ],
   first_campus_8f: [
-    ['archive',-6.6,-3.3,0,'展廊寄存','棉布手套、鉛筆和一排空卡套都在這裡。展間閉館時，只收照片，玻璃上的指印要留到隔天才能擦。']
+    ['archive',-6.6,-3.3,0,'展廊寄存']
   ],
   skybridge: [
-    ['gauge',6.95,1.80,2,'西端伸縮縫','銅尺記錄的是兩棟樓之間的距離。冷天和暖天，指針會停在不同的刻痕。'],
+    ['gauge',6.95,1.80,2,'西端伸縮縫'],
     ['gauge',52.9,-1.80,0,'東端風雨尺']
   ],
   second_campus_1f: [
-    ['rain',77.8,-.55,-1,'山側值勤雨具','雨傘照長短分格放回。最短那把的木柄早已磨亮，傘布卻很新，像是有人換過好幾回。'],
+    ['rain',77.8,-.55,-1,'山側值勤雨具'],
     ['files',69.0,-7.80,0,'訪客簿留存']
   ],
   second_campus_2f: [
@@ -38,65 +38,135 @@ const arrangements = {
     ['coat',75.8,11.35,-1,'值班室衣鉤']
   ],
   b1_dispatch_hub: [
-    ['peg',8.85,-13.75,-1,'工務線盤','兩卷接線按長度分開。靠門那卷纏得很鬆，橡膠套上是一圈又一圈拆開再繞回去的灰印。'],
+    ['peg',8.85,-13.75,-1,'工務線盤'],
     ['files',-2.15,2.85,2,'交車單留存']
   ],
   b2_archive: [
-    ['archive',-2.95,1.85,2,'封存室移交架','封條每年換一種紙色。褪成米白的幾冊另用棉帶綁起，免得後來的人把顏色看錯。'],
+    ['archive',-2.95,1.85,2,'封存室移交架'],
     ['files',4.85,-.75,-1,'舊案索引']
   ],
   ward_service_annex: [
-    ['peg',3.25,7.89,2,'檢修前室工具板','扳手掛鉤旁留著一圈沒上漆的舊印。工具換過，掛回去的位置一直沒變。'],
+    ['peg',3.25,7.89,2,'檢修前室工具板'],
     ['linen',-5.89,.25,1,'工務擦拭布']
   ],
   phantom_6f: [
-    ['files',3.85,-1.15,-1,'舊課程講義','上課用的講義沿著舊釘孔重新裝訂過。紙邊焦黑，摸得到的地方卻還有一層滑亮的油墨。']
+    ['files',3.85,-1.15,-1,'急救演練講義']
   ]
 };
 
 const enamel=0x526b67, timber=0x654a38, lip=0x947451, brass=0xb69961, steel=0x98a49e;
 const dark=0x363e3a, cream=0xd8ccaa, wine=0x794a42, blue=0x546d77, linen=0xb6baaa;
 const geometries=new Map();
-const finish=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72});
-finish.userData.sharedAsset=true;
 
 // Batch static parts once per finished piece. The text face remains independently pickable.
+// Parts are written straight into one buffer: a furnished floor is some twenty thousand of
+// them, and an object for each is what used to cost the time.
+const tint=new THREE.Color(),turn=new THREE.Matrix4(),angles=new THREE.Euler();
+let room=4096,store={position:new Float32Array(room*3),normal:new Float32Array(room*3),color:new Float32Array(room*3),spot:new Float32Array(room*4),made:new Float32Array(room)};
+function grow(needed){
+  while(room<needed)room*=2;
+  for(const k in store){const next=new Float32Array(room*({spot:4,made:1}[k]??3));next.set(store[k]);store[k]=next;}
+}
 function shapes() {
-  const parts=[];
-  function put(g,color,x,y,z,rx=0,ry=0,rz=0,wear){
-    const position=g.attributes.position;
-    const rgb=new THREE.Color(color),colors=new Float32Array(position.count*3);
-    for(let i=0;i<position.count;i++){
-      const light=wear?.(position.getX(i),position.getY(i),position.getZ(i))??1;
-      colors[i*3]=rgb.r*light;colors[i*3+1]=rgb.g*light;colors[i*3+2]=rgb.b*light;
+  const faces=[],same=new Map();
+  let stuff=null,count=0,parts=0;
+  // A part before it is turned: its points, normals, triangles and place on its own face.
+  function part(g,shape='free',size=null){
+    const position=g.attributes.position.array,normal=g.attributes.normal.array,n=position.length/3;
+    return {position,normal,n,index:g.index?.array??null,spot:faceSpots(position,normal,n,shape,size)};
+  }
+  const again=(key,make)=>same.get(key)??same.set(key,make()).get(key);
+  function put(p,color,x,y,z,rx=0,ry=0,rz=0,wear,made){
+    const {position:P,normal:N,n}=p;if(count+n>room)grow(count+n);
+    const {position,normal,color:C,spot,made:M}=store;
+    tint.set(color);const {r,g,b}=tint;
+    // Turned about x, then y, then z, as the pieces were drawn.
+    const e=turn.makeRotationFromEuler(angles.set(rx,ry,rz,'ZYX')).elements,still=!rx&&!ry&&!rz;
+    for(let i=0,o=count*3;i<n;i++,o+=3){
+      const a=P[i*3],h=P[i*3+1],d=P[i*3+2],u=N[i*3],v=N[i*3+1],w=N[i*3+2],light=wear?wear(a,h,d):1;
+      if(still){position[o]=a+x;position[o+1]=h+y;position[o+2]=d+z;normal[o]=u;normal[o+1]=v;normal[o+2]=w;}
+      else{
+        position[o]=e[0]*a+e[4]*h+e[8]*d+x;position[o+1]=e[1]*a+e[5]*h+e[9]*d+y;position[o+2]=e[2]*a+e[6]*h+e[10]*d+z;
+        normal[o]=e[0]*u+e[4]*v+e[8]*w;normal[o+1]=e[1]*u+e[5]*v+e[9]*w;normal[o+2]=e[2]*u+e[6]*v+e[10]*w;
+      }
+      C[o]=r*light;C[o+1]=g*light;C[o+2]=b*light;
     }
-    g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);
-    if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
-    g.setAttribute('color',new THREE.BufferAttribute(colors,3));parts.push(g);
+    spot.set(p.spot,count*4);M.fill(madeOf(stuff??made??kindOf(color),(parts*.6180339887)%1),count,count+n);
+    if(p.index)for(let i=0;i<p.index.length;i++)faces.push(p.index[i]+count);else for(let i=0;i<n;i++)faces.push(i+count);
+    count+=n;parts++;
+  }
+  // A flat double-sided piece: its points twice over, one set wound for each side.
+  function loose(points,index,c,x,y,z,yaw,wear,made){
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));g.setIndex(index);
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(points.length/3*2),2));g.computeVertexNormals();
+    put(part(g),c,x,y,z,0,yaw,0,wear,made);
   }
   return {
-    box:(x,y,z,w,h,d,c,rz=0,ry=0,rx=0)=>put(new THREE.BoxGeometry(w,h,d),c,x,y,z,rx,ry,rz),
-    rounded:(x,y,z,w,h,d,r,c,rx=0,wear)=>put(new RoundedBoxGeometry(w,h,d,1,r),c,x,y,z,rx,0,0,wear),
-    cylinder:(x,y,z,top,bottom,h,c,rx=0,rz=0)=>put(new THREE.CylinderGeometry(top,bottom,h,16),c,x,y,z,rx,0,rz),
-    ring:(x,y,z,r,wire,c,rx=0,ry=0)=>put(new THREE.TorusGeometry(r,wire,7,24),c,x,y,z,rx,ry),
-    oval:(x,y,z,rx,ry,rz,c,wear)=>put(new THREE.SphereGeometry(1,16,10).scale(rx,ry,rz),c,x,y,z,0,0,0,wear),
-    lathe:(x,y,z,profile,c,wear)=>put(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),24),c,x,y,z,0,0,0,wear),
+    /** Everything after this is made of cloth, wood, metal… until of() lets the colour decide again. */
+    of(name){stuff=name?KIND[name]:null;},
+    box:(x,y,z,w,h,d,c,rz=0,ry=0,rx=0)=>put(again('b'+w+'|'+h+'|'+d,()=>part(new THREE.BoxGeometry(w,h,d),'box',[w,h,d])),c,x,y,z,rx,ry,rz),
+    rounded:(x,y,z,w,h,d,r,c,rx=0,wear)=>put(again('r'+w+'|'+h+'|'+d+'|'+r,()=>part(new RoundedBoxGeometry(w,h,d,1,r),'box',[w,h,d])),c,x,y,z,rx,0,0,wear),
+    block:(x,y,z,w,h,d,r,c,rx=0,ry=0,wear)=>put(again('r'+w+'|'+h+'|'+d+'|'+r,()=>part(new RoundedBoxGeometry(w,h,d,1,r),'box',[w,h,d])),c,x,y,z,rx,ry,0,wear),
+    cylinder:(x,y,z,top,bottom,h,c,rx=0,rz=0,sides=Math.max(top,bottom)>.24?28:Math.max(top,bottom)<.045?8:16)=>put(again('c'+top+'|'+bottom+'|'+h+'|'+sides,()=>part(new THREE.CylinderGeometry(top,bottom,h,sides),'cylinder',[Math.max(top,bottom),h])),c,x,y,z,rx,0,rz),
+    /** A label, card or print lying on a surface: one face, looking to +Z until it is turned. */
+    plate:(x,y,z,w,h,c,rz=0,ry=0,rx=0)=>put(again('p'+w+'|'+h,()=>part(new THREE.PlaneGeometry(w,h))),c,x,y,z,rx,ry,rz),
+    /** A box that stands with its back and foot out of sight. face: +1 or -1 along z. */
+    spine:(x,y,z,w,h,d,c,rz=0,face=1)=>put(again('s'+face+w+'|'+h+'|'+d,()=>{
+      const g=new THREE.BoxGeometry(w,h,d),keep=[...g.index.array.slice(0,18),...g.index.array.slice(face>0?24:30,face>0?30:36)];g.setIndex(keep);return part(g,'box',[w,h,d]);
+    }),c,x,y,z,0,0,rz),
+    /** A bent pipe or cable through the points. */
+    tube(points,r,c,steps=points.length*3,round=.5){
+      const path=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'catmullrom',round);
+      put(part(new THREE.TubeGeometry(path,steps,r,r<.007?3:r<.014?5:7)),c,0,0,0);
+    },
+    /** One moulded piece: its side view [[z,y],...] drawn out along x. */
+    shell(x,y,z,outline,width,c,wear){
+      const shape=new THREE.Shape();outline.forEach(([u,v],i)=>i?shape.lineTo(-u,v):shape.moveTo(-u,v));shape.closePath();
+      const g=new THREE.ExtrudeGeometry(shape,{depth:width,bevelEnabled:false});
+      put(part(g.rotateY(Math.PI/2).translate(-width/2,0,0)),c,x,y,z,0,0,0,wear);
+    },
+    /** A leaf with a folded midrib, seen from both sides. lift: how steeply it leaves the stem. */
+    blade(x,y,z,long,wide,yaw,lift,droop,c,steps=4){
+      const at=[],index=[];
+      for(let j=0;j<=steps;j++){
+        const t=j/steps,w=wide*Math.sin(Math.PI*Math.min(1,.06+.94*t)**.72)*.5,out=long*t*Math.cos(lift),up=long*(t*Math.sin(lift)-droop*t*t);
+        for(const u of [-1,0,1])at.push(u*w,up+Math.abs(u)*w*.32,out);
+      }
+      const n=at.length/3;
+      for(let j=0;j<steps;j++)for(let i=0;i<2;i++){const a=j*3+i;index.push(a,a+3,a+1,a+1,a+3,a+4);index.push(n+a,n+a+1,n+a+3,n+a+1,n+a+4,n+a+3);}
+      loose([...at,...at],index,c,x,y,z,yaw,(u,v,w)=>.72+.34*w/long+(Math.abs(u)<1e-6?.22:0),KIND.leaf);
+    },
+    /** Hanging cloth in folds, seen from both sides: w wide along x, from top down to foot. */
+    drape(x,top,z,w,foot,folds,depth,c,spread=1,yaw=0){
+      const nx=Math.round(folds*4),ny=4,at=[],index=[];
+      for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+        const u=i/nx,v=j/ny,fold=Math.sin(u*folds*Math.PI*2+Math.sin(u*9)*.8);
+        at.push((u-.5)*w*(1+(spread-1)*v),top+(foot-top)*v+.012*fold*v*v,depth*(.55+.45*v)*fold+.012*Math.sin(v*5+u*11));
+      }
+      const n=at.length/3,row=nx+1;
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*row+i;index.push(a,a+row,a+1,a+1,a+row,a+row+1);index.push(n+a,n+a+1,n+a+row,n+a+1,n+a+row+1,n+a+row);}
+      loose([...at,...at],index,c,x,0,z,yaw,(u,v,d)=>.9+.16*d/depth,KIND.cloth);
+    },
+    ring:(x,y,z,r,wire,c,rx=0,ry=0,around=wire<.006?4:7)=>put(again('t'+r+'|'+wire+'|'+around,()=>part(new THREE.TorusGeometry(r,wire,around,r<.09?14:24))),c,x,y,z,rx,ry),
+    oval:(x,y,z,rx,ry,rz,c,wear)=>put(again('o'+rx+'|'+ry+'|'+rz,()=>part(new THREE.SphereGeometry(1,Math.max(rx,ry,rz)<.03?6:16,Math.max(rx,ry,rz)<.03?4:10).scale(rx,ry,rz))),c,x,y,z,0,0,0,wear),
+    lathe:(x,y,z,profile,c,wear,sides=24)=>put(again('l'+sides+'|'+profile,()=>{const g=new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),sides);g.normalizeNormals();return part(g);}),c,x,y,z,0,0,0,wear),
     sheet(x,y,z,width,depth,c,yaw,fold){
       const g=new THREE.PlaneGeometry(width,depth,6,6).rotateX(-Math.PI/2);
       const p=g.attributes.position;
       for(let i=0;i<p.count;i++)p.setY(i,fold(p.getX(i),p.getZ(i)));
       g.computeVertexNormals();
-      put(g,c,x,y,z,0,yaw,0,(u,h,v)=>.87+.08*Math.sin(u*65)*Math.cos(v*26)+Math.min(h*5,.16));
+      put(part(g),c,x,y,z,0,yaw,0,(u,h,v)=>.87+.08*Math.sin(u*65)*Math.cos(v*26)+Math.min(h*5,.16),KIND.plain);
     },
     cloth:(outline,z,c)=>{
       const shape=new THREE.Shape();
       outline.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));
       shape.closePath();
-      put(new THREE.ExtrudeGeometry(shape,{depth:.021,bevelEnabled:false}),c,0,0,z);
+      put(part(new THREE.ExtrudeGeometry(shape,{depth:.021,bevelEnabled:false})),c,0,0,z,0,0,0,undefined,KIND.cloth);
     },
     merge(){
-      const merged=mergeGeometries(parts);
-      for(const g of parts)g.dispose();
+      const merged=new THREE.BufferGeometry(),add=(name,from,size)=>merged.setAttribute(name,new THREE.BufferAttribute(from.slice(0,count*size),size));
+      add('position',store.position,3);add('normal',store.normal,3);add('color',store.color,3);add('faceSpot',store.spot,4);add('madeOf',store.made,1);
+      merged.setIndex(new THREE.BufferAttribute(count>65535?new Uint32Array(faces):new Uint16Array(faces),1));
       return merged;
     }
   };
@@ -111,13 +181,13 @@ function modelGeometry(kind,build){
 }
 
 export function addModel(root,kind,build){
-  const model=new THREE.Mesh(modelGeometry(kind,build),finish);
+  const model=new THREE.Mesh(modelGeometry(kind,build),finishMaterial());
   model.castShadow=model.receiveShadow=true;root.add(model);
   return model;
 }
 
 export function addFurnitureInstances(root,kind,build,positions){
-  const mesh=new THREE.InstancedMesh(modelGeometry(kind,build),finish,positions.length);
+  const mesh=new THREE.InstancedMesh(modelGeometry(kind,build),finishMaterial(),positions.length);
   const transform=new THREE.Matrix4();
   positions.forEach(([x,y,z],index)=>mesh.setMatrixAt(index,transform.makeTranslation(x,y,z)));
   mesh.name=kind;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
@@ -366,7 +436,7 @@ function addGuardDeskPacking(zone){
   table.add(root);
 }
 
-function place(zone,id,index,[kind,x,z,turn,title,page]){
+function place(zone,id,index,[kind,x,z,turn,title]){
   const root=new THREE.Group();root.name='NightFurnishing_'+kind+'_'+index;
   root.position.set(x,0,z);root.rotation.y=turn*Math.PI/2;root.userData.furnishingKind=kind;
   const cabinetVariation={
@@ -385,11 +455,7 @@ function place(zone,id,index,[kind,x,z,turn,title,page]){
   if(standing)attachSeal(root,0,.33,.551,.076,1.31);
   const at=standing?[-.305,.425,.549]:kind==='rain'?[0,.54,.464]:kind==='gauge'?[0,.38,.116]:[0,1.66,.164];
   if(kind!=='coat')label(root,title,at,kind==='gauge'?.51:.44);
-  if(page)Object.assign(root.userData,{
-    interactable:true,id:'NIGHT_FURNISHING_'+id+'_'+index,type:'archive_document',label:'查看'+title,documentTitle:title,pages:[page]
-  });
   zone.zoneGroup.add(root);
-  if(page)zone.interactables.push(root);
   root.updateWorldMatrix(true,true);
   const box=new THREE.Box3().setFromObject(root);
   zone.colliders.push(box);
@@ -414,7 +480,7 @@ export function furnishNightRooms(zone,id){
   const list=[...(arrangements[id]||[])];
   if(zone.bedAreas?.length&&zone.roomAreas?.some(r=>r.kind==='ward')){
     const o=zone.planOrigin||0;
-    list.push(['linen',o-7.89,-11.35,1,'護理站清潔布巾','布巾的藍線朝外，洗衣房就知道少了哪一疊。櫃門內側仍黏著前一班留下的紙膠帶。'],
+    list.push(['linen',o-7.89,-11.35,1,'護理站清潔布巾'],
       ['tea',o+5.65,2.11,0,'陪病茶水'],['files',o-9.45,.11,0,'儲藏室清點']);
     if(o)list.push(['archive',o+11.25,9.89,2,'值班室交接冊']);
     furnishBedWalls(zone);

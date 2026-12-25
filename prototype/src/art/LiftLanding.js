@@ -2,7 +2,7 @@ import {furnishLiftHall} from './LiftHalls.js';
 import * as THREE from 'three';
 import {landingFurniture,recorder} from './LandingServices.js';
 import {addModel} from './NightFurnishings.js';
-import {mountLostProperty} from './LostProperty.js';
+import {lostProperty,mountLostProperty} from './LostProperty.js';
 import {closureNotice} from './ClosureNotice.js';
 import {soundManager} from '../audio/SoundManager.js';
 
@@ -14,16 +14,6 @@ const headings={
   second_campus_5f:'護理站　／　五樓病房',second_campus_2f:'連通道　／　監控室 202',phantom_6f:'臨床技能中心',
   b1_dispatch_hub:'後勤工務　／　電梯'
 };
-const notes={
-  first_campus_1f:'門房說，閉院後只留一排椅子。每天早上，最靠電梯那張都還是熱的。',
-  first_campus_2f:'檢傷站退回來一張空白掛號單。背面有腳趾的印子，像有人赤腳踩在還沒乾的墨上。',
-  first_campus_3f:'老警衛用鉛筆寫在符背面。\n「電梯到了，別替後面的人按住門。我那晚多等了三秒，地上就多了一雙濕腳印。」',
-  first_campus_4f:'408C 說，牆上的人比他早一步下床。今夜替他把床推離牆邊，請勿關燈。',
-  first_campus_8f:'院史館清點照片時，少了一位穿白袍的人。交班前在天橋另一側的玻璃上找到他的右手印。',
-  second_campus_1f:'警衛交班。504B 來了兩通電話。接起第一通時，另一支聽筒裡傳來我自己的聲音。',
-  second_campus_2f:'第二院區，凌晨二點十七分。監視器拍到我推著空床進了電梯。我當時就睡在簾子後面。醒來時，床輪上還滴著水。'
-};
-
 export function printed(w,h,draw){
   const paper=document.createElement('canvas');paper.width=w;paper.height=h;
   draw(paper.getContext('2d'));
@@ -82,7 +72,7 @@ function bench(s,color){
 }
 
 export function dressLanding(zone,id){
-  if(id==='b2_archive')return mountLostProperty(zone,zone.zoneGroup,id,printed,face);
+  if(id==='b2_archive')return;
   const core=zone.verticalCore;
   const compact=id==='second_campus_2f',service=id==='b1_dispatch_hub';
   const root=new THREE.Group();root.name='LiftLanding';
@@ -146,7 +136,7 @@ export function dressLanding(zone,id){
     face(header,printed(768,104,c=>{
       c.fillStyle=second?'#572f28':'#123b38';c.fillRect(0,0,768,104);
       c.fillStyle='#eee2bf';c.font='bold 47px sans-serif';c.textAlign='center';
-      c.fillText(second?'↑　電 梯　　　 留 件 區　→':'←　留 件 區　　　 電 梯　↑',384,68);
+      c.fillText(lostProperty[id]?'←　失 物 招 領　　　 電 梯　↑':'電 梯　↑',384,68);
     }),2.78,.373,0,0,-.07,Math.PI);
     const directory=addModel(root,'landing-directory',s=>{
       s.box(0,0,0,1.018,1.27,.074,iron);
@@ -176,7 +166,7 @@ export function dressLanding(zone,id){
         const heading=zone.wardDoor?'病房探視須知':id.endsWith('1f')?'夜間門診公告':id.endsWith('2f')?'急診陪病須知':'院內公佈欄';
         c.font='bold 37px serif';c.fillStyle='#d7cdab';c.fillText(heading,38,48);
         c.fillStyle='#afa477';c.fillRect(37,65,697,2);
-        for(const [i,title] of ['總務課通告','值夜輪班表','廣播維修'].entries()){
+        for(const [i,title] of ['值班簽全名','借鑰匙要書面','不詳者協尋'].entries()){
           c.save();c.translate(47+i*235,93);c.rotate([.023,-.032,.016][i]);
           c.fillStyle=['#b6b6a2','#c9ba96','#b4997c'][i];c.fillRect(0,0,198,252);
           c.fillStyle='#682f28';c.fillRect(93,-2,13,13);
@@ -210,12 +200,6 @@ export function dressLanding(zone,id){
   const map=printed(128,512,sealDesign(id));
   const seal=face(root,map,.132,.52,-1.65,1.61,core?3.874:service?.135:1.84,Math.PI);
   seal.name='LiftPaperSeal';seal.rotation.z=-.022;
-  if(core){
-    seal.userData={interactable:true,id:'LIFT_SEAL_'+id,type:'archive_document',label:'讀封條背面的值夜手記',
-      documentTitle:'總務課封存單　／　'+text,pages:[notes[id]||'504B 的家屬說，走出電梯後別跟著穿制服的人走。問她為什麼，她指著牆說：「他還留在這裡。」',
-        '紙角有兩行不同的字。\n「窗上的手印，擦裡面還是外面？」\n「兩面我都擦過了。」']};
-    zone.interactables.push(seal);
-  }
   if(compact){
     for(const [x,y,r] of [[1.48,1.79,.09],[1.71,1.68,-.08],[1.94,1.62,.04]]){
       const slip=face(root,map,.11,.44,x,y,-3.79);slip.rotation.z=r;slip.raycast=()=>{};

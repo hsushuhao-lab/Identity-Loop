@@ -1,19 +1,10 @@
 import * as T from 'three';
-import {addModel} from './NightFurnishings.js';
-import {rainBoots} from './XiaomanKeepsakes.js';
 import {printed,face} from './LiftLanding.js';
 
-// The torch develops a trail on the floor. The shoes can be examined after
-// the last print becomes clear. No actor moves towards the camera.
+// The torch develops a trail on the floor. No actor moves towards the camera.
 export function buildWetTrail(){
   const root=new T.Group();
-  root.name='WetCorridorBoots';
-  const shoes=addModel(root,'WetRedBoots',rainBoots);
-  shoes.scale.setScalar(1.24);
-  const target=new T.Mesh(new T.BoxGeometry(.49,.38,.45),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-  target.position.y=.18;root.add(target);
-  root.userData={id:'WET_RED_BOOTS',type:'rain_boots',label:'翻看紅雨鞋的鞋底',interactable:false};
-  shoes.visible=target.visible=false;
+  root.name='WetCorridorTrail';
   const blood=globalThis.document?.createElement?printed(128,256,c=>{
     c.fillStyle='#890e0b';
     c.beginPath();c.ellipse(64,72,47,64,.09,0,Math.PI*2);c.fill();
@@ -35,7 +26,6 @@ export function buildWetTrail(){
     steps.forEach((mark,i)=>{
       mark.material.opacity=T.MathUtils.smoothstep(elapsed,.18*i,.18*i+.6)*(.45+.55*progress);
     });
-    shoes.visible=target.visible=progress>=1;
   };
   return root;
 }

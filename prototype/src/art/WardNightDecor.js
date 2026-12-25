@@ -69,27 +69,6 @@ function lowTable(s,second){
   s.box(0,.423,0,.71,.022,.32,wood);
 }
 
-function printedNote(zone,id,title,pages,table,offset,size,rotation=0){
-  const card=new THREE.Group();card.name=id;card.position.set(...offset);card.rotation.y=rotation;table.add(card);
-  addModel(card,id,s=>{
-    s.box(0,.012,0,size[0]+.028,.024,size[1]+.026,0x665341);
-    s.box(0,.027,0,size[0]+.009,.011,size[1]+.006,0xb1a287);
-    s.box(-size[0]*.43,.033,0,.014,.009,size[1]+.014,0x6d5746);
-  });
-  const c=document.createElement('canvas');c.width=320;c.height=216;
-  const ctx=c.getContext('2d');ctx.fillStyle='#d7c5a3';ctx.fillRect(0,0,320,216);
-  for(let row=0;row<9;row++){
-    ctx.fillStyle=row===3?'#ad8e69':'#bfb28f';ctx.fillRect(19,53+row*15,278-(row%3)*3,1);
-  }
-  ctx.fillStyle='#414238';ctx.font='bold 34px sans-serif';ctx.fillText(title,23,41,278);
-  ctx.fillStyle='#7e5c45';ctx.font='21px serif';ctx.fillText(id==='WARD_4F_ACTIVITY_LOG'?'最後一次清點　02:16':id==='WARD_5F_ACTIVITY_LOG'?'末班車已經過站。':'毯子抖過，再摺兩道。',31,171,256);
-  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
-  const face=new THREE.Mesh(new THREE.PlaneGeometry(...size),new THREE.MeshStandardMaterial({map,roughness:.92}));
-  face.rotation.x=-Math.PI/2;face.position.y=.033;card.add(face);
-  card.userData={interactable:true,id,type:'archive_document',label:'翻閱'+title,documentTitle:title,pages};
-  zone.interactables.push(card);
-}
-
 function activityCorner(zone,second){
   const o=zone.planOrigin,x=o-3.85,z=-12.1;
   // The families folded these from visiting slips. The last one hangs lower.
@@ -128,13 +107,6 @@ function activityCorner(zone,second){
       s.box(.28,.571,-.081,.041,.004,.038,0xc8b795,0,-.19);
     }
   });
-  printedNote(zone,second?'WARD_5F_ACTIVITY_LOG':'WARD_4F_ACTIVITY_LOG',second?'家屬留言簿':'活動點名冊',second?[
-    '紙角摺出一道船尖。翻面有行小字「如果有人穿著白袍來接我，先問他外面下雨嗎。」',
-    '下頁是同一幅畫，車窗裡貼著一隻手，指尖朝下。'
-  ]:[
-    '拍球、摺報紙、喝水。最後一欄是收椅子，有人只圈了邊角那把。',
-    '「結束後三十二把椅子都歸位。」背面有人補了一行：「第 33 把朝著電梯，先別搬。」'
-  ],table,[-.13,.533,.032],[.269,.186],.12);
 }
 
 function stationWork(zone,second){
@@ -162,10 +134,6 @@ function dutyCorner(zone,second){
       s.cylinder(.226,.716,.130,.012,.012,.316,steel);
       s.lathe(.226,.861,.130,[[.106,0],[.103,.012],[.057,.158],[.055,.161],[.054,.151],[.095,.011],[.106,0]],0xd88742);
     });
-    printedNote(zone,'WARD_5F_DUTY_BLANKET','夜班借物簿',[
-      '陶杯放在右邊，摺毯留給等到天亮的人。借出不寫姓名，只在早班來時把空欄劃掉。',
-      '靠前的一頁用鉛筆補了「沿著回程的燈回來」。借出時間是一行磨掉的鉛字，歸還欄已經蓋章。'
-    ],sideTable,[-.14,.533,.02],[.235,.156],-.11);
   }else{
     // Leave the table lamp, phone and album in their story-authorised places.
     const {mesh}=model(zone,'Ward4F_DutyBedCover',[-12.5,.626,7.8],s=>{

@@ -12,7 +12,7 @@ for(const campus of ['first','second'])for(const floor of campus==='first'?[1,2,
  assert(!c.checkCollision(pos.x,pos.z-.85));assert.notEqual(c.supportedHeight(pos.x,pos.z-.85),null);
  const button=panel.children.find(o=>o.geometry?.type==='CircleGeometry');assert(button?.visible,'Visible round call button missing');
  assert(!z.interactables.some(o=>o.userData?.kind==='stairs'));
- assert(z.interactables.some(o=>o.userData?.id==='NIGHT_NOTE_'+id));
+ assert(z.zoneGroup.getObjectByName('NightNoteBay'));assert(!z.interactables.some(o=>o.userData?.id==='NIGHT_NOTE_'+id));
  assert(r.floorDestinations().every(dest=>dest.spawn===campus+'_'+dest.floorNum+'f_lift'));
 }
 console.log('TRAVEL MOUNT PASS: all eight floors, same local layouts, visible side-wall buttons facing reachable operators');

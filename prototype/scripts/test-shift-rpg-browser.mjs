@@ -16,19 +16,6 @@ const errors=[];
 page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
 page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
 const press=key=>page.keyboard.press(key);
-const holdInteract=async(expectCard=true)=>{
- await page.waitForFunction(()=>{
-   const c=window.__storyQA.controller;
-   return c.enabled&&!c.mouseLookBlocked();
- },null,{timeout:10000});
- // Slow software rendering can delay the hold timer beyond a fixed key-up.
- await page.keyboard.down('e');
- try{
-   if(expectCard)await card.waitFor({timeout:12000});
-   else await page.waitForTimeout(760);
- }
- finally{await page.keyboard.up('e');}
-};
 const angles=()=>page.evaluate(()=>{const c=window.__storyQA.controller;return [c.yaw,c.pitch]});
 const resumed=()=>page.waitForFunction(()=>{
  const c=window.__storyQA.controller;
@@ -127,48 +114,20 @@ try{
  });
  assert.deepEqual(state,[false,false,false,false,false]);
  console.log('PASS off-task duty room stays quiet');
- await aim([6.2,1.7,6],[7.78,1.49,6],'NIGHT_NOTE_first_campus_4f');
+ // The painting on the gallery wall is a painting. Only the order of the night has a prompt.
+ await aim([6.2,1.7,6],[7.78,1.49,6],null);
  assert.equal(await page.locator('#task-panel .task-item.optional:visible').count(),0);
- await holdInteract();
- await press('2');await press('e');await page.locator('dialog.ward-card').waitFor({state:'detached'});
  await page.waitForFunction(()=>!window.__storyQA.worldRouter.activeZoneInstance.scareCast.preparing,null,{timeout:15000});
  const breach=await page.evaluate(()=>{
    const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;
+   q.sightings.breach();
    q.controller.teleport(0,1.7,6);q.lookAt([5,1.6,6]);
    z.scareCast.schedule.remaining=0; // the quiet start of a shift is over
    q.worldRouter.hauntings(z,q.worldRouter.activeZoneId,q.controller.camera,.1,'20:00');
    return [!!z.zoneGroup.getObjectByName('ShiftHaunt_breach'),!!z.zoneGroup.getObjectByName('NightShift_Double'),q.identityRouteDirector.step,q.identityRouteDirector.beatIndex];
  });
  assert.deepEqual(breach,[true,true,'M2',0]);
- console.log('PASS gallery violation and unchanged route');
- await page.evaluate(()=>{
-   const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;
-   q.controller.currentInteractable=z.interactables.find(o=>o.userData.id==='night-station:ward').userData;
- });
- await holdInteract();
- // The rules are available on request. The call starts on the choices.
- assert(await card.locator('nav').isVisible());
- await press('e');
- assert(await card.locator('article').isVisible());
- await press('e');
- assert(await card.locator('nav').isVisible());
- await press('1');await press('e');
- await page.locator('dialog.ward-card').waitFor({state:'detached'});
- await aim([9.28,1.7,-7.7],[7.16,1.42,-7.32],'408C_BED_PLAQUE');
- await holdInteract();await photo('.ward-card .dialogue-face img');
- await press('2');await press('1');await press('1');
- assert.match(await card.innerText(),/再試一次/);
- await press('1');await press('Backspace');await press('1');await press('1');
- await capture('cup');
- await press('2');assert.match(await card.innerText(),/杯底刻著/);
- await press('1');await press('e');await page.locator('dialog.ward-card').waitFor({state:'detached'});
- assert.deepEqual(await page.evaluate(()=>{
-   const q=window.__storyQA,d=q.identityRouteDirector;
-   return [d.step,d.beatIndex,d.dialogueLines(d.beats.find(b=>b.knock409))[0].speaker];
- }),['M2',0,'408C 病人']);
- console.log('PASS cup retry, erase, 112, main dialogue callback');
- // The ward investigation did not advance the main task. Now talk to the
- // nurse and the patient in sequence, including the intervening choice.
+ console.log('PASS broken rule and unchanged route');
  await page.evaluate(()=>{
    const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;
    q.controller.currentInteractable=z.interactables.find(o=>o.userData.id==='IDENTITY_4F_NURSE_STATION').userData;
@@ -180,51 +139,69 @@ try{
    });
    for(let i=0;i<count;i++)await press('e');
  };
- await holdInteract(false); // Even holding E on the current nurse must run the mission once.
+ await press('e');
  assert.equal(await card.count(),0);
  await finishLines();await resumed();
  await aim([9.28,1.7,-7.7],[7.16,1.42,-7.32],'408C_BED_PLAQUE');
  const bedside=await angles();
  await press('e');
- assert(await page.evaluate(()=>window.__storyQA.uiManager.dialogueSequence.lines.some(line=>line.text.includes('拓的手印'))));
- await finishLines();
- await page.locator('#story-choice-modal.active').waitFor({timeout:5000});
- assert.equal(await page.evaluate(()=>document.pointerLockElement),null);
- await page.locator('#btn-story-primary').click();
- assert.equal(await page.evaluate(()=>document.pointerLockElement),null);
+ assert(await page.evaluate(()=>window.__storyQA.uiManager.dialogueSequence.lines.some(line=>line.speaker==='408C 病人'&&/四下.*九下/.test(line.text))));
  await finishLines();await resumed();
  assert.deepEqual(await angles(),bedside);
  assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.bindingFor().id),'BED33_409_SEALED');
+ // Asked again he hands over the extension: one choice, answered with the mouse. After that he
+ // knows what was rubbed off the pane on the third floor.
+ await press('e');
+ await page.locator('#story-choice-modal.active').waitFor({timeout:5000});
+ assert.equal(await page.evaluate(()=>document.pointerLockElement),null);
+ await page.locator('#btn-story-primary').click();
+ await resumed();
+ assert.deepEqual(await angles(),bedside);
+ await press('e');
+ assert(await page.evaluate(()=>window.__storyQA.uiManager.dialogueSequence.lines.some(line=>line.text.includes('拓的手印'))));
+ await finishLines();await resumed();
+ assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.bindingFor().id),'BED33_409_SEALED');
  console.log('PASS Annie testimony at 408C and mouse release throughout dialogue, choice and reply');
- await seed('LI_DUTY_CALL_2000');
- await page.evaluate(async()=>{
-   const q=window.__storyQA,d=q.identityRouteDirector;
-   d.beatIndex=1;await d.placeBeat();q.controller.enabled=true;
+ // The 21:17 call rings on the green phone at the triage desk, and only on that floor.
+ await seed('LI_RETURN_DUTY_2117');
+ const deskPhone=()=>page.evaluate(()=>{
+   const q=window.__storyQA,o=q.worldRouter.activeZoneInstance.interactables.find(o=>o.userData?.id==='ER_DESK_PHONE');
+   return [q.gameState.getFlag('PHONE_RING_ACTIVE'),q.soundManager.phoneRingActive,!!o?.userData.interactable];
  });
  assert.deepEqual(await page.evaluate(()=>{
    const q=window.__storyQA,d=q.identityRouteDirector;
    q.load('first_campus_1f');d.update();
    const away=q.soundManager.phoneRingActive;
-   q.load('first_campus_4f');d.update();
-   return [away,q.soundManager.phoneRingActive,q.worldRouter.activeZoneInstance.dutyPhone.userData.interactable];
- }),[false,true,true]);
+   q.load('first_campus_2f');d.update();
+   return away;
+ }),false);
+ assert.deepEqual(await deskPhone(),[true,true,true]);
  console.log('PASS pending desk phone muted on detour, restored on return');
- await aim([-9.45,1.7,4.72],[-9.45,.91,3.34],'4F_DUTY_PHONE');
- await press('e');await press('e');await photo('#subtitle-portrait');
+ assert.equal(await page.evaluate(()=>{
+   const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance;
+   z.zoneGroup.updateMatrixWorld(true);c.enabled=true;
+   const o=z.interactables.find(o=>o.userData?.id==='ER_DESK_PHONE'),goal=o.getWorldPosition(c.position.clone());
+   for(const r of [.9,1.2,1.5,1.9])for(let i=0;i<24;i++){
+     const x=goal.x+r*Math.cos(i*Math.PI/12),z2=goal.z+r*Math.sin(i*Math.PI/12);
+     if(c.checkCollision(x,z2)||c.supportedHeight(x,z2)===null)continue;
+     c.teleport(x,1.7,z2);if(q.lookAt(goal.toArray()).current==='ER_DESK_PHONE')return 'ER_DESK_PHONE';
+   }
+   return 'cannot reach the phone';
+ }),'ER_DESK_PHONE');
+ const desk=await angles();
+ await press('e');
+ await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:8000});
+ await photo('#subtitle-portrait');
  await capture('call');
  assert(await page.locator('#subtitle-box.visible').isVisible());
- assert.deepEqual(await page.evaluate(()=>{
-   const q=window.__storyQA;
-   return [q.gameState.getFlag('PHONE_RING_ACTIVE'),q.soundManager.phoneRingActive,q.worldRouter.activeZoneInstance.dutyPhone.userData.interactable,q.uiManager.subtitleSpeakerEl.textContent];
- }),[false,false,false,'急診護理師']);
+ assert.deepEqual((await deskPhone()).slice(0,2),[false,false]);
+ assert.match(await page.locator('#subtitle-speaker').textContent(),/王世榮/);
  console.log('PASS legitimate call answered by E with portrait');
- const desk=await angles();
- await page.locator('#subtitle-next').click();
  assert.equal(await page.evaluate(()=>document.pointerLockElement),null);
- await page.locator('#subtitle-next').click();
+ for(let i=0;i<24&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);i++){await page.locator('#subtitle-next').click();await page.waitForTimeout(60);}
  await resumed();
  assert.deepEqual(await angles(),desk);
- assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.step),'LI_ER_2005');
+ assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.step),'LI_2117_PATROL');
  console.log('PASS main dialogue finished by mouse with original camera angle');
  await page.evaluate(()=>{
    const q=window.__storyQA;

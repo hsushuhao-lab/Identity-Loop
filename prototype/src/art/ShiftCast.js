@@ -65,15 +65,9 @@ export function addShiftCast(zone,floor){
    zone.zoneGroup.add(window);zone.interactables.push(window);
  }
  const bed=floor==='first_campus_4f'&&bedside404(zone);
- let director;
  return (dt,p,speaking,run)=>{
    tick(dt,p,speaking===post[0],false);
    if(!bed)return;
    bed(dt,p,run);
-   if(!director&&run.evidence['4b:mother']&&!run.evidence['4b:order']&&
-      !run.b2Entered&&Math.hypot(p.x-6.39,p.z+1.11)>1.1){
-     director=place(['director','林主任','白袍上的簽名',6.39,-1.11,.62,0xddd7c9]);
-   }
-   director?.(dt,p,speaking==='director',false);
  };
 }

@@ -2,6 +2,7 @@ import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {hospitalKey} from '../../art/HospitalKey.js';
 import {buildWardArchive} from '../../art/WardArchive.js';
 import {wardrobe} from '../../art/NightCabinets.js';
+import {furnishFirstDutyRoom,furnishSecondDutyRoom} from '../../art/DutyRooms.js';
 import { buildFirstDutyBathroom } from './FirstDutyBathroom.js';
 import { installNightStation } from '../../art/NightShiftStations.js';
 import { buildSecondDutyBathroom } from './SecondDutyBathroom.js';
@@ -82,7 +83,7 @@ export class WardFloorplan {
         cuff.material=cuff.material.clone();cuff.material.color.set(0x4c6880);
       }
       annie.userData={...annie.userData,interactable:true,id:'SECOND_5F_STORAGE_ANNIE',type:'archive_document',label:'查看儲藏室裡的訓練人偶',
-        documentTitle:'儲藏室裡的訓練人偶',pages:['一具教學人偶坐在固定椅凳上。白袍的兩側袖口是褪色的藍布，沒有可辨認的人名或識別證。\n\n塑膠關節留著反覆練習的磨痕。它安靜地面向門口，身旁留著收放器材的通道。']};
+        documentTitle:'儲藏室裡的訓練人偶',pages:['急救演練用的人偶，坐在椅子上。白袍的袖口是藍布，胸前沒有名牌。','椅背貼著一張標籤：「情境：不詳男。人偶送修時，由人代替。」']};
       this.interactables.push(annie);
       CollisionFactory.addBox(this.colliders,o-11,.8,1,.78,1.6,.82);
     }
@@ -231,7 +232,7 @@ export class WardFloorplan {
     this.gf.buildCeiling(this.zoneGroup,-11,3.2,6,6,8);
     this.dutyDoor=new KeyedKnobDoor(this,{id:'duty_room',x:-8,z:6,yaw:Math.PI/2,width:1.4,title:'醫師值班室',openDirection:1});
     this.dutyDoor.setClosed(true);this.dutyDoorClosed=true;
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:-7.885,y:2.62,z:6,rotationY:Math.PI/2,width:1.18,height:.34,code:'4F',title:'醫師值班室',subtitle:'ON-CALL ROOM',header:''});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:-7.885,y:2.62,z:6,rotationY:Math.PI/2,width:1.18,height:.34,code:'4F',title:'醫師值班室',subtitle:'夜間請敲門',header:''});
     asset(this.zoneGroup,'hospitalBed',[-12.5,0,7.8],[1.2,.95,.97]);CollisionFactory.addBox(this.colliders,-12.5,.45,7.8,1.4,.9,2.2);
     solid(this.zoneGroup,this.gf.materials.doorWood,[-11.25,.28,8.1],[.5,.56,.5]);
     solid(this.zoneGroup,this.gf.materials.metal,[-11.25,.60,8.1],[.07,.08,.07]).name='DutyBedsideLampStem';
@@ -270,6 +271,7 @@ export class WardFloorplan {
     this.dutyBathroomDoor.setClosed(true);
     buildFirstDutyBathroom(this);
     w.build();this.gf.buildCeilingLight(this.zoneGroup,-11,3.15,6,.7,7,0xffebce);
+    furnishFirstDutyRoom(this);
     this.dutyRoom={door:[-8,1.7,6],inside:[-9.5,1.7,6],outside:[-6.5,1.7,6],bounds:[-14,2,-8,10]};
     const reportBoard=this.zoneGroup.getObjectByName('FourF_NursingHandoverBoard');
     if(reportBoard){
@@ -368,7 +370,7 @@ export class WardFloorplan {
     const door=new KeyedKnobDoor(this,{id:'second_duty_room',x:o+8,z:6,yaw:Math.PI/2,width:1.4,title:'值班室',openDirection:1});
     door.keepOpen=true;door.setClosed(false);
     door.root.traverse(object=>{if(object.userData?.doorId==='second_duty_room')object.userData.interactable=false;});
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:o+7.885,y:2.62,z:6,rotationY:-Math.PI/2,width:1.18,height:.34,code:'5F',title:'醫師值班室',subtitle:"DOCTORS' DUTY ROOM",header:''});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:o+7.885,y:2.62,z:6,rotationY:-Math.PI/2,width:1.18,height:.34,code:'5F',title:'醫師值班室',subtitle:'夜間請敲門',header:''});
     const decor=new THREE.Group();decor.name='Second5F_DutyRoomDecor';this.zoneGroup.add(decor);
     if(this.floor!==5)asset(decor,'bench',[o+10,0,9.25],[.62,.62,.62],Math.PI);
     asset(decor,'plant',[o+13.15,0,9.1],[.55,.55,.55]);
@@ -487,6 +489,7 @@ export class WardFloorplan {
     this.chenWheelchairCollider=null;
 
     w.build();this.gf.buildCeilingLight(this.zoneGroup,o+11,3.15,6,.75,7);
+    furnishSecondDutyRoom(this,o);
     this.roomAreas.push({id:'SECOND_DUTY',label:'值班室',point:[o+9.5,1.7,6],door:[o+8,1.7,6],corridor:[o+6.5,1.7,6],protectedArea:false,kind:'duty_room',accessDoorId:'second_duty_room'});
   }
   buildSecondCampusChestLegend(o){

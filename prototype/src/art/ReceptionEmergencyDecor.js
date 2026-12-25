@@ -38,21 +38,6 @@ function build(parent,name,position,dress){
   return mesh;
 }
 
-function clipboard(parent,position,yaw,id,title,page){
-  const board=build(parent,id,position,g=>{
-    g.round([0,.013,0],[.28,.026,.35],timber);
-    // Slightly lifted top copy gives the edge readable thickness.
-    g.box([-.006,.029,.005],[.252,.006,.320],paper);
-    g.box([-.006,.036,-.132],[.105,.013,.04],steel);
-    g.box([.025,.032,-.048],[.156,.002,.012],rust);
-    for(let i=0;i<5;i++)g.box([-.014,.033,i*.023],[.188-i%3*.030,.002,.003],ink);
-    g.cylinder([.09,.042,.028],.005,.005,.151,woodLip,[Math.PI/2,0,.22]);
-  });
-  board.rotation.y=yaw;
-  board.userData={interactable:true,id,type:'archive_document',label:'翻閱'+title,documentTitle:title,pages:[page]};
-  return board;
-}
-
 function taskLamp(g,x,z,base,shade){
   g.cylinder([x,base+.011,z],.087,.093,.022,ink);
   g.cable([[x,base+.02,z],[x-.015,base+.19,z-.012],[x+.095,base+.31,z-.016]],.012,steel);
@@ -137,9 +122,6 @@ export function dressEmergency(zone){
     g.cylinder([-.14,1.102,-.163],.032,.031,.024,steel);
   });
   CollisionFactory.addBox(colliders,3.5,.44,-8.99,1.80,.89,.59);
-  const rinseLog=clipboard(art,[3.45,.886,-8.91],.14,'ER_WASH_LOG','器械沖洗表',
-    '洗手台右邊留給已清點的器械，處置車只拿乾燥的包。\n\n表上有一列寫著「空盤」。那列底下仍有人用紅筆寫了領取時間。');
-  zone.interactables.push(rinseLog);
 }
 
 export function dressFirstReception(zone,art){
@@ -161,9 +143,6 @@ export function dressFirstReception(zone,art){
       }
     }
   });
-  const log=clipboard(desk,[-1.14,1.18,.49],0,'FIRST_1F_REGISTRATION_SLIP','末班掛號夾單',
-    '最後一班掛號結束，椅排會按號碼清點。\n\n拾得的號牌先放右側。如果印不出姓名，先問當班，請勿自行補寫。');
-  zone.interactables.push(log);
   const waitingRow=build(art,'First1F_WaitingSeatRow',[12,0,0],g=>{
     g.box([0,.314,.057],[5.33,.107,.097],ink);
     for(const x of [-1.80,0,1.80]){

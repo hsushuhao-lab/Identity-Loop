@@ -61,14 +61,11 @@ try{
      for(let i=0;i<14;i++)t.update(.1,w.activeZoneInstance,w.activeZoneId,w.camera);
      return spot;
    });
-   await aim([at[0]-1.45,1.7,at[2]],[at[0],.22,at[2]],'WET_RED_BOOTS');await shot('boots');
-   await press();
-   assert(await q(()=>!!window.__storyQA.identityManager.runSave.evidence['rule:keepsake:cleaner']));
-   await q(()=>window.__storyQA.uiManager.closeArchiveDocument());
+   await aim([at[0]-1.45,1.7,at[2]],[at[0],.22,at[2]]);await shot('trail');
    await aim([.2,1.7,-13],[4,.4,-13]);
    await q(()=>window.__storyQA.nightThreatDirector.clearActive());
-   assert(await q(()=>!window.__storyQA.controller.interactables.some(o=>o.userData?.id==='WET_RED_BOOTS')));
-   console.log('PASS footprint clue, boots and cleanup');
+   assert(await q(()=>!window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('WetCorridorTrail')));
+   console.log('PASS footprints dry up and leave nothing behind');
  }
  await aim([18.9,1.7,.22],[19,1.4,-1.8],'3F_ARCHIVE_DOOR');
  await shot('museum');await press();
@@ -103,11 +100,9 @@ try{
  await aim([-13.6,1.7,1.22],[-18,1.52,-1.8]);await shot('clinics');
  for(const [x,id] of [[-15,201],[-21,202]]){
    await aim([x,1.7,-2.98],[x+.34,1.37,-6.3]);await shot('room'+id);
-   await aim([x,1.7,-4.25],[x+.98,.90,-5.49],'OUTPATIENT_'+id);
  }
  await enter('second_campus_2f');
  await aim([67.2,1.7,8.76],[64.7,1.39,10.28]);await shot('gallery');
- await aim([66.53,1.7,9.06],[64.62,1.31,9.06],'GALLERY_VENDING_SLIP');
  await aim([67.2,1.7,7.98],[64.58,1.27,6.41]);await shot('aquarium');
  console.log('PASS both examination rooms and gallery');
  assert.deepEqual(errors,[]);

@@ -22,9 +22,9 @@ function contact(parent,x,z,sx,sz) {
 }
 export function dressHospitalSlice(zone,{group,terminal,phone,badge,shelf,wheelchair,simulation}) {
   const m=getMaterials();shelf.children[0].material=materialForSurface('doorWood',1.95,.6);
-  attachLabel(terminal,['QINGLING / NIGHT SHIFT','現場核對 → 保留原件','分機 708：器材巡查','請分列觀察與轉述'],[0,.20,.0395],[.4,.25],[0,0,0],true);
-  attachLabel(badge,['AUDIT','SOURCE ?'],[0,.17,.0505],[.125,.052],[0,0,0],true);
-  attachLabel(wheelchair,['器材盤點　4F','未署名 / ORIGINAL'],[.034,.749,.258],[.179,.089],[.17,0,-.035]);
+  attachLabel(terminal,['夜間呼叫紀錄','408C　01:35　已簽收','409　01:38　—','409　01:44　—'],[0,.20,.0395],[.4,.25],[0,0,0],true);
+  attachLabel(badge,['門禁','請刷卡'],[0,.17,.0505],[.125,.052],[0,0,0],true);
+  attachLabel(wheelchair,['輪椅借用','借用人：'],[.034,.749,.258],[.179,.089],[.17,0,-.035]);
   // Enamel equipment plate on the front, with the loose inventory slip behind.
   const tag=document.createElement('canvas');tag.width=256;tag.height=72;
   const face=tag.getContext('2d');
@@ -41,7 +41,7 @@ export function dressHospitalSlice(zone,{group,terminal,phone,badge,shelf,wheelc
   solid(group,m.metal,[3.1,2.72,-1.5],[.42,.045,.12]);
   const emitter=solid(group,m.lightWarm,[3.1,2.693,-1.5],[.35,.009,.06]);
   const receipt=new THREE.Group();receipt.name='HospitalCase_ReturnReceipt';receipt.position.set(3.48,.831,-2.46);group.add(receipt);
-  const note=attachLabel(receipt,['檢修廊 / 保留原件','觀察回執'],[0,0,0],[.32,.21],[-Math.PI/2,0,0]);
+  const note=attachLabel(receipt,['檢修廊','風扇回報單'],[0,0,0],[.32,.21],[-Math.PI/2,0,0]);
   // Small scuff panels sit against fixed wall faces, away from door apertures.
   const wear=labelTexture(['','', '','']);const ctx=wear.image.getContext('2d');ctx.clearRect(0,0,512,256);ctx.fillStyle='rgba(65,58,40,.08)';
   for(let i=0;i<42;i++)ctx.fillRect((i*79)%510,160+(i*13)%85,5+(i%5)*7,2);wear.needsUpdate=true;

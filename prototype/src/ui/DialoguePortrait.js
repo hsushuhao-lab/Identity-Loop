@@ -22,7 +22,6 @@ const speakers=[
   [/母親|媽媽|婦人|家屬留言/,'witnesses/mother'],
   [/劉志遠/,'witnesses/monitor'],
   [/工務|技師|調度員/,5],
-  [/林主任|院長/,'witnesses/director'],
   [/內心|值班醫師|夜班人員|交班人|^我$|身分待核/,7],
   [/^王世榮/,'security/night-desk'],
   [/白袍|未知|聲音|電話|分機|呼叫盤|安妮|過號廣播/,8],

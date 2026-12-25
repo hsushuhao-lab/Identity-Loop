@@ -124,12 +124,7 @@ for(const [identity,list] of Object.entries(NIGHT_QUESTIONS)){
 export const SIDE_TIES=Object.freeze({
   'confront':'肯改口的人多一個，就多一個人替 409 裡的他作證。',
   'ward-family':'紀錄說她兒子離院了，她卻還聽得到他。跟 409 一樣，紙上沒有這個人。',
-  'chalk-story':'又一個在等人來接、名字沒有寫上去的人。',
-  'gallery-rule':'畫畫的人，紙上也都寫著「已離院」。',
-  'ward-mystery':'牆裡的聲音不只 408C 聽過。',
   'night-rule':'手環是空的，不是只有 409 那一條。',
-  '4b-contact':'多一個人作證，409 裡有人就不是我一個人在說。',
-  'room-investigation':'名字和人對不上的單子，不只 0217 那一張。',
   'night-interview':'多一個人作證，409 裡有人就不是我一個人在說。',
   'night-last-call':'大廳有個孩子等爸爸等了一整晚。沒有人叫對名字。',
   'side-rain':'那位醫師替許阿伯坐上輪椅，她就在隔壁床。',

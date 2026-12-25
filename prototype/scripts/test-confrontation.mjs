@@ -6,6 +6,7 @@ import {readFileSync,existsSync} from 'node:fs';
 const log=console.log;console.log=console.info=()=>{};
 const {sit,play,IDENTITY_ROUTES}=await import('./story/play.mjs');
 const C=await import('../src/story/Confrontation.js');
+const {allItems}=await import('../src/story/CarriedItems.js');
 const {CASE_NOTES,scratchNote}=await import('../src/story/CaseNotes.js');
 const {nightOf,questionLog}=await import('../src/story/NightQuestions.js');
 const {goodEndingPages,endingContext}=await import('../src/story/EndingScript.js');
@@ -19,7 +20,7 @@ for(const c of C.CLAIMS){
   assert(existsSync(new URL(`../public/assets/characters/witnesses/${c.actor}.webp`,import.meta.url)),c.actor+' has no portrait');
   assert.equal(c.truth.length,3,c.actor);assert(c.truth[0].startsWith('……'),c.actor+' hesitates before changing the story');
   for(const [route,keys] of Object.entries(c.keys))for(const id of keys){
-    if(route==='all'){assert(C.COPIED_PAPERS[id],id);continue;}
+    if(route==='all'){assert(C.COPIED_PAPERS[id]||allItems().some(i=>'item:'+i.id===id),id);continue;}
     const n=notes.get(id);assert(n&&n.route===route,`${c.actor}: ${id} is not a note of ${route}`);assert.notEqual(n.cat,'hand',id+' is a habit of the hand, not something to show');
   }
   for(const route of Object.keys(c.from))assert(c.keys[route]?.length,`${c.actor} has nothing on ${route}`);
@@ -27,7 +28,7 @@ for(const c of C.CLAIMS){
   assert(!/主線|支線|任務|玩家|選項|李承禮|張守恆|周啟文|陳柏勳/.test(said),c.actor+' names one of the four or talks like a game');
   for(const text of [c.claim,...c.truth,...Object.values(c.wrong),c.close])assert([...text].length<=62,`${c.actor}: too long for one page: ${text}`);
 }
-const rooms=['LobbyWings','WingRooms'].map(f=>readFileSync(new URL(`../src/art/${f}.js`,import.meta.url),'utf8')).join('\n');
+const rooms=['art/LobbyWings','art/WingRooms','art/BridgeHall','art/DutyRooms','world/shared/HospitalSystems','story/NightEquipment'].filter(f=>existsSync(new URL(`../src/${f}.js`,import.meta.url))).map(f=>readFileSync(new URL(`../src/${f}.js`,import.meta.url),'utf8')).join('\n');
 for(const [id,[name]] of Object.entries(C.COPIED_PAPERS)){assert(rooms.includes(`${id.replace(/^WING_/,'')}'`),id+' is not in any room');assert([...name].length<=9,name);}
 pass(C.CLAIMS.length+' sentences with their papers, portraits and answers');
 

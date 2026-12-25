@@ -11,7 +11,7 @@ const places={
  first_campus_4f:[['tank',8.88,5.48,1],['flowers',12.03,2.58],['flowers',15.48,5.39],['garden',4.28,9.38,2],['flowers',-6.92,-14.79]],
  first_campus_8f:[['basket',-13.4,10.75,2],['basket',-11.96,10.75,2],['garden',-15.49,7.36,1],['flowers',-1,5],['flowers',-9.3,-2.62]],
  second_campus_1f:[['drinks',79.35,5.58,3],['basket',78.97,3.36,3],['garden',65.36,5.78,1],['flowers',66.91,-6.66],['flowers',78.69,8.83]],
- second_campus_2f:[['drinks',64.62,9.06,1],['tank',64.63,6.41,1,1.53],['flowers',67.32,5.34],['garden',79.38,-.75,3],['flowers',76.47,-2.89]],
+ second_campus_2f:[['drinks',64.62,9.06,1],['tank',64.63,6.41,1,1.53],['flowers',67.32,5.34],['garden',79.38,.02,3],['flowers',61.95,-3.95]],
  second_campus_5f:[['tank',65.08,6.13,1],['flowers',78.2,3.69],['flowers',65.12,-14.98]],
  ward_service_annex:[['flowers',-5.18,2.8]]
 };

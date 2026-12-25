@@ -771,6 +771,17 @@ export class StalkerEncounters{
     }
   }
 
+  /** A phone ringing on another floor draws him away. Works once a chapter: 'live' when he
+      was here, 'away' when he only stays away for a while, 'used' the second time. */
+  lure(step=''){
+    if(this.lured===step)return 'used';
+    this.lured=step;
+    const here=this.state==='live'||this.state==='omen';
+    if(here)this.finish('escaped');
+    this.cooldown=Math.max(this.cooldown,240);
+    return here?'live':'away';
+  }
+
   // -------------------------------------------------------------------------
   // For the cues
 

@@ -95,7 +95,7 @@ try{
   });
   await check('a note visible across real furniture can be approached and read by native tap',async()=>{
     let approach;
-    for(const [zone,id] of [['first_campus_4f','FLASK_STATION'],['first_campus_3f','FLASK_302']]){
+    for(const [zone,id] of [['first_campus_4f','X4_PLATE'],['first_campus_3f','X3_MEMO']]){
       await setup(zone);
       try{approach=await supportedApproach(id,true);break;}catch(error){if(!String(error).includes('No supported'))throw error;}
     }

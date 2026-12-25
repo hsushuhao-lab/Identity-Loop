@@ -192,7 +192,6 @@ export function nameParts(label) {
 
 // What an answer does, shown as a written tag on the button.
 export function optionMark(label, value) {
-  if (value === 'keepsake') return 'thread';
   const s = String(label || '');
   if (/^(拿出|出示|交出|遞出|把.{1,8}交給)|一起作證|留下聯絡方式|比對|核對原件/.test(s)) return 'evidence';
   if (value === 'leave' || /^(先離開|離開|結束交談|先回去值班|先去值班|回去值班|先不|不打擾)/.test(s)) return 'leave';
@@ -529,11 +528,11 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
     type(p, body, { onReady: ready => { section.classList.toggle('ds-ready', ready); if (ready) guard.open(now()); } });
     p.parentElement.scrollTop = 0;
     // What E meant before the cursor existed still holds until the player moves it:
-    // with the rule sheet on offer E opens the sheet, and three scenes answer E with "leave".
+    // with the rule sheet on offer E opens the sheet, and two scenes answer E with "leave".
     const tab = section.querySelector('header button:not(.ds-log-open)');
     const many = buttons.length > 1;
     const rulesFirst = many && Boolean(tab && !tab.hidden);
-    const leaveFirst = many && !rulesFirst && ['secretary', 'chalk', 'rest'].includes(d.dataset.cut);
+    const leaveFirst = many && !rulesFirst && ['secretary', 'rest'].includes(d.dataset.cut);
     const leaveAt = options.findIndex(o => o?.[1] === 'leave');
     d.dsKeepE = rulesFirst || leaveFirst;
     menu(buttons, rulesFirst ? -1 : leaveFirst ? (leaveAt >= 0 ? leaveAt : buttons.length - 1) : 0);

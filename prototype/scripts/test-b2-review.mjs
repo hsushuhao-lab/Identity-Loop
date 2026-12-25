@@ -23,7 +23,8 @@ for(const [id,x,z] of [
   assert.equal(hit?.object?.userData.id,id,id+' blocked');
   if(id==='B2_FINAL_TERMINAL'){
     assert.equal(target.userData.type,'archive_document');
-    assert.match(target.userData.pages.join(''),/1998[\s\S]*2018/);
+    assert.match(target.userData.pages.join(''),/1998[\s\S]*底聯/);
+    assert.doesNotMatch(target.userData.pages.join('')+target.userData.documentTitle,/2018|四樓病房|雙案/,'one night, one roster');
   }
 }
 zone.cleanup();

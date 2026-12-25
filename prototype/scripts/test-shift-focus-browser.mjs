@@ -70,7 +70,9 @@ try{
  const read=async()=>{
    for(let i=0,quiet=0;i<200;i++){
      const now=await q(()=>{const q=window.__storyQA;return {line:!!q.uiManager.dialogueSequence,card:document.getElementById('story-choice-modal').classList.contains('active'),busy:q.identityRouteDirector.busy};});
-     if(now.line)await press();
+     // The book is signed on its own page: one press signs, the next closes it.
+     if(await page.locator('#dutylog-modal.active').count()){await page.waitForTimeout(400);await page.locator('#btn-sign-log').click();now.busy=true;}
+     else if(now.line)await press();
      else if(now.card){await page.locator('#btn-story-secondary').focus();await page.keyboard.press('Enter');}
      else if(!now.busy&&++quiet>1)return;
      if(now.line||now.card||now.busy)quiet=0;
@@ -111,7 +113,7 @@ try{
  assert.match(await card.innerText(),/316/);
  await page.keyboard.press('1');
  await page.keyboard.press('3');
- assert.match(await card.innerText(),/小滿/);
+ assert.doesNotMatch(await card.innerText(),/小滿/);
  await press();
  await page.waitForFunction(()=>window.__storyQA.controller.enabled);
  await press();await card.waitFor({timeout:5000});
@@ -149,7 +151,21 @@ try{
    const q=window.__storyQA;
    return [q.identityManager.currentRouteStep,q.identityRouteDirector.beatIndex,q.controller.enabled];
  }),state);
- console.log('PASS second violation: one dismissible Xiao-man scare with unchanged route');
+ console.log('PASS second violation: one dismissible roll-call scare with unchanged route');
+ // The briefing on a phone: it fits, no line is spoken over it, and one tap starts the shift.
+ const small=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ small.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+ await small.goto('http://127.0.0.1:4299/?qa=story&identity=CHEN&briefing=1',{timeout:90000});
+ const brief=small.locator('#shift-sheet');
+ await brief.waitFor({timeout:90000});
+ await small.waitForTimeout(850);
+ assert.equal(await small.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence),false);
+ assert(await brief.evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await small.screenshot({path:out+'/sheet-mobile.png'});
+ await brief.locator('button').tap();
+ await small.waitForFunction(()=>window.__storyQA.uiManager.dialogueSequence,null,{timeout:30000});
+ assert((await small.locator('#subtitle-text').innerText()).trim().length>3);
+ console.log('PASS touch acknowledgement before the first line');
  assert.deepEqual(errors,[]);
 }finally{
  await browser.close();await server.close();

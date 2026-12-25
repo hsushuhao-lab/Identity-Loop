@@ -99,7 +99,7 @@ assert.doesNotMatch(guardSource,/label:'查看警衛台上的事故前設備照�
 
 // ZHOU: the wall photo, the guard, the phone on his desk, the ER, and what is read back to him.
 const zhou=step=>wordsOf('ZHOU',step);
-assert.deepEqual(placesOf('ZHOU_1F_PHOTO','ZHOU'),[['OLD_GUARD_POST'],['IDENTITY_GUARD_REFLECTION_PHOTO']]);
+assert.deepEqual(placesOf('ZHOU_1F_PHOTO','ZHOU'),[['OLD_GUARD_POST'],['IDENTITY_GUARD_REFLECTION_PHOTO','OLD_GUARD_POST']]);
 assert.deepEqual(placesOf('ZHOU_SECURITY_TALK','ZHOU'),[['OLD_GUARD_POST']]);
 assert.match(zhou('ZHOU_SECURITY_TALK'),/櫃台的電話[\s\S]*要找拍照的醫師/);
 assert.match(zhou('ZHOU_2F_WARNING_READBACK'),/409 封閉房，無病人/);

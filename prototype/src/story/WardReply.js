@@ -9,7 +9,6 @@ export function wardImprint(e){
 /** What 408C has picked up through the wall since the player answered his bell. */
 export function patientNews(e){
   const lines=[];
-  if(e['4b:cup'])lines.push('「你敲杯子的時候，隔壁也在敲。他媽媽聽見的是他要水，你聽見的是有人要出來。」');
   if(e['rule:annie'])lines.push(e['rule:annie'].category==='witness'
     ?'「醫師，借我看一下你拓的手印。」他把紙貼在牆上。紙底下，一根手指跟著他的指尖移動。'
     :'「別敲了。你剛才跟那個人偶說的姓，隔壁已經拿去掛號了。」');

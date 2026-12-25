@@ -29,10 +29,7 @@ const detailedViews=[
   ['secondary-201','second_campus_2f',[65.28,-7.76],[65.805,.86,-8.672]]
 ];
 const documents=[
-  ['first_campus_3f','ADMIN_WINDOW_RAIN_LEDGER',[6.553,-1.594],[5.989,1.172,-2.159],/漏雨/],
-  ['first_campus_2f','ER_WASH_LOG',[3.756,-8.171],[3.453,.918,-8.902],/器械沖洗/],
-  ['first_campus_4f','WARD_4F_ACTIVITY_LOG',[-3.674,-10.799],[-3.976,.566,-11.529],/活動點名/],
-  ['second_campus_5f','WARD_5F_DUTY_BLANKET',[81.684,7.631],[81.986,.566,8.361],/借物簿/]
+  ['first_campus_4f','WING_4F_WHEELCHAIR',[17.14,-.2],[17.14,1.6,-1.4],/輪椅/]
 ];
 const capture=async(page,filename,view)=>{
   const info=await page.evaluate(async view=>{

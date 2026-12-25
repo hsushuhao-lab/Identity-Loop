@@ -128,6 +128,7 @@ export class QualitySettings {
         this.tuneMobileFrame(now-this.lastRender);
       }
     }
+    if (this.floorReady && !this.floorReady()) { this.heldBackdrop = true; return false; }
     this.heldBackdrop = false;
     if (this.samples.length > 120) this.samples.shift();
     this.lastRender = now;

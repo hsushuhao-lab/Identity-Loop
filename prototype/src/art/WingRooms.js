@@ -108,7 +108,7 @@ function radiology(zone){
     openings:[{axis:'x',at:-3.5,center:19.7,width:1.5}],sign:{title:'急診留觀區',width:1.6},dado:0x4d6a70,
     lamps:[{x:19.1,z:-6.6,color:0xdbe8e0,power:14,reach:8}],tubes:[[17.8,-6.6],[20.6,-6.6]],point:[19.7,1.7,-5.6],
     furnish(w){
-      for(const [x,tone] of [[17.15,0x7f9a92],[19.1,0x8b8a72],[21.05,0x7f9a92]])w.put('cot-'+tone,s=>K.cot(s,tone),x,-8.9,-H);
+      for(const x of [17.15,19.1,21.05])w.asset('hospitalBed',x,-8.9,0,[.82,1,.95],.95,1.98,.95);
       for(const x of [18.12,20.07])w.put('curtain-ward',s=>K.curtain(s,1.15,2.3),x,-8.8,H,loose);
       w.put('monitor-pole',K.monitorPole,17.86,-9.7);w.put('iv-pole',K.ivPole,19.82,-9.7);w.put('monitor-pole',K.monitorPole,20.35,-9.7);
       deskWith(w,17.4,-5.1,P);
@@ -152,7 +152,7 @@ function teachingFloor(zone){
         '頁邊有人用鉛筆畫了一個問號，又寫：「這一頁舊了。新的寫在報修單上。」\n\n書是印的，問號是手寫的。')});
       w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-14.3,3.1,P);w.put('plant-tall',K.plantTall,-12.65,2.8);
       w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-12.245,1.65,-4.35,-H);
-      w.paper(panel('本院沿革','院區兩棟\n天橋一座\n手冊第三版\n文史館存一份'),1.0,.75,-21.575,1.7,-2.4,H);
+      w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-21.575,1.7,-2.4,H);
     }});
   addWing(zone,{id:'3f_classroom',name:'晨會教室',rect:[16.2,2.02,23.82,9.3],openings:[{axis:'x',at:1.8,center:17.2,width:1.3}],
     sign:{title:'晨會教室',width:1.35},floor:'floor',dado:0x4f6b60,
@@ -237,7 +237,7 @@ function gallery(zone){
       },-19.9,-.35,0,{y:.856,solid:false});
       w.put('coat-dummy',K.mannequinCoat,-20.95,2.2,P*.75);w.put('rope-posts',s=>K.ropePost(s,3,.85),-19.85,2.25,H);
       w.paper(words(360,150,c=>{c.fillStyle='#3a3a30';c.font='bold 28px serif';c.fillText('夜班醫師制服　1998',18,48);c.font='24px serif';c.fillText('使用人：',18,96);c.fillStyle='#a49a7c';c.fillRect(112,100,220,3);}),.5,.21,-21.775,1.35,1.25,H);
-      [['草創時期','山下一間平房\n病床六張\n護士一位'],['擴建二院','跨院天橋落成\n接駁車每日\n往返'],['評鑑年度','床數三十二\n手冊第三版\n待核']].forEach(([t,b],i)=>w.paper(panel(t,b),1.35,1.01,-14.6-i*2.2,1.72,3.255,P));
+      [['夜班人員','一人一塊名牌\n簽到寫全名\n職稱不算'],['跨院天橋','夜間推床過橋\n警衛登記\n人數與姓名'],['評鑑年度','床數三十二\n手冊第三版\n待核']].forEach(([t,b],i)=>w.paper(panel(t,b),1.35,1.01,-14.6-i*2.2,1.72,3.255,P));
       w.paper(panel('那一年的夜班','合照洗了兩張\n一張在走廊\n一張找不到','#3a2a22'),1.35,1.01,-21.775,1.72,-1.0,H);
       w.put('gallery-seat',s=>{s.rounded(0,.42,0,1.6,.09,.46,.02,0x76543b);for(const x of [-.65,.65])s.box(x,.18,0,.08,.36,.4,0x2c3532);},-13.6,-3.15);
       w.put('plant-tall',K.plantTall,-12.65,-1.0);
@@ -409,7 +409,7 @@ function underground(zone){
         c.fillStyle='#76543b';c.fillRect(0,0,340,440);c.fillStyle='#e4dcc3';c.fillRect(18,40,304,382);c.fillStyle='#98a49e';c.fillRect(120,14,100,40);
         c.fillStyle='#3a3a30';c.font='bold 30px sans-serif';c.fillText('上車核對',92,92);c.font='28px sans-serif';c.strokeStyle='#3a3a30';c.lineWidth=3;
         ['手圈','單號','目的地'].forEach((t,i)=>{const y=130+i*62;c.strokeStyle='#3a3a30';c.strokeRect(46,y,30,30);c.fillText(t,100,y+26);c.strokeStyle='#8d3b30';c.lineWidth=6;c.beginPath();c.moveTo(50,y+12);c.lineTo(60,y+26);c.lineTo(86,y-8);c.stroke();c.lineWidth=3;});
-      }),.42,.54,-13.6,1.42,-10.735,0,{name:'Wing_CheckBoard',data:doc('B1_CHECKLIST','看看掛在車身上的核對板','上車核對',
+      }),.42,.54,-14.10,1.09,-10.812,0,{name:'Wing_CheckBoard',data:doc('B1_CHECKLIST','看看掛在車身上的核對板','上車核對',
         '手圈，打勾。單號，打勾。目的地，打勾。\n\n三個勾都一筆帶過，寫得很快。',
         '板子就這三格。\n\n沒有一格問：他叫什麼名字。')});
       w.put('shutter-36',s=>K.shutter(s,3.6),-18.93,-11.75,H,loose);

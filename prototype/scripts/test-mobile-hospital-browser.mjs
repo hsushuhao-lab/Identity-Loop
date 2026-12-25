@@ -22,9 +22,9 @@ async function start(identity,mobile=true){
  await page.addInitScript(name=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>{if(fn.name===name){window.__sliceFrame=fn;return 0;}return raf(fn);};},loop);
  if(mobile)await page.addInitScript(()=>{Object.defineProperty(document,'exitPointerLock',{value:undefined});Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true});});
  await page.goto(base+'?qa=story&identity='+identity,{timeout:120000});
- await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,null,{timeout:120000});
+ await page.waitForFunction(()=>{const q=window.__storyQA,d=q?.identityRouteDirector;return d&&(!d.busy||q.uiManager.dialogueSequence);},null,{timeout:120000}); // CHEN opens on his own words
  await page.evaluate(async()=>{const q=window.__storyQA,m=q.identityManager,d=q.identityRouteDirector;
-   q.uiManager.closeAllTransientOverlays();q.uiManager.dialogueSequence=null;d.removeInteractionTarget();
+   q.uiManager.closeAllTransientOverlays();q.uiManager.dialogueSequence=null;clearTimeout(d.autoTimer);d.removeInteractionTarget();
    m.runSave.currentRouteStep=m.route.indexOf('M2');m.runSave.currentMilestone='M2';m.save();d.busy=false;
    await d.loadCurrentStep({forceLoad:true});q.controller.enabled=true;
  });
@@ -58,19 +58,22 @@ try{
  const variants=[];
  for(const id of ['LI','ZHANG','ZHOU','CHEN']){
   await start(id,true);
-  await check(id+' phone + anonymous badge, no route mutation',async()=>{
+  await check(id+' station phone: 409 answers, nothing on the route moves',async()=>{
    const before=await page.evaluate(()=>window.__storyQA.identityManager.snapshot());
-   const hit=await aim('HOSPITAL_PHONE');await tap();await page.getByRole('textbox',{name:'分機號碼'}).fill('316');await page.getByRole('button',{name:'撥號',exact:true}).click();
-   const text=await page.locator('[data-status]').innerText();variants.push(text);assert.doesNotMatch(text,/李承禮|張守恆|周伯彥|陳國偉|MED-/);
-   await page.locator('[data-tab="patrol"]').click();await page.locator('[data-ask]').click();const voice=await page.locator('[data-status]').innerText();assert.doesNotMatch(voice,/李承禮|張守恆|周伯彥|陳國偉|MED-/);
-   await page.locator('[data-tab="badge"]').click();await page.locator('[data-scan]').click();const badge=await page.locator('[data-status]').innerText();
-   assert.deepEqual(await page.evaluate(()=>window.__storyQA.identityManager.snapshot()),before);
+   const hit=await aim('HOSPITAL_PHONE');await tap();await page.locator('#story-choice-modal.active').waitFor();
+   assert.equal(await page.locator('#touch-move').isVisible(),false);
+   await page.locator('#story-choice-modal button').filter({hasText:'409'}).first().tap();
+   await page.waitForFunction(()=>window.__storyQA.uiManager.dialogueSequence);
+   const text=await page.evaluate(()=>window.__storyQA.uiManager.dialogueSequence.lines.map(l=>l.text).join('\n'));
+   variants.push(text);assert.match(text,/叩、叩、叩、叩/);assert.doesNotMatch(text,/李承禮|張守恆|周啟文|陳柏勳|MED-/);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   if(id==='CHEN')await shot('mobile-portrait-badge');
-   await page.locator('#hospital-panel [data-close]').click();return {hit,text,badge,voice};
+   for(let n=0;n<20&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++){await page.evaluate(()=>window.__storyQA.touchControls.refresh());await page.locator('#touch-continue').tap();await page.waitForTimeout(80);}
+   await page.waitForFunction(()=>window.__storyQA.controller.enabled);
+   assert.deepEqual(await page.evaluate(()=>window.__storyQA.identityManager.snapshot()),before);
+   return {hit,text};
   });
  }
- assert.equal(new Set(variants).size,4);
+ assert.equal(variants.length,4);
  await check('native multi-touch movement/look and pointer cancellation',async()=>{
   await page.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(0,1.7,-12,0);q.controller.enabled=true;});
   const before=await page.evaluate(()=>({pos:window.__storyQA.controller.position.toArray(),yaw:window.__storyQA.controller.yaw}));
@@ -81,19 +84,21 @@ try{
   await touch('touchCancel',[]);assert.deepEqual(await page.evaluate(()=>window.__storyQA.controller.touchMove),{x:0,z:0});return {before,after};
  });
  await check('long press observes once without opening an interaction',async()=>{
-  await aim('HOSPITAL_BADGE');
+  await aim('HOSPITAL_PHONE');
   const b=await page.locator('#touch-interact').boundingBox();
   await touch('touchStart',[[1,b.x+b.width/2,b.y+b.height/2]]);await page.waitForTimeout(650);await touch('touchEnd',[]);
-  assert.equal(await page.locator('#hospital-panel').evaluate(el=>el.classList.contains('active')),false);
-  assert.match(await page.locator('#subtitle-text').innerText(),/門禁/);return {observed:true};
+  assert.equal(await page.locator('#story-choice-modal.active').count(),0);
+  assert.match(await page.locator('#subtitle-text').innerText(),/分機/);return {observed:true};
  });
- await check('wheelchair collider + light + call history survive zone unload/reload',async()=>{
-  await aim('HOSPITAL_WHEELCHAIR');await tap();await page.locator('[data-push]').click();
+ await check('wheelchair collider + light + copied call log survive zone unload/reload',async()=>{
+  await aim('HOSPITAL_WHEELCHAIR');await tap();
   assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot().wheelchairPad),1);
-  assert.equal(await page.locator('#hospital-panel').isVisible(),false);
-  await aim('HOSPITAL_TERMINAL');await tap();await page.locator('[data-power-switch]').click();
-  await page.locator('[data-tab="cctv"]').click();await shot('mobile-portrait-monitor');
-  await page.locator('[data-close]').click();
+  assert.equal(await page.evaluate(()=>!!document.querySelector('.modal-overlay.active')),false);
+  await aim('HOSPITAL_TERMINAL');await tap();await page.locator('#archive-modal.active').waitFor();await shot('mobile-portrait-call-log');
+  await page.locator('#btn-close-archive').tap();
+  assert(await page.evaluate(()=>!!window.__storyQA.identityManager.runSave.evidence['paper:HOSPITAL_CALL_LOG']));
+  // A lamp switched off in an earlier version of the game stays off.
+  await page.evaluate(()=>window.__storyQA.hospitalSimulation.setTaskPower(false));
   const saved=await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot());
   const actual=await page.evaluate(()=>{const q=window.__storyQA;q.load('first_campus_3f');q.load('first_campus_4f');const z=q.worldRouter.activeZoneInstance;return {state:q.hospitalSimulation.snapshot(),z:z.hospitalSystems.wheelchair.position.z,collision:z.hospitalSystems.collider.min.z};});
   assert.deepEqual(actual.state,saved);assert.equal(actual.z,-6.45);assert.equal(actual.state.taskPower,false);return actual;
@@ -114,7 +119,7 @@ try{
   await page.locator('#touch-objective').tap();
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('touch-objective-open')),true);
   await page.locator('#touch-objective').tap();
-  await aim('HOSPITAL_PHONE');await tap();assert.equal(await page.locator('#touch-move').isVisible(),false);await page.locator('[data-close]').click();return {continued:true,inputSuspended:true};
+  await aim('HOSPITAL_TERMINAL');await tap();await page.locator('#archive-modal.active').waitFor();assert.equal(await page.locator('#touch-move').isVisible(),false);await page.locator('#btn-close-archive').tap();return {continued:true,inputSuspended:true};
  });
  // The old equipment attendant was retired with the ward redesign. Use
  // the family room witness for the actual portrait and movement lock checks.
@@ -157,16 +162,12 @@ try{
   }
   return {observations,batches};
  });
- await check('pinch zoom position monitor',async()=>{
-  await page.setViewportSize({width:390,height:844});
-  await aim('HOSPITAL_TERMINAL');await tap();await page.locator('[data-tab="cctv"]').click();
-  const box=await page.locator('.hospital-map').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-  await touch('touchStart',[[1,x-25,y],[2,x+25,y]]);await touch('touchMove',[[1,x-65,y],[2,x+65,y]]);await touch('touchEnd',[]);
-  assert.match(await page.locator('.hospital-map').getAttribute('style'),/scale\(2/);await page.locator('[data-close]').click();return {zoomed:true};
- });
  await start('LI',false);
- await check('desktop E-key physically reaches four props and the family room',async()=>{
-  const hits=[];for(const id of ['HOSPITAL_TERMINAL','HOSPITAL_PHONE','HOSPITAL_BADGE','HOSPITAL_WHEELCHAIR']){hits.push(await aim(id));await page.keyboard.press('KeyE');assert.equal(await page.locator('#hospital-panel').evaluate(el=>el.classList.contains('active')),true);if(id==='HOSPITAL_TERMINAL')await shot('desktop-terminal');await page.locator('[data-close]').click();}
+ await check('desktop E-key physically reaches the three things on the shelf and the family room',async()=>{
+  const hits=[],close=()=>page.evaluate(()=>{const q=window.__storyQA;q.uiManager.closeAllTransientOverlays();q.controller.enabled=true;});
+  hits.push(await aim('HOSPITAL_TERMINAL'));await page.keyboard.press('KeyE');await page.locator('#archive-modal.active').waitFor();await close();
+  hits.push(await aim('HOSPITAL_PHONE'));await page.keyboard.press('KeyE');await page.locator('#story-choice-modal.active').waitFor();await close();
+  hits.push(await aim('HOSPITAL_WHEELCHAIR'));await page.keyboard.press('KeyE');assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.snapshot().wheelchairPad),1);
   hits.push(await visitFamilyRoom(false));
   await aim('HOSPITAL_TERMINAL');await shot('desktop-world');report.performance.push(await page.evaluate(()=>window.__storyQA.qualitySettings.snapshot()));return hits;
  });

@@ -4,7 +4,7 @@ export default {
   ZHANG_OPEN_4F: { label: "護理站報到", time: "16:50", beats: [
     // ［第 2 輪起］這一句照「各輪差異」表換掉，不回頭用第一輪原句。
     // （收尾畫面，不佔頁：走廊底，封條下面的地上有一只杯子，還在冒煙。）
-    { id: "1", goal: "到四樓護理站", bind: {"ids":["IDENTITY_4F_NURSE_STATION"]}, play: [
+    { id: "1", goal: "到四樓護理站找林婉真", bind: {"ids":["IDENTITY_4F_NURSE_STATION"]}, play: [
       {"who":"林婉真","text":"「你怎麼又從外面進來？」","if":[["r",[1]]]},
       {"who":"林婉真","text":"「你怎麼又從外面進來？……我昨天是不是也問過。」","if":[["r",[2]]]},
       {"who":"林婉真","text":"「你名牌——算了。咖啡在老地方。」","if":[["r",[3]]]},
@@ -40,7 +40,7 @@ export default {
     // 後果：A＝刮痕 +1；ZHANG_3F_OBSERVATION_RECORD 多一句「收件那四個字是我下午在四樓寫的。」；結局 4.1 多一頁，林說「收件欄那個簽名是你的。那晚也有人替我簽。」。B＝ZHANG_4F_WITNESS_RETURN 林多講兩頁（「收件欄我一直空著。那晚我沒收到人，我不簽。」「我只做對這一件。」）。兩邊都不是硬失敗。
     // ［第 2 輪］這一張是「他替你簽」的落點（shared.md 6.2）。選 B 的玩家離開四樓後，旗標被翻成 A，同時設 ZHANG_M2_SIGNED_BY_OTHER，不加刮痕；玩家要到 ZHANG_3F_OBSERVATION_RECORD 的螢幕上才看到收件欄有字。
     // （卡片關閉後，兩邊共用兩頁）
-    { id: "3", goal: "回護理站找林婉真", bind: {"ids":["BED33_ASSIGNMENT"],"merged":["IDENTITY_4F_CLINICAL_CART"]}, play: [
+    { id: "3", goal: "回護理站找林婉真，看 0217 轉送單", bind: {"ids":["BED33_ASSIGNMENT"],"merged":["IDENTITY_4F_CLINICAL_CART"]}, play: [
       {"who":"林婉真","text":"「這張不是我印的。下午它自己從印表機出來。」"},
       {"who":"內心","text":"0217 轉送單的開立聯。409-A，不詳男。開立：第一線［章］。收件：完成。"},
       {"who":"林婉真","text":"「0217 是急診的臨時編號，不是名字。單子說人已經送進 409。我沒收到人，我不簽。」"},
@@ -53,6 +53,7 @@ export default {
   M1: { label: "316 交班", time: "17:00", beats: [
     // 鏈子底下壓著：「刀我借走了。簽完還。」（第 2 輪起照 shared.md 6.4 逐輪累加，放在同一處）
     // 值班簿扉頁，三行規則照 shared.md 7.0，只在第 1 輪出；電子櫃的密碼用鉛筆抄在頁角。
+    // 值班名冊（玩家簽名、蓋章）
     // 演出註：今晚那一頁上半是交班註記欄，只有 16:50 一行；下半是 17:00 的簽到格。玩家簽下的「值班醫師」要跟 16:50 那一行同一種小字、同樣靠左，畫面不另外提示。
     { id: "A", goal: "在 316 簽到", bind: {"office":true,"ids":["DUTY_LOG"]}, play: [
       {"cue":"seated","if":[["r",[4]]]},
@@ -64,7 +65,9 @@ export default {
       {"who":"紙條","text":"「四個名字你都當過了。那你是誰？刀放在桌上。」","if":[["r",[4]]]},
       {"flyleaf":true,"if":[["r",[1]]]},
       {"who":"內心","text":"16:50 那一行：「409 鐵床還在。排煙測試沒過。」字很小，擠在格子左邊。是我的字。"},
-      {"who":"內心","text":"筆尖停在紙上。我寫不出名字。我寫了：值班醫師。"},
+      {"who":"內心","text":"筆尖停在紙上。我寫不出名字。"},
+      {"register":true},
+      {"who":"內心","text":"我寫了：值班醫師。"},
       {"who":"內心","text":"上面已經有一行一樣的。筆跡是我的。","if":[["r",[2]]]},
       {"who":"內心","text":"上面兩行。第二行最後一筆拖得很長，寫的人趕時間。","if":[["r",[3]]]},
       {"who":"內心","text":"上面三行。紙快磨穿了。","if":[["r",[4]]]},
@@ -101,7 +104,7 @@ export default {
   ] },
   ZHANG_OUTBOUND_8F: { label: "八樓天橋前往第二院區", time: null, beats: [
     // 〔持刀者①〕他只在合照的玻璃倒影裡，站在玩家身後三步，右手垂著那把長柄刮字刀，尾端拖半截鏈子。不動、不說話、不追。玩家回頭時實景無人；視線回到玻璃他仍在。玩家離開相框前兩公尺後倒影消失。過橋不另設一拍，天橋門禁在長廊盡頭，直接接 M4。
-    { id: "1", goal: "到八樓院史長廊", bind: {"ids":["IDENTITY_HISTORY_GROUP_PHOTO"]}, play: [
+    { id: "1", goal: "到八樓院史長廊看那張合照", bind: {"ids":["IDENTITY_HISTORY_GROUP_PHOTO"]}, play: [
       {"who":"內心","text":"1998 夜班的合照。第二排有個人被刮掉了，刮到相紙發白。"},
       {"who":"內心","text":"留下來的輪廓，袖子是捲到手肘的。","if":[["r",[1,2]]]},
       {"cue":"reflection","surface":"photo"},
@@ -111,7 +114,7 @@ export default {
     ] },
   ] },
   M4: { label: "504B 會診", time: null, beats: [
-    { id: "1", goal: "到第二院區五樓護理站", bind: {"ids":["IDENTITY_SECOND_5F_NURSE_STATION"]}, play: [
+    { id: "1", goal: "到第二院區五樓護理站找護理師", bind: {"ids":["IDENTITY_SECOND_5F_NURSE_STATION"]}, play: [
       {"who":"二院護理師","text":"「值班醫師，辛苦了。0217 在 504A，輪椅在這裡。」"},
       {"who":"內心","text":"輪椅停在護理站前面。椅背夾著借用單，扶手上放著一條印好的手圈。"},
       {"who":"二院護理師","text":"「504B 胸痛也在等你。同一間，順路。」"},
@@ -126,7 +129,7 @@ export default {
       {"who":"許阿福","text":"「許阿福啦！你們整晚都對我右邊講，右邊是壞的！」"},
     ] },
     // 後果：A＝ZHANG_2F_PRESENCE_CHECK 拍 1，急診護理師說「二院講 0217 歸你。人呢？」。B＝ZHANG_SECOND_CAMPUS_SECURITY 趙多一句、M5 拍 1 LIVE 畫面換成正在過橋的輪椅、M5 拍 2 輪椅上坐著許阿福，要追上去攔。兩邊都不加刮痕，都不是硬失敗。兩邊她都把送達聯放回輪椅扶手上，壓在手圈旁邊。
-    { id: "3", goal: "在 504 找二院護理師", bind: {"transfer":true,"ids":["SECOND_CHEST_PATIENT"]}, play: [
+    { id: "3", goal: "到 504B 床邊找二院護理師", bind: {"transfer":true,"ids":["SECOND_CHEST_PATIENT"]}, play: [
       {"who":"二院護理師","text":"「送達聯。0217，不詳男，躁動，自稱院內人員。目的地 409-A。」"},
       {"who":"許阿福","text":"「我不去別間。我女兒明天來，她只記得這個床號。」"},
       {"who":"內心","text":"我在床邊終端按取消。畫面跳出一行：本帳號今晚未排班。"},
@@ -218,7 +221,7 @@ export default {
     ] },
     // 硬失敗。接 shared.md 3.2「替不存在的人建無名病歷」，再接 3.1。
     // 後果：A＝硬失敗（bible 第 5 節兩種之一）。B＝筆記多一條；M7 拍 3，劉的手寫報修單最底下多一行原子筆字：「給抄我吊牌的那位：紫色先開。劉志遠」。
-    { id: "2", goal: "到檢傷櫃台", bind: {"ids":["ER_NURSE_COMPUTERS"]}, play: [
+    { id: "2", goal: "到檢傷櫃台找急診護理師", bind: {"ids":["ER_NURSE_COMPUTERS"]}, play: [
       {"who":"急診護理師","text":"「系統裡沒有他。沒有一筆，氧氣筒我領不出來。」"},
       {"who":"急診護理師","text":"「建『不詳男』最快，按一下就好。」"},
       {"who":"劉志遠","text":"「我有名字啦。吊牌燒掉而已。」"},
@@ -255,7 +258,7 @@ export default {
   ] },
   ZHANG_4F_WITNESS_RETURN: { label: "急診連線四樓", time: null, beats: [
     // 演出註：全程只有話筒的聲音，畫面留在急診櫃台。最後一句之後不給回答的按鍵，線直接斷。沿用旗標 ZHANG_WITNESS_ACCOUNT_PRESERVED。她最後那兩句是全線唯一一次有人把兩個答案都說出口，而她自己不知道是哪一個；前面各拍不可以搶在她之前講。
-    { id: "1", goal: "用急診護理站的電話接四樓", bind: {"ids":["ER_NURSE_COMPUTERS"]}, play: [
+    { id: "1", goal: "用檢傷櫃台的電話接四樓", bind: {"ids":["ER_DESK_PHONE","ER_NURSE_COMPUTERS"]}, play: [
       {"who":"急診護理師","text":"「四樓，林小姐。你自己問。」"},
       {"who":"林婉真","text":"「你剛才不是說不簽？」","if":[["r",[2]],["f","ZHANG_M2_SIGNED_BY_OTHER",["true"]]]},
       {"who":"林婉真","text":"「門禁你都調了，還打來問我做什麼。」","if":[["f","ZHANG_PRESENCE_FIRST",["B"]]]},
@@ -359,7 +362,7 @@ export default {
     ] },
   ] },
   M7: { label: "備援控制盤", time: "02:17", beats: [
-    { id: "1", goal: "到一樓警衛台", bind: {"ids":["IDENTITY_GUARD_REFLECTION_PHOTO"]}, play: [
+    { id: "1", goal: "到一樓警衛台，看旁邊牆上的舊照片", bind: {"ids":["IDENTITY_GUARD_REFLECTION_PHOTO","OLD_GUARD_POST"]}, play: [
       {"who":"聲音","text":"嗶。後走廊口的讀卡機亮了一下綠燈。"},
       {"who":"內心","text":"那裡沒有人。"},
       {"who":"內心","text":"警衛台後面掛著一張舊照片。玻璃反著對面那台監視器，停在 02:16:54。"},
@@ -398,7 +401,7 @@ export default {
       {"who":"王世榮","text":"「醫師，簿子是公物。……另一位醫師，我在跟你講話。」","if":[["r",[3]]]},
       {"note":"ZHANG_M7_BAG_LOG"},
     ] },
-    { id: "3", goal: "到警衛台後面的舊門框", bind: {"ids":["1F_HIDDEN_SERVICE_DOOR"]}, play: [
+    { id: "3", goal: "到警衛台後面，看配電盤", bind: {"ids":["1F_HIDDEN_SERVICE_DOOR"]}, play: [
       {"who":"內心","text":"配電盤前的地上有兩塊磨亮的地方。我踩上去，腳跟懸在外面。"},
       {"who":"內心","text":"印好的手冊貼在蓋板上：1 → 3 → 4。膠帶底下露出一角手寫的紙。"},
       {"who":"劉志遠・報修單","text":"「1、3、4 拉下去，門會鎖死，備援會停。紫色先開。這張是第四次寫。」"},
@@ -491,7 +494,7 @@ export default {
     // 2. 玩家不敲，上面隔十五秒再敲一輪，謝拿著鉛筆等，不催。敲完才往下走。
     // 3. 謝叫錯人之後不講評，也不道歉。她只把糖收回去。
     // 4. 她不解釋 0409 是什麼。名錄頁首那一行在 B2 底稿丁，要連起來由玩家自己連。
-    { id: "1", goal: "到三樓文史館", bind: {"ids":["ARCHIVE_HISTORY_PHOTO_WALL"]}, play: [
+    { id: "1", goal: "到三樓文史館找謝玉琴", bind: {"ids":["ARCHIVE_HISTORY_PHOTO_WALL"]}, play: [
       {"who":"謝玉琴","text":"「總醫師，那一頁要重印嗎？」","if":[["r",[1]]]},
       {"who":"謝玉琴","text":"「那一頁我還沒印。你上次沒說要不要。」","if":[["r",[2]]]},
       {"who":"謝玉琴","text":"「第十四頁。我今天翻了三次，每次都是紅筆。」","if":[["r",[3]]]},

@@ -339,6 +339,18 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
       }
       continue;
     }
+    if(state.waiting==='paper'&&state.paper[0]==='dutylog-modal'){
+      // The roster of 316: signed by hand, once a shift, and it says where the keys are.
+      assert.equal(state.step,'M1');assert.equal(run.signed,undefined,'signed twice');run.signed=true;
+      const book=page.locator('#dutylog-modal.active');
+      assert.equal(await page.locator('#btn-close-log').isVisible(),false);
+      await page.waitForTimeout(300);await page.locator('#btn-sign-log').click();
+      await page.locator('#dutylog-modal[data-story=signed]').waitFor();
+      assert.match(await book.innerText(),/值班醫師[\s\S]*已完成簽到[\s\S]*別忘了拿鑰匙[\s\S]*值班櫃/);
+      await page.waitForTimeout(400);await shot(`${identity}-signed-in`);
+      await page.locator('#btn-sign-log').click();await page.waitForFunction(()=>!document.querySelector('#dutylog-modal.active'));
+      continue;
+    }
     if(state.waiting==='paper'){
       assert.deepEqual(state.paper,['archive-modal'],'nothing but the drafts opens by itself');
       // Every sheet, turned by hand, word for word the same whoever is reading.

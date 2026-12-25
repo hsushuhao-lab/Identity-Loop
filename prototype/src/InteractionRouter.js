@@ -1,24 +1,16 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
 import {inspectCall} from './story/LastCall.js';
-import {readKeepsake} from './story/XiaomanKeepsakes.js';
 import {guardTopic} from './story/GuardCall.js';
 import {guardHandset} from './ui/GuardHandset.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
-import { archiveClosed } from './core/ArchiveReviewState.js';
-import { flaskProgress } from './story/FlaskProgress.js';
-import { withFlaskStory } from './story/LoadFlaskStory.js';
-import { FlaskPhone } from './story/FlaskPhone.js';
 import { wardReply, wardImprint } from './story/WardReply.js';
 import { anonymousNarrative } from './story/IdentityPrivacy.js';
 import { serviceFloors } from './story/OpenCase.js';
 import { toggleCabinet } from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
-import {wardLead} from './story/WardTape.js';
-import {talkToRoundStaff,talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
-import {roomCase} from './story/NightFinds.js';
-import { files as wardFiles } from './story/WardWitnesses.js';
+import {talkToRoundStaff,talkToRestingGuard,talkToSecretary,talkToWitness,askAnnie,reviewArchive} from './ui/WardDialogue.js';
 import { interview } from './story/NightInterviews.js';
 import {porterStops,talkToPorter} from './story/NightPorter.js';
 import {talkToClinic} from './ui/WardDialogue.js';
@@ -27,6 +19,7 @@ import { soundManager } from './audio/SoundManager.js';
 import { floorStateManager, GamePhase } from './core/FloorStateManager.js';
 import { canAccess } from './core/AccessGraph.js';
 import { getMemorySequence, IDENTITY_CANDIDATES } from './story/NarrativeV22.js';
+import { nightGuardOnDuty } from './story/NightGuardPresence.js';
 import { copyPaper } from './story/Confrontation.js';
 import { photoSequence, sharedAlbum, FLOOR_PHOTO_KEYS } from './story/SharedMedia.js';
 import { installExploration } from './ui/ExplorationPanel.js';
@@ -37,8 +30,8 @@ export function installInteractions(runtime,events) {
   const {
     identityLoopMode, exploring, identityManager, prefetchDestinationAssets, persistentMemory,
     camera, torchSwitch, controller, cinematicDirector, worldRouter, dutyEvents, uiManager,
-    hospitalPanel, identityRouteDirector, sightings, hospitalCasePanel, hospitalExcursion,
-    signalLedgerPanel, echoSurveyPanel, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector,
+    nightEquipment, identityRouteDirector, sightings, hospitalCasePanel, hospitalExcursion,
+    wallRecording, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector,
     loopManager
   } = runtime;
   const {
@@ -47,36 +40,37 @@ export function installInteractions(runtime,events) {
     resolveAdminIdentityPuzzleIfReady
   } = events;
 
-  let linearReady;
+  let linearReady,bedsideTurn=-1;
   function legacy(){
     return linearReady ??= import('./LinearAct1Runtime.js').then(({createLinearRuntime})=>
       createLinearRuntime(runtime,events,{completeFirstCampus4FWardReport,completeSecondCampus5FWardReport}));
   }
 
   // Setup Raycast Hover & Interaction
-  const flaskPhone=new FlaskPhone({memory:persistentMemory,world:worldRouter,controller,ui:uiManager,sound:soundManager,
-    canExplore:canInspectFlask,
-    reserved:data=>gameState.getFlag('PHONE_RING_ACTIVE')||gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING')||
-      (identityLoopMode&&identityRouteDirector.matchesBinding(data))});
-  function canInspectFlask(){
+  function canInspect(){
     return controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!hospitalExcursion.transitioning&&
       !gameState.getFlag('M8_IDENTITY_BATTLE_ACTIVE')&&!document.querySelector('.modal-overlay.active,.cutscene-overlay.active')&&
       (!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'));
   }
-  const exploration=installExploration(runtime,{canInspect:canInspectFlask});
+  const exploration=installExploration(runtime,{canInspect});
+  let guardLine=null;
   if(sightings){
     const available=()=>!document.hidden&&!isBaseScareBlocked()&&!controller.mouseLookBlocked()&&
       !identityManager.runSave.runEnded&&!identityRouteDirector.bindingFor()?.auto&&
       !gameState.getFlag('PHONE_RING_ACTIVE')&&!gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING')&&
-      !flaskPhone.label&&!goldenOpeningShock.active&&!nightThreatDirector.active&&
+      !goldenOpeningShock.active&&!nightThreatDirector.active&&
       !uiManager.subtitleEl.classList.contains('visible')&&!document.querySelector('#mainline-pulse.visible');
     const guard=guardHandset(soundManager,uiManager,available);
-    flaskPhone.cancelExtension=()=>guard.cancel();
-    // Share the desk line's polling, ringer, preemption and floor changes.
-    flaskPhone.updateExtension=(now,free)=>{
-      const ok=free&&available();
-      const near=ok&&sightings.nearby();
-      guard.update(now,worldRouter.activeZoneInstance,near&&guardTopic(identityManager.runSave,near.item,near.action),ok);
+    // The guard's courtesy call: looked at four times a second, dropped by any real ring.
+    let checkAt=0;
+    guardLine={
+      cancel:()=>guard.cancel(),
+      update(now){
+        if(now<checkAt)return;
+        checkAt=now+240;
+        const ok=available(),near=ok&&sightings.nearby();
+        guard.update(now,worldRouter.activeZoneInstance,near&&guardTopic(identityManager.runSave,near.item,near.action),ok);
+      }
     };
     gameState.addListener((event,data)=>{
       if(event==='loop_reset'||event==='flag_changed'&&data.flag==='PHONE_RING_ACTIVE'&&data.val)guard.cancel();
@@ -85,38 +79,20 @@ export function installInteractions(runtime,events) {
     worldRouter.beforeZoneChange=(...args)=>{guard.cancel();before?.(...args);};
     document.getElementById('rule-prompt').addEventListener('click',()=>handleRule());
     controller.onEmptyInteract=()=>handleRule();
-    controller.holdAction=target=>{
-      const action=sightings.action();
-      if(action?.shared)return ()=>handleRule(target,action.stop);
-    };
-  }
-  async function listenAtGallery(){
-    controller.enabled=false;
-    try{
-      if(await galleryEncounter(worldRouter.activeZoneId,identityManager,soundManager))sightings.breach();
-    }finally{
-      controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
-      identityRouteDirector.renderObjective();
-      controller.onHoverChange(controller.currentInteractable);
-    }
   }
   async function handleRule(target,stop){
-    if(controller.mouseLookBlocked()||!canInspectFlask()||gameState.getFlag('PHONE_RING_ACTIVE'))return;
+    if(controller.mouseLookBlocked()||!canInspect()||gameState.getFlag('PHONE_RING_ACTIVE'))return;
     controller.refreshAim();
     const action=sightings.action();
     if(!action||(target&&(controller.currentInteractable!==target||stop!==action.stop)))return;
     controller.cancelAutoMove();controller.resetInput();
-    flaskPhone.cancelExtension?.();
-    if(action.stop==='gallery')return listenAtGallery();
+    guardLine?.cancel();
     if(action.stop==='mark'){
       sightings.listen(torchSwitch.checked);
     }else{
       controller.enabled=false;
       try{
-        const violation=action.stop==='annie'
-          ?await askAnnie(identityManager,soundManager)
-          :await onWardFloor(identityManager,action.stop,soundManager);
-        if(violation)sightings.breach();
+        if(await askAnnie(identityManager,soundManager))sightings.breach();
       }finally{controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;}
     }
     identityRouteDirector.renderObjective();
@@ -129,10 +105,8 @@ export function installInteractions(runtime,events) {
     if (interactable) {
       const key=interactable.id==='ADMIN_ARCHIVE_LOAN'||['key','spare_key_316','station_key'].includes(interactable.type);
       uiManager.promptEl.classList.toggle('key-pickup',key);
-      const action=sightings?.action();
-      const label=(interactable.id==='316_PHONE'&&flaskPhone.label)||interactable.label;
-      const hint=action?.stop==='gallery'?'翻看題記，聽敲擊聲':interactable.type==='keepsake'?'紅線下有字':action?.direct?'查看守則線索':action?.shared?(controller.touchMode?'點提示細看':'長按 E 細看'):
-        key?'金色鑰匙':(identityLoopMode&&!exploring&&!interactableOpen(interactable)&&useHint(interactable,identityManager,gameState))||(controller.touchMode?'長按觀察':'雙擊走近');
+      const label=interactable.label;
+      const hint=key?'金色鑰匙':(identityLoopMode&&!exploring&&!interactableOpen(interactable)&&useHint(interactable,identityManager,gameState))||(controller.touchMode?'長按觀察':'雙擊走近');
       uiManager.showPrompt(`${controller.touchMode ? '●' : '[E]'} ${identityLoopMode?anonymousNarrative(label):label} · ${hint}`);
     } else {
       uiManager.showPrompt(null);
@@ -209,55 +183,16 @@ export function installInteractions(runtime,events) {
 
   controller.onInteract = async (interactable) => {
     if(runtime.stalkerEncounters?.handleInteract(interactable))return;
-    flaskPhone.cancelExtension?.();
-    if(interactable.type==='rain_boots'){
-      if(!controller.enabled||!interactable.interactable)return;
-      controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
-      const trace='鞋裡是乾的。鞋底黏著半張回程聯，時間是 04:09。有人用紅蠟筆把「空床」圈了起來，旁邊寫著「那為什麼叔叔要推得那麼用力？」';
-      const note=sightings?readKeepsake(identityManager,'cleaner'):null;
-      soundManager.playPaperSign();
-      uiManager.openArchiveDocument({title:'走廊　／　小紅雨鞋',pages:[trace,...(note?.pages||[])]});
-      if(note)identityRouteDirector.renderObjective();
-      return;
-    }
-    if(sightings&&interactable.type==='keepsake'){
-      if(!canInspectFlask())return;
-      controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
-      const prop=worldRouter.activeZoneInstance.keepsakes.find(item=>item.root.userData===interactable);
-      if(prop)prop.gleam.visible=false;
-      soundManager.playPaperSign();
-      uiManager.openArchiveDocument(readKeepsake(identityManager,interactable.keeper));
-      identityRouteDirector.renderObjective();
-      return;
-    }
+    guardLine?.cancel();
     if(sightings&&interactable===controller.currentInteractable&&sightings.action()?.stop==='annie'){
       return handleRule(interactable,'annie');
     }
-    if(identityLoopMode&&!exploring&&/^(FOUND_ITEM_|NIGHT_NOTE_|CLINIC_RX$|CLINIC_CHART$)/.test(interactable.id)){
+    if(identityLoopMode&&!exploring&&interactable.id?.startsWith('FOUND_ITEM_')){
       if(!controller.enabled||uiManager.dialogueSequence||identityRouteDirector.busy||cinematicDirector.activeId)return;
-      const id=interactable.id.replace(/^FOUND_ITEM_/,'found:').replace(/^NIGHT_NOTE_/,'stairs:');
+      const id=interactable.id.replace('FOUND_ITEM_','found:');
       const e=identityManager.runSave.evidence;
       if(!e[id])identityManager.recordEvidence({id,category:'route',milestone:identityManager.currentRouteStep,
         visibleText:interactable.documentTitle+'　'+interactable.pages.join(' ')});
-      const pairing=roomCase(id,worldRouter.activeZoneId,e);
-      // A recovered item can turn the caption into a comparison. Both readers
-      // offer the same short-press path to the sound behind the frame.
-      const canListen=interactable.id.startsWith('NIGHT_NOTE_')&&sightings.action()?.stop==='gallery';
-      if(pairing||canListen){
-        controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
-        if(pairing){
-          try{
-            const choice=await compareFinds(identityManager,pairing,interactable,soundManager,canListen);
-            if(choice==='listen')await listenAtGallery();
-          }finally{
-            controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
-            identityRouteDirector.renderObjective();
-          }
-        }else{
-          uiManager.openArchiveDocument({title:interactable.documentTitle,pages:interactable.pages,onListen:listenAtGallery});
-        }
-        return;
-      }
       identityRouteDirector.renderObjective();
     }
     if(identityLoopMode&&!exploring&&['B2_CARBON_COPY','B2_NAME_STAMP'].includes(interactable.id)){
@@ -273,30 +208,12 @@ export function installInteractions(runtime,events) {
       const id=interactable.id==='404A_PATIENT'?'bed-404':interactable.id.slice(6);
       controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
       try{
-        const order=id==='director'&&wardLead(identityManager.runSave)?.stop==='order';
-        const violation=order?await onWardFloor(identityManager,'order',soundManager):
-          await talkToRoundStaff(id,identityManager,soundManager,identityRouteDirector.bindingFor().id,hospitalCasePanel?.simulation);
+        const violation=await talkToRoundStaff(id,identityManager,soundManager,identityRouteDirector.bindingFor().id,hospitalCasePanel?.simulation);
         if(violation)sightings.breach();
       }finally{
         controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
         identityRouteDirector.renderObjective();
       }
-      return;
-    }
-    if(interactable.type==='ward4b_file'){
-      if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
-      const stop=interactable.id.slice(3);
-      const [,title,body]=wardFiles[stop];
-      controller.enabled=false;
-      controller.resetInput();
-      if(identityLoopMode&&!exploring&&!identityManager.runSave.runEnded&&!identityManager.runSave.evidence[interactable.id]&&!archiveClosed(identityManager.runSave)){
-        if(await onWardFloor(identityManager,stop,soundManager))sightings.breach();
-        identityRouteDirector.renderObjective();
-        controller.enabled=true;
-        return;
-      }
-      soundManager.playPaperSign();
-      uiManager.openArchiveDocument({title,pages:[body]});
       return;
     }
     if(interactable.type==='night_cabinet'){
@@ -327,8 +244,7 @@ export function installInteractions(runtime,events) {
       if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return;
       controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
       try{
-        const result=await talkToRestingGuard(identityRouteDirector.step,identityManager.currentIdentity,soundManager,sightings?identityManager:null);
-        if(result==='xiaoman')sightings.visit();
+        await talkToRestingGuard(identityRouteDirector.step,identityManager.currentIdentity,soundManager,sightings?identityManager:null);
       }
       finally{controller.enabled=!uiManager.dialogueSequence;}
       return;
@@ -338,23 +254,18 @@ export function installInteractions(runtime,events) {
         uiManager.showSubtitle('夜班推床員',porterStops[worldRouter.activeZoneId].opening,5500);
         return;
       }
-      const ready=exploring?runtime.rounds?.canAct():canInspectFlask();
+      const ready=exploring?runtime.rounds?.canAct():canInspect();
       if(!ready||identityManager.runSave.runEnded)return;
       controller.cancelAutoMove();controller.resetInput();controller.enabled=false;
       talkToPorter(worldRouter.activeZoneId,identityManager,uiManager,exploring?'':identityRouteDirector.currentObjective);
       return;
     }
-    if(interactable.type==='secretary'||interactable.type==='chalk_page'){
+    if(interactable.type==='secretary'){
       if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityManager.runSave.runEnded||identityRouteDirector.busy)return;
       controller.enabled=false;
       controller.resetInput();
       try{
-        if(interactable.type==='secretary'){
-          const result=await talkToSecretary(identityManager,gameState,identityRouteDirector.currentObjective,soundManager);
-          if(result==='xiaoman')sightings.visit();
-        }else if(await readChalk(identityManager,interactable.key,soundManager,worldRouter.activeZoneInstance.chalkPage)){
-          sightings.breach();
-        }
+        await talkToSecretary(identityManager,gameState,identityRouteDirector.currentObjective,soundManager);
       }finally{
         controller.enabled=!identityManager.runSave.runEnded&&!uiManager.dialogueSequence;
         if(identityLoopMode&&!exploring)identityRouteDirector.renderObjective();
@@ -365,14 +276,13 @@ export function installInteractions(runtime,events) {
       if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector?.busy)return;
       const zone=worldRouter.activeZoneInstance;
       const e=identityLoopMode&&!exploring?identityManager.runSave.evidence:{};
-      const clue=e['call:answer']?'answer':e['call:echo']?'echo':e['call:bag']?'bag':e['rule:gallery:first_campus_1f']?'gallery':'start';
+      const clue=e['call:answer']?'answer':e['call:echo']?'echo':e['call:bag']?'bag':'start';
       if(zone.volunteerClue===clue){
         uiManager.showSubtitle('志工・楊阿姨','「我替你看表，你先忙。」　'+(identityRouteDirector?.currentObjective||'批價掛號在正門對面，病房電梯在警衛台旁。'),4600);
         return;
       }
       zone.volunteerClue=clue;
-      const advice=clue==='gallery'&&e['rule:gallery:first_campus_1f']?.category==='route'?'「你剛才是不是點名了？整排椅子都熱了。快去看中排紅書包，別再叫她的名字。」':
-        e['call:answer']?'「她認得你吹的暗號。剛才她牽著我，說要去警衛台等爸爸下班。你聽，這次只有我們兩個人的腳步。」':
+      const advice=e['call:answer']?'「她認得你吹的暗號。剛才她牽著我，說要去警衛台等爸爸下班。你聽，這次只有我們兩個人的腳步。」':
         e['call:echo']?'「剛才叫到四〇九了吧？四樓沒人能來領她。你去查房時，別替那間房簽名。」':
         e['call:bag']?'「你看過書包裡那張紙了？正門對面靠牆，第二個窗口。麥克風只認她爸爸下班的哨聲。」':
         '「你還在值班吧？先別替十七號叫家屬。去看看候診椅中排的紅書包。她把爸爸下班的暗號畫在裡頭了。」';
@@ -400,8 +310,6 @@ export function installInteractions(runtime,events) {
       controller.resetInput();
       const zone=worldRouter.activeZoneId;
       const choice=await talkToWitness(zone,identityManager,soundManager);
-      if(choice?.startsWith('round:')&&await onWardFloor(identityManager,choice.slice(6),soundManager))sightings.breach();
-      if(choice==='xiaoman')sightings.visit();
       identityRouteDirector.renderObjective();
       if(choice==='case')interview(zone,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
       else controller.enabled=true;
@@ -431,27 +339,12 @@ export function installInteractions(runtime,events) {
       else uiManager.showSubtitle('東岸病房',station.readEastBank('LI').line,6400);
       return;
     }
-    if(flaskPhone.pick(interactable))return;
-    if(interactable.type==='flask_record'){
-      if(!canInspectFlask())return;
-      const zone=worldRouter.activeZoneInstance;
-      const aimed=controller.currentInteractable===interactable;
-      const dutyCall=()=>gameState.getFlag('PHONE_RING_ACTIVE')||gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING');
-      const alreadyRinging=dutyCall();
-      void withFlaskStory(({flaskDocument})=>{
-        controller.cancelAutoMove();controller.enabled=false;
-        uiManager.openArchiveDocument(flaskDocument(interactable.id,identityLoopMode?identityManager.currentIdentity:null,persistentMemory,flaskProgress(persistentMemory)));
-      },()=>worldRouter.activeZoneInstance===zone&&canInspectFlask()&&(alreadyRinging||!dutyCall())&&(!aimed||controller.currentInteractable===interactable),
-      text=>uiManager.showSubtitle('七號寄物',text,2400));
-      return;
-    }
     if(interactable.type==='explore_prop'){exploration.use(interactable);return;}
-    if(interactable.type==='echo_survey'){echoSurveyPanel.open(interactable.target);return;}
-    if(interactable.type==='hospital_ledger'){signalLedgerPanel.open(interactable.point);return;}
+    if(interactable.type==='echo_survey'){if(canInspect())wallRecording.open(interactable.target);return;}
     if(interactable.type==='hospital_annex'){await hospitalExcursion.travel(interactable.action);return;}
     if(interactable.type==='hospital_case'){hospitalCasePanel.open(interactable.id);return;}
-    if(interactable.type==='hospital_system'&&!canInspectFlask())return;
-    if(interactable.type==='hospital_system') { hospitalPanel.open(interactable.id); return; }
+    if(interactable.type==='hospital_system'&&!canInspect())return;
+    if(interactable.type==='hospital_system') { nightEquipment.open(interactable.id); return; }
     if(identityLoopMode&&!exploring&&worldRouter.activeZoneId==='first_campus_4f'){
       const id=interactable.id;
       if((id==='WARD_CALL_QL32'||id==='408C_PATIENT')&&identityRouteDirector.matchesBinding(interactable)){
@@ -474,7 +367,19 @@ export function installInteractions(runtime,events) {
     if(identityLoopMode&&!exploring){
       if(identityRouteDirector.handleInteract(interactable)) return;
       if(!identityRouteDirector.allowWorldInteraction(interactable)){
-        uiManager.showSubtitle('值班醫師','「先把眼前這件事處理完。」',2400);
+        const goal=identityRouteDirector.currentObjective;
+        if(interactable.type==='guard_post_inspection'){
+          if(nightGuardOnDuty(identityRouteDirector.step))uiManager.showSubtitle('王世榮','「有書面再來找我。沒有書面批示，我不能交鑰匙。」',4200);
+          else uiManager.showSubtitle('內心','值勤簿攤在桌上，今晚還沒有寫。鑰匙櫃鎖著，警衛去巡樓了。'+(goal?'先辦這件事：'+goal+'。':''),5200);
+          return;
+        }
+        if(interactable.id==='2F_JANE_DOE_ASSESSMENT'){
+          const said=['「不要拉三個，先看紫色備援。我講到你記住為止。」','「我有名字啦。吊牌燒掉而已。」','「我喘一下就好。樓下那顆馬達還是燙的。」'];
+          bedsideTurn=(bedsideTurn+1)%said.length;
+          uiManager.showSubtitle('劉志遠',said[bedsideTurn],4200);
+          return;
+        }
+        uiManager.showSubtitle('值班醫師',goal?'「這個等一下再看。先辦這件事：'+goal+'。」':'「先把眼前這件事處理完。」',3600);
         return;
       }
     }
@@ -1312,5 +1217,5 @@ export function installInteractions(runtime,events) {
     }
   }
 
-  return {flaskPhone, canInspectFlask, completeFirstCampus4FWardReport, completeSecondCampus5FWardReport, noticeNightStation, legacy};
+  return {guardLine, canInspect, completeFirstCampus4FWardReport, completeSecondCampus5FWardReport, noticeNightStation, legacy};
 }

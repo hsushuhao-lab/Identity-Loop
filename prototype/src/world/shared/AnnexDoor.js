@@ -10,6 +10,6 @@ export function annexDoor(zone,position,yaw,id,action) {
   const leaf=solid(root,m.metal,[0,1.13,0],[1.42,2.24,.07]);
   leaf.userData={interactable:true,id,type:'hospital_annex',action,label:action==='enter'?'進入封存檢修廊（可隨時返回）':'返回 4F 儲藏室'};zone.interactables.push(leaf);
   solid(root,m.stainless,[.51,1.05,.08],[.035,.32,.045]);
-  attachLabel(root,[action==='enter'?'4F / 封存檢修廊':'返回 / 4F 儲藏室','SERVICE ACCESS','風道驗收 / 原件保留'],[0,1.73,.041],[1.1,.53]);
+  attachLabel(root,[action==='enter'?'4F / 封存檢修廊':'返回 / 4F 儲藏室','工務專用','排煙風道'],[0,1.73,.041],[1.1,.53]);
   return leaf;
 }

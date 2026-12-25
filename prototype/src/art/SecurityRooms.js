@@ -97,11 +97,6 @@ export function dressGuardBreakRoom(zone){
   drinkware(hutch,.32,.88,-.07,true);drinkware(hutch,.57,.88,.20,false);
   const book=group(hutch,'GuardBreakBook',-.32,.88,.08);book.rotation.y=-.16;
   solid(book,finish(0x674133),[0,.018,0],[.45,.036,.33]);
-  print(book,0,.037,0,.415,.294,['夜班茶水簿','杯子洗好　杯口朝下'],{flat:true});
-  readable(zone,book,'SECURITY_201_BREAK_BOOK','翻看茶水簿','201 警衛休息室｜茶水簿',[
-    '封面帶著杯底印。第一欄記暖水瓶添水的時候，第二欄記換班的人喝了幾杯。好幾天都只畫著兩個圓圈。',
-    '有人在末頁寫：「坐下來喝。上次你把茶放涼了，杯耳一直朝著門口。」下面多了一個很淡的圓圈。'
-  ]);
   CollisionFactory.addBox(colliders,68.84,.44,-9.61,1.72,.88,.90);
 
   const lamp=group(art,'GuardReadingLamp',63.25,0,-9.56);
@@ -117,10 +112,6 @@ export function dressGuardBreakRoom(zone){
   solid(frame,finish(0xc5bca0),[0,0,.043],[1.78,1.20,.016]);
   const picture=new THREE.MeshStandardMaterial({map:nightTexture('guard-rest-reservoir','#807d65'),roughness:.94});
   mesh(frame,new THREE.PlaneGeometry(1.62,1.08),picture,0,0,.053);
-  readable(zone,frame,'SECURITY_201_RESERVOIR','查看山水畫背的短箋','《末班以後》｜畫框背面',[
-    '山腳的水快黑了。對岸只有兩扇窗還亮著，光在水面拖得很長。紙邊壓著一道舊指印。',
-    '「借你們掛到春天。末班車走了，我在對岸煮麵。值夜班的人抬頭，總得有盞燈可看。」落款的地方只畫了兩扇小窗。'
-  ]);
 }
 
 function cameraFeeds(parent){
@@ -192,11 +183,7 @@ export function dressSecurityControlRoom(zone){
   }
   const index=group(rack,'SecurityTapeIndex',0,1.89,.055);
   solid(index,steel,[0,0,0],[1.38,.33,.042]);
-  print(index,0,0,.023,1.32,.282,['錄影帶索引','01–06　存檔架 / 調閱後歸位']);
-  readable(zone,index,'SECURITY_202_TAPE_INDEX','閱讀帶庫索引','202 監控室｜錄影帶索引',[
-    '帶盒豎著收，每盒在書脊貼一張日期籤。架上缺帶時，先把白色代用卡留在原格，等調閱的人送回來。',
-    '背面註記：「牆上六格是存檔回放。要找現在的畫面，請用桌上操作台。」旁邊留著一枚已經褪色的倒帶箭頭。'
-  ]);
+  print(index,0,0,.023,1.32,.282,['錄影帶架','現在的畫面請看桌上那一台']);
   CollisionFactory.addBox(colliders,76.63,1.09,-9.91,1.72,2.18,.48);
   const glow=new THREE.PointLight(0x89c5bf,5.2,5.4,2);glow.position.set(74,1.67,-9.68);art.add(glow);
 }

@@ -30,14 +30,15 @@ const ZONES=['first_campus_3f','first_campus_4f','first_campus_2f','first_campus
 const entries=ZONES.flatMap(zone=>EXPLORE_LAYOUT[zone].map(entry=>({zone,entry})));
 
 // ── the collection as data ───────────────────────────────────────────
-check('every one of the 13 floors has 6 to 12 things to use and unique ids',()=>{
+check('every one of the 13 floors has something to use, never more than 6 things, and unique ids',()=>{
   assert.deepEqual(Object.keys(EXPLORE_LAYOUT).sort(),[...ZONES].sort());
   const ids=entries.map(item=>item.entry.id);
   assert.equal(new Set(ids).size,ids.length,'duplicate prop id');
   for(const zone of ZONES){
     const usable=EXPLORE_LAYOUT[zone].filter(isInteractive);
-    assert.ok(usable.length>=6&&usable.length<=12,`${zone} has ${usable.length} usable props`);
-    assert.ok(new Set(usable.map(entry=>entry.model)).size>=4,`${zone} repeats too few models`);
+    assert.ok(usable.length>=1&&usable.length<=6,`${zone} has ${usable.length} usable props`);
+    assert.ok(new Set(EXPLORE_LAYOUT[zone].map(entry=>entry.model)).size>=4,`${zone} repeats too few models`);
+    assert.ok(!usable.some(entry=>entry.text),`${zone} has a prop that only says something in passing`);
   }
   for(const {entry} of entries){
     assert.ok(MODEL_SIZE[entry.model],`${entry.id} uses unknown model ${entry.model}`);
@@ -48,8 +49,8 @@ check('every one of the 13 floors has 6 to 12 things to use and unique ids',()=>
   }
 });
 
-check('at least 40 collectibles, each placed once on the floor it names',()=>{
-  assert.ok(TOTAL_FINDS>=40,`only ${TOTAL_FINDS} finds`);
+check('27 collectibles, each placed once on the floor it names',()=>{
+  assert.equal(TOTAL_FINDS,27);
   const rewards=new Set(Object.values(PUZZLES).map(puzzle=>puzzle.reward));
   const placed=new Map();
   for(const {zone,entry} of entries){
@@ -69,7 +70,7 @@ check('at least 40 collectibles, each placed once on the floor it names',()=>{
 
 check('4 to 6 cross-floor locks: clue on one floor, lock on another',()=>{
   const ids=Object.keys(PUZZLES);
-  assert.ok(ids.length>=4&&ids.length<=6);
+  assert.equal(ids.length,5);
   for(const [id,puzzle] of Object.entries(PUZZLES)){
     const locks=entries.filter(item=>item.entry.puzzle===id);
     assert.equal(locks.length,1,`${id} needs exactly one lock prop`);
@@ -155,7 +156,7 @@ check('collecting, unlocking and switching survive a save and reload',()=>{
   assert.equal(explorePass(reloaded,'first_campus_4f','room_403'),true,'the ward pass comes with locker 17');
   assert.equal(explorePass(reloaded,'first_campus_4f','room_409'),false,'409 stays sealed');
   assert.equal(explorePass(reloaded,'second_campus_5f','room_504'),false,'504 stays with the story');
-  assert.match(reloaded.runSave.evidence['explore:tally'].visibleText,/已收 3／\d+ 件，開過的鎖 2／6/);
+  assert.match(reloaded.runSave.evidence['explore:tally'].visibleText,/已收 3／\d+ 件，開過的鎖 2／5/);
   assert.equal(inspectProp(locker,reloaded).fresh,false);
   const journal=journalFinds(reloaded);
   assert.equal(journal.groups.reduce((sum,group)=>sum+group.items.length,0),3);
@@ -194,6 +195,18 @@ check('guide lights choose the right way out and space themselves along a path',
   const turned=marks.find(mark=>mark.x>0);
   assert.ok(Math.abs(turned.yaw-Math.PI/2)<1e-6&&turned.z===4);
   assert.equal(markersAlong([{x:0,z:0},{x:0,z:1.5}]).length,0,'nothing is drawn when the goal is a step away');
+});
+
+check('a save that holds retired finds still loads and counts only what exists',()=>{
+  const storage=memoryStorage(),manager=IdentityManager.createForTest('LI',storage);
+  manager.runSave.exploration={found:{note_1f_coin:1,proof_can:1,work_1f_reply:1},opened:{vending:1},toggles:{'seen:vending':1}};
+  manager.metaSave.exploreSeen=['note_1f_coin','work_1f_reply'];manager.save();
+  const reloaded=new IdentityManager(storage),progress=collectionProgress(reloaded),journal=journalFinds(reloaded);
+  assert.deepEqual([progress.found,progress.everSeen,progress.puzzlesSolved],[1,1,0]);
+  assert.deepEqual(journal.groups.flatMap(group=>group.items.map(item=>item.id)),['work_1f_reply']);
+  assert.ok(!journal.errands.some(errand=>errand.id==='vending'));
+  assert.equal(collectFind(reloaded,'note_1f_coin'),false);
+  assert.deepEqual(findPages('note_1f_coin','LI'),[]);
 });
 
 // ── on the real floors ───────────────────────────────────────────────

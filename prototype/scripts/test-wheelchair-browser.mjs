@@ -260,14 +260,10 @@ async function run(mobile, story) {
     // Both games permit looking at the chair from the pad that it would enter.
     const [cx,,cz]=rec.before.position, blockedStand=story?[cx-1.75,1.7,cz]:[cx,1.7,cz-1.75];
     const blocked=await pose(id,0,blockedStand);await aimAt(blocked);await interact();
-    if(!story)await action('[data-push]');
-    rec.blocked={station:blockedStand,prompt:await page.locator(story?'#subtitle-text':'[data-status]').innerText(),state:await snapshot(story)};
+    rec.blocked={station:blockedStand,prompt:await page.locator('#subtitle-text').innerText(),state:await snapshot(story)};
     const dialogueOpened=story && await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);
     if(story)await check(name,!dialogueOpened && rec.blocked.prompt.includes('椅背') && !rec.blocked.state.evidence && !rec.blocked.state.pushed,'standing in sweep must give reposition prompt without earning evidence');
-    else {
-      await check(name,rec.blocked.state.pad===0 && /離開|讓開/.test(rec.blocked.prompt),'stationary player failed to block the relocation');
-      await action('[data-close]');
-    }
+    else await check(name,rec.blocked.state.pad===0 && /站在輪椅要走的路上/.test(rec.blocked.prompt),'stationary player failed to block the relocation');
     await aimAt(rec.views.back);
     await watchMotion(story);
     if(!dialogueOpened) await interact();
@@ -286,12 +282,10 @@ async function run(mobile, story) {
       await page.waitForFunction(()=>window.__storyQA.gameState.getFlag('CHEN_WHEELCHAIR_PUSHED')===true&&!!window.__storyQA.identityManager.runSave.evidence['route:M4:3'],null,{timeout:20000});
       await check(name,rec.lines.some(s=>s.includes('握把'))&&/白袍/.test(rec.card||''),'the chair must be recognised by the hands and the coat on it asked about');
     } else {
-      rec.lines=[await page.locator('#hospital-panel').innerText()];
-      assert.match(rec.lines[0],/無名器材盤點單/);
-      await action('[data-push]');
-      await check(name,await page.locator('#hospital-panel').isHidden(),'successful push must close the panel so the movement is visible');
+      // One press pushes it: nothing opens in front of the chair while it rolls.
+      await check(name,await page.evaluate(()=>!document.querySelector('.modal-overlay.active,dialog[open]')),'the push must stay visible');
       const feedback=await page.locator('#subtitle-text').innerText();
-      await check(name,/輪|金屬|摩擦/.test(feedback),'push should report wheel sound in the scene');
+      await check(name,/輪椅滑出去/.test(feedback),'push should report wheel sound in the scene');
       await page.waitForFunction(()=>Math.abs(window.__storyQA.worldRouter.activeZoneInstance.hospitalSystems.wheelchair.position.z+6.45)<.001,null,{timeout:6000});
     }
     rec.after=await snapshot(story);
@@ -316,10 +310,9 @@ async function run(mobile, story) {
     },rec.before.position);
     await check(name,!rec.originalSpotBlocked,'original doorway/pad should be clear after moving');
     if(!story){
-      const parked=await pose(id,Math.PI/2); await aimAt(parked); await interact();
-      rec.reopened=await page.locator('#hospital-panel').innerText();
-      assert.match(rec.reopened,/無名器材盤點單/); assert.match(rec.reopened,/2 號位/);
-      await action('[data-close]');
+      const parked=await pose(id,Math.PI/2); await aimAt(parked);
+      rec.reopened=await page.evaluate(()=>window.__storyQA.controller.currentInteractable?.label);
+      await check(name,rec.reopened==='把輪椅推開','the chair can be pushed again where it stands');
     }
   } finally {await save();await context.close();}
 }

@@ -405,6 +405,7 @@ export function parseRoute(route,source){
     }
     if((m=text.match(/^〔顯示〕(.+)$/))){
       if(/^值班簿扉頁/.test(m[1])){beat.play.push({flyleaf:true});beat.stage.push(m[1]);}
+      else if(/^值班名冊/.test(m[1])){beat.play.push({register:true});beat.stage.push(m[1]);}
       else if(/^B2 底稿/.test(m[1])){beat.play.push({drafts:true});beat.stage.push(m[1]);}
       else beat.play.push({paper:m[1]});
       continue;

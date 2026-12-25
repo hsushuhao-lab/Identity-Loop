@@ -46,7 +46,7 @@ export class Phantom6F {
 
     SignAnchor.buildWallPlaque({
       scene:this.zoneGroup,x:-3.838,y:2.1,z:-1.8,rotationY:Math.PI/2,width:1.15,height:.42,
-      code:'6F',title:'臨床技能中心',subtitle:'CLINICAL SKILLS CENTER',header:'青嶺醫療中心'
+      code:'6F',title:'臨床技能中心',subtitle:'急救演練教室',header:'青嶺醫療中心'
     });
 
     // Make the hidden floor read as a real clinical skills center, not an empty corridor.
@@ -64,8 +64,8 @@ export class Phantom6F {
       face.position.set(x+(rotationY>0?.026:rotationY<0?-.026:0),y,z+(rotationY===0?.026:0));
       face.rotation.y=rotationY;this.zoneGroup.add(face);
     };
-    poster(-1.15,1.72,-13.76,0,'CPR / AED 教學',['確認反應與呼吸','立即胸外按壓','AED 到位後依指示操作','每兩分鐘重新評估']);
-    poster(1.15,1.72,-13.76,0,'臨床技能訓練',['靜脈注射與點滴','急救藥物核對','生命徵象監測','團隊急救分工']);
+    poster(-1.15,1.72,-13.76,0,'急救第一步',['先叫他的名字','沒有回答，再看呼吸','不要先看單子','問到名字，寫在床頭卡上']);
+    poster(1.15,1.72,-13.76,0,'今日演練',['情境：一名不詳男','角色：四人一組','人偶送修，由人代替','結束前，要有人問出他的名字']);
 
     // Medication cart.
     const medCart=new THREE.Group();medCart.name='Floor6_MedicationCart';medCart.position.set(-2.75,0,-5.2);this.zoneGroup.add(medCart);

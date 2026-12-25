@@ -1,5 +1,3 @@
-import {setKeepsakes} from './art/XiaomanKeepsakes.js';
-import {installChalkPage} from './art/ChalkPages.js';
 import { nightPressure } from './art/NightPressure.js';
 import * as THREE from 'three';
 import { animateCabinets } from './art/NightCabinets.js';
@@ -18,12 +16,12 @@ export function createFrameLoop(runtime,helpers,linear) {
   const {
     identityLoopMode, exploring, identityManager, loadingMask, camera, output, qualitySettings,
     torchSwitch, torch, updateAir, torchSpill, controller, cinematicDirector, worldRouter,
-    uiManager, identityRouteDirector, warningLamp, sightings, hospitalExcursion, signalLedgerPanel,
-    echoSurveyPanel, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector,
+    uiManager, identityRouteDirector, warningLamp, sightings, hospitalExcursion,
+    isBaseScareBlocked, goldenOpeningShock, nightThreatDirector,
     nightScareDirector
   } = runtime;
   const {
-    flaskPhone, canInspectFlask, noticeNightStation
+    guardLine, canInspect, noticeNightStation
   } = helpers;
 
   // Animation Loop
@@ -40,6 +38,8 @@ export function createFrameLoop(runtime,helpers,linear) {
   function animate() {
     requestAnimationFrame(animate);
     if(runtime.gpuLost||document.hidden||document.getElementById('shift-sheet')?.open)return;
+    // The floor's programs are still being built: nothing moves until it can be seen.
+    if(runtime.floorShaders?.hold())return;
     // One failing step must not freeze the picture: report it and still draw.
     try{frame();}
     catch(error){
@@ -75,14 +75,11 @@ export function createFrameLoop(runtime,helpers,linear) {
     animateCabinets(worldRouter.activeZoneInstance,delta);
     if(identityLoopMode&&!exploring){
       const zone=worldRouter.activeZoneInstance;
-      installChalkPage(zone,worldRouter.activeZoneId);
-      setKeepsakes(zone,worldRouter.activeZoneId,identityManager.runSave);
       if(zone.shiftCast===undefined)zone.shiftCast=addShiftCast(zone,worldRouter.activeZoneId)||null;
       if(zone.shiftCast){
         const card=document.querySelector('.ward-card[open]');
         const voice=uiManager.subtitleEl.classList.contains('visible')&&uiManager.subtitleSpeakerEl.textContent;
-        const actor=card?.dataset.witness||(card?.dataset.cut==='order'?'director':
-          voice&&/急診/.test(voice)?'triage':voice&&/第二院區/.test(voice)?'ward5':'');
+        const actor=card?.dataset.witness||(voice&&/急診/.test(voice)?'triage':voice&&/第二院區/.test(voice)?'ward5':'');
         zone.shiftCast(delta,controller.position,actor,identityManager.runSave);
       }
     }
@@ -147,7 +144,7 @@ export function createFrameLoop(runtime,helpers,linear) {
     worldRouter.update(delta);
     const stop=porterStops[worldRouter.activeZoneId];
     if(sightings||stop){
-      const quiet=(exploring?rounds.canAct():canInspectFlask())&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE');
+      const quiet=(exploring?rounds.canAct():canInspect())&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE');
       sightings?.tick(delta,quiet);
       if(stop){
         const zone=worldRouter.activeZoneInstance;
@@ -155,7 +152,7 @@ export function createFrameLoop(runtime,helpers,linear) {
         zone.porter(delta,quiet,document.getElementById('rounds-scares')?.checked);
       }
     }
-    flaskPhone.update(performance.now());
+    guardLine?.update(performance.now());
     const floor=worldRouter.activeZoneInstance;
     const line=floor?.lineLamp;
     // A detour can leave a different floor's call pending. Drive only the local handset.
@@ -163,9 +160,9 @@ export function createFrameLoop(runtime,helpers,linear) {
     const pulse=2.1+1.2*Math.sin(performance.now()*.008);
     // Someone is waiting on a line that does not ring (story/SideReplies.js).
     if(line)line.material.emissiveIntensity=ringing?pulse:floor.lineWaiting?1.5+Math.sin(performance.now()*.003):0;
-    if(floor?.levelInstance?.flaskLineLamp&&ringing&&identityRouteDirector?.bindingFor()?.id==='316_PHONE'){
-      floor.levelInstance.flaskLineLamp.material.emissiveIntensity=pulse;
-    }
+    // The amber lamp on the 316 desk phone belongs to the story's own call.
+    const deskLamp=floor?.levelInstance?.deskLineLamp;
+    if(deskLamp)deskLamp.material.emissiveIntensity=ringing&&identityRouteDirector?.bindingFor()?.id==='316_PHONE'?pulse:0;
     const station=worldRouter.activeZoneInstance?.nightStation;
     if(station && !station.printRequested && !loadingMask.isConnected) void station.loadPrint().catch(error=>console.warn('[art] night enamel unavailable',error));
     if(rounds){
@@ -179,7 +176,7 @@ export function createFrameLoop(runtime,helpers,linear) {
       if(front>=0 && p.distanceToSquared(s)<14.44) noticeNightStation(station);
     }
     if(identityLoopMode){
-      if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!signalLedgerPanel.active&&!echoSurveyPanel.active&&!document.querySelector('dialog.ward-card[open]')){identityRouteDirector.update();}
+      if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!document.querySelector('dialog.ward-card[open]')){identityRouteDirector.update();}
       goldenOpeningShock.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera);
       const pressure=nightPressure(gameState.gameTime);
       shiftLight=THREE.MathUtils.damp(shiftLight,pressure.light,1.2,delta);

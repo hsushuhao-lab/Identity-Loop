@@ -140,3 +140,7 @@ registerItem({id:'chair-slip',name:'輪椅借用單',icon:'slip',from:'地下一
   text:'0217，借出 01:02，歸還欄是空的。\n乘坐者自述：「我自己上去的，跟他沒有關係。」',
   has:m=>on('CHEN')(m)&&done(m.runSave,'CHEN_M8_DISPATCH'),nights:['M9']});
 
+// From the wall of the service corridor (story/WallRecording.js).
+registerItem({id:'wall-tape',name:'牆裡的錄音',icon:'tape',from:'四樓檢修廊，貼著牆錄的。',
+  text:'四下，停，九下。三個地方錄到的都一樣。\n技師說，管線不會數數。',
+  has:manager=>!!manager.runSave.evidence?.['paper:wall-tape']});

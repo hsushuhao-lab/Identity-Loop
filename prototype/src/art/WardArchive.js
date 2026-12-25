@@ -3,7 +3,6 @@ import {Group} from 'three';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {addModel} from './NightFurnishings.js';
 import {printed,face} from './LiftLanding.js';
-import {files} from '../story/WardWitnesses.js';
 
 const ink=0x27332f,green=0x456862,ivory=0xc6c4ad,brass=0xa58b56,red=0x883b32;
 function sign(parent,title,sub,w,x,y,z,yaw=0){
@@ -75,48 +74,14 @@ function phone(s){
  s.cylinder(.491,1.096,-.026,.065,.065,.005,ink);
  s.ring(.414,1.014,-.026,.047,.01,ivory);
 }
-function evidenceArt(prop,id){
- if(id==='lift'){
-   const seal=printed(280,224,c=>{
-     c.fillStyle='#d1b98c';c.fillRect(0,0,280,224);
-     c.strokeStyle='#883e2a';c.lineWidth=3;c.strokeRect(9,9,262,206);
-     c.textAlign='center';c.fillStyle='#853627';c.font='bold 44px serif';c.fillText('封 存',140,62);
-     c.fillStyle='#433429';c.font='bold 22px serif';c.fillText('四樓病房　運送專用',140,104);
-     c.font='bold 20px monospace';c.fillText('MH-2018-09',140,135);
-     c.fillText('2018 . 10 . 13',140,181);
-     c.beginPath();c.arc(206,164,37,0,Math.PI*2);c.stroke();
-   });
-   face(prop,seal,.42,.336,-.014,1.13,.201).rotation.z=-.066;
- }else if(id==='news'){
-   const clipping=printed(260,347,c=>{
-     c.fillStyle='#cebd96';c.fillRect(0,0,260,347);
-     c.fillStyle='#392e21';c.font='bold 18px serif';c.fillText('地方晚報　2018.10.14',18,26);
-     c.font='bold 28px serif';c.fillText('昏迷病人自行出院？',17,70,228);
-     c.fillRect(17,96,221,3);c.fillRect(18,114,110,82);
-     c.fillStyle='#988a72';
-     for(let i=0;i<4;i++)for(let j=0;j<3;j++)c.fillRect(24+i*26,120+j*25,15,15);
-     c.fillStyle='#54483a';
-     for(let i=0;i<24;i++)for(const x of [18,135])if(i>8||x>18)c.fillRect(x,115+i*9,81+i*17%19,4);
-     c.save();c.translate(127,199);c.rotate(-.19);
-     c.fillStyle='#e6d2a9';c.fillRect(-90,-37,180,74);
-     c.strokeStyle='#8a251c';c.lineWidth=5;c.strokeRect(-87,-34,174,68);
-     c.fillStyle='#8a251c';c.font='bold 48px serif';c.textAlign='center';c.fillText('撤 稿',0,16);c.restore();
-   });
-   face(prop,clipping,.366,.489,0,1.61,-.161).rotation.z=-.044;
- }else{
-   const frost=printed(240,240,c=>{
-     const gradient=c.createRadialGradient(118,97,66,120,117,156);
-     gradient.addColorStop(0,'#cbe6de08');gradient.addColorStop(1,'#b8c9bd99');
-     c.fillStyle=gradient;c.fillRect(0,0,240,240);
-     c.fillStyle='#d8dfcb4a';
-     for(let i=0;i<320;i++)c.fillRect(i*53%241,i*i*113%239,1,1+(i%8));
-     c.fillStyle='#5b2d2499';
-     for(const [x,y,w,h,a] of [[73,137,22,24,0],[91,110,5,18,.41],[78,96,4,23,.23],[65,99,4,21,.10],[53,109,4,17,-.12],[46,136,6,15,-.7]]){
-       c.beginPath();c.ellipse(x,y,w,h,a,0,Math.PI*2);c.fill();
-     }
-   });
-   face(prop,frost,.87,.927,0,1.355,.517);
- }
+function serviceSeal(prop){
+ const seal=printed(280,224,c=>{
+   c.fillStyle='#d1b98c';c.fillRect(0,0,280,224);
+   c.strokeStyle='#883e2a';c.lineWidth=3;c.strokeRect(9,9,262,206);
+   c.textAlign='center';c.fillStyle='#853627';c.font='bold 48px serif';c.fillText('停 用',140,92);
+   c.fillStyle='#433429';c.font='bold 26px serif';c.fillText('請搭客用電梯',140,152);
+ });
+ face(prop,seal,.42,.336,-.014,1.13,.201).rotation.z=-.066;
 }
 export function buildWardArchive(zone,walls){
  const g=zone.zoneGroup,gf=zone.gf;
@@ -153,35 +118,33 @@ export function buildWardArchive(zone,walls){
  inlay.name='WardWingDirections';
  const lintel=addModel(g,'4b-lintel',s=>s.box(0,0,0,2,.73,.22,green));
  lintel.position.set(9.65,2.835,2);
- sign(g,'四樓病房・家屬區','← 404 家屬等候　↑ 停用貨梯',1.67,9.65,2.69,1.86,Math.PI);
+ sign(g,'四樓病房・家屬區','← 家屬室　↑ 停用貨梯',1.67,9.65,2.69,1.86,Math.PI);
  const frame=addModel(g,'4b-dispensary-lintel',s=>s.box(0,0,0,.22,.93,1.88,green));
  frame.position.set(11.55,2.735,6.22);
- sign(g,'配藥室','退藥盤・停電處理單',1.12,11.416,2.62,6.22,-Math.PI/2);
+ sign(g,'配藥室','停用',1.12,11.416,2.62,6.22,-Math.PI/2);
  sign(g,'← 家屬區　　電梯 →','家屬室・配藥室　／　值班室',1.62,7.02,2.18,1.86,Math.PI);
  sign(g,'病房 401–409 ↑','護理站 ←　　家屬區 →',1.5,4.4,2.06,.142);
  sign(g,'護理站 ↑　病房 →','右轉走玻璃門　／　家屬區直行到底右轉',2.54,2.85,2.58,.142);
  sign(g,'← 病房・護理站','出門左轉　直走到底可回電梯廳',1.9,9.65,2.73,2.14);
  const familyFrame=addModel(g,'4f-family-lintel',s=>s.box(0,0,0,.22,.93,1.96,green));
  familyFrame.position.set(11.55,2.735,3.395);
- sign(g,'家屬室','剪報・家屬電話',1.64,11.41,2.65,3.4,-Math.PI/2);
+ sign(g,'家屬室','等候・電話',1.64,11.41,2.65,3.4,-Math.PI/2);
  sign(g,'電梯廳 →','右轉後經護理站前廳',1.45,11.69,2.62,6.22,Math.PI/2);
- sign(g,'404　／　夜間等候','紅燈只錄音　請勿代答',1.9,13.76,1.84,2.14);
- sign(g,'配藥室　／　交還窗','停電時關門　只取外盤',1.78,14.23,1.78,4.93);
- sign(g,'← 404 A 床','呼叫燈亮時　請勿代答',1.96,-4.17,2.50,-15.85);
+ sign(g,'家屬室','夜間等候請坐這裡',1.9,13.76,1.84,2.14);
+ sign(g,'配藥室','領藥請到護理站',1.78,14.23,1.78,4.93);
+ sign(g,'← 404 病房','405 病房 →',1.96,-4.17,2.50,-15.85);
 
  const root=new Group();root.name='OldWard4B';g.add(root);
- for(const [id,build,x,z,yaw,w,d,h,sub] of [
-   ['news',phone,15.82,3.47,-Math.PI/2,1.42,.66,2.24,'撤稿剪報　／　2018.10.14'],
-   ['lift',elevator,9.91,10.55,Math.PI,2.84,.48,2.47,'B2    /    02 : 15'],
-   ['cooler',fridge,15.66,7.33,-Math.PI/2,1.21,1,2.28,'四樓病房　／　02 : 30']
+ for(const [id,build,x,z,yaw,w,d,h,title,sub] of [
+   ['phone',phone,15.82,3.47,-Math.PI/2,1.42,.66,2.24,'家屬電話','撥 0 轉總機'],
+   ['lift',elevator,9.91,10.55,Math.PI,2.84,.48,2.47,'貨梯','停用'],
+   ['cooler',fridge,15.66,7.33,-Math.PI/2,1.21,1,2.28,'藥品冰箱','停用']
  ]){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;
    prop.name='Ward4B_'+id;
-   if(id==='news')hospitalPhone(prop,'404').root.position.set(-.29,.926,0);
-   evidenceArt(prop,id);
-   prop.userData={type:'ward4b_file',interactable:true,id:'4b:'+id,label:'查閱　'+files[id][0]};
-   zone.interactables.push(prop);
+   if(id==='phone')hospitalPhone(prop,'家屬室').root.position.set(-.29,.926,0);
+   if(id==='lift')serviceSeal(prop);
    const sideways=Math.abs(Math.sin(yaw))>.5;
    CollisionFactory.addBox(zone.colliders,x,1,z,sideways?d:w,2,sideways?w:d);
    if(id!=='lift'){
@@ -189,9 +152,9 @@ export function buildWardArchive(zone,walls){
        for(const side of [-1,1])s.box(.466*side,h-.185,0,.031,.38,.03,brass);
        s.box(0,h,0,1.34,.34,.04,ink);
      });
-     post.position.z=id==='news'?-.25:0;
+     post.position.z=id==='phone'?-.25:0;
    }
-   sign(prop,files[id][0],sub,id==='lift'?1.21:1.32,0,h,id==='lift'?.141:id==='news'?-.226:.025);
+   sign(prop,title,sub,id==='lift'?1.21:1.32,0,h,id==='lift'?.141:id==='phone'?-.226:.025);
  }
  const shelf=addModel(root,'old4b-compounding',s=>{
    s.box(0,.45,0,2.36,.90,.61,green);

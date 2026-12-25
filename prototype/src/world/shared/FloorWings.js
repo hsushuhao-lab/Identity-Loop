@@ -344,6 +344,57 @@ export function addWing(zone,spec){
   return wing;
 }
 
+/** Some wall pieces are streamed in after the doors were cut. Whatever of them hangs in or
+    over a doorway goes: whole pieces up to a door's size, and the stretch across it of anything longer. */
+export function clearDoorways(zone,root){
+  const openings=(zone.wings||[]).flatMap(w=>w.openings);
+  if(!openings.length||!root)return 0;
+  root.updateWorldMatrix(true,true);
+  let gone=0;
+  const p=new V(),box=new B();
+  root.traverse(mesh=>{
+    if(!mesh.isMesh||mesh.isInstancedMesh||!mesh.geometry?.attributes?.position)return;
+    const near=openings.filter(o=>{
+      if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+      return box.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld).intersectsBox(volumeOf({...o,height:2.78,reach:.8}));
+    });
+    if(!near.length)return;
+    const source=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry,position=source.attributes.position,count=position.count;
+    // Pieces are what hangs together: corners at the same place belong to one piece.
+    const owner=new Int32Array(count).map((_,i)=>i),seen=new Map();
+    const find=i=>{while(owner[i]!==i)i=owner[i]=owner[owner[i]];return i;};
+    for(let i=0;i<count;i++){
+      const key=[position.getX(i),position.getY(i),position.getZ(i)].map(v=>Math.round(v*2000)).join();
+      if(seen.has(key))owner[find(i)]=find(seen.get(key));else seen.set(key,i);
+      if(i%3===2){owner[find(i)]=find(i-1);owner[find(i-1)]=find(i-2);}
+    }
+    const boxes=new Map();
+    for(let i=0;i<count;i++){
+      const id=find(i);if(!boxes.has(id))boxes.set(id,new B().makeEmpty());
+      boxes.get(id).expandByPoint(p.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld));
+    }
+    const drop=new Set();
+    for(const [id,b] of boxes)for(const o of near){
+      const along=o.axis==='x'?'x':'z',volume=volumeOf({...o,height:2.78,reach:.8});
+      volume.min[along]-=.04;volume.max[along]+=.04;
+      if(b.intersectsBox(volume)&&b.max[along]-b.min[along]<2.4)drop.add(id);
+    }
+    if(drop.size){
+      const keep=[];for(let i=0;i<count;i+=3)if(!drop.has(find(i)))keep.push(i,i+1,i+2);
+      const geometry=new THREE.BufferGeometry();
+      for(const [name,a] of Object.entries(source.attributes)){
+        const data=new a.array.constructor(keep.length*a.itemSize);
+        const plain=!a.isInterleavedBufferAttribute;
+        keep.forEach((from,to)=>{for(let c=0;c<a.itemSize;c++)data[to*a.itemSize+c]=plain?a.array[from*a.itemSize+c]:a.getComponent(from,c);});
+        geometry.setAttribute(name,new THREE.BufferAttribute(data,a.itemSize,plain&&a.normalized));
+      }
+      mesh.geometry=geometry;gone+=drop.size;
+    }
+    for(const o of near)if(cutSurface(mesh,volumeOf(o),o.axis))gone++;
+  });
+  return gone;
+}
+
 // A room round the corner costs nothing: it is drawn only from inside, or from
 // where its doorway can be looked through.
 export function showWings(zone,eye){

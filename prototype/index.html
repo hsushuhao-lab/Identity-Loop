@@ -133,6 +133,7 @@
     </section>
   </div>
   <!-- 3D Canvas Viewport -->
+  <div id="floor-veil" aria-hidden="true"></div>
   <div id="canvas-container"></div>
   <noscript>Identity Loop 需要啟用 JavaScript 才能遊玩。</noscript>
 
@@ -348,12 +349,13 @@
           <strong>值班手冊｜交班附註</strong><br>
           若桌上空著，不必再找離開的人。今晚的鑰匙與感應卡收在旁邊的值班櫃；系統登入卡則習慣收在書桌下方活動櫃。<br>
           <div class="riddle-slip">
-            「四位守門者，只記得今晚開始的那一刻。」<br>
-            <small>今日交班開始：17:00｜院內資料保密・禁止外洩</small>
+            值班櫃的密碼沒有換過：交班開始的時間，四位數。<br>
+            <small>今日交班開始：17:00</small>
           </div>
         </div>
       </div>
 
+      <div id="log-key-reminder" role="status" hidden><b>別忘了拿鑰匙</b>值班室鑰匙和感應卡在旁邊的值班櫃裡。先登入桌上的終端，再去開櫃子。密碼是交班開始的時間，四位數。</div>
       <div class="book-actions">
         <button id="btn-close-log" class="btn-secondary">關閉檢視</button>
         <button id="btn-sign-log" class="btn-primary">✍️ 簽名並加蓋值班到勤章</button>
@@ -542,11 +544,9 @@
         <button id="btn-close-archive" class="btn-win-close" aria-label="關閉文件">✕</button>
       </div>
       <div id="archive-document-page" class="archive-document-page" tabindex="0" aria-label="文件內文"></div>
-      <button id="btn-archive-listen" type="button" hidden>聽畫框背後的敲擊聲　<kbd>E</kbd></button>
       <div class="archive-reader-footer">
         <button id="btn-archive-prev" class="btn-secondary">上一頁</button>
         <span id="archive-page-indicator" aria-live="polite">1 / 1</span>
-        <button id="btn-archive-compare" class="btn-primary" hidden>比對兩聯</button>
         <button id="btn-archive-next" class="btn-primary">下一頁</button>
       </div>
     </div>

@@ -126,9 +126,9 @@ function coffin(s){
 }
 
 const sites={
-  first_campus_3f:[21.74,-2.29,Math.PI,'本院先靈'],
+  first_campus_3f:[21.74,-2.29,Math.PI,'無名之靈'],
   phantom_6f:[-2.24,-13.42,0,'無名之靈'],
-  b1_dispatch_hub:[5.25,-16.36,0,'行路平安'],
+  b1_dispatch_hub:[5.25,-16.36,0,'一路好走'],
   b2_archive:[-4.36,-9.3,Math.PI/2]
 };
 const panes={

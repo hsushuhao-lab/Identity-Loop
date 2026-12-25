@@ -154,12 +154,6 @@ export function applyFirstFloorArt(level) {
       const line=new THREE.Mesh(new THREE.BoxGeometry(.061-i*.006,.001,.004),m.wallDark);
       line.position.set(.238,.025+i*.003,-.041+i*.017);dripTray.add(line);
     }
-    dripTray.userData={interactable:true,id:'ADMIN_WINDOW_RAIN_LEDGER',type:'archive_document',
-      label:'查看窗台的雨水巡查紙',documentTitle:'行政走廊・窗台漏雨紀錄',pages:[
-        '窗框西側，雨後積水。淺盤擦乾，巡房時再量。前一班把盤底的刻度補了一道鉛筆線。',
-        '17:00　半格。23:55　兩格。03:30　盤子空了。最後一筆寫著「水在窗外往上走」。'
-      ]};
-    level.interactables.push(dripTray);
     centers.forEach(x => {
       box(x,1.83,-2.195,.04,1.38,.045);
       box(x,1.83,-2.19,2.5,.035,.045);
@@ -182,7 +176,7 @@ export function applyFirstFloorArt(level) {
     for(let line=0;line<7;line++) box(x,2.17-line*.055,8.229,.29-(line%3)*.04,.006,.002,m.wallDark);
   }
   // Public administrative notices are distinct from the duty instructions inside 316.
-  [[5.26,'行政公告','ADMINISTRATION']].forEach(([x,title,subtitle]) => {
+  [[5.26,'行政公告','值班請簽全名']].forEach(([x,title,subtitle]) => {
     box(x,1.92,2.255,2.2,1.05,.045,m.floorWood);
     const canvas=document.createElement('canvas');
     canvas.width=1024; canvas.height=512;

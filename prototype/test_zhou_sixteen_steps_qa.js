@@ -15,7 +15,7 @@ assert.deepEqual([...expected.filter(s=>!extra.includes(s))].sort(),[...old].sor
 // What the doctor of this shift may not read about before the sign-out: their own name and number.
 const forbidden=/周啟文|MED-880217|THE WARNING|車次 094|身分已/;
 const storage=value=>({value,getItem(key){assert.equal(key,IDENTITY_STORAGE_KEY);return this.value;},setItem(_,value){this.value=value;}});
-const bindings=[['ER_NURSE_COMPUTERS'],['ER_DOCTOR_CHARTING']];
+const bindings=[['ER_DESK_PHONE'],['ER_DOCTOR_CHARTING']];
 const marks=['ZHOU_WARNING_SENT','ZHOU_WARNING_READBACK_CONFIRMED'];
 for(const [k,step] of extra.entries()){
  assert.equal(WORLD_SPAWNS[ROUTE_STEPS[step].spawn].zoneId,ROUTE_STEPS[step].zoneId);

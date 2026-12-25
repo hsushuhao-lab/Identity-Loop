@@ -53,7 +53,7 @@ await test('Zhou bedside handoff: the open sheet is only in his hands after both
  await screen.begin();assert.match(screen.text,/你的單還開著/);await screen.finish();
  assert.equal(state.getFlag('ER0033_SLIP_COLLECTED'),true);
  assert.equal(d.step,'ZHOU_1F_WARNING_CALL');assert.equal(d.awaitingZone,null,'the next call is answered on the same floor');
- assert.equal(d.bindingFor().id,'ER_NURSE_COMPUTERS');assert.equal(state.getFlag('PHONE_RING_ACTIVE'),true,'and it rings');
+ assert.equal(d.bindingFor().id,'ER_DESK_PHONE');assert(d.bindingFor().also.includes('ER_NURSE_COMPUTERS'),'the nurse beside it still answers');assert.equal(state.getFlag('PHONE_RING_ACTIVE'),true,'and it rings');
  await screen.begin();await screen.finish();
  assert.equal(state.getFlag('ZHOU_WARNING_SENT'),true);assert.equal(d.step,'ZHOU_2F_WARNING_READBACK');assert.equal(d.awaitingZone,null);
  assert.equal(router.activeZoneId,'first_campus_2f');assert.equal(d.bindingFor().id,'ER_DOCTOR_CHARTING');

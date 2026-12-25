@@ -67,13 +67,12 @@ jobs:
         env:
           RELEASE_BROWSER: chromium
         run: node scripts/test-public-release.mjs https://hsushuhao-lab.github.io/Identity-Loop/ qa-results/public-openings/ordinary
-      - name: Play the published callback and both skybridge crossings
+      - name: Answer the published 316 call and cross the skybridge both ways
         if: ${{ !cancelled() && steps.live.outcome == 'success' }}
         working-directory: prototype
         env:
           SITE: https://hsushuhao-lab.github.io/Identity-Loop/
         run: |
-          node scripts/test-flask-records.mjs "$SITE" qa-results/public-callback
           node scripts/test-316-phone-browser.mjs qa-results/public-call-priority "$SITE"
           node scripts/test-east-bank-browser.mjs qa-results/public-bridge "$SITE"
       - uses: actions/upload-artifact@v4

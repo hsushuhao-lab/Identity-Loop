@@ -130,14 +130,12 @@ try{
   await page.locator('#btn-close-memory').click();return {pages,bookSeparateFromAlbum:true};
  });
  await start('ZHANG');await seed('M3');
- await check('First 2F triage note, entry photograph/plant and uncluttered bed headwall',async()=>{
+ await check('2F entry photograph/plant and uncluttered bed headwall',async()=>{
   await page.evaluate(()=>window.__storyQA.worldRouter.teleportToSpawn('first_2f_lift'));
-  const hit=await aim('NIGHT_NOTE_first_campus_2f');await shot('2f-triage-east-wall');await page.keyboard.press('KeyE');
-  await page.locator('#archive-modal.active').waitFor();assert.match(await page.locator('#archive-document-page').innerText(),/0217/);await page.locator('#btn-close-archive').click();
   const photo=await aim('ER_ARRIVAL_PHOTO');await shot('2f-entry-photo-and-plant');await page.keyboard.press('KeyE');
   await page.locator('#memory-modal.active').waitFor();await page.waitForFunction(()=>document.getElementById('memory-frame-canvas').dataset.mediaLoaded==='true');await page.locator('#btn-close-memory').click();
   await page.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(10.5,1.7,6);q.lookAt([10,1.65,9.1]);});await shot('er-poster-clear-of-headwall');
-  return {hit,photo};
+  return {photo};
  });
  for(const identity of ['ZHANG','LI','ZHOU','CHEN']){
   await start(identity);await seed('M1');

@@ -426,7 +426,7 @@ export class FPSController {
           if(e.repeat||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||
              e.target?.matches?.('input,select,textarea,[contenteditable]'))break;
           this.refreshAim();
-          this.beginInteract();
+          this.interact();
           break;
       }
     }, { passive: false });
@@ -439,7 +439,6 @@ export class FPSController {
         case 'KeyD': case 'ArrowRight': this.keys.right = false; break;
         case 'ShiftLeft': case 'ShiftRight': this.keys.shift = false; break;
         case 'KeyZ': this.zooming = false; break;
-        case 'KeyE': this.finishInteract(false); break;
       }
     });
     globalThis.window?.addEventListener?.('blur', () => {this.resumeLock=false;this.resetInput();});
@@ -459,7 +458,6 @@ export class FPSController {
   }
 
   resetInput() {
-    this.cancelInteraction();
     this.dragging = false;
     for (const key of Object.keys(this.keys)) this.keys[key] = false;
     this.touchMove.x = this.touchMove.z = 0; this.touchRun = false;
@@ -478,33 +476,6 @@ export class FPSController {
   // Mouse events can precede the next rendered frame on a slow GPU.
   refreshAim() {
     if (this.aimChanged) this.updateRaycast();
-  }
-
-  // Only shared, non-mission props have a hold action. A story target
-  // responds on keydown, with no timer and no second handler on keyup.
-  beginInteract() {
-    const target=this.currentInteractable;
-    const hold=target&&this.holdAction?.(target);
-    if(!hold){this.interact();return;}
-    this.cancelInteraction();
-    this.press={target,hold,timer:setTimeout(()=>this.finishInteract(true),550)};
-  }
-
-  cancelInteraction() {
-    if(!this.press)return;
-    clearTimeout(this.press.timer);
-    this.press=null;
-  }
-
-  finishInteract(held) {
-    if(!this.press)return;
-    const {target,hold}=this.press;
-    this.cancelInteraction();
-    if(!this.enabled||this.mouseLookBlocked?.())return;
-    this.refreshAim();
-    if(this.currentInteractable!==target)return;
-    if(held)hold();
-    else this.interact();
   }
 
   interact() {
@@ -864,7 +835,6 @@ export class FPSController {
 
     this.highlightSurface?.(litSurface);
     if (foundInteractable !== this.currentInteractable) {
-      this.cancelInteraction();
       this.currentInteractable = foundInteractable;
       if (this.onHoverChange) this.onHoverChange(foundInteractable);
     }

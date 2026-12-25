@@ -1,73 +1,68 @@
+// The child's thread is closed: her drawings, her nine keepsakes and the files of the old
+// ward are on no floor, nobody brings them up, and a shift saved in the middle of it loads.
 import assert from 'node:assert/strict';
-import {Scene,PerspectiveCamera,Vector3} from 'three';
+import {existsSync,readFileSync} from 'node:fs';
+import {Scene,PerspectiveCamera} from 'three';
 import {IdentityManager} from '../src/core/IdentityManager.js';
+import {PersistentMemory} from '../src/core/PersistentMemory.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
-import {FPSController} from '../src/player/FPSController.js';
-import {addRestingGuard,postWitness} from '../src/art/NightWitnesses.js';
-import {people} from '../src/story/NightInterviews.js';
+import {addShiftCast} from '../src/art/ShiftCast.js';
 import {nightEntries} from '../src/story/NightPromises.js';
-import {setKeepsakes} from '../src/art/XiaomanKeepsakes.js';
-import {keepsakes,readKeepsake,answerKeepsake,clueKey,memoryKey} from '../src/story/XiaomanKeepsakes.js';
+import {reviewDossier,archiveEnding,rules} from '../src/story/WardTape.js';
+import {violations} from '../src/story/ShiftWarning.js';
+import {conversation} from '../src/story/WardWitnesses.js';
+import {people} from '../src/story/NightInterviews.js';
 
-let current;
-const store={getItem:()=>current,setItem:(_,value)=>{current=value;}};
-const m=IdentityManager.createForTest('LI',store);
-const seed=m.runSave.runSeed;
-const miss=(m,id)=>answerKeepsake(m,id,(keepsakes[id].right+1)%3);
-assert.equal(miss(m,'clerk').reply,'「小滿不是這樣說的」');
-assert.equal(miss(m,'er').reply,'「這樣小滿會不開心」');
-const resumed=new IdentityManager(store);
-assert.equal(resumed.runSave.runSeed,seed);
-assert(answerKeepsake(resumed,'er',keepsakes.er.right).correct);
-assert.equal(miss(resumed,'er'),undefined);
-assert.equal(miss(resumed,'cleaner').reply,'「小滿要來了」');
-assert.equal(miss(resumed,'log').visit,true);
-assert.equal(resumed.runSave.xiaomanMistakes,4);
-assert(!resumed.runSave.evidence['rule:rollcall']);
-for(const id of ['clerk','watch','log'])assert(answerKeepsake(resumed,id,keepsakes[id].right).correct);
-assert(resumed.runSave.evidence['rule:homecoming']);
-assert.equal(resumed.currentRouteStep,'M1');
-assert.equal(resumed.runSave.currentRouteStep,0);
-assert.equal(resumed.runSave.m1HandoffCheckpoint,null);
-resumed.startNewRun({restart:true});
-assert(!resumed.runSave.xiaomanMistakes);
-assert(!resumed.runSave.evidence['rule:homecoming']);
-console.log('PASS wrong answers 1–4, cross-character save, single-credit memories, reset');
+for(const file of ['art/ChalkPages','art/XiaomanKeepsakes','art/WindowSeat','art/FlaskKeepsakes','story/XiaomanKeepsakes','story/NameTrail','story/NightFinds','story/FlaskPhone','story/FlaskRecords','story/LoadFlaskStory','story/FlaskProgress','ui/FlaskStampInspection'])
+ assert(!existsSync(new URL('../src/'+file+'.js',import.meta.url)),file);
+const loop=readFileSync(new URL('../src/FrameLoop.js',import.meta.url),'utf8');
+assert.doesNotMatch(loop,/setKeepsakes|installChalkPage/);
+
+let json;const store={getItem:()=>json,setItem:(_,value)=>{json=value;}};
+for(const role of ['LI','ZHANG','ZHOU','CHEN']){
+ let m=IdentityManager.createForTest(role,store);
+ m.runSave.xiaomanMistakes=3;
+ m.runSave.wardTape={stage:'done',audio:true,trace:true,mother:'voice',partner:'lin',print:true};
+ for(const id of ['rule:keepsake:clerk','rule:voice:clerk','rule:homecoming','rule:chalk:office','rule:chalk:ward','rule:chalk:lobby','rule:gallery:first_campus_1f',
+   '4b:ring','4b:mother','4b:order','4b:board','4b:news','4b:lift','4b:cooler','ally:lin','stairs:first_campus_4f','found:first_campus_4f'])
+   m.recordEvidence({id,category:'witness',milestone:m.currentRouteStep,visibleText:'舊存檔 '+id});
+ const step=m.currentRouteStep,seed=m.runSave.runSeed;
+ m=new IdentityManager(store);
+ const run=m.runSave;
+ assert.equal(run.runSeed,seed);assert.equal(m.currentRouteStep,step);
+ assert(nightEntries(run.evidence).some(entry=>entry.id==='rule:voice:clerk'),'what was written down stays in the notebook');
+ assert(violations(run)>=0);
+ // Whoever promised to come to B2 still does, and the case can still be filed.
+ const report=reviewDossier(run);
+ assert(report.corroborated&&/林婉真已送達/.test(report.body));
+ assert.doesNotMatch(report.body,/小滿|2018/);
+ assert.equal(archiveEnding(run),'');
+ for(const zone of Object.keys(people)){
+   const talk=conversation(zone,run);
+   assert(!talk.options.some(([,key])=>['ask','ally','silence','call'].includes(key)),zone);
+   assert.doesNotMatch(talk.opening+talk.options.flat().join(''),/小滿|404/);
+ }
+ m.startNewRun({restart:true});
+ assert(!m.runSave.xiaomanMistakes&&!m.runSave.evidence['rule:homecoming']);
+}
+assert(rules.length>=6&&rules.every(rule=>rule.length>=10));
 
 const ctx=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 global.document={addEventListener(){},querySelector:()=>null,createElement:()=>({getContext:()=>ctx})};
-const floors=new Set(Object.values(keepsakes).map(k=>k.floor));
-for(const floor of floors){
- const camera=new PerspectiveCamera(68,1.6,.05,100);
- const c=new FPSController(camera,{addEventListener(){}},[],[]);
- const zone=new WorldRouter(new Scene(),camera,c).loadZone(floor);
- if(people[floor])postWitness(zone,floor,0);
- if(floor==='second_campus_2f')addRestingGuard(zone);
- const before=zone.colliders.length;
- setKeepsakes(zone,floor,m.runSave);
- setKeepsakes(zone,floor,m.runSave);
- const ids=Object.keys(keepsakes).filter(id=>keepsakes[id].floor===floor);
- assert.equal(zone.keepsakes.length,ids.length,floor);
- assert.equal(zone.colliders.length,before);
- zone.zoneGroup.updateMatrixWorld(true);
- for(const id of ids){
-   const item=zone.interactables.find(o=>o.userData?.keeper===id);
-   const at=item.getWorldPosition(new Vector3());
-   at.y+=.11;
-   let visible=0;
-   for(let i=0;i<12;i++){
-     const x=at.x+1.31*Math.cos(i*Math.PI/6),z=at.z+1.31*Math.sin(i*Math.PI/6);
-     if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;
-     c.teleport(x,1.7,z);camera.lookAt(at);c.updateRaycast();
-     if(c.currentInteractable===item.userData)visible++;
-   }
-   console.log('item',id,at.toArray(),visible);
-   assert(visible,id+' unreachable');
-   readKeepsake(m,id);
-   assert(nightEntries(m.runSave.evidence).some(entry=>entry.id===clueKey(id)));
-   assert.equal(keepsakes[id].answers.length,3);
-   assert(keepsakes[id].answers[keepsakes[id].right]);
-   assert(!m.runSave.evidence[memoryKey(id)]);
- }
+for(const floor of ['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f']){
+ const zone=new WorldRouter(new Scene(),new PerspectiveCamera(),null).loadZone(floor);
+ addShiftCast(zone,floor);
+ for(const {userData:data} of zone.interactables)
+   assert(!['keepsake','chalk_page','ward4b_file','flask_record','rain_boots'].includes(data?.type),floor+' '+data?.id);
 }
-console.log('PASS nine physical items and journal hints');
+// The errand of the seventh drawer went with it. Its notes stay in an old notebook, and the
+// amber lamp on the 316 phone is lit by the story's own call and by nothing else.
+{
+ const kept=new Map(),storage={getItem:key=>kept.get(key)??null,setItem:(key,value)=>{kept.set(key,value);}};
+ const first=new PersistentMemory(storage);
+ for(const id of ['FLASK_316','FLASK_302','FLASK_CALL_TEA'])first.addJournalNote(id,'舊存檔');
+ first.save();
+ assert.deepEqual(new PersistentMemory(storage).data.journalNotes.map(note=>note.id),['FLASK_316','FLASK_302','FLASK_CALL_TEA']);
+ assert.match(loop,/deskLamp\.material\.emissiveIntensity=ringing&&identityRouteDirector\?\.bindingFor\(\)\?\.id==='316_PHONE'\?pulse:0/);
+}
+console.log('PASS the retired thread is on no floor, in no conversation, and older saves load with their notes');

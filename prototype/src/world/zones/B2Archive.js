@@ -39,13 +39,13 @@ export class B2Archive {
     solid(passage,m.wallDark,[0,1.55,5.6],[1.72,3.1,.12]);
     solid(passage,m.floorTile,[0,-.05,3.8],[1.72,.1,3.6]);
     this.gf.buildCeilingLight(passage,0,3,4.25,.4,1.1,0x90a98e);
-    SignAnchor.buildWallPlaque({scene:passage,x:0,y:2.73,z:5.49,rotationY:Math.PI,width:1.1,height:.28,code:'↑',title:'員工電梯',subtitle:'STAFF LIFT'});
+    SignAnchor.buildWallPlaque({scene:passage,x:0,y:2.73,z:5.49,rotationY:Math.PI,width:1.1,height:.28,code:'↑',title:'員工電梯',subtitle:''});
 
     for(const z of [-1,-6,-11])this.gf.buildCeilingLight(this.zoneGroup,0,3.15,z,.55,2.6,0x6b5146);
 
     SignAnchor.buildWallPlaque({
       scene:this.zoneGroup,x:-4.838,y:2.1,z:.8,rotationY:Math.PI/2,width:1.25,height:.42,
-      code:'B2',title:'封存隔離層',subtitle:'ARCHIVE / ISOLATION',header:'資料不存在於現行樓層圖'
+      code:'B2',title:'封存隔離層',subtitle:'1998 夜班卷宗',header:'病歷管理室'
     });
 
     const frame=solid(this.zoneGroup,m.wallDark,[0,1.25,-14.65],[3.4,2.5,.15]);
@@ -57,7 +57,7 @@ export class B2Archive {
     mirror.name='B2_ArchiveMirror_Surface';mirror.position.set(0,1.23,-14.56);this.zoneGroup.add(mirror);
     SignAnchor.buildWallPlaque({
       scene:this.zoneGroup,x:0,y:2.36,z:-14.52,rotationY:0,width:1.45,height:.42,
-      code:'B2',title:'封存驗證區',subtitle:'ARCHIVE MIRROR',header:''
+      code:'B2',title:'封存驗證區',subtitle:'1998 夜班名冊',header:''
     });
 
     const desk=solid(this.zoneGroup,m.doorWood,[0,.78,-12.8],[2.2,.08,.88]);desk.name='B2_ArchiveDesk';
@@ -83,7 +83,7 @@ export class B2Archive {
     solid(this.exitHinge,m.stainless,[1.48,1.12,-.13],[.26,.05,.09]).name='B2_FireDoor_Handle';
     solid(this.exitHinge,m.wallDark,[1.48,.96,-.085],[.10,.16,.035]).name='B2_FireDoor_Lock';
     this.exitHinge.rotation.y=1.05;
-    SignAnchor.buildWallPlaque({scene:exitDoor,x:0,y:2.71,z:.061,rotationY:Math.PI,width:1.55,height:.38,code:'EXIT',title:'經由逃生門離開',subtitle:'ONE-WAY EXIT',header:'離開後無法返回 B2'});
+    SignAnchor.buildWallPlaque({scene:exitDoor,x:0,y:2.71,z:.061,rotationY:Math.PI,width:1.55,height:.38,code:'EXIT',title:'經由逃生門離開',subtitle:'單向門',header:'離開後無法返回 B2'});
     const returnHit=new THREE.Mesh(new THREE.BoxGeometry(1.78,2.30,.62),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     returnHit.position.set(0,1.15,1.18);
     returnHit.userData={interactable:true,id:'B2_ONE_WAY_EXIT',type:'b2_exit_door',label:'經由逃生門離開'};

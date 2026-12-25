@@ -86,27 +86,19 @@ for(const [zoneId,views] of Object.entries(shots)){
   if(zoneId==='first_campus_2f'){
     supported('ER_ExamChair',0);
     const wash=supported('ER_TreatmentWashStation',0);
-    const log=supported('ER_WASH_LOG',.886);
-    assert(wash.min.x<log.min.x&&wash.max.x>log.max.x&&wash.min.z<log.min.z&&wash.max.z>log.max.z);
+    assert(wash.max.x>wash.min.x);
+    assert(!root.getObjectByName('ER_WASH_LOG'),'the rinse sheet has nothing to say about the night');
     const examLedge=get('ER_ExamLedge'),ledge=bounds(examLedge);
     assert(ledge.min.z<8.30&&ledge.max.z>=8.30,'exam ledge enters the actual rear wall');
     const office=bounds(get('ER_OfficeChartingDetails'));
     assert(office.min.x>=12&&office.max.x<=14.02&&office.min.z>=-9.0&&office.max.z<=-8.05,
       'the lamp, papers and cabinet stay on the existing work desk');
-    const rail=get('ER_TreatmentWallRail'),poster=get('EraPosterFace/poster_05_derealization_dissociation');
-    const view=views.find(([name])=>name==='treatment');
-    assert.equal(obscuredSamples(root,view,poster).length,0,'treatment poster must be clear from the treatment viewpoint');
-    const railAt=rail.position.clone();
-    rail.position.set(3.5,1.32,-9.265);
-    rail.updateMatrixWorld(true);
-    const before=obscuredSamples(root,view,poster).filter(mesh=>mesh.parent===rail).length;
-    assert(before>0,'original treatment rail must reproduce the photographed obstruction');
-    rail.position.copy(railAt);rail.updateMatrixWorld(true);
-    clearSigns.push({name:poster.name,previousBlocked:before,nowBlocked:0,samples:49});
+    // One notice hangs here, about a patient without a name. The rest are gone.
+    get('ER_TreatmentWallRail');
+    for(const gone of ['01_restraint_sop','03_doppelganger_delusion','05_derealization_dissociation'])
+      assert(!root.getObjectByName('EraPosterFace/poster_'+gone),gone);
     for(const [posterId,perspective] of [
-      ['poster_08_er_jane_doe_triage',views.find(([name])=>name==='exam')],
-      ['poster_01_restraint_sop',['observation-poster',[10.676,5.339],[9.22,1.76,8.85]]],
-      ['poster_03_doppelganger_delusion',['office-poster',[15.204,-5.114],[15.78,1.62,-6.50]]]
+      ['poster_08_er_jane_doe_triage',views.find(([name])=>name==='exam')]
     ]){
       const face=get('EraPosterFace/'+posterId);
       const [,[x,z]]=perspective;
@@ -123,7 +115,7 @@ for(const [zoneId,views] of Object.entries(shots)){
     examLedge.position.x=examAt;examLedge.scale.x=examWidth;examLedge.updateMatrixWorld(true);
     clearSigns.find(sign=>sign.name===examFace.name).previousBlocked=oldExam;
   }else if(zoneId==='first_campus_1f'){
-    supported('FIRST_1F_REGISTRATION_SLIP',1.18);
+    assert(!root.getObjectByName('FIRST_1F_REGISTRATION_SLIP'));
     supported('First1F_WaitingSeatRow',0);
     const rows=[];
     root.traverse(mesh=>{if(mesh.name==='First1F_WaitingSeatRow')rows.push(mesh);});
@@ -161,4 +153,4 @@ if(output){
   mkdirSync(dirname(output),{recursive:true});
   writeFileSync(output,JSON.stringify(reports,null,2));
 }
-console.log('PASS supported furnishings, clear capture positions, four ER posters and the hillside exit sign; 3 historical obstructions reproduced');
+console.log('PASS supported furnishings, clear capture positions, the ER notice and the hillside exit sign; 2 historical obstructions reproduced');

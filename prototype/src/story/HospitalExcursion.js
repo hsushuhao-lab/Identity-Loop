@@ -35,7 +35,7 @@ export class HospitalExcursion {
       const undelivered=file.outcome!=='pending'&&!file.clues.includes('family404');
       const returnLine=undelivered?'404 的出院單在口袋裡。家屬室的母親還在等。':'門在背後關上。牆裡很安靜。';
       this.uiManager.showSubtitle('內心',entering
-        ?'小滿的便條「404 的出院單少了一角。風一吹，你就知道那一角在哪裡。」'
+        ?'門邊有張便條：「404 的出院單少了一角。讓風扇轉起來，就知道那一角在哪裡。」'
         :returnLine,6200);
       return true;
     }catch(error){

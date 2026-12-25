@@ -13,7 +13,7 @@ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
 try{
   const page=await browser.newPage({viewport:{width:960,height:540}});
   const results=[];
-  for(const [zone,id] of [['first_campus_3f','FLASK_316'],['first_campus_4f','FLASK_STATION'],['second_campus_5f','SECOND_CHEST_NAME_CLUE']]){
+  for(const [zone,id] of [['first_campus_3f','X3_MEMO'],['first_campus_4f','BED33_BOARD'],['second_campus_5f','SECOND_CHEST_NAME_CLUE']]){
     const t=report[zone].targets.find(row=>row.id===id);
     await page.goto('http://127.0.0.1:4284/?qa=story&mode=linear&zone='+zone,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.__storyQA?.controller&&!document.querySelector('#asset-loading-mask'),{},{timeout:60000});

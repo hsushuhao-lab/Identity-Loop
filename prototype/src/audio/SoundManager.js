@@ -377,21 +377,6 @@ export class SoundManager {
     } catch (e) {}
   }
 
-  playWindowSeat(late){
-    const ctx=this.ctx;
-    if(this.isMuted||ctx?.state!=='running')return;
-    for(const [i,hz] of [659.26,783.99,late?622.25:987.77].entries()){
-      const t=ctx.currentTime+[.12,.44,late?1.43:.9][i];
-      const note=ctx.createOscillator(),gain=ctx.createGain();
-      note.frequency.value=hz;
-      gain.gain.setValueAtTime(0,t);
-      gain.gain.linearRampToValueAtTime(.045,t+.012);
-      gain.gain.exponentialRampToValueAtTime(.0001,t+1.6);
-      note.connect(gain);gain.connect(this.destinationNode);
-      note.start(t);note.stop(t+1.6);
-    }
-  }
-
   playPaperSign() {
     if (!this.isAudioReady()) return;
     try {
@@ -549,7 +534,9 @@ export class SoundManager {
   playRelayCode(){
     const ctx=this.ctx;
     if(this.isMuted||ctx?.state!=='running')return;
-    for(const [delay,length] of [[0,.085],[.19,.085],[.44,.42]]){
+    // Four, a pause, nine: what was knocked from inside the door and answered outside it.
+    const beats=[...Array(4)].map((_,i)=>i*.15).concat([...Array(9)].map((_,i)=>1+i*.15)),length=.07;
+    for(const delay of beats){
       const t=ctx.currentTime+delay,tone=ctx.createOscillator(),gain=ctx.createGain();
       tone.frequency.value=480;
       gain.gain.setValueAtTime(0,t);

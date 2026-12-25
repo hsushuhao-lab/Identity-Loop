@@ -80,13 +80,6 @@ try{
  await face('staff:mother',[11.96,3.45],1.45);
  await shot('mother');await key('e');await verifyPortrait('mother');await shot('mother-dialogue');
  await key('1');await close();
- for(const [id,at,h] of [['news',[14.54,3.99],1.23],['cooler',[14.1,7.5],1.41],['lift',[9.63,8.61],1.43]]){
-   await face('4b:'+id,at,h);
-   await key('e');await dialog.waitFor({timeout:6500});
-   const blue=(await dialog.innerText()).includes('一截藍袖');
-   await key(id==='lift'&&!blue?'2':'1');await close();
-   console.log('PASS',id,await board.innerText());
- }
  await view([-5.46,1.7,-20.52],[-6.9,.92,-21.02]);
  await run(()=>window.frame());
  await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('Ward404A')?.userData.portraitReady,null,{timeout:25000});
@@ -94,18 +87,10 @@ try{
  await key('e');await verifyPortrait('bed-404');await shot('404-dialogue');
  await key('1');await close();
  await face('staff:mother',[11.96,3.45],1.45);await key('e');await verifyPortrait('mother');
- await key('1');assert.match(await dialog.innerText(),/陪病椅/);await close();
+ await key('1');assert.match(await dialog.innerText(),/409/);await close();
  assert.doesNotMatch(await board.innerText(),/帶給母親/);
  assert.deepEqual(await route(),before);
  console.log('PASS family completed without advancing the shift');
- await run(()=>{
-   const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;
-   for(const id of ['4b:ring','4b:mother'])q.identityManager.recordEvidence({id,category:'route',visibleText:'床邊'});
-   q.controller.teleport(5.34,1.7,-2.47);window.frame();
- });
- await face('staff:director',[5.34,-2.47],1.48);await shot('director');await key('e');
- await dialog.waitFor({timeout:6000});assert.match(await dialog.innerText(),/出院單/);
- await key('1');await close();
  await view([0,1.7,6],[5,1.6,6]);
  await page.waitForFunction(()=>!window.__storyQA.worldRouter.activeZoneInstance.scareCast.preparing,null,{timeout:15000});
  await run(()=>{

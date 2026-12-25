@@ -4,17 +4,17 @@ import {preloadArtPass2Image} from './ArtPass2Assets.js';
 // The same hospital commission runs from the ward to the old bridge. The ward
 // uses vitreous enamel, the ER a mechanical ticket drum, the bridge etched glass.
 const stations = {
-  ward: {title:'床頭呼叫盤', english:'WARD 04   /   CALL REGISTER', width:1.65, height:.68, ink:'#163e3c', trim:'#bbab75',
+  ward: {title:'床頭呼叫盤', english:'四樓護理站', width:1.65, height:.68, ink:'#163e3c', trim:'#bbab75',
     ZHANG:['床邊復歸', 'playBed33KnockPattern','408 的燈亮了。它旁邊還有一格，玻璃上的號碼被刮掉了。'],
     LI:['已覆核', 'playTerminalKey','燈才亮，覆核欄就有了一道勾。我把手縮回來。這一班還有誰能替我簽？'],
     ZHOU:['空格留影', 'playCameraShutter','我用玻璃邊框對齊兩排床號。快門響了一次，燈的餘像落在框外。'],
     CHEN:['移送方向', 'playCartWheelRattle','床號燈排成朝病房去的箭頭。我下意識替推床讓路，輪聲卻停在我腳邊。']},
-  er: {title:'急診候號機', english:'EMERGENCY   /   NIGHT ADMISSIONS', width:1.30, height:.77, ink:'#522e28', trim:'#e1a378',
+  er: {title:'急診候號機', english:'夜間急診', width:1.30, height:.77, ink:'#522e28', trim:'#e1a378',
     ZHANG:['床邊保留', 'playIntercomBurst','叫號聲過後，窗口吐出一張「陪同」票。我替病人把它拿低，才想起身旁的椅子一直是空的。'],
     LI:['已受理', 'playPaperSign','我還沒報到，號碼已經從候診翻到結案。紙上受理人的簽名，看起來像我太累時寫的。'],
     ZHOU:['重曝', 'playCameraShutter','滾筒只停了一次。票上卻壓著兩個錯開的零，像同一個人走進了兩次曝光。'],
     CHEN:['逆向移送', 'playTrolleyWheelPass','出口那一格倒著走號。我照習慣轉向救護車道，背後的輪子也跟著轉了彎。']},
-  bridge: {title:'跨院對景窗', english:'SKY PASSAGE   /   RIDGELINE STUDY', width:2.28, height:.79, ink:'#193643', trim:'#9eb8ab',
+  bridge: {title:'跨院對景窗', english:'跨院天橋', width:2.28, height:.79, ink:'#193643', trim:'#9eb8ab',
     ZHANG:['留燈', 'playBed33KnockPattern','對面只剩一扇窗亮著。我想等病人睡了再走。玻璃這一側，有人輕輕敲了三下。'],
     LI:['交接未完', 'playTerminalKey','刻線把兩院接得很準，交接欄卻少了一截。我聽見確認鍵響，缺口還在。'],
     ZHOU:['雙重地平線', 'playCameraShutter','我把刻在玻璃上的山稜對上遠山。第二條山線還在，像有人從旁邊半步的位置也拍了一張。'],
@@ -121,7 +121,7 @@ export function installNightStation(zone,kind,position,yaw=0) {
     const band=document.createElement('canvas');band.width=1024;band.height=64;
     const ink=band.getContext('2d');
     rule(ink,0,0,1024,64,spec.ink);
-    label(ink,'夜間掛號',24,47,40);label(ink,'NIGHT DESK',270,43,26,spec.trim,'monospace');
+    label(ink,'夜間掛號',24,47,40);
     label(ink,'取票後請至檢傷窗口　→',560,45,30);
     const print=new THREE.CanvasTexture(band);print.colorSpace=THREE.SRGBColorSpace;
     const fascia=new THREE.Mesh(new THREE.PlaneGeometry(2.14,.134),new THREE.MeshStandardMaterial({map:print,roughness:.56}));

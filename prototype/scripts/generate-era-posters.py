@@ -4,12 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1] / "public/assets/posters/era"
 POSTERS = [
     ("poster_01_restraint_sop", "保護性約束作業指引", "安全評估・持續觀察・解除優先", "精神科急性病房｜1997 修訂"),
-    ("poster_02_auditory_hallucination_knocking", "聽見不存在的聲音？", "談複雜幻聽與反覆敲牆", "四下・停頓・九下｜請完整記錄"),
-    ("poster_03_doppelganger_delusion", "身邊的人被換包了？", "替身妄想症衛教", "熟悉面孔不等於熟悉身分"),
-    ("poster_04_hospital_history_1998", "半世紀精神醫療沿革", "青嶺醫療中心院史大事紀", "1998｜夜間系統重整"),
-    ("poster_05_derealization_dissociation", "熟悉的空間突然變形？", "現實感喪失與解離須知", "停下・辨識時間・確認所在樓層"),
     ("poster_06_night_shift_attendance", "夜間值班與差勤登錄", "當班人員應親自完成交班", "21:17 後補登須附查哨紀錄"),
-    ("poster_07_ect_identity_memory", "ECT 安全須知", "治療後記憶與身分監測", "姓名・日期・照護者需反覆確認"),
     ("poster_08_er_jane_doe_triage", "急診無身分者高危通報", "先救治，再核對身分資料", "人存在但身分不明｜不可重複建檔"),
 ]
 

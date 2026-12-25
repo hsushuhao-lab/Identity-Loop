@@ -17,7 +17,7 @@ const server=await preview({preview:{host:'127.0.0.1',port:4742,strictPort:true}
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const errors=[];
 let p,scenario;
-async function start(identity,mobile=false,final=false){
+async function start(identity,mobile=false,final=false,evidence=[]){
  p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:720},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce'});
  p.setDefaultTimeout(30000);
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
@@ -31,6 +31,7 @@ async function start(identity,mobile=false,final=false){
       // A run that skipped the chapters is an older save: sign-out lays its notes out.
       delete m.runSave.notesRevision;
     }
+    for(const item of evidence)m.recordEvidence(item);
     save=m.save();
  }
  await p.addInitScript(([key,save,loop])=>{
@@ -67,7 +68,8 @@ const shot=name=>p.screenshot({path:out+'/'+name+'.png',timeout:25000});
 const run=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).runSave,IDENTITY_STORAGE_KEY);
 const press=()=>p.keyboard.press('e');
 const admin=()=>aim([-18.37,1.7,7.68],[-20.55,1.54,7.58],'staff:admin');
-const item=()=>aim([-19.78,1.7,6.7],[-19.78,.9,5.52],'keepsake:admin');
+// The trainer in 316 with blood on the pane behind her is what makes the guard ring.
+const item=()=>aim([13.48,1.7,3.69],[13.48,1,5.15],'CPR_ANNE');
 async function waitRing(){
  for(let i=0;i<16;i++){
    await p.waitForTimeout(420);
@@ -83,9 +85,9 @@ async function enterOffice(interact){
  await interact();
  await p.waitForFunction(()=>!worldRouter.activeZoneInstance.adminOfficeDoor.closed);
  await p.evaluate(()=>window.frame());
- await item();
- await waitRing();
 }
+const print={id:'rule:glass',category:'route',milestone:'M1',visibleText:'窗上的手印'};
+async function ringAtAnnie(){await item();await waitRing();}
 // Verify real hit testing at each button's centre, including options below
 // the first screen of a scrolling conversation.
 async function checkActions(selector){
@@ -101,7 +103,7 @@ async function checkActions(selector){
  }
 }
 async function office(mobile=false){
- await start('LI',mobile);
+ await start('LI',mobile,false,[print]);
  const interact=()=>mobile?p.locator('#touch-interact').tap():press();
  const act=sel=>p.locator(sel)[mobile?'tap':'click']();
  const path=mobile?'mobile':'desktop';
@@ -111,7 +113,7 @@ async function office(mobile=false){
    await checkActions('#task-guide,#task-fold');
    await shot('small-task');await act('#touch-objective');
  }
- await enterOffice(interact);
+ await ringAtAnnie();
  if(mobile){
     await checkActions('#guard-handset button');
     await shot('small-ring');
@@ -124,25 +126,21 @@ async function office(mobile=false){
  }else{
     await p.keyboard.press('y');
     await p.locator('#guard-handset.answered').waitFor();
-    assert.match(await guard().innerText(),/紅線/);
+    assert.match(await guard().innerText(),/安妮的左手/);
     await shot('answered');await p.keyboard.press('n');
  }
  assert(!await guard().isVisible());
- await interact();
- await p.locator('#archive-modal.active').waitFor();
- assert.match(await p.locator('#archive-modal').innerText(),/小滿.*名字/);
- await act('#btn-close-archive');
- await ready();
+ await enterOffice(interact);
  await admin();
  await p.evaluate(()=>window.frame());
  await interact();
  await card().waitFor();
  assert.match(await card().innerText(),/林佩文/);
  const inquiry=card().locator('.ask-witness');
- assert.match(await inquiry.innerText(),/出示木柄日期章/);
+ assert.match(await inquiry.innerText(),/名牌能補發嗎/);
  if(mobile)await act('[data-ask-key=Q]');
  else await p.keyboard.press('q');
- assert.match(await inquiry.innerText(),/補發過/);
+ assert.match(await inquiry.innerText(),/簽全名/);
  await shot(path+'-admin');
  if(mobile){
    for(const [width,height] of [[320,568],[568,320]]){
@@ -151,40 +149,42 @@ async function office(mobile=false){
      await shot('small-admin-'+width);
    }
    await p.setViewportSize({width:390,height:844});
-   await act('[data-ask-key=T]');
+   await act('[data-ask-key=Q]');
  }
- else await p.keyboard.press('t');
- assert.match(await inquiry.innerText(),/印泥盒/);
- await card().locator('.thread-question')[mobile?'tap':'click']();
+ else await p.keyboard.press('q');
+ assert.match(await inquiry.innerText(),/底聯還留著/);
+ assert.equal(await card().locator('nav button').count(),4);
  await card().locator('nav button').nth(2)[mobile?'tap':'click']();
- assert.match(await card().innerText(),/反握/);
- assert((await run()).evidence['rule:voice:admin']);
- await shot(path+'-thread');
- await card().locator('nav button').first()[mobile?'tap':'click']();
+ assert.match(await card().innerText(),/文史館/);
+ assert((await run()).evidence['asked:admin:follow']);
+ await shot(path+'-key');
+ await card().locator('nav button').last()[mobile?'tap':'click']();
  await ready();
  if(mobile)await act('#touch-journal');else await p.keyboard.press('Tab');
  await p.locator('#journal-modal.active').waitFor();
- assert.match(await p.locator('#journal-modal').innerText(),/最早的記憶/);
+ assert.match(await p.locator('#journal-modal').innerText(),/底聯還留著/);
  assert.equal((await run()).currentRouteStep,0);
  await shot(path+'-notes');
- console.log('PASS',path,'ring, stamp, two questions, object, name memory and journal');
+ console.log('PASS',path,'ring, two questions, archive key and journal');
  await p.close();
 }
 async function ignore(){
- await start('LI');
- await enterOffice(press);
+ await start('LI',false,false,[print]);
+ await ringAtAnnie();
  await p.waitForTimeout(9100);await p.evaluate(()=>window.frame());
  assert(!await guard().isVisible());
  await press();
- await p.locator('#archive-modal.active').waitFor();
- assert((await run()).evidence['rule:keepsake:admin']);
- console.log('PASS no answer, read original clue');
+ await card().waitFor();
+ assert.match(await card().innerText(),/安妮的左手/);
+ await p.keyboard.press('1');
+ assert.equal((await run()).evidence['rule:annie'].category,'witness');
+ console.log('PASS no answer, and the trainer is still there to be looked at');
  await p.close();
 }
 async function fresh(){
  await start();
  const board=p.locator('#task-panel');
- assert.match(await board.innerText(),/找回自己的名字/);
+ assert.match(await board.innerText(),/今晚要查清楚\n[^\n]+？\n[^\n]{3,}/);
  assert.doesNotMatch(await board.innerText(),/主線|支線|怪談/);
  await shot('start');
  console.log('PASS fresh intro');
@@ -209,10 +209,12 @@ async function terminal(mismatch=false){
  await p.evaluate(()=>window.frame());
  await press();
  await p.locator('#subtitle-box.dialogue-clickable.visible').waitFor();
- assert.match(await p.locator('#subtitle-text').innerText(),/簽退/);
- await press();
- assert.match(await p.locator('#subtitle-text').innerText(),/自己的名字/);
- await press();
+ // The way in is the script's: the room, then the book that wants a name.
+ const way=[];
+ while(await p.locator('#subtitle-box.dialogue-clickable.visible').count()&&way.length<14){
+   way.push(await p.locator('#subtitle-text').innerText());await press();await p.waitForTimeout(90);
+ }
+ assert.match(way[0],/值班簿攤在今晚那一頁/);
  // The notes of the night, in the order they were written, under the tab they belong to.
  await reachBoard(p,{mobile:mismatch});
  const first=p.locator('.m9-open .so-note').first();
@@ -246,7 +248,7 @@ async function terminal(mismatch=false){
  assert(result.runEnded);
  assert.equal(result.m9CommittedChoice,'LI');
  assert(!result.evidence['rule:homecoming']);
- console.log('PASS 316 review and sign-out without keepsakes');
+ console.log('PASS 316 review and sign-out');
  await p.close();
 }
 async function nurse(){
@@ -257,9 +259,8 @@ async function nurse(){
  const box=p.locator('#subtitle-box.visible.dialogue-clickable');
  await box.waitFor();
  const line=await box.locator('#subtitle-text').innerText();
- await box.locator('[data-ask-key=Q]').tap();
- assert.equal(await box.locator('#subtitle-text').innerText(),line);
- assert.match(await box.locator('.ask-witness [role=status]').innerText(),/床號/);
+ // The script's own lines carry no questions beside them.
+ assert.equal(await box.locator('.ask-witness').count(),0);
  assert((await box.locator('#subtitle-text').boundingBox()).width>260);
  await p.waitForTimeout(380);
  await shot('nurse-ask');
@@ -271,9 +272,8 @@ async function nurse(){
  assert.notEqual(await box.locator('#subtitle-text').innerText(),line);
  await box.locator('#subtitle-skip').tap();
  await ready();
- assert((await run()).evidence['asked:lin:first']);
  assert((await run()).completedStoryModules.includes('ZHANG_OPEN_4F'));
- console.log('PASS nurse follow-up stays on the same line and touch advance completes the handoff');
+ console.log('PASS nurse lines fit the phone both ways and touch advance completes the handoff');
  await p.close();
 }
 try{

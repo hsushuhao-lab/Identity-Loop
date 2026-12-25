@@ -64,7 +64,7 @@ export class VentCase{
     this.simulation.inspectCase('paper');
     this.uiManager.openArchiveDocument({title:'1998 年　風道驗收單',pages:[
       '指示燈亮起。\n紙條沒有動。\n\n完成章照樣蓋了。右下角缺了一塊，是整齊剪掉的。',
-      '（背面，藍筆，小滿的字）\n「他敲兩短一長，我才替他開門。\n有時候會有第四聲。那一聲不是他，別應。」'
+      '（背面，藍筆，上一班護理師的字）\n「他敲兩短一長，我才替他開門。\n有時候會有第四聲。那一聲不是他，別應。」'
     ]});
   }
 

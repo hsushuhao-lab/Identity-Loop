@@ -1,5 +1,6 @@
 // Works the M9 sign-out screen the way a player does: real buttons, real tabs.
 import assert from 'node:assert/strict';
+import {IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
 import {CATEGORIES,CANDIDATES,PLACES,SIGN_OUT_TEXT,candidate,judgePins,noteById,pinProblem} from '../src/story/CaseNotes.js';
 
 const press=(target,mobile)=>mobile?target.tap():target.click();
@@ -44,7 +45,7 @@ export async function reachBoard(page,{mobile=false}={}){
 /** Pins three notes for the doctor on duty, chooses `name` and opens the last question. */
 export async function fillSignOut(page,name,{mobile=false}={}){
   await reachBoard(page,{mobile});
-  const identity=await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity);
+  const identity=await page.evaluate(key=>window.__storyQA?.identityManager.currentIdentity??JSON.parse(localStorage.getItem(key)).runSave.currentIdentity,IDENTITY_STORAGE_KEY);
   // Gaps are refused first, without a price.
   await press(page.locator('.so-sign'),mobile);
   assert.match(await page.locator('.so-status').innerText(),new RegExp(SIGN_OUT_TEXT.empty));

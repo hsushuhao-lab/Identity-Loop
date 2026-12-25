@@ -181,7 +181,7 @@ export class Level3FBlockout {
     const signCanvas=document.createElement('canvas');signCanvas.width=720;signCanvas.height=190;const sctx=signCanvas.getContext('2d');
     sctx.fillStyle='#edf2ee';sctx.fillRect(0,0,720,190);sctx.fillStyle='#24513a';sctx.fillRect(0,0,720,44);
     sctx.fillStyle='#173127';sctx.font='bold 34px sans-serif';sctx.fillText('302 夜間寄物室',28,112);
-    sctx.fillStyle='#5b6b62';sctx.font='18px sans-serif';sctx.fillText('NIGHT DEPOSIT / LOST PROPERTY',30,154);
+    sctx.fillStyle='#5b6b62';sctx.font='18px sans-serif';
     const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.44),new THREE.MeshBasicMaterial({map:signTex}));
     sign.position.set(-9.5,2.68,-3.29);this.scene.add(sign);
@@ -227,10 +227,9 @@ export class Level3FBlockout {
     const map=new THREE.CanvasTexture(tag);map.colorSpace=THREE.SRGBColorSpace;
     const slip=new THREE.Mesh(new THREE.PlaneGeometry(.5,.28),new THREE.MeshBasicMaterial({map}));
     slip.position.set(-8.72,.38,-5.825);slip.rotation.z=-.05;
-    slip.userData={interactable:false,id:'302_CLAIM_SLIP',type:'archive_document',label:'翻閱七號寄物卡，比對領回紀錄',
+    slip.userData={interactable:false,id:'302_CLAIM_SLIP',type:'archive_document',label:'看看七號抽屜的寄物卡',
       documentTitle:'夜間寄物室　／　七號抽屜',
-      pages:['18:10　收青色熱水瓶。提把纏白線，壺蓋有三處凹痕。\n23:40　桌上存根蓋了「已領回」。\n23:42　我拉開七號抽屜。領物牌還在，摸起來是熱的。',
-        '把領物牌翻過來，背面刻著一行小字。\n「媽媽手沒力。誰來領，請他當面把壺蓋旋開。」\n\n四樓護理站收了下聯。找出那半個「回」字，就知道瓶子送去了哪裡。']};
+      pages:['卡片正面只有兩格。\n\n寄放人：值班醫師\n領回人：值班醫師\n\n兩格都沒有寫名字。','背面印著規定：「請本人簽全名。職稱不能代替姓名。」\n\n底下有人用鉛筆寫：「今晚沒有一個人簽全名。」']};
     this.scene.add(slip);this.interactables.push(slip);this.claimSlip302=slip;
 
     // Real wall-mounted acrylic bulletin case on the solid south-wall segment.
@@ -438,28 +437,18 @@ export class Level3FBlockout {
     board.position.set(6.5, 2.0, 8.28);
     this.scene.add(board);
 
-    // Side bookshelf for optional game hints; positioned clear of the duty-rule board.
+    // Side bookshelf, clear of the duty-rule board.
     const shelfMat=new THREE.MeshStandardMaterial({color:0x4c3526,roughness:.72});
     const hintShelf=new THREE.Group();hintShelf.position.set(9.65,0,8.08);this.scene.add(hintShelf);
     for(const x of [-.72,.72]){const side=new THREE.Mesh(new THREE.BoxGeometry(.10,1.95,.40),shelfMat);side.position.set(x,.98,0);hintShelf.add(side);}
     for(const y of [.08,.52,.96,1.40,1.84]){const sh=new THREE.Mesh(new THREE.BoxGeometry(1.54,.08,.42),shelfMat);sh.position.set(0,y,0);hintShelf.add(sh);}
-    const hintDefs=[
-      ['316_HINT_1F_SECURITY',-.43,.72,'一樓警衛查哨紀錄影本',[
-        '夜間巡邏紀錄提到：一樓警衛台後方仍保留早期鑰匙標籤櫃。\n\n其中幾個標籤已褪色，但仍有人在深夜更動位置。',
-        '附註欄反覆出現同一句：「02:17 後不要單獨巡舊服務走道。」\n\n簽名欄卻沒有任何人承認寫過這句話。'
-      ]],
-      ['316_HINT_1F_SERVICE',0,.72,'一樓設備維護單',[
-        '一樓公共大廳後方有一段舊服務走道，平時不對外開放。\n\n維修單備註：02:00 後偶爾會出現無來源的照明啟動紀錄。',
-        '最近一次維修結論：線路正常。\n\n工程人員手寫：「若再發生，先確認警衛台後方舊配電箱，而不是換燈管。」'
-      ]],
-      ['316_HINT_OLD_ROUTE',.43,.72,'舊院區動線修訂頁',[
-        '舊版動線圖上，一樓靠近警衛台的位置曾畫有一扇服務門。\n\n新版圖面把它改成實牆，但原始門框是否拆除沒有註記。',
-        '圖面角落有鉛筆箭頭指向公共大廳後方，旁邊只寫：「門還在，只是被遮住。」'
-      ]]
-    ];
-    for(const [id,x,y,title,pages] of hintDefs){
-      const file=new THREE.Mesh(new THREE.BoxGeometry(.22,.34,.24),this.materials.wood);file.position.set(x,y,.25);
-      file.userData={interactable:true,id,type:'archive_document',label:`翻閱：${title}`,documentTitle:title,pages};hintShelf.add(file);this.interactables.push(file);
+    // Plain bound volumes. Nothing on this shelf asks to be opened.
+    const spines=[0x4d5f55,0x6b4a35,0x7a6a4b,0x3f4b52].map(color=>new THREE.MeshStandardMaterial({color,roughness:.86}));
+    const volume=new THREE.BoxGeometry(1,1,.26);
+    for(const [row,y] of [.12,.56,1.0,1.44].entries())for(let i=0,x=-.6;i<9-row;i++){
+      const wide=.055+((i*7+row*3)%4)*.012,tall=.25+((i*5+row)%3)*.03;
+      const book=new THREE.Mesh(volume,spines[(i+row*2)%4]);book.scale.set(wide,tall,1);book.position.set(x+wide/2,y+tall/2,-.02);hintShelf.add(book);
+      x+=wide+.008;
     }
     this.addCollider(new THREE.Box3(new THREE.Vector3(8.88,0,7.82),new THREE.Vector3(10.42,1.95,8.32)));
 
@@ -483,8 +472,8 @@ export class Level3FBlockout {
     this.phoneBase=phoneBase;
     const line=hospitalPhone(phoneBase,'316',{height:.8,handsetName:'DutyPhone_316_Handset'});
     line.root.rotation.y=Math.PI; // Keypad faces the aisle, away from the lamp.
-    this.flaskLineLamp=line.lamp;
-    this.flaskLineLamp.name='316_AmberLineLamp';
+    this.deskLineLamp=line.lamp;
+    this.deskLineLamp.name='316_AmberLineLamp';
     const phoneHit=new THREE.Mesh(new THREE.BoxGeometry(.55,.35,.42),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     phoneHit.position.set(5.45,.95,5.72);phoneHit.userData={interactable:true,id:'316_PHONE',type:'office_phone_316',label:'查看 316 辦公室電話'};
     this.scene.add(phoneHit);this.interactables.push(phoneHit);this.phoneMesh=phoneHit;
@@ -814,7 +803,6 @@ export class Level3FBlockout {
 
     pctx.fillStyle = '#556a5e';
     pctx.font = '18px sans-serif';
-    pctx.fillText('CHIEF RESIDENT OFFICE', 156, 140);
 
     // Frame border
     pctx.strokeStyle = '#8faaa0';

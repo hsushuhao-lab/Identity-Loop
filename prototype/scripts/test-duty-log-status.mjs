@@ -9,7 +9,7 @@ function fixture() {
   const status = { textContent: '簽章就緒' };
   const button = { disabled: false, textContent: '✍️ 簽名並加蓋值班到勤章' };
   const row = { querySelector: selector => ({ '.signature-font': signature, '.status-tag': status })[selector], querySelectorAll: () => cells };
-  const modal = { querySelector: selector => ({ '.log-table tbody tr': row, '#btn-sign-log': button })[selector] };
+  const modal = { querySelector: selector => ({ '.log-table tbody tr:not(.earlier-shift)': row, '#btn-sign-log': button })[selector] };
   return { modal, cells, signature, status, button };
 }
 

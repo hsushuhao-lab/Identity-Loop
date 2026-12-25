@@ -1,4 +1,4 @@
-// A child's voice through the glass. Keep the corridor and the controls visible.
+// A voice through the glass. Keep the corridor and the controls visible.
 export function makeShiftWarning(lamp,sound){
   const enabled=document.getElementById('rounds-scares');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,8 +16,8 @@ export function makeShiftWarning(lamp,sound){
       clear();
       if(!enabled.checked)return;
       warning={zone,start:performance.now()};
-      if(kind==='answer'||kind==='visit'){
-        panel.textContent=kind==='answer'?'小滿輕聲問：「大哥哥，陪我玩嗎？最後一格，別寫名字。」':'玻璃那頭傳來兩下輕敲。「他們又把你的名字擦掉了。」';
+      if(kind==='visit'){
+        panel.textContent='玻璃那頭傳來兩下輕敲。「他們又把你的名字擦掉了。」';
         panel.hidden=false;
         sound.playGlassTaps(0);
       }

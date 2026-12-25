@@ -115,12 +115,7 @@ export function mediaPresentation(sequence,identity){
 // Each notice is printed on the wall in full; this is what tonight adds to it.
 const POSTERS=Object.freeze({
   poster_01_restraint_sop:'「解除優先。」一九九七年就寫在牆上了。',
-  poster_02_auditory_hallucination_knocking:'四下，停，九下。畫這張衛教的人，自己聽過。',
-  poster_03_doppelganger_delusion:'「熟悉面孔不等於熟悉身分。」我看完，回頭看了一眼走廊。',
-  poster_04_hospital_history_1998:'半世紀的大事，一九九八年只寫了六個字。',
-  poster_05_derealization_dissociation:'照著做。停下。看錶。看樓層。……再看一次樓層。',
   poster_06_night_shift_attendance:'21:17 以後補登，要附查哨紀錄。看樣子，真的有人每天晚上在補。',
-  poster_07_ect_identity_memory:'治療後要反覆確認三件事：姓名、日期、照護的人。我今晚一件都答不完整。',
   poster_08_er_jane_doe_triage:'「不可重複建檔。」那第一份是誰建的？'
 });
 export const sharedPosterCommentary=poster=>POSTERS[poster.id]||'';

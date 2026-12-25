@@ -1,3 +1,4 @@
+import {clearDoorways} from '../shared/FloorWings.js';
 import {brokenWindow} from '../../art/WindowLight.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 import { installNightStation } from '../../art/NightShiftStations.js';
@@ -170,7 +171,7 @@ export class Skybridge {
       z: 0,
       ceilingY: 3.2,
       rotationY: Math.PI / 2,
-      text: '青嶺院史長廊 ｜ 歷任院長與重大貢獻者紀念展 (1979 - 2026)'
+      text: '跨院天橋 ｜ 過橋請在第二院區 2F 登記'
     });
 
     SignAnchor.buildHangingSign({
@@ -180,12 +181,11 @@ export class Skybridge {
       z: 0,
       ceilingY: 3.2,
       rotationY: Math.PI / 2, // Facing advancing players
-      text: '▶ 第二院區 2F 醫療大樓 (Campus 2)'
+      text: '▶ 第二院區 2F'
     });
 
     // Archival vintage B&W portraits and historical exhibition along bridge columns
-    let archiveTile=0;
-    const buildBridgePortrait = (x, y, z, rotY, title, role, period) => {
+    const buildBridgePortrait = (x, y, z, rotY, tile, title, role, period) => {
       const cv = document.createElement('canvas');
       cv.width = 256; cv.height = 320;
       const ctx = cv.getContext('2d');
@@ -204,7 +204,7 @@ export class Skybridge {
       ctx.font = '12px sans-serif'; ctx.fillStyle = '#968e7b';
       ctx.fillText(role, 128, 277); ctx.fillText(period, 128, 292);
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-      updateArchivePrint(tex,archiveTile++,this.zoneGroup);
+      updateArchivePrint(tex,tile,this.zoneGroup);
       const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.90, 0.04), new THREE.MeshStandardMaterial({ color: 0x2b1c11, roughness: 0.7 }));
       frame.position.z = -0.026; grp.add(frame);
@@ -213,17 +213,8 @@ export class Skybridge {
     };
 
     // North wall exhibition sequence (z = 1.78, facing South)
-    buildBridgePortrait(10, 1.75, 1.78, Math.PI, '首任院長 陳○○ 醫師', '建院院長・精神醫療奠基', '1979 - 1986');
-    buildBridgePortrait(20, 1.75, 1.78, Math.PI, '第二任院長 林○○ 醫師', '住院與社區復健整合推手', '1986 - 1994');
-    buildBridgePortrait(30, 1.75, 1.78, Math.PI, '第三任院長 許○○ 醫師', '精神重症與ECT治療先驅', '1994 - 2002');
-    buildBridgePortrait(40, 1.75, 1.78, Math.PI, '第四任院長 郭○○ 醫師', '兩院區空中天橋開通主事', '2002 - 2011');
-    buildBridgePortrait(50, 1.75, 1.78, Math.PI, '第五任院長 鄭○○ 醫師', '現代精神醫療體系革新', '2011 - 2019');
-
-    buildBridgePortrait(5, 1.75, 1.78, Math.PI, '1981 首屆精神醫學年會', '創院初期醫療團隊全體留影', '1981.10');
-    buildBridgePortrait(15, 1.75, 1.78, Math.PI, '首任精神部主任 葉○○', '急診重症專科奠基者', '1979 - 1990');
-    buildBridgePortrait(25, 1.75, 1.78, Math.PI, '1992 天橋貫通落成紀錄', '兩院區高空結構合攏竣工', '1992.05');
-    buildBridgePortrait(35, 1.75, 1.78, Math.PI, '首任總護理長 許○○', '推動全台首創開放式日間護理', '1980 - 1996');
-    buildBridgePortrait(45, 1.75, 1.78, Math.PI, '終身奉獻獎 蔡護理督導', '長期深耕慢性病房照護體系', '1982 - 2015');
+    buildBridgePortrait(25, 1.75, 1.78, Math.PI, 7, '天橋落成', '兩院區從此相通', '9 月 26 日');
+    buildBridgePortrait(45, 1.75, 1.78, Math.PI, 5, '夜班合照', '職員七名　另一名身分不明', '1998.10');
 
     // ==========================================
     // 5. CEILING LIGHT FIXTURES (Alternating / realistic spacing)
@@ -295,6 +286,7 @@ export class Skybridge {
     sight.userData={interactable:true,id:'EAST_BANK_SIGHT',type:'east_bank_sight',label:'沿準星看東岸病房與水面'};
     this.interactables.push(sight);
     void attachRemaster(art,'bridgeWatch',root=>{
+      clearDoorways(this,root);
       const device=root.getObjectByName('Sight1992');
       for(const part of sight.children)part.visible=false;
       device.position.set(0,0,0);

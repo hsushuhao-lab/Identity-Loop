@@ -1,3 +1,5 @@
+import {hospitalPhone} from '../../art/HospitalPhone.js';
+import {clearDoorways} from '../shared/FloorWings.js';
 import {installClinicWing} from '../../art/ClinicWing.js';
 import {wardrobe} from '../../art/NightCabinets.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
@@ -79,7 +81,7 @@ export class FirstCampus2FER {
       rotationY: -Math.PI / 2,
       code: '2F-ER',
       title: '2F 急診',
-      subtitle: 'EMERGENCY / ACUTE WARD — ACCESS CONTROL',
+      subtitle: '檢傷櫃台直走',
       header: '青嶺醫療中心 ｜ 2F 急診'
     });
 
@@ -172,7 +174,7 @@ export class FirstCampus2FER {
       rotationY: Math.PI,
       code: 'ER',
       title: '急診檢傷與護理站',
-      subtitle: 'TRIAGE & NURSING',
+      subtitle: '到院先報姓名',
       header: '青嶺醫療中心 ｜ 急診醫學部'
     });
 
@@ -236,7 +238,7 @@ export class FirstCampus2FER {
       rotationY: Math.PI,
       code: 'OBS',
       title: '急診留觀區 (床位 01-04)',
-      subtitle: 'OBSERVATION BAYS',
+      subtitle: '01–04 床',
       header: '青嶺醫療中心 ｜ 急診醫學部'
     });
     asset(this.art,'bench',[10.2,0,2.55]);
@@ -284,7 +286,7 @@ export class FirstCampus2FER {
       rotationY: 0,
       code: 'TR-1',
       title: '急性處置室 ｜ ECT 準備／集合區',
-      subtitle: 'ACUTE TREATMENT / ECT PREPARATION',
+      subtitle: '護理站對面',
       header: '青嶺醫療中心 ｜ 急診醫學部'
     });
 
@@ -339,7 +341,7 @@ export class FirstCampus2FER {
       rotationY: 0,
       code: '208',
       title: '急診醫師診療研究室',
-      subtitle: 'DUTY PHYSICIAN OFFICE',
+      subtitle: '夜間請敲門',
       header: '青嶺醫療中心 ｜ 急診醫學部'
     });
 
@@ -452,6 +454,7 @@ export class FirstCampus2FER {
     }
     this.syncStoryState();
     void attachRemaster(this.zoneGroup,'emergency2',root=>{
+      clearDoorways(this,root);
       printBed.visible=false;
       const cabinet=root.getObjectByName('Treatment2');
       cabinet.userData={interactable:true,id:'ER_TREATMENT_INVENTORY',type:'archive_document',
@@ -580,6 +583,15 @@ export class FirstCampus2FER {
     nurseComputerHit.position.set(3.5,1.48,3.48);
     nurseComputerHit.userData={interactable:true,id:'ER_NURSE_COMPUTERS',type:'er_nurse_computer',label:'查看急診護理站電腦'};
     this.zoneGroup.add(nurseComputerHit);this.interactables.push(nurseComputerHit);
+    // A line of its own on the counter, within reach from the public side. The calls that
+    // are put through to the triage desk ring here (story/StoryBindings.js).
+    const deskPhone=new THREE.Group();deskPhone.name='ER_DeskPhone';
+    deskPhone.position.set(2.62,triageDeskY,3.30);deskPhone.rotation.y=Math.PI;this.art.add(deskPhone);
+    this.lineLamp=hospitalPhone(deskPhone,'急診').lamp;
+    const deskPhoneHit=new THREE.Mesh(new THREE.BoxGeometry(.56,.40,.62),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+    deskPhoneHit.position.set(0,.14,.12);deskPhoneHit.name='ER_DeskPhone_Hit';
+    deskPhoneHit.userData={interactable:false,id:'ER_DESK_PHONE',type:'identity_guard_phone',label:'檢傷櫃台的電話'};
+    deskPhone.add(deskPhoneHit);this.interactables.push(deskPhoneHit);
     asset(this.art,'printer',[4.15,triageDeskY,3.55],[.8,.8,.8]);
     asset(this.art,'plant',[3.15,triageDeskY,3.55],[.25,.25,.25]);
     // Observation sign is held by a ceiling-fastened beam, above the open route.

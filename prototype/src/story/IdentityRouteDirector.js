@@ -1,6 +1,5 @@
 import {anticipateFloor} from '../world/ZoneModules.js';
 import * as THREE from 'three';
-import {chalkScenes} from './ShiftStory.js';
 import { ROUTE_STEPS } from './IdentityRoutes.js';
 import { getIdentityRouteScene } from './IdentityRouteScenes.js';
 import { scriptContext, storyStep, holds } from './StoryScript.js';
@@ -14,11 +13,9 @@ import { claimLeads } from './Confrontation.js';
 import { SideThreads } from './SideReplies.js';
 import { storyAct, openBPanel } from '../ui/StoryAct.js';
 import { doorFlash } from '../ui/DoorFlash.js';
-import {legendLead,galleryReminder} from './HospitalRules.js';
-import {leadForRoom} from './NightFinds.js';
+import {legendLead} from './HospitalRules.js';
 import {familyLead,familyDirection} from './FamilyRound.js';
 import {SIDE_TIES,nightTurn} from './NightQuestions.js';
-import {wardLead} from './WardTape.js';
 import {interviewLead} from './NightInterviews.js';
 import { callLead, callState } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
@@ -31,7 +28,6 @@ import { leaveSignOut } from '../ui/IdentityLoopPanel.js';
 import { DRAFTS, STRUCK_NOTES, addScar, badgeRadical, prepareSignOut, recordNote, scratchNote, shiftRound, stalkerScratches } from './CaseNotes.js';
 import { restoreEarnedArchiveAccess } from '../core/ArchiveAccessRecovery.js';
 import { captureStepState, finishStep, restoreStepState, replayCompletedSteps } from '../core/RouteProgressState.js';
-import { archiveClosed } from '../core/ArchiveReviewState.js';
 
 // Why a chapter starts over. The ending code words the pages for each.
 const HARD_FAILURES=Object.freeze({'unknown-record':'ER_UNVERIFIED_RECORD_PATIENTIZATION','b-panel':'M7_HISTORICAL_PROCEDURE_PATIENTIZATION'});
@@ -67,6 +63,7 @@ const DIRECTIONS=Object.freeze({
   '2F_JANE_DOE_ASSESSMENT':'從電梯出來右轉，刷卡進急診，找 208 對面的 OBS 留觀區。進門右轉到底就是 01 床。',
   ER_DOCTOR_CHARTING:'找 OBS 留觀區正對面的 208 急診醫師診療研究室。進門後看最裡面的桌上螢幕。',
   ER_NURSE_COMPUTERS:'在急診檢傷櫃台前即可操作，不用進玻璃門。',
+  ER_DESK_PHONE:'檢傷櫃台上的深綠色電話，在左邊螢幕旁。不用進玻璃門。',
   MEMORY_M5_GUARD_REST_LOG:'201 是離天橋最近的那扇門，裡面亮著黃色立燈。照片掛在立燈旁的牆上。',
   LI_GUARD_LOUNGE_CCTV_CLUE:'201 是離天橋最近的那扇門，裡面亮著黃色立燈。錄影帶在沙發前的桌上。',
   SECOND_2F_CCTV_DESK:'202 在 201 隔壁。進門看桌上「席位 01」的螢幕，牆上六格是以前的錄影。'
@@ -138,6 +135,7 @@ export class IdentityRouteDirector {
     this.cursor = null;       // where a beat goes on after the player had to walk
     this.anchor = null;
     this.boundTarget = null;
+    this.boundInstance = null; // the build of the floor the current beat was placed on
     this.busy = false;
     this.hunting = false;     // he is chasing in the middle of a beat
     this.sound = soundManager;
@@ -413,9 +411,12 @@ export class IdentityRouteDirector {
   }
 
   syncAssessmentPresence(){
-    const active=this.beats.slice(0,this.beatIndex+1).some(b=>b.bind?.ids?.includes('2F_JANE_DOE_ASSESSMENT'))&&
-      this.beats.slice(this.beatIndex).some(b=>b.bind?.ids?.includes('2F_JANE_DOE_ASSESSMENT'));
-    this.worldRouter.activeZoneInstance?.setIdentityAssessmentActive?.(active);
+    // Once met he stays in the bed: through the rest of that chapter, and after it until
+    // the player has left the floor. Nobody sees him go.
+    const here=this.beats.slice(0,this.beatIndex+1).some(b=>b.bind?.ids?.includes('2F_JANE_DOE_ASSESSMENT'));
+    if(here)this.bedsideKept=true;
+    else if(this.worldRouter.activeZoneId!=='first_campus_2f')this.bedsideKept=false;
+    this.worldRouter.activeZoneInstance?.setIdentityAssessmentActive?.(here||this.bedsideKept===true);
   }
 
   update() {
@@ -431,6 +432,7 @@ export class IdentityRouteDirector {
     this.syncAssessmentPresence();
     if(this.uiManager.journalModal?.classList.contains('active'))return;
     if(this.busy||this.hunting||this.manager.runSave.runEnded)return;
+    if(this.placeAgain())return;
 
     if (this.awaitingZone && this.worldRouter.activeZoneId === this.awaitingZone) {
       void this.onArriveTargetZone().catch(error => console.error('[IdentityRouteDirector] arrival binding failed', error));
@@ -581,7 +583,7 @@ export class IdentityRouteDirector {
     this.bridgeFrom = 0;
     this.cupboardAsked = false;
     this.syncAssessmentPresence();
-    const zone = this.worldRouter.activeZoneInstance;
+    const zone = this.boundInstance = this.worldRouter.activeZoneInstance;
     zone?.setNightGuardOnDuty?.(nightGuardOnDuty(this.step));
     if(beat.bind.ids?.includes('CHEN_WHEELCHAIR'))this.gameState.setFlag('CHEN_WHEELCHAIR_BLOCKING',true);
     // The corner can only be searched while nothing has been found there.
@@ -720,12 +722,28 @@ export class IdentityRouteDirector {
     this.inspect();
   }
 
+  /**
+   * A floor is built anew every time it is entered, and its things come back switched off.
+   * Whoever leaves in the middle of a beat and returns finds it where they left it. Asked every
+   * frame and not once at the door, so a line or an open page only puts it off.
+   */
+  placeAgain(){
+    const zone=this.worldRouter.activeZoneInstance;
+    if(!zone||zone===this.boundInstance||!this.step||this.awaitingZone)return false;
+    const beat=this.beats[this.beatIndex];
+    if(!beat||this.worldRouter.activeZoneId!==(beat.zoneId||ROUTE_STEPS[this.step].zoneId))return false;
+    if(!this.controller.enabled||this.uiManager.dialogueSequence||
+      typeof document!=='undefined'&&document.querySelector?.('.modal-overlay.active,.cutscene-overlay.active,dialog[open]'))return false;
+    void this.placeBeat({forceLoad:false}).catch(error=>console.warn('[route] beat not placed again',this.step,this.beatIndex,error));
+    return true;
+  }
+
   matchesBinding(data) {
     const binding = this.bindingFor();
     if (binding.id && data?.id === binding.id) return true;
     if (binding.also?.some(id => data?.id === id || data?.type === id)) return true;
     if(data&&data===this.boundTarget?.loan)return true;
-    if(data?.id==='staff:triage')return binding.id==='ER_NURSE_COMPUTERS';
+    if(data?.id==='staff:triage')return ['ER_NURSE_COMPUTERS','ER_DESK_PHONE'].includes(binding.id);
     if(data?.id==='staff:ward5')return binding.id==='IDENTITY_SECOND_5F_NURSE_STATION';
     if(data?.id==='408C_PATIENT')return binding.id==='408C_BED_PLAQUE';
     if(data?.id==='staff:watch')return binding.id==='IDENTITY_SECOND_GUARD_COFFEE'||binding.id==='SECOND_2F_CCTV_DESK';
@@ -862,6 +880,7 @@ export class IdentityRouteDirector {
       goal:goal=>{this.goalOverride=goal;},
       cue:(id,item)=>this.cue(id,item),
       act:item=>this.playAct(item),
+      register:()=>this.uiManager.signDutyLog?.({earlier:Math.min(3,this.round-1)}),
       puzzle:puzzle=>openBPanel({...puzzle,onLever:()=>soundManager.playDoorLockClack()}),
       opened:flag=>{if(flag)this.gameState.setFlag(flag,true);soundManager.playDoorLockClack();},
       drafts:()=>this.openDrafts(),
@@ -997,10 +1016,9 @@ export class IdentityRouteDirector {
     const beat = this.beats[this.beatIndex];
     if (!beat || !this.step) return;
     this.objectiveZone=this.worldRouter.activeZoneId;
-    const evidence=this.manager.runSave.evidence,closed=archiveClosed(this.manager.runSave);
+    const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
     const lead=callLead(this.worldRouter.activeZoneId,evidence);
-    const search=!closed&&leadForRoom(this.worldRouter.activeZoneId,evidence);
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;
@@ -1010,11 +1028,7 @@ export class IdentityRouteDirector {
     const floor=place!==this.objectiveZone&&place!=='phantom_6f'&&ZONE_LABELS[place];
     const entry=goal+(floor?'　（'+floor+'）':'');
     const detour=!this.awaitingZone&&home!==this.worldRouter.activeZoneId&&!!ZONE_LABELS[home]&&home.includes('_campus_');
-    const ward=this.objectiveZone==='first_campus_4f'&&wardLead(this.manager.runSave);
-    const gallery=evidence['stairs:'+this.objectiveZone]&&!evidence['rule:gallery:'+this.objectiveZone]&&galleryReminder(this.objectiveZone,this.manager.runSave);
     const legend=legendLead(this.manager.runSave,this.objectiveZone,this.worldRouter.activeZoneInstance);
-    const chalkKey=this.worldRouter.activeZoneInstance?.chalkPage?.userData.key;
-    const chalk=chalkKey&&evidence['rule:secretary']&&!closed&&!evidence['rule:chalk:'+chalkKey]&&chalkScenes[chalkKey];
     const family=this.objectiveZone==='first_campus_4f'&&familyLead(this.manager.runSave);
     if(this.awaitingZone&&typeof window!=='undefined'&&!document.getElementById?.('asset-loading-mask'))anticipateFloor(place);
     this.currentObjective=entry;
@@ -1031,12 +1045,7 @@ export class IdentityRouteDirector {
       ...[...claimLeads(this.manager,this.gameState).slice(0,2).map(text=>({id:'confront',state:'optional',text})),
       ...this.side.sync(),
       ...(family?[{id:'ward-family',state:'optional',text:family,way:familyDirection(this.manager.runSave)}]:[]),
-      ...(chalk?[{id:'chalk-story',state:'optional',text:chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
-      ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
-      ...(ward?[{id:'ward-mystery',state:'optional',text:ward.text}]:[]),
       ...(legend?[{id:'night-rule',state:'optional',text:legend}]:[]),
-      ...(this.manager.runSave.wardTape?.stage==='done'&&!this.manager.runSave.wardTape.partner&&!this.manager.runSave.b2Entered&&person!==false?[{id:'4b-contact',state:'optional',text:'找一名願意作證的人，委託對方接應 B2'}]:[]),
-      ...(search?[{id:'room-investigation',state:'optional',text:search}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:person}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])].map(item=>({...item,tie:SIDE_TIES[item.id]||''}))
     ]);

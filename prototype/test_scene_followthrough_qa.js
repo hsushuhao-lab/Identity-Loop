@@ -68,18 +68,25 @@ await test('All four route assessments enable the patient parent and a real E ta
   assert(z.janeDoePatient.visible,id+' patient stays hidden by legacy state');assert(z.janeDoeHit.userData.interactable);
   const eye=[10.5,1.7,5.8];assert(!c.checkCollision(eye[0],eye[2]));assert.equal(aim(z.janeDoeHit,eye),'2F_JANE_DOE_ASSESSMENT');
   let got=null;c.onInteract=data=>{got=data.id;};for(const fn of events.keydown)fn({code:'KeyE',preventDefault(){}});assert.equal(got,'2F_JANE_DOE_ASSESSMENT');
-  if(id!=='LI'){d.beatIndex=1;await d.placeBeat();z.syncStoryState();assert(!z.janeDoePatient.visible,'00:33 must still have no patient');}
+  // He is not gone once he has been spoken to: through the rest of the chapter and into the
+  // next one he lies there, and only when the floor has been left is the bed empty again.
+  const met=d.beats.findIndex(b=>b.bind?.ids?.includes('2F_JANE_DOE_ASSESSMENT'));assert(met>=0,id);
+  for(let i=met;i<d.beats.length;i++){d.beatIndex=i;d.syncAssessmentPresence();z.syncStoryState();assert(z.janeDoePatient.visible,`${id}: he is gone at beat ${i+1}, right after the talk`);}
+  const next=getIdentityRouteScene(d.manager.route[d.manager.route.indexOf(step)+1],id);
+  assert(!next.some(b=>b.bind?.ids?.includes('2F_JANE_DOE_ASSESSMENT')),id);
+  d.beats=next;d.beatIndex=0;d.syncAssessmentPresence();z.syncStoryState();assert(z.janeDoePatient.visible,id+': he vanishes in front of the player');
+  r.loadZone('first_campus_4f');d.syncAssessmentPresence();
+  const back=r.loadZone('first_campus_2f');d.syncAssessmentPresence();back.syncStoryState();
+  assert(!back.janeDoePatient.visible,id+': the bed is empty once the floor has been left');
   d.removeInteractionTarget(); // Dispose the fixture's automatic handoff timer.
  }
 });
 delete global.window;
-await test('First 2F triage note is readable on the east wall and travel metadata only leads to the lift',()=>{
- const z=r.loadZone('first_campus_2f'),note=z.interactables.find(o=>o.userData?.id==='NIGHT_NOTE_first_campus_2f');
- const bay=note.parent;
- assert.equal(bay.name,'NightNoteBay');assert(bay.getObjectByName('PatientRelief'));assert.match(note.userData.documentTitle,/病友畫廊.*腕上的月亮/);
- const sp=bay.localToWorld(new THREE.Vector3(0,1.7,1.58)).toArray();
- assert.equal(aim(note,sp),'NIGHT_NOTE_first_campus_2f');assert(!c.checkCollision(sp[0],sp[2]));
- assert(Math.abs(bay.getWorldPosition(new THREE.Vector3()).x+.22)<.01,'triage note must sit on the east wall');
+await test('The 2F painting hangs on the east wall without a note, and travel metadata only leads to the lift',()=>{
+ const z=r.loadZone('first_campus_2f'),bay=z.zoneGroup.getObjectByName('NightNoteBay');
+ assert(bay.getObjectByName('PatientRelief'));assert(!z.interactables.some(o=>o.userData?.id==='NIGHT_NOTE_first_campus_2f'));
+ const sp=bay.localToWorld(new THREE.Vector3(0,1.7,1.58)).toArray();assert(!c.checkCollision(sp[0],sp[2]));
+ assert(Math.abs(bay.getWorldPosition(new THREE.Vector3()).x+.22)<.01,'the painting must hang on the east wall');
  const lift=z.interactables.find(o=>o.userData?.id==='first_campus_2f_elevator');
  assert(lift.getWorldPosition(new THREE.Vector3()).distanceTo(new THREE.Vector3(...LIFT_PANELS.first_campus_2f.position))<.001);
  assert.equal(WORLD_SPAWNS.first_2f_lift.zoneId,'first_campus_2f');
@@ -90,9 +97,10 @@ await test('ER approach has an existing photographic source and plant clear of t
  const face=z.interactables.find(o=>o.userData?.id==='ER_ARRIVAL_PHOTO');assert.equal(face.userData.type,'identity_photo');assert.equal(face.userData.photoKey,'er');
  c.teleport(-8,1.7,0);c.moveWithCollision(6,0);assert(Math.abs(c.position.x+2)<.05,'entrance scenery blocks path');
 });
-await test('Observation poster no longer overlaps the medical headwall',()=>{
- const z=r.loadZone('first_campus_2f'),poster=z.eraPosters.find(o=>o.name.includes('poster_01_restraint_sop'));
- const box=new THREE.Box3().setFromObject(poster);let checked=0;
+await test('The nameless-patient notice is the only poster in the emergency hall and clears the medical headwall',()=>{
+ const z=r.loadZone('first_campus_2f');
+ assert.deepEqual(z.eraPosters.map(o=>o.name.split('/')[1]),['poster_08_er_jane_doe_triage']);
+ const box=new THREE.Box3().setFromObject(z.eraPosters[0]);let checked=0;
  z.zoneGroup.traverse(o=>{const p=o.geometry?.parameters;if(p?.width===.8&&p?.height===.5&&p?.depth===.12){assert(!box.intersectsBox(new THREE.Box3().setFromObject(o)));checked++;}});assert.equal(checked,4);
 });
 await test('Bridge scene text never forecasts forced view or mouse control',()=>{

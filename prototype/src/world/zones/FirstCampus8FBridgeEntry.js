@@ -1,3 +1,4 @@
+import {clearDoorways} from '../shared/FloorWings.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 import {updateArchivePrint} from '../../art/ArtPass2Assets.js';
 // FirstCampus8FBridgeEntry.js - Milestone M6: First Campus 8F Skybridge Transition Vestibule
@@ -96,7 +97,7 @@ export class FirstCampus8FBridgeEntry {
       z: 0,
       ceilingY: 3.2,
       rotationY: Math.PI / 2,
-      text: '🌉 青嶺院史長廊 ｜ 歷任院長與重大貢獻者紀念展 ▶'
+      text: '跨院天橋・第二院區 ▶'
     });
 
     // Gallery introductory exhibition plaque
@@ -108,10 +109,10 @@ export class FirstCampus8FBridgeEntry {
       rotationY: Math.PI,
       width: 1.1,
       height: 0.55,
-      code: 'HERITAGE',
-      title: '青嶺院史長廊 ｜ 創立與傳承',
-      subtitle: 'HOSPITAL HERITAGE & ARCHIVAL GALLERY',
-      header: '青嶺醫療中心 ｜ 8F 空中連通道'
+      code: '8F',
+      title: '跨院天橋',
+      subtitle: '過橋請登記姓名',
+      header: '青嶺醫療中心 ｜ 往第二院區'
     });
 
     // Archival vintage B&W portraits on vestibule walls
@@ -145,13 +146,9 @@ export class FirstCampus8FBridgeEntry {
       this.zoneGroup.add(grp);
     };
 
-    // North wall archival portraits
-    buildPortrait(-2.0, 1.75, 1.78, Math.PI, '首任院長 陳○○ 醫師', '精神醫學奠基先驅', '1979 - 1986');
-    buildPortrait(-0.8, 1.75, 1.78, Math.PI, '第二任院長 林○○ 醫師', '專科醫療體系確立', '1986 - 1994');
-
-    // South wall archival portraits
-    buildPortrait(-2.0, 1.75, -1.78, 0, '首任精神部主任 葉○○', '急重症精神醫療先鋒', '1979 - 1989');
-    buildPortrait(-0.8, 1.75, -1.78, 0, '首任總護理長 許○○', '人性化病房照護制度', '1980 - 1995');
+    // Four faces from that night's shift, their names scraped off like the plates next door
+    for(const [x,z,turn] of [[-2,1.78,Math.PI],[-.8,1.78,Math.PI],[-2,-1.78,0],[-.8,-1.78,0]])
+      buildPortrait(x, 1.75, z, turn, '夜班人員', '姓名已刮去', '1998.10');
 
     // Heritage vitrine display case with historical records
     const vitrineBase = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 0.45), this.gf.materials.wallDark);
@@ -232,6 +229,8 @@ export class FirstCampus8FBridgeEntry {
       gate.root.getObjectByName('Plaque__天橋感應門').visible=false;
       vitrineGlass.material=new THREE.MeshBasicMaterial({visible:false});
       root.updateWorldMatrix(true,true);
+      // One of the two side panels hung where the exhibition room's door is now.
+      clearDoorways(this,root);
       this.lens=root.getObjectByName('Lens8');
       vitrineGlass.attach(root.getObjectByName('Vitrine8'));
       this.update();

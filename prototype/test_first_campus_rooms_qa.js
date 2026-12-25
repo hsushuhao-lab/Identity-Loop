@@ -22,8 +22,9 @@ const gf=new GeometryFactory();
     assert(CollisionFactory.testPoint(zone.colliders,22.4,.65,z,.15).collided,'Service desk missing collision');
   }
   assert(zone.interactables.some(x=>x.userData.id==='1F_MAIN_DOOR'),'Missing closed 1F entrance interaction');
+  // The service rooms are staffed; the slips about another year's patient are off their counters.
   for(const id of ['1F_PHARM_GATE','1F_OPD_GATE','CLINIC_CHART','CLINIC_RX'])
-    assert(zone.interactables.some(x=>x.userData.id===id&&x.userData.type==='archive_document'),id);
+    assert(!zone.interactables.some(x=>x.userData.id===id),id);
   zone.cleanup(); assert.equal(scene.children.length,0);
 }
 
