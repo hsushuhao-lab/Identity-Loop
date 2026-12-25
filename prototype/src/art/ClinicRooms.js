@@ -111,7 +111,7 @@ const plant=(w,kind,seed,x,z,yaw,reach,k=1)=>{const root=new THREE.Group();root.
 
 // ---- first campus, ground floor: 02–05, off the lobby -----------------------------------------------------
 export function groundClinics(zone){
-  addWing(zone,{id:'1f_clinics',name:'門診診間',rect:[4.6,-18.9,12.8,-8.22],cells:[[9.52,-19,12.9,-8.1],[4.5,-13.58,9.52,-8.1],[4.5,-19,9.52,-13.58]],shared:['south'],point:[11.1,1.7,-12.2],dado:0x3f625b,
+  addWing(zone,{id:'1f_clinics',name:'門診診間',rect:[4.6,-18.9,12.8,-8.22],blind:{east:[-15.6,-10.6]},cells:[[9.52,-19,12.9,-8.1],[4.5,-13.58,9.52,-8.1],[4.5,-19,9.52,-13.58]],shared:['south'],point:[11.1,1.7,-12.2],dado:0x3f625b,
     openings:[{axis:'x',at:-8,center:11.0,width:2.0}],sign:{title:'門診診間　02–05',width:2.1},casing:0x4a3b2c,
     lamps:[{x:11.2,z:-12.6,color:0xdfe6cf,power:13,reach:8.5},{x:7.0,z:-10.7,color:0xf0dcb4,power:12,reach:6.5},{x:7.0,z:-16.2,color:0xe9dcbc,power:12,reach:6.5}],
     // The lobby already has as many lamps as the shaders have places: these three are lent.
@@ -139,7 +139,7 @@ export function groundClinics(zone){
 }
 // ---- first campus, second floor: 203–208, on from 201 and 202 --------------------------------------------------
 export function upperClinics(zone){
-  addWing(zone,{id:'2f_clinics',name:'門診西側',rect:[-36.8,-7.3,-24.24,1.0],cells:[[-36.9,-2.18,-24.1,1.1],[-30.48,-7.4,-24.1,-2.18],[-36.9,-7.4,-30.48,-2.18]],point:[-29.4,1.7,-.5],dado:0x3f625b,
+  addWing(zone,{id:'2f_clinics',name:'門診西側',rect:[-36.8,-7.3,-24.24,1.0],blind:{south:[-34.4,-30.6,-26.6],west:[-.55]},cells:[[-36.9,-2.18,-24.1,1.1],[-30.48,-7.4,-24.1,-2.18],[-36.9,-7.4,-30.48,-2.18]],point:[-29.4,1.7,-.5],dado:0x3f625b,
     openings:[{axis:'z',at:-24,center:-.80,width:1.8}],sign:{title:'門診　203–208',width:1.75},casing:0x4a3b2c,
     lamps:[{x:-29.6,z:-.5,color:0xd8e4d4,power:13,reach:9},{x:-27.3,z:-4.8,color:0xe6dfc6,power:12,reach:6.5},{x:-33.7,z:-4.8,color:0xcfe0dc,power:12,reach:6.5}],
     tubes:[[-27.0,-.5,true],[-33.4,-.5,true],[-27.3,-4.8],[-33.7,-4.8]],
@@ -164,7 +164,7 @@ export function upperClinics(zone){
 }
 // ---- second campus, ground floor: 11–13, beside the lift hall ------------------------------------------------------
 export function secondClinics(zone){
-  addWing(zone,{id:'s1_clinics',name:'內科門診',rect:[80.22,2.24,88.2,9.76],cells:[[80.1,7.12,88.3,9.9],[80.1,2.1,88.3,7.12]],point:[83.6,1.7,8.5],dado:0x4d5a4a,
+  addWing(zone,{id:'s1_clinics',name:'內科門診',rect:[80.22,2.24,88.2,9.76],blind:{east:[8.5],south:[85.6]},cells:[[80.1,7.12,88.3,9.9],[80.1,2.1,88.3,7.12]],point:[83.6,1.7,8.5],dado:0x4d5a4a,
     openings:[{axis:'z',at:80,center:8.55,width:1.5}],sign:{title:'內科門診　11–13',width:1.7},casing:0x4a3b2c,
     lamps:[{x:84.4,z:8.5,color:0xdde3cc,power:12,reach:8},{x:84.2,z:4.6,color:0xe8dcc0,power:14,reach:7.5}],tubes:[[84.0,8.5,true],[82.6,4.6],[86.0,4.6]],
     furnish(w){

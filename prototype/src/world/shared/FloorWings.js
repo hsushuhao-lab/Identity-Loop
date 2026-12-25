@@ -11,6 +11,7 @@
 //     sign:{title:'放射科',code:'',subtitle:''},   // plaque over the first opening, corridor side
 //     floor:'floorTile', dado:0x4f6b60,           // painted lower wall, null for none
 //     lamps:[{x,z,color,power,reach}],            // real lights (few!); tubes are drawn for tubes:[[x,z,turned]]
+//     blind:{east:[z,...],south:[x,...]},          // doors that never open, painted on: no skirting across them
 //     borrow:['1f_records',...],                  // instead of new lights: take these rooms' lamps, one for
 //                                                 // each of lamps, while the player is nearer to this room
 //     cells:[[x1,z1,x2,z2],...],                  // furniture is drawn together, one mesh for each part of the room
@@ -275,7 +276,7 @@ export function addWing(zone,spec){
       for(const [p,q] of gaps(from-(axis==='x'?T:0),to+(axis==='x'?T:0),cuts[side]))brick(p,q,height/2,height);
       for(const [p,q,top] of cuts[side])brick(p,q,(top+height)/2,height-top);
     }
-    const runs=gaps(from,to,holes[side]);
+    const runs=gaps(from,to,[...holes[side],...(spec.blind?.[side]||[]).map(at=>[at-.59,at+.59])].sort((a,b)=>a[0]-b[0]));
     const lining=addModel(group,`wing-lining-${id}-${side}`,s=>{
       for(const [p,q] of runs){
         const mid=(p+q)/2,long=q-p;

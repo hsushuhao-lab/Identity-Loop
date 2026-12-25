@@ -108,7 +108,8 @@ function verge(which) {
   }
   if(which==='ground'){
     line([[-16,-16,-6.4],[5,-14,-6.7],[24,-16,-6.1],[35,7,-6.8]]);
-    for(const [x,z,h] of [[-4,-14,-4],[3.9,-18,-3],[12,-15,-5],[33,-6,-4],[34,5.8,-3],[41,8,-5]])pine(x,z,h,2.3);
+    // The consulting rooms reach out to z -19 between x 4.6 and 12.8: no trunk grows through them.
+    for(const [x,z,h] of [[-4,-14,-4],[1.1,-19,-3],[18.6,-16.5,-5],[33,-6,-4],[34,5.8,-3],[41,8,-5]])pine(x,z,h,2.3);
   }else if(which==='office'){
     line([[-7,-10,2.6],[7.2,-9.6,2.8],[21,-13,2.3]]);
     // The archive projects beyond the corridor windows. Keep its pine on the far bank.

@@ -40,11 +40,14 @@ for(const zoneId of Object.keys(router.zones)){
   const water=zone.dispensers||[];dispensers+=water.length;if(!water.length)without.push(zoneId);
   assert.equal(new Set(water.map(d=>d.userData.id)).size,water.length);
   for(const d of water){
-    const front=new THREE.Vector3(0,0,1.05).applyQuaternion(d.quaternion).add(d.getWorldPosition(new THREE.Vector3()));controller.position.y=1.7;
+    const front=new THREE.Vector3(0,0,.95).applyQuaternion(d.quaternion).add(d.getWorldPosition(new THREE.Vector3()));controller.position.y=1.7;
     assert(!controller.checkCollision(front.x,front.z)&&controller.supportedHeight(front.x,front.z)!==null,`${zoneId} ${d.userData.id}: no place to stand and drink`);
     // Trying it: one plain line, a paper cone under the thread of water, and it stops by itself.
     const said=[];assert(!d.userData.flow);zone.life=new RoomLife(zone,zoneId,{seed:2,stands:()=>true});useFixture(d.userData,zone,{ui:{showSubtitle:(w,t)=>said.push(t)}});assert(said.length===1&&said[0].length<=30&&d.userData.flow.visible);flows.push(d.userData.flow);
     const f=d.userData.footprint;for(const b of zone.colliders)if(b!==f&&b?.isBox3&&b.intersectsBox(f.clone().expandByScalar(-.03)))assert.fail(`${zoneId} ${d.userData.id} stands in ${b.min.toArray()} ${b.max.toArray()}`);
+    // Nothing else hangs where it stands: its plate can be read.
+    const place=new THREE.Box3(new THREE.Vector3(-.29,.5,.0),new THREE.Vector3(.29,1.8,.3)).applyMatrix4(d.matrixWorld);
+    zone.zoneGroup.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material.opacity===0)return;for(let p=o;p;p=p.parent)if(p===d)return;const b=new THREE.Box3().setFromObject(o);if(b.intersectsBox(place)&&b.getSize(v).length()<3)assert.fail(`${zoneId} ${d.userData.id}: ${o.name} of ${o.parent.name} is in the way`);});
     // Its back is at a wall: the pipe has to come from somewhere.
     const back=new THREE.Vector3(0,1,-.12).applyQuaternion(d.quaternion).add(d.getWorldPosition(new THREE.Vector3()));assert(zone.colliders.some(b=>b?.isBox3&&b.max.y>2&&b.containsPoint(back)),`${zoneId} ${d.userData.id} stands free in the room`);
   }
