@@ -124,6 +124,8 @@ try{
  // The old equipment attendant was retired with the ward redesign. Use
  // the family room witness for the actual portrait and movement lock checks.
  async function visitFamilyRoom(mobile){
+   // People take their places with the first frame of a floor.
+   await page.evaluate(()=>window.__sliceFrame());await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.interactables.some(o=>o.userData?.id==='staff:mother'));
    const before=await page.evaluate(()=>{
      const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance;
      const witness=z.interactables.find(o=>o.userData?.id==='staff:mother');
