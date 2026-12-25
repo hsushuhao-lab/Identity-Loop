@@ -18,24 +18,36 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'4f_locker',kind:'locker',x:-7.58,z:7.9,yaw:Math.PI/2},
     {id:'4f_gurney',kind:'gurney',x:-5,z:9.47,yaw:Math.PI},
     {id:'4f_curtain',kind:'curtain',x:7.45,z:3.9,yaw:-Math.PI/2},
-    {id:'4f_locker_east',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2}
+    {id:'4f_locker_east',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
+    {id:'4f_therapy_curtain',kind:'curtain',x:13.2,z:-8.75,yaw:0,wing:true}
   ],
   first_campus_2f:[
     {id:'2f_gurney',kind:'gurney',x:-3,z:2.9,yaw:Math.PI},
     {id:'2f_locker',kind:'locker',x:-15.58,z:7.5,yaw:Math.PI/2},
     {id:'2f_curtain',kind:'curtain',x:-18.8,z:-1.66,yaw:0},
-    {id:'2f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI}
+    {id:'2f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
+    {id:'2f_xray_curtain',kind:'curtain',x:-11.08,z:-9.15,yaw:0,wing:true},
+    {id:'2f_observation_locker',kind:'locker',x:16.55,z:-6.9,yaw:Math.PI/2,wing:true}
   ],
   first_campus_3f:[
     {id:'3f_locker',kind:'locker',x:12.5,z:-1.68,yaw:0},
     {id:'3f_gurney',kind:'gurney',x:11.55,z:1.9,yaw:Math.PI},
     {id:'3f_curtain',kind:'curtain',x:-11.38,z:2.1,yaw:Math.PI/2},
-    {id:'3f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI}
+    {id:'3f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
+    {id:'3f_library_locker',kind:'locker',x:-12.55,z:-6.3,yaw:-Math.PI/2,wing:true}
   ],
   second_campus_5f:[
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},
-    {id:'5f_gurney',kind:'gurney',x:78.2,z:9.47,yaw:Math.PI}
-  ]
+    {id:'5f_gurney',kind:'gurney',x:78.2,z:9.47,yaw:Math.PI},
+    {id:'5f_dayroom_curtain',kind:'curtain',x:87.2,z:-6.02,yaw:Math.PI,wing:true}
+  ],
+  // Floors whose only hiding places are in the added rooms.
+  first_campus_8f:[{id:'8f_hall_curtain',kind:'curtain',x:-13.25,z:-11.35,yaw:0,wing:true}],
+  second_campus_1f:[
+    {id:'s1_shuttle_locker',kind:'locker',x:57.55,z:-3.6,yaw:Math.PI/2,wing:true},
+    {id:'s1_laundry_gurney',kind:'gurney',x:86.7,z:-.4,yaw:-Math.PI/2,wing:true}
+  ],
+  second_campus_2f:[{id:'s2_lab_locker',kind:'locker',x:80.6,z:-2.4,yaw:Math.PI/2,wing:true}]
 });
 
 export const MAX_SPOTS_PER_ZONE=3;
@@ -176,9 +188,10 @@ export function installHidingSpots(zone,zoneId,{groundAt,canStand,keepClear=[],l
   const authored=HIDING_SPOTS[zoneId];
   if(!authored||!zone.zoneGroup)return installed;
   const root=new THREE.Group();root.name='HidingSpots';zone.zoneGroup.add(root);
+  let old=0;
   for(const spot of authored){
-    if(installed.length>=limit)break;
-    if(installed.some(other=>other.kind===spot.kind))continue;
+    // The added rooms have their own hiding places, on top of the floor's.
+    if(!spot.wing&&(old>=limit||installed.some(other=>!other.wing&&other.kind===spot.kind)))continue;
     if(!spotFits(spot,{colliders:zone.colliders,groundAt,canStand,keepClear}))continue;
     const kind=HIDE_KINDS[spot.kind];
     const group=new THREE.Group();group.name='HidingSpot_'+spot.id;
@@ -193,7 +206,8 @@ export function installHidingSpots(zone,zoneId,{groundAt,canStand,keepClear=[],l
     zone.colliders.push(collider);
     zone.interactables.push(group);
     const {fx,fz}=axis(spot.yaw);
-    installed.push({id:spot.id,kind:spot.kind,yaw:spot.yaw,eye:kind.eye,inside:kind.inside,group,collider,data,
+    if(!spot.wing)old++;
+    installed.push({id:spot.id,wing:!!spot.wing,kind:spot.kind,yaw:spot.yaw,eye:kind.eye,inside:kind.inside,group,collider,data,
       position:{x:spot.x+fx*kind.inset,z:spot.z+fz*kind.inset},
       front:spotFront(spot)});
   }

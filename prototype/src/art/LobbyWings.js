@@ -49,16 +49,16 @@ function table(s){
 
 function shop(zone){
   addWing(zone,{
-    id:'1f_shop',name:'福利社',rect:[8.9,8.2,17.7,14.6],height:3.2,shared:['north'],dado:0x6b5a3c,
+    id:'1f_shop',name:'福利社',point:[14.9,1.7,11.4],rect:[8.9,8.2,17.7,14.6],height:3.2,shared:['north'],dado:0x6b5a3c,
     openings:[{axis:'x',at:8,center:14.7,width:1.8}],sign:{title:'福利社・用餐區',width:2.1},
     tubes:[[11.4,10.4],[15.4,10.4],[11.4,13],[15.4,13]],lamps:[{x:13.4,z:11.4,color:0xffe6b8,power:21,reach:10}],
     furnish(wing){
       wing.put('shop-goods',goods,11.2,10.5,Math.PI/2,{name:'ShopShelf'});wing.put('shop-goods',goods,12.95,10.5,Math.PI/2,{name:'ShopShelf'});
       wing.put('shop-fridge',fridge,10.1,14.25,Math.PI);wing.put('shop-fridge',fridge,11.68,14.25,Math.PI);
-      wing.put('shop-till',till,16.1,13.35,-Math.PI/2);
+      wing.put('shop-till',till,16.1,13.05,-Math.PI/2);
       wing.put('shop-table',table,16.55,9.95);wing.put('shop-table',table,13.55,12.6);
       const ledger=wing.put('shop-ledger',s=>{s.box(0,.015,0,.32,.03,.42,red);s.box(.0,.034,0,.29,.012,.39,ivory);for(let i=0;i<9;i++)s.box(0,.042,-.15+i*.037,.24,.002,.006,0x6d6250);s.cylinder(.2,.02,.05,.008,.008,.2,blue);},
-        15.98,13.62,-Math.PI/2,{y:1.012,solid:false,name:'ShopLedger',data:{id:'1F_SHOP_TAB',type:'archive_document',label:'翻看櫃檯上的賒帳簿',documentTitle:'福利社　／　夜班賒帳簿',
+        15.98,13.32,-Math.PI/2,{y:1.012,solid:false,name:'ShopLedger',data:{id:'1F_SHOP_TAB',type:'archive_document',label:'翻看櫃檯上的賒帳簿',documentTitle:'福利社　／　夜班賒帳簿',
           pages:['每一行都是科別、品項和金額，姓名寫得很潦草。\n\n十月十二日那一行寫得特別整齊：「第一線　黑咖啡　一杯」。姓名欄是空的。','旁邊有老闆娘用紅筆補的字：\n\n「他說等下班再來結。」\n\n往後翻，這一筆每個月都重抄一次，一直沒有劃掉。']}});
       ledger.castShadow=false;
       wing.paper(printed(768,300,c=>{paint(c,768,300,'#5a2c1f');say(c,'福　利　社',384,104,84,'#f4dda6','center','serif');say(c,'熱食・飲料・日用品　　夜間自助投幣',384,174,34,'#e7cf9a');say(c,'賒帳請寫姓名',384,250,46,'#ffe9b4');}),2.3,.9,17.66,2.25,13.3,-Math.PI/2,{glow:true});
@@ -92,7 +92,7 @@ function lampTower(s){
 
 function prayer(zone){
   addWing(zone,{
-    id:'1f_prayer',name:'祈禱室',parent:'1f_shop',rect:[.6,8.6,8.68,14.2],height:3.2,shared:['east'],dado:0x5b3a2a,floor:'floorTile',
+    id:'1f_prayer',name:'祈禱室',point:[7.3,1.7,11.65],parent:'1f_shop',rect:[.6,8.6,8.68,14.2],height:3.2,shared:['east'],dado:0x5b3a2a,floor:'floorTile',
     openings:[{axis:'z',at:8.79,center:12.2,width:1.5}],sign:{title:'祈禱室',width:1.35},
     tubes:[],lamps:[{x:2.0,z:11.4,color:0xffb765,power:15,reach:7.5,y:1.9},{x:6.6,z:11.4,color:0xffd9a2,power:6,reach:6}],
     furnish(wing){
@@ -140,8 +140,8 @@ function woodChair(s){for(const x of [-.19,.19])for(const z of [-.18,.18])s.box(
 
 function records(zone){
   addWing(zone,{
-    id:'1f_records',name:'病歷室',rect:[-22.4,-7.7,-14.2,-.7],height:3.2,shared:['east'],dado:0x47605a,
-    openings:[{axis:'z',at:-14,center:-6.55,width:1.5}],sign:{title:'病歷室',subtitle:'',width:1.5},
+    id:'1f_records',name:'病歷室',point:[-15.6,1.7,-5.6],rect:[-22.4,-7.7,-14.2,-.7],height:3.2,shared:['east'],dado:0x47605a,
+    openings:[{axis:'z',at:-14,center:-6.86,width:1.4}],sign:{title:'病歷室',subtitle:'',width:1.5},
     tubes:[[-16.2,-5.6],[-20.2,-5.6,true],[-20.2,-2.4,true]],lamps:[{x:-17.4,z:-5.4,color:0xe3ead6,power:15,reach:8.5},{x:-16.3,z:-2.35,color:0xffcf8d,power:3.4,reach:3.6,y:1.35}],
     furnish(wing){
       for(const z of [-6.95,-5.35,-3.3,-1.7])wing.put('records-shelf',rollingShelf,-20.35,z,0,{name:'RecordsShelf'});

@@ -95,7 +95,7 @@ export class B2Archive {
     buildDeskCluster(this.zoneGroup,m,{x:2.5,z:-8.8,yaw:-Math.PI/2,chairs:2,name:'B2_ArchiveDesk_B'});
     buildSupplyCabinet(this.zoneGroup,this,{x:-3.9,z:-13.5,yaw:Math.PI/2,name:'B2_ArchiveShelf_A'});
     buildSupplyCabinet(this.zoneGroup,this,{x:3.9,z:-13.5,yaw:-Math.PI/2,name:'B2_ArchiveShelf_B'});
-    storageCabinet(this,this.zoneGroup,[-3.7,0,-1.5],[.75,.9,.75],Math.PI/2);
+    storageCabinet(this,this.zoneGroup,[-5.4,0,.75],[.75,.9,.75],-Math.PI/2); // just inside the boiler room, clear of its doorway
     storageCabinet(this,this.zoneGroup,[3.7,0,-1.5],[.75,.9,.75],-Math.PI/2);
 
     this.b2={id:'B2_ARCHIVE',archiveMirror:true,terminal:'B2_ARCHIVE_TERMINAL',exit:'B2_ONE_WAY_EXIT'};

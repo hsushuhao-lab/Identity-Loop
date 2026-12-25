@@ -74,8 +74,8 @@ const window_=(w,wide,tall,x,z,yaw,seed,lit)=>{
   w.put(`sash-${wide}-${tall}`,sash(wide,tall),x+Math.sin(yaw)*.025,z+Math.cos(yaw)*.025,yaw,loose);
 };
 const deskWith=(w,x,z,yaw,seat=0x526b67)=>{
-  w.put('desk',K.desk,x,z,yaw);w.put('desk-set',K.deskSet,x,z,yaw,{y:.775,solid:false});
-  w.put('desk-lamp',K.lampDesk,x-Math.cos(yaw)*.56-Math.sin(yaw)*.12,z+Math.sin(yaw)*.56-Math.cos(yaw)*.12,yaw,{y:.775,solid:false});
+  w.put('desk',K.desk,x,z,yaw);w.put('desk-set',K.deskSet,x+Math.cos(yaw)*.13,z-Math.sin(yaw)*.13,yaw,{y:.775,solid:false});
+  w.put('desk-lamp',K.lampDesk,x-Math.cos(yaw)*.58-Math.sin(yaw)*.22,z+Math.sin(yaw)*.58-Math.cos(yaw)*.22,yaw,{y:.775,solid:false});
   w.put('chair-'+seat,s=>K.chair(s,seat),x+Math.sin(yaw)*.72,z+Math.cos(yaw)*.72,yaw+P,loose);
 };
 
@@ -89,7 +89,7 @@ function radiology(zone){
       // Lead window between the operator and the table.
       w.wall(-6.9,-9.6,-6.9,-8.55);w.window(-6.9,-8.55,-6.9,-6.75);w.wall(-6.9,-6.75,-6.9,-3.72,{gap:[-5.05,1.35]});
       w.wall(-3.55,-9.6,-3.55,-3.72,{gap:[-8.1,1.2]});
-      w.put('xray-table',K.xrayTable,-9.3,-7.1);w.put('xray-tube',K.xrayTube,-9.55,-8.42,0,loose);w.solid(-9.55,-8.42,.5,.5,3);
+      w.put('xray-table',K.xrayTable,-9.3,-7.1);w.put('xray-tube',K.xrayTube,-9.55,-8.42,0,{solid:false,name:'Wing_over_XrayTube'});w.solid(-9.55,-8.42,.5,.5,3);
       w.put('chest-stand',K.chestStand,-11.42,-5.0,H);w.put('lead-aprons',K.leadApron,-7.75,-9.56,0,loose);
       w.put('trolley',K.trolley,-11.46,-6.75,H);
       w.put('control-desk',K.controlDesk,-6.48,-7.65,H);w.put('stool',K.stool,-5.7,-7.55,0,loose);
@@ -112,11 +112,12 @@ function radiology(zone){
       w.put('monitor-pole',K.monitorPole,17.86,-9.7);w.put('iv-pole',K.ivPole,19.82,-9.7);w.put('monitor-pole',K.monitorPole,20.35,-9.7);
       deskWith(w,17.4,-5.1,P);
       w.put('trolley',K.trolley,21.62,-6.8,-H);w.put('cabinet-glass',s=>K.cabinetGlass(s),21.68,-5.35,-H);
+      w.put('instrument-table',s=>K.steelTable(s,.95,.5,.86),19.25,-6.35);
       w.put('wristbands',s=>{
         s.box(0,.045,0,.3,.09,.2,0x8d3b30);s.box(0,.093,0,.26,.006,.16,0x1d2422);
         for(let i=0;i<7;i++)s.box(-.1+i*.034,.1,0,.022,.012,.17,i===3?0xd8ccaa:0xd9d8c9);
         s.box(.02,.14,.02,.2,.004,.024,0xd9d8c9,.12,.4);
-      },17.95,-4.98,P+.2,{y:.775,solid:false,name:'Wing_Wristbands',data:doc('2F_WRISTBAND','翻看護理桌上的手圈盒','手圈盒',
+      },19.25,-6.35,.2,{y:.86,solid:false,name:'Wing_Wristbands',data:doc('2F_WRISTBAND','翻看護理桌上的手圈盒','手圈盒',
         '一盒空白手圈，還有半盒沒用完。盒蓋上印著：「先問名字，再上手圈。」',
         '最上面那條已經寫好了，沒有戴過，扣子還是平的。\n\n姓名：不詳男\n編號：0217\n\n「再問一次」那一格，沒有人打勾。')});
       w.paper(notice('留觀不過夜','滿六小時請醫師處置。\n去處要寫清楚。'),.62,.44,21.955,1.65,-4.1,-H);
@@ -124,7 +125,7 @@ function radiology(zone){
 }
 
 function teachingFloor(zone){
-  addWing(zone,{id:'3f_library',name:'醫學圖書室',rect:[-21.6,-7.4,-12.22,3.28],openings:[{axis:'z',at:-12,center:-2.7,width:1.25}],
+  addWing(zone,{id:'3f_library',name:'醫學圖書室',rect:[-21.6,-7.4,-12.22,3.28],openings:[{axis:'z',at:-12,center:-2.6,width:1.25}],
     sign:{title:'醫學圖書室',width:1.35},floor:'floor',dado:0x5a4636,
     lamps:[{x:-14.3,z:1.0,y:2.1,color:0xffd29a,power:13,reach:7.5},{x:-18.2,z:-2.8,color:0xd9dcc4,power:13,reach:9}],
     tubes:[[-18.4,-2.8],[-14.2,-4.0]],point:[-14.2,1.7,-2.7],
@@ -134,7 +135,7 @@ function teachingFloor(zone){
         w.put('bookcase-32-'+i,s=>K.bookcase(s,3.2,true,i+5),x,.85,H);
       }
       w.put('bookcase-wall',s=>K.bookcase(s,2.1,false,11),-14.6,-7.22);
-      deskWith(w,-14.5,-5.0,0,0x6d3832);
+      deskWith(w,-15.2,-5.0,0,0x6d3832);
       w.put('card-catalog',K.cardCatalog,-12.47,-.65,-H);
       w.put('reading-table',s=>K.table(s,2.3,1.05),-14.3,1.05);
       for(const [x,z,yaw] of [[-14.85,.32,0],[-13.75,.32,0],[-14.85,1.8,P],[-13.75,1.8,P]])w.put('chair-'+0x6d3832,s=>K.chair(s,0x6d3832),x,z,yaw,loose);
@@ -192,7 +193,7 @@ function therapy(zone){
         '架上畫了四個格子，停著三台。空的那一格地板上，輪痕是新的，往電梯的方向去。',
         '牌子上寫：「借用人自己簽名。」\n\n未歸還那一欄釘過一張借用聯。紙撕走了，釘子還在。')});
       w.put('parallel-bars',K.parallelBars,15.4,-4.55);
-      w.put('mat-table',K.matTable,14.95,-8.35);w.put('mat-table',K.matTable,17.35,-8.35);
+      w.put('mat-table',K.matTable,15.35,-8.35);w.put('mat-table',K.matTable,17.55,-8.35);
       w.put('wall-bars',K.wallBars,19.9,-9.12);w.put('exercise-balls',K.balls,19.6,-8.3);
       w.put('step-trainer',K.stepTrainer,19.5,-5.1);w.put('weight-rack',K.weightRack,21.32,-7.3,-H);
       w.put('cabinet-glass-2',s=>K.cabinetGlass(s,5),12.48,-6.0,H);w.put('stool',K.stool,13.5,-6.6,0,loose);
@@ -215,8 +216,10 @@ function gallery(zone){
     lamps:[{x:-15.2,z:-.2,y:2.5,color:0xffd7a0,power:13,reach:7.5},{x:-19.4,z:-.2,y:2.5,color:0xffd7a0,power:13,reach:7.5}],
     tubes:[[-14.2,1.6],[-18.4,1.6]],point:[-14.4,1.7,2.0],
     furnish(w){
+      const plates=doc('8F_PLATES','看看玻璃櫃裡的八塊名牌','玻璃櫃裡的名牌','八塊名牌排成兩排。前七塊的字都被刮掉，刮的人很用力，銅屑還留在絨布上。',
+        '第八塊不一樣。它沒有刮痕，從來沒有刻過字。\n\n說明卡寫：「職員七名。另一名，身分不明。」');
       for(const x of [-14.7,-17.3,-19.9]){
-        w.put('vitrine',s=>K.vitrine(s,1.5,.75),x,-.35);
+        w.put('vitrine',s=>K.vitrine(s,1.5,.75),x,-.35,0,x<-19?{name:'Wing_NamePlates',data:plates}:{});
         const pane=w.paper(printed(64,32,c=>{c.fillStyle='#cfe3da18';c.fillRect(0,0,64,32);}),1.46,.56,x,1.13,.02,0,{glow:true,name:'WingPane'});
         pane.material.transparent=true;pane.material.depthWrite=false;pane.raycast=()=>{};
       }
@@ -230,11 +233,9 @@ function gallery(zone){
       },-17.3,-.35,0,{y:.856,solid:false});
       w.put('exhibit-plates',s=>{
         for(let i=0;i<8;i++){const x=-.45+(i%4)*.3,z=i<4?-.13:.13;s.box(x,.016,z,.24,.022,.1,i===7?0x98a49e:0xb69961);if(i<7)for(let k=0;k<4;k++)s.box(x-.06+k*.04,.029,z,.028,.004,.05,0x6d5c36,0,.3*k);}
-      },-19.9,-.35,0,{y:.856,solid:false,name:'Wing_NamePlates',data:doc('8F_PLATES','看看玻璃櫃裡的八塊名牌','玻璃櫃裡的名牌',
-        '八塊名牌排成兩排。前七塊的字都被刮掉，刮的人很用力，銅屑還留在絨布上。',
-        '第八塊不一樣。它沒有刮痕，從來沒有刻過字。\n\n說明卡寫：「職員七名。另一名，身分不明。」')});
+      },-19.9,-.35,0,{y:.856,solid:false});
       w.put('coat-dummy',K.mannequinCoat,-20.95,2.2,P*.75);w.put('rope-posts',s=>K.ropePost(s,3,.85),-19.85,2.25,H);
-      w.paper(words(360,150,c=>{c.fillStyle='#3a3a30';c.font='bold 28px serif';c.fillText('夜班醫師制服　1998',18,48);c.font='24px serif';c.fillText('使用人：',18,96);c.fillStyle='#a49a7c';c.fillRect(112,100,220,3);}),.5,.21,-21.775,1.25,2.2,H);
+      w.paper(words(360,150,c=>{c.fillStyle='#3a3a30';c.font='bold 28px serif';c.fillText('夜班醫師制服　1998',18,48);c.font='24px serif';c.fillText('使用人：',18,96);c.fillStyle='#a49a7c';c.fillRect(112,100,220,3);}),.5,.21,-21.775,1.35,1.25,H);
       [['草創時期','山下一間平房\n病床六張\n護士一位'],['擴建二院','跨院天橋落成\n接駁車每日\n往返'],['評鑑年度','床數三十二\n手冊第三版\n待核']].forEach(([t,b],i)=>w.paper(panel(t,b),1.35,1.01,-14.6-i*2.2,1.72,3.255,P));
       w.paper(panel('那一年的夜班','合照洗了兩張\n一張在走廊\n一張找不到','#3a2a22'),1.35,1.01,-21.775,1.72,-1.0,H);
       w.put('gallery-seat',s=>{s.rounded(0,.42,0,1.6,.09,.46,.02,0x76543b);for(const x of [-.65,.65])s.box(x,.18,0,.08,.36,.4,0x2c3532);},-13.6,-3.15);
@@ -257,7 +258,7 @@ function gallery(zone){
         s.box(0,.62,0,1.45,1.2,.55,0x2a1a14);s.box(0,1.23,0,1.5,.04,.6,0x3b241b);s.box(0,.72,.36,1.4,.06,.22,0x2a1a14);s.box(0,.755,.37,1.28,.012,.15,0xd8ccaa);
         for(let i=0;i<25;i++)if(![2,6,9,13,16,20,23].includes(i))s.box(-.6+i*.05,.77,.33,.022,.02,.09,0x14100e);
         s.box(0,1.0,.285,.7,.22,.012,0x3b241b);for(const x of [-.6,.6])s.box(x,.35,.4,.08,.7,.08,0x2a1a14);
-      },-12.62,-9.9,-H);
+      },-12.62,-6.6,-H);
       w.paper(words(520,300,c=>{
         c.fillStyle='#3a3a30';c.font='bold 34px serif';c.fillText('說明會座位表',24,48);
         for(let i=0;i<8;i++){const x=28+(i%4)*120,y=80+Math.floor(i/4)*100;c.strokeStyle='#6d6654';c.lineWidth=3;c.strokeRect(x,y,104,80);c.fillStyle='#b7ab8a';if(i<7)c.fillRect(x+10,y+24,84,30);}
@@ -269,7 +270,7 @@ function gallery(zone){
 // ---- the bridge and the second campus ------------------------------------------------------------------
 function lookout(zone){
   addWing(zone,{id:'bridge_lookout',name:'觀景平台',rect:[28.9,2.42,36.1,7.2],glazed:['south','east','west'],
-    openings:[{axis:'x',at:2,center:32.5,width:3.1,height:2.5,reach:.42}],sign:{title:'觀景平台',width:1.35},dado:null,
+    openings:[{axis:'x',at:2,center:32.5,width:3.1,height:2.5}],sign:{title:'觀景平台',width:1.35},dado:null,
     lamps:[{x:32.5,z:4.9,y:2.7,color:0xc4dbe6,power:9,reach:7}],tubes:[[31,4.8],[34,4.8]],point:[32.5,1.7,3.3],
     furnish(w){
       w.put('row-lookout',row(4,0x4d6878),31.5,5.0,0);
@@ -336,7 +337,7 @@ function dayRoom(zone){
     sign:{title:'日光室',width:1.35},dado:0x6a7350,lamps:[{x:88.6,z:-1.6,color:0xf5dcae,power:16,reach:9},{x:86.1,z:-7.4,color:0xcfe3dd,power:8,reach:4.6}],
     tubes:[[87.2,-1.8],[90.6,-1.8],[86.1,-7.2]],point:[86,1.7,.6],
     furnish(w){
-      w.wall(84.22,-5.5,88.3,-5.5,{gap:[86.4,1.2]});w.wall(88.3,-9.2,88.3,-5.5);
+      w.wall(84.22,-5.5,88.3,-5.5,{gap:[85.7,1.2]});w.wall(88.3,-9.2,88.3,-5.5);
       for(const [x,z] of [[86.7,-2.7],[90.7,-3.6],[90.6,.2]])w.put('day-table',K.dayTable,x,z);
       for(const [x,z,yaw] of [[85.65,-2.7,H],[87.8,-2.75,-H],[89.6,-3.6,H],[90.7,-2.55,P],[89.5,.2,H]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
       w.put('armchair-wine',s=>K.armchair(s,0x7a4a3a),90.7,-4.7,0);
@@ -348,7 +349,7 @@ function dayRoom(zone){
       w.put('television',K.television,90.5,-8.9);w.put('bench-3',row(3),90.5,-6.75,P);w.put('plant-tall',K.plantTall,88.8,-8.7);
       w.asset('plant',84.72,-1.0,0,[.72,.72,.72],.62,.62,1);w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),87.6,1.58,P);
       // Isolation ante-room: one more door nobody opens.
-      w.put('sink-unit',s=>K.sinkUnit(s),85.0,-8.92);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,84.6,-5.9);
+      w.put('sink-unit',s=>K.sinkUnit(s),85.0,-8.92);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,84.5,-8.0);
       w.put('sealed-door',s=>{
         s.box(0,1.1,0,1.3,2.2,.07,0x8d968d);s.box(0,1.1,.04,1.2,2.1,.01,0x9aa79c);s.box(0,1.62,.05,.42,.5,.012,0x101a19);s.box(.48,1.05,.07,.04,.22,.05,0xb9c2bc);
         for(const r of [-.5,.5])s.box(0,.95,.06,1.5,.1,.012,0xa98a45,r);
@@ -368,7 +369,7 @@ function mirrorRoom(zone){
       w.wall(7.53,-7.4,7.53,-6.6);w.window(7.53,-6.6,7.53,-3.2,{sill:.9,head:2.3,tint:false});w.wall(7.53,-3.2,7.53,1.0,{gap:[-.4,1.2]});
       for(const d of [-1,1]){
         const x=v=>7.53+d*v;
-        w.put('iron-bed',K.ironBed,x(1.75),-6.35,d>0?0:P);w.put('iv-pole',K.ivPole,x(2.95),-5.55);w.put('monitor-pole',K.monitorPole,x(.55),-7.0,d>0?.5:-.5);
+        w.put('iron-bed',K.ironBed,x(1.75),-6.35,d>0?0:P);w.put('iv-pole',K.ivPole,x(2.95),-5.55);w.put('monitor-pole',K.monitorPole,x(.38),-7.05,0);
         w.put('chair-'+0x526b67,s=>K.chair(s),x(2.1),-4.75,P,loose);w.put('trolley',K.trolley,x(2.96),d>0?-3.6:-1.5,-d*H);
         w.put('mirror-clock-'+d,s=>{
           s.cylinder(0,2.35,0,.17,.17,.04,0x2c3532,H);s.cylinder(0,2.35,.02,.15,.15,.01,0xc9c2a6,H);
@@ -437,8 +438,8 @@ function boilerRoom(zone){
     }});
 }
 function waterRoom(zone){
-  addWing(zone,{id:'annex_water',name:'水塔機房',rect:[6.13,-8.8,13.9,1.8],openings:[{axis:'z',at:6,center:-3.2,width:1.35}],
-    sign:{title:'水塔機房',width:1.4},dado:null,lamps:[{x:9.2,z:-3.2,color:0xbfdadb,power:15,reach:9}],tubes:[[8.6,-3.2,true]],point:[7.4,1.7,-3.2],
+  addWing(zone,{id:'annex_water',name:'水塔機房',rect:[6.13,-8.8,13.9,1.8],openings:[{axis:'z',at:6,center:-2.0,width:1.35}],
+    sign:{title:'水塔機房',width:1.4},dado:null,lamps:[{x:9.2,z:-3.2,color:0xbfdadb,power:15,reach:9}],tubes:[[8.6,-3.2,true]],point:[7.4,1.7,-2.0],
     furnish(w){
       w.put('water-tank',K.waterTank,12.5,-6.9,-H);w.put('water-tank',K.waterTank,12.5,-.1,-H);
       w.put('pump',K.pump,9.6,-7.8);w.put('pump',K.pump,9.6,-5.6);
@@ -450,7 +451,7 @@ function waterRoom(zone){
         '每天抄一次水位，一天一行，抄的人換過好幾個。抄到十月十二日。',
         '下一行也是十月十二日。再下一行，還是。\n\n水位每一行都不一樣，日期沒有動過。')});
       w.put('stock-shelf',s=>K.stockShelf(s,1.5),6.42,-6.6,H);w.put('crates',K.crateStack,6.65,1.0,0);
-      w.paper(notice('水錶每日抄錄','抄的人簽全名。'),.62,.44,6.155,1.65,-1.6,H);
+      w.paper(notice('水錶每日抄錄','抄的人簽全名。'),.62,.44,6.155,1.65,.2,H);
     }});
 }
 

@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import {addModel} from '../../art/NightFurnishings.js';
 import {asset} from '../../art/ArtDetails.js';
-import {face,printed} from '../../art/LiftLanding.js';
+import {face as stick,printed} from '../../art/LiftLanding.js';
 
 const V=THREE.Vector3,B=THREE.Box3;
 const LOW=.06;
@@ -152,6 +152,8 @@ export function cutOpening(zone,opening){
       (zone.wingConflicts??=[]).push(names||mesh.geometry.type+' '+box.min.toArray().map(v=>v.toFixed(2)));
       continue;
     }
+    // A wall that only ends here, a corner, must not lose its end: move the opening.
+    if(box.max[w]-box.min[w]>.9&&box.max[u]-box.min[u]<.5){(zone.wingConflicts??=[]).push('corner '+box.min.toArray().map(v=>v.toFixed(2)));continue;}
     if(wall){near=Math.min(near,box.min[w]);far=Math.max(far,box.max[w]);}
     if(!plain){cutSurface(mesh,cut,opening.axis);continue;}
     const inverse=mesh.parent.matrixWorld.clone().invert();
@@ -167,6 +169,7 @@ export function cutOpening(zone,opening){
   for(let i=zone.colliders.length-1;i>=0;i--){
     const box=zone.colliders[i];
     if(!box?.isBox3||!box.intersectsBox(cut)||box.max[u]<=cut.min[u]+EDGE||box.min[u]>=cut.max[u]-EDGE||box.min.y>=cut.max.y-EDGE)continue;
+    if(box.max[w]-box.min[w]>.9&&box.max[u]-box.min[u]<.5)continue;
     // Only what runs along the wall is masonry; a cupboard in the way stays, and is reported.
     if(box.max.y<1.2&&box.max[w]-box.min[w]>.3&&box.max[u]-box.min[u]<3){(zone.wingConflicts??=[]).push('collider '+box.min.toArray().map(v=>v.toFixed(2)));continue;}
     near=Math.min(near,box.min[w]);far=Math.max(far,box.max[w]);
@@ -202,6 +205,7 @@ export function addWing(zone,spec){
   const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2;
   const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
   const wing={id,name,rect,height,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
+  const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
   gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
   gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
 
@@ -235,7 +239,7 @@ export function addWing(zone,spec){
       const yaw=along?(inside>0?Math.PI:0):inside>0?-Math.PI/2:Math.PI/2,d=.03*-inside,at=along?[opening.center,y,outer+d]:[outer+d,y,opening.center];
       const plate=addModel(group,`wing-sign-${wide}`,s=>{s.box(0,0,0,wide,tall,.05,0x2c3532);s.box(0,-tall/2+.012,.008,wide,.02,.055,0xa18452);});
       plate.position.set(...at);plate.rotation.y=yaw;plate.name='WingSign';
-      face(plate,printed(512,Math.round(512*(tall-.06)/(wide-.05)),c=>{
+      stick(plate,printed(512,Math.round(512*(tall-.06)/(wide-.05)),c=>{
         const h=Math.round(512*(tall-.06)/(wide-.05)),sub=words.subtitle;
         c.fillStyle='#17403b';c.fillRect(0,0,512,h);c.fillStyle='#ede4c6';c.textAlign='center';c.textBaseline='middle';
         c.font=`bold ${sub?44:58}px sans-serif`;c.fillText(words.title||name,256,sub?h*.36:h*.53,480);
@@ -252,7 +256,7 @@ export function addWing(zone,spec){
       const slab=(y,h)=>axis==='x'?gf.buildWall(group,zone.colliders,mid,y,centre,long,h,T):gf.buildWall(group,zone.colliders,centre,y,mid,T,h,long);
       slab(.45,.9);slab((2.7+height)/2,height-2.7);
       zone.colliders.push(axis==='x'?new B(new V(span[0],.9,centre-T/2),new V(span[1],2.7,centre+T/2)):new B(new V(centre-T/2,.9,span[0]),new V(centre+T/2,2.7,span[1])));
-      const pane=new THREE.Mesh(new THREE.PlaneGeometry(long,1.8),m.glass);
+      const pane=new THREE.Mesh(new THREE.PlaneGeometry(long,1.8),paneGlass);
       pane.position.set(axis==='x'?mid:centre,1.8,axis==='x'?centre:mid);if(axis!=='x')pane.rotation.y=Math.PI/2;pane.name='WingPane';group.add(pane);
       const posts=addModel(group,`wing-posts-${id}-${side}`,s=>{
         const n=Math.max(1,Math.round(long/1.6));
@@ -325,7 +329,7 @@ export function addWing(zone,spec){
     const slab=(y,h)=>gf.buildWall(group,zone.colliders,mid[0],y,mid[1],alongX?long:thick,h,alongX?thick:long);
     slab(sill/2,sill);slab((head+height)/2,height-head);
     wing.solid(mid[0],mid[1],alongX?long:thick,alongX?thick:long,head-sill,sill);
-    if(tint){const pane=new THREE.Mesh(new THREE.PlaneGeometry(long,head-sill),m.glass);pane.position.set(mid[0],(sill+head)/2,mid[1]);if(!alongX)pane.rotation.y=Math.PI/2;pane.name='WingPane';group.add(pane);}
+    if(tint){const pane=new THREE.Mesh(new THREE.PlaneGeometry(long,head-sill),paneGlass);pane.position.set(mid[0],(sill+head)/2,mid[1]);if(!alongX)pane.rotation.y=Math.PI/2;pane.name='WingPane';group.add(pane);}
     const frame=addModel(group,`wing-window-${long.toFixed(2)}-${sill}-${head}`,s=>{
       for(const y of [sill+.02,head-.02])s.box(0,y,0,long,.06,thick+.08,0x4c3527);
       for(const x of [-long/2+.03,long/2-.03])s.box(x,(sill+head)/2,0,.06,head-sill,thick+.08,0x4c3527);
@@ -344,14 +348,16 @@ export function addWing(zone,spec){
 // where its doorway can be looked through.
 export function showWings(zone,eye){
   if(!zone?.wings)return;
-  for(const wing of zone.wings){
-    const [x1,z1,x2,z2]=wing.rect;
+  // Inner rooms first: an outer room is drawn while the room behind it is.
+  for(let i=zone.wings.length-1;i>=0;i--){
+    const wing=zone.wings[i],[x1,z1,x2,z2]=wing.rect;
     let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4;
     for(const o of seen?[]:wing.openings){
       const along=o.axis==='x',far=((along?eye.z:eye.x)-o.outer)*-o.inside,aside=Math.abs((along?eye.x:eye.z)-o.center)-o.width/2;
       if(far>-.5&&aside<.6+Math.max(0,far)*4.6){seen=true;break;}
     }
-    if(!seen&&zone.wings.some(other=>other.parent===wing.id&&other.group.visible))seen=true;
-    wing.group.visible=seen||wing.always===true;
+    wing.group.visible=seen;
   }
+  // A room behind a room: from the inner one the outer one can be seen.
+  for(const wing of zone.wings)if(wing.parent&&wing.group.visible)for(const outer of zone.wings)if(outer.id===wing.parent)outer.group.visible=true;
 }
