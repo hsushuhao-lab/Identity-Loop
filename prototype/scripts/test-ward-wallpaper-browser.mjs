@@ -336,7 +336,9 @@ async function surveyZones(before) {
         let invalidWalls=0,glassPanes=0,uvError=0;
         root.traverseVisible(o=>{
           if(o.userData.furnishingKind)props.push({name:o.name,kind:o.userData.furnishingKind,position:o.getWorldPosition(c.position.clone()).toArray()});
-          if(zone==='skybridge'&&o.geometry?.parameters?.width===60&&o.geometry.parameters.height===1.8){
+          // Measured, not read from the shape's parameters: the viewing platform's door is cut out of one pane.
+          const pane=zone==='skybridge'&&o.geometry?.attributes?.position&&(o.geometry.boundingBox||(o.geometry.computeBoundingBox(),o.geometry.boundingBox));
+          if(pane&&Math.abs(pane.max.x-pane.min.x-60)<.01&&Math.abs(pane.max.y-pane.min.y-1.8)<.01){
             if(o.userData.wallpaper||!o.material.transparent)throw Error('Opaque bridge window');
             glassPanes++;
           }
