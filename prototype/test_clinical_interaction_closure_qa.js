@@ -36,7 +36,9 @@ function approach(z,o){
 let z=router.loadZone('second_campus_5f');
 await test('All four routes check in at the 5F computer and report at bedside',()=>{
  const computer=z.workstations.find(w=>w.id==='second_station_A').screen;assert.equal(computer.userData.id,'IDENTITY_SECOND_5F_NURSE_STATION');assert(!z.zoneGroup.getObjectByName('IdentitySecond5F_Intercom'));
- for(const identity of ['LI','ZHOU','ZHANG','CHEN']){const d=Object.create(IdentityRouteDirector.prototype);d.manager={currentIdentity:identity};assert.equal(d.bindingFor('M4',3).auto,true);const b=d.bindingFor('M4',0);assert.equal(b.id,computer.userData.id);assert.doesNotMatch(b.prompt,/對講機/);assert.match(b.prompt,/電腦/);}
+ for(const identity of ['LI','ZHOU','ZHANG','CHEN']){const d=Object.create(IdentityRouteDirector.prototype);d.manager={currentIdentity:identity};const b=d.bindingFor('M4',0);assert.equal(b.id,computer.userData.id);assert.doesNotMatch(b.prompt,/對講機/);assert.match(b.prompt,/二院護理師/);
+  // Then the bed, in every route: nobody reports about a patient they have not seen.
+  assert.equal(d.bindingFor('M4',1).id,'SECOND_CHEST_PATIENT');assert(z.interactables.some(o=>o.userData?.id==='SECOND_CHEST_PATIENT'));}
  return approach(z,computer);
 });
 await test('Medical order is visible and independently pickable',()=>approach(z,z.secondCampusTreatmentOrder));
@@ -62,13 +64,19 @@ await test('CCTV phone has a separate supporting desk and its own E-ray',()=>{
  const base=phone.children.find(o=>o.isMesh&&!o.userData.interactable);assert(Math.abs(new THREE.Box3().setFromObject(base).min.y-new THREE.Box3().setFromObject(top).max.y)<.006,'phone floats');
  const hit=z.interactables.find(o=>o.userData.id==='IDENTITY_SECOND_2F_CCTV_PHONE');hit.userData.interactable=true;return approach(z,hit);
 });
-await test('Li 408C -> 409 -> order with irregular knocking; other seeds unchanged',()=>{
- const scene=getIdentityRouteScene('M2','LI');assert.equal(scene.length,5);assert(scene[4].cartCheck);assert(scene[1].furiousKnock);assert(scene[2].knock409);
+await test('Li 408C -> 409 -> order with irregular knocking; the others can count it',()=>{
+ const scene=getIdentityRouteScene('M2','LI');assert.equal(scene.length,4);
+ const heard=(id,index)=>getIdentityRouteScene('M2',id)[index].lines.map(line=>line.speaker+'｜'+line.text).join('\n');
  const d=Object.create(IdentityRouteDirector.prototype);d.manager={currentIdentity:'LI'};
  for(const [i,id]of [[1,'408C_BED_PLAQUE'],[2,'BED33_409_SEALED'],[3,'BED33_ASSIGNMENT']])assert.equal(d.bindingFor('M2',i).id,id);
  d.step='M2';d.beatIndex=2;d.beats=scene;assert(d.matchesBinding({type:'duty_door',doorId:'room_409'}),'real door knob must match visit');
- assert.doesNotMatch(JSON.stringify(scene),/四下|再九下|4—停—9/);assert.doesNotMatch(JSON.stringify(getIdentityRouteScene('LI_RETURN_DUTY_2117','LI')),/4—停—9/);
- for(const id of ['ZHANG','ZHOU','CHEN'])assert.match(JSON.stringify(getIdentityRouteScene('M2',id)),/四下/);
+ // The patient next door counts for a living. Tonight it is the one thing that cannot be counted.
+ assert.match(heard('LI',1),/平常是四下，停，九下/);assert.match(heard('LI',1),/這個我數不出來/);assert.match(heard('LI',1),/整張床在撞牆/);
+ assert.doesNotMatch(heard('LI',2),/四下|九下/,'at the door nobody counts either');
+ for(const id of ['ZHANG','ZHOU','CHEN']){
+  const beds=getIdentityRouteScene('M2',id).findIndex(beat=>beat.bind.ids.includes('408C_BED_PLAQUE'));
+  assert.match(heard(id,beds),/四下，停(一下)?，再?九下/,id);assert.doesNotMatch(heard(id,beds),/數不出來/,id);
+ }
 });
 await test('Hidden parent cannot be picked; transparent active hitbox can',()=>{
  const p=new THREE.Group(),hit=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({transparent:true,opacity:0}));hit.userData={interactable:true,id:'hidden-test'};p.add(hit);p.position.set(0,1.7,-2);p.updateMatrixWorld(true);c.navigationRoot=p;c.interactables=[hit];camera.position.set(0,1.7,0);camera.quaternion.identity();camera.updateMatrixWorld();p.visible=false;c.updateRaycast();assert.notEqual(c.currentInteractable?.id,'hidden-test');p.visible=true;c.updateRaycast();assert.equal(c.currentInteractable.id,'hidden-test');

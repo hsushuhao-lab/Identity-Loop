@@ -55,7 +55,9 @@ export async function fillSignOut(page,name,{mobile=false}={}){
     const note=page.locator(`.so-note[data-note="${evidence[id].id}"]`);
     await press(note,mobile);
     assert.equal(await note.getAttribute('aria-pressed'),'true');
-    assert((await page.locator(`.so-slot[data-slot="${id}"]`).innerText()).includes(evidence[id].text));
+    // The words of the list, which follow the shift and the answers given in it.
+    const words=await note.evaluate(button=>{const copy=button.cloneNode(true);copy.querySelector('small')?.remove();return copy.textContent.trim();});
+    assert(words.length>4&&(await page.locator(`.so-slot[data-slot="${id}"]`).textContent()).includes(words),id+' is not pinned: '+words);
   }
   await press(page.locator(`.so-card[data-person="${name}"]`),mobile);
   assert(await page.locator(`input[name="m9-name"][value="${name}"]`).isChecked());

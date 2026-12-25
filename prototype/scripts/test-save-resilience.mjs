@@ -1,7 +1,7 @@
 // A shift must survive the things that are not the player's fault: a save that
 // cannot be read, a browser that refuses to store, a second tab, a QA link, a
-// step that throws, a floor that fails to build, a closed tab during the
-// 04:09 deadline, and a confirmation card closed with Esc.
+// step that throws, a floor that fails to build, an hour away from the keyboard,
+// a save from the release that had a 04:09 deadline, and a card met with Esc.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {register} from 'node:module';
@@ -40,12 +40,12 @@ globalThis.document=page;
 const {IdentityManager,IDENTITY_STORAGE_KEY:KEY,IDENTITY_DAMAGED_BACKUP_KEY:BACKUP,QA_STORAGE_PREFIX}=await import('../src/core/IdentityManager.js');
 const {memoryStorage,browserStorage,namespacedStorage,readJSON}=await import('../src/core/SafeStorage.js');
 const {createErrorBoundary,describeFailure}=await import('../src/core/ErrorBoundary.js');
-const {PlayCountdown}=await import('../src/core/PlayCountdown.js');
-const {archiveReviewFiled}=await import('../src/core/ArchiveReviewState.js');
+const {archiveClosed,archiveReviewFiled}=await import('../src/core/ArchiveReviewState.js');
 const {installSaveNotice,SAVE_NOTICES,hideSystemNotice}=await import('../src/ui/SystemNotice.js');
 const {readShiftStatus}=await import('../src/ui/ShiftMenu.js');
 const {IdentityRouteDirector}=await import('../src/story/IdentityRouteDirector.js');
 const {getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js');
+const {IDENTITY_ROUTES,openAt,reopen}=await import('./story/play.mjs');
 const {ROUTE_STEPS}=await import('../src/story/IdentityRoutes.js');
 const {fileReview}=await import('../src/story/WardTape.js');
 const {GameState}=await import('../src/core/GameState.js');
@@ -479,127 +479,58 @@ await section('floor load rollback',async()=>{
   assert.match(main,/worldRouter\.onZoneLoadFailed=\(error,\{restored\}\)=>\{\s*showSystemNotice\('floor'/);
 });
 
-// ----------------------------------------------------- 7. the 04:09 deadline
-await section('archive deadline',async()=>{
-  const c=new PlayCountdown(10000);
-  assert.equal(c.tick(5000,true),10000,'the first frame spends nothing');
-  assert.equal(c.tick(5100,true),9900);
-  assert.equal(c.tick(5200,false),9900);
-  assert.equal(c.tick(905200,false),9900,'paused time is not owed afterwards');
-  assert.equal(c.tick(905300,true),9800);
-  assert.equal(c.tick(1505300,true),9550,'a stalled or sleeping tab spends one long frame at most');
-  assert.equal(new PlayCountdown(10000,4000).remaining,6000);
-  assert.equal(new PlayCountdown(10000,99999).expired,true);
-  assert.equal(new PlayCountdown(10000,'x').remaining,10000);
-
-  const LIMIT=12*60*1000;
+// ------------------------------------- 7. the archive has no clock any more
+await section('no deadline',async()=>{
   const realClock=Object.getOwnPropertyDescriptor(globalThis,'performance');
   let now=1000;
   Object.defineProperty(globalThis,'performance',{value:{now:()=>now,mark:noop,measure:noop},configurable:true,writable:true});
+  const hour=run=>{for(let minute=0;minute<60;minute++){now+=60000;run.director.update();}};
+  const where=run=>JSON.stringify([run.manager.currentRouteStep,run.director.beatIndex,run.manager.runSave.stepRetries||0,run.manager.runSave.story,run.manager.runSave.notes,run.screen.starts]);
   try{
-    const disk=shiftOnDisk('ZHANG');
-    {
-      const manager=new IdentityManager(disk);
-      const at=manager.route.indexOf('ZHANG_3F_ARCHIVE');
-      Object.assign(manager.runSave,{currentRouteStep:at,completedStoryModules:manager.route.slice(0,at),currentMilestone:'ZHANG_3F_ARCHIVE'});
-      manager.recordEvidence(evidence('route:B2:1','B2 讀到的名冊'));
+    // The player walks away from the keyboard at the start of any chapter. Nothing happens to the shift.
+    for(const identity of Object.keys(IDENTITY_ROUTES))for(const step of IDENTITY_ROUTES[identity]){
+      const run=await openAt(identity,step),before=where(run);
+      hour(run);
+      assert.equal(where(run),before,`${identity}/${step}: an hour away changed the shift`);
+      assert.deepEqual(run.failures,[],`${identity}/${step}`);
     }
-    const sit=()=>{
-      const manager=new IdentityManager(disk);
-      const ui={dialogueSequence:null,dialogues:[],subtitles:[],showDialogue(lines,done){this.dialogues.push({lines,done});},showSubtitle(...args){this.subtitles.push(args);}};
-      const controller={enabled:true,interactables:[],position:new THREE.Vector3(0,1.7,0)};
-      const endings=[];
-      const director=new IdentityRouteDirector({manager,gameState:new GameState(),controller,worldRouter:{activeZoneId:'first_campus_3f',scene:new THREE.Scene(),activeZoneInstance:soft({interactables:[]})},
-        uiManager:soft(ui),panel:soft({root:null}),prepareZone:async()=>{},onEnding:result=>endings.push(result)});
-      director.step='ZHANG_3F_ARCHIVE';
-      const play=(ms,frame=100)=>{for(let spent=0;spent<ms;spent+=frame){now+=frame;director.updateZhangArchivePressure();}};
-      return {manager,ui,controller,director,endings,play,left:()=>director.archivePressureClock.remaining};
-    };
-    let s=sit();
-    s.director.startZhangArchivePressure();
-    assert.equal(s.left(),LIMIT);
-    assert.match(s.ui.subtitles[0][1],/剩餘 12 分鐘/);
-    assert.ok(page.body.classList.contains('zhang-archive-pressure-active'));
-    s.play(10000);
-    assert.equal(s.left(),LIMIT-10000);
-    assert.match(page.getElementById('zhang-archive-pressure').textContent,/剩餘 11:50/);
+    // In the middle of a page the page waits, and so does whoever is speaking.
+    const talking=await openAt('ZHANG','ZHANG_3F_ARCHIVE');
+    await talking.screen.begin();
+    const page1=talking.screen.lines;hour(talking);
+    assert.equal(talking.screen.lines,page1);assert.equal(talking.screen.starts,1);assert.deepEqual(talking.failures,[]);
 
-    // Five minutes each of: a conversation, a cutscene, a hidden tab, an open card, an open settings sheet.
-    const frozen=s.left();
-    s.ui.dialogueSequence={};s.play(300000);s.ui.dialogueSequence=null;
-    s.controller.enabled=false;s.play(300000);s.controller.enabled=true;
-    s.director.busy=true;s.play(300000);s.director.busy=false;
-    page.hidden=true;s.play(300000);page.hidden=false;
-    page.openDialog={};s.play(300000);page.openDialog=null;
-    s.controller.mouseLookBlocked=()=>true;s.play(300000);delete s.controller.mouseLookBlocked;
-    assert.equal(s.left(),frozen,'the deadline only runs while the player can act');
-    // The tab sleeps for an hour, then one frame runs.
-    now+=3600000;s.director.updateZhangArchivePressure();
-    assert.ok(frozen-s.left()<=250);
-    assert.equal(s.endings.length,0);
+    // A save from the release with the twelve minutes, closed one second before they were over.
+    const old=await reopen(await openAt('ZHANG','ZHANG_3F_ARCHIVE'),{edit:({runSave})=>{
+      runSave.archivePressureElapsed=12*60*1000-1000;
+      Object.assign(runSave.stepState.flags,{ZHANG_ARCHIVE_PRESSURE_ACTIVE:true,ZHANG_ARCHIVE_PRESSURE_STARTED_AT:1,ZHANG_ARCHIVE_PRESSURE_ANNOUNCED:true,B2_REVIEW_FILED:true});
+      runSave.evidence['route:B2:1']=evidence('route:B2:1','B2 讀到的名冊');
+    }});
+    assert.equal(old.manager.currentRouteStep,'ZHANG_3F_ARCHIVE');
+    assert.equal(old.gameState.getFlag('B2_REVIEW_FILED'),true,'what was earned comes back');
+    for(const flag of ['ACTIVE','STARTED_AT','ANNOUNCED'])assert(!old.gameState.getFlag('ZHANG_ARCHIVE_PRESSURE_'+flag),'the countdown does not: '+flag);
+    hour(old);
+    assert.deepEqual(old.failures,[],'no purge');assert.equal(old.director.step,'ZHANG_3F_ARCHIVE');
+    assert.equal(page.getElementById('zhang-archive-pressure'),null);assert.ok(!page.body.classList.contains('zhang-archive-pressure-active'));
 
-    // Play on to about seven minutes left, then close the tab without warning.
-    s.play(s.left()-(7*60*1000-20000));
-    const atClose=s.left();
-    const saved=JSON.parse(disk.getItem(KEY)).runSave.archivePressureElapsed;
-    assert.ok(LIMIT-saved-atClose>=0&&LIMIT-saved-atClose<=5000,'time spent is kept with the shift, at most five seconds behind');
-
-    // Reload: the deadline continues, and the broadcast says what is really left.
-    now+=86400000;
-    s=sit();
-    s.director.startZhangArchivePressure();
-    assert.equal(s.left(),LIMIT-saved,'a reload neither refunds nor skips time');
-    assert.match(s.ui.subtitles[0][1],/剩餘 7 分鐘/);
-    assert.doesNotMatch(s.ui.subtitles[0][1],/12 分鐘/);
-
-    // Closing the tab between two five-second saves loses nothing either:
-    // main.js asks for a save when the page is hidden or closed.
-    s.play(3000);
-    const hidden=s.left();
-    assert.equal(s.director.saveArchivePressure(),true);
-    assert.equal(JSON.parse(disk.getItem(KEY)).runSave.archivePressureElapsed,LIMIT-hidden);
-    assert.equal(s.director.saveArchivePressure(),false,'nothing new to write');
-    s=sit();
-    s.director.startZhangArchivePressure();
-    assert.equal(s.left(),hidden);
-    assert.match(source('main.js'),/addEventListener\('pagehide',\(\)=>\{identityRouteDirector\.saveArchivePressure\(\);identityManager\.flush\(\);\}\)/);
-    assert.match(source('main.js'),/addEventListener\('visibilitychange',\(\)=>\{if\(document\.hidden\)identityRouteDirector\.saveArchivePressure\(\);/);
-
-    // Leaving the chapter keeps the count as well.
-    s.play(30000);
-    const beforeStop=s.left();
-    s.director.stopZhangArchivePressure();
-    assert.equal(s.manager.runSave.archivePressureElapsed,LIMIT-beforeStop);
-    assert.equal(page.getElementById('zhang-archive-pressure'),null);
-    assert.ok(!page.body.classList.contains('zhang-archive-pressure-active'));
-    s.director.startZhangArchivePressure();
-    assert.equal(s.left(),beforeStop);
-
-    // Out of time: one purge, one ending.
-    s.play(beforeStop+1000,250);
-    assert.equal(s.ui.dialogues.length,1);
-    assert.match(s.ui.dialogues[0].lines[0].text,/04:09/);
-    s.play(5000);
-    assert.equal(s.ui.dialogues.length,1,'the purge plays once');
-    s.ui.dialogues[0].done();
-    assert.deepEqual(s.endings,[{type:'BAD_END',reason:'ARCHIVE_PURGE_PATIENTIZATION'}]);
-
-    // What main.js does with that ending: back to the start of this chapter, with a full clock.
-    const kept=Object.keys(s.manager.runSave.evidence);
-    assert.equal(s.manager.retryCurrentStep('ARCHIVE_PURGE_PATIENTIZATION'),true);
-    s=sit();
-    assert.equal(s.manager.currentRouteStep,'ZHANG_3F_ARCHIVE');
-    assert.deepEqual(Object.keys(s.manager.runSave.evidence),kept,'evidence found before the failure is still there');
-    assert.deepEqual(s.manager.takeSetback(),{step:'ZHANG_3F_ARCHIVE',reason:'ARCHIVE_PURGE_PATIENTIZATION'});
-    assert.equal(s.manager.takeSetback(),null,'the player is told once');
-    assert.equal(new IdentityManager(disk).takeSetback(),null);
-    s.director.startZhangArchivePressure();
-    assert.equal(s.left(),LIMIT,'the retried chapter gets its twelve minutes back');
-    s.director.stopZhangArchivePressure();
+    // The purge had already ended that shift's chapter: back to its start, told once, with everything found so far.
+    const kept=Object.keys(old.manager.runSave.evidence);
+    assert.equal(old.manager.retryCurrentStep('ARCHIVE_PURGE_PATIENTIZATION'),true);
+    const again=await reopen(old);
+    assert.equal(again.manager.currentRouteStep,'ZHANG_3F_ARCHIVE');assert.equal(again.director.beatIndex,0);
+    assert.equal(again.manager.runSave.archivePressureElapsed,undefined);
+    assert.deepEqual(Object.keys(again.manager.runSave.evidence),kept,'evidence found before the failure is still there');
+    assert.deepEqual(again.manager.takeSetback(),{step:'ZHANG_3F_ARCHIVE',reason:'ARCHIVE_PURGE_PATIENTIZATION'});
+    assert.equal(again.manager.takeSetback(),null,'the player is told once');
+    assert.equal((await reopen(again)).manager.takeSetback(),null);
+    await again.screen.begin();await again.screen.finish();
+    assert.equal(again.manager.currentRouteStep,'M9','and the chapter can be finished in its own time');
   }finally{
     Object.defineProperty(globalThis,'performance',realClock);
-    page.hidden=false;page.openDialog=null;
   }
+  // Whatever happens to the tab, the last thing written is asked for once more.
+  assert.match(source('main.js'),/addEventListener\('pagehide',\(\)=>identityManager\.flush\(\)\)/);
+  assert.match(source('main.js'),/addEventListener\('visibilitychange',\(\)=>identityManager\.flush\(\)\)/);
 });
 
 // -------------------------------------------- 8. a failed choice mid-route
@@ -629,62 +560,51 @@ await section('failed chapter retries in place',()=>{
   assert.match(main,/if\(identityManager\.takeSetback\(\)\)showSystemNotice\('setback'/);
 });
 
-// -------------------------- 9. B2: the confirmation card closed with Esc
-await section('B2 review closed with Esc',async()=>{
+// -------------------------- 9. B2: Esc, and verdicts of the first release
+await section('B2 and Esc',async()=>{
   assert.equal(archiveReviewFiled({evidence:{}},'leave'),false);
   assert.equal(archiveReviewFiled({evidence:{}},'filed'),true);
   assert.equal(archiveReviewFiled(null,null),false);
-  const sit=disk=>{
-    const manager=new IdentityManager(disk,()=>.3);
-    const gameState=new GameState();
-    const director=new IdentityRouteDirector({manager,gameState,controller:soft({enabled:true,interactables:[],position:new THREE.Vector3()}),
-      worldRouter:{activeZoneId:'b2_archive',scene:{add:noop,remove:noop},loadZone(zone){this.activeZoneId=zone;},activeZoneInstance:soft({interactables:[]})},
-      uiManager:soft({dialogueSequence:null,journalModal:null}),panel:soft({root:null}),prepareZone:async()=>{}});
-    director.placeBeat=async function(){this.awaitingZone=null;};
-    director.renderObjective=noop;director.removeInteractionTarget=noop;director.maybeShowMainlinePulse=noop;
-    return {manager,gameState,director};
-  };
-  for(const identity of ['ZHANG','LI','ZHOU','CHEN']){
-    const disk=shiftOnDisk(identity);
-    {
-      const manager=new IdentityManager(disk);
-      const at=manager.route.indexOf('B2');
-      Object.assign(manager.runSave,{currentRouteStep:at,completedStoryModules:manager.route.slice(0,at),currentMilestone:'B2',b2Entered:true});
-      manager.recordEvidence(evidence('route:B2:0'));manager.recordEvidence(evidence('route:B2:1'));
+  assert.equal(archiveClosed(null),false);assert.equal(archiveClosed({evidence:{},completedStoryModules:['M7']}),false);
+  assert.equal(archiveClosed({evidence:{},completedStoryModules:['B2']}),true);
+  const next={ZHANG:'ZHANG_3F_ARCHIVE',LI:'LI_3F_EVIDENCE',ZHOU:'M8',CHEN:'CHEN_M8_DISPATCH'};
+  for(const identity of Object.keys(next)){
+    // The first release: two of three beats done, the verdict written, then the tab was closed.
+    const back=await reopen(await openAt(identity,'B2'),{edit:({runSave})=>{
+      delete runSave.story;delete runSave.stepState;
+      runSave.evidence['route:B2:0']=evidence('route:B2:0');runSave.evidence['route:B2:1']=evidence('route:B2:1');
+    }});
+    const verdict=fileReview(back.manager,true);
+    const run=await reopen(back);
+    assert.equal(run.manager.currentRouteStep,'B2');assert.equal(run.director.beatIndex,0,identity+': the new words are not skipped');
+    assert.equal(archiveClosed(run.manager.runSave),true,'what was reviewed stays reviewed');
+    let asked=0;
+    for(let turn=0;run.director.step==='B2';turn++){
+      assert(turn<200,identity+': B2 does not end');
+      if(!run.director.busy)await run.screen.begin();
+      else await tick();
+      if(run.screen.card){asked++;assert.equal(run.screen.card.required,true,'a question of the story has no way around it');await run.screen.answer(1);}
+      else if(run.screen.paper){
+        // Esc closes the folder like its own button does, and the beat goes on.
+        const {beatIndex}=run.director;
+        await run.screen.close();assert(run.director.busy||run.director.beatIndex>beatIndex||run.director.step!=='B2',identity+': closing the folder left the player standing');
+      }
+      else if(run.screen.act)await run.screen.press();
+      else if(run.screen.lines)await run.screen.read();
     }
-    const live=sit(disk);
-    live.director.step='B2';
-    live.director.beats=getIdentityRouteScene('B2',identity,live.manager.runSave.runSeed);
-    live.director.beatIndex=2;
-    assert.equal(live.director.bindingFor().completeFlag,'B2_REVIEW_FILED');
-    live.director.update();await tick();
-    assert.equal(live.manager.currentRouteStep,'B2','nothing moves before the review');
-
-    // The player files the review; the card writes the verdict, then shows its
-    // one-button confirmation. Esc closes that card and the dialog reports 'leave'.
-    fileReview(live.manager,true);
-    if(archiveReviewFiled(live.manager.runSave,'leave'))live.gameState.setFlag('B2_REVIEW_FILED',true);
-    live.director.update();await tick();
-    assert.equal(live.manager.currentRouteStep,'M9',identity+': the mainline moves on to the last handoff');
-    assert.equal(live.director.step,'M9');
-    live.director.stopZhangArchivePressure();
-
-    // Same moment, but the tab was closed right after the verdict was written.
-    const closed=copy(disk);
-    const back=JSON.parse(closed.getItem(KEY));
-    Object.assign(back.runSave,{currentRouteStep:live.manager.route.indexOf('B2'),currentMilestone:'B2',completedStoryModules:live.manager.route.slice(0,live.manager.route.indexOf('B2'))});
-    closed.setItem(KEY,JSON.stringify(back));
-    const reloaded=sit(closed);
-    assert.equal(reloaded.manager.currentRouteStep,'B2');
-    await reloaded.director.loadCurrentStep({forceLoad:true});
-    assert.equal(reloaded.gameState.getFlag('B2_REVIEW_FILED'),true,identity+': arriving in B2 with a verdict on file marks the review filed');
-    reloaded.director.stopZhangArchivePressure();
+    assert.equal(asked,identity==='ZHANG'?1:0);
+    assert.equal(run.manager.currentRouteStep,next[identity],identity+': on to the chapter after B2, not past it');
+    assert.equal(run.manager.runSave.evidence['archive:verdict'].visibleText,verdict,'the old verdict is not rewritten');
+    // Closed right after that: the finished chapter is not asked again.
+    const later=await reopen(run);
+    assert.equal(later.manager.currentRouteStep,next[identity]);assert.equal(later.gameState.getFlag('B2_REVIEW_FILED'),true);
   }
-  const router=source('InteractionRouter.js');
-  const branch=router.slice(router.indexOf("interactable.id==='B2_FINAL_TERMINAL'"),router.indexOf("['B2_CARBON_COPY','B2_NAME_STAMP']"));
-  assert.match(branch,/const result=await reviewArchive\(identityManager,soundManager\);[\s\S]*if\(archiveReviewFiled\(identityManager\.runSave,result\)\)gameState\.setFlag\('B2_REVIEW_FILED',true\);/);
-  assert.match(branch,/if\(verdict\)\{[\s\S]*gameState\.setFlag\('B2_REVIEW_FILED',true\);/,'using the terminal again with a verdict on file also closes the chapter');
-  assert.doesNotMatch(branch,/if\(result==='filed'\)gameState/);
+  const ui=source('ui/UIManager.js');
+  assert.match(ui,/this\.archiveModal\?\.classList\.contains\('active'\)\) this\.closeArchiveDocument\(\);/);
+  assert.match(ui.slice(ui.indexOf('  closeArchiveDocument() {'),ui.indexOf('  closeArchiveDocument() {')+900),/const closed=this\.archiveCloseHandler;[\s\S]*if\(closed\)\{closed\(\);return;\}/,'however it is closed, the reader is told');
+  assert.match(ui,/this\.storyChoiceModal\?\.classList\.contains\('active'\) && !this\.storyChoiceRequired\) this\.closeStoryChoice\(\);/);
 });
 
+// A phone rings until it is picked up; the last shift of this file leaves one ringing.
+soundManager.stopPhoneRing();
 console.log(`PASS save resilience: ${passed.join(', ')}.`);

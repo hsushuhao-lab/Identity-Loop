@@ -29,6 +29,12 @@ export function photoGesture(idle) {
   ]);
 }
 
+// What is on the page moves him: the print behind his shoulder, and his duty
+// book, whether he talks about it or it is being read to the player.
+const PRINT=/掛著一張舊照片|後面牆上這張/;
+const BOOK=/^值勤簿|出入簿|簿上|簿子(?!是公物)/;
+
+/** line: his own words, the only ones that move the jaw. page: speaker and text on screen. */
 export function guardPerformance(root,clips) {
   const mixer=new THREE.AnimationMixer(root);
   const actions=Object.fromEntries(clips.map(clip=>[clip.name,mixer.clipAction(clip).play()]));
@@ -39,20 +45,25 @@ export function guardPerformance(root,clips) {
     action.paused=true;
     action.clampWhenFinished=true;
   }
-  let attention=0,turn=0,previous='',time=0,pointHold=0;
-  return (dt,visitor,ringing,line,reduced)=>{
+  let attention=0,turn=0,previous='',time=0,shown='',pageTime=0,pointHold=0;
+  return (dt,visitor,ringing,line,reduced,page=line)=>{
     if(reduced)dt=0;
     if(line!==previous){
       previous=line;
       time=0;
       Speak.time=0;
+    }
+    if(page!==shown){
+      shown=page;
+      pageTime=0;
       // A full sentence points back to the print. Let the hand settle even
       // if the player turns the page during the gesture.
-      if(line.includes('後面牆上這張'))pointHold=3.4;
+      if(PRINT.test(page))pointHold=3.4;
     }
     time+=dt;
+    pageTime+=dt;
     const near=visitor.z>Math.abs(visitor.x)*.55?1-smoothstep(Math.hypot(visitor.x,visitor.z),2.65,4.2):0;
-    const ledger=line.includes('出入簿') && time<1.65;
+    const ledger=BOOK.test(page) && pageTime<1.65;
     attention=damp(attention,ledger?0:near,5,dt);
     turn=damp(turn,ledger?-.34:near*clamp(Math.atan2(visitor.x,Math.max(.1,visitor.z))/.48,-1,1),6,dt);
     if(ringing||reduced)pointHold=0;

@@ -54,7 +54,7 @@ try{
     q.worldRouter.update(.01);
   });
   await page.waitForFunction(()=>__storyQA.worldRouter.scene.getObjectByName('Archive_HistoryPhotoWall_Face').material.map!==null);
-  assert.equal(files.filter(f=>f==='floor-photo-contact-sheet.png').length,1);
+  assert.equal(files.filter(f=>f==='floor-photo-contact-sheet.webp').length,1);
   console.log('PASS isolated opening, turn button, guide map, two photo wings and shared atlas');
   await page.evaluate(async()=>{
     const q=__storyQA;

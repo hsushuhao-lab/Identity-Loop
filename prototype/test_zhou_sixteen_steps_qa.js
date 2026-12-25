@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import {IDENTITY_ROUTES,ROUTE_STEPS} from './src/story/IdentityRoutes.js';
+import {openAt,checkQuestion,wordsOf} from './scripts/story/play.mjs';
 import {getIdentityRouteScene} from './src/story/IdentityRouteScenes.js';
 import {IdentityManager,IDENTITY_STORAGE_KEY} from './src/core/IdentityManager.js';
-import {IdentityRouteDirector} from './src/story/IdentityRouteDirector.js';
 import {WORLD_SPAWNS} from './src/world/shared/WorldRoutes.js';
-import {soundManager} from './src/audio/SoundManager.js';
-import {persistentMemory} from './src/core/PersistentMemory.js';
+console.warn=console.info=()=>{};
 
 assert.equal(IDENTITY_ROUTES.ZHOU.length,16,'Zhou route must contain exactly 16 actual steps');
 const expected=['ZHOU_OPEN_8F','M4','M5','M1','M2','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK','M3','ZHOU_1F_WARNING_CALL','ZHOU_2F_WARNING_READBACK','ZHOU_2117_RETURN','M6','M7','B2','M8','M9'];
@@ -13,20 +12,24 @@ assert.deepEqual(IDENTITY_ROUTES.ZHOU,expected);
 const extra=['ZHOU_1F_WARNING_CALL','ZHOU_2F_WARNING_READBACK'];
 const old=['ZHOU_OPEN_8F','M4','M5','M1','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK','M3','M2','ZHOU_2117_RETURN','M6','M7','B2','M8','M9'];
 assert.deepEqual([...expected.filter(s=>!extra.includes(s))].sort(),[...old].sort(),'retain original checkpoints; 4F now precedes guard visit');
-const forbidden=/陳柏勳|李承禮|周啟文|張守恆|MED-|THE NAME|THE WARNING|B-Panel|車次 094|身分已|員編/;
+// What the doctor of this shift may not read about before the sign-out: their own name and number.
+const forbidden=/周啟文|MED-880217|THE WARNING|車次 094|身分已/;
 const storage=value=>({value,getItem(key){assert.equal(key,IDENTITY_STORAGE_KEY);return this.value;},setItem(_,value){this.value=value;}});
-const bindings=[['auto','auto'],['auto','auto']];
+const bindings=[['ER_NURSE_COMPUTERS'],['ER_DOCTOR_CHARTING']];
+const marks=['ZHOU_WARNING_SENT','ZHOU_WARNING_READBACK_CONFIRMED'];
 for(const [k,step] of extra.entries()){
  assert.equal(WORLD_SPAWNS[ROUTE_STEPS[step].spawn].zoneId,ROUTE_STEPS[step].zoneId);
- const beats=getIdentityRouteScene(step,'ZHOU');assert.equal(beats.length,2);
- assert.equal(beats.filter(b=>b.zhouWarningReview).length,1);
+ const run=await openAt('ZHOU',step),beats=run.director.beats;
+ assert.equal(beats.length,bindings[k].length);
  for(const [index,beat] of beats.entries()){
-  const bind=IdentityRouteDirector.prototype.bindingFor.call({manager:{currentIdentity:'ZHOU'}},step,index);
-  assert.equal(bind.auto?'auto':bind.id||bind.type,bindings[k][index]);
-  assert(!bind.contextual&&!bind.passthrough,'reviews stay inside their original conversation');
-  assert.doesNotMatch(JSON.stringify({label:beat.label,review:beat.review,lines:beat.lines,choice:beat.zhouWarningReview}),forbidden);
+  // Each beat has one thing to touch, and it is on the floor the chapter names.
+  const bind=run.director.bindingFor(step,index);
+  assert.equal(bind.id,bindings[k][index],`${step}:${index}`);assert(!bind.auto&&bind.prompt);
+  assert.equal(beat.zoneId,run.director.beats[0].zoneId,'one floor, no detour in between');
  }
- for(const id of ['LI','ZHANG','CHEN'])assert(!IDENTITY_ROUTES[id].includes(step));
+ assert(beats.at(-1).set.includes(marks[k]),step+' leaves its mark in the shift when it is over');
+ assert.doesNotMatch(wordsOf('ZHOU',step),forbidden,step);
+ for(const id of Object.keys(IDENTITY_ROUTES))if(id!=='ZHOU'){assert(!IDENTITY_ROUTES[id].includes(step));assert.throws(()=>getIdentityRouteScene(step,id));}
 }
 // Latest route saves stay on the same checkpoint after every reload.
 const store=storage(null);let manager=IdentityManager.createForTest('ZHOU',store);
@@ -52,28 +55,11 @@ for(const correct of [true,false]){
  const m=new IdentityManager(ended);assert.equal(m.currentRouteStep,null);assert.equal(m.runSave.currentRouteStep,16);
  assert.equal(m.commitM9('ZHOU','ZHOU').reason,'ALREADY_COMMITTED');assert.deepEqual(m.runSave.completedStoryModules,old);
 }
-// Exercise the real choice branch: retry does not grant a flag, journal entry or completion.
-const oldAudio=soundManager.ensureRunning;soundManager.ensureRunning=async()=>false;
-const oldDocument=globalThis.document;globalThis.document={exitPointerLock(){}};
-try{
- for(const step of extra){
-  const beats=getIdentityRouteScene(step,'ZHOU');const index=beats.findIndex(b=>b.zhouWarningReview);
-  const beat=beats[index];let choice,completed=0;
-  const before=JSON.stringify(persistentMemory.data.journalNotes);
-  const d=Object.create(IdentityRouteDirector.prototype);
-  Object.assign(d,{manager:{currentIdentity:'ZHOU',runSave:{runEnded:false}},step,beats,beatIndex:index,busy:false,controller:{enabled:true},gameState:{setFlag(){throw Error('choice must not grant unrelated flags');}},uiManager:{showDialogue(_,done){done();},openStoryChoice(c){choice=c;},closeStoryChoice(){}},renderObjective(){},completeBeat(){completed++;}});
-  d.inspect();const original=choice;choice.onSecondary();
-  assert.equal(completed,0);assert.equal(JSON.stringify(persistentMemory.data.journalNotes),before);if(d.bindingFor().auto){
-   assert.notEqual(choice,original);assert.equal(d.controller.enabled,false);
-  }else{
-   assert.equal(d.controller.enabled,true);d.inspect();
-  }
-  choice.onPrimary();choice.onPrimary();assert.equal(completed,1);
-  assert(persistentMemory.data.journalNotes.some(n=>n.id===beat.flag&&n.text===beat.zhouWarningReview.note));
- }
-}finally{globalThis.document=oldDocument;soundManager.ensureRunning=oldAudio;}
-console.log('PASS Zhou 16: two two-object warning/readback tasks; exact route and bindings; 16 reload checkpoints; 14 legacy migrations; two preserved endings; two retry/idempotence/privacy checks');
+// The questions these chapters ask, on the real director: one answer, once, taken back with the chapter.
+for(const [step,flag] of [['ZHOU_2F_WARNING_READBACK','ZHOU_READBACK'],['ZHOU_SECURITY_TALK','ZHOU_ORDER_DRAFT']])await checkQuestion('ZHOU',step,flag);
+console.log('PASS Zhou 16: the warning and its readback, each at its own desk; exact route and bindings; 16 reload checkpoints; 14 legacy migrations; two preserved endings; answers given once, taken back with the chapter');
 
 assert.equal(IDENTITY_ROUTES.CHEN.length,15);
 assert.equal(IDENTITY_ROUTES.LI.length,17);
 assert.equal(IDENTITY_ROUTES.ZHANG.length,16);
+process.exit(0);

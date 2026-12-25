@@ -7,13 +7,16 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {IDENTITY_ROUTES,ROUTE_STEPS} from '../src/story/IdentityRoutes.js';
 import {IDENTITY_PROFILES} from '../src/core/IdentityManager.js';
+import {storyStep} from '../src/story/StoryScript.js';
 
 const out=process.argv[2]||'qa-results/identity-contextual';
-const closure=spawnSync(process.execPath,['scripts/test-clinical-interactions-browser.mjs',out+'/clinical-closure',...(process.argv[3]?[process.argv[3]]:[])],{stdio:'inherit',timeout:600000});
-if(closure.status!==0)process.exit(closure.status||1);
-const supplied=process.argv[3];
+// IDENTITY_QA_ROUTE plays one route only (IDENTITY_QA_ANSWERS=careful|careless), without the
+// clinical closure and the public entry, which belong to the full run.
 const onlyIdentity=process.env.IDENTITY_QA_ROUTE;
 const stopAfter=process.env.IDENTITY_QA_STOP_AFTER;
+const closure=onlyIdentity?{status:0}:spawnSync(process.execPath,['scripts/test-clinical-interactions-browser.mjs',out+'/clinical-closure',...(process.argv[3]?[process.argv[3]]:[])],{stdio:'inherit',timeout:600000});
+if(closure.status!==0)process.exit(closure.status||1);
+const supplied=process.argv[3];
 const server=supplied?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4175,strictPort:true}});
 const base=supplied||'http://127.0.0.1:4175/';
 const report={url:base,sha:process.env.GITHUB_SHA||'local',method:'Production browser route progression from opening to ending. QA hooks trigger bound interactions and simulate zone arrivals; dialogue, albums and M9 submission use real DOM/keyboard handlers. This is an assisted integration test, not an unassisted first-person walkthrough.',routes:[],errors:[],screenshots:[],startedAt:new Date().toISOString()};
@@ -26,7 +29,14 @@ const browser=await chromium.launch({headless:true,...(sampledRendering?{args:['
 // CI uses software graphics. Keep CSS layout and real scene rendering, with
 // smaller raster frames so the bounded route check fits its runner budget.
 const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:process.env.CI ? 0.5 : 1});
-const forbidden=/張守恆|李承禮|周啟文|陳柏勳|林婉真|王世榮|謝玉琴|劉志遠|陳怡君|守恆|蔡護理督導|[\u4e00-\u9fff]○+|[張李周陳林王謝劉許江方](?:住院|主治)?醫師|姓氏[：:]|ZHANG|ZHOU|CHEN/;
+// Everyone on the night shift has a name. The player finds out alone which one is theirs: until
+// the sign-out no line may give it, or the number that goes with it. A list that names another of
+// the four as well gives nothing away.
+function leakOf(identity,text){
+  const {name,employeeId}=IDENTITY_PROFILES[identity],others=Object.values(IDENTITY_PROFILES).filter(person=>person.name!==name);
+  const own=new RegExp(`${name}|${name.slice(1)}|${name[0]}(?:住院|主治|總)?醫師|${employeeId}|\\b(?:ZHANG|ZHOU|CHEN)\\b`);
+  return String(text).split('\n').find(line=>own.test(line)&&!others.some(person=>line.includes(person.name)))||null;
+}
 
 await context.addInitScript(()=>{
   window.__drawnText=[];
@@ -61,7 +71,9 @@ async function shot(name){
     const frame=await page.evaluate(()=>{
     const q=window.__storyQA;
     // Endings own their renderer while active; do not overwrite their view.
-    if(q?.qualitySettings&&!q.identityManager.runSave.runEnded){
+    // Behind an open question or paper the game itself holds the last frame.
+    const held=[...q?.qualitySettings?.staticModals||[]].some(modal=>modal.classList.contains('active'));
+    if(q?.qualitySettings&&!held&&!q.identityManager.runSave.runEnded){
       return {requested:true,rendered:window.__identityQAForceRender?.()===true};
     }
     return {requested:false};
@@ -71,23 +83,57 @@ async function shot(name){
   await page.screenshot({path:`${out}/${name}.png`,timeout:60000});
   report.screenshots.push(`${name}.png`);
 }
+/** What the game waits for: a page to turn, an answer, the player's hands, a floor, a beat. */
+const look=()=>page.evaluate(()=>{
+  const q=window.__storyQA,d=q?.identityRouteDirector,ui=q?.uiManager,at=id=>document.getElementById(id);
+  if(!d?.step&&!q?.identityManager.runSave.runEnded||!q.worldRouter.activeZoneInstance)return {waiting:'nothing yet'};
+  const act=at('story-act'),line=ui.dialogueSequence;
+  const paper=[...document.querySelectorAll('.modal-overlay.active')].filter(modal=>modal.id!=='story-choice-modal').map(modal=>modal.id);
+  const waiting=document.querySelector('.sign-out')?'sign-out'
+    :at('story-choice-modal')?.classList.contains('active')?'card'
+    :paper.length?'paper'
+    :act?(act.classList.contains('b-panel')?'panel':'act')
+    :at('roll-call')?'roll-call'
+    :line?'line'
+    :d.busy||d.hunting||at('asset-loading-mask')?'nothing yet'
+    :d.awaitingZone?'travel':'beat';
+  return {
+    waiting,step:q.identityManager.currentRouteStep,beat:d.beats?.[d.beatIndex]?.key,zone:q.worldRouter.activeZoneId,awaitingZone:d.awaitingZone,
+    interaction:d.qaInteractionState(),run:q.identityManager.snapshot(),goal:d.currentObjective,paper,
+    line:line&&{speaker:at('subtitle-speaker')?.textContent||'',text:at('subtitle-text')?.textContent||''},
+    card:waiting==='card'?{title:at('story-choice-title').textContent,options:[at('btn-story-primary').textContent.trim(),at('btn-story-secondary').textContent.trim()]}:null,
+    act:act&&{label:act.innerText,kind:act.querySelector('[data-story-act]')?.dataset.storyAct},
+    panelVisible:getComputedStyle(at('identity-loop-panel')).opacity==='1',
+    text:document.body.innerText,canvasText:window.__drawnText.splice(0).join('\n'),body:document.body.scrollWidth,width:innerWidth
+  };
+});
 async function ready(){
-  // Required albums keep the director busy until actual page controls are used.
-  await page.waitForFunction(()=>{
-    const q=window.__storyQA,d=q?.identityRouteDirector,b=d?.beats?.[d.beatIndex];
-    return !!d&&!!q.worldRouter.activeZoneInstance&&(!d.busy||(q.uiManager.memorySequence&&(b?.photoAlbum||b?.inspectPhoto)));
-  },{}, {timeout:120000});
-  const manual=await page.evaluate(()=>{const q=window.__storyQA,d=q.identityRouteDirector,b=d.beats[d.beatIndex];return d.busy&&q.uiManager.memorySequence&&(b?.photoAlbum||b?.inspectPhoto);});
-  if(manual){
-    const count=await page.evaluate(()=>window.__storyQA.uiManager.memoryPresentation.frames.length);
-    for(let i=0;i<count;i++){
-      if(i)await page.locator('#btn-memory-next').click();
-      await page.waitForFunction(()=>document.getElementById('memory-frame-canvas').dataset.mediaLoaded==='true',{}, {timeout:15000});
-      assert.doesNotMatch(await page.locator('#memory-modal').innerText(),forbidden,'required album must remain anonymous');
-    }
-    await page.locator('#btn-close-memory').click();
-    await page.waitForFunction(()=>!window.__storyQA.identityRouteDirector.busy,{}, {timeout:120000});
+  const from=Date.now();
+  for(let state=await look();;state=await look()){
+    if(state.waiting!=='nothing yet')return state;
+    assert(Date.now()-from<150000,'nothing happens any more: '+JSON.stringify({step:state.step,beat:state.beat,zone:state.zone,interaction:state.interaction}));
+    await page.waitForTimeout(80);
   }
+}
+/** The card of the script that is on screen, and which side this player takes. */
+function answerTo({title,options},{identity,step,beat,careful}){
+  // The roll call has its own prompt. Where the man who calls cannot stand anywhere, it is a card.
+  const call=storyStep(identity,step).beats.find(({id})=>step+':'+id===beat)?.play.find(item=>item.rollcall);
+  if(title==='點名'&&call)return {card:{flag:call.rollcall,options:[{value:call.yes},{value:call.no}]},side:careful?1:0};
+  const cards=[],search=items=>{for(const {choice} of items)if(choice){cards.push(choice);for(const option of choice.options)search(option.then||[]);}};
+  for(const beat of storyStep(identity,step).beats)search(beat.play);
+  const card=cards.find(item=>item.options.every((option,side)=>option.text===options[side]));
+  assert(card,`${identity}/${step}: a question that is not in the script: ${title} ${options}`);
+  const safe=[0,1].filter(side=>!card.options[side].fail);
+  // Whoever is careful keeps the name badge whole; the other signs whatever is held out.
+  const side=safe.length===1?safe[0]:careful?safe.find(at=>!card.options[at].scar)??0:safe.find(at=>card.options[at].scar)??1;
+  return {card,side};
+}
+async function useHands(kind){
+  // The key that turned the last page may still be on its way up.
+  await page.waitForTimeout(300);
+  if(kind==='hold'){await page.keyboard.down('KeyE');await page.waitForTimeout(1100);await page.keyboard.up('KeyE');return;}
+  for(let n=0;n<(kind==='knock'?13:1);n++){await page.keyboard.press('KeyE');await page.waitForTimeout(40);}
 }
 async function fresh(identity,width=1440){
   if(page)await page.close();
@@ -101,45 +147,26 @@ async function fresh(identity,width=1440){
   await page.evaluate(()=>history.replaceState(null,'','?qa=story'));
 }
 
-async function runtimeState(){
-  return page.evaluate(()=>({
-    step:window.__storyQA.identityManager.currentRouteStep,
-    zone:window.__storyQA.worldRouter.activeZoneId,
-    run:window.__storyQA.identityManager.snapshot(),
-    interaction:window.__storyQA.identityRouteDirector.qaInteractionState(),
-    dialogue:!!window.__storyQA.uiManager.dialogueSequence,
-    choiceModal:document.getElementById('story-choice-modal')?.classList.contains('active')===true,
-    panelVisible:getComputedStyle(document.getElementById('identity-loop-panel')).opacity==='1',
-    awaitingZone:window.__storyQA.identityRouteDirector.qaInteractionState().awaitingZone,
-    text:document.body.innerText,
-    canvasText:window.__drawnText.join('\n'),
-    body:document.body.scrollWidth,
-    width:innerWidth
-  }));
-}
-
-async function walk(identity,{wrong=false,mobile=false}={}){
+async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
   await fresh(identity,mobile?390:1440);
-  const run={identity,width:mobile?390:1440,steps:[],beats:0,actions:0,wrong};
+  const run={identity,width:mobile?390:1440,answers:careful?'careful':'careless',steps:[],beats:0,actions:0,lines:0,wrong,asked:{},scars:0};
+  const said=new Set();
   assert.match(await page.title(),/Identity Loop/);
 
-  for(let action=0;action<1000;action++){
-    await ready();
-    const state=await runtimeState();
+  for(let action=0;action<3000;action++){
+    const state=await ready();
     if(run.seed===undefined)run.seed=state.run.runSave.runSeed;
     assert.equal(state.run.runSave.runSeed,run.seed,'the same run seed must survive the entire route');
-    if(action%20===0){
+    if(action%60===0){
       report.inProgress={identity,seed:run.seed,step:state.step,actions:run.actions,updatedAt:new Date().toISOString()};
       await writeFile(`${out}/progress.json`,JSON.stringify({...report,currentRun:run},null,2));
       console.log(`ROUTE_PROGRESS ${identity} ${state.step} actions=${run.actions}`);
     }
     assert.equal(state.body,state.width,'no horizontal overflow');
 
-    const choiceVisible=await page.locator('[data-identity-choices] .identity-choice').count();
-    const manualEntryVisible=await page.locator('[data-identity-choices] .sign-out').count();
-    if(!choiceVisible&&!manualEntryVisible){
-      assert.doesNotMatch(state.text,forbidden,`visible leak before M9 choice ${identity}/${state.step}`);
-      assert.doesNotMatch(state.canvasText,forbidden,`world canvas name leak before M9 ${identity}/${state.step}`);
+    if(state.waiting!=='sign-out'){
+      assert.equal(leakOf(identity,state.text),null,`visible leak before M9 choice ${identity}/${state.beat}`);
+      assert.equal(leakOf(identity,state.canvasText),null,`world canvas name leak before M9 ${identity}/${state.beat}`);
     }
 
     // The old QA-card interaction must never return.
@@ -187,12 +214,8 @@ async function walk(identity,{wrong=false,mobile=false}={}){
       if(state.step==='B2'){
         assert.equal(state.run.runSave.b2Entered,false,'the B2 route begins at the 1F access checkpoint');
         if(identity==='ZHOU'){
-          assert.equal(run.zhouBridgeLoop,true,'Zhou contextual QA must exercise the photographic look-back loop');
-          assert.equal(
-            await page.evaluate(()=>window.__storyQA.gameState.getFlag('ZHOU_BRIDGE_LOOKBACK_SEEN')),
-            true,
-            'Zhou bridge look-back flag must persist through M7 into B2'
-          );
+          assert.equal(run.zhouLookedBack,true,'Zhou contextual QA must exercise the look back on the bridge');
+          assert.equal(state.run.runSave.story.flags.ZHOU_BRIDGE_LOOKBACK_SEEN,'true','Zhou bridge look-back must persist through M7 into B2');
         }
       }
     }
@@ -204,8 +227,15 @@ async function walk(identity,{wrong=false,mobile=false}={}){
     }
     if(state.step==='M8')assert.equal(run.b2OneWay,true,'the route must physically enter B2 before returning');
 
-    if(manualEntryVisible){
+    if(state.waiting==='sign-out'){
       assert.equal(state.step,'M9');
+      // Every question the script asks outright was asked on the way, and is on file as answered.
+      const flags=state.run.runSave.story.flags;
+      for(const step of IDENTITY_ROUTES[identity])for(const beat of storyStep(identity,step)?.beats||[])for(const item of beat.play)if(item.choice&&!item.if)
+        assert(run.asked[item.choice.flag]!==undefined,`${step}:${beat.id} never asked ${item.choice.flag}`);
+      for(const [flag,value] of Object.entries(run.asked))assert.equal(flags[flag],value,'the answer on file: '+flag);
+      assert(run.lines>150,'only '+run.lines+' pages were read');
+      assert.equal(state.run.runSave.stalker.scratches>=run.scars,true,'every price was paid');
       await checkCandidates(page);
       const selected=wrong?Object.keys(IDENTITY_PROFILES).find(x=>x!==identity):identity;
       run.evidence=Object.values(await fillSignOut(page,selected)).map(note=>note.id);
@@ -232,64 +262,74 @@ async function walk(identity,{wrong=false,mobile=false}={}){
       return;
     }
 
-    if(state.awaitingZone){
+    run.actions++;
+    if(state.waiting==='travel'){
       assert.notEqual(state.zone,state.awaitingZone,'director must wait for physical/manual travel instead of auto-loading the destination');
       const arrived=await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaArriveAtAwaitingZone());
-      assert.equal(arrived,true,'QA must be able to simulate arriving at the awaited zone');
-      run.actions++;
+      // The lift of the sixth floor and the stairs out of B2 bring the player there by themselves.
+      if(!arrived)await page.waitForFunction(zone=>{const q=window.__storyQA,d=q.identityRouteDirector;return q.worldRouter.activeZoneId===zone&&!d.awaitingZone;},state.awaitingZone,{timeout:30000});
       continue;
     }
-
-    if(state.choiceModal){
-      if(identity==='ZHOU'&&state.step==='M5'&&state.zone==='skybridge'&&!run.zhouBridgeLoop){
-        const bridgeZone=state.zone;
-        await page.locator('#btn-story-secondary').click();
-        await page.waitForFunction(
-          ()=>window.__storyQA.gameState.getFlag('M5_BRIDGE_RESOLVED')===true,
-          {},
-          {timeout:15000}
-        );
-        const afterLoop=await runtimeState();
-        assert.equal(afterLoop.step,'M5','Zhou photographic loop must not roll the route backward');
-        assert.equal(afterLoop.zone,bridgeZone,'Zhou photographic loop must return control to the same bridge zone');
-        assert.equal(
-          await page.evaluate(()=>window.__storyQA.gameState.getFlag('ZHOU_BRIDGE_LOOKBACK_SEEN')),
-          true,
-          'Zhou photographic loop must record the look-back memory'
-        );
-        run.zhouBridgeLoop=true;
-      }else{
-        // Correct route QA follows the purple backup ventilation path.
-        const manualReview=page.locator('#btn-story-primary');
-        await manualReview.focus();
-        await page.keyboard.press('Enter');
-        if(await manualReview.evaluate(button=>button.classList.contains('his-confirm-armed'))){
-          await page.keyboard.press('Enter');
-        }
+    if(state.waiting==='line'){
+      const page_=state.line.speaker+'｜'+state.line.text;
+      if(!said.has(page_)){said.add(page_);run.lines++;}
+      await page.keyboard.press('KeyE');
+      continue;
+    }
+    if(state.waiting==='card'){
+      const {card,side:mine}=answerTo(state.card,{identity,step:state.step,beat:state.beat,careful});
+      // Zhou always looks back here once: it must not roll the route back.
+      const side=card.flag==='ZHOU_BRIDGE_LOOKBACK_SEEN'?0:mine,option=card.options[side];
+      assert.equal(await page.locator('#btn-close-story-choice').isVisible().catch(()=>false),false,'a question of the script has no way around it');
+      if(!run.asked[card.flag])await shot(`${identity}${wrong?'-wrong':''}-card-${card.flag}`);
+      const button=page.locator(side?'#btn-story-secondary':'#btn-story-primary');
+      await button.focus();
+      await page.keyboard.press('Enter');
+      if(await button.evaluate(element=>element.classList.contains('his-confirm-armed')))await page.keyboard.press('Enter');
+      await page.waitForFunction(({flag,value})=>window.__storyQA.identityManager.runSave.story.flags[flag]===value,{flag:card.flag,value:option.value},{timeout:15000});
+      run.asked[card.flag]=option.value;
+      if(option.scar&&!card.freeIn?.includes(1))run.scars++;
+      if(card.flag==='ZHOU_BRIDGE_LOOKBACK_SEEN'){
+        const after=await page.evaluate(()=>({step:window.__storyQA.identityManager.currentRouteStep,zone:window.__storyQA.worldRouter.activeZoneId}));
+        assert.deepEqual(after,{step:'M5',zone:'skybridge'},'looking back must not roll the route back');
+        run.zhouLookedBack=true;
       }
-      run.actions++;
+      continue;
+    }
+    if(state.waiting==='paper'){
+      assert.deepEqual(state.paper,['archive-modal'],'nothing but the drafts opens by itself');
+      await page.locator('#btn-close-archive').click();
+      continue;
+    }
+    if(state.waiting==='act'){await useHands(state.act.kind);continue;}
+    if(state.waiting==='panel'){
+      // Correct route QA follows the purple backup ventilation path.
+      await shot(`${identity}${wrong?'-wrong':''}-b-panel`);
+      await page.locator('#story-act [data-lever=key]').click();
+      continue;
+    }
+    if(state.waiting==='roll-call'){
+      if(!run.rollCall)await shot(`${identity}${wrong?'-wrong':''}-roll-call`);
+      run.rollCall=(run.rollCall||0)+1;
+      if(careful)await page.waitForFunction(()=>!document.getElementById('roll-call'),{},{timeout:60000});
+      else await page.keyboard.press('KeyE');
       continue;
     }
 
+    assert.equal(state.waiting,'beat');
+    assert(state.goal,'a task is on the board: '+state.beat);
     // A timed line can appear while the chapter screenshot is being captured.
     const triggered=await page.evaluate(()=>{
       const q=window.__storyQA;
-      return q.uiManager.dialogueSequence?'dialogue':q.identityRouteDirector.qaInteractCurrentBeat();
+      return q.uiManager.dialogueSequence||q.identityRouteDirector.busy||q.identityRouteDirector.qaInteractCurrentBeat();
     });
-    if(triggered==='dialogue'){
-      await page.keyboard.press('KeyE');
-      run.actions++;
-      continue;
-    }
-    assert.equal(triggered,true,`current beat must bind to a world object/context target: ${identity}/${state.step}`);
+    assert(triggered,`current beat must bind to a world object/context target: ${identity}/${state.beat}`);
     run.beats++;
-    run.actions++;
 
-    if(run.actions===3){
-      const seed=await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity);
+    if(run.beats===2){
       await page.reload({waitUntil:'load'});
       await ready();
-      assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity),seed);
+      assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity),identity);
       assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed),run.seed);
     }
   }
@@ -298,7 +338,7 @@ async function walk(identity,{wrong=false,mobile=false}={}){
 
 try{
   const identities=onlyIdentity?[onlyIdentity]:Object.keys(IDENTITY_ROUTES);
-  for(const identity of identities)await walk(identity);
+  for(const identity of identities)await walk(identity,{careful:process.env.IDENTITY_QA_ANSWERS!=='careless'});
   if(!onlyIdentity){
     await context.clearCookies();
     await page.evaluate(()=>localStorage.clear());
@@ -309,7 +349,8 @@ try{
     await page.waitForSelector('#shift-menu',{timeout:120000});
     assert.equal(await page.evaluate(()=>typeof window.__storyQA),'undefined');
     assert.match(await page.title(),/Identity Loop/);
-    assert.doesNotMatch(await page.locator('body').innerText(),forbidden);
+    // Nobody is on duty yet, so none of the four may be named here at all.
+    assert.doesNotMatch(await page.locator('body').innerText(),/張守恆|李承禮|周啟文|陳柏勳|MED-\d{6}|\b(?:ZHANG|ZHOU|CHEN)\b/);
     // Ordinary public entry must not expose the old route-action button UI.
     assert.equal(await page.locator('[data-route-action]').count(),0);
     await shot('ordinary-public-entry-desktop');

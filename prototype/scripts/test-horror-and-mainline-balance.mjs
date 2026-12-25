@@ -693,11 +693,31 @@ test('Neutral shift tasks, spoiler scrubbing, WardDialogue de-escalation, and CS
   const { UIManager } = await import('../src/ui/UIManager.js');
   const ui = new UIManager(fakeGameState, () => {}, () => {});
 
-  ui.showMainlinePulse('值班簿｜陳柏勳 MED-890409', '找出李承禮與周啟文名字', 2500);
-  assert.equal(pulse.hidden, false);
-  assert.ok(pulse.classList.contains('visible'));
-  assert.doesNotMatch(pulseTitle.textContent + pulseBody.textContent, /張守恆|李承禮|周啟文|陳柏勳|MED-\d/);
-  assert.match(pulseTitle.textContent, /MED-••••••/);
+  // One of the four has no name tonight: the player. The other three are colleagues
+  // and keep theirs. Nothing on screen may close that gap before the sign-out.
+  const { maskIdentity, worldNarrative } = await import('../src/story/IdentityPrivacy.js');
+  const { IDENTITY_PROFILES } = await import('../src/core/IdentityManager.js');
+  const four = Object.entries(IDENTITY_PROFILES);
+  const roll = four.map(([, person]) => person.name).join('、');
+  for (const [identity, me] of four) {
+    maskIdentity(() => identity);
+    ui.showMainlinePulse(`值班簿｜${me.name} ${me.employeeId}`, `${me.name}醫師，請回電。${me.name[0]}醫師？${me.name.slice(1)}？`, 2500);
+    assert.equal(pulse.hidden, false);
+    assert.ok(pulse.classList.contains('visible'));
+    assert.equal(pulseTitle.textContent, '值班簿｜＿＿＿ MED-••••••', identity);
+    assert.equal(pulseBody.textContent, '＿＿＿醫師，請回電。＿＿＿醫師？＿＿＿？', identity);
+    for (const [other, colleague] of four) {
+      if (other === identity) continue;
+      ui.showMainlinePulse('分機表', `${colleague.name} ${colleague.employeeId}`, 2500);
+      assert.equal(pulseBody.textContent, `${colleague.name} ${colleague.employeeId}`, `${identity} may read ${other}`);
+    }
+    // One blank among four names would be the answer. On paper the list stays whole; on a wall all four are blank.
+    ui.showMainlinePulse('分機表', roll, 2500);
+    assert.equal(pulseBody.textContent, roll);
+    assert.equal(worldNarrative(roll), '＿＿＿、＿＿＿、＿＿＿、＿＿＿');
+    assert.equal(worldNarrative(me.employeeId), 'MED-••••••');
+  }
+  maskIdentity(null);
 
   ui.renderTaskBoard('待辦任務', [
     { id: 'identity-route-objective', state: 'active', text: '316 辦公室', guide: () => '往 3F 走。' },
@@ -733,7 +753,7 @@ test('Neutral shift tasks, spoiler scrubbing, WardDialogue de-escalation, and CS
   const wardSrc = fs.readFileSync(path.join(PROTOTYPE_DIR, 'src/ui/WardDialogue.js'), 'utf8');
   assert.doesNotMatch(wardSrc, /if\(stop==='ring'\)card\.toggle\(\)/, '4F rules modal must not hijack player automatically on arrival');
   assert.match(wardSrc, /醫院守則/);
-  for (const required of ['四樓病房', '原件覆核台', '調查完成', '繼續查房', '收好覆核聯', '收起守則']) {
+  for (const required of ['四樓病房', '出院原件覆核台', '已收件', '繼續查房', '收好覆核聯', '收起守則']) {
     assert.ok(wardSrc.includes(required), `WardDialogue.js must preserve ${required}`);
   }
 

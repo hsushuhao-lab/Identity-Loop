@@ -1,4 +1,3 @@
-import { B2_ARCHIVE_IDENTITIES, B2_FIRE_MEMORY } from '../story/IdentityLoopFireMemory.js';
 import {prepareSignOut,SIGN_OUT_TEXT} from '../story/CaseNotes.js';
 import {SignOutPanel} from './SignOutPanel.js';
 import {chalkEnding} from '../story/ShiftStory.js';
@@ -7,7 +6,6 @@ import {archiveEnding} from '../story/WardTape.js';
 import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
 import {interviewEnding} from '../story/NightInterviews.js';
 import { getGoodEnding } from '../story/IdentityLoopEndings.js';
-import { getVisibleEvidence } from '../story/IdentityLoopEvidence.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
 import { nightLetter, nightEntries } from '../story/NightPromises.js';
 
@@ -27,16 +25,13 @@ export class IdentityLoopPanel{
     if(this.root)document.addEventListener('keydown',event=>{
       if(event.defaultPrevented||!['Tab','Escape'].includes(event.code))return;
       if(document.querySelector('.modal-overlay.active,.cutscene-overlay.active,.b2-fire-recap.active'))return;
-      if(this.root.classList.contains('archive-open')){
-        event.preventDefault();
-        this.closeB2Archive();
-      }else if(event.code==='Escape'&&this.root.classList.contains('m9-open')&&!this.manager.runSave.runEnded){
+      if(event.code==='Escape'&&this.root.classList.contains('m9-open')&&!this.manager.runSave.runEnded){
         event.preventDefault();
         if(!this.signOut?.back())this.deferM9();
       }
     });
   }
-  start(){this.manager.restoreOrStartRun();this.root?.classList.remove('visible','archive-open','m9-open','ending-open');this.render();}
+  start(){this.manager.restoreOrStartRun();this.root?.classList.remove('visible','m9-open','ending-open');this.render();}
   render(){
     if(!this.root)return;
     const {runSave,metaSave}=this.manager;
@@ -45,7 +40,7 @@ export class IdentityLoopPanel{
     const seed=this.root.querySelector('[data-identity-seed]');
     if(seed)seed.textContent='未公開';
     const progress=this.root.querySelector('[data-identity-progress]');
-    if(progress)progress.textContent=`記憶 ${runSave.completedStoryModules?.length||0} · Good Ends ${metaSave.completedGoodEnds.length}/4`;
+    if(progress)progress.textContent=`今晚 ${runSave.completedStoryModules?.length||0} 筆　已結清 ${metaSave.completedGoodEnds.length}／4`;
     const evidence=this.root.querySelector('[data-identity-evidence]');
     if(evidence)evidence.replaceChildren(...nightEntries(runSave.evidence).map(item=>{
       const li=document.createElement('li');
@@ -54,22 +49,6 @@ export class IdentityLoopPanel{
     }));
   }
   syncMilestone(milestone){this.manager.advanceMilestone(milestone);this.render();}
-  recordEvidence(id){const evidence=getVisibleEvidence().find(item=>item.id===id);if(evidence)this.manager.recordEvidence(evidence);this.render();}
-  closeB2Archive(){
-    this.root.classList.remove('visible','archive-open');
-  }
-  openB2Archive(){
-    if(!this.root)return;
-    this.root.classList.add('visible','archive-open');
-    const body=this.root.querySelector('[data-identity-detail]');
-    if(body){body.replaceChildren();const heading=document.createElement('h3');heading.textContent='B2 / IDENTITY ARCHIVE';body.append(heading);const p=document.createElement('p');p.textContent='CURRENT SELF = CORRUPTED｜客觀檔案已恢復，當前身分仍未判定。';body.append(p);const list=document.createElement('ul');for(const item of B2_ARCHIVE_IDENTITIES){const li=document.createElement('li');li.textContent=`封存人員｜${item.role}｜姓名待核`;list.append(li);}body.append(list);const fire=document.createElement('p');fire.className='identity-loop-fire-memory';fire.textContent=B2_FIRE_MEMORY.join(' · ');body.append(fire);}
-    const close=document.createElement('button');
-    close.type='button';close.className='archive-dismiss';close.textContent='收起檔案　Tab / Esc';
-    close.onclick=()=>this.closeB2Archive();
-    body?.append(close);
-    this.root.scrollTop=0;
-    this.render();
-  }
   deferM9(){
     if(!this.root?.classList.contains('m9-open')||this.manager.runSave.runEnded)return false;
     this.root.querySelector('[data-identity-choices]')?.replaceChildren();
@@ -86,7 +65,7 @@ export class IdentityLoopPanel{
     this.onCommit=onCommit;
     this.onDefer=onDefer;
     this.root.classList.add('visible','m9-open');
-    this.root.classList.remove('archive-open','ending-open');
+    this.root.classList.remove('ending-open');
     this.root.querySelector('[data-identity-detail]').replaceChildren();
     prepareSignOut(this.manager);
     this.signOut=new SignOutPanel({manager:this.manager,host:this.root.querySelector('[data-identity-choices]'),
@@ -161,5 +140,5 @@ export class IdentityLoopPanel{
     }
     const button=document.createElement('button');button.type='button';button.className='identity-loop-new-run';button.textContent='開始新的夜班';button.addEventListener('click',()=>this.newRun());body.append(button);
   }
-  newRun(){this.root?.classList.remove('visible','ending-open','archive-open','m9-open');this.root?.querySelector('[data-identity-detail]')?.replaceChildren();this.root?.querySelector('[data-identity-choices]')?.replaceChildren();this.manager.startNewRun();this.render();this.onNewRun();}
+  newRun(){this.root?.classList.remove('visible','ending-open','m9-open');this.root?.querySelector('[data-identity-detail]')?.replaceChildren();this.root?.querySelector('[data-identity-choices]')?.replaceChildren();this.manager.startNewRun();this.render();this.onNewRun();}
 }

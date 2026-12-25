@@ -694,7 +694,7 @@ recoverStrandedInput=()=>{
   if(controller.enabled||loadingMask.isConnected||identityManager.runSave.runEnded||gameState.getFlag('GAME_COMPLETE'))return false;
   if(uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy)return false;
   if(hospitalExcursion.active||hospitalExcursion.transitioning||signalLedgerPanel.active||echoSurveyPanel.active)return false;
-  if(document.querySelector('dialog[open],.modal-overlay.active,#identity-loop-panel.m9-open,#identity-loop-panel.archive-open,#identity-loop-panel.ending-open'))return false;
+  if(document.querySelector('dialog[open],.modal-overlay.active,#identity-loop-panel.m9-open,#identity-loop-panel.ending-open'))return false;
   controller.resetInput?.();
   controller.enabled=true;
   return true;

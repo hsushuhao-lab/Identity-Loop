@@ -1,62 +1,69 @@
 import { anonymousNarrative } from './IdentityPrivacy.js';
 
-// Existing, reviewed photographic sources. No generated portraits or random atlas cells.
-const atlas='assets/identity-v03/floor-photo-contact-sheet.png';
+// The hospital's own photographs. A caption is what anyone can see; the reading is
+// what this player's eyes or hands go to first. Neither ever says a name.
+const atlas='assets/identity-v03/floor-photo-contact-sheet.webp';
 const photo=(title,caption,readings,cell)=>Object.freeze({title,caption,readings:Object.freeze(readings),path:atlas,cell});
 export const SHARED_PHOTOS=Object.freeze({
-  er:photo('急診留觀區','留觀床上放著一份紙本，床簾只拉了一半。',{
-    ZHANG:'先注意床旁的空間。照片沒有拍到病人，不能據此推定當時無人需要照顧。',
-    LI:'紙本在床上，不在歸檔夾裡。我會先核對紀錄來源，而不是補上空白。',
-    ZHOU:'簾子遮住了畫面右側；沒有拍到的部分，不能用猜測補成證據。',
-    CHEN:'床頭與通道的位置看得清楚；但這張照片沒有交代病床下一站。'
+  er:photo('急診留觀區','留觀床上放著一本病歷。床簾只拉了一半。',{
+    ZHANG:'床單中間凹下去一塊。人剛起來，還是熱的。',
+    LI:'病歷夾闔著。我的手已經伸過去，想看有沒有蓋章。',
+    ZHOU:'簾子底下應該看得到腳。拍的人站得太高，剛好切掉。',
+    CHEN:'輪子的煞車沒有踩。再碰一下，這張床就會自己走。'
   },0),
-  archive:photo('資料室外的走廊','一側是文件架，另一側是磨損的牆面與扶手。',{
-    ZHANG:'先看走廊是否留有通道，再看櫃裡的資料。兩者都不能只靠照片確認。',
-    LI:'架上資料很多，但照片讀不清標籤。排列整齊並不等於來源已核對。',
-    ZHOU:'扶手一路延伸到畫外。我想找另一個角度，但這張能證明的只有這一段。',
-    CHEN:'轉角藏在文件架後。找得到路，和知道這條路是否開放，是兩件事。'
+  archive:photo('資料室外的走廊','一排病歷架。對面的牆上有一塊顏色比較淺，四個角都是圖釘的洞。',{
+    ZHANG:'淺的那一塊，大小剛好是一張夜班交班單。',
+    LI:'架上每一本都對齊。只有中間那一層鬆了，有人抽走一本，沒有放代出卡。',
+    ZHOU:'我往後退半步，才把整面牆放進框裡。中間空的那一塊，我拍過。',
+    CHEN:'推車卡在轉角。要先退一步，才轉得過去。'
   },1),
-  desk:photo('夜班工作桌','黑色杯子、腕錶、紅筆與手寫紙張放在同一張桌上。',{
-    ZHANG:'我先看見杯子。這種注意力很自然，但不足以認定它是誰的。',
-    LI:'我的視線先停在腕錶和紅筆，接著才是紙張。物品的主人仍無法核實。',
-    ZHOU:'杯柄與筆的位置像有人剛離開。沒有連續影像，我不能替它補出動作。',
-    CHEN:'電話就在手邊，紙張還沒有收走。我在意的是有沒有完成交接。'
+  desk:photo('夜班的桌子','杯子、手錶、筆，還有寫到一半的紙。椅子拉開著，人不在。',{
+    ZHANG:'我先看到杯子。杯口轉過去那一面有個缺口。照片拍不到，我知道它在。',
+    LI:'我先看到手錶。錶帶解開，錶面朝著椅子。這樣低頭寫字，也看得到時間。',
+    ZHOU:'我先找拍的人站在哪裡。桌子對面，靠得很近。他沒有把杯子移開。',
+    CHEN:'我先看到電話。線還絞在一起。講完的人走得很急。'
   },2),
-  wheelchair:photo('走廊裡的輪椅','空輪椅停在門旁，前方是光線較暗的走廊。',{
-    ZHANG:'輪椅上沒有人。這不代表使用它的人已經安全離開。',
-    LI:'照片沒有借用標籤或交接欄；不能只憑停放位置把流程寫成完成。',
-    ZHOU:'我看向輪子的方向。靜止的照片無法告訴我它之前往哪裡走。',
-    CHEN:'我先注意輪子和握把。手感似乎可以想像，但那仍不是身分證明。'
+  wheelchair:photo('走廊裡的輪椅','空輪椅停在門邊。門上有一條窄窗，裡面沒有開燈。',{
+    ZHANG:'右邊的扶手磨得比較亮。坐的人，手一直沒有離開過。',
+    LI:'椅背後面該夾一張借用單。照片裡沒有。',
+    ZHOU:'我追到過這樣的走廊。轉過彎，只剩下燈。',
+    CHEN:'握把的高度剛好。我的手指自己彎了起來。'
   },3),
-  station:photo('玻璃後的護理站','玻璃圍起工作區，櫃檯前留下了一張紙。',{
-    ZHANG:'玻璃後沒有看見人，先找當班的人核對，比直接替那張紙下結論重要。',
-    LI:'櫃檯上的紙沒有可辨識的落款。把它收進流程前，還缺一個來源。',
-    ZHOU:'玻璃把反射與室內疊在一起。我要分清楚看見的是哪一層。',
-    CHEN:'櫃檯像交接的邊界。把文件放下，不等於另一端已經接到。'
+  station:photo('玻璃後的護理站','檯面上留著一張紙。沒有人來拿。',{
+    ZHANG:'裡面的燈全亮著，椅子都拉開了。這個時間，應該有人在配藥。',
+    LI:'紙放得不正。放的人沒有等，也沒有要人簽收。',
+    ZHOU:'玻璃上有燈，有天花板，有半扇門。沒有拍照的人。',
+    CHEN:'檯子的高度，剛好夠我擱一下夾板，不用停。'
   },4),
-  skills:photo('技能訓練空間','訓練人偶放在軟墊上，後方是電梯與器材車。',{
-    ZHANG:'它是訓練器材，不是需要被建立病歷的病人。照片的樓層仍待核對。',
-    LI:'場地與器材可以辨認，卻不能用來替空白的巡查時間補登。',
-    ZHOU:'人偶的位置清楚，拍攝者卻不在畫面裡。我要把觀察與推測分開。',
-    CHEN:'器材車靠近電梯。移動設備很熟悉，但熟悉感不會替我填出名字。'
+  skills:photo('技能教室','人偶躺在墊子上。後面的電梯門開著一條縫，縫裡有光。',{
+    ZHANG:'墊子是冷的。照片看不出來。我的背知道。',
+    LI:'白板擦過了。底下還看得見三個數字的印子。',
+    ZHOU:'按快門的時候，有人正好要從電梯裡出來。',
+    CHEN:'器材車靠著牆。用完推回去，十分鐘。'
   },5),
-  dispatch:photo('地下接駁入口','推床停在車庫門內，外面的燈映在潮濕地面上。',{
-    ZHANG:'我先看推床；它空著，照片不能代替病人的去向紀錄。',
-    LI:'入口沒有可讀的交接單。進出過這裡，不等於已完成程序。',
-    ZHOU:'地面的光把外面遮得更暗。反光不是另一輛車存在的證據。',
-    CHEN:'推床朝向入口。我在意交出與接收是否由兩端各自核對。'
+  dispatch:photo('地下接駁口','推床上的帶子都扣好了。鐵捲門外有兩盞車燈。',{
+    ZHANG:'兩條帶子都扣著。床是空的。',
+    LI:'車燈亮著，門沒有開。外面的人在等裡面簽字。',
+    ZHOU:'地上的水把車燈照成四盞。我數了兩次。',
+    CHEN:'引擎沒有熄。看得出來，地上的水在抖。'
   },6),
-  storage:photo('封存資料櫃','玻璃櫃裡塞著紙本，桌上另有綁好的文件。',{
-    ZHANG:'資料被留了下來，卻還不能替任何人的經歷作結論。',
-    LI:'綁好與封存都只是狀態，原始內容仍需要獨立核對。',
-    ZHOU:'我想逐頁確認，但文件數量本身不會讓推測變成事實。',
-    CHEN:'文件堆在交接桌與櫃子兩端。我會先問哪些已收妥，哪些仍在途中。'
+  storage:photo('封存室','文件用麻繩綁著，一捆一捆。櫃頂上放了一個空相框。',{
+    ZHANG:'每一捆都寫了日期。最上面那一捆，寫的是今天。',
+    LI:'繩結都打在同一個位置。桌上那一捆不是，那是別人綁的。',
+    ZHOU:'相框是空的，玻璃卻擦過。有人在等一張照片。',
+    CHEN:'桌上那捆是剛搬來的。底下沒有灰。'
   },7),
-  group:Object.freeze({title:'院內工作合照',caption:'一組院內工作人員在走廊合影，照片沒有可讀的人名標示。',path:'assets/identity-v03/history-group.png',readings:Object.freeze({
-    ZHANG:'我先注意前排的人。不能把熟悉的白袍直接當成認出誰。',LI:'站位很整齊，但畫面沒有留下值勤分工或可核實的名牌。',ZHOU:'我在看構圖與畫外的空間。拿相機的人沒有出現在這張照片裡。',CHEN:'我注意每個人與走廊的位置；僅憑站在哪裡，還不能判定屬於哪個院區。'
+  group:Object.freeze({title:'夜班合照',caption:'八個人，三個蹲著。後排最右邊那一個，臉被刮掉了，刮到相紙發白。',path:'assets/identity-v03/history-group.webp',readings:Object.freeze({
+    ZHANG:'名牌那一小塊也刮過了。我低頭，看了一下自己的胸口。',
+    LI:'刮的人沒有刮到別人。他很小心。',
+    ZHOU:'八個人都看著鏡頭。鏡頭後面還有一個。',
+    CHEN:'他的手垂在旁邊，沒有搭在任何人肩上。旁邊的人也沒有靠過去。'
   })}),
-  reflection:Object.freeze({title:'設備查看紀錄',caption:'幾名工作人員聚在牆邊設備前，右側玻璃映出另一層畫面。',path:'assets/identity-v03/history-reflection.png',readings:Object.freeze({
-    ZHANG:'有人彎下身查看設備。單張照片沒有交代現場是否還有其他人需要幫忙。',LI:'設備前聚了幾個人，但這不是已核准的處置紀錄。',ZHOU:'玻璃反射也留在底片裡。我先記下它，不把反射認作另一段時間。',CHEN:'有人站在通道邊緣。照片可以提示位置，不能代替動線的實際確認。'
+  reflection:Object.freeze({title:'配電盤前',caption:'四個人圍著一座打開的配電盤。右邊的玻璃上有一雙手，手上拿著相機。',path:'assets/identity-v03/history-reflection.webp',readings:Object.freeze({
+    ZHANG:'蹲著的那個人在講話，沒有人蹲下來聽。',
+    LI:'照片邊上那隻手腕也戴著錶。看不清楚幾點。',
+    ZHOU:'手肘夾得很緊，錶戴在左手。我照著擺了一次，姿勢是一樣的。',
+    CHEN:'站在旁邊的那個人腋下夾著東西。他沒有打算停很久。'
   })})
 });
 export const FLOOR_PHOTO_KEYS=Object.freeze(['er','archive','desk','wheelchair','station','skills','dispatch','storage']);
@@ -82,16 +89,15 @@ export function sharedText(text){
 }
 export function photoFrame(key,identity){
   const p=SHARED_PHOTOS[key];
-  return {photo:key,stamp:'館藏影像／日期未核',title:p.title,caption:p.caption,
-    narration:p.readings[identity]||'只記下影像可見的內容，不據此認定任何人的身分。'};
+  return {photo:key,stamp:'夜班留影',title:p.title,caption:p.caption,narration:p.readings[identity]||''};
 }
 export function photoSequence(key,identity){
-  return {id:`SHARED_PHOTO_${key}`,title:SHARED_PHOTOS[key].title,mode:'ALBUM',source:'院內影像留存｜人物與日期未核',sharedMedia:true,frames:[photoFrame(key,identity)]};
+  return {id:`SHARED_PHOTO_${key}`,title:SHARED_PHOTOS[key].title,mode:'ALBUM',source:'青嶺醫療中心　夜班留影',sharedMedia:true,frames:[photoFrame(key,identity)]};
 }
 export function sharedAlbum(id,identity){
   const record=LEGACY_MEDIA[id];
   if(!record)return null;
-  return {id,title:record[0],mode:'ALBUM',source:'院內影像留存｜影像觀察與個人聯想分列',sharedMedia:true,frames:record[1].map(key=>photoFrame(key,identity))};
+  return {id,title:record[0],mode:'ALBUM',source:'青嶺醫療中心　夜班留影',sharedMedia:true,frames:record[1].map(key=>photoFrame(key,identity))};
 }
 const M6_PHOTOS=Object.freeze({LI_6F_ORDER_MEMORY:['desk','desk','reflection','wheelchair','skills','station'],ZHOU_6F_WARNING_MEMORY:['skills','group','desk','reflection','er','archive'],CHEN_6F_PROCEDURAL_REPLAY:['desk','station','wheelchair','dispatch'],ZHANG_6F_ACCIDENT_MEMORY:['reflection','wheelchair','er','skills','storage']});
 const SCENE_PHOTO=Object.freeze({office:'archive',duty:'desk',er:'er',security:'reflection',skills:'skills',bridge:'wheelchair',elevator:'skills',map:'storage',static:'storage',corridor:'archive'});
@@ -99,14 +105,22 @@ export function mediaPresentation(sequence,identity){
   const album=sharedAlbum(sequence.id,identity);
   if(album)return sequence.sharedMedia?sequence:{...album,mode:sequence.mode,frames:sequence.frames.map((_,i)=>photoFrame(LEGACY_MEDIA[sequence.id][1][i%LEGACY_MEDIA[sequence.id][1].length],identity))};
   // Keep the playback object/callback outside this presentation copy unchanged.
-  return {...sequence,title:sharedText(sequence.title),source:sequence.sharedMedia?sharedText(sequence.source):'場景照片／記憶重建｜非原始連續影像',
+  return {...sequence,title:sharedText(sequence.title),source:sequence.sharedMedia?sharedText(sequence.source):'夜班監視器　逐格回放',
     frames:sequence.frames.map((f,i)=>{
       const key=f.photo||M6_PHOTOS[sequence.id]?.[i]||SCENE_PHOTO[f.scene]||'archive';
       return {...f,photo:key,people:[],stamp:sharedText(f.stamp),title:sharedText(f.title),caption:SHARED_PHOTOS[key].caption,
         narration:sequence.sharedMedia?sharedText(f.narration):sharedText([f.caption,f.narration].filter(Boolean).join('\n'))};
     })};
 }
-export function sharedPosterCommentary(poster,identity){
-  const approach={ZHANG:'公告不能取代對現場與人的確認。',LI:'我先看公告適用範圍與版本，不把張貼本身當成授權。',ZHOU:'先記下文字原意，不能為了找暗示忽略正在發生的事。',CHEN:'我會確認這份公告在兩端是否適用，不直接把上一站的規則帶過來。'};
-  return `${poster.shortTitle}。${approach[identity]||'以現場查證為準。'}`;
-}
+// Each notice is printed on the wall in full; this is what tonight adds to it.
+const POSTERS=Object.freeze({
+  poster_01_restraint_sop:'「解除優先。」一九九七年就寫在牆上了。',
+  poster_02_auditory_hallucination_knocking:'四下，停，九下。畫這張衛教的人，自己聽過。',
+  poster_03_doppelganger_delusion:'「熟悉面孔不等於熟悉身分。」我看完，回頭看了一眼走廊。',
+  poster_04_hospital_history_1998:'半世紀的大事，一九九八年只寫了六個字。',
+  poster_05_derealization_dissociation:'照著做。停下。看錶。看樓層。……再看一次樓層。',
+  poster_06_night_shift_attendance:'21:17 以後補登，要附查哨紀錄。看樣子，真的有人每天晚上在補。',
+  poster_07_ect_identity_memory:'治療後要反覆確認三件事：姓名、日期、照護的人。我今晚一件都答不完整。',
+  poster_08_er_jane_doe_triage:'「不可重複建檔。」那第一份是誰建的？'
+});
+export const sharedPosterCommentary=poster=>POSTERS[poster.id]||'';

@@ -6,7 +6,11 @@ import { holds, isPage, page } from './StoryScript.js';
 
 const wait=ms=>new Promise(done=>setTimeout(done,ms));
 /** A cue that never answers must not hold the story. */
-const within=(promise,seconds)=>Promise.race([Promise.resolve(promise).catch(()=>null),wait(seconds*1000).then(()=>null)]);
+const within=(promise,seconds)=>{
+  let timer;
+  const late=new Promise(done=>{timer=setTimeout(done,seconds*1000,null);});
+  return Promise.race([Promise.resolve(promise).catch(()=>null),late]).finally(()=>clearTimeout(timer));
+};
 
 export class BeatPlayer{
   /** hooks: {context, alive, flag, scar, note, strike, goal, cue, act, puzzle, opened, drafts, sound, tape, blank, flash, pause, free}

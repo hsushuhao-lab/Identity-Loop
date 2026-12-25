@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {B2_FIRE_BEATS,buildVictimMap} from './src/story/B2FireRecapDirector.js';
 import {getIdentityRouteScene} from './src/story/IdentityRouteScenes.js';
 import {DRAFTS,SIGN_OUT_TEXT} from './src/story/CaseNotes.js';
+import {IDENTITY_PROFILES} from './src/core/IdentityManager.js';
+import {IDENTITY_ROUTES,wordsOf} from './scripts/story/play.mjs';
 
 const baseline=buildVictimMap();
 for(const identity of ['LI','ZHANG','ZHOU','CHEN']){
@@ -44,7 +46,19 @@ assert.equal(SIGN_OUT_TEXT.defer,'還不簽');
 for(const draft of DRAFTS)assert.doesNotMatch(draft.rows.join('')+draft.foot+draft.title,/總醫師|第二線|二線|支援/);
 
 for(const identity of ['LI','ZHANG','ZHOU','CHEN']){
-  const scene=getIdentityRouteScene('M2',identity);
-  assert.ok(scene.length>=4,'Do not remove M2 gameplay while fixing P0');
+  // Nobody loses the ward round: both rooms are visited, and somebody holds the open order.
+  const scene=getIdentityRouteScene('M2',identity),stops=scene.flatMap(beat=>beat.bind.ids);
+  for(const stop of ['408C_BED_PLAQUE','BED33_409_SEALED'])assert.ok(stops.includes(stop),`${identity}: ${stop}`);
+  assert.ok(stops.includes('BED33_ASSIGNMENT')||stops.includes('IDENTITY_4F_NURSE_STATION'),identity+': somebody holds the order');
+  assert.match(scene.flatMap(beat=>beat.lines).map(line=>line.text).join('\n'),/0217/,identity+': and it is about the man of 0217');
+  assert.ok(scene.length>=3,'Do not remove M2 gameplay while fixing P0');
+  // The same for everybody: no page of the night gives the player's own number away,
+  // and the only pages with the player's own name name another of the four as well.
+  const own=IDENTITY_PROFILES[identity],others=Object.values(IDENTITY_PROFILES).filter(person=>person!==own).map(person=>person.name);
+  for(const step of IDENTITY_ROUTES[identity].slice(0,-1))for(const line of wordsOf(identity,step).split('\n')){
+    assert.ok(!line.includes(own.employeeId),`${identity}/${step}: ${line}`);
+    if(line.includes(own.name))assert.ok(others.some(name=>line.includes(name)),`${identity}/${step}: ${line}`);
+  }
 }
 console.log('PASS neutral-redacted B2 + independent 3F roster + deferrable M9 evidence review');
+process.exit(0);

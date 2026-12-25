@@ -9,6 +9,7 @@ import {wardrobe,archiveSlide,toggleCabinet,animateCabinets} from '../src/art/Ni
 import {sealDesign,paperCharm} from '../src/art/LiftLanding.js';
 import {addStaff} from '../src/art/NightWitnesses.js';
 import {people,interview,interviewLead,interviewEnding,testimony} from '../src/story/NightInterviews.js';
+import {basementVoices,guardRemarks} from '../src/story/SideReplies.js';
 
 for(const id of ['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f','b1_dispatch_hub']){
   assert.notEqual(sealDesign(id),paperCharm);
@@ -52,13 +53,15 @@ for(const [id,name,job,color] of Object.values(people)){
   zone.zoneGroup.updateMatrixWorld();
   zone.zoneGroup.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
 }
-// Exercise the actual B2 presentation hook and final UI independently of the cloud walks.
+// The witness is heard at the review desk in B2, never inside the main story's own lines,
+// and again on the final panel.
 async function renderedAccount(manager){
   const role=manager.currentIdentity;
   const scene={manager,step:'B2',worldRouter:{},beats:getIdentityRouteScene('B2',role),placeBeat(){},renderObjective(){}};
+  const script=JSON.stringify(scene.beats[0].lines);
   await IdentityRouteDirector.prototype.onArriveTargetZone.call(scene);
-  const reply=scene.beats[0].lines[0];
-  assert.deepEqual(reply,testimony(role,manager.runSave.evidence));
+  assert.equal(JSON.stringify(scene.beats[0].lines),script);
+  assert.deepEqual(basementVoices(manager.runSave)[0],testimony(role,manager.runSave.evidence));
   const nodes=[],root={classList:{add(){}},querySelector:()=>({replaceChildren(){},append:n=>nodes.push(n)})};
   const original=globalThis.document;
   globalThis.document={createElement:()=>({addEventListener(){}})};
@@ -72,7 +75,7 @@ for(const currentIdentity of ['LI','ZHANG','ZHOU','CHEN']){
   const endings=new Set();
   for(const first of Object.keys(people)){
     for(const option of ['onPrimary','onSecondary']){
-      const manager={currentIdentity,currentRouteStep:'M2',runSave:{evidence:{}},enterB2(){},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
+      const manager={currentIdentity,currentRouteStep:'M2',runSave:{currentIdentity,evidence:{}},enterB2(){},recordEvidence(item){this.runSave.evidence[item.id]=item;}};
       const ui={showDialogue(lines,done){assert.ok(lines.length);done();},onTerminalClose(){},openStoryChoice(data){this.choice=data;}};
       const visit=zone=>interview(zone,manager,ui,{playPaperSign(){}},()=>{});
       assert.equal(interviewEnding(currentIdentity,{}),'');
@@ -95,13 +98,13 @@ for(const currentIdentity of ['LI','ZHANG','ZHOU','CHEN']){
       endings.add(ending.split('。').slice(1).join('。'));
       ui.choice=null;visit(next);assert.equal(ui.choice,null);
       assert.equal(interviewEnding(currentIdentity,e),ending);
-      const guard=()=>IdentityRouteDirector.prototype.dialogueLines.call({manager},{flag:'B_PANEL_KEY',lines:[]})[0].text;
+      const guard=()=>{const [line]=guardRemarks(manager.runSave);assert.equal(line.speaker,'王世榮');return line.text;};
       const original=guard(),phone=testimony(currentIdentity,e).text;
       await renderedAccount(manager);
       for(const cabinet of cabinets.interactables)assert.doesNotMatch(inspectCopy(cabinet.userData,manager),/undefined/);
       const saved=JSON.parse(JSON.stringify(e));
       assert.equal(new Set(cabinets.interactables.map(c=>inspectCopy(c.userData,manager))).size,7);
-      await renderedAccount({...manager,runSave:{evidence:saved}});
+      await renderedAccount({...manager,runSave:{currentIdentity,evidence:saved}});
       assert.notEqual(testimony(currentIdentity,saved).text,phone);
       assert.equal(interviewLead(first,currentIdentity,saved),'');
       if(option==='onSecondary'){
@@ -112,7 +115,8 @@ for(const currentIdentity of ['LI','ZHANG','ZHOU','CHEN']){
       }else assert.equal(interviewEnding(currentIdentity,saved),ending);
     }
   }
-  assert.equal(endings.size,2);
+  // Whoever was there tells it differently: two witnesses, signed or anonymous.
+  assert.equal(endings.size,4);
 }
 assert.equal(stories.size,4);
 console.log('PASS 7 witness rigs, 7 sliding cabinets, seal zones, 56 interview paths with and without copies, 12 witness outcomes');

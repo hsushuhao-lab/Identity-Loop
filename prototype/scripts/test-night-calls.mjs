@@ -1,54 +1,79 @@
 import assert from 'node:assert/strict';
-import { IdentityManager } from '../src/core/IdentityManager.js';
-import { getIdentityRouteScene as scene } from '../src/story/IdentityRouteScenes.js';
-import { ROUTE_STEPS } from '../src/story/IdentityRoutes.js';
-import { offerPromise, offerSwitchboard, bridgeReply, nightLetter, nightEntries, preparePromises } from '../src/story/NightPromises.js';
+import {play,settle,sideShift,until} from './story/side.mjs';
+import {IdentityManager,IDENTITY_ROUTES} from './story/play.mjs';
+import {bridgeReply,callsAnswered,lastLine,nightEntries,nightLetter} from '../src/story/NightPromises.js';
+import {bridgeLine,guardRemarks} from '../src/story/SideReplies.js';
 
-for(const role of ['ZHANG','LI','ZHOU','CHEN']){
-  const results=new Set();
-  for(const code of ['onPrimary','onSecondary'])for(const line of ['onPrimary','onSecondary']){
-    const storage={getItem(){return this.value},setItem(_,v){this.value=v}};
-    const m=IdentityManager.createForTest(role,storage);
-    const e=m.runSave.evidence;
-    let choice,done=0;
-    const next=()=>done++;
-    const ui={openStoryChoice(c){choice=c},showDialogue(lines,cb){assert(lines[0].text);cb()}};
-    assert.equal(offerPromise(scene(m.route[0],role)[0],m,ui,next),false);
-    for(const step of m.route)assert.doesNotMatch(JSON.stringify(scene(step,role)),/回訪 408C|車票|小滿|找老先生/);
-    const bed=scene('M4',role)[1],monitor=scene('M5',role).find(b=>b.label==='監視器室回放');
-    assert(offerPromise(bed,m,ui,next));
-    assert(!choice.ticket);
-    const phrase=choice[code==='onPrimary'?'primaryText':'secondaryText'];
-    choice[code]();
-    assert.equal(done,1);
-    assert(!offerPromise(bed,m,ui,next));
-    assert(offerSwitchboard(monitor,m,ui,next));
-    assert(!choice.ticket);
-    assert(choice.primaryText!==choice.secondaryText);
-    assert(choice[code==='onPrimary'?'primaryText':'secondaryText'].includes(phrase));
-    choice[line]();
-    assert.equal(done,2);
-    assert(!offerSwitchboard(monitor,new IdentityManager(storage),ui,next));
-    const connected=code===line;
-    assert(!!e['line:patient']===connected && !!e['line:echo']!==connected);
-    for(const key of ['upstairs','lobby']){
-      const evidence={...e,['promise:'+key]:{}};
-      const letter=nightLetter(evidence);
-      assert.doesNotMatch(letter,/車票|小滿|找老先生|末班車|兔耳/);
-      const station=scene('M7',role),basement=scene('B2',role);
-      preparePromises('M7',station,evidence);
-      preparePromises('B2',basement,evidence);
-      assert.match(JSON.stringify(station),connected?/一直沒掛/:/批准了轉送/);
-      assert.match(basement[0].lines[0].text,key==='upstairs'?/四樓/:/推床/);
-      results.add(bridgeReply(evidence).text+'|'+letter);
+// Two identical voices answer 504B's question. Only what was agreed at the bed tells them apart.
+const phrases={sun:'把被子拿出去曬。',boat:'來接我的船到了。'};
+for(const role of Object.keys(IDENTITY_ROUTES)){
+  const heard=new Set();
+  for(const code of ['sun','boat'])for(const answered of ['sun','boat']){
+    const right=code===answered;
+    const run=sideShift(role,{pick:card=>{
+      if(card.title.startsWith('504B'))return Number(code==='boat');
+      if(card.title.startsWith('監控室　／　兩通'))return Number(answered==='boat');
+    }});
+    const {manager,director}=run,e=()=>manager.runSave.evidence;
+    assert(await until(run,'rain'));
+    assert(!run.offer('switchboard'),'nobody rings before there is something to ask');
+    await run.press('SECOND_CHEST_PATIENT');
+    assert(await until(run,'switchboard'),role+': the phone never lights up');
+    assert.equal(run.router.activeZoneId,'second_campus_2f');
+    assert.equal(run.thing('IDENTITY_SECOND_2F_CCTV_PHONE').label,'接起亮著兩盞燈的分機');
+    assert.equal(run.router.activeZoneInstance.lineWaiting,true,'the lamp of the set is on');
+    assert(await run.press('IDENTITY_SECOND_2F_CCTV_PHONE'));
+    const card=run.choices.at(-1);
+    assert.match(card.title,/兩通來自 504B/);
+    assert(card.picked.endsWith(phrases[answered]));
+    assert.equal(!!e()['line:patient'],right);assert.equal(!!e()['line:echo'],!right);
+    assert(!run.router.activeZoneInstance.lineWaiting);
+    assert(!run.offer('switchboard'),'one call a night');
+    assert(callsAnswered(new IdentityManager(run.storage).runSave.evidence));
+
+    // Heard once, on the lit end of the bridge, without stopping the player.
+    const zone=run.router.activeZoneId;
+    run.router.activeZoneId='skybridge';run.controller.position.x=58;run.subtitles.length=0;
+    director.side.tick();assert.equal(run.subtitles.length,0,'not in the doorway');
+    run.controller.position.x=50;
+    assert.deepEqual(bridgeLine(manager.runSave),bridgeReply(e()));
+    director.side.tick();director.side.tick();
+    assert.equal(run.subtitles.length,1);
+    assert.match(run.subtitles[0].text,right?/橋上有兩個你/:/用我的聲音問/);
+    assert.equal(run.controller.enabled,true);assert.equal(director.busy,false);
+    assert.equal(bridgeLine(new IdentityManager(run.storage).runSave),null,'not again after a reload');
+    run.router.activeZoneId=zone;run.controller.position.x=0;
+
+    assert(await until(run,'guard'));
+    assert.deepEqual(guardRemarks(manager.runSave).map(item=>item.id),['line']);
+    const from=run.pages.length;
+    await run.press('OLD_GUARD_POST');
+    assert.match(run.pages[from].text,right?/一直沒掛/:/批准轉送/);
+    assert.equal(guardRemarks(manager.runSave).length,0);
+    // Whoever met him earlier in the night still finds his last line open in M7.
+    if(manager.currentRouteStep!=='M7'){
+      assert(!run.offer('guard'),'said once');
+      assert(await until(run,'guard'));
+      assert.equal(manager.currentRouteStep,'M7');
+      await run.press('OLD_GUARD_POST');
     }
+    assert.equal(lastLine(e()),'upstairs');
+
+    await play(run);
+    const letter=nightLetter(e());
+    assert.match(letter,right?/沒讓他進門/:/聽見自己批准了轉送/);
+    heard.add(letter);
+    await settle();
   }
-  assert.equal(results.size,5); // Two remembered phrases, one rescued call, two ward outcomes.
+  assert.equal(heard.size,2);
 }
-for(const step of ['ZHANG_4F_WITNESS_RETURN','ZHANG_3F_OBSERVATION_RECORD'])assert.equal(ROUTE_STEPS[step].zoneId,'first_campus_2f');
-assert.equal(ROUTE_STEPS.LI_RETURN_DUTY_0033.zoneId,'first_campus_3f');
+// The phone alone is enough for a word in the morning.
+assert.match(nightLetter({'line:patient':{}}),/沒答出來/);
+assert.match(nightLetter({'line:echo':{}}),/是你叫他來推我的嗎/);
+assert.match(nightLetter({'promise:sun':{},'line:patient':{},'promise:lobby':{}}),/把被子拿出去曬/);
+
+// Errands of older versions stay in the save and out of the notebook.
 const old={'promise:ticket':{id:'promise:ticket'},'route:M2:1':{visibleText:'封閉 409'},'seat:keep':{id:'seat:keep'}};
-assert(!offerSwitchboard({label:'監視器室回放'},{runSave:{evidence:old}}));
 assert.deepEqual(nightEntries(old),[old['route:M2:1']]);
 assert.equal(Object.keys(old).length,3);
-console.log('PASS four openings, two recognition codes, both calls, both relay decisions, reload, legacy evidence and shorter routes');
+console.log('PASS 4 routes: both phrases, both voices, the bridge, the desk, the letters, reload');

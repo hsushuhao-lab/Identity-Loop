@@ -24,6 +24,7 @@ const speakers=[
   [/工務|技師|調度員/,5],
   [/林主任|院長/,'witnesses/director'],
   [/內心|值班醫師|夜班人員|交班人|^我$|身分待核/,7],
+  [/^王世榮/,'security/night-desk'],
   [/白袍|未知|聲音|電話|分機|呼叫盤|安妮|過號廣播/,8],
   [/警衛|王世榮/,'security/night-desk'],
   [/晚班護理|護理站|護理師/,'witnesses/lin'],

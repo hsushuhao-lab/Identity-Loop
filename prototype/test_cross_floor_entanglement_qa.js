@@ -22,7 +22,7 @@ const duty=readFileSync('./src/core/DutyEventManager.js','utf8');
 assert(router.includes('floorStateManager.apply(zoneId,this.activeZoneInstance)'),'WorldRouter must reapply floor phase on every load');
 assert(floor3.includes("Phase2_2040_ElevatorGlitch")&&floor3.includes("Phase3_2117_NightPatrol"),'3F must define phase-specific return states');
 assert(floor3.includes('Phase3_2117_WetFootprints'),'21:17 3F return must have wet-footprint layer');
-assert(floor3.includes('409／舊隔離零號房')&&floor3.includes('316／夜間封鎖決策點')&&floor3.includes('1F／警衛台後配電')&&floor3.includes('2F／舊式手圈索引'),'Archive must seed 409/316/1F/2F hard hooks');
+assert(['409　封起來的那一間','316　簽到，簽退','1F　警衛台後面的配電盤','2F　檢傷台的手圈底紙'].every(hook=>floor3.includes(hook)),'Archive must seed 409/316/1F/2F hard hooks');
 assert(stateSource.includes("HOOK_409_ZERO_ROOM")&&main.includes("registerBed33Clue('ARCHIVE_0409')")&&main.includes("SECOND_CAMPUS_PHONE_PENDING"),'409A clue and 316-to-second-campus call hooks missing');
 assert(main.includes("ER_UNKNOWN_MALE_TAG")&&main.includes("B_PANEL_CLUE_KNOWN")&&main.includes("WANG_B_PANEL_KEY"),'2F unknown-male clue to 1F security-key chain missing');
 assert(floor2.includes("ER_UnknownMale_ObservationPatient")&&floor2.includes("ENG-860214 / 6F SKILL LAB / B-PANEL"),'20:05 physical patient must carry the burned facilities-maintenance identity clue');

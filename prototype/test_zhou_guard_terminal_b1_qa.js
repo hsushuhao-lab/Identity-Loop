@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import * as THREE from 'three';
+import {openAt,reopen,askedIn,checkQuestion} from './scripts/story/play.mjs';
 import {IdentityManager,IDENTITY_STORAGE_KEY} from './src/core/IdentityManager.js';
-import {IdentityRouteDirector} from './src/story/IdentityRouteDirector.js';
 import {IDENTITY_ROUTES} from './src/story/IdentityRoutes.js';
-import {getIdentityRouteScene} from './src/story/IdentityRouteScenes.js';
 import {soundManager} from './src/audio/SoundManager.js';
 import {GeometryFactory} from './src/world/shared/GeometryFactory.js';
 import {B2Archive} from './src/world/zones/B2Archive.js';
@@ -20,57 +19,67 @@ soundManager.ensureRunning=async()=>false;
 const load=GLTFLoader.prototype.loadAsync;
 GLTFLoader.prototype.loadAsync=async function(url){const b=readFileSync(new URL('./public'+url,import.meta.url));return this.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');};
 try{await preloadAssetNames(['workDesk','officeChair','storageCabinet','hospitalBed','bench','printer','plant']);}finally{GLTFLoader.prototype.loadAsync=load;}
-const checks=[],tick=()=>new Promise(r=>setTimeout(r,0));
+const checks=[];
 async function test(name,fn){try{const detail=await fn();checks.push({name,status:'PASS',detail});console.log('PASS',name);}catch(e){checks.push({name,status:'FAIL',error:e.message});console.log('FAIL',name,e.message);}}
 const store=value=>({value,getItem(){return this.value;},setItem(_,value){this.value=value;}});
-function fixture(identity='ZHOU',step='M3'){
- const storage=store(null),manager=IdentityManager.createForTest(identity,storage),flags={};
- manager.runSave.currentRouteStep=manager.route.indexOf(step);manager.runSave.completedStoryModules=manager.route.slice(0,manager.runSave.currentRouteStep);manager.save();
- const state={getFlag:k=>flags[k]??false,setFlag:(k,v)=>{flags[k]=v;},isTaskComplete:()=>true,setGameTime:noop};
- const ui={renderTaskBoard(_,items){this.objective=items[0]?.text;},showDialogue(lines,done){this.dialogue={lines,done};},showSubtitle:noop};
- const router={activeZoneId:'first_campus_2f',activeZoneInstance:{interactables:[]}};
- const d=new IdentityRouteDirector({manager,gameState:state,worldRouter:router,controller:{enabled:true,interactables:[]},panel:{render:noop},uiManager:ui,prepareZone:async()=>{}});
- d.step=step;d.beats=getIdentityRouteScene(step,identity);d.beatIndex=0;
- return {d,ui,manager,flags,router,storage};
-}
-await test('Zhou leaves 4F before guard chat, photo, phone and ER, without adding steps',()=>{
+await test('Zhou leaves 4F for the guard, the photo, the phone and the ER, without adding steps',async()=>{
  const r=IDENTITY_ROUTES.ZHOU;assert.equal(r.length,16);assert.deepEqual(r.slice(3,8),['M1','M2','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK','M3']);
- const cart=getIdentityRouteScene('M2','ZHOU').at(-1);assert.match(JSON.stringify(cart.lines),/我去找警衛聊天好了/);
- const d=fixture().d;assert.equal(d.bindingFor('ZHOU_1F_PHOTO',0).id,'OLD_GUARD_POST');assert.equal(d.bindingFor('ZHOU_1F_PHOTO',1).id,'IDENTITY_GUARD_REFLECTION_PHOTO');
- assert.match(JSON.stringify(getIdentityRouteScene('ZHOU_1F_PHOTO','ZHOU')[0].lines),/照片/);
- assert.equal(d.bindingFor('ZHOU_SECURITY_TALK',1).id,'IDENTITY_GUARD_PHONE');
-});
-await test('Zhou bedside handoff delivers receipt and receives 316 readback inside ER',async()=>{
- const {d,ui,flags,router}=fixture();
- try{
-  assert.equal(d.bindingFor('M3',1).auto,true,'receipt cannot depend on a second unannounced ER hotspot');
-  d.inspect();ui.dialogue.done();await tick();assert.equal(d.beatIndex,1);
-  await new Promise(r=>setTimeout(r,240));assert.ok(ui.dialogue.lines.some(l=>l.text.includes('1998-ER-0217')));
-  const end=ui.dialogue.done;ui.dialogue=null;end();await tick();assert.equal(flags.ER0033_SLIP_COLLECTED,true);
-  assert.equal(d.beatIndex,2);assert.equal(d.awaitingZone,null);
-  assert.equal(d.bindingFor().auto,true);assert.equal(router.activeZoneId,'first_campus_2f');
-  await new Promise(r=>setTimeout(r,240));assert.ok(ui.dialogue.lines.some(l=>l.speaker==='316 連線回傳'&&l.text.includes('1998-ER-0217')));
- }finally{d.removeInteractionTarget();}
-});
-await test('A mistaken remote readback can be corrected in place without any world target',async()=>{
- const {d,ui,router}=fixture('ZHOU','ZHOU_2F_WARNING_READBACK');
- let choice;
- ui.openStoryChoice=options=>{choice=options;};
- ui.closeStoryChoice=()=>{choice=null;};
- d.beatIndex=1;
- assert.equal(d.bindingFor().auto,true);
- d.inspect();ui.dialogue.done();await tick();
- choice.onSecondary();ui.dialogue.done();await tick();
- assert.equal(router.activeZoneId,'first_campus_2f');
- assert.ok(choice?.onPrimary,'retry must reopen the readback choice');
- assert.equal(d.beatIndex,1);d.removeInteractionTarget();
-});
-await test('Zhou receipt survives chapter recovery only when actually recorded in this run',async()=>{
- for(const proof of [false,true]){
-  const {d,manager,flags}=fixture();if(proof)manager.recordEvidence({id:'route:M3:1',category:'route',milestone:'M3',visibleText:'已取得原始掛號聯'});
-  await d.loadCurrentStep({forceLoad:false});
-  assert.equal(d.beatIndex,proof?2:0);assert.equal(flags.ER0033_SLIP_COLLECTED===true,proof);assert.equal(flags.M3_316_DECODED===true,false);d.removeInteractionTarget();
+ // Whatever he answers at the door, the way goes down to the key cabinet, and downstairs they know which it was.
+ for(const [side,said,cabinet] of [[0,/四樓說你馬上下來/,/鎖上了/],[1,/四樓的對講機我開著。你下來的時候/,/還開著/]]){
+  const {run}=await askedIn('ZHOU','M2','ZHOU_M2_DOOR'),{screen,director}=run,taken=screen.card;
+  assert.equal([taken.primaryText,taken.secondaryText].length,2);
+  await screen.answer(side);await screen.finish();
+  assert.equal(director.step,'ZHOU_1F_PHOTO');assert.equal(director.awaitingZone,'first_campus_1f');assert.match(screen.objective,/一樓警衛台/);
+  await director.qaArriveAtAwaitingZone();
+  assert.equal(director.bindingFor().id,'OLD_GUARD_POST');const from=screen.shown.length;
+  await screen.begin();await screen.finish();
+  assert.equal(director.bindingFor().id,'IDENTITY_GUARD_REFLECTION_PHOTO');await screen.begin();await screen.finish();
+  const words=screen.shown.slice(from).map(line=>line.text).join('\n');
+  assert.match(words,said);assert.match(words,cabinet);assert.match(words,/照片/);
+  assert.equal(director.step,'ZHOU_SECURITY_TALK');assert.equal(director.awaitingZone,null,'the phone rings at the same desk');
+  assert.equal(director.bindingFor().id,'OLD_GUARD_POST');await screen.begin();
+  while(!screen.card)await screen.read();
+  assert.match(screen.card.title,/批示人/);await screen.answer(side);
+  const after=screen.shown.length;await screen.finish();
+  assert.match(screen.shown.slice(after).map(line=>line.text).join('\n'),/要找拍照的醫師/,'the call that sends him to the ER');
+  assert.equal(director.step,'M3');assert.equal(director.awaitingZone,'first_campus_2f');
  }
+});
+await test('Zhou bedside handoff: the open sheet is only in his hands after both stops, and 316 is asked inside the ER',async()=>{
+ const run=await openAt('ZHOU','M3'),{director:d,screen,gameState:state,router}=run;
+ assert.deepEqual(d.beats.map(beat=>beat.bind.ids[0]),['2F_JANE_DOE_ASSESSMENT','ER_NURSE_COMPUTERS']);
+ await screen.begin();await screen.finish();
+ assert.equal(d.beatIndex,1);assert.notEqual(state.getFlag('ER0033_SLIP_COLLECTED'),true,'nothing is handed over at the bedside');assert.equal(router.activeZoneId,'first_campus_2f');
+ await screen.begin();assert.match(screen.text,/你的單還開著/);await screen.finish();
+ assert.equal(state.getFlag('ER0033_SLIP_COLLECTED'),true);
+ assert.equal(d.step,'ZHOU_1F_WARNING_CALL');assert.equal(d.awaitingZone,null,'the next call is answered on the same floor');
+ assert.equal(d.bindingFor().id,'ER_NURSE_COMPUTERS');assert.equal(state.getFlag('PHONE_RING_ACTIVE'),true,'and it rings');
+ await screen.begin();await screen.finish();
+ assert.equal(state.getFlag('ZHOU_WARNING_SENT'),true);assert.equal(d.step,'ZHOU_2F_WARNING_READBACK');assert.equal(d.awaitingZone,null);
+ assert.equal(router.activeZoneId,'first_campus_2f');assert.equal(d.bindingFor().id,'ER_DOCTOR_CHARTING');
+});
+await test('The readback is answered where it is read, either way, and is confirmed only then',async()=>{
+ for(const side of [0,1]){
+  const {run}=await askedIn('ZHOU','ZHOU_2F_WARNING_READBACK','ZHOU_READBACK'),{director:d,screen,gameState:state,router}=run;
+  assert.match(run.screen.shown.map(line=>line.text).join('\n'),/409 封閉房，無病人/,'he has heard what will be sent');
+  assert.notEqual(state.getFlag('ZHOU_WARNING_READBACK_CONFIRMED'),true);assert.equal(screen.card.required,true,'no way past it');
+  await screen.answer(side);assert.equal(router.activeZoneId,'first_campus_2f');assert.equal(d.awaitingZone,null);
+  await screen.finish();
+  assert.equal(state.getFlag('ZHOU_WARNING_READBACK_CONFIRMED'),true);assert.equal(d.step,'ZHOU_2117_RETURN');
+ }
+ await checkQuestion('ZHOU','ZHOU_2F_WARNING_READBACK','ZHOU_READBACK');
+});
+await test('Zhou receipt survives a reload only when the chapter was finished in this shift',async()=>{
+ const half=await openAt('ZHOU','M3',{beat:1});
+ let back=await reopen(half);
+ assert.equal(back.director.step,'M3');assert.equal(back.director.beatIndex,0,'half a chapter starts over');
+ assert.equal(back.gameState.getFlag('ER0033_SLIP_COLLECTED')===true,false);assert.equal(back.gameState.getFlag('M3_316_DECODED')===true,false);
+ await half.screen.begin();await half.screen.finish();
+ back=await reopen(half);
+ assert.equal(back.director.step,'ZHOU_1F_WARNING_CALL');assert.equal(back.gameState.getFlag('ER0033_SLIP_COLLECTED'),true);
+ // A note of the first draft proves nothing about a chapter that has not been played.
+ const old=await openAt('ZHOU','M3');old.manager.recordEvidence({id:'route:M3:1',category:'route',milestone:'M3',visibleText:'已取得原始掛號聯'});
+ back=await reopen(old);assert.equal(back.director.step,'M3');assert.equal(back.director.beatIndex,0);assert.equal(back.gameState.getFlag('ER0033_SLIP_COLLECTED')===true,false);
 });
 await test('All 16 old Zhou checkpoints retain identity, evidence and current chapter by name',()=>{
  const old=['ZHOU_OPEN_8F','M4','M5','M1','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK','M3','M2','ZHOU_1F_WARNING_CALL','ZHOU_2F_WARNING_READBACK','ZHOU_2117_RETURN','M6','M7','B2','M8','M9'];
@@ -109,3 +118,4 @@ await test('B1 has a detailed rescue vehicle, supported evidence, real locker an
 });
 const out=process.argv[2]||'qa-results/zhou-b1';mkdirSync(out,{recursive:true});writeFileSync(out+'/functional.json',JSON.stringify({checks,verdict:checks.every(x=>x.status==='PASS')?'PASS':'FAIL'},null,2));
 if(checks.some(c=>c.status==='FAIL'))process.exitCode=1;
+process.exit(process.exitCode||0);

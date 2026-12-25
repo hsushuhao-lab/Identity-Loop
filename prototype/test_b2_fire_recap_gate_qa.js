@@ -2,6 +2,9 @@ import {runtimeSource} from './scripts/runtime-source.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildVictimMap} from './src/story/B2FireRecapDirector.js';
+import {openAt,IDENTITY_ROUTES} from './scripts/story/play.mjs';
+import {DRAFTS} from './src/story/CaseNotes.js';
+console.warn=console.info=()=>{};
 
 const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
@@ -37,8 +40,32 @@ for(const staffName of ['林婉真','王世榮','謝玉琴','劉志遠']){
 }
 assert(director.includes('buildVictimMap()'),'B2 recap must construct one seed-neutral physician map');
 assert(director.includes('核對兩份名冊的底聯')&&!director.includes('回 3F 文史館'),'B2 must lead to the originals in the same archive');
-assert(main.includes("identityManager.currentRouteStep==='B2'&&!filed")&&main.includes("interactable.id==='B2_FINAL_TERMINAL'"),'B2 one-way exit needs completed review');
-assert(main.includes("const destination=filed")&&main.includes('進 316 辦公室'),'all reviewed cases return to 316');
+// On a doctor's route the door stays shut until the chapter is finished. That takes the
+// four drafts, read page by page the first time, and the desk in the next room.
+const exitBranch=main.slice(main.indexOf("} else if (interactable.type === 'b2_exit_door') {"),main.indexOf("identityRouteDirector.leaveArchive();"));
+assert(/if\(identityManager\.currentRouteStep==='B2'\)\{[^}]*門的這一側要先放行[^}]*return;\s*\}\s*$/.test(exitBranch),'B2 one-way exit needs the finished chapter');
+for(const identity of Object.keys(IDENTITY_ROUTES)){
+  const run=await openAt(identity,'B2');
+  let papers=0;
+  while(run.director.step==='B2'){
+    assert.equal(run.manager.currentRouteStep,'B2',identity+': still behind the door');
+    if(!run.screen.lines&&!run.screen.card&&!run.screen.paper&&!run.screen.act)await run.screen.begin();
+    if(run.screen.paper){
+      papers+=1;
+      assert.deepEqual(DRAFTS.filter(({key,title})=>!run.screen.paper.pages.some(page=>page.includes(key+'　'+title))),[],identity+': all four drafts are in the folder');
+      assert(run.director.busy,'and the chapter waits until the folder is closed');
+    }
+    if(run.screen.lines)await run.screen.read();
+    else if(run.screen.paper)await run.screen.close();
+    else if(run.screen.card)await run.screen.answer(0);
+    else if(run.screen.act)await run.screen.press();
+  }
+  assert.equal(papers,1,identity+': the drafts are read once');
+  for(const flag of ['B2_TERMINAL_CONTACTED','B2_FIRE_RECAP_SEEN','B2_REVIEW_FILED'])assert.equal(run.gameState.getFlag(flag),true,`${identity}: ${flag}`);
+  const {step,zoneId,spawn}=run.director.currentScene;
+  assert.deepEqual([step,zoneId,spawn],{ZHANG:['ZHANG_3F_ARCHIVE','first_campus_3f','m0_3f_corridor'],LI:['LI_3F_EVIDENCE','first_campus_3f','m0_3f_corridor'],
+    ZHOU:['M8','first_campus_4f','m3_4f_nursing_station'],CHEN:['CHEN_M8_DISPATCH','b1_dispatch_hub','chen_b1_dispatch']}[identity],identity+': the door opens on the next chapter');
+}
 
 assert(main.includes("import { B2FireRecapDirector } from './story/B2FireRecapDirector.js';"),'B2 fire recap director integration missing');
 const terminalStart=main.indexOf("} else if (interactable.type === 'b2_archive_terminal') {");
@@ -55,7 +82,16 @@ assert(main.includes("gameState.setFlag('RECORD_OVERWRITE_ACTIVE',true)"),'B2 re
 assert(main.includes("hiddenIdentity:identityLoopMode?identityManager?.currentIdentity:null"),'Legacy B2 call contract may still pass the seed, but visible physician redaction must remain seed-neutral');
 assert(main.includes("const genericIdentityBattle=!identityLoopMode"),'B2 review must not trigger the old chase');
 assert(!main.includes("ARCHIVE_ACCESS_KEY',true")&&main.includes('林佩文借文史館鑰匙'),'B2 must leave archive lending to the secretary');
-assert(main.includes('CURRENT SELF：CORRUPTED｜409-A 死者姓名欄遭除籍塗銷｜員編前綴 MED-87••••'),'repeat Zhang B2 terminal use must stay redacted');
+// Using the terminal again opens the same folder. It is the same for all four doctors, so it tells nobody which one they are.
+const folders=[];
+for(const identity of Object.keys(IDENTITY_ROUTES)){
+  const run=await openAt(identity,'B2',{beat:2});
+  assert.equal(run.director.handleInteract({id:'B2_ARCHIVE_TERMINAL',type:'b2_archive_terminal'}),true,identity);
+  assert.equal(run.director.step,'B2');assert.equal(run.director.beatIndex,2,'reading it again moves nothing');
+  folders.push(run.screen.paper.title+'\n'+run.screen.paper.pages.join('\n'));
+}
+assert(folders[0].length>200&&folders.every(text=>text===folders[0]),'repeat B2 terminal use must stay neutral');
+for(const {name,full} of Object.values(doctorProfiles))assert(!folders[0].includes(full)&&!new RegExp('(您|你|我)(是|就是) ?'+name).test(folders[0]),'repeat B2 terminal use must stay redacted: '+name);
 assert(main.includes("先啟動 B2 封存終端"),'B2 one-way exit must remain blocked before terminal recap');
 assert(ui.includes('啟動封存驗證終端，讀取當年火災與人員封存紀錄'),'B2 task board must explicitly request the fire recap');
 assert(gameState.includes("this.flags.set('B2_TERMINAL_CONTACTED', false)"),'fresh loop must clear B2 terminal contact');
@@ -63,3 +99,4 @@ assert(gameState.includes("this.flags.set('B2_FIRE_RECAP_SEEN', false)"),'fresh 
 assert(gameState.includes("this.flags.set('RECORD_OVERWRITE_ACTIVE', false)"),'fresh loop must clear overwrite state');
 
 console.log('B2 FIRE RECAP / FINAL 316 GATE QA PASS');
+process.exit(0);

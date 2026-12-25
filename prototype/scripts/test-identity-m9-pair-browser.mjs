@@ -1,4 +1,5 @@
 import {checkCandidates,confirmSignOut,fillSignOut,reachBoard} from './sign-out-steps.mjs';
+import {assertRead,filmState,readFilm} from './film-steps.mjs';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 import {readFile,readdir,mkdir,writeFile} from 'node:fs/promises';
@@ -13,7 +14,7 @@ const base=supplied||'http://127.0.0.1:4201/';
 const assets=await readdir('dist/assets'),js=await readFile('dist/assets/'+assets.find(x=>/^index-.*\.js$/.test(x)),'utf8');
 const loop=js.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)?.[1];assert(loop);
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const report={base,method:'Production bundle, persisted M9 checkpoint fixture. Physically supported unobstructed terminal approach, real E keys, radio controls and final submit. World rendering sampled; ending WebGL/clock/audio play naturally for the full first run. Frame data observed after rendering; PNGs taken on a separate paused replay. Not a whole-route walkthrough.',checks:[],errors:[],resources:[],screenshots:[]};
+const report={base,method:'Production bundle, persisted M9 checkpoint fixture. Physically supported unobstructed terminal approach, real E keys, radio controls and final submit. World rendering sampled; the ending film is read page by page with real keys, presses and holds. PNGs taken as each new view opens. Not a whole-route walkthrough.',checks:[],errors:[],resources:[],screenshots:[]};
 const save=()=>writeFile(out+'/result.json',JSON.stringify(report,null,2));
 let page;
 async function shot(name){await page.screenshot({path:`${out}/${name}.png`,timeout:30000});report.screenshots.push(name+'.png');}
@@ -63,74 +64,39 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    return {hit,width,selectedName:IDENTITY_PROFILES[id].name};
   });
-  await check(`${id}: correct name plays its own full 24-second three-shot CG`,async()=>{
+  await check(`${id}: correct name plays its own film to the last page, with the player's hands`,async()=>{
    assert.deepEqual(await confirmSignOut(page),[]);
    const saved=await current();assert.equal(saved.runSave.m9CommittedChoice,id);assert.equal(saved.runSave.m9CommittedEmployeeChoice,undefined);assert.deepEqual(saved.metaSave.completedGoodEnds,[id]);
-   await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='playing',{},{timeout:30000});
+   await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='playing',{},{timeout:60000});
    assert.equal(await page.locator('#identity-good-ending').getAttribute('data-identity'),id);
-   // Observe rendered frames in the browser before finish() disposes the scene.
-   // Serial PNG capture is slower than playback on software GPUs; it must not
-   // race the 24-second cleanup or alter the natural-playback result.
-   await page.evaluate(()=>{
-    const d=window.__storyQA.identityGoodEndingDirector,render=d.renderFrame;
-    window.__m9NaturalFrames=[];
-    d.renderFrame=function(){
-     render.call(this);
-     const frames=window.__m9NaturalFrames,t=[3,11,19][frames.length];
-     if(this.elapsed>=t&&this.set){
-      const named=[];this.set.scene.traverse(o=>{if(o.name.startsWith(this.identity+'_'))named.push({name:o.name,p:o.position.toArray(),r:o.rotation.toArray()});});
-      frames.push({elapsed:this.elapsed,shot:this.lastShot,camera:this.camera.position.toArray(),title:this.root.querySelector('.ige-caption h1').textContent,named});
-     }
-    };
-   });
-   await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='complete',{},{timeout:45000});
-   const frames=await page.evaluate(()=>window.__m9NaturalFrames);
-   assert.equal(frames.length,3);
-   assert.deepEqual(frames.map(f=>f.shot),[0,1,2]);
-   assert.equal(new Set(frames.map(f=>f.title)).size,3);
-   assert.notDeepEqual(frames[0].camera,frames[2].camera);
-   assert.notDeepEqual(frames[0].named,frames[2].named);
-   await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='complete',{},{timeout:15000});
-   assert.equal(await page.locator('#identity-good-ending').count(),0);
+   const views=[],order=[];
+   const read=await readFilm(page,'#identity-good-ending',{mobile:width<600,onShot:async(name,state)=>{
+    assert(state.picture,'the picture was built');
+    views.push(JSON.stringify(await page.evaluate(()=>window.__storyQA.identityGoodEndingDirector.film.camera.position.toArray().map(n=>+n.toFixed(2)))));
+    await shot(`${id}-ending-${order.push(name)}-${name}`);
+   }});
+   assertRead(read,14);
+   assert(read.acts.length>=1,'the ending is done by hand, not watched');
+   assert(new Set(read.shots).size>=5&&new Set(views).size>=4,'every place has its own view');
+   assert.equal(await page.evaluate(()=>window.__storyQA.identityGoodEndingDirector.status),'complete');
+   await page.locator('#identity-good-ending').waitFor({state:'detached'});
    assert.equal(await page.locator('#final-success-modal.active').count(),0,'do not run the generic linear Zhang ending');
-   assert.equal(await page.evaluate(()=>window.__storyQA.identityGoodEndingDirector.renderer),null);
+   assert.equal(await page.evaluate(()=>window.__storyQA.identityGoodEndingDirector.film),null);
    assert.deepEqual(await page.evaluate(id=>window.__storyQA.identityLoopPanel.commit(id,id),id),{ok:false,reason:'ALREADY_COMMITTED'});
    assert.deepEqual(await current(),saved);await shot(`${id}-ending-summary`);
-   const frameCount=await page.evaluate(()=>window.__storyQA.identityGoodEndingDirector.frameCount);
-   // Capture visual evidence on a separate replay using the real pause control.
-   // The full first playback above is neither paused nor fast-forwarded.
-   await page.locator('.identity-ending-replay').click();
-   await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='playing',{},{timeout:30000});
-   await page.evaluate(()=>{
-    const d=window.__storyQA.identityGoodEndingDirector,render=d.renderFrame;
-    window.__m9CaptureCount=0;
-    d.renderFrame=function(){
-     render.call(this);
-     if(!this.paused&&this.elapsed>=[3,11,19][window.__m9CaptureCount]){
-      window.__m9CaptureCount++;this.root.querySelector('[data-ige-pause]').click();
-     }
-    };
-   });
-   const captures=[];
-   for(let index=0;index<3;index++){
-    await page.waitForFunction(index=>window.__m9CaptureCount===index+1&&window.__storyQA.identityGoodEndingDirector.paused,index,{timeout:20000});
-    const state=await page.evaluate(()=>({elapsed:window.__storyQA.identityGoodEndingDirector.elapsed,shot:window.__storyQA.identityGoodEndingDirector.lastShot}));
-    assert.equal(state.shot,index);captures.push(state);
-    await shot(`${id}-ending-shot-${index+1}`);
-    if(index<2)await page.locator('[data-ige-pause]').click();
-   }
-   await page.locator('[data-ige-skip]').click();assert.deepEqual(await current(),saved);
-   return {frames,saved,frameCount,captures,captureMethod:'Separate replay paused by the real pause button; no clock/scene fast-forward'};
+   return {read,saved};
   });
-  await check(`${id}: finalized reload stays locked, explicit replay pauses and skips safely`,async()=>{
+  await check(`${id}: finalized reload stays locked, explicit replay waits on every page and skips safely`,async()=>{
    const saved=await current();await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.__storyQA?.identityManager.runSave.runEnded,{},{timeout:120000});
-   await page.locator('.identity-ending-replay').click();await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector?.status==='playing',{},{timeout:30000});
-   await page.waitForFunction(()=>window.__storyQA.identityGoodEndingDirector.elapsed>1);
-   await page.locator('[data-ige-pause]').click();const at=await page.evaluate(()=>window.__storyQA.identityGoodEndingDirector.elapsed);await page.waitForTimeout(300);
-   assert.equal(await page.evaluate(()=>window.__storyQA.identityGoodEndingDirector.elapsed),at);
-   await page.locator('[data-ige-pause]').click();await page.waitForTimeout(250);
-   await page.locator('[data-ige-skip]').click();assert.equal(await page.locator('#identity-good-ending').count(),0);assert.deepEqual(await current(),saved);
-   return {pauseAt:at,replayedWithoutAnotherCommit:true};
+   assert.equal(await page.locator('#identity-good-ending').count(),0,'it does not play again by itself');
+   await page.locator('.identity-ending-replay').click();
+   const read=await readFilm(page,'#identity-good-ending',{until:state=>state.page>=2});
+   // Left alone, a page stays. Nothing runs on a clock.
+   const at=read.pages.at(-1);await page.waitForTimeout(6000);
+   assert.equal((await filmState(page,'#identity-good-ending')).page,at);
+   await page.locator('#identity-good-ending [data-film-skip]').click();
+   await page.locator('#identity-good-ending').waitFor({state:'detached'});assert.deepEqual(await current(),saved);
+   return {waitedOn:at,replayedWithoutAnotherCommit:true};
   });
  }
  for(const id of ['LI','ZHANG','ZHOU','CHEN']){
@@ -143,6 +109,7 @@ try{
     assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.committedM9Result.type),'WRONG_MEMORY_BAD_END');
     assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('FINAL_PATIENTIZATION_ACTIVE')),true);
     assert.equal(await page.locator('#identity-good-ending').count(),0);
+     await page.locator('#patientization-film').waitFor({timeout:60000});
      await shot(`${id}-wrong-name-locked`);
      await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.__storyQA?.identityManager.runSave.runEnded,{},{timeout:120000});
      assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.committedM9Result.type),'WRONG_MEMORY_BAD_END');

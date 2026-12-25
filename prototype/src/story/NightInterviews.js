@@ -5,9 +5,9 @@ export const people={
  first_campus_2f:['er','徐明哲','急診醫師',0xd9dfcc,'「那晚我們救回來一個人。隔天，病歷上的人數反而少了一個。」'],
  first_campus_3f:['cleaner','吳月娥','清潔員',0xb48754,'「每天拖到這裡，地上就多一雙濕腳印。只有左腳穿鞋。」'],
  first_campus_4f:['lin','林婉真','夜班護理師',0x92bab3,'「他還在按鈴。你聽，兩短一長，是他以前叫我換水的暗號。」'],
- first_campus_8f:['history','謝玉琴','文史管理員',0x884b42,'「火災後送來的底片，我沒敢沖第二次。」'],
+ first_campus_8f:['history','謝玉琴','文史管理員',0x884b42,'「院史第四十一頁，攝影者那一欄空了二十幾年。有人來問，我就說底片還沒交。」'],
  second_campus_1f:['watch','趙志成','警衛',0x344762,'「夜裡這班電梯只准出，不准進。你剛剛有看見誰跟著你嗎？」'],
- second_campus_5f:['patient','許阿福','住院病人',0x96a9b6,'「他們替我綁了兩條手環。睡醒，剪走了有我名字的那條。」']
+ second_campus_5f:['patient','許阿福','住院病人',0x96a9b6,'「我床頭的名條，睡一覺起來只剩半張。剪得很直，是用剪刀。」']
 };
 export const witnessesByName=new Map(Object.values(people).map(p=>[p[1],p]));
 // Each pair of shift positions stays within the same named landmark.
@@ -20,22 +20,56 @@ export const posts={
  watch:['警衛台內，訪客簿後方', [75.28,-5.35,Math.PI]],
  patient:['504 病房內，A 床旁', [66.4,-20.75,2.85],[66.4,-19.85,2.85]]
 };
+// Somebody leaves the same kind of thing with every witness: a scrap of that night
+// the papers in B2 do not explain. The first witness hands it over, the second one
+// was there. Each account: [what was seen, once it is signed, once it is anonymous]
+const WARD='second_campus_5f';
 const cases={
- ZHANG:['滲藍的腕帶','first_campus_4f','我把腕帶舉到燈下。藍印泥底下浮出半個「許」字。我的指腹也藍了。','「你叫我遮掉他的姓，好讓他先住進來。可到早上，你根本沒來換回去。」','許阿福的女兒帶著兩條腕帶來認人。她喊爸，床上的人應了一聲。','許先生還是借床住院。女兒打電話來，總機說查無此人。'],
- LI:['先響的電話','first_campus_3f','我按下錄音筆。有人用我的聲音下令清空病房。錄音時間是 02:16，比我簽字早一分鐘。','「你講完才問我，電話另一頭有沒有人。我說有，你就叫我別掛，讓他聽完。」','調查員重播那一分鐘。第一次，有人聽見命令底下那聲「我還在」。','錄音被退成匿名投訴。明晚兩點十六分，電話又會自己撥出去。'],
- ZHOU:['少掉的一格','first_campus_8f','底片上連著兩張空床。中間的齒孔被剪開了，切口和我相機背帶裡那截剛好吻合。','「我替你按的快門。照片裡你正扶他下床。你怕院方認出我，親手剪掉了那格。」','院史館補回那格底片。照片下方多了一行小字，寫著按快門的人。','照片仍然少一格。每次經過展櫃，玻璃裡都有人舉起相機，等我點頭。'],
- CHEN:['只有去程的車','first_campus_2f','094 的回程存根壓著兩道輪痕。背面是我的字：「空車，請勿開門。」','「我在車裡。你聽見我敲窗，就把擔架推回來了。那個病人還在呼吸。」','094 的回程補登了兩名乘客。這次司機等到最後一個人下車才熄火。','094 仍以空車結案。司機每晚停在急診門口，數到兩聲敲窗才開門。']
+ ZHANG:{item:'手寫醫囑',floor:'first_campus_4f',
+   found:'一疊手寫醫囑。最早 16:50，最晚 00:30。字很小，每一張都擠在格子左邊。',
+   seen:['「每一張我都照做了，執行時間也是我寫的。藥局打上來問是誰開的。他們說，電腦裡一張也查不到。」',
+     '調查員把醫囑和護理紀錄並排，時間一格一格都對上了。他認得這個簽名，罹難名冊上也有。',
+     '醫囑被退回護理站，理由是查無開立人。她把它們夾回交班本。明天晚上，藥局還會打上來問。'],
+   ward:['「那個醫師來看隔壁床，全部用手寫。他說電腦不認他。我說沒關係，我耳朵也不認人。」',
+     '女兒把證詞念給他聽，他聽一句，點一次頭。念到「電腦不認他」，調查員停筆，問那位醫師姓什麼。',
+     '證詞被退回來，理由是證人重聽。他還坐在床邊，替那位醫師留了一顆橘子。']},
+ LI:{item:'染紅的紙團',floor:'first_campus_3f',
+   found:'一團紙巾，紅的。攤開來是墨水，不是血。中間印著半枚拇指。',
+   seen:['「那天下午我進去倒垃圾。班表攤在桌上還沒乾，他舉著大拇指問我有沒有紙。我說洗手台在外面。他說不用，等一下還要蓋章。」',
+     '調查員把紙巾和班表放在同一張桌上，是同一種紅。他問，那一格原本寫的是誰。',
+     '紙團被當成廢棄物收走了。隔天下午，垃圾桶裡又有一團，還是濕的。'],
+   ward:['「護理師拿一張單子來對我，上面用紅筆圈了三個字。我叫她唸大聲一點。她唸，不詳男。我說我姓許啦！」',
+     '女兒在證詞旁邊補上爸爸的名字，寫得很大。調查員說，單子上那三個字也要留著。',
+     '護理站把單子收回去了。他每天早上自己把名字寫在床頭，到了晚上又只剩半張。']},
+ ZHOU:{item:'試蓋的複核章',floor:'first_campus_8f',
+   found:'一張便條紙，上面試蓋了一顆複核章。只有半邊有印泥。蓋的人停了一下，才壓到底。',
+   seen:['「他被叫來蓋章，相機還掛在胸口。蓋完他看了一次錶，又看了一次門口。我以為他要去找人。他站了一下，就下樓了。」',
+     '證詞寫在早就停印的公文紙上，墨水還是濕的。調查員把它夾進複核那一頁，沒有問是誰送來的。',
+     '文史館回函，查無此件。隔天那張紙又在我桌上，章多蓋了一次。'],
+   ward:['「章我看不懂啦。我只記得有個醫師在走廊拍公告欄，閃光燈閃到我床上來。他拍完站了很久。輪椅就是那時候推走的。」',
+     '女兒把他推到走廊。他抬手一比，牆上還留著四個圖釘的洞。',
+     '走廊重新粉刷過，公告欄換了位置。他講起那天晚上，還是對著原來那面牆。']},
+ CHEN:{item:'沒寫完的派車單',floor:'first_campus_2f',
+   found:'車次 094 的派車單。去程寫得很滿，車上一人。回程那一欄，到紙邊都是白的。',
+   seen:['「他把 094 停在車道，跟調度說十分鐘。天亮我去移車，鑰匙還插著，座椅是冰的。」',
+     '調查員把派車單補到最後一格。回程，未發車。備註欄有人多寫了一行，人還在院內。',
+     '094 以「已歸還」結案。調度室每晚點車，它都在。點到開車的人，沒有人應。'],
+   ward:['「推輪椅的那個後來自己回來過，輪椅沒有推回來。他在隔壁開箱子，關上，又走了。走得很快。」',
+     '回程欄補上一行：一人，步行。女兒問他，那個醫師後來呢。他說，還在走。',
+     '回程欄照舊空白。他睡前會把拖鞋收到床底下，說半夜走廊有人趕路。']}
 };
+/** The account belongs to whoever was there; the first witness never confirms itself. */
+const accountOf=(role,e)=>cases[role][target(role,e)===WARD?'ward':'seen'];
 function target(role,e){
- const dest=cases[role][1];
- return e['interview:'+dest]?'second_campus_5f':dest;
+ const {floor}=cases[role];
+ return e['interview:'+floor]?WARD:floor;
 }
 function source(e){return Object.keys(people).find(z=>e['interview:'+z]);}
 function result(e){return e['interview:signed']||e['interview:sealed'];}
 export function interviewTopic(zone,role,e){
  if(!cases[role])return null;
- if(!source(e))return '核對'+cases[role][0];
- if(!result(e)&&target(role,e)===zone)return '請對方確認'+cases[role][0];
+ if(!source(e))return '問起有人留下的'+cases[role].item;
+ if(!result(e)&&target(role,e)===zone)return '拿出'+cases[role].item+'，請對方看看';
  return null;
 }
 export function protectedWitness(zone,role,e){
@@ -49,50 +83,47 @@ export function interviewLead(zone,role,e){
  if(result(e))return '';
  if(!source(e))return people[zone]?posts[people[zone][0]][0]+'，問問'+people[zone][2]:'';
  const dest=target(role,e);
- return (dest.startsWith('second')?'二院':'一院')+dest.slice(-2).toUpperCase()+' '+posts[people[dest][0]][0]+'，找'+people[dest][2]+'核對「'+cases[role][0]+'」';
+ return (dest.startsWith('second')?'二院':'一院')+dest.slice(-2).toUpperCase()+' '+posts[people[dest][0]][0]+'，找'+people[dest][2]+'認一認「'+cases[role].item+'」';
 }
 export function interviewEnding(role,e){
  if(!source(e))return '';
- const c=cases[role];
- if(!result(e))return c[0]+'留在我的口袋裡。天亮了，我還沒找到第二個能作證的人。';
+ const {item}=cases[role],[,signed,sealed]=accountOf(role,e);
+ if(!result(e))return item+'留在我的口袋裡。天亮了，我還沒找到第二個能作證的人。';
  const copy=copyReply(role,e);
  if(copy&&e['interview:sealed'])return '匿名件沒有拆封。調查員只收下了'+copy.name+'。'+copy.epilogue;
- return people[target(role,e)][1]+(e['interview:signed']?'簽了名。'+c[4]:'的名字留在密封袋裡。'+c[5]);
+ return people[target(role,e)][1]+(e['interview:signed']?'簽了名。'+signed:'的名字留在密封袋裡。'+sealed);
 }
 export function testimony(role,e){
  if(!source(e))return null;
  const signed=e['interview:signed'];
  const copy=copyReply(role,e);
  if(result(e)&&copy)return {speaker:people[target(role,e)][1],text:(signed?'「我跟著調查員去核對了。':'「你真的沒說出我的名字。他們只查了'+copy.name+'。')+copy.reply+'」'};
- return {speaker:result(e)?people[target(role,e)][1]:'對講機',text:signed?'「我也收到傳喚了。你先別說話，這次換我把那晚的事說完。」':result(e)?'「你答應過不說我的名字。門外的人拿著空白的名冊，一間一間在問。」':'「'+cases[role][0]+'，只有你一個人看過嗎？」對面傳來碎紙機的聲音。'};
+ return {speaker:result(e)?people[target(role,e)][1]:'對講機',text:signed?'「我也收到傳喚了。你先別說話，這次換我把那晚的事說完。」':result(e)?'「你答應過不說我的名字。門外的人拿著空白的名冊，一間一間在問。」':'「'+cases[role].item+'，只有你一個人看過嗎？」對面傳來碎紙機的聲音。'};
 }
 export function interview(zone,manager,ui,sound,refresh){
- const role=manager.currentIdentity,e=manager.runSave.evidence,c=cases[role];
+ const role=manager.currentIdentity,e=manager.runSave.evidence,{item,found}=cases[role];
  const [,name,job,,line]=people[zone];
- const account=zone==='second_campus_5f'?{
-   ZHANG:'「我就是許阿福。那天你說先借一晚別人的名字。後來我女兒拿我的名字問了七家醫院。」',
-   LI:'「電話那頭是我。你問還有沒有人，我一直說有。你把聽筒擱在桌上，我聽見你拔開筆蓋。」',
-   ZHOU:'「是我按的快門。你把相機塞給我，騰出兩隻手抱他。底片上有一角黑的，是我的拇指。」',
-   CHEN:'「我在回程的車上敲窗。你問我能不能走。我說能，你就把我的擔架讓給了他。」'
- }[role]:c[3];
  const done=()=>ui.onTerminalClose();
  const say=(...lines)=>ui.showDialogue(lines.map(text=>({speaker:name,text})),done);
  function remember(key,text){
-   manager.recordEvidence({id:'interview:'+key,category:'route',milestone:manager.currentRouteStep,visibleText:name+'｜'+c[0]+'｜'+text});
+   manager.recordEvidence({id:'interview:'+key,category:'route',milestone:manager.currentRouteStep,visibleText:name+'｜'+item+'｜'+text});
    refresh();
  }
  if(!source(e)){
-   sound.playPaperSign();remember(zone,line+c[2]);
-   say(c[2]+'\n「還有一個人當時也在。」　'+interviewLead(zone,role,e));return;
+   sound.playPaperSign();remember(zone,line+found);
+   ui.showDialogue([{speaker:name,text:'「有人把這個留在我這裡，說今晚的值班醫師會來拿。」'},{speaker:'內心',text:found},
+     {speaker:name,text:'「還有一個人當時也在。」　'+interviewLead(zone,role,e)}],done);
+   return;
  }
  if(zone!==target(role,e)){say(result(e)?'「有人來收走了名冊。你還留著副本吧？」':interviewLead(zone,role,e));return;}
  if(result(e)){
    say(e['interview:signed']?'「別讓他們把我的名字塗掉。我好不容易才敢寫。」':e['copy:original']?'「副本在你手上。把信封留給我吧，我想親手把名字收回來。」':'「我聽見他們拿著空白名冊在問。有副本就不用拆開我的信了。」');
    return;
  }
+ const [account]=accountOf(role,e);
  function file(publicName){
    const answer=publicName?'「好，把筆給我。萬一明天輪到我消失，你要記得，今晚我站在你面前。」':copyReply(role,e)?'「那就把複寫聯交出去。我在這裡等你回來。」':'「沒有副本，匿名件會被退回。值班室衣櫃或急診備品櫃裡，找找看還有沒有複寫聯。」';
    sound.playPaperSign();remember(publicName?'signed':'sealed',account+answer);say(answer);
  }
- ui.openStoryChoice({title:name+'・'+job+'　／　'+c[0],body:account+'\n「只要我簽字，他們就知道是誰說的。」',conversation:true,primaryText:'請對方具名，連同原件送查',secondaryText:copyReply(role,e)?'用複寫聯核對，保護證人':'保護證人，匿名送件',onPrimary:()=>file(true),onSecondary:()=>file(false)});
+ ui.openStoryChoice({title:name+'・'+job+'　／　'+item,body:account+'\n「只要我簽字，他們就知道是誰說的。」',conversation:true,primaryText:'請對方具名，連同原件送查',secondaryText:copyReply(role,e)?'用複寫聯核對，保護證人':'保護證人，匿名送件',onPrimary:()=>file(true),onSecondary:()=>file(false)});
 }

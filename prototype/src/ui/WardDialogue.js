@@ -375,15 +375,14 @@ export async function reviewArchive(manager,sound){
  const {body,corroborated}=reviewDossier(run);
  card.tab.hidden=true;
  playCue(sound,'playPaperSign');
- card.render('封存層　／　出院原件覆核台',run.wardTape?.stage==='done'?'誰把他送出了醫院？':'我的筆跡怎麼會在離院名冊上？',
-   '送交或保管原件，都可以回 316 交班。旁證只影響複查結果。\n\n'+body,corroborated?'可申請複查':'卷宗覆核',still({stage:'file'}),[
+ card.render('封存層　／　出院原件覆核台',run.wardTape?.stage==='done'?'誰把他送出了醫院？':'這顆「已離院」是誰蓋的？',body,corroborated?'可申請複查':'卷宗覆核',still({stage:'file'}),[
    [corroborated?'連同旁證送交家屬，申請重查':'只送交現有單據，院方可能拒絕重查','send'],
    [run.wardTape?.stage==='done'?'遮住小滿的名字，自己保管原件':'封存證人姓名，自己保管原件','keep'],
    ['先找底聯與缺角的印章','leave']
  ],v=>{
    if(v==='leave'){card.close(v);return;}
    const message=fileReview(manager,v==='send');
-   card.render('封存層　／　調查完成','還差最後一個名字',message+'\n\n卷宗裡沒有一個姓名能替你回答。沿黃線回主廳，從入口旁的 EXIT 逃生門回三樓。走進 316，找右側黑底綠字的舊終端。','最後交班　／　316',still({stage:'file'}),[['收好覆核聯','filed']],card.close);
+   card.render('封存層　／　出院原件覆核台','已收件',message+'\n\n卷宗裡沒有一個姓名能替你回答。','覆核聯　／　留底',still({stage:'file'}),[['收好覆核聯','filed']],card.close);
  });
  return card.result;
 }

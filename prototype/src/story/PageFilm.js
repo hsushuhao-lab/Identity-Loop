@@ -55,18 +55,22 @@ export class PageFilm{
     const on={signal:this.listeners.signal};
     window.addEventListener('keydown',event=>this.key(event,true),{...on,capture:true});
     window.addEventListener('keyup',event=>this.key(event,false),{...on,capture:true});
-    window.addEventListener('blur',()=>{this.holding=false;},on);
+    window.addEventListener('blur',()=>{this.holding=this.pressed=false;},on);
     window.addEventListener('resize',()=>this.resize(),on);
     root.addEventListener('contextmenu',event=>event.preventDefault(),on);
     this.ui.skip.addEventListener('click',()=>this.finish('skipped'),on);
     // A press anywhere turns the page; while there is something to do, a press anywhere does it.
     root.addEventListener('pointerdown',event=>{
       if(event.button>0||event.target.closest('.pf-skip,.pf-mark'))return;
-      if(this.doing?.act.kind==='hold'){this.holding=true;event.preventDefault();}
+      this.pressed=true;
+      // Letting go after the last stroke belongs to the stroke. It does not turn the page behind it.
+      this.stroke=this.doing?.act.kind==='hold';
+      if(this.stroke){this.holding=true;event.preventDefault();}
     },on);
-    for(const name of ['pointerup','pointercancel'])window.addEventListener(name,()=>{this.holding=false;},on);
+    for(const name of ['pointerup','pointercancel'])window.addEventListener(name,()=>{this.holding=this.pressed=false;},on);
     root.addEventListener('click',event=>{
       if(event.target.closest('.pf-skip,.pf-mark'))return;
+      if(this.stroke){this.stroke=false;return;}
       if(this.doing){if(this.doing.act.kind==='tap')this.tap();return;}
       this.advance();
     },on);
@@ -170,6 +174,8 @@ export class PageFilm{
 
   /** Resolves with 'complete' or 'skipped'. */
   play(pages){
+    // Skipped while the picture was still being built.
+    if(this.status==='done')return Promise.resolve('skipped');
     this.pages=pages;this.index=-1;
     this.status='playing';this.root.dataset.state='playing';
     return new Promise(resolve=>{this.resolve=resolve;this.turn();});
@@ -246,7 +252,8 @@ export class PageFilm{
 
   begin(act,page){
     this.hideText();
-    this.doing={act,page,progress:0,count:0};this.holding=false;
+    // One stroke after the other: a finger that never let go goes on, as a held key does.
+    this.doing={act,page,progress:0,count:0};this.holding=act.kind==='hold'&&!!this.pressed;
     const {hold,hint}=this.ui;
     this.ui.act.hidden=false;this.ui.act.dataset.kind=act.kind;
     hint.textContent=act.kind==='hold'?'按住':'點開每一個扣環，或連按 E';

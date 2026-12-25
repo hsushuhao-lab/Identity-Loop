@@ -1,7 +1,6 @@
 import {transferMap} from './TransferMap.js';
 import { mediaPresentation, sharedPosterCommentary } from '../story/SharedMedia.js';
-import { preloadSharedSequence, renderSharedMemory, drawSharedPhoto, preloadSharedPhoto } from '../art/SharedMediaArt.js';
-import { drawIdentityM6Memory } from '../art/IdentityM6MemoryArt.js';
+import { preloadSharedSequence, renderSharedMemory } from '../art/SharedMediaArt.js';
 // UIManager.js - Handles HUD, HIS computer terminal, Duty Log, and Elevator transition
 import { playElevatorGlimpse,shouldPreviewSixthFloor } from '../story/ElevatorGlimpseScene.js';
 import {isIdentityRouteMode,anonymousNarrative} from '../story/IdentityPrivacy.js';
@@ -17,6 +16,7 @@ import { nightGuardOnDuty } from '../story/NightGuardPresence.js';
 
 import {setPortrait} from './DialoguePortrait.js';
 import {dialogueStage} from './DialogueStage.js';
+import {rosterPage} from './RosterPage.js';
 import {witnessesByName} from '../story/NightInterviews.js';
 const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
@@ -177,23 +177,6 @@ export class UIManager {
         this.closeDutyLog();
       });
     }
-
-    document.getElementById('btn-batch-handoff')?.addEventListener('click',()=>{
-      if(!this.dutyLogModal.classList.contains('active')||!this.canBatchHandoff?.())return;
-      const state=this.gameState;
-      state.markTaskComplete('DUTY_LOG');
-      state.setFlag('HIS_CREDENTIALS',true);
-      state.markTaskComplete('HIS_CREDENTIALS_FOUND');
-      state.setFlag('HIS_AUTHENTICATED',true);
-      state.setFlag('M1_HANDOFF_CHOICE_RESOLVED',true);
-      state.markTaskComplete('E_HANDOFF');
-      state.setFlag('LOCKER_OPENED',true);
-      state.markTaskComplete('LOCKER_OPENED');
-      if(!state.isTaskComplete('KEY_PICKUP'))window.worldRouter.activeZoneInstance.markLockerOpen();
-      this.closeDutyLog();
-      soundManager.playComputerBeep();
-      this.showSubtitle('HIS','交班完成。姓名欄又變成空白。'+(state.isTaskComplete('KEY_PICKUP')?'':'請到綠燈亮起的電子櫃領金色鑰匙和感應卡。'),5200);
-    });
 
     const btnCloseLog = document.getElementById('btn-close-log');
     if (btnCloseLog) {
@@ -400,8 +383,6 @@ export class UIManager {
         if (this.bed33Modal?.classList.contains('active')) this.closeBed33Assignment();
         if (this.storyChoiceModal?.classList.contains('active') && !this.storyChoiceRequired) this.closeStoryChoice();
         if (this.finalHandoffModal?.classList.contains('active')) this.closeFinalHandoff();
-        const chenModal = document.getElementById('chen-5042-modal');
-        if (chenModal?.classList.contains('active')) chenModal.querySelector('#chen-5042-cancel')?.click();
       }
     });
   }
@@ -579,8 +560,6 @@ export class UIManager {
       signed: this.gameState.isTaskComplete('DUTY_LOG'),
       itemsCollected: this.gameState.isTaskComplete('KEY_PICKUP')
     });
-    const batch=this.dutyLogModal.querySelector('#btn-batch-handoff');
-    if(batch)batch.hidden=!this.canBatchHandoff?.();
     this.dutyLogModal.classList.add('active');
   }
 
@@ -609,115 +588,6 @@ export class UIManager {
   closeLocker() {
     this.lockerModal?.classList.remove('active');
     this.onTerminalClose?.();
-  }
-
-  ensureChenModal(id,title){
-    let root=document.getElementById(id);
-    if(root)return root;
-    root=document.createElement('div');
-    root.id=id;
-    root.className='modal-overlay';
-    root.style.cssText='z-index:10030;background:rgba(4,10,8,.88);backdrop-filter:blur(4px);';
-    root.innerHTML=`
-      <div style="box-sizing:border-box;width:min(92vw,720px);max-height:88vh;overflow:auto;background:#17211c;border:1px solid #6f8076;border-radius:8px;padding:22px;color:#eef4ef;box-shadow:0 20px 70px rgba(0,0,0,.65)">
-        <div data-title style="font:700 20px ui-monospace,monospace;color:#d7e3da;margin-bottom:14px">${title}</div>
-        <div data-body></div>
-      </div>`;
-    document.body.appendChild(root);
-    return root;
-  }
-
-  openChen5042Lockbox({onUnlock}={}){
-    document.exitPointerLock?.();
-    const root=this.ensureChenModal('chen-5042-modal','第二院區 5F｜私人金屬保險箱');
-    const body=root.querySelector('[data-body]');
-    body.innerHTML=`
-      <div style="font-size:15px;line-height:1.7;margin-bottom:14px;color:#cdd7d1">灰綠色手提金屬保險箱。四位數機械鎖沒有任何姓名標籤。</div>
-      <details class="puzzle-hint"><summary>提示｜剛才記起的數字</summary><p>摸到旋鈕時，你想起 5、0、4、2。依序輸入 5042。</p></details>
-      <div style="font-size:14px;line-height:1.7;margin-bottom:16px;color:#9fb0a5">腦袋還一片空白，手指卻像知道這四個數字該怎麼排列。</div>
-      <input id="chen-5042-code" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="____"
-        style="width:180px;background:#0b100d;border:1px solid #68786f;color:#fff;font:700 28px ui-monospace,monospace;letter-spacing:12px;padding:10px 14px;border-radius:5px;text-align:center">
-      <div id="chen-5042-status" style="min-height:28px;margin-top:12px;color:#dfc78b;font:14px ui-monospace,monospace"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
-        <button id="chen-5042-cancel" class="btn-secondary">離開</button>
-        <button id="chen-5042-submit" class="btn-primary">嘗試解鎖</button>
-      </div>`;
-    const input=body.querySelector('#chen-5042-code');
-    const status=body.querySelector('#chen-5042-status');
-    const close=()=>{root.classList.remove('active');this.onTerminalClose?.();};
-    body.querySelector('#chen-5042-cancel').onclick=close;
-    let unlocking=false;
-    const submitBtn=body.querySelector('#chen-5042-submit');
-    submitBtn.onclick=()=>{
-      if(unlocking)return;
-      const value=(input.value||'').replace(/\D/g,'').slice(0,4);
-      if(value!=='5042'){
-        status.textContent='喀、喀……鎖芯沒有彈開。';
-        soundManager.playClick();
-        return;
-      }
-      unlocking=true;
-      submitBtn.disabled=true;
-      body.querySelector('#chen-5042-cancel').disabled=true;
-      this.gameState.setFlag('CHEN_5042_LOCKBOX_OPENED',true);
-      status.textContent='5－0－4－2。喀噠。箱蓋彈開。';
-      soundManager.playDoorLockClack();
-      setTimeout(()=>{close();onUnlock?.();},620);
-    };
-    input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,4);});
-    input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();submitBtn.click();}});
-    root.classList.add('active');
-    setTimeout(()=>input.focus(),0);
-  }
-
-  openChenBadgeInspection({onComplete}={}){
-    document.exitPointerLock?.();
-    const root=this.ensureChenModal('chen-badge-modal','實體證物檢驗｜第二院區支援識別證');
-    const body=root.querySelector('[data-body]');
-    body.innerHTML=`
-      <div style="font-size:14px;color:#aebbb3;margin-bottom:14px">拖曳卡片旋轉檢查正反面。</div>
-      <div id="chen-badge-stage" style="height:300px;display:grid;place-items:center;perspective:1000px;background:radial-gradient(circle,#26332c,#0d1410);border:1px solid #36473e;border-radius:8px;overflow:hidden">
-        <div id="chen-badge-card" style="width:min(100%,330px);height:235px;position:relative;transform-style:preserve-3d;transform:rotateY(0deg);transition:transform .08s linear">
-          <div style="position:absolute;inset:0;backface-visibility:hidden;background:#e8e7dc;border:12px solid #505654;border-radius:14px;color:#1d2923;padding:20px;box-sizing:border-box;box-shadow:0 12px 25px rgba(0,0,0,.5)">
-            <div style="font:700 18px sans-serif">青嶺醫療中心｜第二院區</div>
-            <div style="margin-top:14px;font:700 22px ui-monospace,monospace;color:#632f29">MED-89••••</div>
-            <div style="margin-top:8px;font-size:17px">跨院支援住院醫師</div>
-            <div style="margin-top:20px;color:#7a2626;font-weight:700;transform:rotate(-7deg)">救護車出入戳印／姓名與照片欄覆蓋</div>
-          </div>
-          <div style="position:absolute;inset:0;backface-visibility:hidden;transform:rotateY(180deg);background:#dedccf;border:12px solid #505654;border-radius:14px;color:#1d2923;padding:24px;box-sizing:border-box;box-shadow:0 12px 25px rgba(0,0,0,.5)">
-            <div style="font:700 19px sans-serif">第二院區急診室</div>
-            <div style="margin-top:18px;font:700 21px ui-monospace,monospace">專用通行憑證</div>
-            <div style="margin-top:30px;font-size:14px;color:#526059">CARD STRIPE / CROSS-CAMPUS SUPPORT</div>
-          </div>
-        </div>
-      </div>
-      <div id="chen-badge-status" style="margin-top:12px;color:#aebbb3;font-size:14px">正面：姓名與照片被密集戳印覆蓋，只能辨識 MED-89••••。</div>
-      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
-        <button id="chen-badge-turn" class="btn-secondary">旋轉 90°</button>
-        <button id="chen-badge-done" class="btn-primary">完成檢驗並收起</button>
-      </div>`;
-    const card=body.querySelector('#chen-badge-card');
-    const status=body.querySelector('#chen-badge-status');
-    let angle=0,dragging=false,lastX=0,moved=false;
-    const render=()=>{card.style.transform=`rotateY(${angle}deg)`;status.textContent=Math.abs((angle%360+360)%360-180)<70?'背面：手寫標籤「第二院區急診室 專用通行憑證」。':'正面：灰色防撞滾邊；MED-89••••；姓名與照片被救護出入戳印覆蓋。';};
-    body.querySelector('#chen-badge-stage').onpointerdown=e=>{dragging=true;lastX=e.clientX;e.currentTarget.setPointerCapture?.(e.pointerId);};
-    body.querySelector('#chen-badge-stage').onpointermove=e=>{if(!dragging)return;angle+=e.clientX-lastX;lastX=e.clientX;moved=true;render();};
-    body.querySelector('#chen-badge-stage').onpointerup=()=>{dragging=false;};
-    body.querySelector('#chen-badge-turn').onclick=()=>{angle+=90;moved=true;render();};
-    let collected=false;
-    body.querySelector('#chen-badge-done').onclick=()=>{
-      if(collected)return;
-      collected=true;
-      body.querySelector('#chen-badge-done').disabled=true;
-      this.gameState.setFlag('CHEN_GREY_BADGE_INSPECTED',true);
-      this.gameState.setFlag('CHEN_GREY_BADGE_COLLECTED',true);
-      persistentMemory.addJournalNote('CHEN_GREY_BADGE','灰滾邊跨院支援證件：MED-89••••；背面標示第二院區急診室專用通行憑證。');
-      root.classList.remove('active');
-      this.onTerminalClose?.();
-      onComplete?.({rotated:moved});
-    };
-    root.classList.add('active');
-    render();
   }
 
   showAnomalyMessage() {
@@ -827,7 +697,7 @@ export class UIManager {
     const personnel=documentData.pages?.some(page=>page?.kind==='personnel');
     const rosterReady=['LI_3F_EVIDENCE','ZHANG_3F_ARCHIVE','M8','CHEN_M8_DISPATCH','M9'].includes(context?.step);
     const restricted=!!context&&personnel&&!rosterReady;
-    this.archivePages = restricted?['封存人員資料尚待現場核對。先完成目前路線，再比對這份名錄。']:(documentData.pages || ['']);
+    this.archivePages = restricted?['名錄用棉繩綁著，打了死結。封條橫過繩結，上面寫：夜班結束以前，不得拆閱。']:(documentData.pages || ['']);
     this.archivePageIndex = 0;
     this.archiveCompletionHandler=restricted?null:(documentData.onComplete||null);
     this.archiveCloseHandler=documentData.onClose||null;
@@ -837,8 +707,8 @@ export class UIManager {
     this.archiveModal.classList.add('active');
     this.renderArchivePage();
     document.getElementById('btn-close-archive')?.focus({preventScroll:true});
-    if(!restricted && documentData.title==='1998 夜班核心人員名錄'){
-      void (isIdentityRouteMode()?preloadSharedPhoto('group'):preloadArtPass2Image('personnelRoster')).then(()=>this.renderArchivePage()).catch(error=>{
+    if(!isIdentityRouteMode() && documentData.title==='1998 夜班核心人員名錄'){
+      void preloadArtPass2Image('personnelRoster').then(()=>this.renderArchivePage()).catch(error=>{
         console.warn('[art] personnel roster backdrop unavailable',error);
       });
     }
@@ -883,7 +753,8 @@ export class UIManager {
     this.archivePageEl.replaceChildren();
     this.archivePageEl.scrollTop=0;
 
-    if(page&&typeof page==='object'&&page.kind==='personnel'){
+    if(page?.kind==='personnel'&&page.fields)this.archivePageEl.append(rosterPage(page));
+    else if(page&&typeof page==='object'&&page.kind==='personnel'){
       const card=document.createElement('div');card.className='personnel-dossier-card';
       const portrait=document.createElement('div');portrait.className='personnel-dossier-portrait';
       const canvas=document.createElement('canvas');canvas.width=420;canvas.height=520;
@@ -896,12 +767,11 @@ export class UIManager {
         for(let i=0;i<36;i++)ctx.fillRect((i*79)%420,(i*47)%520,2+(i%3),4+(i%5));
       }
       ctx.fillStyle='rgba(20,14,10,.52)';ctx.fillRect(40,84,340,340);
-      if(isIdentityRouteMode())drawSharedPhoto(ctx,'group',20,84,380,340);
-      else drawCharacterStrip(ctx,[page.name],{left:65,right:355,baseY:405,cctv:false,labels:false,maxScale:1.12});
+      drawCharacterStrip(ctx,[page.name],{left:65,right:355,baseY:405,cctv:false,labels:false,maxScale:1.12});
       ctx.strokeStyle='#d0b98e';ctx.lineWidth=6;ctx.strokeRect(12,12,396,496);
       ctx.strokeStyle='rgba(224,203,163,.25)';ctx.lineWidth=1;
       for(let y=36;y<500;y+=42){ctx.beginPath();ctx.moveTo(28,y);ctx.lineTo(392,y);ctx.stroke();}
-      ctx.fillStyle='rgba(218,191,146,.74)';ctx.font='bold 18px monospace';ctx.fillText(isIdentityRouteMode()?'工作留影／非個人證件照':'ARCHIVE / 1998',28,42);
+      ctx.fillStyle='rgba(218,191,146,.74)';ctx.font='bold 18px monospace';ctx.fillText('ARCHIVE / 1998',28,42);
       const index=document.createElement('div');index.className='personnel-dossier-index';index.textContent=`ARCHIVE PERSONNEL FILE ${String(this.archivePageIndex+1).padStart(2,'0')}`;
       if(page.name==='王世榮'){
         const photo=new Image();
@@ -965,7 +835,7 @@ export class UIManager {
     if(this.posterTitleEl)this.posterTitleEl.textContent=posterData.title||'院內年代海報';
     if(this.posterCategoryEl){
       const label={TRUE_CLUE:'院內年代資料｜可能是真線索',AMBIGUOUS:'院內年代資料｜內容待判讀',FALSE_CLUE:'院內年代資料｜可能是體制性誤導'}[posterData.category]||'院內年代資料';
-      this.posterCategoryEl.textContent=isIdentityRouteMode()?'院內公告／版本與適用範圍待核':label;
+      this.posterCategoryEl.textContent=isIdentityRouteMode()?'青嶺醫療中心　院內公告':label;
     }
     if(this.posterImageEl){
       const base=import.meta.env?.BASE_URL ?? '/';
@@ -973,7 +843,7 @@ export class UIManager {
       this.posterImageEl.alt=posterData.title||'院內年代海報';
     }
     if(this.posterCommentaryEl){
-      this.posterCommentaryEl.textContent=isIdentityRouteMode()?sharedPosterCommentary(posterData,this.identityMediaContext?.()?.identity):(posterData.commentary||'');
+      this.posterCommentaryEl.textContent=isIdentityRouteMode()?sharedPosterCommentary(posterData):(posterData.commentary||'');
       this.posterCommentaryEl.style.display=posterData.commentary?'block':'none';
     }
     this.posterModal.classList.add('active');
@@ -1291,7 +1161,7 @@ export class UIManager {
     this.memoryVisited=new Set();this.memoryReadCompleted=false;this.memoryReadHandler=onRead;
     const shown=this.memoryPresentation||sequence;
     document.getElementById('memory-title').textContent=shown.title||'記憶影像';
-    document.getElementById('memory-mode').textContent=shown.mode==='CCTV'?'影像回放／記憶重建':'館藏相簿／逐頁檢視';
+    document.getElementById('memory-mode').textContent=shown.mode==='CCTV'?'監視器　逐格回放':'相簿　逐頁翻看';
     document.getElementById('memory-source').textContent=shown.source||'';
     this.memoryModal?.classList.add('active');this.renderMemoryFrame();
     const loading=this.memoryPresentation?preloadSharedSequence(shown):preloadArtPass2Image('memoryFragments');
@@ -1371,7 +1241,6 @@ export class UIManager {
     }else{
       ctx.fillStyle=cctv?'#405044':'#7a684c';ctx.fillRect(210,240,w-420,260);
     }
-    drawIdentityM6Memory(ctx,sequence,frame,w,h,elapsedMs);
     if(cctv){ctx.globalAlpha=.18;ctx.fillStyle='#d9f1df';for(let y=54;y<h-54;y+=8)ctx.fillRect(50,y,w-100,2);ctx.globalAlpha=1;ctx.fillStyle='#c6d9c8';ctx.font='23px ui-monospace,monospace';ctx.fillText('REC ●',w-170,92);}
     else{ctx.globalAlpha=.12;ctx.fillStyle='#3b2d1f';for(let i=0;i<55;i++){const x=(i*97)%w,y=(i*53)%h;ctx.fillRect(x,y,2+(i%3),2+(i%4));}ctx.globalAlpha=1;}
     document.getElementById('memory-stamp').textContent=frame.stamp||'';document.getElementById('memory-frame-title').textContent=frame.title||'';document.getElementById('memory-caption').textContent=frame.caption||'';document.getElementById('memory-narration').textContent=frame.narration||'';

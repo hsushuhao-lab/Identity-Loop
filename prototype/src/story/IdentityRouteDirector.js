@@ -10,7 +10,9 @@ import { BeatPlayer } from './BeatPlayer.js';
 import { playPageSound } from './StorySounds.js';
 import { setStoryFlag } from './StoryState.js';
 import * as stalker from './StalkerEncounters.js';
+import { SideThreads } from './SideReplies.js';
 import { storyAct, openBPanel } from '../ui/StoryAct.js';
+import { doorFlash } from '../ui/DoorFlash.js';
 import {legendLead,galleryReminder} from './HospitalRules.js';
 import {leadForRoom} from './NightFinds.js';
 import {familyLead,familyDirection} from './FamilyRound.js';
@@ -134,7 +136,9 @@ export class IdentityRouteDirector {
     this.boundTarget = null;
     this.busy = false;
     this.hunting = false;     // he is chasing in the middle of a beat
+    this.sound = soundManager;
     this.tape = new TapeAudio(soundManager);
+    this.side = new SideThreads(this);
     this.revision = 0;
     this.autoTimer = null;
     this.awaitingZone = null;
@@ -200,7 +204,7 @@ export class IdentityRouteDirector {
       this.panel.root?.classList.add('ending-open');
       this.panel.root?.querySelector('[data-identity-choices]')?.replaceChildren();
       const body = this.panel.root?.querySelector('[data-identity-detail]');
-      if (body) body.textContent = '四段夜班記憶都已找回。四份最後交班已完成，這一輪在此收束。';
+      if (body) body.textContent = '四個名字都簽好了。這一班結了。';
       this.gameState.setFlag('GAME_COMPLETE', true);
     }
     this.uiManager.renderTaskBoard('夜班結束', []);
@@ -229,8 +233,9 @@ export class IdentityRouteDirector {
     if (this.step === 'M1' && restoreM1Checkpoint(this.gameState, this.manager.runSave.m1HandoffCheckpoint, this.manager.runSave)) {
       this.beatIndex = firstPendingM1Beat(this.gameState, this.manager.runSave, this.beats);
     }
-    // A chapter that starts over starts without the answers given in it.
-    if (resuming && this.beatIndex === 0) this.rewindStory();
+    // A chapter that starts over starts without the answers given in it. The handoff
+    // goes on in the middle, and only the beat that was interrupted is taken back.
+    if (resuming) this.rewindStory(this.beatIndex === 0 ? this.manager.stepState?.story : this.handoffMark());
 
     this.setNextEntry();
     if (route.time === '16:50') {
@@ -267,7 +272,7 @@ export class IdentityRouteDirector {
 
     // The evidence panel is a journal/deduction surface, not the dialogue box.
     if (!['B2', 'M9'].includes(this.step)) {
-      this.panel.root?.classList.remove('visible', 'archive-open', 'm9-open');
+      this.panel.root?.classList.remove('visible', 'm9-open');
     }
 
     await this.onRouteStep(this.step);
@@ -311,12 +316,22 @@ export class IdentityRouteDirector {
     const before=this.storyBefore||this.manager.stepState?.story;
     return state&&before?{...state,story:before}:state;
   }
-  rewindStory(){
-    const run=this.manager.runSave,before=this.manager.stepState?.story;
+  /** After a finished beat of 316: what a reload in the next one goes back to. */
+  markHandoff(){
+    const run=this.manager.runSave;
+    run.story.handoff={beat:this.beatIndex+1,scars:Number(run.story.stepScars)||0,
+      ...copy({flags:run.story.flags||{},notes:run.notes||[],struckNotes:run.struckNotes||[]})};
+  }
+  handoffMark(){
+    const mark=this.manager.runSave.story?.handoff;
+    return mark?.beat===this.beatIndex?mark:null;
+  }
+  rewindStory(before){
+    const run=this.manager.runSave;
     if(!before)return false;
-    const extra=Math.max(0,Number(run.story?.stepScars)||0);
+    const kept=Math.max(0,Number(before.scars)||0),extra=Math.max(0,(Number(run.story?.stepScars)||0)-kept);
     if(extra&&run.stalker)run.stalker.scratches=Math.max(0,stalkerScratches(run)-extra);
-    run.story={...run.story,flags:copy(before.flags),stepScars:0};
+    run.story={...run.story,flags:copy(before.flags),stepScars:kept};
     run.notes=copy(before.notes);
     run.struckNotes=copy(before.struckNotes);
     this.manager.save?.();
@@ -402,6 +417,7 @@ export class IdentityRouteDirector {
       this.syncPhoneAudio();
     }
     this.signal?.update();
+    this.side.tick();
     this.syncAssessmentPresence();
     if(this.uiManager.journalModal?.classList.contains('active'))return;
     if(this.busy||this.hunting||this.manager.runSave.runEnded)return;
@@ -433,8 +449,9 @@ export class IdentityRouteDirector {
     const p=this.controller.position,zone=this.worldRouter.activeZoneInstance;
     if(binding.proximityBridge){
       // Middle of the bridge, coming back from the second campus.
-      const reached=this.worldRouter.activeZoneId==='skybridge'&&p.x<=34&&(this.bridgeFrom>=50||(this.bridgeFrom=Math.max(this.bridgeFrom||0,p.x))>=50);
-      return reached;
+      if(this.worldRouter.activeZoneId!=='skybridge')return false;
+      this.bridgeFrom=Math.max(this.bridgeFrom||0,p.x);
+      return p.x<=34&&this.bridgeFrom>=50;
     }
     if(binding.dutyRoomEntry){
       const bounds=zone?.dutyRoom?.bounds;
@@ -665,6 +682,7 @@ export class IdentityRouteDirector {
   }
 
   removeInteractionTarget() {
+    this.side.clear();
     this.signal?.stop();
     this.signal=null;
     clearTimeout(this.autoTimer);
@@ -710,16 +728,8 @@ export class IdentityRouteDirector {
 
   handleInteract(interactable) {
     const data = interactable?.userData || interactable;
-    if (!data || this.awaitingZone || this.hunting) return false;
-    if (!this.matchesBinding(data)) {
-      const read=this.readAgain(data);
-      if(read)return true;
-      if(data.id==='IDENTITY_SECOND_2F_CCTV_PHONE'){
-        this.uiManager.showSubtitle('電話','話筒裡只有撥號音。',2600);
-        return true;
-      }
-      return false;
-    }
+    if (!data || this.hunting) return false;
+    if (this.awaitingZone || !this.matchesBinding(data)) return this.readAgain(data) || this.side.answer(data);
     if (data.id === 'CHEN_WHEELCHAIR' &&
       this.worldRouter.activeZoneInstance?.chenWheelchairPathOccupied?.(this.controller.position, this.controller.playerRadius)) {
       this.uiManager.showSubtitle('內心', '站在這裡會擋住輪椅。繞到椅背或側面，就能把它推開。', 3200);
@@ -774,9 +784,7 @@ export class IdentityRouteDirector {
     this.gameState.setFlag('LI_SECOND_CAMPUS_LIGHT_FLICKER_SEEN',true);
     const setFactor=factor=>lights.forEach(({object,intensity})=>{object.intensity=intensity*factor;});
     // 「突發驚嚇與閃燈」關閉或系統要求減少動態時，只暗一次、不反覆明滅。
-    const calm=!globalThis.document?.getElementById?.('rounds-scares')?.checked||
-      !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if(calm){
+    if(this.calmLights()){
       setFactor(.55);
       setTimeout(()=>setFactor(1),700);
       return;
@@ -786,6 +794,15 @@ export class IdentityRouteDirector {
     setTimeout(()=>setFactor(1),200);
     setTimeout(()=>setFactor(.16),420);
     setTimeout(()=>setFactor(1),640);
+  }
+
+  calmLights(){
+    return !globalThis.document?.getElementById?.('rounds-scares')?.checked||
+      !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  }
+  /** The note ZHOU could not deliver, as it was picked up from the floor. */
+  memoText(){
+    return storyStep('ZHOU','M4').beats.flatMap(beat=>beat.play).find(item=>item.who==='門邊的便條')?.text.replace(/[「」]/g,'')||'';
   }
 
   // --- Playing a beat ----------------------------------------------------------
@@ -833,6 +850,7 @@ export class IdentityRouteDirector {
       sound:page=>playPageSound(page,soundManager,this.tape),
       tape:what=>{this.tape[what]();},
       blank:()=>this.tape.chair(),
+      flash:()=>doorFlash({memo:this.memoText(),calm:this.calmLights()}),
       // While he is after the player the floor belongs to them again.
       free:()=>{
         this.hunting=true;this.busy=false;this.controller.enabled=true;
@@ -912,6 +930,7 @@ export class IdentityRouteDirector {
   taskGuide(binding,beat){
     const away=this.awaitingZone,here=this.worldRouter.activeZoneId;
     if(away&&here==='b2_archive')return '背對綠色螢幕，走回另一端的 EXIT 逃生門。對準門把按 E 離開。離開後無法返回。';
+    if(away&&here==='b1_dispatch_hub')return '背對鎖櫃往回走，左手邊的牆上是後勤工務電梯。對準電梯門按 E。';
     if(away==='b2_archive')return '留在一樓警衛台後。對同一扇服務門按 E，從這裡進入 B2。';
     if(away&&here==='first_campus_2f')return '從 208 走向檢傷櫃台，從櫃台旁的出口離開。左轉進候診區，再左轉回電梯。另一端只進不出。';
     if(away==='second_campus_5f'){
@@ -991,6 +1010,7 @@ export class IdentityRouteDirector {
         guide:()=>[detour?'天橋連接一院八樓和二院二樓。':(this.awaitingZone||!binding.auto)&&this.taskGuide(binding,beat)||goal,
           family&&familyDirection(this.manager.runSave)].filter(Boolean).join('\n')
       },
+      ...this.side.sync(),
       ...(family?[{id:'ward-family',state:'optional',text:family}]:[]),
       ...(chalk?[{id:'chalk-story',state:'optional',text:chalk.place+'，翻看《'+chalk.mark+'》'}]:[]),
       ...(gallery?[{id:'gallery-rule',state:'optional',text:gallery}]:[]),
@@ -1041,13 +1061,16 @@ export class IdentityRouteDirector {
 
     try {
       this.applyBeat(beat);
+      // Written together with the journal entry: a tab closed now goes on after this beat.
+      this.storyStore().at = { step, beat: this.beatIndex + 1 };
+      if (step === 'M1' && this.beatIndex + 1 < this.beats.length) this.markHandoff();
+      else delete this.storyStore().handoff;
       this.manager.recordEvidence({
         id: `route:${step}:${this.beatIndex}`,
         category: 'route',
         milestone: step,
         visibleText: beat.goal || ROUTE_STEPS[step].label
       });
-      this.storyStore().at = { step, beat: this.beatIndex + 1 };
 
       if (this.beatIndex + 1 < this.beats.length) {
         this.beatIndex += 1;
@@ -1062,8 +1085,9 @@ export class IdentityRouteDirector {
         const nextStep = this.manager.route[this.manager.route.indexOf(step) + 1];
         if (!this.manager.completeRouteStep(step)) throw new Error('Route completion rejected');
         if (nextStep) await this.loadCurrentStep({ forceLoad: false });
-        // The way out of B2 was the beat itself.
+        // The way out of B2 was the beat itself, and so was stepping into the lift on the sixth floor.
         if (beat.bind.exit) this.leaveArchive?.();
+        else if (beat.bind.ids?.includes('FLOOR6_SAFE_RETURN')) this.leaveSixthFloor?.();
       }
       this.onBeatCompleted?.(this.step);
 

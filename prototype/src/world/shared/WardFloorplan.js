@@ -381,7 +381,7 @@ export class WardFloorplan {
           ctx.fillStyle='#151b18';ctx.fillRect(0,0,960,620);
           const loaded=drawSharedPhoto(ctx,key,22,22,916,506);
           ctx.fillStyle='#d3cebc';ctx.font='30px sans-serif';ctx.fillText(SHARED_PHOTOS[key].title,30,570);
-          ctx.font='18px sans-serif';ctx.fillText('院內留影／人物與日期未核',30,601);
+          ctx.font='18px sans-serif';ctx.fillText('青嶺醫療中心　夜班留影',30,601);
           canvas.dataset.mediaStyle='photographic';canvas.dataset.mediaPhoto=key;canvas.dataset.mediaLoaded=String(loaded);
           tex.needsUpdate=true;return;
         }
@@ -527,9 +527,11 @@ export class WardFloorplan {
     const paper=orderPage.getContext('2d');
     paper.fillStyle='#efe2c1';paper.fillRect(0,0,512,384);
     paper.fillStyle='#273f3e';paper.font='bold 34px serif';
-    paper.fillText('醫囑單　／　轉出聯',29,65);
+    const duty=isIdentityRouteMode();
+    paper.fillText(duty?'0217 轉送單　／　送達聯':'醫囑單　／　轉出聯',29,65);
     paper.font='24px serif';
-    ['聯號　QL-0409-33','轉出　504B','預填　409-A ／ 33','簽收　__________'].forEach((row,i)=>{
+    (duty?['姓名　不詳男','目的地　409-A（不列床）','床號　33','收件　__________']:
+      ['聯號　QL-0409-33','轉出　504B','預填　409-A ／ 33','簽收　__________']).forEach((row,i)=>{
       paper.fillRect(27,88+i*60,454,1);paper.fillText(row,35,129+i*60);
     });
     paper.translate(393,220);paper.rotate(-.13);
@@ -539,6 +541,7 @@ export class WardFloorplan {
     const top=new THREE.Mesh(new THREE.PlaneGeometry(.374,.274),new THREE.MeshStandardMaterial({map,roughness:.92}));
     top.position.y=.0093;top.rotation.x=-Math.PI/2;form.add(top);
     form.userData={interactable:true,id:'SECOND_CHEST_TRANSFER',type:'second_chest_transfer',label:'查看醫囑單'};
+    if(duty)form.userData.label='查看桌上的 0217 轉送單';
     this.secondCampusTreatmentOrder=form;
     this.interactables.push(form);
 
@@ -547,7 +550,10 @@ export class WardFloorplan {
     solid(this.zoneGroup,m.stainless,[bx,.82,bz+1.055],[.09,.04,.18]);
     const roster=solid(this.zoneGroup,m.lightWarm,[board.position.x,.70,board.position.z+.021],[.29,.19,.008]);
     roster.name='SecondCampus_TrueNameRosterFragment';
-    roster.userData={interactable:true,id:'SECOND_CHEST_NAME_CLUE',type:'second_chest_roster_clue',label:'檢查病床旁的舊名冊殘頁',documentTitle:'第一院區舊名冊殘頁',pages:['第一線：張 守 [墨漬]\\n\\n背面以鉛筆寫著：「守住 409 的門。」']};
+    roster.userData={interactable:true,id:'SECOND_CHEST_NAME_CLUE',type:'second_chest_roster_clue',label:'檢查病床旁的舊名冊殘頁',documentTitle:'第一院區舊名冊殘頁',pages:['第一線：張 守 [墨漬]\n\n背面以鉛筆寫著：「守住 409 的門。」']};
+    // On the night shift it is a note for whoever has 504A next. It says who sat with him.
+    if(duty)Object.assign(roster.userData,{type:'archive_document',label:'抽出夾在床尾的字條',documentTitle:'床尾的字條',
+      pages:['床尾夾板後面有一張紙，摺了兩次。\n\n「504A 不是不回答。他聽不見。寫大字給他看。」\n\n字很小，全擠在紙的左邊。']});
     this.interactables.push(roster);
 
     this.secondCampusLegend={id:'LEGEND_CHEST_PAIN',patient:'SECOND_CHEST_PATIENT',form:'SECOND_CHEST_TRANSFER'};

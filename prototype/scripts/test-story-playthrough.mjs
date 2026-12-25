@@ -9,6 +9,7 @@ import {IDENTITY_PROFILES,IDENTITY_STORAGE_KEY as PLAYER_SAVE_KEY,QA_STORAGE_PRE
 const IDENTITY_STORAGE_KEY=QA_STORAGE_PREFIX+PLAYER_SAVE_KEY;
 import {getGoodEnding} from '../src/story/IdentityLoopEndings.js';
 import {checkCandidates,reachBoard,signOut} from './sign-out-steps.mjs';
+import {assertRead,readFilm} from './film-steps.mjs';
 
 const out=process.argv[2]||'qa-results/story-playthrough';
 const supplied=process.argv[3]||null;
@@ -236,19 +237,12 @@ try{
   await page.waitForSelector('#bed33-modal.active');
   await assertCinematicPlayed('FIRST_409_BED33_ANOMALY');
 
-  await q(()=>new Promise((resolve,reject)=>{
-    document.getElementById('btn-bed33-confirm').click();
-    setTimeout(()=>{
-      const cutscene=document.getElementById('loop-cutscene');
-      const skip=document.getElementById('btn-loop-skip');
-      if(!cutscene?.classList.contains('active')||!skip||skip.getBoundingClientRect().width===0){
-        reject(new Error('Loop fast-forward control was not visible during override'));
-        return;
-      }
-      skip.click();
-      resolve();
-    },500);
-  }));
+  await domClick('#btn-bed33-confirm');
+  // Becoming the patient is read page by page, and cannot be passed over the first time.
+  await waitForPageCondition(page,()=>document.querySelector('#patientization-film')?.dataset.state==='playing',60000);
+  assert.equal(await page.locator('#patientization-film [data-film-skip]:visible').count(),0,'The first time must be read to its end');
+  assertRead(await readFilm(page,'#patientization-film'),16);
+  await page.locator('#patientization-film').waitFor({state:'detached',timeout:30000});
   await waitForPageCondition(page,()=>window.__storyQA.worldRouter.activeZoneId==='first_campus_3f',30000);
   s=await snap();
   assert.equal(s.memory.loopCount,1);assert.equal(s.memory.survivalRules.neverSignBed33,true);
@@ -553,8 +547,8 @@ try{
   assert.deepEqual(wrongBefore.metaSave.completedGoodEnds,[],'the wrong-identity page must have isolated storage');
   const wrongIdentity=Object.keys(IDENTITY_PROFILES).find(identity=>identity!==wrongBefore.runSave.currentIdentity);
   await signOut(page,wrongIdentity);
-  await page.waitForSelector('#final-patientization-history.active',{timeout:60000});
-  assert.equal(await page.locator('#identity-loop-panel [data-identity-detail] h3').innerText(),'WRONG MEMORY');
+  await page.waitForSelector('#patientization-film[data-state="playing"]',{timeout:60000});
+  assert.equal(await page.locator('#identity-loop-panel [data-identity-detail] h3').textContent(),'簽名不符');
   const wrongAfter=await q(()=>window.__storyQA.identityManager.snapshot());
   assert.equal(wrongAfter.runSave.m9CommittedChoice,wrongIdentity);
   assert.equal(wrongAfter.runSave.runEnded,true);

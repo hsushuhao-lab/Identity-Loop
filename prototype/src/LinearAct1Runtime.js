@@ -252,6 +252,7 @@ export function createLinearRuntime(runtime,events,helpers) {
       await prepareZoneWithRetry('first_campus_1f');
       worldRouter.loadZone('first_campus_1f','first_1f_lift');
       controller.enabled=true;
+      if(identityLoopMode)return;      // the route script says what comes next
       uiManager.showSubtitle('值班醫師','「如果這個樓層真的不存在，電梯系統不一定會留下正常紀錄……但夜間門禁和監視系統一定會記錄有人經過。去一樓警衛台。」',5400);
     } else if (interactable.type === 'guard_sign_2117') {
       if(!gameState.getFlag('NIGHT_PATROL_RETURN_3F'))return;

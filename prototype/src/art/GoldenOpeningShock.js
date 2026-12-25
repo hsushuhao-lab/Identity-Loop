@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 
 const ZONE_OPENING_SUBTITLES = Object.freeze({
-  first_campus_3f: '「等等……剛剛走廊玻璃上閃過去的名牌，值班醫師那欄是空白的，簽到時間卻已經印著 04:09。」',
-  first_campus_4f: '「護理站玻璃反光裡的名牌不對勁……職稱是值班醫師，姓名卻被塗黑了。」',
-  first_campus_8f: '「玻璃櫥窗倒映出的名牌沒有名字——只有一行重複打印的 04:09。」',
-  skybridge: '「天橋玻璃裡閃過一張被塗黑的值班名牌……這不是我剛簽的班。」'
+  first_campus_3f: '「剛才玻璃上閃過去的那張名牌，姓名是空的。簽到時間已經印好了。」',
+  first_campus_4f: '「護理站的玻璃裡有一張名牌。職稱是值班醫師，姓名塗黑了。」',
+  first_campus_8f: '「櫥窗的玻璃裡有一張名牌。沒有名字，只有一行 04:09。」',
+  skybridge: '「天橋的玻璃裡閃過一張名牌，姓名塗黑了。橋上只有我。」'
 });
 
 const DEFAULT_OPENING_SUBTITLE = ZONE_OPENING_SUBTITLES.first_campus_3f;
@@ -65,7 +65,7 @@ export function createOpeningBadgeTexture(zoneId = 'first_campus_3f') {
         ctx.fillRect(28, 28, 456, 46);
         ctx.fillStyle = '#e7cf96';
         ctx.font = 'bold 18px sans-serif';
-        ctx.fillText('青嶺醫療中心 1998 · 夜間值班打卡反射', 44, 58);
+        ctx.fillText('青嶺醫療中心　夜間值班', 44, 58);
 
         // Redacted physician identity row (strictly spoiler-free)
         ctx.fillStyle = '#d8e3db';
@@ -77,7 +77,7 @@ export function createOpeningBadgeTexture(zoneId = 'first_campus_3f') {
         ctx.strokeRect(178, 98, 176, 36);
         ctx.fillStyle = '#b4c6bc';
         ctx.font = '20px monospace';
-        ctx.fillText('████ / 待核對', 186, 123);
+        ctx.fillText('████████', 186, 123);
 
         // Duplicate 04:09 stamp anomaly
         ctx.fillStyle = '#cbd9cf';
@@ -86,7 +86,7 @@ export function createOpeningBadgeTexture(zoneId = 'first_campus_3f') {
         ctx.fillText(`巡查位置：${locLabel}`, 44, 170);
         ctx.fillStyle = '#f2b89b';
         ctx.font = 'bold 20px sans-serif';
-        ctx.fillText('簽到時間：04:09（重複簽到異常）', 44, 208);
+        ctx.fillText('簽到時間：04:09', 44, 208);
 
         // Crack / warning line
         ctx.strokeStyle = 'rgba(218, 94, 84, 0.52)';
@@ -98,7 +98,7 @@ export function createOpeningBadgeTexture(zoneId = 'first_campus_3f') {
 
         ctx.fillStyle = '#f5d7ca';
         ctx.font = 'bold 24px serif';
-        ctx.fillText('「這不是你的名字。」', 44, 268);
+        ctx.fillText('「先替你簽好了。」', 44, 268);
 
         const tex = new THREE.CanvasTexture(canvas);
         tex.needsUpdate = true;
@@ -262,13 +262,13 @@ export class GoldenOpeningShock {
     const line = ZONE_OPENING_SUBTITLES[zoneId] || DEFAULT_OPENING_SUBTITLE;
     this.uiManager?.showSubtitle?.('值班醫師', line, 4600);
     this.uiManager?.showMainlinePulse?.(
-      '名牌背面',
-      '照片是我。姓名那一格被刮薄了。翻到背面，藍色複寫紙上壓著倒過來的「04:09」。',
+      '玻璃裡的名牌',
+      '姓名那一格是空的。簽到時間卻已經印好了：04:09。',
       5600
     );
     this.persistentMemory?.addJournalNote?.(
       'OPENING_IDENTITY_GLITCH',
-      '名牌背面的複寫紙印著 04:09。姓名欄被刮掉了，藍墨沾在我的右手。'
+      '走廊的玻璃裡有一張名牌。姓名是空的，簽到時間已經印好了：04:09。'
     );
 
     if (!scaresOn || isReducedMotion()) {

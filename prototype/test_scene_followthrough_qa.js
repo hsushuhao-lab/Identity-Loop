@@ -8,7 +8,7 @@ import {FPSController} from './src/player/FPSController.js';
 import {gameState} from './src/core/GameState.js';
 import {IdentityRouteDirector} from './src/story/IdentityRouteDirector.js';
 import {IdentityManager} from './src/core/IdentityManager.js';
-import {getIdentityRouteScene,shouldShowAnnie} from './src/story/IdentityRouteScenes.js';
+import {getIdentityRouteScene} from './src/story/IdentityRouteScenes.js';
 import {WORLD_SPAWNS,LIFT_PANELS} from './src/world/shared/WorldRoutes.js';
 import * as glimpse from './src/story/ElevatorGlimpseScene.js';
 const ctx=new Proxy({measureText:s=>({width:s.length*18})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
@@ -21,16 +21,22 @@ const camera=new THREE.PerspectiveCamera(68,1,.1,220),c=new FPSController(camera
 async function test(name,fn){try{const detail=await fn();results.push({name,status:'PASS',detail});console.log('PASS',name);}catch(e){results.push({name,status:'FAIL',error:e.message});console.error('FAIL',name,e.message);}}
 function director(id,step,index=0){const m=IdentityManager.createForTest(id);m.runSave.currentRouteStep=m.route.indexOf(step);const d=new IdentityRouteDirector({manager:m,worldRouter:r,controller:c,gameState,uiManager:{},panel:{}});d.step=step;d.beats=getIdentityRouteScene(step,id);d.beatIndex=index;d.renderObjective=()=>{};return d;}
 function aim(o,eye){r.activeZoneInstance.zoneGroup.updateMatrixWorld(true);c.teleport(...eye);camera.lookAt(o.getWorldPosition(new THREE.Vector3()));camera.updateMatrixWorld(true);c.updateRaycast();return c.currentInteractable?.id;}
-await test('409 form resolves into the real medication-and-equipment cart on all seeds',()=>{
- const z=r.loadZone('first_campus_4f');
- for(const id of ['ZHANG','LI','ZHOU','CHEN'])for(const seed of [null,0,17,42]){
-  const beats=getIdentityRouteScene('M2',id,seed),form=beats.findIndex(b=>b.label.includes('醫囑單')||b.label==='核對臨時床位單');
-  assert(form>=0);const next=beats[form+1];assert(next?.cartCheck,'next event must be cart, not a random empty-space trigger');
-  assert.equal(next.review,'協助確認工作車上的藥品與器材');
-  const d=director(id,'M2',form+1);d.beats=beats;
-  const binding=d.bindingFor();assert.equal(binding.id,'IDENTITY_4F_CLINICAL_CART');
-  assert(z.interactables.find(o=>o.userData?.id===binding.id)?.isObject3D);
-  assert.equal(beats.some(b=>b.annieFlag===`ANNIE_ROUTE_EVENT_${id}`),shouldShowAnnie(id,'M2',seed));
+await test('Every stop of the ward round is a real thing on the ward, and the open order hangs on the real cart',()=>{
+ const z=r.loadZone('first_campus_4f'),there=id=>z.interactables.find(o=>o.userData?.id===id);
+ for(const id of ['ZHANG','LI','ZHOU','CHEN']){
+  const beats=getIdentityRouteScene('M2',id);
+  for(const [index,beat] of beats.entries()){
+   const d=director(id,'M2',index),binding=d.bindingFor();
+   assert(there(binding.id)?.isObject3D,`${id}: ${binding.id} is not on the floor`);
+   assert.equal(d.findExistingTarget(binding),there(binding.id),id+': an empty hit area stands in for '+beat.key);
+  }
+  // Whoever has to find the paper finds it: on the clipboard or on the cart it belongs to.
+  const paper=beats.findIndex(beat=>beat.bind.ids[0]==='BED33_ASSIGNMENT');
+  if(id==='ZHOU'){assert.equal(paper,-1);continue;}
+  assert.equal(paper,beats.length-1,id+': the order comes last');
+  const d=director(id,'M2',paper);
+  for(const thing of ['BED33_ASSIGNMENT','IDENTITY_4F_CLINICAL_CART']){assert(there(thing)?.isObject3D,thing);assert(d.matchesBinding(there(thing).userData),`${id}: ${thing} does not answer`);}
+  assert.equal(d.matchesBinding({id:'408C_BED_PLAQUE',type:'bed_plaque'}),false,'and nothing else does');
  }
 });
 await test('Guard visitor log has real neutral pages and is separate from the old album',()=>{

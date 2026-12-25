@@ -16,7 +16,7 @@ async function start(identity){
  page.on('pageerror',e=>report.errors.push(e.message));page.on('response',r=>{if(r.status()>=400)report.resources.push(`${r.status()} ${r.url()}`);});
  await page.addInitScript(name=>{localStorage.setItem('IdentityLoop_Quality_v1','performance');const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>{if(fn.name===name){window.__closureFrame=fn;return 0;}return raf(fn);};},loop);
  await page.goto(base+'?qa=story&identity='+identity,{waitUntil:'load',timeout:120000});
- await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,{},{timeout:120000});
+ await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector?.step&&!!window.__storyQA.worldRouter.activeZoneInstance&&!document.getElementById('asset-loading-mask'),{},{timeout:120000});
 }
 async function seed(step,index=0){await page.evaluate(async ({step,index})=>{
  const q=window.__storyQA,d=q.identityRouteDirector,m=q.identityManager,u=q.uiManager;
@@ -41,50 +41,72 @@ async function aim(id=null){return page.evaluate(id=>{
  }
  throw Error('No clear supported approach: '+o.userData.id);
 },id);}
-async function dialogue(){for(let i=0;i<40;i++){if(!await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence))return;await page.keyboard.press('KeyE');}throw Error('Dialogue did not complete');}
+// Reads, answers and presses with the real controls until the player may walk again.
+// pick(title) → 'primary' or 'secondary'.
+async function dialogue(pick=()=>'primary'){
+ const asked=[];
+ for(let i=0,idle=0;i<400;i++){
+  const now=await page.evaluate(()=>{const q=window.__storyQA,act=document.querySelector('#story-act [data-story-act]');return {line:!!q.uiManager.dialogueSequence,card:document.getElementById('story-choice-modal').classList.contains('active')?document.getElementById('story-choice-title').textContent:null,act:act?.dataset.storyAct,busy:q.identityRouteDirector.busy};});
+  if(now.line)await page.keyboard.press('KeyE');
+  else if(now.card){asked.push(now.card);const button=page.locator('#btn-story-'+pick(now.card));await button.focus();await page.keyboard.press('Enter');}
+  else if(now.act){await page.waitForTimeout(300);if(now.act==='hold'){await page.keyboard.down('KeyE');await page.waitForTimeout(1100);await page.keyboard.up('KeyE');}else await page.keyboard.press('KeyE');}
+  else if(!now.busy&&++idle>1)return asked;
+  if(now.line||now.card||now.act||now.busy)idle=0;
+  await page.waitForTimeout(40);
+ }
+ throw Error('Dialogue did not complete');
+}
 async function shot(name){await page.evaluate(()=>window.__closureFrame?.());await page.waitForTimeout(150);await page.screenshot({path:`${out}/${name}.png`,timeout:90000});report.screenshots.push(name+'.png');}
-async function e(id){const hit=await aim(id);await page.keyboard.press('KeyE');await dialogue();return hit;}
+async function e(id,pick){const hit=await aim(id);await page.keyboard.press('KeyE');hit.asked=await dialogue(pick);return hit;}
+const flag=name=>page.evaluate(name=>window.__storyQA.gameState.getFlag(name),name),at=()=>page.evaluate(()=>{const d=window.__storyQA.identityRouteDirector;return {step:d.step,beat:d.beatIndex,await:d.awaitingZone};});
 async function check(name,fn){const details=await fn();report.checks.push({name,status:'PASS',details});await save();console.log('CLINICAL_CLOSURE_PASS',name);}
 try{
  for(const identity of ['ZHANG','LI','ZHOU','CHEN']){
   await start(identity);await seed('M4');
   await check(identity+' nursing computer',async()=>{const hit=await aim();assert.equal(hit.id,'IDENTITY_SECOND_5F_NURSE_STATION');assert.doesNotMatch(await page.locator('#interaction-prompt').innerText(),/對講機/);await page.keyboard.press('KeyE');await dialogue();assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),1);return hit;});
  }
- // The real safe UI is mandatory here; no qaInteractCurrentBeat or direct pickup flags.
- await seed('M4',4);
- await check('Chen safe -> badge -> duty phone',async()=>{
-  const lock=await e();assert.equal(lock.id,'CHEN_5042_LOCKBOX');
-  await page.locator('#chen-5042-code').fill('1111');await page.locator('#chen-5042-submit').click();assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('CHEN_5042_LOCKBOX_OPENED')),false);
-  await page.locator('#chen-5042-code').fill('5042');await page.locator('#chen-5042-submit').click();await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===5);
-  const badge=await aim();assert.equal(badge.id,'CHEN_GREY_BADGE');await shot('safe-open-badge');await page.keyboard.press('KeyE');await dialogue();
-  await page.setViewportSize({width:390,height:844});await page.locator('#chen-badge-turn').click();await page.locator('#chen-badge-turn').click();await page.waitForTimeout(200);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await shot('badge-mobile');
-  await page.locator('#chen-badge-done').click();await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===6);assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('CHEN_GREY_BADGE_COLLECTED')),true);
-  await page.setViewportSize({width:1280,height:860});const phone=await e();assert.equal(phone.id,'CHEN_5F_DUTY_PHONE');assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('PHONE_RING_ACTIVE')),false);return {lock,badge,phone};
+ // The box under the desk, the badge in it and the chair outside, all found and used by hand.
+ await seed('M4',2);
+ await check('Chen safe -> badge -> wheelchair',async()=>{
+  const task=await page.locator('#task-panel').innerText();assert.match(task,/值班室/);assert.doesNotMatch(task,/5042/,'the task does not give the number away');
+  assert.equal(await flag('CHEN_WHEELCHAIR_BLOCKING'),false);
+  const lock=await aim();assert.equal(lock.id,'CHEN_5042_LOCKBOX');await shot('safe-closed');
+  await page.keyboard.press('KeyE');await dialogue();
+  assert.equal(await flag('CHEN_5042_LOCKBOX_OPENED'),true);assert.equal(await flag('CHEN_GREY_BADGE_COLLECTED'),true);
+  assert.deepEqual(await page.evaluate(()=>{const z=window.__storyQA.worldRouter.activeZoneInstance;return [z.chenGreyBadge.visible,z.chenGreyBadgeHit.userData.interactable];}),[false,false],'the badge is gone from the box');
+  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.setViewportSize({width:1280,height:860});
+  const chair=await aim();assert.equal(chair.id,'CHEN_WHEELCHAIR');assert.equal(await flag('CHEN_WHEELCHAIR_BLOCKING'),true);await shot('wheelchair-in-the-way');
+  await page.keyboard.press('KeyE');const asked=await dialogue(()=>'secondary');assert.equal(asked.length,1);assert.match(asked[0],/白袍/);
+  await page.waitForFunction(()=>window.__storyQA.gameState.getFlag('CHEN_WHEELCHAIR_BLOCKING')===false);
+  await dialogue();await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.step==='M5',{},{timeout:20000});return {lock,chair,asked};
  });
+ await seed('M4');
  await e('second_duty_bathroom');
  await check('5F bathroom physically walkable',async()=>page.evaluate(()=>{
   const q=window.__storyQA,z=q.worldRouter.activeZoneInstance,c=q.controller,path=z.secondDutyBathroom.walkingPath;
   c.teleport(...path[0]);for(const dest of path.slice(1)){const n=Math.ceil(Math.hypot(dest[0]-c.position.x,dest[2]-c.position.z)/.03),dx=(dest[0]-c.position.x)/n,dz=(dest[2]-c.position.z)/n;for(let i=0;i<n;i++)c.moveWithCollision(dx,dz);if(Math.hypot(c.position.x-dest[0],c.position.z-dest[2])>.05)throw Error('Bathroom movement blocked');}q.lookAt([80.8,1.1,3.0]);return {path,end:c.position.toArray()};
  }));await shot('bathroom');
- await start('ZHANG');await seed('M5',1);
- await check('Monitoring telephone ends the call and advances once',async()=>{const phone=await aim();assert.equal(phone.id,'IDENTITY_SECOND_2F_CCTV_PHONE');await shot('monitor-phone-table');await page.keyboard.press('KeyE');await dialogue();await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===2);assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('PHONE_RING_ACTIVE')),false);return phone;});
- for(const identity of ['LI','ZHOU','CHEN']){
+ await start('ZHANG');await seed('M5');
+ await check('The tape is watched at the desk, once, and sends him over the bridge',async()=>{const desk=await aim();assert.equal(desk.id,'SECOND_2F_CCTV_DESK');await shot('monitor-desk');await page.keyboard.press('KeyE');await dialogue();assert.deepEqual(await at(),{step:'M5',beat:1,await:'skybridge'});assert.equal(await flag('PHONE_RING_ACTIVE'),false);return desk;});
+ for(const identity of ['ZHANG','LI','ZHOU','CHEN']){
   await start(identity);await seed('M5');
-  await check(identity+' optional monitoring phone does not skip story',async()=>{const before=await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex);const hit=await e('IDENTITY_SECOND_2F_CCTV_PHONE');assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),before);return hit;});
+  await check(identity+' optional monitoring phone does not skip story',async()=>{const before=await at();const hit=await e('IDENTITY_SECOND_2F_CCTV_PHONE');assert.deepEqual(await at(),before);return hit;});
  }
  await start('LI');await seed('M2');
- await check('Li actual 408C -> 409 -> order -> rest progression',async()=>{
-  const interactions=[];interactions.push(await e());interactions.push(await e());
-  await page.locator('.story-conversation #btn-story-primary').click();await dialogue();
-  assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),2);
-  assert.match(await page.locator('#task-panel').innerText(),/409/);interactions.push(await e());assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),3);
-  interactions.push(await e());await page.locator('#btn-bed33-reject').waitFor({state:'visible',timeout:15000});await page.locator('#btn-bed33-reject').click();
-  await page.evaluate(()=>window.__storyQA.identityRouteDirector.update());
-  await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.currentBeat?.cartCheck);
-  interactions.push(await e());await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.step==='LI_DUTY_CALL_2000');
+ await check('Li actual station -> 408C -> 409 -> order -> rest progression',async()=>{
+  const interactions=[];
+  for(const [beat,id] of ['IDENTITY_4F_NURSE_STATION','408C_BED_PLAQUE','BED33_409_SEALED','BED33_ASSIGNMENT'].entries()){
+   assert.deepEqual(await at(),{step:'M2',beat,await:null});
+   if(beat===2)assert.match(await page.locator('#task-panel').innerText(),/409/);
+   const hit=await e(null,()=>'secondary');assert.equal(hit.id,id);interactions.push(hit);
+  }
+  assert.match(interactions.at(-1).asked[0],/^0217 轉送單/);
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.story.flags.LI_M2_FOLLOW_ORDER),'B');
+  assert.deepEqual(await at(),{step:'LI_DUTY_CALL_2000',beat:0,await:null});
   const door=await e('duty_room');
   await page.evaluate(()=>{const q=window.__storyQA,c=q.controller;c.teleport(-6.6,1.7,6);for(let i=0;i<100;i++)c.moveWithCollision(-.029,0);if(c.position.x> -8.3)throw Error('Cannot walk into duty room');q.identityRouteDirector.update();});
-  await dialogue();await page.waitForTimeout(3900);await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===1);assert.equal(await page.evaluate(()=>window.__storyQA.gameState.getFlag('PHONE_RING_ACTIVE')),true);await shot('li-409-to-rest-call');return {interactions,door};
+  await page.waitForFunction(()=>window.__storyQA.uiManager.dialogueSequence,{},{timeout:10000});await shot('li-duty-room-2000');
+  await dialogue();assert.deepEqual(await at(),{step:'LI_ER_2005',beat:0,await:'first_campus_2f'},'the call at 20:00 sends him to the ER');return {interactions,door};
  });
  await start('ZHANG');await seed('M1');
  await check('DutyNight physical glimpse plays before arriving on 8F',async()=>{

@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {nightPressure} from '../src/art/NightPressure.js';
-import {shiftEvidence,signatureConflict} from '../src/story/ShiftEvidence.js';
-import {getM9Candidates} from '../src/story/IdentityLoopEndings.js';
+import {nightEntries} from '../src/story/NightPromises.js';
+import {CANDIDATES,WRONG_NAME_LINES,wrongNamePages} from '../src/story/CaseNotes.js';
 import {movingCue} from '../src/audio/SpatialFoley.js';
 import {aimLight} from '../src/player/AimLight.js';
 import {groupContactShadows} from '../src/art/ShadowBudget.js';
@@ -22,19 +22,29 @@ test('the night has three phases through midnight and resets at a new shift',()=
   assert(first.light>mid.light&&mid.light>late.light);
 });
 
-test('all twelve mistaken signatures reference the actual first memory and the chosen record',()=>{
-  for(const person of getM9Candidates()){
+test('all twelve mistaken signatures answer with the chosen record and never with the right name',()=>{
+  assert.equal(CANDIDATES.length,4);
+  for(const person of CANDIDATES){
     const run={currentIdentity:person.identity,completedStoryModules:['M2'],evidence:{}};
-    const {lines,notes}=shiftEvidence(run);
-    assert(notes.some(n=>n.kind==='時間'));
-    assert.equal(signatureConflict(run,person.identity),'');
-    for(const other of getM9Candidates()){
+    const answers=new Set();
+    for(const other of CANDIDATES){
       if(other.identity===person.identity)continue;
-      const reason=signatureConflict(run,other.identity);
-      assert(reason.includes(lines[0].split('｜')[1])&&reason.includes(other.clue));
+      const pages=wrongNamePages(other.key),said=pages.map(page=>page.text).join('');
+      // The roster reads back where that doctor was at 02:17, then why it was not him.
+      const [record,conflict]=WRONG_NAME_LINES[other.key];
+      assert(record.startsWith(other.name+'。02:17，'));
+      const at=pages.findIndex(page=>page.text===record);
+      assert(at>0&&pages[at].who==='終端');
+      assert.equal(pages[at+1].text,conflict);
+      assert(!said.includes(person.name)&&!said.includes(person.id),person.identity+' is told his own name');
+      assert.equal(wrongNamePages(other.identity).map(page=>page.text).join(''),said);
+      answers.add(said);
     }
+    assert.equal(answers.size,3,'every wrong name is its own mistake');
+    // What a witness said on the way is in the shift notes, whatever name is signed.
+    assert.deepEqual(nightEntries(run.evidence),[]);
     run.evidence['asked:404']={id:'asked:404',summary:'杯把朝左'};
-    assert(shiftEvidence(run).notes.some(n=>n.kind==='證詞'&&n.text==='杯把朝左'));
+    assert(nightEntries(run.evidence).some(item=>item.summary==='杯把朝左'));
   }
 });
 

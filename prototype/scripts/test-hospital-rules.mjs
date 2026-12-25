@@ -26,13 +26,19 @@ for(const role of ['LI','ZHOU','ZHANG','CHEN']){
  assert.doesNotMatch(fileReview(m,false),/小滿|2018|404|林主任/);
  assert.equal(wardOutcome(run),null);
  assert(m.completeRouteStep('B2'));
+ // B2 is not the last floor of every night. The rest of the route follows it, then the sign-out.
+ const after=m.route.slice(m.route.indexOf('B2')+1);
+ assert.equal(after.at(-1),'M9');
+ for(const step of after.slice(0,-1)){assert.equal(m.currentRouteStep,step);assert(m.completeRouteStep(step));}
  assert.equal(m.currentRouteStep,'M9');
  assert(m.commitM9(role).ok);
 }
 console.log('Four identity-only cases reach the name decision without taking a 404 case.');
 import {secretaryReply} from '../src/story/Administration.js';
 import {violations,shiftWarning} from '../src/story/ShiftWarning.js';
-import {identityNotes} from '../src/story/NightPromises.js';
+import {notesFor,recordNote} from '../src/story/CaseNotes.js';
+import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
+import {wardReply} from '../src/story/WardReply.js';
 import {conversation} from '../src/story/WardWitnesses.js';
 import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
 import {galleryRules,galleryReminder,galleryCarbon,legendLead,noteRule,resolveMark,ruleEnding,annieStory,bloodRule} from '../src/story/HospitalRules.js';
@@ -57,7 +63,7 @@ const clues=new Set();
 for(const role of ['LI','ZHOU','ZHANG','CHEN']){
  const m=IdentityManager.createForTest(role),start=m.currentRouteStep;
  const run=m.runSave;
- assert.equal(identityNotes(run).length,0);
+ assert.equal(notesFor(m).length,0);
  for(const [id,key] of [['WARD_CALL_QL32','ring'],['408C_PATIENT','mother'],['BED33_409_SEALED','order'],['BED33_BOARD','board']]){
    assert.equal(wardLead(run).stop,key);
    assert.equal(wardStop(run,{id:'316_PHONE'}),undefined);
@@ -67,9 +73,13 @@ for(const role of ['LI','ZHOU','ZHANG','CHEN']){
    assert.equal(m.currentRouteStep,start);
  }
  assert(!wardLead(run));
- assert.equal(identityNotes(run).length,0);
+ // The optional round never writes on the sheet he signs with. The route does.
+ assert.equal(notesFor(m).length,0);
  assert(m.completeRouteStep(start));
- assert.equal(identityNotes(run).length,1);
+ const written=m.route.flatMap(step=>getIdentityRouteScene(step,role)).flatMap(beat=>beat.play).find(item=>item.note);
+ assert(recordNote(m,written.note));
+ assert.equal(notesFor(m).length,1);
+ assert(!recordNote(m,written.note),'the same note is not written twice');
  for(const keep of [true,false]){
    const db={getItem(){return this.json},setItem(k,v){this.json=v}};
    const game=IdentityManager.createForTest(role,db);
@@ -83,8 +93,19 @@ for(const role of ['LI','ZHOU','ZHANG','CHEN']){
    clues.add(clue);
    noteRule(resumed,'annie',keep?clue:tell,keep);
    assert(!noteRule(resumed,'annie','duplicate',!keep));
-   const after=IdentityRouteDirector.prototype.dialogueLines.call({manager:resumed},{label:'408C 確認',lines:[]});
-   assert.match(after.at(-1).text,keep?/拓的手印/:/人偶說的姓/);
+   // 408C has heard it through the wall. He says so when his bell is pressed again.
+   const said=[],calls=[];
+   const press=()=>wardReply('408C',resumed,{showDialogue:lines=>said.push(...lines),showSubtitle:(_,text)=>said.push({text}),
+     openStoryChoice:form=>{calls.push(form);},onTerminalClose(){}},{readCall(){}},{enabled:true},{playIntercomBurst(){},playGlassTaps(){}});
+   press();
+   assert.equal(said.length,0,'the bell is answered first');
+   calls[0].onPrimary();said.length=0;
+   const before=resumed.currentRouteStep;
+   press();
+   assert.equal(calls.length,1,'the call is not asked twice');
+   assert.equal(said.at(-1).speaker,'408C 病人');
+   assert.match(said.at(-1).text,keep?/拓的手印/:/人偶說的姓/);
+   assert.equal(resumed.currentRouteStep,before);
    assert(!legendLead(resumed.runSave,'skybridge'));
    assert.match(conversation('first_campus_4f',resumed.runSave).opening,keep?/掌印/:/姓/);
    assert.equal(reviewDossier(resumed.runSave).corroborated,keep);
@@ -103,20 +124,38 @@ for(const kind of ['child','shadow','trail'])for(const ok of [false,true]){
  assert(ruleEnding(m.runSave.evidence));
  assert(!resolveMark(m,kind,!ok,ok));
 }
-// Looking for the exit after declining the bridge rumor must not end a shift.
-let choice,continued=false;
-const flags=new Map(),bridge={
-  uiManager:{openStoryChoice(options){choice=options},closeStoryChoice(){},showDialogue(lines,next){next()}},
-  gameState:{getFlag:k=>flags.get(k),setFlag:(k,v)=>flags.set(k,v)},worldRouter:{activeZoneId:'skybridge'},
-  completeBeat(){continued=true},manager:{runSave:{}},syncAssessmentPresence(){},updateZhangArchivePressure(){},
-  onEnding(){throw Error('A declined rule ended the main story');}
-};
-IdentityRouteDirector.prototype.openBridgeChoice.call(bridge);
-choice.onPrimary();
-assert(continued&&!flags.get('BRIDGE_NO_LOOKBACK_RULE_ACTIVE'));
-flags.set('BRIDGE_OVERRIDE_PENDING',true);
-IdentityRouteDirector.prototype.update.call(bridge);
-assert(!flags.get('BRIDGE_OVERRIDE_PENDING'));
+// Looking back on the bridge costs a scratch at most. It must not end a shift.
+let asked=0;
+for(const role of ['LI','ZHOU','ZHANG','CHEN'])for(const round of [1,2,3,4])for(const beat of getIdentityRouteScene('M5',role,{round})){
+ for(const {choice} of beat.play.filter(item=>/LOOKED_BACK/.test(item.choice?.flag))){
+   asked++;
+   assert.equal(choice.options.length,2);
+   for(const option of choice.options){
+     assert(option.text&&option.value&&!option.fail,role+' '+option.text);
+     assert((option.scar||0)<=1);
+     assert(option.then.length,'both answers are played out');
+   }
+ }
+}
+assert(asked>=2,'the question is still asked on the bridge');
+// The real director, walked from the second campus to the middle of the bridge.
+const {openAt,IDENTITY_ROUTES}=await import('./story/play.mjs');
+for(const role of ['LI','ZHOU','ZHANG','CHEN']){
+ const [step,index]=IDENTITY_ROUTES[role].flatMap(name=>getIdentityRouteScene(name,role).map((beat,i)=>[name,i,beat])).find(([,,beat])=>beat.bind?.bridge);
+ const shift=await openAt(role,step,{beat:index}),{director,controller,manager,gameState,router,screen}=shift;
+ router.activeZoneId='skybridge';director.awaitingZone=null;
+ // Three long looks behind raise this flag in Skybridge.js. The route has no use for it.
+ gameState.setFlag('BRIDGE_OVERRIDE_PENDING',true);
+ for(const x of [20,33]){controller.position.x=x;director.update();}
+ assert(!director.busy&&!screen.starts,role+' starts the scene without having come from the other side');
+ controller.position.x=58;director.update();
+ assert(!director.busy&&!screen.starts,role+' starts it at the far end');
+ controller.position.x=33;director.update();
+ await new Promise(done=>setTimeout(done,20));
+ assert(director.busy||screen.starts,role+' cannot start the scene on the bridge');
+ assert.equal(manager.currentRouteStep,step);
+ assert(!manager.runSave.runEnded&&!shift.failures.length,role+' loses the shift for looking back');
+}
 // Scene fixtures only. No player, browser, travel input or running game.
 const glass=new MeshBasicMaterial(),camera=new PerspectiveCamera();
 const zone={gf:{materials:{glass}},zoneGroup:new Group(),colliders:[]};

@@ -226,6 +226,29 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
   assert(isPage({who:'錄音',text:'x'}));
   pass('the tape plays three voices and leaves the fourth place empty');
 }
+
+// 9. The beat player with nothing around it: time really passes, somebody who never answers does
+// not hold the story, and every kind of item comes to an end.
+{
+  const {BeatPlayer}=await import('../src/story/BeatPlayer.js');
+  const shown=[],asked=[],never=()=>new Promise(()=>{});
+  const ui={showDialogue(lines,done){for(const line of lines){line.onShow?.();shown.push(line.text);}done();},openStoryChoice(card){asked.push(card.title);card.onSecondary();}};
+  const items=[{who:'內心',text:'一'},{blank:.03},{pause:.03},{cue:'mark',wait:.03},{cue:'chase',wait:.03},{act:'hold',label:'x'},{flash:'door'},{set:{S:'1'}},{scar:1},
+    {rollcall:'R',yes:'true',no:'false',hunt:1},{choice:{flag:'F',title:'T',body:'',options:[{text:'a',value:'A'},{text:'b',value:'B',then:[{pause:.03},{who:'內心',text:'二'}]}]}},{who:'內心',text:'三'}];
+  for(const hooks of [{},{cue:(id)=>id==='roll_call'?null:never()}]){
+    shown.length=asked.length=0;
+    const from=performance.now(),result=await new BeatPlayer({ui,hooks:{context:()=>plainContext('LI'),...hooks}}).play(items);
+    assert.deepEqual(result,{done:true});
+    assert.deepEqual(shown,['一','二','三']);assert.deepEqual(asked,['點名','T'],'without the man himself the roll call is a card');
+    assert(performance.now()-from>=(hooks.cue?140:80),'an empty stretch takes its time');
+  }
+  // Left in the middle of a silence: nothing after it is shown.
+  let alive=true;shown.length=0;
+  const left=new BeatPlayer({ui,hooks:{context:()=>plainContext('LI'),alive:()=>alive}}).play([{who:'內心',text:'一'},{blank:.03},{who:'內心',text:'二'}]);
+  alive=true;setTimeout(()=>{alive=false;},5);
+  assert.deepEqual(await left,{stopped:true});assert.deepEqual(shown,['一']);
+  pass('the beat player waits, gives up on whoever never answers, and stops when it is left');
+}
 assert(routes.every(r=>beatsOf(r).length>=33));
 assert.equal(ROUTE_STEPS.M9.zoneId,'first_campus_3f');
 assert.equal(noteById('nope'),null);

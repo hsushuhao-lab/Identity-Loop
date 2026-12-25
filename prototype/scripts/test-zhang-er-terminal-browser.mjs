@@ -76,7 +76,7 @@ try{
  });
  await start('ZHANG');await seed();
  await check('Wrong new-record choice still triggers Patientization, not a 316 handoff',async()=>{
-  await e('2F_JANE_DOE_ASSESSMENT');await page.locator('#btn-story-secondary').click();await dialogue();await page.locator('#loop-cutscene.active').waitFor({timeout:10000});
+  await e('2F_JANE_DOE_ASSESSMENT');await page.locator('#btn-story-secondary').click();await dialogue();await page.locator('#patientization-film').waitFor({timeout:60000});
   const s=await state();assert.equal(s.slip,false);assert.equal(s.decoded,false);assert.equal(s.beat,0);return s;
  });
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.resources,[]);report.verdict='PASS';

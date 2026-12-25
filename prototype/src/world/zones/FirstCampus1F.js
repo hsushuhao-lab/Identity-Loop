@@ -207,7 +207,7 @@ export class FirstCampus1F {
     // on the guard desk, where the telephone/logbook compete for the same view.
     const canLoadIdentityImage=typeof document!=='undefined'&&typeof document.createElementNS==='function';
     const reflectionTexture=canLoadIdentityImage
-      ? new THREE.TextureLoader().load(`${import.meta.env?.BASE_URL || './'}assets/identity-v03/history-reflection.png`)
+      ? new THREE.TextureLoader().load(`${import.meta.env?.BASE_URL || './'}assets/identity-v03/history-reflection.webp`)
       : null;
     if(reflectionTexture)reflectionTexture.colorSpace=THREE.SRGBColorSpace;
     const reflectionFrame=new THREE.Group();

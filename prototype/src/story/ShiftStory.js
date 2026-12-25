@@ -8,17 +8,11 @@ export const induction=[
   ['夜間遊戲','看見跳房子的方格，留最後一格空著。有人問你叫什麼，不要回答。']
 ];
 
+// The header calls this an ordinary shift until the door in 409 has answered.
 // Derived from the existing checkpoint, never a separate quest state.
 export function shiftChapter(run,step){
-  const done=run.completedStoryModules||[];
-  if(step==='M9')return {title:'最後交班',goal:'用自己的名字簽退，走出這個夜班。',revealed:true};
-  if(step==='B2'||done.includes('M7'))return {title:'取回姓名',goal:'核對火災原件，再回 316 簽退。',revealed:true};
-  if(step==='M7'||done.includes('M6'))return {title:'打破輪迴',goal:'打開封存層，找回被剪掉的姓名。',revealed:true};
-  if(done.includes('M2')||step==='M6')return {title:'重複的夜班',goal:'找出誰在同一晚簽了兩次到。',revealed:true};
-  return {title:'當班任務',goal:'按班表巡房，平安等到交班。',revealed:false};
+  return {revealed:['M6','M7','B2','M9'].includes(step)||(run.completedStoryModules||[]).includes('M2')};
 }
-export const doubleShift='打卡機吐出兩張出勤聯。右下角都有我灑的咖啡，連缺口都對得上。上聯寫著今晚，底聯的上班時間卻是明早 04:09。';
-export const returnTicket='紙條背面是我的筆跡。「04:09，我在簽退欄寫了『值班醫師』。推開門，打卡機又吐出兩張上班卡。下次，去火災名冊裡找自己的名字。」';
 
 // Each scene stands alone. No order, key, access flag or extra trip is required.
 export const chalkScenes={

@@ -188,7 +188,7 @@ export class FirstCampus8FBridgeEntry {
     // on the blank 8F elevator-lobby wall. The photographer remains outside the frame.
     const canLoadIdentityImage=typeof document!=='undefined'&&typeof document.createElementNS==='function';
     const historyTexture=canLoadIdentityImage
-      ? new THREE.TextureLoader().load(`${import.meta.env?.BASE_URL || './'}assets/identity-v03/history-group.png`)
+      ? new THREE.TextureLoader().load(`${import.meta.env?.BASE_URL || './'}assets/identity-v03/history-group.webp`)
       : null;
     if(historyTexture)historyTexture.colorSpace=THREE.SRGBColorSpace;
     const historyFrame=new THREE.Group();

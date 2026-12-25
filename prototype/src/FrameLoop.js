@@ -169,7 +169,8 @@ export function createFrameLoop(runtime,helpers,linear) {
     // A detour can leave a different floor's call pending. Drive only the local handset.
     const ringing=gameState.getFlag('PHONE_RING_ACTIVE')&&soundManager.phoneRingActive;
     const pulse=2.1+1.2*Math.sin(performance.now()*.008);
-    if(line)line.material.emissiveIntensity=ringing?pulse:0;
+    // Someone is waiting on a line that does not ring (story/SideReplies.js).
+    if(line)line.material.emissiveIntensity=ringing?pulse:floor.lineWaiting?1.5+Math.sin(performance.now()*.003):0;
     if(floor?.levelInstance?.flaskLineLamp&&ringing&&identityRouteDirector?.bindingFor()?.id==='316_PHONE'){
       floor.levelInstance.flaskLineLamp.material.emissiveIntensity=pulse;
     }

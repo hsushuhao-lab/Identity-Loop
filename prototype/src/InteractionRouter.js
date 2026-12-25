@@ -16,7 +16,7 @@ import { serviceFloors } from './story/OpenCase.js';
 import { toggleCabinet } from './art/NightCabinets.js';
 import {inspectCopy} from './story/CabinetCopies.js';
 import {wardLead} from './story/WardTape.js';
-import {talkToRoundStaff,talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,compareFinds} from './ui/WardDialogue.js';
+import {talkToRoundStaff,talkToRestingGuard,talkToSecretary,readChalk,galleryEncounter,talkToWitness,onWardFloor,askAnnie,reviewArchive,compareFinds} from './ui/WardDialogue.js';
 import {roomCase} from './story/NightFinds.js';
 import { files as wardFiles } from './story/WardWitnesses.js';
 import { interview } from './story/NightInterviews.js';
@@ -916,7 +916,7 @@ export function installInteractions(runtime,events) {
             gameState.setFlag('HISTORY_PERSONNEL_PROFILES_REVIEWED',true);
             gameState.setFlag('ARCHIVE_PERSONNEL_OBJECTIVE',false);
             if(gameState.getFlag('B2_EXITED_PERMANENTLY'))gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',true);
-            persistentMemory.addJournalNote('ARCHIVE_PERSONNEL_REVIEWED','完成 1998 夜班核心人員名錄七頁核對。返回 316，以正確權限阻止紀錄覆寫。');
+            persistentMemory.addJournalNote('ARCHIVE_PERSONNEL_REVIEWED','1998 夜班人員名錄：四位醫師的職稱都刮掉了，只留下姓名和員編。');
             uiManager.updateTasks();
           }
         : interactable.id==='ARCHIVE_HISTORY_PHOTO_WALL'
@@ -1240,6 +1240,13 @@ export function installInteractions(runtime,events) {
       else uiManager.showSubtitle('門禁', '請先離開門口，再刷卡關門。', 2500);
       controller.currentInteractable = null;
       uiManager.showPrompt(null);
+    } else if (interactable.type === 'chen_dispatch_service_lift') {
+      // The dispatch room has no public lift: this one is the only way back up.
+      controller.enabled=false;
+      soundManager.playDoorLockClack();
+      await prepareZoneWithRetry('first_campus_3f');
+      worldRouter.loadZone('first_campus_3f','first_3f_lift');
+      controller.enabled=true;
     } else {
       return (await legacy()).interact(interactable);
     }
@@ -1288,6 +1295,10 @@ export function installInteractions(runtime,events) {
     const {zoneId,spawn}=identityRouteDirector.currentScene;
     leaveB2({zoneId,spawn});
   };
+  identityRouteDirector.reviewSideCase=reviewArchive;
+
+  // The lift of the sixth floor leaves with the player when the chapter ends inside it.
+  identityRouteDirector.leaveSixthFloor=()=>controller.onInteract?.({id:'FLOOR6_SAFE_RETURN',type:'floor6_safe_return'});
 
   function checkElevatorReady() {
     const ready = gameState.areRequiredTasksComplete();

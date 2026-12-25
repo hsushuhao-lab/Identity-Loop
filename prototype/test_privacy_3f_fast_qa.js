@@ -54,7 +54,7 @@ assert(floor.includes("id:'3F_ADMIN_OFFICE_DOOR'")&&floor.includes("type:'admin_
 assert(main.includes("ADMIN_ROSTER_CHECKED")&&main.includes("P1_ADMIN_ROSTER_CHECK"),'Administrative-office side-task interaction missing');
 assert(floor.includes("type:'admin_printer_doc_3f'")&&floor.includes("type:'admin_drawer_manual_3f'"),'Administrative-office 3-piece puzzle is incomplete');
 assert(main.includes("ADMIN_IDENTITY_PUZZLE_RESOLVED")&&main.includes("ECHO_2117_KNOWN"),'Administrative identity puzzle resolution state missing');
-assert(floor.includes("21:17:42")&&floor.includes('最後完成電子交班'),'Administrative puzzle must seed the future-time and final-handoff rules');
+assert(floor.includes("21:17:42")&&floor.includes('最後一筆電子交班'),'Administrative puzzle must seed the future-time and final-handoff rules');
 assert(floor.includes("AdminDesk_Printer")&&floor.includes("AdminDesk_Keyboard"),'Grounded administrative desk props must be explicitly authored');
 assert(!floor.includes("asset(this.zoneGroup,'printer',[-20.28,.82,5.30]"),'Floating printer asset must not return');
 assert(level.includes("RailNorthEast_WestOfStorage")&&level.includes("RailNorthEast_EastOfStorage"),'CPR doorway handrail must remain split');

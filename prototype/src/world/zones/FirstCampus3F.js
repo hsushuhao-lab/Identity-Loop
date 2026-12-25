@@ -19,6 +19,7 @@ import { KeyedKnobDoor } from '../shared/KeyedKnobDoor.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
 import { asset, storageCabinet, solid } from '../../art/ArtDetails.js';
 import { getCorePersonnelProfiles } from '../../story/CharacterBible.js';
+import { nightRoster } from '../../story/NightRoster.js';
 import { buildArchiveGalleryTexture } from '../../art/ArtPass2Assets.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
 import { dressOfficeThreshold } from '../../art/OfficeThreshold.js';
@@ -146,8 +147,8 @@ export class FirstCampus3F {
       interactable:true,id:'3F_ADMIN_ROSTER_TASK',type:'admin_roster_3f',label:'核對正式夜間醫師值勤名冊',
       documentTitle:'正式夜間醫師值勤名冊',
       pages:[
-        '各科夜間值勤欄位都已填妥，唯獨「4F 精神科夜間值班」是一片空白。\n\n值班醫師：\n「名冊是空的？那學長剛才到底把哪一班交給我？」',
-        '名冊右下角有淡淡的修正液痕跡。逆光只看得到被刮除的員編字軌，姓名已經完全無法辨認。'
+        '各科今晚的值勤欄都填好了，只有「四樓精神科」那一格是空的。\n\n不是沒有寫。那一塊紙比旁邊粗，擦過不只一次。',
+        '逆著光看，底下有兩個人的字。\n\n一個很小，擠在格子左邊。另一個用紅筆壓在上面，一格寫不下，寫到格子外面去了。\n\n兩個都擦掉了。'
       ]
     };
     this.zoneGroup.add(rosterFace);this.interactables.push(rosterFace);
@@ -157,8 +158,8 @@ export class FirstCampus3F {
       interactable:true,id:'3F_ADMIN_PRINTER_DOC',type:'admin_printer_doc_3f',label:'抽出印表機卡住的補登單',
       documentTitle:'夜間值勤補登單',
       pages:[
-        '夜間值勤補登\n\n第一線：值班醫師（姓名欄未同步）\n補登時間：21:17:42\n狀態：三樓巡查完成',
-        '現在明明才剛過 17:00。\n\n值班醫師：\n「21:17……這張單子是誰印的？還是我待會真的會回來？」'
+        '夜間值勤補登單\n\n第一線：值班醫師\n補登時間：21:17:42\n事由：三樓查哨，已巡\n\n紙還是熱的。',
+        '牆上的鐘沒有走到 21:17。\n\n簽名欄已經簽好了，四個字：值班醫師。最後一筆往下拖，跟我寫的一樣。'
       ]
     };
     this.interactables.push(printerPaper);
@@ -171,8 +172,8 @@ export class FirstCampus3F {
       interactable:true,id:'3F_ADMIN_DRAWER_MANUAL',type:'admin_drawer_manual_3f',label:'打開最下層抽屜',
       documentTitle:'科秘書備忘錄',
       pages:[
-        '夜間行政備援：若 302 夜間寄物室電子門禁於週一重設，請依「行政主管代號＋夜間備援代號」輸入四碼。',
-        '另註：夜間值勤名冊若漏登，以「最後完成電子交班」之紀錄為準。\n\n這句話被紅筆重重畫了兩次。'
+        '夜間行政備援：302 夜間寄物室的電子門禁每週一重設。請依「行政主管代號＋夜間備援代號」輸入四碼。',
+        '另註：值勤名冊若有漏登，一律以最後一筆電子交班為準。寫在紙上的不算。\n\n「不算」兩個字，被人用鉛筆畫了一個問號。'
       ]
     };
     this.zoneGroup.add(drawerHit);this.interactables.push(drawerHit);
@@ -296,7 +297,7 @@ export class FirstCampus3F {
       buildShelf('E2',23.22,-5.55,-Math.PI/2)
     ];
 
-    const personnelPages=getCorePersonnelProfiles().map((profile,index)=>({
+    const personnelPages=isIdentityRouteMode()?nightRoster():getCorePersonnelProfiles().map((profile,index)=>({
       kind:'personnel',
       rosterIndex:index,
       name:profile.name,
@@ -314,36 +315,37 @@ export class FirstCampus3F {
         id:'ARCHIVE_NIGHT_RECORD',shelf:shelves[0],x:.26,y:1.66,
         title:'夜間值勤異常紀錄｜2001–2004',
         pages:[
-          '【院內機密】夜間值勤異常紀錄彙整。\n\n多起紀錄提到凌晨 02:10–02:30 間，舊行政區電話曾收到沒有分機來源的內線。工程單位檢查後未發現線路故障。',
-          '值勤紀錄 2002/11：\n「查房回程時，三樓展廊旁的備鑰已全數歸還。借用簿上卻多了一個簽名。」\n\n值班人員於備註欄手寫：不要單獨確認第二次聲響。',
-          '2004 年後同類紀錄停止列入正式交班，改以「設備異常」歸檔。\n\n頁尾蓋章：資料保密・禁止外洩。'
+          '二〇〇一年三月起，舊行政區的電話每天凌晨響一次，都在 02:10 到 02:30 之間。來電分機：無。\n\n工務查了三次，線路正常。第三次，查線的人把電話接起來。備註欄寫著：\n\n「他問我現在幾點。我說兩點十五。他說，那還來得及。」',
+          '二〇〇二年十一月。三樓備鑰全數歸還，借用簿卻多了一個簽名。簽的是「值班醫師」。\n\n旁邊有人用鉛筆寫：\n\n「這一格每天晚上都有人簽。不要去比筆跡。」',
+          '二〇〇四年以後，同類紀錄一律改寫成「設備異常」，不再列入交班。\n\n最後一頁夾著一張便條：\n\n「名目改了。它還是會響。」'
         ]
       },
       {
         id:'ARCHIVE_BUILDING_NOTE',shelf:shelves[1],x:-.18,y:1.20,
         title:'舊院區工程圖附註｜缺頁',
         pages:[
-          '【本院專屬】工程圖冊索引顯示本冊原有 48 頁，目前僅存 41 頁。缺頁範圍集中於舊三樓與地下連通空間。',
-          '手寫附註：\n「實際牆體位置與竣工圖不符。西側封閉空間深度多出約 2.4 公尺。」\n\n旁註日期已模糊。',
-          '後續勘查申請被劃線取消。取消原因欄僅寫：\n「維持現況，不再開啟。」'
+          '圖冊原有四十八頁，剩四十一頁。缺的七頁都撕得很整齊。索引上還看得到頁名：\n\n四樓病房。六樓。地下二樓連通道。',
+          '手寫附註：\n\n「四樓盡頭那面牆，比圖上厚了兩公尺四。」\n\n底下換了一枝筆：\n\n「裡面是空的。敲得出來。」',
+          '複勘申請：取消。\n\n原因欄只有一行：\n\n「敲完以後，裡面照樣敲回來。」'
         ]
       },
       {
         id:'ARCHIVE_PHOTO_ENVELOPE',shelf:shelves[2],x:.08,y:.74,
         title:'未編目照片袋｜夜間巡視',
         pages:[
-          '牛皮紙袋外側只寫著「3F／夜間」。沒有拍攝者姓名。',
-          '第一張照片：空的電梯前廳，時鐘顯示 02:17。展廊旁的備鑰架上只剩一把鑰匙。相片邊緣露出半截白袖子。\n\n背面有兩筆留言。「底片洗出來，總該看清是誰了吧？」\n「聽得見他在還鑰匙。看不見。」',
-          '最後一張照片只拍到文件保管室門牌。照片邊緣有一行鉛筆字：\n「第一次看到它時，這裡沒有這個房間。」'
+          '牛皮紙袋。外面只寫著「3F／夜間」，沒有寫是誰拍的。裡面的照片都印著同一年：二〇〇二。',
+          '第一張：空的電梯前廳，牆上的鐘指著 02:17。備鑰架上只剩一把鑰匙。照片邊緣有半截白袖子。\n\n背面有兩種字：\n\n「底片洗出來，總該看清楚是誰了吧？」\n「聽得見他在還鑰匙。看不見。」',
+          '最後一張拍的是這個房間的門牌。照片邊上有一行鉛筆字：\n\n「第一次拍的時候，這裡沒有門。」'
         ]
       },
       {
         id:'ARCHIVE_UNINDEXED_HANDOFF',shelf:shelves[3],x:-.26,y:1.66,
         title:'未編目交班紀錄｜無年份',
         pages:[
-          '封面沒有日期，也沒有歸檔編號。第一頁只有一句話：\n\n「如果你是從 316 的系統訊息找到這裡，代表它又開始了。」',
-          '第二頁列出幾個重複時間：02:17、03:16、04:09。旁邊有人用紅筆寫：\n\n「不要把它當成樓層或房號。」',
-          '最後一頁只剩一行：\n\n「今晚先完成值班。真正要找的東西，不在病歷裡。」\n\n頁角蓋著模糊的舊院章。\n\n旁邊夾著一張殘缺索引：409／舊隔離零號房；316／夜間封鎖決策點；1F／警衛台後配電；2F／舊式手圈索引。'
+          '封面沒有日期，也沒有歸檔編號。第一頁只有一行：\n\n「接班的人：你又晚到了。先坐下，把這三頁看完。」',
+          '第二頁抄了四組數字，一行一組：\n\n02:17\n03:16\n04:09\n06:05\n\n旁邊用鉛筆寫：\n\n「不要把它們當成時間。」',
+          '最後一頁：\n\n「燈都關了，也要有人點名。點到的人要答。沒有人答的，就替他敲一次。」\n\n頁角的院章只蓋到一半，像是蓋的人聽見了什麼。',
+          '封底夾著一張索引，缺了一角：\n\n409　封起來的那一間\n316　簽到，簽退\n1F　警衛台後面的配電盤\n2F　檢傷台的手圈底紙\n\n第五行整條撕掉了，只剩一個「6」的上半。'
         ]
       },
       {
@@ -361,7 +363,7 @@ export class FirstCampus3F {
         const paper=lctx.createLinearGradient(0,0,520,150);paper.addColorStop(0,'#e2d2ad');paper.addColorStop(1,'#bca57b');lctx.fillStyle=paper;lctx.fillRect(0,0,520,150);
         lctx.strokeStyle='#6c4b32';lctx.lineWidth=9;lctx.strokeRect(8,8,504,134);
         lctx.fillStyle='#3b2d22';lctx.font='bold 33px sans-serif';lctx.fillText('1998 夜班核心人員名錄',28,63);
-        lctx.fillStyle='#76513a';lctx.font='21px ui-monospace,monospace';lctx.fillText('7 PERSONNEL FILES｜SOURCE VERIFIED',29,108);
+        lctx.fillStyle='#76513a';lctx.font='21px ui-monospace,monospace';lctx.fillText('青嶺醫療中心　共七頁',29,108);
         const labelTexture=new THREE.CanvasTexture(labelCanvas);labelTexture.colorSpace=THREE.SRGBColorSpace;
         const label=new THREE.Mesh(new THREE.PlaneGeometry(.36,.105),new THREE.MeshStandardMaterial({map:labelTexture,roughness:.86,side:THREE.DoubleSide}));
         label.position.set(0,0,.041);label.name='Archive_PersonnelFolder_Label';folder.add(label);
@@ -388,9 +390,9 @@ export class FirstCampus3F {
       label:'翻閱：文史館院史影像牆',
       documentTitle:'文史館｜院史影像牆',
       pages:[
-        '院史影像牆把 1998 年兩院區、空中天橋、舊技能中心與警衛門禁配置放在同一張時間軸上。',
-        '多張照片的角落都出現相同的夜班工作人員，但拍攝時間與事故正式紀錄並不完全一致。',
-        'B2 終端要求先核對影像與 1998 夜班核心人員名錄，再返回 316 完成最終交班。'
+        '整面牆都是一九九八年。兩棟樓，一座天橋，六樓的教室，一樓的警衛台。照日期排，排到十月就停了。',
+        '好幾張照片的角落都站著同一群人。其中一張印的時間，是火災之後。',
+        '最後一格是空的。說明牌還在：「夜班合照，全員到齊。」'
       ]
     };
     galleryRoot.add(galleryFace);
@@ -414,15 +416,15 @@ export class FirstCampus3F {
       {
         id:'316_DRAWER_NOTE',position:[7.08,.62,6.55],size:[.34,.05,.24],title:'316 抽屜內的便條',
         pages:[
-          '一張被壓在抽屜最底層的便條。\n\n「如果半夜內線響兩次，不要立刻回撥。先看值班本最後一頁。」',
-          '背面只寫了三個數字：\n\n02:17\n\n筆跡和今晚值班本上的任何人都不同。'
+          '一張便條，壓在抽屜最底層。\n\n「半夜內線響一聲就斷，不要回撥。等它響第二次。會響第二次的，是真的有事。」',
+          '翻過來，背面還有一行，字很急：\n\n「我等了。沒有第二次。」'
         ]
       },
       {
         id:'316_OLD_SHIFT_MEMO',position:[7.35,2.02,8.18],size:[.42,.52,.03],title:'舊值班備忘錄',
         pages:[
-          '舊版值班備忘錄，日期被撕掉。\n\n「三樓文件保管室非必要勿於深夜單獨進入。」',
-          '最後一行被紅筆圈起：\n\n「看到不在平面圖上的門，先記錄位置，不要開。」'
+          '舊的值班備忘錄，日期撕掉了。\n\n「一、電梯停在沒有按的樓層，不要出去，再按一次關門。\n二、看到平面圖上沒有的門，先記下位置，不要開。\n三、有人先替你簽好的，不要跟著簽。」',
+          '第三條底下，有人用另一枝筆補了一句：\n\n「來不及了。」'
         ]
       }
     ];

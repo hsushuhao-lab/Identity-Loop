@@ -1,11 +1,20 @@
 // One bedside call and one decision at the desk. Re-reading a panel never changes either.
 export function wardImprint(e){
-  const bed=e['ward:bed']?.label||(e['promise:secret']||e['promise:watch']?'408C':'');
+  const bed=e['ward:bed']?.label||'';
   const decision=e['ward:desk']?.label;
   if(!bed&&!decision)return '';
-  return '呼叫複寫　'+(bed||'408C')+' → 409-A　'+(decision||(e['promise:secret']?'回鈴兩下，第三下無來源':e['promise:watch']?'護理師陪同，空床仍在呼叫':'無人接線'));
+  return '呼叫複寫　'+(bed||'408C')+' → 409-A　'+(decision||'無人接線');
 }
 
+/** What 408C has picked up through the wall since the player answered his bell. */
+export function patientNews(e){
+  const lines=[];
+  if(e['4b:cup'])lines.push('「你敲杯子的時候，隔壁也在敲。他媽媽聽見的是他要水，你聽見的是有人要出來。」');
+  if(e['rule:annie'])lines.push(e['rule:annie'].category==='witness'
+    ?'「醫師，借我看一下你拓的手印。」他把紙貼在牆上。紙底下，一根手指跟著他的指尖移動。'
+    :'「別敲了。你剛才跟那個人偶說的姓，隔壁已經拿去掛號了。」');
+  return lines.map(text=>({speaker:'408C 病人',text}));
+}
 export function wardReply(bed,manager,ui,station,controller,audio){
   const e=manager.runSave.evidence;
   const id=bed?'ward:bed':'ward:desk';
@@ -14,6 +23,8 @@ export function wardReply(bed,manager,ui,station,controller,audio){
   const known=e[id];
   if(known){
     station.readCall('409',e['ward:bed']?.label||'408C');
+    const news=bed==='408C'?patientNews(e):[];
+    if(news.length){ui.showDialogue(news);return;}
     ui.showSubtitle(bed?from+' 床頭分機':'呼叫盤',bed&&from!==known.label
       ?'這裡也在播 '+known.label+' 的通話。那一聲咳嗽，連停頓都一樣。':known.visibleText,4200);
     return;

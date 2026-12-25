@@ -1,4 +1,5 @@
 import {confirmSignOut,fillSignOut,reachBoard} from './sign-out-steps.mjs';
+import {assertRead,readFilm} from './film-steps.mjs';
 // Exercise the production menu, save loader, hit tests and normal interaction
 // handlers. We move to known clear positions to avoid replaying a whole shift.
 import {chromium} from 'playwright';
@@ -224,19 +225,14 @@ async function terminal(mismatch=false){
    const result=await run();
    assert.equal(result.m9CommittedChoice,'ZHANG');
    assert(result.runEnded);
-   assert.match(await p.locator('.case-conflict').textContent(),/316.*張守恆.*408C/);
-   await p.locator('#btn-loop-skip').tap();
-   for(let i=0;i<16;i++){
-     if(await p.locator('.fph-choice.visible').count())break;
-     await p.locator('.fph-stage.visible, .fph-choice.visible').first().waitFor();
-     if(await p.locator('.fph-choice.visible').count())break;
-     await p.locator('.fph-stage').tap();
-     await p.waitForTimeout(260);
-   }
-   await p.locator('.fph-choice.visible').waitFor();
-   assert.match(await p.locator('.fph-choice.visible p').innerText(),/316.*張守恆.*408C/);
-   await checkActions('.fph-buttons button');
-   await shot('conflict');
+   // He is put on the other side of the door for it. No page says whose name was right.
+   const said=new Set();
+   const read=await readFilm(p,'#patientization-film',{mobile:true,onShot:async name=>{
+     said.add(await p.locator('#patientization-film').innerText());
+     if(name==='strap'){await checkActions('#patientization-film [data-film-next]');await shot('conflict');}
+   }});
+   assertRead(read,16);
+   assert(![...said].join('').includes('李承禮'));
    console.log('PASS touch exclusion and wrong-memory explanation at 316');
    await p.close();
    return;

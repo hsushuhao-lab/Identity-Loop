@@ -2,6 +2,8 @@ import {runtimeSource} from './scripts/runtime-source.mjs';
 import { zoneAssetManifest } from './src/art/ZoneAssetManifest.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {IDENTITY_ROUTES,ROUTE_STEPS} from './src/story/IdentityRoutes.js';
+import {WORLD_SPAWNS} from './src/world/shared/WorldRoutes.js';
 
 const main=runtimeSource;
 const ui=readFileSync('./src/ui/UIManager.js','utf8');
@@ -60,11 +62,15 @@ for(const zone of ['first_campus_3f','first_campus_4f','first_campus_2f','first_
 
 // B2: terminal + one-way door, no staircase; each identity exits toward its actual next route step.
 assert(b2.includes("type:'b2_exit_door'")&&!b2.includes('B2_EscapeStairwell'),'B2 must have a door exit and no stairwell');
-assert(main.includes("identity==='CHEN'")&&main.includes("zone:'b1_dispatch_hub',spawn:'chen_b1_dispatch'"),'Chen must leave B2 for the B1 dispatch route');
-assert(main.includes("identity==='ZHANG'")&&main.includes("zone:'first_campus_3f',spawn:'m0_3f_corridor'"),'Zhang must leave B2 for the 3F archive route');
-assert(main.includes("identity==='LI'")&&main.includes("返回 3F：打開行政辦公室與文史館確認後，回 316。"),'Li must leave B2 for the 3F evidence sweep');
-assert(main.includes("identity==='ZHOU'")&&main.includes("zone:'first_campus_4f',spawn:'m3_4f_nursing_station'"),'Zhou must leave B2 for M8 identity rejection on 4F');
-assert(main.includes("worldRouter.loadZone(destination.zone,destination.spawn)"),'B2 exit must load the route-specific destination rather than a stale hard-coded floor');
+// The door asks the route for the floor. The next chapter is the only place that names it.
+const leavesFor={CHEN:['b1_dispatch_hub','chen_b1_dispatch'],ZHANG:['first_campus_3f','m0_3f_corridor'],LI:['first_campus_3f','m0_3f_corridor'],ZHOU:['first_campus_4f','m3_4f_nursing_station']};
+for(const [identity,[zoneId,spawn]] of Object.entries(leavesFor)){
+  const route=IDENTITY_ROUTES[identity],next=ROUTE_STEPS[route[route.indexOf('B2')+1]];
+  assert.deepEqual([next.zoneId,next.spawn],[zoneId,spawn],identity+' must leave B2 for the next chapter of that route');
+  assert.equal(WORLD_SPAWNS[spawn]?.zoneId,zoneId,spawn+' must be a real place on that floor');
+}
+assert(/const \{zoneId,spawn\}=identityRouteDirector\.currentScene;\s*leaveB2\(\{zoneId,spawn\}\);/.test(main),'B2 exit must take the destination from the route');
+assert(main.includes("worldRouter.loadZone(destination.zoneId,destination.spawn)")&&main.includes('await prepareZoneWithRetry(destination.zoneId)'),'B2 exit must load the route-specific destination rather than a stale hard-coded floor');
 assert(main.includes("B2_EXITED_PERMANENTLY"),'B2 one-way exit lockout missing');
 assert(main.includes("M7_IDENTITY_RESOLVED_AT_316"),'final 316 path may still mark deferred identity resolution');
 assert(main.includes("B2_FIRE_RECAP_SEEN"),'B2 terminal fire recap gate missing');

@@ -5,6 +5,7 @@ import { SignAnchor } from '../shared/SignAnchor.js';
 import {buildDispatchVehicle,buildDispatchRoomDetails} from '../../art/B1DispatchArt.js';
 import {CollisionFactory} from '../shared/CollisionFactory.js';
 import { gameState } from '../../core/GameState.js';
+import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
 
 export class B1DispatchHub {
   constructor(scene,geometryFactory){
@@ -38,11 +39,12 @@ export class B1DispatchHub {
     const ctx=boardCanvas.getContext('2d');ctx.fillStyle='#e6eadf';ctx.fillRect(0,0,1100,650);
     ctx.fillStyle='#40564b';ctx.fillRect(0,0,1100,70);ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.fillText('跨院救護調度白板｜1998',32,47);
     ctx.fillStyle='#29372f';ctx.font='26px ui-monospace,monospace';
-    ['車次 092 | 21:10 第一院區 → 第二院區','車次 093 | 22:35 第二院區 → 第一院區','車次 094 | 23:40 第二院區 → 第一院區','隨車支援醫師：[姓名欄磨損]  MED-89••••'].forEach((line,i)=>ctx.fillText(line,48,150+i*92));
+    ['車次 092 | 21:10 第一院區 → 第二院區','車次 093 | 22:35 第二院區 → 第一院區','車次 094 | 23:40 第二院區 → 第一院區','094 乘員 1　　回程乘員 ＿＿'].forEach((line,i)=>ctx.fillText(line,48,150+i*92));
     const boardTex=new THREE.CanvasTexture(boardCanvas);boardTex.colorSpace=THREE.SRGBColorSpace;
     const board=new THREE.Mesh(new THREE.PlaneGeometry(3.5,2.05),new THREE.MeshStandardMaterial({map:boardTex,roughness:.88}));
     board.position.set(-8.69,1.68,-3.5);board.rotation.y=Math.PI/2;
-    board.userData={interactable:true,id:'CHEN_DISPATCH_BOARD',type:'chen_dispatch_board',label:'查看 1998 跨院救護調度白板'};
+    // In the story the board and the driver's book are scenery; the lift is the way back up.
+    board.userData={interactable:!isIdentityRouteMode(),id:'CHEN_DISPATCH_BOARD',type:'chen_dispatch_board',label:'查看 1998 跨院救護調度白板'};
     this.zoneGroup.add(board);this.interactables.push(board);
     solid(this.zoneGroup,m.metal,[-8.774,1.68,-3.5],[.16,2.14,3.62]).name='B1_DispatchBoard_Frame';
     solid(this.zoneGroup,m.metal,[-8.59,.60,-3.5],[.26,.055,3.45]);
@@ -82,7 +84,7 @@ export class B1DispatchHub {
     solid(lift,m.stainless,[-.04,.027,0],[.29,.04,2.15]);
     const liftHit=new THREE.Mesh(new THREE.BoxGeometry(.30,2.35,2.10),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     liftHit.position.set(8.55,1.20,-4.2);
-    liftHit.userData={interactable:false,id:'CHEN_DISPATCH_SERVICE_LIFT',type:'chen_dispatch_service_lift',label:'搭乘後勤工務電梯返回 3F'};
+    liftHit.userData={interactable:false,id:'CHEN_DISPATCH_SERVICE_LIFT',type:'chen_dispatch_service_lift',label:isIdentityRouteMode()?'後勤工務電梯：回三樓':'搭乘後勤工務電梯返回 3F'};
     this.zoneGroup.add(liftHit);this.interactables.push(liftHit);this.serviceLiftHit=liftHit;
     const panel=solid(lift,m.metal,[-.075,1.25,1.33],[.07,.34,.18]);panel.name='B1_ServiceLift_CallPanel';
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:8.838,y:2.75,z:-4.2,rotationY:-Math.PI/2,width:1.65,height:.38,code:'B1',title:'後勤工務電梯',subtitle:'3F / 316 ACCESS',header:''});
@@ -107,7 +109,7 @@ export class B1DispatchHub {
     if(this.lockerDoor)this.lockerDoor.rotation.y=unlocked?-Math.PI*.72:0;
     if(this.driverLog){
       this.driverLog.visible=unlocked;
-      this.driverLog.userData.interactable=unlocked;
+      this.driverLog.userData.interactable=unlocked&&!isIdentityRouteMode();
     }
     if(this.serviceLiftHit){
       const ready=gameState.getFlag('CHEN_DISPATCH_LOG_VERIFIED')===true;

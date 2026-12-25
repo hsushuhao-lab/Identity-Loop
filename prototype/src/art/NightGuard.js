@@ -22,8 +22,9 @@ export function createNightGuard(isDeskPhoneRinging) {
       const dt = reduced.matches ? 0 : Math.min(.14,(now-last)/1000);
       last = now;
       if (camera) actor.worldToLocal(camera.getWorldPosition(visitor));
-      const talking = (speaker?.textContent==='警衛'||speaker?.textContent==='王世榮') && speaker.closest('.visible');
-      perform(dt,visitor,isDeskPhoneRinging(),talking?subtitle.textContent:'',reduced.matches);
+      const page = speaker?.closest('.visible') ? speaker.textContent+'　'+subtitle.textContent : '';
+      const talking = page && (speaker.textContent==='警衛'||speaker.textContent==='王世榮');
+      perform(dt,visitor,isDeskPhoneRinging(),talking?subtitle.textContent:'',reduced.matches,page);
     }
     // A raycast can precede the first render. Bind the skin in the post's
     // world space before Three caches the character's bounding sphere.

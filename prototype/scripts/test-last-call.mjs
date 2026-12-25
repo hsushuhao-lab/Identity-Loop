@@ -8,6 +8,7 @@ import { IdentityRouteDirector } from '../src/story/IdentityRouteDirector.js';
 import { getIdentityRouteScene } from '../src/story/IdentityRouteScenes.js';
 import { IdentityManager } from '../src/core/IdentityManager.js';
 import { callLead, callState, callWitness, guardRecording, inspectCall } from '../src/story/LastCall.js';
+import { basementVoices, guardRemarks } from '../src/story/SideReplies.js';
 
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context})};
@@ -98,6 +99,9 @@ for(const role of ['LI','ZHANG','ZHOU','CHEN']){
     assert.equal(callState(loaded),display);
     assert.match(guardRecording(loaded),correct?/作業/:/麥克風/);
     assert.match(callWitness(loaded).text,correct?/書包/:/409/);
+    // Both are really heard: at the guard's desk, and at the review desk in B2.
+    assert(guardRemarks({evidence:loaded}).some(line=>line.speaker.startsWith('王世榮')&&line.text===guardRecording(loaded)));
+    assert(basementVoices(new IdentityManager(storage).runSave).some(line=>line.text===callWitness(loaded).text));
     const before=JSON.stringify(e);
     inspect('desk');
     assert.equal(JSON.stringify(e),before);
@@ -112,13 +116,14 @@ const director=new IdentityRouteDirector({manager,worldRouter,gameState:{},panel
 director.step=manager.currentRouteStep;
 director.beats=getIdentityRouteScene(director.step,'ZHOU');
 director.renderObjective();
-assert.match(board[0].text,/返回第一院區 8F.*合照/);
+assert.match(board[0].text,/合照.*（第一院區 8F）/);
 assert.match(board.find(item=>item.id==='night-last-call').text,/紅色錄音機/);
 assert.doesNotMatch(board.find(item=>item.id==='night-last-call').text,/017|支線/);
 assert.match(board.find(item=>item.id==='night-interview').text,/急診醫師/);
 worldRouter.activeZoneId='first_campus_8f';
 director.renderObjective();
-assert.doesNotMatch(board[0].text,/返回/);
+assert.match(board[0].text,/合照/);
+assert.doesNotMatch(board[0].text,/第一院區|（/,'a floor is named only from another one');
 assert.deepEqual(board.slice(1).map(item=>item.id),['room-investigation','night-interview']);
 assert.match(board[1].text,/病友畫廊.*失物匣/);
 assert.doesNotMatch(board[1].text,/支線|\d/);

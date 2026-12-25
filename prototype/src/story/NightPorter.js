@@ -3,7 +3,7 @@
 export const porterStops={
  first_campus_3f:{at:[8,0],name:'多出來的交班單',
    opening:'「行政室印了兩張轉送單。一張跟車，一張墊在枕頭底下。你看，兩張都蓋了明早四點零九分的章。」',
-   ask:'另一張呢？',reply:'「上聯寫空床，枕頭底下那張卻有人簽收。墨水還濕呢。你右手沾到什麼了？」'},
+   ask:'另一張呢？',reply:'「上聯寫空床，枕頭底下那張卻有人簽收。墨水還濕呢。你聞聞看。」'},
  first_campus_4f:{at:[0,-12],name:'床底的第三聲',
    opening:'「幫我聽一下。過這道縫，前輪一下，後輪一下。」他把煞車踩死。床底又響了一聲。',
    ask:'問他有沒有看過床底',reply:'「我趴下去看過。床底黏著一個點滴夾，夾著回程聯。每次我念到簽收人的姓，床板就響一下。」'},
@@ -41,7 +41,7 @@ function stopsHeard(e){
 }
 
 const carbon='兩張單據疊在一起，印章的缺口剛好吻合。04:09，上聯把床送走，回程聯把簽收人送回值班室。';
-const imprint='我拿名牌去壓空格。回程聯上浮出一排倒字，正好是我胸前那串員工編號。';
+const imprint='我拿名牌去壓空格。大小剛好。回程聯上浮出一排倒字，是員工編號，只看得清最前面三個：MED。';
 export function porterAccount(e){
  if(e['porter:imprint'])return imprint;
  return stopsHeard(e)>=2?carbon:'';
@@ -49,13 +49,13 @@ export function porterAccount(e){
 
 // Short, contextual lines leave the identity puzzle to the player.
 export function patrolLine(e={},zone,visit=0){
- if(e['porter:imprint'])return '「我守了這扇門一整晚。每次你拿編號簽退，走廊那頭就又來了一個你。」';
- if(stopsHeard(e)>=2)return '「看你手上的墨。你每簽收一次，他就得再推一趟。」';
+ if(e['porter:imprint'])return '「我守了這扇門一整晚。每次你寫『值班醫師』簽退，走廊那頭就又來了一個你。」';
+ if(stopsHeard(e)>=2)return '「看你手上那張紙。你每簽收一次，他就得再推一趟。」';
  if(stopsHeard(e))return '「他說推的是空床？那我點名的時候，是誰在枕頭底下答到？」';
  if(e['rule:keepsake:cleaner'])return '「那雙雨鞋我收過。鞋底那張紙，跟你名牌背面的缺口合得上。」';
  if(visit>1)return '「你剛才也問過時間。我才低頭看了一眼錶，你就換了一張臉。」';
  if(zone==='first_campus_4f')return '「聽見第三聲了嗎？推床過門檻只會響兩聲。」';
- if(zone==='first_campus_3f')return '「我放你進去的時候，你還戴著名牌。出來怎麼只剩一個別針？」';
+ if(zone==='first_campus_3f')return '「你上次從那扇門出來的時候，名牌上還有字。」';
  return '「四點零九分，推床過去一趟。奇怪，你怎麼還在這裡？」';
 }
 
@@ -87,7 +87,7 @@ export function talkToPorter(zone,manager,ui,next){
    onPrimary:()=>{
      record(id,stop.name+'　'+stop.reply);
      const lines=[{speaker:'夜班推床員',text:stop.reply}];
-     if(!count)lines.push({speaker:'內心',text:'他撕下半張回程聯塞進我手裡。04:09。這個時間，我在名牌上見過。'});
+     if(!count)lines.push({speaker:'內心',text:'他撕下半張回程聯塞進我手裡。04:09。316 的待辦清單上，也是這個時間。'});
      ui.showDialogue(lines,count&&!e['porter:imprint']?compare:close);
    },onSecondary:close
  });
