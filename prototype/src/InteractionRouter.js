@@ -25,6 +25,7 @@ import { photoSequence, sharedAlbum, FLOOR_PHOTO_KEYS } from './story/SharedMedi
 import { installExploration } from './ui/ExplorationPanel.js';
 import { explorePass } from './story/ExplorationFinds.js';
 import { useHint } from './story/CarriedItems.js';
+import { useFixture } from './art/Fixtures.js';
 
 export function installInteractions(runtime,events) {
   const {
@@ -337,6 +338,10 @@ export function installInteractions(runtime,events) {
       zone.inspectEastGlass(camera);
       if(identityLoopMode)noticeNightStation(station,true,true);
       else uiManager.showSubtitle('東岸病房',station.readEastBank('LI').line,6400);
+      return;
+    }
+    if(interactable.type==='room_fixture'){
+      if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId)useFixture(interactable,worldRouter.activeZoneInstance,{sound:soundManager,ui:uiManager});
       return;
     }
     if(interactable.type==='explore_prop'){exploration.use(interactable);return;}

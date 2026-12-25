@@ -11,6 +11,10 @@
 //     sign:{title:'放射科',code:'',subtitle:''},   // plaque over the first opening, corridor side
 //     floor:'floorTile', dado:0x4f6b60,           // painted lower wall, null for none
 //     lamps:[{x,z,color,power,reach}],            // real lights (few!); tubes are drawn for tubes:[[x,z,turned]]
+//     blind:{east:[z,...],south:[x,...]},          // doors that never open, painted on: no skirting across them
+//     borrow:['1f_records',...],                  // instead of new lights: take these rooms' lamps, one for
+//                                                 // each of lamps, while the player is nearer to this room
+//     cells:[[x1,z1,x2,z2],...],                  // furniture is drawn together, one mesh for each part of the room
 //     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
 //   });
 //
@@ -21,6 +25,8 @@ import * as THREE from 'three';
 import {addModel} from '../../art/NightFurnishings.js';
 import {asset} from '../../art/ArtDetails.js';
 import {face as stick,printed} from '../../art/LiftLanding.js';
+import {finishMaterial} from '../../art/FinishSurface.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V=THREE.Vector3,B=THREE.Box3;
 const LOW=.06;
@@ -270,7 +276,7 @@ export function addWing(zone,spec){
       for(const [p,q] of gaps(from-(axis==='x'?T:0),to+(axis==='x'?T:0),cuts[side]))brick(p,q,height/2,height);
       for(const [p,q,top] of cuts[side])brick(p,q,(top+height)/2,height-top);
     }
-    const runs=gaps(from,to,holes[side]);
+    const runs=gaps(from,to,[...holes[side],...(spec.blind?.[side]||[]).map(at=>[at-.59,at+.59])].sort((a,b)=>a[0]-b[0]));
     const lining=addModel(group,`wing-lining-${id}-${side}`,s=>{
       for(const [p,q] of runs){
         const mid=(p+q)/2,long=q-p;
@@ -285,7 +291,9 @@ export function addWing(zone,spec){
   }
   for(const [x,z,turned] of tubes)gf.buildCeilingLight(group,x,height-.05,z,.7,7,spec.tubeColor||0xe9efe2,!!turned);
   // Lights stay outside the hideable group: changing their number would rebuild every shader.
-  for(const lamp of lamps){
+  if(spec.borrow)wing.borrowed=lamps.map((lamp,i)=>({from:spec.borrow[i],nth:spec.borrow.slice(0,i).filter(name=>name===spec.borrow[i]).length,
+    home:null,here:{position:new V(lamp.x,lamp.y??height-.55,lamp.z),color:new THREE.Color(lamp.color??0xdfe8d8),power:lamp.power??11,reach:lamp.reach??8.5}}));
+  else for(const lamp of lamps){
     const light=new THREE.PointLight(lamp.color??0xdfe8d8,lamp.power??11,lamp.reach??8.5,lamp.decay??2);
     light.position.set(lamp.x,lamp.y??height-.55,lamp.z);light.name='WingLamp_'+id;zone.zoneGroup.add(light);wing.lights.push(light);
   }
@@ -341,6 +349,7 @@ export function addWing(zone,spec){
   const first=wing.openings[0];
   if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
   wing.parent=spec.parent||null;
+  if(spec.cells)wing.compact=()=>{wing.compact=null;drawTogether(wing,spec.cells);};
   return wing;
 }
 
@@ -395,6 +404,47 @@ export function clearDoorways(zone,root){
   return gone;
 }
 
+// A furnished room is some eighty pieces with one finish. The first time it is seen they
+// become a few meshes; the shapes are kept, so the next visit to the floor costs nothing.
+const together=new Map();
+function drawTogether(wing,cells){
+  const back=new THREE.Matrix4(),middle=new V(),finish=finishMaterial(),groups=cells.map(()=>[]);
+  wing.group.updateWorldMatrix(true,true);back.copy(wing.group.matrixWorld).invert();
+  wing.group.traverse(mesh=>{
+    if(!mesh.isMesh||mesh.isInstancedMesh||mesh.material!==finish||mesh.children.length||mesh.userData.interactable||!mesh.visible)return;
+    new B().setFromObject(mesh).getCenter(middle);
+    const i=cells.findIndex(([x1,z1,x2,z2])=>middle.x>=x1&&middle.x<=x2&&middle.z>=z1&&middle.z<=z2);if(i>=0)groups[i].push(mesh);
+  });
+  groups.forEach((list,i)=>{
+    if(list.length<2)return;
+    const key=wing.id+'/'+i+'/'+list.length;
+    if(!together.has(key)){
+      const parts=list.map(mesh=>mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(back,mesh.matrixWorld))),merged=mergeGeometries(parts);
+      parts.forEach(g=>g.dispose());merged.userData={sharedAsset:true};together.set(key,merged);
+    }
+    const one=new THREE.Mesh(together.get(key),finish);one.name='WingTogether_'+i;one.castShadow=one.receiveShadow=true;
+    for(const mesh of list)mesh.removeFromParent();
+    wing.group.add(one);
+  });
+}
+
+// Two rooms can share a lamp when nobody can stand in both. It burns where the player is
+// nearer, and is dimmed out before it changes places, so nobody sees it go.
+const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.max(z1-eye.z,0,eye.z-z2));
+function shareLamps(zone,eye){
+  for(const wing of zone.wings){
+    if(!wing.borrowed)continue;
+    const near=apart(wing.rect,eye);
+    for(const loan of wing.borrowed){
+      const owner=zone.wings.find(w=>w.id===loan.from),light=owner?.lights[owner.lights.length-1-loan.nth];if(!light)continue;
+      loan.home??={position:light.position.clone(),color:light.color.clone(),power:light.intensity,reach:light.distance};
+      const lead=apart(owner.rect,eye)-near+5,here=lead>0,place=here?loan.here:loan.home,power=place.power*Math.min(1,Math.abs(lead)/3);
+      if(loan.at!==here){loan.at=here;light.position.copy(place.position);light.color.copy(place.color);light.distance=place.reach;light.updateMatrixWorld();light.intensity=power;loan.power=power;}
+      else if(Math.abs(loan.power-power)>.03){light.intensity=power;loan.power=power;}
+    }
+  }
+}
+
 // A room round the corner costs nothing: it is drawn only from inside, or from
 // where its doorway can be looked through.
 export function showWings(zone,eye){
@@ -407,8 +457,9 @@ export function showWings(zone,eye){
       const along=o.axis==='x',far=((along?eye.z:eye.x)-o.outer)*-o.inside,aside=Math.abs((along?eye.x:eye.z)-o.center)-o.width/2;
       if(far>-.5&&aside<.6+Math.max(0,far)*4.6){seen=true;break;}
     }
-    wing.group.visible=seen;
+    wing.group.visible=seen;if(seen)wing.compact?.();
   }
+  shareLamps(zone,eye);
   // A room behind a room: from the inner one the outer one can be seen.
   for(const wing of zone.wings)if(wing.parent&&wing.group.visible)for(const outer of zone.wings)if(outer.id===wing.parent)outer.group.visible=true;
 }

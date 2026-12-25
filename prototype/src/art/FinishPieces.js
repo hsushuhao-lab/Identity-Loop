@@ -66,37 +66,6 @@ export const easyChair=(s,tone=hide)=>{
   s.rounded(0,.965,-.375,.34,.10,.05,.02,linen,-.17);s.of();
 };
 
-// ---- plants ------------------------------------------------------------------------------
-/** A pot of long arching leaves; h is the height it reaches. */
-export function foliagePot(s,h=1.35,pot=0x6d5a4a,seed=1){
-  s.of('paint');s.lathe(0,0,0,[[0,0],[.13,0],[.145,.02],[.185,.31],[.205,.33],[.205,.37],[.178,.37],[.172,.33]],pot,undefined,18);
-  s.cylinder(0,.012,0,.21,.19,.024,pot);
-  s.of('rubber');s.cylinder(0,.338,0,.17,.17,.02,0x241c16);
-  for(let k=0;k<3;k++){
-    const a=k*2.1+seed,r=.05,top=h*(.62+.17*k);
-    s.of('wood');s.tube([[Math.sin(a)*r,.34,Math.cos(a)*r],[Math.sin(a)*(r+.03),top*.6,Math.cos(a)*(r+.02)],[Math.sin(a+.4)*(r+.06),top,Math.cos(a+.4)*(r+.05)]],.012,0x5a4936,6);s.of();
-    for(let i=0;i<11;i++){
-      const t=.34+.66*i/10,yaw=i*2.4+k*1.3,y=.34+(top-.34)*t,L=(.34+.16*rnd(seed*9+i+k*20))*(1.1-.35*t);
-      s.blade(Math.sin(a+.4*t)*(r+.05*t),y,Math.cos(a+.4*t)*(r+.05*t),L,L*.30,yaw,.75-.25*rnd(i+k),.62+.3*rnd(i*3+k),[leaf,moss,0x567148][(i+k)%3]);
-    }
-  }
-  // A leaf that has gone.
-  s.blade(.05,.36,.06,.24,.07,2.2,-.1,.4,0x7d6b3f);
-}
-/** Low planting that fills a trough w by d, soil at height y. */
-export function bed(s,w,d,y,seed=3){
-  const n=Math.round(w*d*46);
-  for(let i=0;i<n;i++){
-    const x=(rnd(seed+i)-.5)*(w-.08),z=(rnd(seed*3+i*7)-.5)*(d-.06),L=.24+.24*rnd(seed+i*5);
-    for(let k=0;k<3;k++){
-      // Leaves arch over the rim but never into the wall behind the trough.
-      const yaw=i*1.7+k*2.1,lift=.95-.3*rnd(i+k),out=Math.cos(lift),free=(half,from,way)=>Math.abs(way)<.02?9:(half+.06-from*Math.sign(way))/(Math.abs(way)*out);
-      const long=Math.min(L*(1-.15*k),free(w/2,x,Math.sin(yaw)),free(d/2,z,Math.cos(yaw)));
-      s.blade(x,y,z,long,L*.24,yaw,lift,.42+.3*rnd(i*2+k),[leaf,moss,0x506f4c,0x5f7650][(i+k)%4],3);
-    }
-  }
-}
-
 // ---- wheelchair, folded and open --------------------------------------------------------------
 const Q=Math.PI/2;
 function wheel(s,x,y,z,r,out){
@@ -207,17 +176,6 @@ export function goodsRow(s,x0,x1,y,z,seed,face=1){
 export const mug=(s,x,y,z,c=white)=>{s.of('plain');s.lathe(x,y,z,[[.03,0],[.037,.012],[.038,.09],[.034,.09],[.033,.02]],c,undefined,12);s.ring(x+.043,y+.048,z,.024,.0055,c);s.of('rubber');s.cylinder(x,y+.074,z,.033,.033,.002,0x2a1b12);s.of();};
 export const papers=(s,x,y,z,turn=0,n=3)=>{s.of('plain');for(let i=0;i<n;i++)s.box(x+.006*(i%2),y+.0015+i*.003,z-.004*i,.21,.002,.29,i%3?paper:white,0,turn+.05*Math.sin(i*4));s.of();};
 export const clipboard=(s,x,y,z,turn=0)=>{s.of('wood');s.box(x,y+.004,z,.23,.006,.32,oak,0,turn);s.of('plain');s.box(x,y+.0085,z+.006,.205,.002,.28,paper,0,turn);s.of('metal');s.box(x-Math.sin(turn)*.13,y+.014,z-Math.cos(turn)*.13,.09,.016,.03,steel,0,turn);s.of();};
-/** A spray of small flowers in a vase. */
-export function vase(s,x,y,z,seed=1,tall=.36){
-  s.of('paint');s.lathe(x,y,z,[[.045,0],[.06,.04],[.062,.10],[.036,.17],[.044,.2],[.036,.2]],0x4b6660,undefined,14);
-  for(let i=0;i<9;i++){
-    const a=i*2.4+seed,r=.05+.075*rnd(seed+i),h=tall*(.72+.4*rnd(seed*2+i)),tx=x+Math.sin(a)*r,tz=z+Math.cos(a)*r,ty=y+.16+h*.72;
-    s.of('leaf');s.tube([[x,y+.16,z],[x+Math.sin(a)*r*.4,y+.16+h*.4,z+Math.cos(a)*r*.4],[tx,ty,tz]],.0028,moss,3);
-    s.of('plain');for(let k=0;k<5;k++){const b=k*1.257+i;s.oval(tx+Math.sin(b)*.021,ty+.005,tz+Math.cos(b)*.021,.018,.007,.018,i%4===3?0xb79b63:0xcfcab8);}s.oval(tx,ty+.011,tz,.010,.008,.010,straw);s.of();
-    if(i%2)s.blade(x+Math.sin(a)*.02,y+.19,z+Math.cos(a)*.02,.17,.035,a+.5,.9,.3,leaf,3);
-  }
-}
-
 // ---- cloth on hooks and rails -----------------------------------------------------------------------
 /** A coat on its hanger, collar at height top. Seen along yaw: 0 shows its front to +Z. */
 export function coatHung(s,x,top,z,c=white,yaw=0,long=.92){

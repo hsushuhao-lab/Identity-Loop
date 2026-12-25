@@ -126,19 +126,7 @@ function printer() {
  for(let i=0;i<3;i++) box(g,.15,.08+i*.019,.218,.07,.005,.006,'dark','Vent opening',.002);
  return g;
 }
-function plant() {
- const g=group('plant');
- mesh(g,new THREE.CylinderGeometry(.16,.115,.3,24),'ivory',0,.15,0,'Ceramic planter');
- mesh(g,new THREE.CylinderGeometry(.144,.144,.012,24),'soil',0,.298,0,'Potting soil');
- for(let i=0;i<10;i++) {
-  const angle=i*2.399, height=.60+(i%4)*.12, x=Math.cos(angle)*.23,z=Math.sin(angle)*.23;
-  rod(g,[0,.30,0],[x*.7,height,z*.7],.005,'leaf','Petiole');
-  const shape=new THREE.Shape(); shape.moveTo(0,0);shape.bezierCurveTo(-.10,.1,-.08,.25,0,.34);shape.bezierCurveTo(.08,.25,.10,.10,0,0);
-  const leaf=mesh(g,new THREE.ShapeGeometry(shape,8),'leaf',x*.7,height,z*.7,'Lanceolate leaf');leaf.rotation.set(-.4,angle,-.6);
- }
- return g;
-}
-const models={officeChair:chair(),workDesk:desk(),storageCabinet:cabinet(),hospitalBed:bed(),bench:bench(),printer:printer(),plant:plant()};
+const models={officeChair:chair(),workDesk:desk(),storageCabinet:cabinet(),hospitalBed:bed(),bench:bench(),printer:printer()};
 const output=new URL('../public/assets/models/',import.meta.url);await mkdir(output,{recursive:true});
 for(const [name, scene] of Object.entries(models)) {
  const data=await new GLTFExporter().parseAsync(scene,{binary:true});

@@ -10,6 +10,8 @@ import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {layoutFor,isInteractive,MODEL_SIZE,WALL_MODELS,SOLID_FURNITURE,EXPLORE_TYPE} from './ExplorationLayout.js';
 import {FINDS,PUZZLES,hasFind,puzzleSolved,toggleOn} from '../story/ExplorationFinds.js';
 import {MODELS,TOPPERS,BACK,WALL} from './ExplorationModels.js';
+import {addModel} from './NightFurnishings.js';
+import {trough} from './Greenery.js';
 
 let source=null;
 // The save the props mirror (collected, opened, switched on). Set once at start-up.
@@ -192,6 +194,10 @@ export function installExplorationProps(zone,zoneId){
       const {geometry}=buildGeometry(entry,{});
       geometry.rotateY(entry.yaw).translate(entry.x,0,entry.z);
       dressing.raw(geometry);
+      if(entry.model==='planter'){
+        const green=addModel(group,'explore-greens-'+entry.id.length%3,s=>trough(s,.90,.26,.432,2+entry.id.length%3,[.22,.42,.58,.58]));
+        green.name='Garden_Foliage';green.position.set(entry.x+Math.sin(entry.yaw)*(BACK+.18),0,entry.z+Math.cos(entry.yaw)*(BACK+.18));green.rotation.y=entry.yaw;
+      }
       continue;
     }
     const built=buildGeometry(entry,{open:false});

@@ -8,6 +8,7 @@ import {nightTransfer} from './art/NightTransfer.js';
 import { porterStops } from './story/NightPorter.js';
 import {addRestingGuard,postWitness,witnessInView,installWitnesses,addClinicStaff,addStaff} from './art/NightWitnesses.js';
 import {clinicStaff} from './story/WardWitnesses.js';
+import {tendRooms} from './world/ZoneModules.js';
 import { gameState } from './core/GameState.js';
 import { soundManager } from './audio/SoundManager.js';
 import { comfort } from './player/ComfortSettings.js';
@@ -28,6 +29,7 @@ export function createFrameLoop(runtime,helpers,linear) {
   const clock = new THREE.Clock();
   const reducedMotionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let shiftLight=1;
+  const workPlace=new THREE.Vector3();
   function syncOutputGrading(now) {
     output.uniforms.uTime.value = comfort.get('staticPaint') ? 0 : (now * 0.001) % 1000;
     output.uniforms.uShock.value = nightScareDirector.shockLevel;
@@ -142,6 +144,15 @@ export function createFrameLoop(runtime,helpers,linear) {
       worldRouter.scareCast?.schedule.tick(delta,worldRouter.activeZoneInstance);
     }
     worldRouter.update(delta);
+    if(worldRouter.activeZoneInstance?.zoneGroup){
+      const work=identityRouteDirector?.boundTarget?.object,place=work?.getWorldPosition?.(workPlace)||null;
+      tendRooms(worldRouter.activeZoneInstance,worldRouter.activeZoneId,delta,{
+        seed:identityManager?.runSave?.runSeed||0,controller,sound:soundManager,torch:torchSwitch.checked&&torch.intensity>1,avoid:place,
+        scares:document.getElementById('rounds-scares')?.checked!==false,calm:!!reducedMotionQuery?.matches,
+        quiet:controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!controller.mouseLookBlocked()&&!identityRouteDirector?.busy&&
+          !gameState.getFlag('PHONE_RING_ACTIVE')&&!runtime.stalkerEncounters?.busy&&!nightThreatDirector?.active&&!nightScareDirector?.stalker?.active
+      });
+    }
     const stop=porterStops[worldRouter.activeZoneId];
     if(sightings||stop){
       const quiet=(exploring?rounds.canAct():canInspect())&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE');
