@@ -4,6 +4,9 @@
 import {addWing} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import {installLobbyWings} from './LobbyWings.js';
+import {installDispensers} from './WaterDispensers.js';
+export {tendRooms} from './RoomLife.js';
+import {groundClinics,secondClinics,upperClinics} from './ClinicRooms.js';
 
 const H=Math.PI/2,P=Math.PI,{words,printed}=K;
 const doc=(id,label,documentTitle,...pages)=>({id:'WING_'+id,type:'archive_document',label,documentTitle,pages});
@@ -458,11 +461,11 @@ function waterRoom(zone){
 }
 
 const floors={
-  first_campus_1f:installLobbyWings,first_campus_2f:radiology,first_campus_3f:teachingFloor,first_campus_4f:therapy,first_campus_8f:gallery,skybridge:lookout,
-  second_campus_1f:handoverFloor,second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
+  first_campus_1f:zone=>{installLobbyWings(zone);groundClinics(zone);},first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:therapy,first_campus_8f:gallery,skybridge:lookout,
+  second_campus_1f:zone=>{handoverFloor(zone);secondClinics(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };
 
 /** Adds the new rooms of one floor. Call once, after the floor and its fixed
  * furniture stand and before the walls are papered. */
-export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);}
+export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);}

@@ -173,7 +173,7 @@ function shapes() {
     mark:()=>count,
     move(from,at){const P=store.position;for(let i=from;i<count;i++){const q=at(P[i*3],P[i*3+1],P[i*3+2]);P[i*3]=q[0];P[i*3+1]=q[1];P[i*3+2]=q[2];}},
     ring:(x,y,z,r,wire,c,rx=0,ry=0,around=wire<.006?4:7)=>put(again('t'+r+'|'+wire+'|'+around,()=>part(new THREE.TorusGeometry(r,wire,around,r<.09?14:24))),c,x,y,z,rx,ry),
-    oval:(x,y,z,rx,ry,rz,c,wear)=>put(again('o'+rx+'|'+ry+'|'+rz,()=>part(new THREE.SphereGeometry(1,Math.max(rx,ry,rz)<.03?6:16,Math.max(rx,ry,rz)<.03?4:10).scale(rx,ry,rz))),c,x,y,z,0,0,0,wear),
+    oval:(x,y,z,rx,ry,rz,c,wear)=>put(again('o'+rx+'|'+ry+'|'+rz,()=>part(new THREE.SphereGeometry(1,...(Math.max(rx,ry,rz)<.03?[6,4]:Math.max(rx,ry,rz)<.10?[10,7]:[16,10])).scale(rx,ry,rz))),c,x,y,z,0,0,0,wear),
     lathe:(x,y,z,profile,c,wear,sides=24)=>put(again('l'+sides+'|'+profile,()=>{const g=new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),sides);g.normalizeNormals();return part(g);}),c,x,y,z,0,0,0,wear),
     sheet(x,y,z,width,depth,c,yaw,fold){
       const g=new THREE.PlaneGeometry(width,depth,6,6).rotateX(-Math.PI/2);

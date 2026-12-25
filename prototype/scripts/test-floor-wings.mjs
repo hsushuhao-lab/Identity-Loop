@@ -13,7 +13,7 @@ const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js');
 const {installHidingSpots}=await import('../src/art/HidingSpots.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js');
 
-const WANT={first_campus_1f:3,first_campus_2f:2,first_campus_3f:2,first_campus_4f:1,first_campus_8f:2,skybridge:1,second_campus_1f:2,second_campus_2f:1,
+const WANT={first_campus_1f:4,first_campus_2f:3,first_campus_3f:2,first_campus_4f:1,first_campus_8f:2,skybridge:1,second_campus_1f:3,second_campus_2f:1,
   second_campus_5f:1,phantom_6f:1,b1_dispatch_hub:2,b2_archive:1,ward_service_annex:1};
 const HIDING=['first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const only=process.argv[2]?.split(',');
@@ -66,7 +66,7 @@ for(const zoneId of Object.keys(WANT)){
         const names=chain(m,zone.zoneGroup);
         if(names.includes('FloorWing_'+wing.id)||/ExteriorCampus|Hillside|Skirting|SmallPropContacts|CeilingGrid/.test(names)||m.material?.visible===false||m.material?.opacity===0)return;
         // Panelling, skirting and rails run up to the frame and stop behind it.
-        const runs=/NightWardJoinery|WingLining|ArtRoot_Bridge$/.test(names)||!names&&m.geometry.parameters?.height<1.3||/^BufferGeometry$/.test(m.geometry.type)&&!names;
+        const runs=/NightWardJoinery|WingLining|ArtRoot_Bridge$|^VerticalCore_\w+$/.test(names)||!names&&m.geometry.parameters?.height<1.3||/^BufferGeometry$/.test(m.geometry.type)&&!names;
         for(const [what,frame] of volumes){
           const volume=frame.clone();if(runs&&what==='doorway'){volume.min[u]+=.06;volume.max[u]-=.06;volume.max.y-=.06;}
           const size=new B().setFromObject(m);if(size.isEmpty()||!size.intersectsBox(volume))continue;

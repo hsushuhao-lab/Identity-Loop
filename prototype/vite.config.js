@@ -108,7 +108,7 @@ export default defineConfig({
             'StalkerEncounters.js',
             'StalkerProps.js'
           ]);
-          const artLazy = new Set(['OpeningArtPack.js', 'BedsidePatientArt.js', 'NightGuard.js', 'WingKit.js', 'WingRooms.js', 'LobbyWings.js', 'BridgeHall.js', 'DutyRooms.js', 'FittedPieces.js']);
+          const artLazy = new Set(['OpeningArtPack.js', 'BedsidePatientArt.js', 'NightGuard.js', 'WingKit.js', 'WingRooms.js', 'LobbyWings.js', 'BridgeHall.js', 'DutyRooms.js', 'FittedPieces.js', 'ClinicKit.js', 'ClinicRooms.js', 'WaterDispensers.js', 'RoomLife.js']);
           const worldSharedLow = new Set(['CollisionFactory.js', 'SignAnchor.js', 'AnnieMannequin.js']);
 
           if (norm.endsWith('/src/art/OpeningArtPack.js')) return 'opening-pack';

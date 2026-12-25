@@ -133,9 +133,9 @@ export function installClinicWing(zone){
     furnish(zone,room);
   }
   SignAnchor.buildWallPlaque({scene:root,x:-8,y:2.76,z:-3.26,width:2.74,height:.54,
-    code:'2F',title:'← 門診區　　　急診 →',header:'青嶺醫療中心　／　第一院區',subtitle:'201 家庭醫學科・202 眼科　　　　檢傷站'});
+    code:'2F',title:'← 門診區　　　急診 →',header:'青嶺醫療中心　／　第一院區',subtitle:'201–208 門診　　　　檢傷站'});
   SignAnchor.buildHangingSign({scene:root,x:-11.97,y:2.72,z:0,rotationY:Math.PI/2,
-    text:'↑ 門診區　201 家醫科・202 眼科',reverseText:'↑ 電梯大廳・急診檢傷'});
+    text:'↑ 門診區　201–208',reverseText:'↑ 電梯大廳・急診檢傷'});
   SignAnchor.buildHangingSign({scene:root,x:-18,y:2.78,z:.16,rotationY:-Math.PI/2,
-    text:'電梯大廳・急診檢傷　↑',reverseText:'202 眼科　／　候診區'});
+    text:'電梯大廳・急診檢傷　↑',reverseText:'↑ 203–208 診間'});
 }
