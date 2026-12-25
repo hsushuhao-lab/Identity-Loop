@@ -74,7 +74,7 @@ export function createFrameLoop(runtime,helpers,linear) {
     }
     updateAir(torch,torchSwitch.checked?torch.intensity/8.2:0,delta,reducedMotionQuery?.matches,qualitySettings.mode==='performance');
     animateCabinets(worldRouter.activeZoneInstance,delta);
-    moveDoors(worldRouter.activeZoneInstance,delta,reducedMotionQuery?.matches);
+    moveDoors(worldRouter.activeZoneInstance,delta,reducedMotionQuery?.matches,performance.now(),controller.position);
     runtime.ownHands?.update(delta,!!runtime.stalkerEncounters?.busy);
     if(identityLoopMode&&!exploring){
       const zone=worldRouter.activeZoneInstance;

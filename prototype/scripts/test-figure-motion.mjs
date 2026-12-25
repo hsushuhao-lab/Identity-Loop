@@ -116,6 +116,10 @@ check('a door: shut or open at once, its leaf takes its time, and nothing is lef
   // Changed its mind half way, and left the floor half way.
   door.setClosed(true);for(let i=0;i<24;i++)moveDoors(zone,.016,false,now+=16);const half=door.hinge.rotation.y;assert(half<-.2&&half>-1.5);
   zone.doorsLive=performance.now();door.setClosed(false);assert.equal(door.hinge.rotation.y,half);moveDoors(zone,.016,false,performance.now()+5000);assert.equal(door.hinge.rotation.y,-Math.PI/2);assert.equal(zone.doorsTravelling.length,0);
+  // It opens towards the player: at no moment does it pass through the eyes, and it still ends open.
+  door.hinge.rotation.y=0;door.closed=true;zone.doorsLive=now=performance.now();door.setClosed(false);const eye=V(.1,1.7,.75);let seen=0,steps=0;const p=V();
+  while(zone.doorsTravelling.length&&steps++<200){moveDoors(zone,.016,false,now+=16,eye);zone.zoneGroup.updateMatrixWorld(true);for(let x=.05;x<=door.width;x+=.05){door.hinge.localToWorld(p.set(x,1.7,0));if(Math.hypot(p.x-eye.x,p.z-eye.z)<.30)seen++;}}
+  assert.equal(seen,0,'through the head');assert.equal(door.hinge.rotation.y,-Math.PI/2);
   // Reduced motion: as before.
   moveDoors(zone,.016,true);door.setClosed(true);assert.equal(door.hinge.rotation.y,0);
   for(const opening of [true,false]){assert.equal(leafAt(0,opening),0);assert.equal(leafAt(1,opening),1);let was=0;for(let t=0;t<=1;t+=.01){const v=leafAt(t,opening);assert(v>-.001&&v<1.03&&v>was-.02);was=v;}}

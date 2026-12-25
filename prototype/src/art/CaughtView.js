@@ -27,7 +27,7 @@ export class CaughtView{
   constructor({camera,controller,scars=1,still=false,room=.28}={}){
     Object.assign(this,{camera,controller,still,room});this.down=0;this.pitch=0;
     this.group=new THREE.Group();this.group.name='CaughtView';this.group.renderOrder=2;camera?.add?.(this.group);
-    this.arm=new OwnArm({side:-1,near:true,pose:'splay'});this.group.add(this.arm.root);
+    this.arm=new OwnArm({side:-1,near:true,shade:.92,pose:'splay'});this.group.add(this.arm.root);
     this.badge=ownBadge(scars,{near:true});this.badge.visible=false;this.group.add(this.badge);
     this.e=V(0,0,0);this.w=V(0,0,0);this.p=V(0,0,0);this.v=[];
   }

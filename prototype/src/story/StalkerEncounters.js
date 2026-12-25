@@ -754,7 +754,9 @@ export class StalkerEncounters{
         this.placeFigure(dt,'strike',0,Math.min(1,t/.55));
         // Keep him an arm and a blade away from the lens, so the cut is seen and not looked through.
         const dx=b.position.x-c.position.x,dz=b.position.z-c.position.z,gap=Math.hypot(dx,dz)||1e-3;
-        if(gap<1.25)this.figure.root.position.set(c.position.x+dx/gap*1.25,this.floorY,c.position.z+dz/gap*1.25);
+        // He was closer while he held the knife over it: he steps back for the swing.
+        cut.from??=Math.min(gap,1.25);const s=Math.min(1,t/.24),keep=cut.from+(1.25-cut.from)*s*s*(3-2*s);
+        if(gap<1.25)this.figure.root.position.set(c.position.x+dx/gap*keep,this.floorY,c.position.z+dz/gap*keep);
       }
       if(!cut.slashed&&t>=T.cutStrike){
         cut.slashed=true;

@@ -49,10 +49,10 @@ function upperGeometry(side,beyond=.02,seed=3){
 }
 
 export class OwnArm{
-  /** near: seen in the player's own view, right in front of the torch, so everything on it is darker. */
-  constructor({side=1,bare=false,sleeve=0xe6e3d6,skin=0xc09a80,pose='rest',near=false,grime=0,upper=false,tail=.02}={}){
+  /** near: seen in the player's own view. shade: right in front of the torch everything on it has to be darker. */
+  constructor({side=1,bare=false,sleeve=0xe6e3d6,skin=0xc09a80,pose='rest',near=false,shade=.36,grime=0,upper=false,tail=.02}={}){
     this.side=side;this.root=new THREE.Group();this.root.name='OwnArm';
-    const dim=c=>near?new THREE.Color(c).multiplyScalar(.36):new THREE.Color(c);
+    const dim=c=>near?new THREE.Color(c).multiplyScalar(shade):new THREE.Color(c);
     this.skin=skinMaterial(dim(skin));this.cloth=new THREE.MeshStandardMaterial({name:'OwnArm/Sleeve',color:dim(sleeve),map:cotton(),bumpMap:cotton(),bumpScale:.0014,vertexColors:true,roughness:.92});
     this.wrist=new THREE.Group();this.wrist.position.y=-WRIST;this.root.add(this.wrist);
     this.hand=new HumanHand({side,material:this.skin,pose,name:'OwnArm_Hand'});this.wrist.add(this.hand.mesh);
@@ -117,7 +117,7 @@ export function ownBadge(scars=1,{near=false}={}){
     for(let i=0;i<length;i++)for(let j=-2;j<=2;j++){const x=Math.round(x0+i),y=Math.round(y0+i*slope+j+Math.sin(i*.5)*.4);if(x<2||x>w-3||y<17||y>h-3)continue;const deep=j===0?[92,88,78]:Math.abs(j)===1?[140,136,124]:[238,236,226];if(Math.abs(j)<2||next()>.55)bytes.set([...deep,255],(y*w+x)*4);}
   }
   const map=new THREE.DataTexture(bytes,w,h);map.colorSpace=THREE.SRGBColorSpace;map.flipY=true;map.magFilter=map.minFilter=THREE.LinearFilter;map.needsUpdate=true;
-  const set=new THREE.Group();set.name='OwnBadge';const dim=near?.42:1;
+  const set=new THREE.Group();set.name='OwnBadge';const dim=1;
   const card=new THREE.Mesh(new THREE.BoxGeometry(.092,.060,.0024),[0,1,2,3,4,5].map(i=>i===4?new THREE.MeshStandardMaterial({map,color:new THREE.Color(dim,dim,dim),roughness:.42}):new THREE.MeshStandardMaterial({color:new THREE.Color(.72*dim,.71*dim,.66*dim),roughness:.5})));card.name='OwnBadge_Card';set.add(card);
   const clip=new THREE.Mesh(new THREE.BoxGeometry(.020,.022,.007),new THREE.MeshStandardMaterial({color:new THREE.Color(.45*dim,.47*dim,.46*dim),metalness:.6,roughness:.35}));clip.position.set(0,.036,-.001);set.add(clip);
   if(near)set.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.frustumCulled=false;}});
