@@ -66,6 +66,30 @@ function open(sceneId,zoneId,spawn,wardOpen=false){
   return {zone,zoneId,controller,director,run,step,sceneId};
 }
 
+// A reflection drawn behind the thing it is reflected in is never seen by anybody.
+for(const [surface,zoneId,spawn,find] of [
+  ['photo','first_campus_8f',null,'IdentityHistoryGroupPhoto'],['window','first_campus_2f','first_2f_lift','Stalker_NightPane'],
+  ['window','first_campus_4f',null,'Stalker_NightPane'],['lift','second_campus_5f','second_5f_lift',[72.15,1.2,9.7]]
+])check(`${zoneId}: his reflection lies on the ${surface}, in plain sight`,()=>{
+  const f=open('ward_5f',zoneId,spawn),{controller:c,director:d,zone}=f;d.doc=globalThis.document;f.step(1);
+  const at=new THREE.Vector3();
+  if(typeof find==='string')zone.zoneGroup.getObjectByName(find).getWorldPosition(at);else at.set(...find);
+  let shown=null;
+  for(let i=0;i<64&&!shown;i++){
+    const a=i*Math.PI/32,x=at.x+Math.sin(a)*2.2,z=at.z+Math.cos(a)*2.2;
+    if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;
+    c.teleport(x,1.7,z,Math.atan2(x-at.x,z-at.z));
+    d.cues.play('reflection',{surface,round:1});
+    const pane=zone.zoneGroup.getObjectByName('Stalker_Reflection');assert(pane,'he is drawn');
+    zone.zoneGroup.updateMatrixWorld(true);
+    const ray=new THREE.Raycaster(),to=pane.getWorldPosition(new THREE.Vector3()),from=new THREE.Vector3(x,1.7,z);
+    ray.set(from,to.clone().sub(from).normalize());
+    const first=ray.intersectObject(zone.zoneGroup,true).find(hit=>hit.object.visible&&hit.object.material?.opacity!==0||hit.object===pane);
+    if(first?.object===pane)shown=true;
+  }
+  assert(shown,'something solid is in front of him');
+});
+
 for(const [sceneId,zoneId,spawn,wardOpen] of FLOORS){
   check(`${zoneId}: ${sceneId} stages, he keeps to the floor, and a catch ends on free floor`,()=>{
     const f=open(sceneId,zoneId,spawn,wardOpen);

@@ -50,16 +50,18 @@ async function start(mobile, identity) {
   assert.equal(new URL(actual,base).href,entryUrl.href,'The entry changed while testing');
   return context;
 }
+// The shift opens on a scene of its own, so the director is still busy here; checkpoint() leaves it.
 async function ready() {
-  await page.waitForFunction(() => window.__storyQA?.identityRouteDirector && !window.__storyQA.identityRouteDirector.busy, null, {timeout:120000});
+  await page.waitForFunction(() => window.__storyQA?.identityRouteDirector?.step && !!window.__storyQA.worldRouter.activeZoneInstance && !document.getElementById('asset-loading-mask'), null, {timeout:120000});
 }
 async function checkpoint(story) {
   await page.evaluate(async story => {
     const q = window.__storyQA, d = q.identityRouteDirector, m = q.identityManager;
-    q.uiManager.closeAllTransientOverlays(); q.uiManager.dialogueSequence = null;
+    d.removeInteractionTarget(); q.uiManager.closeAllTransientOverlays(); q.uiManager.dialogueSequence = null; q.uiManager.closeStoryChoice(false);
     clearTimeout(q.uiManager.subtitleTimer); q.uiManager.subtitleEl.classList.remove('visible');
     const step = story ? 'M4' : 'M2';
     m.runSave.currentRouteStep = m.route.indexOf(step); m.runSave.currentMilestone = step; m.save();
+    d.busy = false;
     await d.loadCurrentStep({forceLoad:true});
     if (story) { d.beatIndex = 3; await d.placeBeat({forceLoad:true}); }
     q.uiManager.dialogueSequence=null;
@@ -151,7 +153,7 @@ async function snapshot(story) {
       pad:q.hospitalSimulation.data.wheelchairPad,pushed:q.gameState.getFlag('CHEN_WHEELCHAIR_PUSHED')===true,
       step:q.identityRouteDirector.step,beat:q.identityRouteDirector.beatIndex,
       occupied:c.checkCollision(pos[0],pos[2]),
-      coat:q.identityManager.runSave.story.flags.CHEN_M4_COAT,
+      coat:q.identityManager.runSave.story?.flags?.CHEN_M4_COAT,
       evidence:!!q.identityManager.runSave.evidence['route:M4:3']};
   }, story);
 }

@@ -258,6 +258,12 @@ export class IdentityRouteDirector {
     // 謝玉琴 is in the archive tonight. Nobody has to borrow its key first.
     if(this.step==='ZHANG_3F_ARCHIVE'||this.step==='LI_3F_EVIDENCE')this.gameState.setFlag('ARCHIVE_ACCESS_KEY',true);
     if(this.manager.currentIdentity==='LI')this.gameState.setFlag('LI_2117_PATROL_ACTIVE',this.step==='LI_2117_PATROL');
+    // The chair marks itself once it stands still, which can be after the next chapter was saved.
+    if(this.manager.currentIdentity==='CHEN'&&this.step!=='M4'&&this.manager.runSave.evidence['route:M4:3']&&
+      !this.worldRouter.activeZoneInstance?.chenChairMoving){
+      this.gameState.setFlag('CHEN_WHEELCHAIR_PUSHED',true);
+      this.gameState.setFlag('CHEN_WHEELCHAIR_BLOCKING',false);
+    }
 
     if (this.step === 'M6') {
       // M6 must be reached by a real elevator hijack, never by selecting 6F.

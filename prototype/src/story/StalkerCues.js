@@ -225,25 +225,44 @@ export class StalkerCues{
     const dx=p.x-centre.x,dz=p.z-centre.z,alongX=size.x<size.z||(Math.abs(size.x-size.z)<.05&&Math.abs(dx)>Math.abs(dz));
     const normal=alongX?new THREE.Vector3(Math.sign(dx)||1,0,0):new THREE.Vector3(0,0,Math.sign(dz)||1);
     const canvas=this.d.doc?.createElement?.('canvas');const c=canvas?.getContext?.('2d');if(!c)return false;
-    canvas.width=256;canvas.height=512;
-    c.filter='blur(2.2px)';
-    c.fillStyle='rgba(16,20,19,.95)';c.beginPath();c.ellipse(120,74,25,33,0,0,7);c.fill();
-    c.fillStyle='rgba(222,221,208,.92)';c.beginPath();c.moveTo(92,118);c.quadraticCurveTo(120,102,148,118);c.lineTo(178,214);c.lineTo(166,300);c.lineTo(172,424);c.lineTo(76,424);c.lineTo(80,300);c.lineTo(64,214);c.closePath();c.fill();
-    c.fillStyle='rgba(20,26,28,.9)';c.fillRect(94,424,20,72);c.fillRect(130,424,20,72);
-    c.fillStyle='rgba(245,247,244,.95)';c.fillRect(132,150,25,14);
-    c.strokeStyle='rgba(228,236,238,.98)';c.lineWidth=4;c.beginPath();c.moveTo(172,296);c.lineTo(186,424);c.stroke();
+    canvas.width=512;canvas.height=1024;
+    // A reflection only adds light: he is drawn pale, and every dark line is cut out of him.
+    c.filter='blur(3px)';
+    const fade=c.createLinearGradient(0,230,0,900);fade.addColorStop(0,'rgba(226,222,204,.95)');fade.addColorStop(.62,'rgba(212,208,192,.86)');fade.addColorStop(1,'rgba(190,190,178,0)');
+    c.fillStyle='rgba(206,196,174,.9)';c.fillRect(238,196,36,50);
+    c.beginPath();c.ellipse(256,158,40,56,0,0,7);c.fill();
+    c.fillStyle=fade;c.beginPath();c.moveTo(232,232);c.quadraticCurveTo(168,244,150,286);c.lineTo(126,560);c.lineTo(160,572);c.lineTo(166,880);c.lineTo(346,880);c.lineTo(352,572);c.lineTo(390,556);c.lineTo(362,286);c.quadraticCurveTo(344,244,280,232);c.closePath();c.fill();
+    c.fillStyle='rgba(206,196,174,.85)';c.beginPath();c.ellipse(380,582,15,24,.1,0,7);c.fill();c.beginPath();c.ellipse(136,584,14,24,-.1,0,7);c.fill();
+    c.globalCompositeOperation='destination-out';c.strokeStyle='#000';c.fillStyle='#000';c.lineCap='round';
+    // Hair over the brow, and no features under it: only the hollows of the eyes.
+    c.filter='blur(5px)';c.beginPath();c.moveTo(206,150);c.quadraticCurveTo(212,84,256,84);c.quadraticCurveTo(300,84,306,150);c.quadraticCurveTo(286,118,256,122);c.quadraticCurveTo(226,118,206,150);c.fill();
+    c.globalAlpha=.6;for(const x of [241,272]){c.beginPath();c.ellipse(x,156,8,5,0,0,7);c.fill();}
+    c.globalAlpha=1;c.filter='blur(2px)';
+    c.beginPath();c.moveTo(238,236);c.lineTo(256,352);c.lineTo(274,236);c.closePath();c.fill();
+    c.lineWidth=5;for(const line of [[256,352,256,880],[176,318,162,566],[336,318,350,566],[238,240,216,300,256,366],[274,240,296,300,256,366]]){c.beginPath();c.moveTo(line[0],line[1]);for(let k=2;k<line.length;k+=2)c.lineTo(line[k],line[k+1]);c.stroke();}
+    c.lineWidth=3;c.strokeRect(290,352,38,20);
+    c.globalCompositeOperation='source-over';c.filter='blur(1.4px)';
+    c.fillStyle='rgba(240,243,240,.98)';c.beginPath();c.moveTo(376,604);c.lineTo(388,602);c.lineTo(410,812);c.lineTo(402,842);c.closePath();c.fill();
     const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
-    const tall=Math.min(surface==='photo'?1.05:1.5,Math.max(.3,(box.max.y-box.min.y)*.82)),mesh=new THREE.Mesh(new THREE.PlaneGeometry(tall/2,tall),
+    // Right behind the player in a small pane: chest and head fill it, out of focus.
+    const near=surface==='window',high=box.max.y-box.min.y;
+    if(near){
+      const copy=this.d.doc.createElement('canvas'),k=copy.getContext('2d');copy.width=copy.height=512;
+      if(k){k.filter='blur(7px)';k.drawImage(canvas,56,60,400,400,0,0,512,512);map.image=copy;}
+    }
+    const tall=near?high*.94:Math.min(surface==='photo'?1.05:1.5,Math.max(.3,high*.82)),wide=near?tall:tall/2;
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(wide,tall),
       new THREE.MeshBasicMaterial({map,transparent:true,opacity:0,depthWrite:false,fog:false}));
     const face=normal.clone().multiplyScalar((alongX?size.x:size.z)/2+.02);
     // Over the player's own shoulder in the reflection.
-    const side=new THREE.Vector3(normal.z,0,-normal.x),reach=Math.max(0,Math.min(.55,(alongX?size.z:size.x)/2-tall/4));
-    mesh.position.copy(centre).add(face).addScaledVector(side,reach*.6);
-    mesh.position.y=surface==='photo'?centre.y-.02:Math.max(box.min.y+tall/2,d.floorY+.35+tall/2);
+    const side=new THREE.Vector3(normal.z,0,-normal.x),reach=Math.max(0,Math.min(.55,(alongX?size.z:size.x)/2-wide/2));
+    // In the photograph he stands in the empty corridor at its left edge, one more than were there.
+    mesh.position.copy(centre).add(face).addScaledVector(side,surface==='photo'?-(alongX?size.z:size.x)*.415:reach*(surface==='lift'?.95:.6));
+    mesh.position.y=surface==='photo'?centre.y-.1:near?box.min.y+tall/2:Math.max(box.min.y+tall/2,d.floorY+.35+tall/2);
     mesh.rotation.y=Math.atan2(normal.x,normal.z);mesh.renderOrder=4;mesh.name='Stalker_Reflection';
     d.zone.zoneGroup.add(mesh);
     this.pane?.dispose();
-    const pane=this.pane={mesh,t:0,at:mesh.getWorldPosition(new THREE.Vector3()),
+    const pane=this.pane={mesh,t:0,most:near?.4:.62,at:mesh.getWorldPosition(new THREE.Vector3()),
       dispose:()=>{mesh.removeFromParent();mesh.geometry.dispose();map.dispose();mesh.material.dispose();if(this.pane===pane)this.pane=null;}};
     return true;
   }
@@ -253,7 +272,7 @@ export class StalkerCues{
     pane.t+=dt;
     const f=this.d.forward(),p=this.player,dx=pane.at.x-p.x,dz=pane.at.z-p.z,far=Math.hypot(dx,dz)||1e-3,looking=(dx*f.x+dz*f.z)/far;
     // Turn round and there is nobody; look back and he is still in the glass.
-    const want=looking>.35&&far<6.5?.62:0;
+    const want=looking>.35&&far<6.5?pane.most:0;
     pane.mesh.material.opacity+=(want-pane.mesh.material.opacity)*Math.min(1,dt*3.2);
     if(!this.d.isPaused()&&(far>7||pane.t>45))pane.dispose();
   }
@@ -271,7 +290,7 @@ export class StalkerCues{
 const SURFACES=Object.freeze({
   photo:{first_campus_8f:{name:'IdentityHistoryGroupPhoto'}},
   window:{first_campus_2f:{name:'Stalker_NightPane'},first_campus_4f:{name:'Stalker_NightPane'}},
-  lift:{second_campus_5f:{box:[[71.35,.1,9.86],[72.95,2.2,9.9]]}}
+  lift:{second_campus_5f:{box:[[71.35,.1,9.765],[72.95,2.2,9.8]]}}
 });
 function findSurface(zone,zoneId,kind){
   const at=SURFACES[kind]?.[zoneId];if(!at)return null;

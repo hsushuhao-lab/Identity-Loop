@@ -13,7 +13,8 @@ try{
   await mkdir(output,{recursive:true});
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   page.on('pageerror',e=>report.errors.push(e.message));
-  await page.goto(`${publicUrl||'http://localhost:4173/'}?qa=story`);
+  // A fixed doctor: CHEN's shift opens with pages of its own, which hold the controls until read.
+  await page.goto(`${publicUrl||'http://localhost:4173/'}?qa=story&identity=ZHANG`);
   await page.waitForFunction(()=>window.__storyQA);
   const film=page.locator('#patientization-film');
   for(const skip of [false,true]){

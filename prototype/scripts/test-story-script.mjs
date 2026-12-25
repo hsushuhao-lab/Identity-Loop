@@ -135,6 +135,16 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
   pass(looked.size+' things to press are there to be pressed when their turn comes');
 }
 
+// 3d. The chair CHEN pushed aside is still there after a refresh, even when M5 was saved while it rolled.
+{
+  const first=await play(sit({identity:'CHEN'}),({director})=>director.step==='M5');
+  first.gameState.setFlag('CHEN_WHEELCHAIR_PUSHED',false);first.gameState.setFlag('CHEN_WHEELCHAIR_BLOCKING',true);
+  const {memoryStorage}=await import('./story/play.mjs'),{captureStepState}=await import('../src/core/RouteProgressState.js');
+  first.manager.saveStepState(first.director.withStory(captureStepState(first.gameState)));
+  const again=sit({storage:memoryStorage([...first.storage.entries()])});await again.director.start();
+  assert.deepEqual([again.director.step,again.gameState.getFlag('CHEN_WHEELCHAIR_PUSHED'),again.gameState.getFlag('CHEN_WHEELCHAIR_BLOCKING')],['M5',true,false]);
+}
+
 // 3c. The note lit up at the door of 409 is the whole one, last line included.
 {
   const {IdentityRouteDirector}=await import('../src/story/IdentityRouteDirector.js');

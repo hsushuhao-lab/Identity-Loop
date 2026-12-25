@@ -9,7 +9,7 @@ import {HospitalScore} from './src/audio/HospitalScore.js';
 import {playElevatorGlimpse} from './src/story/ElevatorGlimpseScene.js';
 import {soundManager} from './src/audio/SoundManager.js';
 window.components={storyAct,openBPanel,HospitalScore,playElevatorGlimpse,soundManager};`;
-const built=await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'iife',write:false,define:{'import.meta.env':'{}'},logLevel:'silent'});
+const built=await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'iife',write:false,define:{'import.meta.env':'{}','import.meta.url':'"file:///offline/"'},logLevel:'silent'});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1280,height:860}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 const report={kind:'OFFLINE_REAL_COMPONENTS_NOT_FULL_GAME',views:[],errors};
