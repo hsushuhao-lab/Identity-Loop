@@ -1,12 +1,16 @@
 import {Unzip, UnzipInflate} from 'three/addons/libs/fflate.module.js';
 
 // Each received chunk renews the deadline. A slow, advancing download can finish.
+// The twelve seconds are counted one at a time: while the page itself is held up by its
+// first frames nothing can arrive, and that must not count against the connection.
 async function readArt(url,onChunk){
   const controller=new AbortController();
-  let timer;
+  let timer,left;
+  function tick(){
+    timer=setTimeout(()=>{if(--left>0)tick();else controller.abort();},1000);
+  }
   function watch(){
-    clearTimeout(timer);
-    timer=setTimeout(()=>controller.abort(),12000);
+    clearTimeout(timer);left=12;tick();
   }
   watch();
   try{

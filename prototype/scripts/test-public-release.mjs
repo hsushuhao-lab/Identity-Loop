@@ -103,6 +103,9 @@ try{
   for(const mobile of [false,true]){
     const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
     const page=await context.newPage();
+    const loading=new Set();
+    page.on('request',request=>loading.add(request));
+    for(const over of ['requestfinished','requestfailed'])page.on(over,request=>loading.delete(request));
     page.on('pageerror',error=>report.errors.push(error.message));
     page.on('console',message=>{if(message.type()==='error')report.errors.push(message.text());});
     page.on('response',response=>{if(response.status()>=400)report.errors.push(response.status()+' '+response.url());});
@@ -164,7 +167,11 @@ try{
     // Capture evidence separately from the interaction and startup deadlines.
     console.log('Ordinary controls verified',mobile?'touch':'desktop',visit.zone);
     await page.screenshot({path:`${out}/${mobile?'touch':'desktop'}-opening.png`,timeout:90000});
-    report.visits.push({mobile,mobileControls,...visit});await context.close();
+    report.visits.push({mobile,mobileControls,...visit});
+    // Art for later floors streams in behind the opening. Let it land: closing the page would cut it off.
+    for(let n=0;n<240&&loading.size;n++)await page.waitForTimeout(500);
+    assert.deepEqual([...loading].map(request=>request.url()),[],'every background download comes to an end');
+    await context.close();
   }
   assert.deepEqual(report.errors,[]);
   await verifyPublicAssets();

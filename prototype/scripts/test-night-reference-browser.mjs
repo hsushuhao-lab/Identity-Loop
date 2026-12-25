@@ -47,6 +47,9 @@ const capture=async(page,filename,view)=>{
           c.supportedHeight(a,b)!==null&&!c.checkCollision(a,b));
         if(other)[x,z]=other;
       }
+      // Witnesses pace a few steps around their post and come back. Wait for one who is in the way;
+      // furniture does not walk off.
+      for(let n=0;n<300&&c.supportedHeight(x,z)!==null&&c.checkCollision(x,z);n++)await new Promise(done=>setTimeout(done,200));
       if(c.supportedHeight(x,z)===null||c.checkCollision(x,z))throw Error('Unusable camera position '+eye);
       c.teleport(x,c.eyeHeight,z);q.lookAt(aim);
       if(time){
