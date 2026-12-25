@@ -131,9 +131,11 @@ try{
  assert.equal(await page.locator('#task-panel .task-item.optional:visible').count(),0);
  await holdInteract();
  await press('2');await press('e');await page.locator('dialog.ward-card').waitFor({state:'detached'});
+ await page.waitForFunction(()=>!window.__storyQA.worldRouter.activeZoneInstance.scareCast.preparing,null,{timeout:15000});
  const breach=await page.evaluate(()=>{
    const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;
    q.controller.teleport(0,1.7,6);q.lookAt([5,1.6,6]);
+   z.scareCast.schedule.remaining=0; // the quiet start of a shift is over
    q.worldRouter.hauntings(z,q.worldRouter.activeZoneId,q.controller.camera,.1,'20:00');
    return [!!z.zoneGroup.getObjectByName('ShiftHaunt_breach'),!!z.zoneGroup.getObjectByName('NightShift_Double'),q.identityRouteDirector.step,q.identityRouteDirector.beatIndex];
  });

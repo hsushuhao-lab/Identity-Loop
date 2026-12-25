@@ -38,7 +38,9 @@ assert.match(lost?.userData.documentTitle??'',/磨損名牌/);
 assert.match(lost.userData.pages[1],/東廊盡頭/);
 assert.match(nightNote?.userData.documentTitle??'',/備鑰借用簿/);
 assert.match(nightNote.userData.pages[1],/兩行一樣的簽名/);
-const docs=documents.filter(o=>![teaNote,windowNote,liftNote,lost,nightNote].includes(o));
+const wings=documents.filter(o=>o.userData.id.startsWith('WING_'));
+assert.deepEqual(wings.map(o=>o.userData.id).sort(),['WING_3F_BOARD','WING_3F_MANUAL']);
+const docs=documents.filter(o=>![teaNote,windowNote,liftNote,lost,nightNote,...wings].includes(o));
 assert.equal(docs.length,12,'3F must expose a claim slip, five museum files, the interactive history-photo wall, two office secrets and three 1F hint files');
 assert.deepEqual(new Set(docs.map(o=>o.userData.id)),new Set([
   '316_HINT_1F_SECURITY','316_HINT_1F_SERVICE','316_HINT_OLD_ROUTE',

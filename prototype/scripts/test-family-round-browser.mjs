@@ -107,8 +107,10 @@ try{
  await dialog.waitFor({timeout:6000});assert.match(await dialog.innerText(),/出院單/);
  await key('1');await close();
  await view([0,1.7,6],[5,1.6,6]);
+ await page.waitForFunction(()=>!window.__storyQA.worldRouter.activeZoneInstance.scareCast.preparing,null,{timeout:15000});
  await run(()=>{
    const q=window.__storyQA,r=q.worldRouter,z=r.activeZoneInstance;
+   z.scareCast.schedule.remaining=0; // the quiet start of a shift is over
    z.ruleBreach=1;z.breachRetry=0;r.hauntings(z,r.activeZoneId,r.camera,.1,'20:00');
  });
  await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('WitnessFace_patrol')?.visible,null,{timeout:12000});

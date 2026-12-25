@@ -153,8 +153,8 @@ export function dressLanding(zone,id){
       for(const y of [-.613,.613])s.box(0,y,.038,1.036,.026,.029,brass);
     });
     directory.position.set(compact?2.86:3.37,1.72,3.852);directory.rotation.y=Math.PI;
-    const floors=second?[[5,'病房・護理站'],[2,'天橋・監控室'],[1,'山側大廳']]:
-      [[8,'院史展・天橋'],[4,'病房・護理站'],[3,'316・文史館'],[2,'急診・門診'],[1,'掛號・批價']];
+    const floors=second?[[5,'病房・日光室'],[2,'監控室・檢驗科'],[1,'候車室・洗衣房']]:
+      [[8,'院史展廳・天橋'],[4,'病房・復健室'],[3,'316・圖書室'],[2,'急診・放射科'],[1,'掛號・福利社']];
     face(directory,printed(400,492,c=>{
       c.fillStyle=second?'#422d26':'#17332f';c.fillRect(0,0,400,492);
       c.font='bold 36px serif';c.fillStyle='#dfce9e';c.fillText('青 嶺　樓 層 索 引',36,61);

@@ -85,8 +85,16 @@ for(const zoneId of ZONES)if(!only||only.includes(zoneId)){
   const f=floor(zoneId),random=seeded(zoneId.length*97),c=f.controller,places=[];
   const probe=new StalkerEncounters({controller:c,identityManager:{runSave:{},save(){}},audio:new Proxy({},{get:()=>()=>true}),doc:null});
   probe.attach(f.zone,zoneId);
-  const reach=probe.nav.flood(c.position,70,30000).filter(cell=>probe.nav.clearance(cell,.6)>=.5);
+  // The hiding places are furniture too: nobody starts out inside a stretcher.
+  for(let i=0;i<14;i++)probe.update(.1,f.zone,zoneId,f.camera);
+  probe.nav.refresh();
+  const reach=probe.nav.flood(c.position,70,30000).filter(cell=>probe.nav.clearance(cell,.6)>=.5&&!c.checkCollision(cell.x,cell.z));
   for(let i=0;i<6&&reach.length;i++)places.push(reach[Math.floor(random()*reach.length)]);
+  // And once at the far end of every added room, where there is only one way out.
+  for(const {rect:[x1,z1,x2,z2],point} of f.zone.wings||[]){
+    const far=reach.filter(p=>p.x>x1&&p.x<x2&&p.z>z1&&p.z<z2).sort((a,b)=>Math.hypot(b.x-point[0],b.z-point[2])-Math.hypot(a.x-point[0],a.z-point[2]))[0];
+    assert(far,zoneId+': an added room nobody can reach');places.push(far);
+  }
   for(const [name,bot] of Object.entries(BOTS)){
     const seen=total[name]??={runs:0,caught:0,where:[]};
     places.forEach((at,i)=>{for(const close of [true,false]){

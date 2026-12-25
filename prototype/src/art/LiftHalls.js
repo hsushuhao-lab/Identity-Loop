@@ -112,18 +112,24 @@ export function furnishLiftHall(zone,id,root){
       zone.colliders.push(new THREE.Box3(new THREE.Vector3(at.x-.1,0,at.z-.1),new THREE.Vector3(at.x+.1,box.max.y,at.z+.1)));box.max.y=height;
     }box.min.x+=shrink;box.max.x-=shrink;box.min.z+=shrink;box.max.z-=shrink;zone.colliders.push(box);
   };
-  for(const x of [-3.25,3.25]){
-    const post=addModel(root,'hall-pillar-'+campus,s=>pillar(s,palette));post.name='LiftHallPillar';post.position.set(x,0,-1.75);post.updateWorldMatrix(true,false);claim(post,.05);
+  // The pillars frame the way out. Across the hall one can still walk straight to
+  // the paintings: along z=0 (2F: z=1) on the first campus, along x=-5 on the second.
+  for(const x of [-1.93,1.93]){
+    const post=addModel(root,'hall-pillar-'+campus,s=>pillar(s,palette));post.name='LiftHallPillar';post.position.set(x,0,-2.74);post.updateWorldMatrix(true,false);claim(post,.05);
   }
   plan.forEach(([build,kind],i)=>{
     const group=addModel(root,`hall-${kind}-${campus}`,s=>build(s,palette));
-    group.name='LiftHall_'+kind;group.position.set(0,0,.4);
-    if(kind==='planted')group.rotation.y=Math.PI/2;
-    if(kind==='desk'||kind==='baggage'||kind==='meals')group.rotation.y=i?-Math.PI/2:Math.PI/2;
-    // Both islands start 2.2 m from the middle, whatever their own width.
+    group.name='LiftHall_'+kind;
+    const painted=campus==='first'?i===1:i===0;
+    if(painted)group.rotation.y=kind==='lounge'?-Math.PI/2:kind==='desk'||kind==='meals'?Math.PI:0;
+    else if(kind!=='lounge'&&kind!=='gurneys'&&kind!=='vitrine'&&kind!=='planted')group.rotation.y=i?-Math.PI/2:Math.PI/2;
+    if(kind==='lounge')group.scale.setScalar(.85);
     group.updateMatrix();group.geometry.computeBoundingBox();
     const span=group.geometry.boundingBox.clone().applyMatrix4(group.matrix);
     group.position.x=i?2.2-span.min.x:-2.2-span.max.x;
+    // The paintings hang 1 m further in on 2F, so there the plants stand on the near side.
+    // The other side leaves z=0 free too: on the wards that is the way to the duty room.
+    group.position.z=!painted?.62-span.min.z:id==='first_campus_2f'?.34-span.max.z:(campus==='first'?.62:-.42)-span.min.z;
     group.updateWorldMatrix(true,false);claim(group,0,{lounge:[1.28,-.78,.92],gurneys:[0,-.95,1.05]}[kind]);
     if(kind==='planted')for(const x of [-.6,.6]){const green=foliage(group,'garden');green.scale.set(.6,.8,.62);green.position.set(x,.23,0);}
     if(kind==='vitrine'){

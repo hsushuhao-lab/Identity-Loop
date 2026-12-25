@@ -46,7 +46,7 @@ for(const [prefix,x,z] of [
   ['ERA_POSTER_poster_04_',6.65,-5.86],['ERA_POSTER_poster_06_',-12.23,1.55],
   ['NIGHT_FURNISHING_first_campus_1f_0',16.4,-1.49],['MEMORY_M7_GUARD_0217',-12.45,2.65],
   ['NIGHT_NOTE_first_campus_1f',-1.8,12],['first_campus_1f_elevator',-6.35,14.3],
-  ['FOUND_ITEM_first_campus_1f',-10.5,9.7],['LIFT_SEAL_first_campus_1f',-9.65,14.19]
+  ['FOUND_ITEM_first_campus_1f',-11.25,10.1],['LIFT_SEAL_first_campus_1f',-9.65,14.19]
 ]){
   const o=zone.interactables.find(item=>item.userData.id.startsWith(prefix));
   assert(o,prefix);

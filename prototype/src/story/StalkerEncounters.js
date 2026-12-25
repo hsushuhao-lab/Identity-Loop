@@ -824,7 +824,7 @@ export class StalkerEncounters{
       let s=mine.length+(place.hide?0:4);
       if(his<mine.length*.9)s+=30;
       // A cupboard he is standing next to hides nobody.
-      if(place.hide&&b.hunting&&his<5)s+=60;
+      if(place.hide&&b.hunting&&his<5)s+=95;
       if(near&&toward>.4)s+=40;
       if(s<score){score=s;best=place;}
     }

@@ -70,7 +70,8 @@ const sash=(w,h=1.0,wood=0x6d5a40)=>s=>{
   s.box(0,1.75-h/2-.05,.07,w+.16,.04,.17,0x8a7a58);
 };
 const window_=(w,wide,tall,x,z,yaw,seed,lit)=>{
-  w.paper(nightView(seed,lit),wide,tall,x,1.75,z,yaw,{glow:true,name:'Wing_Night'});
+  // Glass, not a picture: the bars across it hide nothing anybody has to read.
+  w.paper(nightView(seed,lit),wide,tall,x,1.75,z,yaw,{glow:true,name:'Wing_Night'}).material.transparent=true;
   w.put(`sash-${wide}-${tall}`,sash(wide,tall),x+Math.sin(yaw)*.025,z+Math.cos(yaw)*.025,yaw,loose);
 };
 const deskWith=(w,x,z,yaw,seat=0x526b67)=>{
@@ -112,12 +113,12 @@ function radiology(zone){
       w.put('monitor-pole',K.monitorPole,17.86,-9.7);w.put('iv-pole',K.ivPole,19.82,-9.7);w.put('monitor-pole',K.monitorPole,20.35,-9.7);
       deskWith(w,17.4,-5.1,P);
       w.put('trolley',K.trolley,21.62,-6.8,-H);w.put('cabinet-glass',s=>K.cabinetGlass(s),21.68,-5.35,-H);
-      w.put('instrument-table',s=>K.steelTable(s,.95,.5,.86),19.25,-6.35);
+      w.put('instrument-table',s=>K.steelTable(s,.95,.5,.86),21.7,-4.27,-H);
       w.put('wristbands',s=>{
         s.box(0,.045,0,.3,.09,.2,0x8d3b30);s.box(0,.093,0,.26,.006,.16,0x1d2422);
         for(let i=0;i<7;i++)s.box(-.1+i*.034,.1,0,.022,.012,.17,i===3?0xd8ccaa:0xd9d8c9);
         s.box(.02,.14,.02,.2,.004,.024,0xd9d8c9,.12,.4);
-      },19.25,-6.35,.2,{y:.86,solid:false,name:'Wing_Wristbands',data:doc('2F_WRISTBAND','翻看護理桌上的手圈盒','手圈盒',
+      },21.68,-4.25,-H+.2,{y:.86,solid:false,name:'Wing_Wristbands',data:doc('2F_WRISTBAND','翻看護理桌上的手圈盒','手圈盒',
         '一盒空白手圈，還有半盒沒用完。盒蓋上印著：「先問名字，再上手圈。」',
         '最上面那條已經寫好了，沒有戴過，扣子還是平的。\n\n姓名：不詳男\n編號：0217\n\n「再問一次」那一格，沒有人打勾。')});
       w.paper(notice('留觀不過夜','滿六小時請醫師處置。\n去處要寫清楚。'),.62,.44,21.955,1.65,-4.1,-H);
@@ -289,7 +290,7 @@ function handoverFloor(zone){
     sign:{title:'接駁候車室',width:1.45},dado:0x5b4a3a,lamps:[{x:61.4,z:-1.6,color:0xf1ddb4,power:15,reach:8.5}],tubes:[[59.6,-2.2],[63.4,-2.2]],point:[64.4,1.7,-3.2],
     furnish(w){
       for(const z of [-1.15,.95])for(const x of [59.6,62.3])w.put('row-shuttle',row(4,0x8a5a3a),x,z,P);
-      w.put('ticket-booth',s=>K.ticketBooth(s),60.2,-4.72);
+      w.put('ticket-booth',s=>K.ticketBooth(s),58.5,-4.72);
       w.paper(words(900,420,c=>{
         c.fillStyle='#17332f';c.fillRect(0,0,900,420);c.fillStyle='#e0cb92';c.font='bold 44px sans-serif';c.fillText('跨院接駁　夜間班次',34,64);c.font='34px sans-serif';
         [['091','20:30','已開'],['092','21:40','已開'],['093','22:50','已開'],['094','23:40','到院'],['095','—','停駛']].forEach((r,i)=>{c.fillStyle=i===3?'#f0b765':'#c9c6a8';r.forEach((t,k)=>c.fillText(t,[50,300,620][k],132+i*58));});
@@ -308,7 +309,8 @@ function handoverFloor(zone){
       w.put('coat-rail-8',s=>K.coatRail(s,8),82.4,1.2,0,{name:'Wing_CoatRail',data:doc('S1_COATS','翻看待領的白袍','待領的白袍',
         '洗好的白袍掛了一排，領口縫著布條，布條上只有編號。\n\n洗衣房不認名字，只認編號。拿編號來，就給你衣服。',
         '最後一個衣架是空的。單子上寫：「已領。」\n\n旁邊那一格問「是不是本人」，沒有人填。')});
-      w.put('coat-rail-6',s=>K.coatRail(s,6),85.1,1.2);
+      
+      w.put('stock-shelf-4',s=>K.stockShelf(s,1.5,19),84.4,1.52,P);
       w.put('linen-cart',K.linenCart,79.2,-4.9,H);w.put('linen-cart',K.linenCart,86.6,-2.6,H);
       w.put('sink-unit',s=>K.sinkUnit(s),85.5,-7.52);w.put('stock-shelf',s=>K.stockShelf(s,1.5),78.5,.6,H);
       w.put('pipes-9',s=>K.pipeRun(s,8.8),82.7,-7.6,0,loose);
@@ -337,7 +339,7 @@ function dayRoom(zone){
     sign:{title:'日光室',width:1.35},dado:0x6a7350,lamps:[{x:88.6,z:-1.6,color:0xf5dcae,power:16,reach:9},{x:86.1,z:-7.4,color:0xcfe3dd,power:8,reach:4.6}],
     tubes:[[87.2,-1.8],[90.6,-1.8],[86.1,-7.2]],point:[86,1.7,.6],
     furnish(w){
-      w.wall(84.22,-5.5,88.3,-5.5,{gap:[85.7,1.2]});w.wall(88.3,-9.2,88.3,-5.5);
+      w.wall(84.22,-5.5,88.3,-5.5,{gap:[85.7,1.2]});w.wall(88.3,-9.2,88.3,-5.5,{gap:[-7.3,1.2]});
       for(const [x,z] of [[86.7,-2.7],[90.7,-3.6],[90.6,.2]])w.put('day-table',K.dayTable,x,z);
       for(const [x,z,yaw] of [[85.65,-2.7,H],[87.8,-2.75,-H],[89.6,-3.6,H],[90.7,-2.55,P],[89.5,.2,H]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
       w.put('armchair-wine',s=>K.armchair(s,0x7a4a3a),90.7,-4.7,0);

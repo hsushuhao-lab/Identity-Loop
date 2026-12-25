@@ -335,6 +335,8 @@ for(const zoneId of ZONES){
       if(bounds.isEmpty())return;
       bounds.getSize(size);
       // Rooms themselves (walls, floors, ceilings) and flat floor marks are not "things".
+      // A wall beside a new doorway can be a short one: it reaches from floor to ceiling.
+      if(object.userData.wallpaper&&size.y>3)return;
       if(Math.max(size.x,size.z)>3||(size.y<.03&&bounds.min.y<.06)||bounds.min.y>2.3)return;
       others.push({object,bounds});
     });

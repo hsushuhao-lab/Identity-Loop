@@ -28,9 +28,11 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
   walk(at(0,1.5),at(1.65,2.6));
   if(id.startsWith('first')){
    const entry=id==='first_campus_2f'?1:0;
-   walk(at(0,1.5),at(3.6,entry));
+   // Past the furniture in the middle of the hall, in straight lines, to the paintings and back.
+   walk(at(0,1.5),at(1.2,entry));
+   walk(at(1.2,entry),at(3.6,entry));
    walk(at(3.6,entry),at(6.4,entry));
-   walk(at(0,1.5),at(6.2,1));
+   walk(at(6.4,entry),at(6.2,1));
   }else{
    walk(at(0,2.6),at(-5,2.6));
    if(id!=='second_campus_2f'){

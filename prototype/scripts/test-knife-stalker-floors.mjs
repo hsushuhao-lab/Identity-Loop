@@ -133,7 +133,9 @@ check('first_campus_4f: the lobby hiding places are reachable and hiding works a
   f.step(1.5);
   const c=f.controller,d=f.director;
   assert(d.spots.length>=2,'at least two places to hide on the first chase floor, got '+d.spots.length);
-  for(const spot of d.spots)assert(d.nav.findPath(c.position,spot.front)?.complete,spot.id+' cannot be walked to from the lift');
+  // The one in the added room lies behind the ward doors; test-floor-wings walks to it with them open.
+  const lobby=d.spots.filter(spot=>!spot.wing);assert(lobby.length>=2);
+  for(const spot of lobby)assert(d.nav.findPath(c.position,spot.front)?.complete,spot.id+' cannot be walked to from the lift');
   const spot=d.spots[0];
   c.position.set(spot.front.x,c.position.y,spot.front.z);
   assert.equal(d.handleInteract(spot.data),true);
