@@ -171,6 +171,8 @@ export const speciesNames=Object.keys(SPECIES);
 export function potted(s,kind='monstera',seed=1,k=1,limits=null,vessel=null){
   const [grow,own,h]=SPECIES[kind],y=pot(s,vessel||own,k,seed),from=s.mark();
   grow(s,0,y,0,h*k,seed);if(limits)within(s,from,limits);
+  // What hangs down to the floor lies on it.
+  if(kind==='ivy')s.move(from,(x,y,z)=>[x,y<.03?.004+Math.max(0,y+.2)*.11:y,z]);
 }
 /** Mixed planting along a trough w by d, soil at y. */
 export function trough(s,w,d,y,seed=1,limits=null){
@@ -267,10 +269,10 @@ export function wreath(s,seed=1,r=.42,cy=1.32){
   s.of('wood');for(const d of [-1,1]){s.tube([[d*.30,0,.12],[d*.17,.9,.02],[d*.05,1.95,-.05]],.014,0x8d7a4e,7);for(const t of [.3,.62,.9])s.ring(d*(.30-.128*t*2),1.95*t*.98,.12-.17*t,.0148,.002,0x5d4f30,PI/2);}
   s.tube([[0,0,-.42],[0,.9,-.18],[0,1.90,-.05]],.013,0x8d7a4e,7);s.tube([[-.235,.45,.07],[.235,.45,.07]],.009,0x7a693f,2);s.of();
   s.of('leaf');s.ring(0,cy,0,r,.058,0x34402d,0,0,8);s.of();
-  for(let i=0;i<44;i++){const a=i*TAU/44,q=r+(i%2?.075:-.065);put(s,i%3?'lance':'spray',sin(a)*q,cy+cos(a)*q,.02,Math.atan2(sin(a)*(i%2?1:-1),.7),cos(a)*(i%2?.75:-.75),rnd(i)*2,.14+.05*rnd(i),[GREEN.moss,GREEN.leaf,GREEN.deep][i%3],light);}
-  for(let i=0;i<63;i++){
-    const a=i*TAU/63+.06*rnd(i+seed),lane=(i%3)-1,q=r+lane*.056+.012*rnd(i*3),old=rnd(i*13+seed)>.84;
-    bloom(s,i%9===4?'carnation':'mum',sin(a)*q,cy+cos(a)*q,.058-.024*abs(lane)+.01*rnd(i),Math.atan2(sin(a)*lane*.6,1),1.45-cos(a)*lane*.45+(old?.55:0),.072+.016*rnd(i*7+seed),old?0x7f6f4e:lane===0?TONE.yellow:i%4?TONE.white:TONE.cream,i);
+  for(let i=0;i<34;i++){const a=i*TAU/34,q=r+(i%2?.075:-.065);put(s,i%3?'lance':'spray',sin(a)*q,cy+cos(a)*q,.02,Math.atan2(sin(a)*(i%2?1:-1),.7),cos(a)*(i%2?.75:-.75),rnd(i)*2,.14+.05*rnd(i),[GREEN.moss,GREEN.leaf,GREEN.deep][i%3],light);}
+  for(let i=0;i<40;i++){
+    const a=i*TAU/40+.06*rnd(i+seed),lane=(i%3)-1,q=r+lane*.056+.012*rnd(i*3),old=rnd(i*13+seed)>.84;
+    bloom(s,i%9===4?'carnation':'mum',sin(a)*q,cy+cos(a)*q,.058-.024*abs(lane)+.01*rnd(i),Math.atan2(sin(a)*lane*.6,1),1.45-cos(a)*lane*.45+(old?.55:0),.086+.016*rnd(i*7+seed),old?0x7f6f4e:lane===0?TONE.yellow:i%4?TONE.white:TONE.cream,i);
   }
   bow(s,0,cy-r+.01,.12,0xb8b5a4);ribbon(s,-.07,cy-r,.125,.62,.08,0xb8b5a4);ribbon(s,.075,cy-r,.12,.54,-.1,0xaeab9a);
 }

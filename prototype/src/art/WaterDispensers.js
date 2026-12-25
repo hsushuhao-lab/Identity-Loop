@@ -47,8 +47,8 @@ export function addDispenser(root,zone,x,z,yaw,{id}){
 }
 /** Where they stand on the older floors: [x,z,quarter turns,id]. */
 export const DISPENSERS=Object.freeze({
-  first_campus_1f:[[-13.8,6.62,1,'1F_LOBBY']],first_campus_2f:[[-9.97,11.39,2,'2F_LIFT']],first_campus_3f:[[-9.97,11.39,2,'3F_LIFT']],first_campus_4f:[[-1.97,9.89,2,'4F_LIFT'],[5.13,1.89,2,'4F_WARD']],
-  first_campus_8f:[[-9.97,11.39,2,'8F_LIFT']],second_campus_1f:[[70.0,9.89,2,'S1_LIFT']],second_campus_2f:[[70.0,12.39,2,'S2_LIFT']],
+  first_campus_1f:[[-13.8,6.62,1,'1F_LOBBY']],first_campus_2f:[[-9.62,11.39,2,'2F_LIFT']],first_campus_3f:[[-9.62,11.39,2,'3F_LIFT']],first_campus_4f:[[-1.62,9.89,2,'4F_LIFT'],[5.13,1.89,2,'4F_WARD']],
+  first_campus_8f:[[-9.62,11.39,2,'8F_LIFT']],second_campus_1f:[[70.0,9.89,2,'S1_LIFT']],second_campus_2f:[[70.0,12.39,2,'S2_LIFT']],
   second_campus_5f:[[70.0,9.89,2,'S5_LIFT'],[77.13,1.89,2,'S5_WARD']],second_campus_std:[[70.0,9.89,2,'SS_LIFT'],[77.13,1.89,2,'SS_WARD']],second_campus_4f_story:[[70.0,9.89,2,'S4_LIFT'],[77.13,1.89,2,'S4_WARD']],
   b1_dispatch_hub:[[-7.0,2.85,2,'B1']]
 });

@@ -123,7 +123,7 @@ export function groundClinics(zone){
       // corridor
       shut(w,signs,'02',12.8,-10.6,-H,0);shut(w,signs,'04',12.8,-15.6,-H,2);signs.room('03',9.60,-12.2,H,{side:.93});signs.room('05',9.60,-15.0,H,{side:-.93});
       bench(w,3,12.44,-13.1,-H);bench(w,3,12.44,-17.75,-H);bench(w,2,9.96,-9.4,H);
-      plant(w,'dracaena',1,10.1,-18.4,0,[.4,.6,.4,.5],.92);addDispenser(w.group,zone,11.2,-18.66,0,{id:'1F_CLINICS'});
+      plant(w,'dracaena',1,10.1,-18.4,0,[.4,.6,.4,.5],.92);addDispenser(w.group,zone,11.2,-18.89,0,{id:'1F_CLINICS'});
       // 03 外科
       leaf(w,9.42,-12.74,P+.12);
       desk(w,5.05,-9.6,H,1);w.put('clinic-couch-green',D.couch(0x3f5a52),6.1,-13.12,0,{pad:0});w.put('clinic-screen',D.screen(),6.0,-11.85,.12,loose);
@@ -149,7 +149,7 @@ export function upperClinics(zone){
       signs.room('203',-29.4,-2.10,0,{side:.93});signs.room('205',-31.6,-2.10,0,{side:-.93});
       shut(w,signs,'204',-26.6,1.0,P,2);shut(w,signs,'206',-30.6,1.0,P,3);shut(w,signs,'208',-34.4,1.0,P,1);shut(w,signs,'207',-36.8,-.55,H,2);
       bench(w,3,-28.6,.64,P);bench(w,3,-32.5,.64,P);bench(w,2,-34.4,-1.74,0);
-      plant(w,'money',2,-36.4,-1.7,0,[.3,.6,.3,.6],.9);addDispenser(w.group,zone,-25.6,-1.86,0,{id:'2F_CLINICS'});
+      plant(w,'money',2,-36.4,-1.7,0,[.3,.6,.3,.6],.9);addDispenser(w.group,zone,-25.6,-2.09,0,{id:'2F_CLINICS'});
       // 203 耳鼻喉科
       leaf(w,-29.94,-2.28,H-.12,0x5a6470);
       w.put('clinic-ent-chair',D.entChair,-26.7,-4.9,.35);w.put('clinic-ent-unit',D.entUnit,-25.35,-5.1,-H+.1,{data:thing('FORK_203','敲一下盤子上的音叉','fork')});w.put('patient-stool-blue',D.patientStool(0x44606a),-26.35,-3.85,0,loose);

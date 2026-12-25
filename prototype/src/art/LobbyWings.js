@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {addWing} from '../world/shared/FloorWings.js';
 import {printed} from './LiftLanding.js';
 import {T,carton,goodsRow,mug,papers,rnd} from './FinishPieces.js';
-import {bunch} from './Greenery.js';
+import {bunch,wreath} from './Greenery.js';
 
 // Three rooms off the ground-floor hall: the shop that keeps the night staff's
 // tab, a prayer room with a lamp for every patient, and the records room.
@@ -146,6 +146,7 @@ function prayer(zone){
     furnish(wing){
       for(const x of [4.95,6.3])for(const z of [10.2,13.1])wing.put('prayer-pew',pew,x,z,-Math.PI/2,{name:'PrayerPew',scale:.85});
       wing.put('prayer-altar',altar,1.12,11.65,Math.PI/2,{name:'PrayerAltar'});
+      wing.put('funeral-wreath-1',s=>wreath(s,1),2.85,13.74,Math.PI,{name:'PrayerWreath'});
       wing.put('prayer-carpet',s=>{s.box(0,.006,0,1.15,.01,5.6,0x6e2c22);for(const x of [-.52,.52])s.box(x,.012,0,.05,.004,5.6,yellow);},4.7,11.65,Math.PI/2,{solid:false,name:'PrayerCarpet_floor'});
       wing.paper(printed(512,512,c=>{
         paint(c,512,512,'#2b1a12');const g=c.createRadialGradient?.(256,256,20,256,256,250);

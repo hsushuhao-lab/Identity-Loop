@@ -40,7 +40,7 @@ export function applyFirstFloorArt(level) {
   asset('printer',10,.82,6.45,[1,1,1],-Math.PI/2);
   for(const z of [4.9,6.1])asset('officeChair',8.6,0,z,[1,1,1],-Math.PI/2);
   for(const x of [5.0,9.35])asset('bench',x,0,1.94,[1.25,1,1],Math.PI);
-  for(const [x,z,s] of [[-5.3,-1.55,.72],[13.6,-1.95,.72],[15.0,-1.72,.62]])asset('plant',x,0,z,[s,s,s]);
+  for(const [x,z,s] of [[-5.3,-1.55,.72],[13.6,-1.72,.72],[15.0,-1.72,.62]])asset('plant',x,0,z,[s,s,s]);
 
   // Keep both elevator-lobby openings physically and visually clear.
   // Seating was removed from the doorway axes after browser QA showed it could block 302/core access.

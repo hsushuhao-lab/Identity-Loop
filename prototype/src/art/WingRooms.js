@@ -4,6 +4,7 @@
 import {addWing} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import {installLobbyWings} from './LobbyWings.js';
+import {wreath} from './Greenery.js';
 import {installDispensers} from './WaterDispensers.js';
 export {tendRooms} from './RoomLife.js';
 import {groundClinics,secondClinics,upperClinics} from './ClinicRooms.js';
@@ -400,6 +401,7 @@ function underground(zone){
       deskWith(w,10.4,-14.6,0);
       w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),14.2,-14.93);w.put('gown-rack',K.gownRack,12.2,-15.16,0,loose);
       w.put('trolley',K.trolley,16.7,-7.1,-H);w.put('bench-3',row(3),12.4,-6.55,P);w.put('iv-pole',K.ivPole,16.9,-14.6);
+      w.put('funeral-wreath-0',s=>wreath(s,0),14.05,-6.65,P,{name:'Wing_Wreath'});w.put('funeral-wreath-1',s=>wreath(s,1),15.45,-6.65,P,{name:'Wing_Wreath'});
       w.put('pipes-8',s=>K.pipeRun(s,8),13.3,-15.0,0,loose);
       w.paper(notice('家屬等候處','認人之前，先坐一下。'),.62,.44,14.2,1.7,-6.225,P);
     }});
