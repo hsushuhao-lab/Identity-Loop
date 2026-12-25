@@ -48,6 +48,7 @@ import './ui/ward-dialogue.css';
 import './ui/night-dialogue.css';
 import './ui/theme.css';
 import './ui/dialogue-stage.css';
+import './ui/sign-out.css';
 import {installDialogueStage} from './ui/DialogueStage.js';
 import { gameState } from './core/GameState.js';
 import { DutyEventManager } from './core/DutyEventManager.js';

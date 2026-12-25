@@ -3,7 +3,7 @@ import { gameState } from './core/GameState.js';
 import { soundManager } from './audio/SoundManager.js';
 import { TRUE_NAME_CANON } from './core/PersistentMemory.js';
 import { legendState, NodeState } from './core/LegendStateManager.js';
-import { resumeM9WorldInput } from './ui/IdentityLoopPanel.js';
+import { leaveSignOut } from './ui/IdentityLoopPanel.js';
 
 export function createShiftEvents(runtime) {
   const {
@@ -321,7 +321,7 @@ export function createShiftEvents(runtime) {
     const openForm=()=>{
       controller.enabled=false;
       if(identityLoopMode){
-        identityLoopPanel.openM9({onCommit:result=>identityRouteDirector.finishEnding(result),onDefer:()=>resumeM9WorldInput(controller,identityManager,uiManager)});
+        identityLoopPanel.openM9({onCommit:result=>identityRouteDirector.finishEnding(result),onDefer:()=>leaveSignOut(controller,identityManager,uiManager)});
         return;
       }
       uiManager.openFinalHandoff(({name,employeeId})=>{

@@ -20,7 +20,8 @@ import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { persistentMemory } from '../core/PersistentMemory.js';
 import { M1_FLAGS, M1_TASKS, captureM1Checkpoint, restoreM1Checkpoint, firstPendingM1Beat } from '../core/M1HandoffCheckpoint.js';
-import { resumeM9WorldInput } from '../ui/IdentityLoopPanel.js';
+import { leaveSignOut } from '../ui/IdentityLoopPanel.js';
+import { prepareSignOut } from './CaseNotes.js';
 import { restoreEarnedArchiveAccess } from '../core/ArchiveAccessRecovery.js';
 import { captureStepState, restoreStepState, replayCompletedSteps } from '../core/RouteProgressState.js';
 import { PlayCountdown } from '../core/PlayCountdown.js';
@@ -373,6 +374,8 @@ export class IdentityRouteDirector {
       this.gameState.setFlag('FLOOR6_AVAILABLE', true);
       this.gameState.setFlag('M6_FLOOR6_RESOLVED', false);
     }
+
+    if (this.step === 'M9') prepareSignOut(this.manager);
 
     // Chapter start is the resume point. Keep what GameState holds here with the shift.
     this.manager.saveStepState?.(captureStepState(this.gameState));
@@ -2080,7 +2083,7 @@ export class IdentityRouteDirector {
     if (this.step === 'M9') {
       this.removeInteractionTarget();
       this.controller.enabled = false;
-      this.panel.openM9({ onCommit: result => this.finishEnding(result),onDefer:()=>resumeM9WorldInput(this.controller,this.manager,this.uiManager) });
+      this.panel.openM9({ onCommit: result => this.finishEnding(result),onDefer:()=>leaveSignOut(this.controller,this.manager,this.uiManager) });
       return true;
     }
 

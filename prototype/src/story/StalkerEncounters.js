@@ -3,6 +3,7 @@ import {StalkerNav,makeGroundProbe} from '../art/StalkerNav.js';
 import {installHidingSpots} from '../art/HidingSpots.js';
 import {hallOccupied,occupyHall} from '../art/HallEncounter.js';
 import {StalkerAudio} from '../audio/StalkerAudio.js';
+import {stalkerScratches} from './BadgeScars.js';
 
 // When the other duty doctor walks the floor, what the player is told, and
 // what it costs to be caught. The figure and his decisions live in
@@ -103,10 +104,7 @@ export const STALKER_TIMING=Object.freeze({
   wakeFade:1.3
 });
 
-/** Scratches on the player's badge: one per time he was caught this shift. */
-export function stalkerScratches(runSave){
-  return Math.max(0,Math.floor(Number(runSave?.stalker?.scratches)||0));
-}
+export {stalkerScratches};
 
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);

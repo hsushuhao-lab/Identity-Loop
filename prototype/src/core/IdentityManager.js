@@ -24,8 +24,14 @@ const ZHANG_PRE16_ROUTE=Object.freeze(['ZHANG_OPEN_4F','M2','M1','ZHANG_OUTBOUND
 const ZHOU_PRE_GUARD_ROUTE=Object.freeze(['ZHOU_OPEN_8F','M4','M5','M1','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK','M3','M2','ZHOU_1F_WARNING_CALL','ZHOU_2F_WARNING_READBACK','ZHOU_2117_RETURN','M6','M7','B2','M8','M9']);
 const ZHOU_PRE16_ROUTE=Object.freeze(['ZHOU_OPEN_8F','M4','M5','M1','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK','M3','M2','ZHOU_2117_RETURN','M6','M7','B2','M8','M9']);
 const clone=value=>JSON.parse(JSON.stringify(value));
-const freshMeta=()=>({completedGoodEnds:[],identityBag:[],m10Unlocked:false});
-const freshRun=()=>({currentIdentity:null,currentRouteStep:0,completedStoryModules:[],currentMilestone:null,evidence:{},m1HandoffCheckpoint:null,m9CommittedChoice:null,m9ChoiceRevision:2,runEnded:false,b2Entered:false,runSeed:null});
+// lastWrongName (the name each doctor last signed by mistake) is kept with the
+// endings: a wrong signature ends the shift, and the next one has to remember it.
+const freshMeta=()=>({completedGoodEnds:[],identityBag:[],m10Unlocked:false,lastWrongName:{}});
+// Tonight's notes and the state of the sign-out belong to the shift and start
+// empty with it. Leaving the terminal or reloading does not reset the refusals.
+// The round is not stored: it follows from completedGoodEnds (CaseNotes.shiftRound).
+const freshSignOut=()=>({failedPins:0,placed:false});
+const freshRun=()=>({currentIdentity:null,currentRouteStep:0,completedStoryModules:[],currentMilestone:null,evidence:{},m1HandoffCheckpoint:null,m9CommittedChoice:null,m9ChoiceRevision:2,runEnded:false,b2Entered:false,runSeed:null,notes:[],struckNotes:[],signOut:freshSignOut()});
 
 function defaultStorage(){return browserStorage();}
 const isRecord=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -49,6 +55,10 @@ function readableSave(raw){
   fix(meta,'identityBag',Array.isArray,()=>[]);
   fix(run,'evidence',isRecord,()=>({}));
   fix(run,'completedStoryModules',Array.isArray,()=>[]);
+  fix(meta,'lastWrongName',isRecord,()=>({}));
+  fix(run,'notes',Array.isArray,()=>[]);
+  fix(run,'struckNotes',Array.isArray,()=>[]);
+  fix(run,'signOut',isRecord,freshSignOut);
   if(Array.isArray(run.completedStoryModules)&&run.completedStoryModules.some(step=>typeof step!=='string')){
     run.completedStoryModules=run.completedStoryModules.filter(step=>typeof step==='string');repaired=true;
   }
@@ -176,7 +186,11 @@ export class IdentityManager{
     const parsed=readable.parsed;
     const metaSave={...freshMeta(),...parsed.metaSave,completedGoodEnds:[...new Set(parsed.metaSave?.completedGoodEnds||[])].filter(validIdentity),identityBag:[...(parsed.metaSave?.identityBag||[])].filter(validIdentity)};
     metaSave.m10Unlocked=IDENTITIES.every(identity=>metaSave.completedGoodEnds.includes(identity));
+    metaSave.lastWrongName=Object.fromEntries(Object.entries(metaSave.lastWrongName).filter(([identity,name])=>validIdentity(identity)&&validIdentity(name)&&name!==identity));
     let runSave={...freshRun(),...parsed.runSave,evidence:{...(parsed.runSave?.evidence||{})}};
+    // Saves from the first release have none of these and get the empty ones above.
+    runSave.notes=runSave.notes.filter(note=>isRecord(note)&&typeof note.id==='string');
+    runSave.signOut={failedPins:Math.max(0,Math.min(3,Math.floor(Number(runSave.signOut.failedPins)||0))),placed:runSave.signOut.placed===true};
     // Legacy milestone order cannot prove completion in the new routes.
     if(parsed.version!==2){
       runSave=runSave.runEnded?{...runSave,currentRouteStep:IDENTITY_ROUTES[runSave.currentIdentity]?.length||0,completedStoryModules:[]}:{...freshRun(),currentIdentity:validIdentity(runSave.currentIdentity)?runSave.currentIdentity:null};
@@ -260,7 +274,7 @@ export class IdentityManager{
     const currentIdentity=forceIdentity||this.drawIdentity();
     if(!validIdentity(currentIdentity))throw new Error('Unknown identity seed');
     const runSeed=Math.floor(this.rng()*0x1_0000_0000)>>>0;
-    this.state.runSave={...freshRun(),archiveLoanRequired:true,currentIdentity,currentMilestone:IDENTITY_ROUTES[currentIdentity][0],runSeed,...(currentIdentity==='CHEN'?{chenRouteRevision:1}:{}),...(currentIdentity==='ZHANG'?{zhangRouteRevision:1}:{}),...(currentIdentity==='ZHOU'?{zhouRouteRevision:2}:{})};
+    this.state.runSave={...freshRun(),archiveLoanRequired:true,currentIdentity,currentMilestone:IDENTITY_ROUTES[currentIdentity][0],runSeed,notesRevision:1,...(currentIdentity==='CHEN'?{chenRouteRevision:1}:{}),...(currentIdentity==='ZHANG'?{zhangRouteRevision:1}:{}),...(currentIdentity==='ZHOU'?{zhouRouteRevision:2}:{})};
     return this.save({takeOver:true});
   }
 
@@ -354,6 +368,7 @@ export class IdentityManager{
 
   get committedM9Result(){
     const {runEnded,currentIdentity:identity,m9CommittedChoice:selectedIdentity,m9CommittedEmployeeChoice:selectedEmployeeIdentity,m9ChoiceRevision}=this.runSave;
+    if(runEnded&&this.runSave.m9EvidenceFailed)return {ok:true,type:'WRONG_MEMORY_BAD_END',identity,selectedIdentity:null,reason:'EVIDENCE_FAILED',m10Unlocked:this.metaSave.m10Unlocked};
     if(!runEnded||!validIdentity(selectedIdentity))return null;
     const legacyPair=m9ChoiceRevision===1;
     if(legacyPair&&!validIdentity(selectedEmployeeIdentity))return null;
@@ -374,6 +389,18 @@ export class IdentityManager{
       this.metaSave.m10Unlocked=IDENTITIES.every(identity=>this.metaSave.completedGoodEnds.includes(identity));
       this.save();return this.committedM9Result;
     }
+    this.metaSave.lastWrongName={...this.metaSave.lastWrongName,[this.currentIdentity]:selectedIdentity};
+    this.save();
+    return this.committedM9Result;
+  }
+
+  // The third refused set of evidence ends the shift although the name was right,
+  // so no name is stored and lastWrongName keeps what it had.
+  failM9Evidence(){
+    if(this.runSave.m9CommittedChoice||this.runSave.runEnded)return {ok:false,reason:'ALREADY_COMMITTED'};
+    if(this.currentRouteStep!=='M9')return {ok:false,reason:'M9_NOT_ACTIVE'};
+    this.runSave.currentMilestone='M9';this.runSave.m9EvidenceFailed=true;this.runSave.runEnded=true;
+    this.runSave.completedStoryModules.push('M9');this.runSave.currentRouteStep+=1;
     this.save();
     return this.committedM9Result;
   }

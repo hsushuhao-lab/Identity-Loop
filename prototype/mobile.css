@@ -88,7 +88,7 @@ body.touch-mode.touch-objective-open #task-panel {
 .touch-mode .modal-overlay { padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); box-sizing: border-box; }
 .touch-mode .modal-overlay > :first-child { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; box-sizing: border-box; }
 .touch-mode button { min-height: 44px; }
-.touch-mode .identity-loop-panel.m9-open, .touch-mode .identity-loop-panel.ending-open { z-index: 350; bottom: 12px; top: 75px; max-height: calc(100dvh - 87px); overflow: auto; width: min(390px,calc(100vw - 24px)); }
+.touch-mode .identity-loop-panel.ending-open { z-index: 350; bottom: 12px; top: 75px; max-height: calc(100dvh - 87px); overflow: auto; width: min(390px,calc(100vw - 24px)); }
 #hospital-panel, #hospital-case-panel, #signal-ledger-panel { z-index: 400; }
 #signal-ledger-panel label { display:block; margin:12px 0; }
 #signal-ledger-panel select { min-height:44px; max-width:100%; color:#ede9d5; background:#25392e; }
