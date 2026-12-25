@@ -454,12 +454,12 @@ function portrait(){
     c.lineCap='round';
     // The brow does not grow where the old cut crosses it.
     c.filter='blur(1.2px)';
-    for(const [color,width,alpha] of [['#8f6e5c',7,.95],['#b08b76',2.6,.8]]){c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=alpha;c.beginPath();c.moveTo(...at(250,127));c.quadraticCurveTo(...at(252,134),...at(256,142));c.stroke();}
+    for(const [color,width,alpha] of [['#75635a',5.5,.8],['#8f7b70',1.8,.6]]){c.strokeStyle=color;c.lineWidth=width;c.globalAlpha=alpha;c.beginPath();c.moveTo(...at(250,127));c.quadraticCurveTo(...at(252,134),...at(256,142));c.stroke();}
     // Lips split by thirst.
     c.filter='none';c.strokeStyle='#2c1410';for(const [x,y,h] of [[190,257,5],[198,258,7],[206,260,8],[215,259,7],[224,258,5]]){c.globalAlpha=.55;c.lineWidth=1.8;c.beginPath();c.moveTo(...at(x,y));c.lineTo(...at(x+.8,y+h));c.stroke();}
     c.globalAlpha=1;
     // Everything but the face goes back into the dark of the room.
-    const shade=c.createRadialGradient(800,330,150,800,350,470);shade.addColorStop(0,'#04080700');shade.addColorStop(.5,'#04080738');shade.addColorStop(.78,'#040807d0');shade.addColorStop(1,'#040807');c.fillStyle=shade;c.fillRect(0,0,1600,900);
+    const shade=c.createRadialGradient(800,330,150,800,350,470);shade.addColorStop(0,'#04080700');shade.addColorStop(.5,'#04080738');shade.addColorStop(.66,'#040807a8');shade.addColorStop(.78,'#040807');c.fillStyle=shade;c.fillRect(0,0,1600,900);
   };
   image.src=(import.meta.env?.BASE_URL||'/')+'assets/characters/witnesses/resident.webp';
   return canvas;

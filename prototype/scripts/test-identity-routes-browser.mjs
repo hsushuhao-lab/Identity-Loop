@@ -10,7 +10,7 @@ import {IDENTITY_PROFILES} from '../src/core/IdentityManager.js';
 import {storyStep} from '../src/story/StoryScript.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {DRAFTS} from '../src/story/CaseNotes.js';
-import {walkTo} from './story/walk-to.mjs';
+import {standBefore,walkTo} from './story/walk-to.mjs';
 
 const out=process.argv[2]||'qa-results/identity-contextual';
 // IDENTITY_QA_ROUTE plays one route only (IDENTITY_QA_ANSWERS=careful|careless), without the
@@ -151,6 +151,13 @@ async function fresh(identity,width=1440){
   await page.goto(base+`?qa=story&identity=${identity}`,{waitUntil:'load',timeout:120000});
   await ready();
   await page.evaluate(()=>history.replaceState(null,'','?qa=story'));
+}
+
+async function reloaded(identity,run){
+  await page.reload({waitUntil:'load'});
+  await ready();
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity),identity);
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed),run.seed);
 }
 
 async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
@@ -354,6 +361,16 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
       run.beats++;
       continue;
     }
+    // Elsewhere the player is put next to it, but it is the real E key on what is really in sight.
+    const idle=await page.evaluate(()=>{const d=window.__storyQA.identityRouteDirector;return !d.busy&&!d.uiManager.dialogueSequence;});
+    const near=idle&&state.step!=='M1'&&state.step!=='M9'&&await standBefore(page);
+    if(near){
+      await page.keyboard.press('KeyE');
+      await page.waitForFunction(beat=>{const d=window.__storyQA.identityRouteDirector;return d.busy||d.hunting||d.beats?.[d.beatIndex]?.key!==beat;},state.beat,{timeout:15000});
+      run.beats++;(run.pressed??=[]).push(near);
+      if(run.beats===2)await reloaded(identity,run);
+      continue;
+    }
     // A timed line can appear while the chapter screenshot is being captured.
     const triggered=await page.evaluate(()=>{
       const q=window.__storyQA;
@@ -362,12 +379,7 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
     assert(triggered,`current beat must bind to a world object/context target: ${identity}/${state.beat}`);
     run.beats++;
 
-    if(run.beats===2){
-      await page.reload({waitUntil:'load'});
-      await ready();
-      assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.currentIdentity),identity);
-      assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.runSave.runSeed),run.seed);
-    }
+    if(run.beats===2)await reloaded(identity,run);
   }
   throw Error(`Route exceeded action bound: ${identity}`);
 }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 // Enough of a page to build the real floors without a renderer.
 const ctx=new Proxy({measureText:t=>({width:String(t).length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
-const node=()=>({getContext:()=>ctx,style:{},classList:{add(){},remove(){},toggle(){}},append(){},setAttribute(){}});
+const node=()=>({getContext:()=>ctx,style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},append(){},setAttribute(){}});
 globalThis.document={exitPointerLock(){},querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:node,body:{classList:{contains:()=>false,add(){},remove(){},toggle(){}}}};
 const log=console.log;console.log=console.info=()=>{};
 
@@ -96,6 +96,43 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
     assert(routes.some(r=>(!route||r===route)&&storyStep(r,step)?.beats.some(b=>b.id===id)),`StoryBindings names a beat that does not exist: ${key}`);
   }
   pass(`${checked} bindings stand on their floors`);
+}
+
+// 3b. When its turn comes, everything a beat is bound to can really be pressed: shown, switched on
+// and in the layer the crosshair looks at. The rooms are the real ones and follow the real flags.
+{
+  const {WorldRouter}=await import('../src/world/WorldRouter.js');
+  const {FPSController}=await import('../src/player/FPSController.js');
+  const {gameState}=await import('../src/core/GameState.js');
+  // The rooms ask the address bar whether this is a doctor's shift.
+  globalThis.window??={location:{search:''},addEventListener(){},removeEventListener(){}};
+  document.documentElement??=document.body;
+  globalThis.matchMedia??=()=>({matches:true,addEventListener(){}});
+  globalThis.requestAnimationFrame??=draw=>setTimeout(()=>draw(performance.now()),4);
+  const fresh=new Map(gameState.flags),looked=new Set(),dead=[],deadly=new Set();
+  const search=items=>{for(const {choice} of items||[])for(const option of choice?.options||[]){if(option.fail)deadly.add(option.text);search(option.then);}};
+  for(const identity of routes)for(const step of IDENTITY_ROUTES[identity])for(const beat of storyStep(identity,step)?.beats||[])search(beat.play);
+  for(const identity of routes){
+    gameState.flags.clear();for(const [flag,value] of fresh)gameState.flags.set(flag,value);
+    gameState.completedTasks.clear();
+    const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]);
+    const run=sit({identity,pick:({options})=>deadly.has(options[0])?1:0,world:{router:new WorldRouter(scene,camera,controller),controller,gameState}}),{director}=run;
+    await play(run,()=>{
+      const target=director.boundTarget?.object,at=`${identity}/${director.beats[director.beatIndex]?.key}`;
+      if(director.busy||director.awaitingZone||!target?.isObject3D||looked.has(at))return false;
+      // The office is opened by hand on the way; there the player finds the key first.
+      if(director.step==='M1')return false;
+      looked.add(at);
+      const hidden=[];for(let part=target;part;part=part.parent)if(!part.visible)hidden.push(part.name||part.type);
+      if(hidden.length||!target.userData.interactable||!target.layers.mask)dead.push(`${at}: ${target.userData.id} ${JSON.stringify({hidden,interactable:target.userData.interactable,layers:target.layers.mask})}`);
+      return false;
+    });
+    assert.deepEqual([run.failures,run.manager.currentRouteStep],[[],'M9'],identity);
+  }
+  assert.deepEqual(dead,[]);
+  for(const identity of ['LI','ZHOU','CHEN'])assert(looked.has(identity+'/M6:2'),identity+': the burnt corner was looked at');
+  assert(looked.size>50,'only '+looked.size);
+  pass(looked.size+' things to press are there to be pressed when their turn comes');
 }
 
 // 4. Every flag is written somewhere and matters somewhere.

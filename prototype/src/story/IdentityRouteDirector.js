@@ -574,6 +574,8 @@ export class IdentityRouteDirector {
     const zone = this.worldRouter.activeZoneInstance;
     zone?.setNightGuardOnDuty?.(nightGuardOnDuty(this.step));
     if(beat.bind.ids?.includes('CHEN_WHEELCHAIR'))this.gameState.setFlag('CHEN_WHEELCHAIR_BLOCKING',true);
+    // The corner can only be searched while nothing has been found there.
+    if(beat.bind.ids?.includes('FLOOR6_STETHOSCOPE_SEARCH'))for(const flag of ['FLOOR6_STETHOSCOPE_FOUND','FLOOR6_STETHOSCOPE_INSPECTED'])this.gameState.setFlag(flag,false);
     if(this.step==='M1')this.prepareOffice(beat);
 
     const key=this.manager.currentIdentity+'/'+beat.key;

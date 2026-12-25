@@ -71,3 +71,24 @@ export async function walkTo(page,id){
   }
   throw Error('walked there but cannot reach it: '+id+' '+JSON.stringify(tried));
 }
+
+/** Stands the player somewhere near what the story waits for, with nothing in between, and looks at
+    it. Gives back its name, null when no object is waited for. Fails when nobody could press it. */
+export function standBefore(page){
+  return page.evaluate(()=>{
+    const q=window.__storyQA,c=q.controller,zone=q.worldRouter.activeZoneInstance,o=q.identityRouteDirector.boundTarget?.object;
+    if(!o?.isObject3D)return null;
+    const id=o.userData.id,state={id,interactable:o.userData.interactable,layers:o.layers.mask,hidden:[]};
+    for(let part=o;part;part=part.parent)if(!part.visible)state.hidden.push(part.name||part.type);
+    if(state.interactable===false||!state.layers||state.hidden.length)throw Error('the story waits for something nobody can press: '+JSON.stringify(state));
+    zone.zoneGroup.updateMatrixWorld(true);
+    const at=o.getWorldPosition(c.position.clone());
+    for(const up of [0,.3,-.3,.6])for(const far of [1.2,1.6,.8,2.1,2.8,3.5])for(let turn=0;turn<24;turn++){
+      const x=at.x+far*Math.cos(turn*Math.PI/12),z=at.z+far*Math.sin(turn*Math.PI/12);
+      c.teleport(x,1.7,z);
+      if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;
+      if(q.lookAt([at.x,at.y+up,at.z]).current===id)return id;
+    }
+    throw Error('nowhere to stand and press '+id+' at '+at.toArray().map(v=>v.toFixed(2)));
+  });
+}

@@ -26,9 +26,10 @@ async function night({id,phrase,line,last,evidence}){
   const page=await browser.newPage({viewport:{width:1280,height:760}});
   page.on('pageerror',error=>errors.push(id+' '+error));
   page.setDefaultTimeout(20000);
-  const visit=async query=>{
+  const visit=async(query,over=false)=>{
     await page.goto(url+'?qa=story&v='+(process.env.GITHUB_SHA||'local')+query,{waitUntil:'domcontentloaded',timeout:100000});
-    await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector?.step&&!window.__storyQA.identityRouteDirector.busy&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
+    // A finished night has no chapter to wait for.
+    await page.waitForFunction(over=>{const d=window.__storyQA?.identityRouteDirector;return (over||d?.step)&&d&&!d.busy&&!document.querySelector('#asset-loading-mask');},over,{timeout:90000});
   };
   const shot=async name=>{await page.waitForTimeout(350);await page.screenshot({path:out+'/'+id+'-'+name+'.png'});};
   /** The shift has got as far as `step`, and the player stands on `zone`. */
@@ -105,7 +106,9 @@ async function night({id,phrase,line,last,evidence}){
 
   // 王世榮 between two pages of his own chapter: what he heard, then his last line.
   const beats=storyStep(id,'M7').beats;
-  const beat=beats.findLastIndex(({bind})=>[...(bind.ids||[]),...(bind.merged||[])].includes('OLD_GUARD_POST'))+1;
+  let beat=beats.findLastIndex(({bind})=>[...(bind.ids||[]),...(bind.merged||[])].includes('OLD_GUARD_POST'))+1;
+  // Pages that follow by themselves are read before he can be spoken to again.
+  while(beats[beat]?.bind.auto)beat++;
   assert(beat>0&&beat<beats.length,'he has pages of his own in this chapter');
   await reach('M7',null,null,beat);
   assert.equal(await aim('OLD_GUARD_POST'),'和王世榮說話');
@@ -117,11 +120,14 @@ async function night({id,phrase,line,last,evidence}){
   // In the morning.
   await reach('M9');
   await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaInteractCurrentBeat());
+  // The room is described first; then the sheet opens.
+  await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence||!!document.querySelector('.sign-out'));
+  await read();
   await signOut(page,id);
   const morning=nightLetter(Object.fromEntries(evidence.map(key=>[key,{id:key}])));
   const letter=page.locator('.night-letter',{hasText:'清晨留言'});
   assert(morning&&(await letter.first().textContent({timeout:60000})).includes(morning),'the message in the morning: '+morning);
-  await visit('');
+  await visit('',true);
   assert((await letter.first().textContent({timeout:60000})).includes(morning),'still there after a reload');
   await shot('5-letter');
   console.log('PASS',id,evidence.join(' '));
