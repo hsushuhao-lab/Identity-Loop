@@ -1058,6 +1058,7 @@ export class IdentityRouteDirector {
     this.goalOverride = null;
     this.removeInteractionTarget();
     const step = this.step;
+    let carried = false;
 
     try {
       this.applyBeat(beat);
@@ -1086,15 +1087,17 @@ export class IdentityRouteDirector {
         if (!this.manager.completeRouteStep(step)) throw new Error('Route completion rejected');
         if (nextStep) await this.loadCurrentStep({ forceLoad: false });
         // The way out of B2 was the beat itself, and so was stepping into the lift on the sixth floor.
-        if (beat.bind.exit) this.leaveArchive?.();
-        else if (beat.bind.ids?.includes('FLOOR6_SAFE_RETURN')) this.leaveSixthFloor?.();
+        const leave = beat.bind.exit ? this.leaveArchive : beat.bind.ids?.includes('FLOOR6_SAFE_RETURN') ? this.leaveSixthFloor : null;
+        carried = !!leave;
+        leave?.();
       }
       this.onBeatCompleted?.(this.step);
 
       return true;
     } finally {
       this.busy = false;
-      this.controller.enabled = !this.manager.runSave.runEnded && !this.uiManager.dialogueSequence;
+      // Whoever is being carried off gets their legs back on the next floor.
+      if (!carried) this.controller.enabled = !this.manager.runSave.runEnded && !this.uiManager.dialogueSequence;
       this.renderObjective();
     }
   }

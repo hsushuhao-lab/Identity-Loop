@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {IdentityManager,IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
 import {
-  AUTO_FILL_REQUIRED_NOTES,CANDIDATES,CASE_NOTES,CATEGORIES,DRAFTS,MAX_FAILED_PINS,PLACES,POSITION_PHRASES,SIGN_OUT_TEXT,STRUCK_NOTES,WRONG_NAME_LINES,
+  CANDIDATES,CASE_NOTES,CATEGORIES,DRAFTS,MAX_FAILED_PINS,PLACES,POSITION_PHRASES,SIGN_OUT_TEXT,STRUCK_NOTES,WRONG_NAME_LINES,
   addScar,badgeRadical,candidate,exhaustedPages,greetingFor,judgePins,judgePlaces,lastWrongName,noteById,noteText,notesFor,pinProblem,prepareSignOut,
   recordNote,requiredNotes,scratchNote,scratchedText,settledIdentities,shiftRound,stalkerScratches,wrongNamePages
 } from '../src/story/CaseNotes.js';
@@ -167,6 +167,7 @@ test('the round follows the endings, and each round changes one thing',()=>{
     const ends=IDENTITIES.filter(id=>id!==identity);
     for(const count of [0,1,2,3]){
       const manager=shift(identity,{ends:ends.slice(0,count)});
+      delete manager.runSave.notesRevision;
       prepareSignOut(manager);
       assert.deepEqual(notesFor(manager).filter(item=>item.scratched).map(item=>item.id),count===2?[STRUCK_NOTES.scraped[identity]]:[]);
     }
@@ -290,8 +291,7 @@ test('the terminal never says which name was right',()=>{
   assert.equal(DRAFTS.length,4);
 });
 
-test('transition: at M9 the notes every shift must have are there, in the order of the route',()=>{
-  assert.equal(typeof AUTO_FILL_REQUIRED_NOTES,'boolean');
+test('a shift begun before notes existed gets the ones it must have at M9, in the order of the route',()=>{
   for(const identity of IDENTITIES){
     const manager=shift(identity);
     // A shift from the first release has no revision mark and is always covered.

@@ -140,6 +140,16 @@ jobs:
           node test_ground_movement_qa.js
           node scripts/test-208-316-clearance.mjs
           node scripts/test-distant-landscape.mjs
+          node scripts/build-story.mjs --check
+          node scripts/check-shared-text.mjs
+          node scripts/check-case-notes.mjs
+          node scripts/test-story-script.mjs
+          node scripts/test-sign-out.mjs
+          node scripts/test-endings.mjs
+          node scripts/test-way-out.mjs
+          node scripts/test-night-promises.mjs
+          node scripts/test-night-calls.mjs
+          node scripts/test-emergency-conversations.mjs
       - name: Report runtime asset budget
         if: steps.freshness.outputs.current == 'true'
         working-directory: prototype

@@ -1,4 +1,9 @@
+// 504B's password, walked the way a player finds it: her bed after the route is done
+// with it, the second phone in the monitor room, the bridge, 王世榮's desk, and the
+// message in the morning. Usage: node scripts/test-night-promises-browser.mjs [dist|url] [out]
 import {signOut} from './sign-out-steps.mjs';
+import {bridgeReply,nightLetter} from '../src/story/NightPromises.js';
+import {storyStep} from '../src/story/StoryScript.js';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -10,115 +15,126 @@ const url=server?'http://127.0.0.1:'+server.httpServer.address().port+'/':source
 const browser=await chromium.launch({channel:process.env.RELEASE_BROWSER||'chromium'});
 await mkdir(out,{recursive:true});
 const errors=[];
+
+// phrase: what is agreed at the bed. line: which of the two calls is put through.
+const NIGHTS=[
+  {id:'LI',phrase:1,line:0,last:0,evidence:['promise:boat','line:echo','promise:upstairs']},
+  {id:'ZHOU',phrase:0,line:0,last:1,evidence:['promise:sun','line:patient','promise:lobby']}
+];
+
+async function night({id,phrase,line,last,evidence}){
+  const page=await browser.newPage({viewport:{width:1280,height:760}});
+  page.on('pageerror',error=>errors.push(id+' '+error));
+  page.setDefaultTimeout(20000);
+  const visit=async query=>{
+    await page.goto(url+'?qa=story&v='+(process.env.GITHUB_SHA||'local')+query,{waitUntil:'domcontentloaded',timeout:100000});
+    await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector?.step&&!window.__storyQA.identityRouteDirector.busy&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
+  };
+  const shot=async name=>{await page.waitForTimeout(350);await page.screenshot({path:out+'/'+id+'-'+name+'.png'});};
+  /** The shift has got as far as `step`, and the player stands on `zone`. */
+  const reach=(step,zone=null,spawn=null,beat=0)=>page.evaluate(async({step,zone,spawn,beat})=>{
+    const q=window.__storyQA,m=q.identityManager,d=q.identityRouteDirector,u=q.uiManager,run=m.runSave;
+    clearTimeout(d.autoTimer);
+    u.closeAllTransientOverlays();u.dialogueSequence=null;u.closeStoryChoice(false);
+    run.currentRouteStep=m.route.indexOf(step);run.completedStoryModules=m.route.slice(0,run.currentRouteStep);run.currentMilestone=step;
+    // The chapters in between were not played here, so their notes are filled in at the end.
+    delete run.notesRevision;m.save();
+    d.busy=false;
+    if(zone){await d.prepareZone(zone);q.load(zone,spawn);}
+    await d.loadCurrentStep({forceLoad:!zone});
+    if(beat){d.beatIndex=beat;await d.placeBeat({forceLoad:true});}
+    q.controller.enabled=true;
+  },{step,zone,spawn,beat});
+  /** Finds a place on the floor from which the thing can be aimed at, and looks at it. */
+  const aim=target=>page.evaluate(target=>{
+    const q=window.__storyQA,c=q.controller;
+    const o=q.worldRouter.activeZoneInstance.interactables.find(item=>(item.userData||item).id===target);
+    if(!o)throw Error('nothing called '+target);
+    o.updateWorldMatrix(true,true);
+    const at=o.getWorldPosition(c.position.clone()).toArray();
+    for(const height of [at[1],1.05,.75,1.35])for(const dist of [1.55,2.1,1.1,2.6,.85])for(let i=0;i<32;i++){
+      const a=i*Math.PI/16,x=at[0]+Math.sin(a)*dist,z=at[2]+Math.cos(a)*dist;
+      if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;
+      c.teleport(x,1.7,z);
+      if(q.lookAt([at[0],height,at[2]]).current===target)return c.currentInteractable.label;
+    }
+    throw Error('no place to stand for '+target);
+  },target);
+  const tasks=()=>page.locator('#task-list,.task-list').first().innerText().catch(()=>'');
+  const read=async()=>{
+    for(let n=0;n<40&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++){await page.keyboard.press('KeyE');await page.waitForTimeout(60);}
+  };
+  const card=page.locator('#story-choice-modal.active');
+  const answer=async side=>{
+    await card.locator(side?'#btn-story-secondary':'#btn-story-primary').click();
+    await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);
+    await read();
+    await page.waitForFunction(()=>!window.__storyQA.identityRouteDirector.busy&&window.__storyQA.controller.enabled);
+  };
+  const has=key=>page.evaluate(key=>!!window.__storyQA.identityManager.runSave.evidence[key],key);
+
+  await visit('&identity='+id);
+  // Her bed, once the chapter there is over.
+  await reach('M5','second_campus_5f','second_5f_lift');
+  assert.equal(await aim('SECOND_CHEST_PATIENT'),'和 504B 病人說話');
+  assert.match(await tasks(),/504B 還醒著/);
+  await page.keyboard.press('KeyE');await card.waitFor();
+  assert.match(await card.innerText(),/外面下雨嗎/);
+  await shot('1-bedside');await answer(phrase);
+  assert(await has(evidence[0]),evidence[0]);
+  // Agreed once: afterwards she only reminds the player.
+  assert.notEqual(await aim('SECOND_CHEST_PATIENT').catch(()=>''),'和 504B 病人說話');
+
+  // The monitor room: two lamps, two voices. A reload in between forgets nothing.
+  await visit('');
+  assert(await has(evidence[0]),'the phrase survives a reload');
+  await reach('M5','second_campus_2f','second_2f_lift');
+  assert.equal(await aim('IDENTITY_SECOND_2F_CCTV_PHONE'),'接起亮著兩盞燈的分機');
+  assert.match(await tasks(),/兩盞燈同時亮著/);
+  await page.keyboard.press('KeyE');await card.waitFor();
+  await shot('2-two-calls');await answer(line);
+  assert(await has(evidence[1]),evidence[1]);
+
+  // The bridge answers while the player walks, without taking the controls.
+  await reach('M5','skybridge','bridge_from_second');
+  const bridge=bridgeReply({[evidence[1]]:true});
+  await page.evaluate(()=>{const q=window.__storyQA;clearTimeout(q.identityRouteDirector.autoTimer);q.controller.teleport(54,1.7,0);q.controller.enabled=true;});
+  await page.waitForFunction(text=>document.querySelector('#subtitle-text,.subtitle-text,#subtitle')?.textContent.includes(text),bridge.text.slice(1,9));
+  assert.equal(await page.evaluate(()=>window.__storyQA.controller.enabled),true,'the reply does not hold the player');
+  await shot('3-bridge');
+
+  // 王世榮 between two pages of his own chapter: what he heard, then his last line.
+  const beats=storyStep(id,'M7').beats;
+  const beat=beats.findLastIndex(({bind})=>[...(bind.ids||[]),...(bind.merged||[])].includes('OLD_GUARD_POST'))+1;
+  assert(beat>0&&beat<beats.length,'he has pages of his own in this chapter');
+  await reach('M7',null,null,beat);
+  assert.equal(await aim('OLD_GUARD_POST'),'和王世榮說話');
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);await shot('4-guard');await read();
+  await card.waitFor();assert.match(await card.innerText(),/最後一格電/);
+  await answer(last);assert(await has(evidence[2]),evidence[2]);
+
+  // In the morning.
+  await reach('M9');
+  await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaInteractCurrentBeat());
+  await signOut(page,id);
+  const morning=nightLetter(Object.fromEntries(evidence.map(key=>[key,{id:key}])));
+  const letter=page.locator('.night-letter',{hasText:'清晨留言'});
+  assert(morning&&(await letter.first().textContent({timeout:60000})).includes(morning),'the message in the morning: '+morning);
+  await visit('');
+  assert((await letter.first().textContent({timeout:60000})).includes(morning),'still there after a reload');
+  await shot('5-letter');
+  console.log('PASS',id,evidence.join(' '));
+  await page.close();
+}
+
+const only=process.argv[4]?.split(',');
 try{
-  for(const [id,step,zone,receiver] of [
-    ['LI','LI_RETURN_DUTY_0033','first_campus_3f','316_PHONE'],
-    ['ZHANG','ZHANG_2F_PRESENCE_CHECK','first_campus_2f','ZHANG_4F_WITNESS_RETURN'],
-    ['ZHOU','ZHOU_1F_WARNING_CALL','first_campus_2f','ZHOU_2F_WARNING_READBACK'],
-    ['CHEN','CHEN_3F_ROUTE_RECONCILE','first_campus_4f','M6']
-  ]){
-    const page=await browser.newPage({viewport:{width:1280,height:760}});
-    page.on('pageerror',e=>errors.push(String(e)));
-    page.setDefaultTimeout(12000);
-    const visit=async query=>{
-      await page.goto(url+'?qa=story&v='+process.env.GITHUB_SHA+query,{waitUntil:'domcontentloaded',timeout:100000});
-      await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy&&!document.querySelector('#asset-loading-mask'),null,{timeout:90000});
-      if(process.env.GITHUB_SHA)assert.equal(await page.locator('meta[name=identity-loop-build]').getAttribute('content'),process.env.GITHUB_SHA);
-    };
-    await visit('&identity='+id);
-    const shot=async name=>{await page.waitForTimeout(350);await page.screenshot({path:out+'/'+id+'-'+name+'.png'})};
-    const seed=async(step,index=0)=>page.evaluate(async({step,index})=>{
-      const q=window.__storyQA,m=q.identityManager,d=q.identityRouteDirector,u=q.uiManager;
-      u.closeAllTransientOverlays();u.dialogueSequence=null;u.subtitleEl.classList.remove('visible');u.closeStoryChoice(false);
-      m.runSave.currentRouteStep=m.route.indexOf(step);m.runSave.completedStoryModules=m.route.slice(0,m.runSave.currentRouteStep);m.runSave.currentMilestone=step;m.save();
-      d.busy=false;await d.loadCurrentStep({forceLoad:true});
-      if(index){d.beatIndex=index;await d.placeBeat({forceLoad:true})}
-      q.controller.enabled=true;
-    },{step,index});
-    const read=async()=>{
-      for(let n=0;n<20&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++)await page.keyboard.press('KeyE');
-    };
-    const use=async target=>{
-      const hit=await page.evaluate(target=>{
-        const q=window.__storyQA,c=q.controller,o=q.identityRouteDirector.boundTarget?.object;
-        if(o?.userData.id!==target)throw Error('Unbound '+target);
-        o.updateWorldMatrix(true,true);
-        const centre=o.getWorldPosition(c.position.clone());
-        if(target==='4F_DUTY_PHONE')centre.y=1;
-        for(const dist of [1.55,2.1,1.1,2.65,.82]){
-          for(let i=0;i<32;i++){
-            const a=i*Math.PI/16,x=centre.x+Math.sin(a)*dist,z=centre.z+Math.cos(a)*dist;
-            if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;
-            c.teleport(x,1.7,z);
-            if(q.lookAt(centre.toArray()).current===target)return [x,z];
-          }
-        }
-      },target);
-      assert(hit,'no stand for '+target);
-      console.log(id,target,hit);
-      await page.keyboard.press('KeyE');
-      await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence||document.querySelector('.story-conversation.active'));
-      await read();
-    };
-    const reply=async(side='primary')=>{await page.locator('.story-conversation.active #btn-story-'+side).click();await read()};
-    await seed('M2',id==='ZHANG'?0:1);
-    await use('408C_BED_PLAQUE');await shot('promise');await reply();
-    assert(await page.evaluate(()=>!!window.__storyQA.identityManager.runSave.evidence['promise:watch']));
-    if(id==='LI'){
-      await page.evaluate(()=>{const q=window.__storyQA;q.controller.teleport(4.9,1.7,-3);q.lookAt([6.72,1.18,-3])});
-      await page.keyboard.press('KeyF');
-      await page.waitForFunction(()=>!!window.__storyQA.identityManager.runSave.evidence['signal:409']);
-      assert(await page.evaluate(()=>!!window.__storyQA.worldRouter.activeZoneInstance.keyedDoors.room_409.leaf.getObjectByName('CondensationPrint')));
-      await shot('door');await page.keyboard.press('KeyF');
-    }
-    await seed(step);
-    await visit('');
-    assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId),zone);
-    if(id==='LI'){
-      await use('DUTY_LOG');await use(receiver);
-    }else{
-      const waitDialogue=()=>page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);
-      if(id==='ZHANG')await reply();
-      else {await waitDialogue();await read();}
-      await waitDialogue();await read();
-      const choice=page.locator('#story-choice-modal.active');
-      await choice.locator('#btn-story-secondary').click();await read();
-      await choice.waitFor();
-      assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId),zone);
-      await choice.locator('#btn-story-primary').click();await read();
-      await page.waitForFunction(next=>window.__storyQA.identityRouteDirector.step===next,receiver);
-    }
-    await page.waitForFunction(s=>window.__storyQA.identityRouteDirector.step!==s,step);
-    if(id==='LI'){
-      await seed('M4',1);await use('SECOND_CHEST_PATIENT');await shot('ticket');await reply('secondary');
-      await seed('M7');await use('OLD_GUARD_POST');await shot('radio');await reply();
-      for(const [chapter,eye,centre,screen] of [
-        ['B2',[0,1.7,-11.3],[0,1.2,-12.92],'B2_ArchiveLegacyTerminal_Screen'],
-        ['M9',[8.15,1.7,6.1],[9.65,1.15,6.1],'DutyTerminal_316_Legacy_Screen']
-      ]){
-        await seed(chapter,chapter==='B2'?1:0);
-        const face=async aim=>page.evaluate(({eye,aim,screen})=>{
-          const q=window.__storyQA;
-          q.controller.teleport(...eye);q.lookAt(aim);
-          q.identityRouteDirector.update();
-          return q.worldRouter.activeZoneInstance.zoneGroup.getObjectByName(screen)?.material.map.version;
-        },{eye,aim,screen});
-        const version=await face(centre);
-        assert(version,'No CRT found');await shot(chapter+'-before');
-        await face(eye.map((x,i)=>2*x-centre[i]));
-        assert(await face(centre)>version,'looking away must change the screen');
-        await shot(chapter+'-after');
-      }
-      await page.keyboard.press('KeyE');await read();
-      await signOut(page,'LI');
-      const letter=page.locator('.night-letter');
-      assert.match(await letter.textContent(),/手電筒/);
-      await visit('');
-      assert.match(await letter.textContent(),/手電筒/);
-      await shot('letter');
-    }
-    console.log('PASS',id,step,zone,receiver);
-    await page.close();
-  }
+  for(const plan of NIGHTS)if(!only||only.includes(plan.id))await night(plan).catch(async error=>{
+    const page=browser.contexts().flatMap(context=>context.pages()).at(-1);
+    await page?.screenshot({path:out+'/'+plan.id+'-failed.png'});
+    console.log(await page?.evaluate(()=>{const q=window.__storyQA,d=q.identityRouteDirector;return JSON.stringify({step:d.step,beat:d.beatIndex,zone:q.worldRouter.activeZoneId,awaiting:d.awaitingZone,busy:d.busy,hunting:d.hunting,at:q.controller.position.toArray(),enabled:q.controller.enabled,saying:q.uiManager.dialogueSequence?.lines?.[0],evidence:Object.keys(q.identityManager.runSave.evidence),heard:q.identityManager.runSave.heard});}));
+    throw error;
+  });
   assert.deepEqual(errors,[]);
-}finally{await browser.close();await server?.close()}
+}finally{await browser.close();await server?.close();}

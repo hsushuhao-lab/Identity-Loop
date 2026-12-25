@@ -47,6 +47,7 @@ export class BeatPlayer{
       if(isPage(item)){
         if(item.scarLine&&!this.scarred)continue;
         const shown=page(item,this.context()),starts=waiting;waiting=[];
+        if(item.who==='他'||!this.call)this.call=shown.text;
         lines.push({...shown,scripted:true,onShow:()=>{for(const fn of starts)fn();this.hooks.sound?.(shown);}});
         continue;
       }
@@ -112,11 +113,11 @@ export class BeatPlayer{
     return result.done?null:result;
   }
 
-  // The prompt is his to show. Without him the same question is asked on a card.
+  // The prompt is his to show. Without him the same question is asked on a card, with his own words on it.
   async rollcall(item){
     const shown=await within(this.hooks.cue?.('roll_call',{prompt:true,calls:3,...item}),40);
     if(shown?.shown)return !!shown.answered;
-    return await this.ask({title:'點名',body:'',options:['〔答到〕','〔不出聲〕']})===0;
+    return await this.ask({title:'點名',body:this.call||'',options:['〔答到〕','〔不出聲〕']})===0;
   }
 
   /** Lets the player run. 'ran' when there was a chase, true when there was none. */

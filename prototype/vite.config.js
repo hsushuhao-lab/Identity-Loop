@@ -95,7 +95,16 @@ export default defineConfig({
             'MemoryInstallations.js',
             'PatientizationScene.js',
             'WardWitnesses.js',
-            'WardTape.js'
+            'WardTape.js',
+            // The films and the other doctor draw things, so they stay out of the script chunk.
+            'ClosingDirector.js',
+            'ClosingScene.js',
+            'FilmPlaces.js',
+            'FinalPatientizationDirector.js',
+            'PageFilm.js',
+            'StalkerCues.js',
+            'StalkerEncounters.js',
+            'StalkerProps.js'
           ]);
           const artLazy = new Set(['OpeningArtPack.js', 'BedsidePatientArt.js', 'NightGuard.js']);
           const worldSharedLow = new Set(['CollisionFactory.js', 'SignAnchor.js', 'AnnieMannequin.js']);

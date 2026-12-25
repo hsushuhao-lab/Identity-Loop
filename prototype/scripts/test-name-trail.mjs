@@ -4,7 +4,7 @@ import {IDENTITY_ROUTES} from '../src/story/IdentityRoutes.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {portraitFor} from '../src/ui/DialoguePortrait.js';
 import {redThread} from '../src/story/NameTrail.js';
-import {notesFor,prepareSignOut,requiredNotes} from '../src/story/CaseNotes.js';
+import {notesFor,recordNote,requiredNotes} from '../src/story/CaseNotes.js';
 import {answerKeepsake,readKeepsake,keepsakes} from '../src/story/XiaomanKeepsakes.js';
 import {GuardCall,guardTopic} from '../src/story/GuardCall.js';
 import {questionRoles,questionsFor,askWitness} from '../src/story/WitnessQuestions.js';
@@ -78,7 +78,7 @@ for(const role of Object.keys(IDENTITY_PROFILES)){
    assert.equal(manager.currentRouteStep,'M9');
    // What he signs with is on the sheet, whichever way he went. It never names him,
    // and 小滿's thread stays what the hand remembers: no name in it at all.
-   prepareSignOut(manager);
+   for(const note of requiredNotes(role))recordNote(manager,note.id);
    const sheet=notesFor(manager),thread=redThread(manager.runSave);
    assert.deepEqual(new Set(requiredNotes(role).map(note=>note.id)),new Set(sheet.map(note=>note.id)));
    assert(!sheet.some(note=>note.text.includes(IDENTITY_PROFILES[role].name)||note.text.includes(IDENTITY_PROFILES[role].employeeId)));

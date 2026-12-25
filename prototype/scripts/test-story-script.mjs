@@ -232,8 +232,8 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
 {
   const {BeatPlayer}=await import('../src/story/BeatPlayer.js');
   const shown=[],asked=[],never=()=>new Promise(()=>{});
-  const ui={showDialogue(lines,done){for(const line of lines){line.onShow?.();shown.push(line.text);}done();},openStoryChoice(card){asked.push(card.title);card.onSecondary();}};
-  const items=[{who:'內心',text:'一'},{blank:.03},{pause:.03},{cue:'mark',wait:.03},{cue:'chase',wait:.03},{act:'hold',label:'x'},{flash:'door'},{set:{S:'1'}},{scar:1},
+  const ui={showDialogue(lines,done){for(const line of lines){line.onShow?.();shown.push(line.text);}done();},openStoryChoice(card){asked.push(card.title);if(card.title==='點名')assert.equal(card.body,'一','the card shows what he said');card.onSecondary();}};
+  const items=[{who:'他',text:'一'},{blank:.03},{pause:.03},{cue:'mark',wait:.03},{cue:'chase',wait:.03},{act:'hold',label:'x'},{flash:'door'},{set:{S:'1'}},{scar:1},
     {rollcall:'R',yes:'true',no:'false',hunt:1},{choice:{flag:'F',title:'T',body:'',options:[{text:'a',value:'A'},{text:'b',value:'B',then:[{pause:.03},{who:'內心',text:'二'}]}]}},{who:'內心',text:'三'}];
   for(const hooks of [{},{cue:(id)=>id==='roll_call'?null:never()}]){
     shown.length=asked.length=0;

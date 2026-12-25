@@ -13,12 +13,6 @@ import { addScar, stalkerScratches } from './BadgeScars.js';
 
 export { addScar, stalkerScratches };
 
-/** TRANSITION, until the V3 scripts call recordNote() themselves: notes that need
-    no condition are filled in when the shift reaches M9, so the sign-out can be
-    solved. Set to false once every route records its own. Shifts begun on the
-    first release stay covered either way (see needsNoteFill). */
-export const AUTO_FILL_REQUIRED_NOTES=true;
-
 const person=(key,identity)=>Object.freeze({key,identity,name:IDENTITY_PROFILES[identity].name,id:IDENTITY_PROFILES[identity].employeeId});
 export const CANDIDATES=Object.freeze([person('Z','ZHANG'),person('L','LI'),person('W','ZHOU'),person('C','CHEN')]);
 /** Accepts 'Z' or 'ZHANG'. */
@@ -309,13 +303,12 @@ export function notesFor(manager){
 /** What is left of a scraped note: four characters, followed on screen by SIGN_OUT_TEXT.scratched. */
 export const scratchedText=text=>[...text].slice(0,4).join('');
 
-// A shift that began before notes existed has none from its earlier chapters.
-const needsNoteFill=manager=>AUTO_FILL_REQUIRED_NOTES||manager.runSave.notesRevision!==1;
-
-/** Called when the shift reaches M9. Safe to call again. */
+/** Called when the shift reaches M9. The chapters write their own notes; a shift begun
+    before notes existed has none from the chapters behind it, and gets the ones that
+    need no condition here. Safe to call again. */
 export function prepareSignOut(manager){
   const identity=manager?.currentIdentity;
-  if(!CASE_NOTES[identity]||manager.runSave.runEnded||!needsNoteFill(manager))return false;
+  if(!CASE_NOTES[identity]||manager.runSave.runEnded||manager.runSave.notesRevision===1)return false;
   const order=step=>IDENTITY_ROUTES[identity].indexOf(step);
   if(shiftRound(manager)===3)scratchNote(manager,STRUCK_NOTES.scraped[identity]);
   return requiredNotes(identity).sort((a,b)=>order(a.step)-order(b.step)).filter(note=>recordNote(manager,note.id)).length>0;

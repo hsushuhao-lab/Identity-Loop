@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import {IDENTITY_ROUTES,ROUTE_STEPS} from '../src/story/IdentityRoutes.js';
 import {IDENTITY_PROFILES} from '../src/core/IdentityManager.js';
 import {storyStep} from '../src/story/StoryScript.js';
+import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
+import {DRAFTS} from '../src/story/CaseNotes.js';
+import {walkTo} from './story/walk-to.mjs';
 
 const out=process.argv[2]||'qa-results/identity-contextual';
 // IDENTITY_QA_ROUTE plays one route only (IDENTITY_QA_ANSWERS=careful|careless), without the
@@ -19,7 +22,7 @@ if(closure.status!==0)process.exit(closure.status||1);
 const supplied=process.argv[3];
 const server=supplied?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4175,strictPort:true}});
 const base=supplied||'http://127.0.0.1:4175/';
-const report={url:base,sha:process.env.GITHUB_SHA||'local',method:'Production browser route progression from opening to ending. QA hooks trigger bound interactions and simulate zone arrivals; dialogue, albums and M9 submission use real DOM/keyboard handlers. This is an assisted integration test, not an unassisted first-person walkthrough.',routes:[],errors:[],screenshots:[],startedAt:new Date().toISOString()};
+const report={url:base,sha:process.env.GITHUB_SHA||'local',method:'Production browser route progression from opening to ending. QA hooks trigger bound interactions and simulate arrivals by the public lifts and the bridge; the sixth floor, B2 and B1 are left on foot; dialogue, albums and M9 submission use real DOM/keyboard handlers. This is an assisted integration test, not an unassisted first-person walkthrough.',routes:[],errors:[],screenshots:[],startedAt:new Date().toISOString()};
 const sampledRendering=process.env.CI==='true';
 report.rendering={mode:sampledRendering?'CI on-demand real renders at screenshots':'continuous',rasterScale:process.env.CI?0.5:1,gameUpdateLoop:'unchanged'};
 if(sampledRendering)report.method+=' CI disables only background QualitySettings draws; controller, world and story updates retain the original animation loop. Screenshots require a confirmed real render.';
@@ -31,11 +34,12 @@ const browser=await chromium.launch({headless:true,...(sampledRendering?{args:['
 const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:process.env.CI ? 0.5 : 1});
 // Everyone on the night shift has a name. The player finds out alone which one is theirs: until
 // the sign-out no line may give it, or the number that goes with it. A list that names another of
-// the four as well gives nothing away.
-function leakOf(identity,text){
+// the four as well gives nothing away. The drafts in B2 are the same four for everybody.
+const DRAFT_LINES=new Set(DRAFTS.flatMap(draft=>[...draft.rows,'頁尾：'+draft.foot]));
+function leakOf(identity,text,allowed=new Set()){
   const {name,employeeId}=IDENTITY_PROFILES[identity],others=Object.values(IDENTITY_PROFILES).filter(person=>person.name!==name);
   const own=new RegExp(`${name}|${name.slice(1)}|${name[0]}(?:住院|主治|總)?醫師|${employeeId}|\\b(?:ZHANG|ZHOU|CHEN)\\b`);
-  return String(text).split('\n').find(line=>own.test(line)&&!others.some(person=>line.includes(person.name)))||null;
+  return String(text).split('\n').find(line=>own.test(line)&&!allowed.has(line.trim())&&!others.some(person=>line.includes(person.name)))||null;
 }
 
 await context.addInitScript(()=>{
@@ -64,6 +68,8 @@ if(sampledRendering)await context.addInitScript(()=>{
   },16);
 });
 
+// Floors with one door, and nothing the public lift can do about it.
+const ONLY_DOOR={phantom_6f:'FLOOR6_SAFE_RETURN',b2_archive:'B2_ONE_WAY_EXIT',b1_dispatch_hub:'CHEN_DISPATCH_SERVICE_LIFT'};
 let page;
 async function shot(name){
   if(sampledRendering){
@@ -165,7 +171,7 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
     assert.equal(state.body,state.width,'no horizontal overflow');
 
     if(state.waiting!=='sign-out'){
-      assert.equal(leakOf(identity,state.text),null,`visible leak before M9 choice ${identity}/${state.beat}`);
+      assert.equal(leakOf(identity,state.text,state.waiting==='paper'?DRAFT_LINES:undefined),null,`visible leak before M9 choice ${identity}/${state.beat}`);
       assert.equal(leakOf(identity,state.canvasText),null,`world canvas name leak before M9 ${identity}/${state.beat}`);
     }
 
@@ -265,9 +271,22 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
     run.actions++;
     if(state.waiting==='travel'){
       assert.notEqual(state.zone,state.awaitingZone,'director must wait for physical/manual travel instead of auto-loading the destination');
-      const arrived=await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaArriveAtAwaitingZone());
-      // The lift of the sixth floor and the stairs out of B2 bring the player there by themselves.
-      if(!arrived)await page.waitForFunction(zone=>{const q=window.__storyQA,d=q.identityRouteDirector;return q.worldRouter.activeZoneId===zone&&!d.awaitingZone;},state.awaitingZone,{timeout:30000});
+      const door=ONLY_DOOR[state.zone],before=IDENTITY_ROUTES[identity][IDENTITY_ROUTES[identity].indexOf(state.step)-1];
+      if(door){
+        // Rooms with a single way out are left the way a player leaves them. Where the last beat was
+        // the door itself (the lift of the sixth floor, the stairs of B2) it is already moving.
+        const last=getIdentityRouteScene(before,identity,{round:1}).at(-1).bind,carried=last.exit||last.ids?.includes(door);
+        if(carried)assert.equal(await page.evaluate(zone=>{const q=window.__storyQA;return q.worldRouter.activeZoneId===zone&&q.controller.enabled;},state.zone),false,'nobody walks about while the door closes behind them');
+        else{
+          const walked=await walkTo(page,door);
+          await shot(`${identity}-way-out-${state.zone}`);
+          await page.keyboard.press('KeyE');
+          (run.onFoot??=[]).push({zone:state.zone,door,to:state.awaitingZone,metres:Number(walked.metres.toFixed(1))});
+        }
+        await page.waitForFunction(zone=>{const q=window.__storyQA,d=q.identityRouteDirector;return q.worldRouter.activeZoneId===zone&&!d.awaitingZone;},state.awaitingZone,{timeout:60000});
+        continue;
+      }
+      assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.qaArriveAtAwaitingZone()),true,'QA must be able to simulate arriving at the awaited zone');
       continue;
     }
     if(state.waiting==='line'){
@@ -298,6 +317,13 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
     }
     if(state.waiting==='paper'){
       assert.deepEqual(state.paper,['archive-modal'],'nothing but the drafts opens by itself');
+      // Every sheet, turned by hand, word for word the same whoever is reading.
+      const sheets=[await page.locator('#archive-document-page').innerText()];
+      while(await page.locator('#btn-archive-next').isEnabled()){await page.locator('#btn-archive-next').click();sheets.push(await page.locator('#archive-document-page').innerText());}
+      assert.equal(sheets.length,DRAFTS.length);
+      DRAFTS.forEach((draft,at)=>{for(const row of draft.rows)assert(sheets[at].includes(row),'the draft reads: '+row);});
+      await shot(`${identity}-drafts`);
+      run.drafts=sheets.length;
       await page.locator('#btn-close-archive').click();
       continue;
     }
