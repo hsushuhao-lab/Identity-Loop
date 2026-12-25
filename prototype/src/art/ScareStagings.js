@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { findBehindFloorSpot, obstacles, pathClear } from './HallClearance.js';
 import { lightDipLevel, lightDipPlan } from './ScareLibrary.js';
+import { CEILING_TIMES, CeilingHands } from './CeilingHands.js';
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
 
 // Every staging here is built from primitives and painted canvases, owns no
@@ -738,7 +739,7 @@ class ScreenRiser extends Staging {
   }
 }
 
-// 通風口的格柵鬆開，一隻手垂下來。
+// 天花板的板子從裡面被挪開：先是手指沿著邊摸，然後一隻手伸下來找人，另一隻手抓著框。
 class VentHand extends Staging {
   static stage(env) {
     const eye = env.controller.position, f = horizontalForward(env).clone();
@@ -762,62 +763,59 @@ class VentHand extends Staging {
     const floor = groundY(env);
     this.root.position.set(x, ceiling - .012, z);
     this.anchor = new THREE.Vector3(x, floor + 1.9, z);
-    const steel = lambert(0x9aa39f), dark = basic(0x020303);
-    mesh(this.root, new THREE.BoxGeometry(.62, .02, .62), steel, 0, -.004, 0);
-    mesh(this.root, new THREE.BoxGeometry(.5, .012, .5), dark, 0, -.012, 0);
-    this.grille = new THREE.Group(); this.grille.position.set(-.25, -.02, 0); this.root.add(this.grille);
-    for (let i = 0; i < 7; i++) mesh(this.grille, new THREE.BoxGeometry(.5, .008, .03), steel, .25, 0, -.21 + i * .07).rotation.x = .5;
-    for (const zz of [-.25, .25]) mesh(this.grille, new THREE.BoxGeometry(.5, .014, .014), steel, .25, 0, zz);
+    // The tile lies square to the hall, its gap on the side away from the player.
+    const f = horizontalForward(env);
+    this.root.rotation.y = Math.round(Math.atan2(f.x, f.z) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 2;
     // Reach to just above head height, whatever the ceiling.
-    const reach = Math.max(.9, Math.min(1.6, ceiling - floor - 1.93));
-    this.reach = reach;
-    this.arm = new THREE.Group(); this.arm.position.set(.05, 0, 0); this.root.add(this.arm);
-    const skin = lambert(0xb4b19f, { emissive: 0x23231d });
-    mesh(this.arm, new THREE.CylinderGeometry(.075, .058, reach * .55, 8), lambert(0x8a9691, { emissive: 0x141816 }), 0, -reach * .275, 0);
-    this.fore = new THREE.Group(); this.fore.position.y = -reach * .55; this.arm.add(this.fore);
-    mesh(this.fore, new THREE.CylinderGeometry(.054, .04, reach * .36, 8), skin, 0, -reach * .18, 0);
-    this.palm = new THREE.Group(); this.palm.position.y = -reach * .36; this.palm.scale.setScalar(1.45); this.fore.add(this.palm);
-    mesh(this.palm, new THREE.BoxGeometry(.075, .09, .026), skin, 0, -.045, 0);
-    this.fingers = [];
-    for (let i = 0; i < 4; i++) {
-      const knuckle = new THREE.Group(); knuckle.position.set(-.03 + i * .02, -.09, 0); this.palm.add(knuckle);
-      mesh(knuckle, new THREE.CylinderGeometry(.008, .0065, .08, 5), skin, 0, -.04, 0);
-      this.fingers.push(knuckle);
-    }
-    mesh(this.palm, new THREE.CylinderGeometry(.009, .007, .055, 5), skin, -.05, -.04, 0).rotation.z = -.7;
-    this.arm.scale.y = .001; this.arm.visible = false;
+    this.hands = new CeilingHands({ reach: Math.max(.72, ceiling - floor - 1.93), noRay: noHit });
+    this.root.add(this.hands.root);
+    // Dust sifts down before anything is seen to move.
+    const grey = paint(64, 64, (c, w) => {
+      const g = c.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2);
+      g.addColorStop(0, 'rgba(214,210,196,.55)'); g.addColorStop(.5, 'rgba(206,202,188,.2)'); g.addColorStop(1, 'rgba(200,196,182,0)');
+      c.fillStyle = g; c.fillRect(0, 0, w, w);
+    });
+    this.dust = grey ? [0, 1, 2, 3, 4].map(i => plane(this.root, grey, .22 + .07 * i, .34 + .09 * i, { opacity: 0, x: -.22 + .05 * Math.sin(i * 2.3), z: -.2 + .1 * i })) : [];
+    this.moved = 0; this.maxLife = 30;
     this.cue('ventRattle', this.anchor);
-    this.maxLife = 26;
+    this.show();
+  }
+  show() {
+    const eye = this.env.camera?.position || this.env.controller.position;
+    const toward = Math.atan2(this.root.position.x - eye.x, this.root.position.z - eye.z) - this.root.rotation.y;
+    // It turns to the player a little late, as anything does that has to feel its way.
+    const want = Math.atan2(Math.sin(toward), Math.cos(toward));
+    this.toward = this.toward === undefined ? want : THREE.MathUtils.damp(this.toward, want, 2.4, this.dt || 0);
+    this.hands.update({ phase: this.phase, t: this.pt, toward: THREE.MathUtils.clamp(this.toward, -1.9, 1.9), still: this.env.reduced });
+    for (const [i, d] of this.dust.entries()) {
+      const t = this.phase === 'precursor' ? this.pt - .12 - i * .28 : this.phase === 'payoff' ? this.pt - i * .1 : 9;
+      const on = t > 0 && t < 2.4; d.visible = on; if (!on) continue;
+      d.position.y = -.12 - .42 * t; d.material.opacity = .5 * smooth(t, 0, .25) * (1 - smooth(t, .9, 2.4));
+      d.scale.setScalar(.7 + .35 * t); d.rotation.y = Math.atan2(eye.x - this.root.position.x, eye.z - this.root.position.z) - this.root.rotation.y;
+    }
   }
   step(dt) {
+    this.dt = dt;
     const look = gaze(this.env, this.anchor);
     if (this.phase === 'precursor') {
-      // The grille shivers, then swings open on one edge.
-      const open = smooth(this.pt, .9, 1.25);
-      this.grille.rotation.z = -1.35 * open - .03 * Math.sin(this.pt * 31) * (1 - open) * (this.env.reduced ? 0 : 1);
-      if (this.pt > 1.25 && look.dist < 4.6 && look.dot > .55) {
-        this.to('payoff'); this.arm.visible = true;
+      if (!this.moved && this.pt > .6) { this.moved = 1; this.cue('ventRattle', this.anchor); }
+      if (this.pt > CEILING_TIMES.open + .5 && look.dist < 4.6 && look.dot > .55) {
+        this.to('payoff');
         this.env.audio?.playJumpScareSting?.('slam', this.anchor);
         this.env.shock('vent', .6);
         this.env.controller?.triggerCameraJolt?.(.035);
-      } else if (this.pt > 11 && unseen(look)) return false;
+      } else if (this.pt > 12 && unseen(look)) return false;
+      this.show();
       return true;
     }
     if (this.phase === 'payoff') {
-      const drop = smooth(this.pt, 0, .16);
-      this.arm.scale.y = Math.max(.001, drop);
-      const swing = Math.exp(-this.pt * 1.3) * Math.sin(this.pt * 5.4);
-      this.arm.rotation.x = .42 * swing; this.fore.rotation.x = .3 * swing;
-      const curl = smooth(this.pt, .9, 1.5);
-      for (const [i, finger] of this.fingers.entries()) finger.rotation.x = curl * (1.1 + i * .12);
-      if (this.pt > 2.1) { this.to('aftermath'); this.cue('ventRattle', this.anchor); }
+      if (this.pt > CEILING_TIMES.down + CEILING_TIMES.reach) { this.to('aftermath'); this.shut = false; }
+      this.show();
       return true;
     }
-    const up = smooth(this.pt, 0, .22);
-    this.arm.scale.y = Math.max(.001, 1 - up);
-    if (up >= 1) this.arm.visible = false;
-    this.grille.rotation.z = -1.35 + .12 * Math.exp(-this.pt * 1.2) * Math.sin(this.pt * 6);
-    return this.leave(look, 3);
+    if (!this.shut && this.pt > 2.0) { this.shut = true; this.cue('ventRattle', this.anchor); }
+    this.show();
+    return this.leave(look, CEILING_TIMES.away + .6);
   }
 }
 
@@ -1345,7 +1343,7 @@ export function stageScare(id, env) {
 export function buildScareKit() {
   const kit = new THREE.Group(); kit.name = 'ScareKit';
   const figure = buildPatientFigure();
-  kit.add(figure.root, buildGurney().root, buildWheelchair().root);
+  kit.add(figure.root, buildGurney().root, buildWheelchair().root, new CeilingHands().root);
   plane(kit, paint(8, 8, c => c.fillRect(0, 0, 8, 8)), .1, .1);
   plane(kit, null, .1, .1);
   return kit;
