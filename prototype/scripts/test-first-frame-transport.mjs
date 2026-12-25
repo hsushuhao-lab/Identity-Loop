@@ -99,7 +99,11 @@ try {
   const [loaded]=await slowBed.read('');
   assert.equal(packRequests,1);
   assert(loaded.gameMarks.some(([name])=>name==='opening:assets-ready'));
-  assert(!loaded.gameMarks.some(([name])=>name==='opening:pack-ready'||name==='opening:pack-fallback'),
+  // Slow software graphics may show the frame after the bed has landed, so compare the two moments.
+  const at=Object.fromEntries(loaded.gameMarks);
+  assert(at['opening:pack-fallback']===undefined,'a late bed is waited for, not given up');
+  assert(at['opening:render-submitted']>0&&at['opening:assets-ready']<at['opening:render-submitted']);
+  assert((at['opening:pack-ready']??Infinity)>Math.max(9000,at['opening:render-submitted']),
     '316 can render with its complete art while the ward bed is still in flight');
   console.log('PASS HTTP 503, retry timing, early archive discovery, single archive reuse, and 316 opening before a delayed ward bed.');
 } finally {await server.close();}
