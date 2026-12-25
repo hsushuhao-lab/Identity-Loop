@@ -4,7 +4,7 @@ import {buildHospitalWheelchair} from '../../art/HospitalWheelchair.js';
 import {dressHospitalSlice} from '../../art/HospitalAtmosphere.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const pads = [[6.38, -5.05], [6.38, -6.45]];
+const pads = [[6.26, -5.05], [6.26, -6.45]];
 export function installHospitalSystems(zone, zoneId, simulation) {
   if (zoneId !== 'first_campus_4f') return;
   const group = new THREE.Group(); group.name = 'HospitalSystems_4F'; zone.zoneGroup.add(group);
