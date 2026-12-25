@@ -74,12 +74,13 @@ export function buildClosingScene(){
   kit.shot('fan',b2,[.18,1.62,.72],[.16,1.56,.42],[.02,1.5,-1.6],{secs:12,light:{at:[.3,2.4,.3],look:[.1,1.5,-1.6],power:11,fill:.5,ambient:.4}});
   kit.shot('phone',room,[-.36,top+.52,-.86],[-.46,top+.42,-1.02],[-.74,top+.08,-1.62],{secs:14,light:{at:[.3,2.3,-.5],look:[-.7,.85,-1.6],power:8,angle:.7,fill:.4,ambient:.34}});
 
+  const scraping=kit.handled(room,held.knife,{kind:'knife',elbow:[.18,.10,.24],from:[.40,top+.42,-.62],rest:laid.knife});
   const film=kit.finish();
   let sit=0,sitting=false,gone=false,chain=0,swing=0,shut=0;
-  film.act=(id,p,act)=>{removed[act.index]=p;desk.page.redraw();held.knife.visible=p>0&&p<1;held.index=act.index;held.p=p;};
+  film.act=(id,p,act)=>{removed[act.index]=p;desk.page.redraw();held.on=p>0&&p<1;held.index=act.index;held.p=p;};
   film.mark=name=>{
     if(name==='sit')sitting=true;
-    if(name==='gone'){gone=true;held.knife.visible=false;laid.knife.visible=false;}
+    if(name==='gone'){gone=true;held.on=false;laid.knife.visible=false;}
     if(name==='chain'){chain=1;swing=0;hung.knife.visible=true;}
   };
   kit.tick((dt,{shot,time,still})=>{
@@ -89,12 +90,11 @@ export function buildClosingScene(){
     him.root.position.set(-1.66+.28*walk,0,-.2-.5*walk);him.root.rotation.y=-Math.PI/2-.35+(.2)*walk;
     him.pose(dt,{speed:sitting&&sit<.45&&!still?.8:0,mode:down>0?'seated':'stand'});
     him.root.visible=!gone;him.badge.visible=true;
-    him.knife.visible=!sitting;laid.knife.visible=sitting&&!gone&&!held.knife.visible;
-    if(held.knife.visible){
-      // One character is a tenth of the page high and as wide; the blade works across it.
-      const left=bx-.22+.44*.26+.03*(held.index+held.p*.92);
-      aim(held.knife,[left,top+.024,bz+.098+(still?0:.007*Math.sin(time*11))],[.6,.42,.66],BLADE);
-    }
+    him.knife.visible=!sitting;
+    // One character is a tenth of the page high and as wide; the blade works across it.
+    const left=bx-.22+.44*.26+.03*((held.index||0)+(held.p||0)*.92);
+    scraping.update(dt,!!held.on,[left,top+.024,bz+.098+(still?0:.007*Math.sin(time*11))],[.6,.42,.66],BLADE,still);
+    held.knife.visible=scraping.at>0&&!gone;scraping.own.root.visible&&=!gone;laid.knife.visible=sitting&&!gone&&!held.knife.visible;
     if(chain){swing+=dt;hung.knife.rotation.z=.04+(still?0:.17*Math.sin(swing*5.2)*Math.max(0,1-swing/2.4));desk.chain.rotation.z=still?0:.03*Math.sin(swing*5.2)*Math.max(0,1-swing/2.4);}
     fan.rotation.z-=dt*(still?0:1.6);
     desk.phone.lamp.material.emissiveIntensity=shot==='phone'&&time<1.2?2:0;

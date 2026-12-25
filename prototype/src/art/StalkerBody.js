@@ -319,8 +319,9 @@ export function dressStalker(root,rig){
     }};
 }
 /** Puts a handle into a closed hand: `along` its length the hand holds it at `at`. */
-export function placeInGrip(object,{at=-.055,side=1,edge=null}={}){
-  const y=new THREE.Vector3(GRIP.axis[0]*side,GRIP.axis[1],GRIP.axis[2]).normalize().negate(); // the handle runs back into the hand
+export function placeInGrip(object,{at=-.055,side=1,edge=null,reversed=false}={}){
+  // The handle runs back into the hand, or, turned round to be given away, out of it.
+  const y=new THREE.Vector3(GRIP.axis[0]*side,GRIP.axis[1],GRIP.axis[2]).normalize().multiplyScalar(reversed?1:-1);
   const x=(edge||new THREE.Vector3(0,1,0)).clone();x.addScaledVector(y,-x.dot(y)).normalize();
   const z=new THREE.Vector3().crossVectors(x,y);
   object.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));

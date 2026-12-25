@@ -77,7 +77,9 @@ function discharge(kit,move){
   solid(lap,new THREE.MeshStandardMaterial({color:0x394b45,roughness:.95}),[0,1,-.1],[2,.04,1.6]);
   const arm=kit.arm(lap,[.0,1.085,.2],[-.03,-.02,-1],{side:-1,bare:true,band:true,roll:-.72});
   const pinch=kit.knife(lap,[.3,1.26,.13]);pinch.knife.visible=false;
-  const pen=kit.pen(lap,[0,1.13,-.02],[0,0,0],0x23324f);pen.scale.setScalar(.8);pen.visible=false;
+  const pen=kit.pen(lap,[0,1.13,-.02],[0,0,0],0x23324f);pen.visible=false;
+  const aside={position:new THREE.Vector3(.34,1.22,.24),quaternion:new THREE.Quaternion()};
+  const cutting=kit.handled(lap,pinch.knife,{kind:'knife',elbow:[.16,.10,.26],from:[.52,1.45,.62],rest:aside,hide:true}),writing=kit.handled(lap,pen,{elbow:[.18,.09,.20],from:[.50,1.40,.60],rest:aside,hide:true});
   kit.shot('wrist',lap,[.03,1.4,.13],[.005,1.29,.02],[-.004,1.1,-.022],{secs:4,light:{at:[-.55,1.95,.35],look:[0,1.08,-.03],power:3.2,angle:.5,fill:.3,fillAt:[.6,1.5,.3],ambient:.5}});
   // The station.
   const desk4=station(kit,'ZHANG_Station');
@@ -123,14 +125,12 @@ function discharge(kit,move){
     him.pose(dt,{speed:walking&&!still&&away<7.8?.95:0,mode:'stand',gaze:0});
     if(shot==='knife'){
       // The blade lies back along his own forearm; the grip is what he holds out.
-      him.rig.arms[1].rotation.set(.2+.95*gone,0,-.12);him.rig.elbows[1].rotation.set(.2+.32*gone,0,0);
-      him.knife.rotation.set(Math.PI*gone,0,.06);him.knife.position.set(0,-.062-.1*gone,-.012);
-    }else{him.knife.rotation.set(-.2,0,.12);him.knife.position.set(0,-.062,-.012);}
+      him.rig.arms[1].rotation.set(.12+.78*gone,0,-.12+.06*gone);him.rig.elbows[1].rotation.set(.2+.42*gone,0,0);him.offer(gone);
+    }else him.offer(0);
     if(shot==='leave'&&nod<1)him.rig.head.rotation.x=-.3-.3*Math.sin(Math.PI*nod);
     const working=shot==='wrist'?busy:'';
-    pinch.knife.visible=working==='scrape'&&scrape<1;pen.visible=working==='write'&&write<1;
-    if(pinch.knife.visible)aim(pinch.knife,[-.017+.034*scrape+(still?0:Math.sin(time*9)*.004),1.123,-.03+(still?0:Math.cos(time*9)*.003)],[.62,.34,.72],BLADE);
-    if(pen.visible)aim(pen,[-.018+.018*write,1.121,-.031+(still?0:Math.sin(time*22)*.0014)],[.5,.62,.6]);
+    cutting.update(dt,working==='scrape'&&scrape>0&&scrape<1,[-.017+.034*scrape+(still?0:Math.sin(time*9)*.004),1.123,-.03+(still?0:Math.cos(time*9)*.003)],[.62,.34,.72],BLADE,still);
+    writing.update(dt,working==='write'&&write>0&&write<1,[-.018+.018*write,1.121,-.031+(still?0:Math.sin(time*22)*.0014)],[.42,.74,.52],0,still);
     way.pivot.rotation.y=1.35*move.get('open');light.intensity=9*move.get('open');glow.material.color.setRGB(.1+.62*move.get('open'),.1+.57*move.get('open'),.09+.44*move.get('open'));
     cup.cup.rotation.y=.35+Math.PI*move.get('cup');cup.coffee.position.y=.078-.05*move.get('cup');
     waiting.root.visible=true;
@@ -205,7 +205,9 @@ function remain(kit,move){
     if(name==='hang')move.go('hang',1,.36);
     if(name==='drawer')move.go('drawer',1,.62);
   };
-  const receiver=desk.phone.handset,rest=receiver.position.clone();
+  const receiver=desk.phone.handset,rest=receiver.position.clone(),spot=new THREE.Vector3(),caller=kit.own(room,{side:1});
+  const lies=new THREE.Object3D();lies.position.set(.16,top+.012,-1.27);lies.rotation.set(0,.2,-1.52);
+  const signing=kit.handled(room,pen,{elbow:[.20,.09,.19],from:[.42,top+.34,-.55],rest:lies});
   let away=0;
   kit.tick((dt,{shot,time,still})=>{
     const lift=move.get('lift')*(shot==='phone'?1:0);
@@ -214,8 +216,11 @@ function remain(kit,move){
     pocketPen.position.y=1.222+.02*move.get('pen');
     const working=shot==='roster'&&(strike>0&&strike<1||write>0&&write<1),line=strike<1?strike:write;
     // The nib rides on the stroke it is drawing.
-    if(working){const onto=strike<1?[-.028+.105*((line*2)%1),-.004]:[-.084+.075*line,-.03];pen.position.set(ledger[0]+onto[0],top+.008,ledger[2]+onto[1]);pen.rotation.set(.5,0,-.62+(still?0:.03*Math.sin(time*24)));}
-    else{pen.position.set(.16,top+.012,-1.27);pen.rotation.set(0,.2,-1.52);}
+    const onto=strike<1?[-.028+.105*((line*2)%1),-.004]:[-.084+.075*line,-.03];
+    signing.update(dt,working,[ledger[0]+onto[0],top+.005,ledger[2]+onto[1]+(still?0:.0016*Math.sin(time*24))],[.42,.76,.50],0,still);
+    // The receiver goes up in a hand; the hand stays with it.
+    const reach=shot==='phone'?1:0;caller.root.visible=reach>0&&(handset>0||still);
+    if(caller.root.visible){caller.hand.set('splay','grip',Math.min(1,.35+lift));const r=receiver.getWorldPosition(spot).toArray();r[0]-=room.position.x;r[1]+=.012;caller.put([-.030,-.085,.004],r,{from:[r[0]+.60,r[1]+.02,r[2]+.20],palm:[-.30,-1,-.28],pole:[.2,.2,1]});}
     const signed=move.at.sign||0;if(signed!==drawn){drawn=signed;roster.redraw({struck:strike,restored:write,signed});}
     const hang=move.at.hang||0,hands=smooth(Math.min(1,hang/.45)),leaving=hang>.62;
     hung.knife.visible=hang>.45;him.knife.visible=hang<=.45;hung.knife.rotation.z=.04+(still||!leaving?0:.16*Math.sin(time*5)*Math.max(0,1-(hang-.62)/.38));
@@ -268,7 +273,7 @@ function deposit(kit,move,{scars,flag}){
   const {m}=kit;
   const chest=coat(kit,'ZHOU_Coat');
   kit.badge(chest,[.1,1.35,.004],nameFace('周啟文',{raised:true,scars}));
-  const thumb=kit.arm(chest,[.42,1.0,.2],[-.62,.66,-.36],{side:1,roll:.3});
+  const thumb=kit.own(chest,{side:1});thumb.hand.set('point');
   kit.shot('badge',chest,[.05,1.4,.33],[.08,1.385,.26],[.1,1.345,0],{light:{at:[-.5,1.9,.5],look:[.1,1.35,0],power:2.6,angle:.6,fill:.25,ambient:.4}});
 
   const desk=guardCounter(kit,'ZHOU_Counter'),{room,top}=desk;
@@ -276,6 +281,8 @@ function deposit(kit,move,{scars,flag}){
   const slip=sheet(room,{at:[.12,top+.004,-.6],size:[.34,.24],turn:[-Math.PI/2,0,.04],px:1500},(c,W,H,state)=>orderSlip(c,W,H,state));slip.mesh.name='ZHOU_Order';
   const pen=kit.pen(room,[-.13,top+.008,-.78],[0,.1,-1.52],0x22304a);
   kit.shot('slip',room,[.12,top+.47,-.36],[.12,top+.385,-.44],[.12,top,-.605],{secs:4,light:{at:[-.6,2.1,-.1],look:[.12,top,-.6],power:5.6,angle:.5,fill:.35}});
+  const lies=new THREE.Object3D();lies.position.set(-.13,top+.008,-.78);lies.rotation.set(0,.1,-1.52);
+  const signing=kit.handled(room,pen,{elbow:[.20,.09,.19],from:[.50,top+.34,.05],rest:lies});
   const badge=kit.badge(room,[-.2,top+.006,-.6],nameFace('周啟文',{raised:true,scars}),{turn:[-Math.PI/2,0,.22]});badge.set.visible=false;
   const camera=new THREE.Group();camera.position.set(-.42,top+.055,-.66);camera.rotation.y=.5;room.add(camera);camera.name='ZHOU_Camera';
   solid(camera,m.wallDark,[0,0,0],[.15,.092,.05],.008);solid(camera,m.stainless,[0,.055,0],[.13,.018,.046]);
@@ -297,8 +304,8 @@ function deposit(kit,move,{scars,flag}){
   });book.mesh.name='ZHOU_GuardLog';
   kit.shot('ledger',room,[.56,top+.5,-.32],[.6,top+.39,-.42],[.62,top,-.67],{secs:5,light:{at:[0,2.1,-.1],look:[.6,top,-.65],power:5.6,angle:.5,fill:.35}});
   // The key, in his own hand.
-  const palm=kit.arm(room,[1.2,top+.12,.0],[-.52,-.12,-.66],{side:1,roll:2.9});
-  const key=hospitalKey('ZHOU_409Key','409',{desk:true});key.position.set(.98,top+.105,-.28);key.rotation.y=.9;key.scale.setScalar(.72);room.add(key);
+  const palm=kit.own(room,{side:1});palm.hand.set('rest','flat',.25);palm.lay([1.20,top+.085,.02],[1.065,top+.075,-.185],[.05,1,-.10]);
+  const key=hospitalKey('ZHOU_409Key','409',{desk:true});key.position.set(1.030,top+.100,-.268);key.rotation.y=.42;key.scale.setScalar(.46);room.add(key);
   kit.shot('key',room,[1.12,top+.52,.02],[1.05,top+.42,-.1],[.96,top+.06,-.3],{light:{at:[.3,2.1,.1],look:[1,top,-.3],power:8,angle:.5,fill:.45}});
   // One and a half, two, two and a half.
   const well=kit.place('ZHOU_Stairs');
@@ -315,7 +322,7 @@ function deposit(kit,move,{scars,flag}){
   kit.shot('stairwell',well,[.1,3.5,-4.0],[.1,3.42,-3.8],[0,.2,-.2],{secs:9,light:{at:[.1,3.9,-3],look:[0,.4,-.6],power:12,fill:.4,ambient:.32}});
   const outside=kit.room('ZHOU_409',{zone:'first_campus_4f',size:[4.2,2.9,4]});
   const door=kit.door(outside,[-.2,0,-1.93],{number:'409'});kit.seal(door);
-  const hand=kit.arm(outside,[.24,1.2,-1.62],[-.5,.42,-.5],{side:1,roll:.4});kit.fist(hand);
+  const hand=kit.own(outside,{side:1});hand.hand.set('fist');
   kit.shot('door',outside,[.42,1.5,-.78],[.34,1.48,-.94],[-.08,1.36,-1.95],{light:{at:[1,2.7,-.1],look:[0,1.1,-1.9],power:16}});
   const {room:ward,lying}=ward409(kit,'ZHOU_Inside');
   kit.shot('inside',ward,[.95,1.5,1.0],[.8,1.44,.55],[-.2,.86,-1.45],{secs:8,light:{at:[1.3,2.5,.4],look:[-.2,.8,-1.4],power:8,color:0xd4dccb,fill:.4,ambient:.3}});
@@ -336,18 +343,19 @@ function deposit(kit,move,{scars,flag}){
   };
   let drawn=-1;
   kit.tick((dt,{shot,time,still})=>{
-    thumb.holder.position.z=.2-(still?0:.012*Math.max(0,Math.sin(time*2.2)));
+    // A fingertip goes along the raised letters, once each way.
+    if(shot==='badge'){const s=still?.5:.5-.5*Math.cos(Math.min(time,7)*.9);thumb.put('index',[.082+.044*s,1.334,.011],{from:[.40,.94,.34],palm:[-.30,.35,-.9],pole:[1,-.6,.2]});}
     const line=order<1?order:sign,working=shot==='slip'&&line>0&&line<1;
-    if(working){const row=Math.min(2,Math.floor(order*3)),across=order<1?(order*3)%1:sign;pen.position.set(.12+(order<1?-.14+.26*across:.02+.11*across),top+.006,-.6+(order<1?-.052+row*.0325:.088));pen.rotation.set(.5,0,-.6+(still?0:.03*Math.sin(time*23)));}
-    else{pen.position.set(-.13,top+.008,-.78);pen.rotation.set(0,.1,-1.52);}
+    const row=Math.min(2,Math.floor(order*3)),across=order<1?(order*3)%1:sign;
+    signing.update(dt,working,[.12+(order<1?-.14+.26*across:.02+.11*across),top+.005,-.6+(order<1?-.052+row*.0325:.088)+(still?0:.0016*Math.sin(time*23))],[.42,.76,.50],0,still);
     camera.position.y=top+.055+.12*(1-move.get('camera'));
     const entry=move.at.ledger||0;if(entry!==drawn&&(shot==='ledger'||entry===1)){drawn=entry;book.redraw({entry});}
     lying.head.rotation.y=-.95*move.get('turn');
     // His shoulder keeps the third-floor door from closing; the knife is behind his back.
     him.pose(dt,{speed:0,mode:'stand',gaze:-.25});
     him.rig.arms[1].rotation.set(-.55,0,.25);him.rig.elbows[1].rotation.set(.75,0,0);him.rig.arms[0].rotation.set(.1,0,-.35);
-    hand.holder.position.z=-1.62-(shot==='door'&&!still?.035*Math.max(0,Math.sin(Math.min(time,1.6)*11)):0);
-    palm.holder.visible=key.visible=shot==='key';
+    const hit=shot==='door'&&!still?Math.max(0,Math.sin(Math.min(time,1.6)*11)):1;hand.put([-.030,-.112,0],[.02,1.40,-1.862-.036*hit],{from:[.56,1.24,-1.28],palm:[-1,-.25,.1],pole:[.6,-1,.2]});
+    palm.root.visible=key.visible=shot==='key';
   });
   return film;
 }
@@ -367,13 +375,11 @@ function refuse(kit,move,{scars,flag}){
   const end=kit.door(bridge.group,[.62,0,-3.3],{number:'',size:[1.08,2.1],hinge:1});end.pivot.rotation.y=-.62;
   const other=kit.door(bridge.group,[-.58,0,-3.3],{number:'',size:[1.08,2.1]});other.pivot.rotation.y=1.5;
   const wedge=kit.knife(bridge.group,[.02,.95,-3.17],[.25,.2,-1.15]);wedge.knife.name='CHEN_WedgedKnife';
-  const left=kit.arm(bridge.group,[-.36,1.2,-.08],[.3,.16,-.9],{side:-1,roll:-2.7});
-  const brass=hospitalKey('CHEN_BrassKey','帶',{desk:true});brass.scale.setScalar(.42);brass.position.set(-.262,1.292,-.4);brass.rotation.y=.5;bridge.group.add(brass);
+  const left=kit.own(bridge.group,{side:-1});left.hand.set('rest','carry',.3);left.lay([-.40,1.16,.02],[-.29,1.235,-.205],[.10,1,.20]);
+  const brass=hospitalKey('CHEN_BrassKey','帶',{desk:true});brass.scale.setScalar(.42);brass.position.set(-.252,1.282,-.288);brass.rotation.set(.16,-.35,0);bridge.group.add(brass);
   kit.shot('bridge',bridge.group,[-.06,1.56,.36],[-.02,1.5,.2],[.02,1.02,-2.6],{secs:8,light:{at:[-.2,2.7,-1.2],look:[.1,.9,-3.1],power:12,fill:.7,ambient:.42}});
 
-  const outside=kit.room('CHEN_409',{zone:'first_campus_4f',size:[4.2,2.9,4]});
-  const door=kit.door(outside,[-.2,0,-1.93],{number:'409'});kit.seal(door);
-  solid(outside,new THREE.MeshBasicMaterial({color:0x0a100e}),[-.2,1.05,-2.0],[1,2.1,.012]);
+  const {room:outside,door}=kit.doorway('CHEN_409',[-.2,0,-1.93]);kit.seal(door);
   kit.shot('doorway',outside,[.5,1.5,.75],[.28,1.48,.1],[-.2,1.22,-1.95],{light:{at:[1,2.7,-.1],look:[0,1.1,-1.9],power:15}});
 
   const {room:ward,lying}=ward409(kit,'CHEN_409A');
@@ -436,7 +442,7 @@ function refuse(kit,move,{scars,flag}){
     loan.mesh.position.y=.75+.12*(1-move.get('loan'));
     const sheets=(move.at.print||0)*6;pile.forEach((mesh,i)=>{mesh.visible=sheets>i+.3||still&&sheets>0;});desk4.light.material.color.setHex(sheets>0&&sheets<5.5?0xffc46b:0x9fd6b0);
     const seat=move.get('chair');chair.position.set(1.55-.75*seat,0,-.2-.55*seat);
-    lamp.material.color.setHex(shot==='card'?0xff3b28:0x4fe07c);card.set.visible=true;brass.visible=left.holder.visible=shot==='bridge';
+    lamp.material.color.setHex(shot==='card'?0xff3b28:0x4fe07c);card.set.visible=true;brass.visible=left.root.visible=shot==='bridge';
   });
   return film;
 }

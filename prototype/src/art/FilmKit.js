@@ -3,7 +3,9 @@ import {asset,solid} from './ArtDetails.js';
 import {getMaterials,materialForSurface} from './MaterialRegistry.js';
 import {paperWall} from './HospitalWallpaper.js';
 import {hospitalPhone} from './HospitalPhone.js';
-import {buildEquipmentAttendant} from './EquipmentAttendant.js';
+import {OwnArm,WRIST} from './OwnArm.js';
+import {placeInGrip} from './StalkerBody.js';
+import {HAND_POSES,HumanHand,handBones} from './HumanHand.js';
 import {addStaff} from './NightWitnesses.js';
 import {addBedsidePatient} from './BedsidePatient.js';
 import {STALKER_KNIFE,buildKnife,buildKnifeStalker} from './KnifeStalker.js';
@@ -133,6 +135,13 @@ export class FilmKit{
     return {cup,coffee};
   }
   /** A ward door in its frame. Opens away from the camera. */
+  /** A corridor wall with a real doorway in it: the leaf swings into a dark room behind. */
+  doorway(name,at,{number='409',zone='first_campus_4f'}={}){
+    const room=this.room(name,{zone,size:[4.2,2.9,6]}),{m}=this,[x,,z]=at,l=x-.51-.09,r=x+.51+.09;
+    for(const [a,b] of [[-2.1,l],[r,2.1]])solid(room,m.wall,[(a+b)/2,1.45,z-.02],[b-a,2.9,.10],.004);
+    solid(room,m.wall,[x,2.56,z-.02],[r-l+.02,.68,.10],.004);solid(room,new THREE.MeshBasicMaterial({color:0x030504}),[0,1.45,-2.9],[4.2,2.9,.012]);
+    return {room,door:this.door(room,at,{number})};
+  }
   door(group,at,{number='409',size=[1.02,2.12],turn=0,glass=true,hinge=-1,leafColor=0x9eac9f}={}){
     const set=new THREE.Group();set.position.set(...at);set.rotation.y=turn;group.add(set);
     const [w,h]=size,{m}=this;
@@ -170,30 +179,86 @@ export class FilmKit{
     return {set,...face};
   }
   /** A forearm and hand, from the elbow at `at` along `towards`. roll turns it about its own length. */
-  arm(group,at,towards,{side=1,bare=false,band=false,roll=0,sleeve=0xe6e3d6}={}){
-    const shell=new THREE.Group(),rig=buildEquipmentAttendant(shell),elbow=rig.elbows[side<0?0:1];
-    const holder=new THREE.Group();holder.position.set(...at);group.add(holder);
+  arm(group,at,towards,{side=1,bare=false,band=false,roll=0,sleeve=0xe6e3d6,pose='rest'}={}){
+    const holder=new THREE.Group(),elbow=new THREE.Group();holder.position.set(...at);group.add(holder);holder.add(elbow);
     const along=new THREE.Vector3(...towards).normalize();
     holder.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),along).premultiply(new THREE.Quaternion().setFromAxisAngle(along,roll));
-    elbow.position.set(0,0,0);elbow.rotation.set(0,0,0);holder.add(elbow);
-    const skin=new THREE.MeshStandardMaterial({color:0xb4886d,roughness:.72});
-    elbow.traverse(o=>{
-      if(!o.isMesh)return;
-      if(o.name.startsWith('Attendant_Hand'))o.material=skin;
-      else o.material=bare?skin:new THREE.MeshStandardMaterial({color:sleeve,roughness:.92});
-      o.castShadow=true;
-    });
-    if(bare){
-      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.052,.056,.12,28,1,true),new THREE.MeshStandardMaterial({color:sleeve,roughness:.94,side:THREE.DoubleSide}));
-      cuff.position.y=-.055;cuff.castShadow=true;elbow.add(cuff);
-      for(const y of [-.083,-.098,-.113]){const fold=new THREE.Mesh(new THREE.TorusGeometry(.054,.006,8,28),cuff.material);fold.rotation.x=Math.PI/2;fold.position.y=y;elbow.add(fold);}
-    }
-    const made={holder,elbow,skin,hand:elbow.children.find(child=>child.isGroup)};
+    // The palm looks along -Z of the holder, the thumb to the side the hand is on.
+    const own=new OwnArm({side,bare,sleeve,skin:0xb4886d,pose});own.root.rotation.y=-side*Math.PI/2;elbow.add(own.root);
+    const hand=new THREE.Group();hand.position.y=-WRIST;elbow.add(hand);
+    const made={holder,elbow,skin:own.skin,hand,own,fingers:own.hand,side};
     if(band)made.band=this.band(elbow,[0,-.222,0]);
     return made;
   }
-  /** Closes a hand: shorter, thicker, the thumb folded across. */
-  fist({hand}){hand.scale.set(1.02,.66,1.75);hand.position.y=-.262;}
+  /** An arm that is laid where it is wanted from one moment to the next: own(...).aim(elbow, wrist, palm). */
+  own(group,{band=false,...options}={}){
+    const arm=new OwnArm({skin:0xb4886d,upper:!options.bare,...options});group.add(arm.root);
+    if(band)arm.band=this.band(arm.root,[0,-.222,0],{radius:.0335});
+    const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+    const d=new THREE.Vector3(),e=new THREE.Vector3();
+    arm.lay=(elbow,wrist,palm)=>arm.aim(a.set(...elbow),b.set(...wrist),c.set(...palm));
+    /** A fingertip, or a point of the hand, on a spot; from: the shoulder it hangs from. */
+    arm.put=(where,target,{from,palm,pole=[.25,-1,.2]})=>arm.touch(typeof where==='string'?where:e.set(...where),b.set(...target),{shoulder:a.set(...from),palm:c.set(...palm),pole:d.set(...pole)});
+    return arm;
+  }
+  /** Fits a hand round a tool that is already where it has to be: a knife by its handle, a pen between
+      thumb and two fingers. The arm turns about the tool until its elbow is nearest to `elbow`. */
+  wield(arm,object,{kind='pen',elbow,from}){
+    const held=holding(kind,arm.side),q=new THREE.Quaternion(),p=new THREE.Vector3(),e=new THREE.Vector3(),want=new THREE.Vector3(...elbow),turn=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
+    let best=Infinity,wrist=null,way=null;
+    for(let i=0;i<36;i++){
+      q.copy(object.quaternion).multiply(turn.setFromAxisAngle(up,i/36*Math.PI*2)).multiply(held.quaternion);
+      p.copy(held.position).applyQuaternion(turn).applyQuaternion(object.quaternion).add(object.position);
+      e.set(0,WRIST,0).applyQuaternion(q).add(p);const d=e.distanceToSquared(want);if(d<best){best=d;wrist=p.clone();way=q.clone();}
+    }
+    arm.hand.set(kind==='knife'?'grip':'pen');arm.follow(wrist,way,new THREE.Vector3(...from));
+  }
+  /** A pen or a knife that a hand picks up, uses and lays down again. rest: where it lies ({position,quaternion}). */
+  handled(group,object,{kind='pen',elbow,from,rest,away=[.16,.10,.22],hide=false,arm={}}){
+    const own=this.own(group,{side:1,...arm}),work=new THREE.Object3D(),out=new THREE.Vector3(...away);let k=0,here=0;
+    own.root.visible=false;
+    return {own,get at(){return k;},
+      /** tip, back: as for aim(). */
+      update(dt,working,tip,back,length=0,still=false){
+        const fast=still?99:4.2;
+        if(tip)aim(work,tip,back,length);
+        here=glide(here,working||k>0?1:0,fast,dt);k=glide(k,working&&(here>.6||still)?1:0,fast,dt);
+        const t=smooth(k);object.position.lerpVectors(rest.position,work.position,t);object.position.y+=.03*Math.sin(Math.PI*t);object.quaternion.copy(rest.quaternion).slerp(work.quaternion,t);
+        if(hide)object.visible=k>0;
+        own.root.visible=here>0;
+        if(here>0){kitWield(own,object,{kind,elbow:elbow.map((v,i)=>v+(object.position.getComponent(i))),from});own.root.position.addScaledVector(out,1-smooth(here));}
+      }};
+  }
+  /** What someone in a wheelchair sees of themselves: a blanket, two arms on the rests, the footplates.
+      The origin is on the floor under their eyes, which look along -Z. */
+  lap(group){
+    const root=new THREE.Group();root.name='OwnLap';group.add(root);const {m}=this;
+    const COLS=26,ROWS=22,position=[],index=[],color=[];
+    for(let r=0;r<=ROWS;r++)for(let c=0;c<=COLS;c++){
+      const u=c/COLS*2-1,v=r/ROWS,along=v<.62?v/.62:1,drop=v<.62?0:(v-.62)/.38;
+      const thigh=Math.exp(-(((Math.abs(u)-.42)/.30)**2)),z=.06-.60*along-.075*Math.sin(drop*Math.PI/2)-.02*drop,fold=.007*Math.sin(u*9+v*5)+.005*Math.sin(u*17-v*13);
+      const y=.560+.070*thigh*(.75+.25*along)-.13*Math.abs(u)**5+fold-.40*drop**1.5;
+      position.push(u*(.30+.02*drop),y,z+.5*fold);const k=.86+.12*thigh+fold*6;color.push(k,k,k*.97);
+    }
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const a=r*(COLS+1)+c,b=a+1,d=a+COLS+1;index.push(a,b,d,b,d+1,d);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setIndex(index);g.computeVertexNormals();
+    const rug=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xaca78f,vertexColors:true,roughness:.98,side:THREE.DoubleSide}));rug.name='OwnLap_Blanket';rug.castShadow=rug.receiveShadow=true;root.add(rug);
+    const arms=[-1,1].map(side=>{
+      solid(root,m.wallDark,[side*.285,.655,-.24],[.052,.028,.38],.012);solid(root,m.stainless,[side*.285,.50,-.40],[.022,.30,.022],.008);solid(root,m.stainless,[side*.285,.635,-.24],[.02,.02,.38],.006);
+      return this.own(root,{side,bare:true,band:side<0});
+    });
+    for(const side of [-1,1])solid(root,m.wallDark,[side*.10,.11,-.70],[.15,.018,.20],.006);
+    /** tight: how hard the hands hold on. */
+    const hold=(tight=0,sway=0)=>arms.forEach((arm,i)=>{
+      const side=i?1:-1;arm.lay([side*.305,.735,-.05],[side*(.286+.004*sway),.714+.004*tight,-.307],[-side*.18,-1,.10]);
+      arm.wrist.rotation.set(-.05,0,side*.02);arm.hand.set('rest','fist',.30+(i?.45:.5)*tight);
+    });
+    hold();return {root,arms,hold,rug};
+  }
+  /** Closes a hand. how far: 0 open, 1 a fist. */
+  fist({fingers},t=1){fingers.set('rest','fist',t);}
+  /** Puts a handle into the closed hand of an arm. */
+  grasp({own,side,fingers},object,options={}){fingers.set('grip');placeInGrip(object,{side,...options});own.wrist.add(object);return object;}
   /** Where a point of `object` is, in the metres of `group`. */
   within(group,object,point){group.updateWorldMatrix(true,true);return group.worldToLocal(object.localToWorld(new THREE.Vector3(...point))).toArray();}
   /** The plastic wristband. Its print faces local -Z... turn the arm so that side is up. */
@@ -278,6 +343,21 @@ export class FilmKit{
   }
 }
 /** Points a knife or pen so that its tip is at `tip` and the grip lies off along `back`. */
+const HELD={};
+/** The hand in the space of the tool it holds, for a right or a left hand. */
+function holding(kind,side){
+  const key=kind+side;if(HELD[key])return HELD[key];
+  const o=new THREE.Object3D();
+  if(kind==='knife')placeInGrip(o,{side});
+  else{
+    const bones=handBones(HAND_POSES.pen),at=i=>new THREE.Vector3().setFromMatrixPosition(bones[i]),tip=f=>new HumanHand({pose:'pen'}).tip(f);
+    const between=tip('thumb').add(tip('index')).multiplyScalar(.5),web=at(4).add(new THREE.Vector3(.012,.006,-.020)),up=web.sub(between).normalize();
+    between.x*=side;up.x*=side;o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);o.position.copy(between).addScaledVector(up,-.030);
+  }
+  const quaternion=o.quaternion.clone().invert();
+  return HELD[key]={quaternion,position:o.position.clone().negate().applyQuaternion(quaternion)};
+}
+const kitWield=FilmKit.prototype.wield;
 export function aim(object,tip,back,length=0){
   const away=new THREE.Vector3(...back).normalize();
   object.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),away);

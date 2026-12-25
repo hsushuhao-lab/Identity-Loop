@@ -603,7 +603,9 @@ export function buildKnifeStalker(root=new THREE.Group()){
 
   const [free,armed]=body.hands,{knife,steel}=buildKnife();
   placeInGrip(knife);armed.wrist.add(knife);
-  const home={at:knife.position.clone(),turn:knife.quaternion.clone()},acrossKnees=new THREE.Quaternion(),e=new THREE.Euler();
+  const home={at:knife.position.clone(),turn:knife.quaternion.clone()};
+  placeInGrip(knife,{at:-STALKER_KNIFE.handle-.035,reversed:true});const given={at:knife.position.clone(),turn:knife.quaternion.clone()};knife.position.copy(home.at);knife.quaternion.copy(home.turn);
+  const acrossKnees=new THREE.Quaternion(),e=new THREE.Euler();
 
   let phase=0,elapsed=0,motion=0,raise=0,present=0,hipDrop=0,effort=0,pace=0,pull=0,turned=0,reach=0,knock=0,reelTime=9,weight=0,shift=0,lead=0,wasMoving=false;
   const soles=[{x:0,z:0,down:true},{x:0,z:0,down:true}];
@@ -778,6 +780,11 @@ export function buildKnifeStalker(root=new THREE.Group()){
   };
   pose(0,{});
   return {root,rig,knife,steel,badge,skirt:body.skirt.mesh,body,hands:{free,armed},pose,soles,gaitOf:speed=>stalkerGait(speed).cycles,
+    /** Turns the knife round in his hand, grip first towards whoever is to have it. */
+    offer(t){
+      const k=t*t*(3-2*t);knife.quaternion.copy(home.turn).slerp(given.turn,k);knife.position.copy(home.at).lerp(given.at,k);knife.position.y-=.03*Math.sin(Math.PI*k);
+      armed.hand.set('grip',k<.5?'splay':'pen',k<.5?k*1.5:Math.min(1,(k-.35)*1.6));
+    },
     /** Height of the knife point above the floor. */
     knifeTipHeight(){
       root.updateWorldMatrix(true,true);
