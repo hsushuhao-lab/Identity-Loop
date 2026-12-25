@@ -2,11 +2,10 @@
 // person and the sentence on one side, everything in hand on the other. The rules
 // and every word are in story/Confrontation.js.
 import {openClaim,present,tableFor,PATIENCE} from '../story/Confrontation.js';
-import {picture} from './ItemBar.js';
+import {picture} from './ItemPictures.js';
 import {soundManager} from '../audio/SoundManager.js';
 import {gameState} from '../core/GameState.js';
 import {anonymousNarrative} from '../story/IdentityPrivacy.js';
-import './confrontation.css';
 
 let live=null;
 // Registered when the module loads, ahead of every window that also listens to the

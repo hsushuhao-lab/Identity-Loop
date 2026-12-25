@@ -2,6 +2,7 @@ import {chooseShift} from './ui/ShiftMenu.js';
 import {showShiftSheet} from './ui/ShiftSheet.js';
 import {enableQuestionKeys} from './ui/AskWitness.js';
 import {enableConfrontationKey} from './ui/ConfrontationPanel.js';
+import './ui/confrontation.css';
 import {truthsByNight} from './story/Confrontation.js';
 import {shiftChapter} from './story/ShiftStory.js';
 import {makeShiftWarning} from './art/ShiftWarning.js';

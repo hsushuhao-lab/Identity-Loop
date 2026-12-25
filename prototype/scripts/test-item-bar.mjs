@@ -14,8 +14,8 @@ const pick=({options})=>/先建「不詳男」，讓他|按建檔/.test(options[
 const FORBIDDEN=/主線|支線|任務|尚未|還缺|\d+\s*[／/]\s*\d+|undefined/;
 
 // 1. Every item has a picture, a place it came from and something to say, and belongs to real chapters.
-const drawing=readFileSync(new URL('../src/ui/ItemBar.js',import.meta.url),'utf8');
-for(const icon of ICONS)assert(new RegExp(`^  ${icon}:'<`,'m').test(drawing),'no picture for '+icon);
+const drawing=readFileSync(new URL('../src/ui/ItemBar.js',import.meta.url),'utf8'),pictures=readFileSync(new URL('../src/ui/ItemPictures.js',import.meta.url),'utf8');
+for(const icon of ICONS)assert(new RegExp(`^  ${icon}:'<`,'m').test(pictures),'no picture for '+icon);
 const chapters=new Set(Object.values(IDENTITY_ROUTES).flat());
 for(const item of allItems()){
   assert(item.name.length<=8,item.name);assert(item.from.endsWith('。'),item.id);
