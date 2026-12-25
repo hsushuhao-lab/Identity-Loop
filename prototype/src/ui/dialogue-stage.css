@@ -29,10 +29,13 @@ body[data-ds-size="large"] { --ds-font: 23px; }
   background: var(--ds-scrim); transition: opacity .28s ease;
 }
 body.ds-on #ds-scrim { opacity: 1; }
-/* While a line is spoken the HUD stays usable, as before. Behind an interview
+/* While a line is spoken the HUD stays usable, as before; the to-do list only
+   dims so the speaker is not read through it. Behind an interview
    (a modal dialog, so already out of reach) it fades rather than leaves the page,
    and its text stays readable to scripts and assistive tools. */
-body:has(dialog.ward-card.ds-stage[open]) :is(#task-panel, #control-hint, #interaction-prompt, #crosshair, #look-hint, #rule-prompt) {
+#task-panel { transition: opacity .2s ease; }
+body.ds-on #task-panel { opacity: .1; }
+body:has(dialog.ward-card.ds-stage[open], #story-choice-modal.story-conversation.active) :is(#task-panel, #control-hint, #interaction-prompt, #crosshair, #look-hint, #rule-prompt) {
   opacity: 0; pointer-events: none;
 }
 .ds-stage [hidden], .ds-box [hidden] { display: none !important; }
@@ -469,7 +472,7 @@ body.touch-mode #touch-controls #touch-continue:not(#_#_#_)::after { content: " 
     --ds-w: min(1080px, calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
     --ds-bottom: max(8px, env(safe-area-inset-bottom));
     --ds-font: 16px; --ds-lh: 1.6; --ds-lines: 3; --ds-bust: 104px; --ds-pad-x: 22px; --ds-side: min(42vw, 340px);
-    --ds-scroll: max(84px, calc(100dvh - 214px));
+    --ds-scroll: max(96px, calc(100dvh - 140px));
   }
   body[data-ds-size="large"] { --ds-font: 19px; }
   .ds-box:not(#_#_#_) { padding-top: 22px; padding-bottom: 8px; }
@@ -499,5 +502,6 @@ body.touch-mode #touch-controls #touch-continue:not(#_#_#_)::after { content: " 
   .ds-box:not(#_#_#_) .ask-witness { margin-top: 6px; padding-top: 6px; }
   body.ds-on #hospital-hud-bar { visibility: hidden; }
   dialog.ward-card.ds-stage:not(#_#_#_) > section.ds-box { padding-top: 10px; }
+  dialog.ward-card.ds-stage:not(#_#_#_) .ds-scroll { max-height: max(96px, calc(100dvh - 190px)); }
   .touch-mode #subtitle-box.ds-box[data-mode="caption"]:not(#_#_#_) { --ds-font: 15px; --ds-bust: 80px; bottom: 80px; width: min(60vw, 560px); padding: 18px 18px 10px; }
 }

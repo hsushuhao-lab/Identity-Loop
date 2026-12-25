@@ -141,3 +141,30 @@ body.identity-route-mode #identity-loop-panel.m9-open:not(#_#_) {
   border-radius: var(--il-radius);
 }
 :is(#bed33-modal, #story-choice-modal.order-slip) .bed33-form-actions button:not(#_#_) { border-radius: var(--il-radius); font-family: var(--il-font-body); }
+
+/* A plain prompt (not a conversation, a paper slip or the HIS screen) is a panel like the rest. */
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form:not(#_#_) {
+  color: var(--il-parchment); background: var(--il-panel-solid); border: 1px solid var(--il-brass); border-radius: var(--il-radius);
+  box-shadow: var(--il-shadow); font-family: var(--il-font-body);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-header:not(#_#_) {
+  color: var(--il-parchment); background: #0b181699; border-bottom: 1px solid var(--il-brass-lo);
+  font: 600 19px/1.5 var(--il-font-title); letter-spacing: .12em;
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-body:not(#_#_) {
+  color: var(--il-parchment); font: 400 17px/1.75 var(--il-font-body);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-body:not(#_#_) :is(p, summary) { color: inherit; }
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions:not(#_#_) {
+  background: none; border-top: 1px solid #c2a46c2e;
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions button:not(#_#_) {
+  min-height: 46px; color: var(--il-parchment); background: var(--il-enamel-700); border: 1px solid var(--il-brass-lo);
+  border-radius: var(--il-radius); box-shadow: none; font: 500 16px/1.45 var(--il-font-body);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions .btn-primary:not(#_#_) {
+  background: var(--il-enamel-600); border-color: var(--il-brass);
+}
+#story-choice-modal:not(.story-conversation, .order-slip, .story-system-choice):not(:has(.seat-ticket)) .bed33-form-actions button:is(:hover, :focus-visible):not(#_#_) {
+  border-color: var(--il-brass-hi); color: #fffaf0; outline: none;
+}
