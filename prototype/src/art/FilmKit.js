@@ -197,6 +197,8 @@ export class FilmKit{
     const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
     const d=new THREE.Vector3(),e=new THREE.Vector3();
     arm.lay=(elbow,wrist,palm)=>arm.aim(a.set(...elbow),b.set(...wrist),c.set(...palm));
+    /** The wrist somewhere, hanging from a shoulder. */
+    arm.hang=(from,wrist,palm,pole=[.25,-1,.2])=>arm.reach(a.set(...from),b.set(...wrist),c.set(...palm),d.set(...pole));
     /** A fingertip, or a point of the hand, on a spot; from: the shoulder it hangs from. */
     arm.put=(where,target,{from,palm,pole=[.25,-1,.2]})=>arm.touch(typeof where==='string'?where:e.set(...where),b.set(...target),{shoulder:a.set(...from),palm:c.set(...palm),pole:d.set(...pole)});
     return arm;

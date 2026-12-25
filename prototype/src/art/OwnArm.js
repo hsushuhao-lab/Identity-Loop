@@ -50,7 +50,7 @@ function upperGeometry(side,beyond=.02,seed=3){
 
 export class OwnArm{
   /** near: seen in the player's own view, right in front of the torch, so everything on it is darker. */
-  constructor({side=1,bare=false,sleeve=0xe6e3d6,skin=0xc09a80,pose='rest',near=false,grime=0,upper=false}={}){
+  constructor({side=1,bare=false,sleeve=0xe6e3d6,skin=0xc09a80,pose='rest',near=false,grime=0,upper=false,tail=.02}={}){
     this.side=side;this.root=new THREE.Group();this.root.name='OwnArm';
     const dim=c=>near?new THREE.Color(c).multiplyScalar(.36):new THREE.Color(c);
     this.skin=skinMaterial(dim(skin));this.cloth=new THREE.MeshStandardMaterial({name:'OwnArm/Sleeve',color:dim(sleeve),map:cotton(),bumpMap:cotton(),bumpScale:.0014,vertexColors:true,roughness:.92});
@@ -59,9 +59,9 @@ export class OwnArm{
     const put=(geometry,material,name)=>{const m=new THREE.Mesh(geometry,material);m.name=name;m.castShadow=m.receiveShadow=!near;this.root.add(m);return m;};
     if(bare){
       this.forearm=put(forearmGeometry({length:WRIST+.006,side,grime}),this.skin,'OwnArm_Forearm');
-      this.sleeve=put(sleeveGeometry(side,{from:.06,to:-.095,wide:1.16,seed:2}),this.cloth,'OwnArm_Sleeve');
+      this.sleeve=put(sleeveGeometry(side,{from:upper?.05:.06,to:-.095,wide:1.16,seed:2,elbow:upper}),this.cloth,'OwnArm_Sleeve');
     }else this.sleeve=put(sleeveGeometry(side,{elbow:upper}),this.cloth,'OwnArm_Sleeve');
-    if(upper){this.upper=put(upperGeometry(side,.02),this.cloth,'OwnArm_Upper');this.upper.visible=false;}
+    if(upper){this.upper=put(upperGeometry(side,tail),this.cloth,'OwnArm_Upper');this.upper.visible=false;}
     if(near){this.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;o.raycast=()=>{};o.frustumCulled=false;}});}
   }
   /** Lays the arm from `elbow` towards `wrist` with the palm turned to `palm`. All in the metres of the parent. */

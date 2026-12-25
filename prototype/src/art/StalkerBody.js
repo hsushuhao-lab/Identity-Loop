@@ -100,7 +100,9 @@ class CoatSkirt{
     const g=this.geometry=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(this.rest.slice(),3));g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,-.18,0),.75);
-    this.mesh=new THREE.Mesh(g,material);this.mesh.name='Stalker_CoatSkirt';this.mesh.castShadow=this.mesh.receiveShadow=true;
+    this.mesh=new THREE.Mesh(g,material);this.mesh.name='Stalker_CoatSkirt';this.mesh.castShadow=true;
+    // One layer of cloth seen from both sides would lie in its own shadow.
+    this.mesh.receiveShadow=false;
   }
   /**
    * legs: [{hip, knee, ankle}] in the metres of the trunk. lean: how far the trunk is bent forward.
@@ -168,7 +170,7 @@ function headOf(rig,find,own){
     p.setZ(i,p.getZ(i)+.0042*cheek+.0042*socket+.0011*mouth);
   }
   face.computeVertexNormals();
-  const skin=new THREE.MeshStandardMaterial({name:'Stalker/ShadowedFace',color:0x7a6d64,roughness:.6,vertexColors:true});
+  const skin=new THREE.MeshStandardMaterial({name:'Stalker/ShadowedFace',color:0x8c7c70,roughness:.66,vertexColors:true});
   const mask=new THREE.Mesh(face,skin);mask.name='Stalker_Face';mask.castShadow=mask.receiveShadow=true;head.add(mask);
   const skull=find('AdultFace');skull.material=skin;skull.scale.set(.92,.75,.72);skull.position.set(0,.014,.018);
   // Eyes half shut, far back under the brow: a little grey, a dark iris, one wet point of light.
@@ -194,14 +196,15 @@ function headOf(rig,find,own){
   const earMesh=new THREE.Mesh(ear,skin);earMesh.name='Stalker_Ears';head.add(earMesh);
 
   // Hair that has been wet and left: a cap combed by the common tailor, and strands that came loose.
-  const grain=hairGrain(false),hair=new THREE.MeshStandardMaterial({name:'Stalker/WetHair',color:0x2b2723,vertexColors:true,roughness:.36,map:grain,bumpMap:grain,bumpScale:.0009});
+  const grain=hairGrain(false),hair=new THREE.MeshStandardMaterial({name:'Stalker/WetHair',color:0x2a2622,vertexColors:true,roughness:.62,map:grain,bumpMap:grain,bumpScale:.0009});
   const cap=new THREE.Mesh(comb('resident'),hair);cap.name='Stalker_Hair';cap.castShadow=true;cap.scale.set(1.0,.985,1.02);head.add(cap);
   const strands=[];let seed=11;const next=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<34;i++){
-    // Clumps, not a fringe: they part off the middle and lie where the water left them.
-    const side=i<22,clump=Math.floor(i/3)%7,a=side?(clump/6-.5)*2.0+(next()-.5)*.16:(i%2?1:-1)*(1.2+.9*next()),long=side?.034+.052*Math.abs(Math.sin(clump*2.1+.6))*(.7+.5*next())*(1-.25*Math.abs(a)):.045+.035*next(),r=.092,wet=.55+.75*next();
-    const root=[Math.sin(a)*r*.80,.092+.012*Math.cos(a),-Math.cos(a)*r*.86],swing=(next()-.35)*.035,out=side?1.035:1.03;
-    const at=t=>{const y=root[1]-long*t*1.25-.018*t*t,aa=a+swing*t*6*(side?1:.3),bulge=1.0+.05*Math.sin(Math.PI*Math.min(1,t*1.1));
+  const CLUMPS=[-.98,-.80,-.40,-.27,.16,.52,.63,1.0],REACH=[.045,.078,.040,.062,.088,.036,.058,.052];
+  for(let i=0;i<40;i++){
+    // Clumps, not a fringe: wet hair runs together towards its ends, all of it dragged to one side.
+    const side=i<28,clump=i%8,spread=(next()-.5)*.20,a=side?CLUMPS[clump]+spread:(i%2?1:-1)*(1.2+.9*next()),long=side?REACH[clump]*(.72+.4*next()):.045+.035*next(),r=.092,wet=.55+.75*next();
+    const root=[Math.sin(a)*r*.80,.092+.012*Math.cos(a),-Math.cos(a)*r*.86],swing=side?(.20+.10*Math.sin(clump*1.9)-spread*.85)/1.8:(next()-.35)*.035,out=side?1.035:1.03;
+    const at=t=>{const y=root[1]-long*t*1.25-.018*t*t,aa=a+swing*(side?1.8*t*(.55+.45*t):t*1.8),bulge=1.0+.05*Math.sin(Math.PI*Math.min(1,t*1.1));
       const wide=Math.sqrt(Math.max(.1,1-((y-.035)/.112)**2));return [Math.sin(aa)*.0905*wide*out*bulge,y,-Math.cos(aa)*.0935*wide*out*bulge-.002];};
     const pts=[0,.25,.5,.75,1].map(at),g=strokeGeometry(pts,.0021*wet+.0008),q=g.attributes.position,total=q.count;
     // Thin to nothing at the end, flat against the skin.
@@ -281,7 +284,7 @@ export function dressStalker(root,rig){
   const skirt=new CoatSkirt(lining);torso.add(skirt.mesh);
 
   const sleeves=[],trousers=[],hands=[];
-  const handSkin=new THREE.MeshStandardMaterial({name:'Stalker/Hands',color:0xa08c7e,vertexColors:true,roughness:.6});
+  const handSkin=new THREE.MeshStandardMaterial({name:'Stalker/Hands',color:0x8a7769,vertexColors:true,roughness:.6});
   for(let i=0;i<2;i++){
     const s=i?1:-1;
     rig.arms[i].position.set(s*.165,.418-(i?.008:0),.010);

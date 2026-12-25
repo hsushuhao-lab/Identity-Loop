@@ -31,7 +31,7 @@ export function buildPatientizationScene({name='不詳男'}={}){
     c.fillStyle='#22302b';for(const x of [.965])for(const y of [.35,.65]){c.beginPath();c.arc(W*x,H*y,H*.07,0,7);c.fill();}
   });
   const slipHome=slip.mesh.position.clone(),taker=kit.own(office,{side:1});
-  kit.shot('band',office,[.02,top+.46,.42],[.1,top+.3,.2],[.12,top+.09,-.13],{light:{at:[-.7,2.3,.7],power:20,angle:.7}});
+  kit.shot('band',office,[.02,top+.46,.42],[.1,top+.3,.2],[.12,top+.09,-.13],{light:{at:[-.7,2.3,.7],power:10,angle:.7}});
   kit.shot('printer',office,[-.35,top+.75,.95],[-.1,top+.6,.75],[.1,top+.08,-.25],{light:{at:[-.7,2.3,.7],power:22}});
 
   // --- the wheelchair and the nurse
@@ -47,19 +47,19 @@ export function buildPatientizationScene({name='不詳男'}={}){
   [[.36,.030,.27,0],[.35,.026,.262,.028],[.342,.024,.255,.053]].forEach(([w,h,d,y],i)=>solid(folded,linen,[.004*i,y,-.003*i],[w,h,d],.012));
   for(const side of [-1,1]){const lapel=solid(folded,linen,[side*.06,.069,-.045],[.075,.008,.16],.004);lapel.rotation.y=side*.42;}
   solid(folded,m.stainless,[.085,.074,.05],[.10,.006,.062],.002);
-  kit.shot('behind',hall.group,[-.62,.42,-.95],[-.45,.4,-1.15],[.1,.4,-2.3],{light:{at:[-.4,2.6,-3.4],look:[.1,.5,-2.1],power:20,fill:.9}});
-  kit.shot('nurse',hall.group,[-.14,1.12,-1.62],[-.1,1.14,-1.74],[.06,1.36,-2.95],{light:{at:[.5,2.7,-4.1],look:[0,1.3,-2.9],power:24,fill:.7,fillAt:[-.6,1.2,-1.2],ambient:.5}});
+  kit.shot('behind',hall.group,[-.62,.42,-.95],[-.45,.4,-1.15],[.1,.4,-2.3],{light:{at:[-.4,2.6,-3.4],look:[.1,.5,-2.1],power:11,fill:.9}});
+  kit.shot('nurse',hall.group,[-.14,1.12,-1.62],[-.1,1.14,-1.74],[.06,1.36,-2.95],{light:{at:[.5,2.7,-4.1],look:[0,1.3,-2.9],power:15,fill:.7,fillAt:[-.6,1.2,-1.2],ambient:.5}});
 
   // --- the bridge, from the height of someone sitting
   const bridge=corridor(kit,'Bridge',{length:18,width:2.4,windows:true});
   for(let i=0;i<9;i++)solid(bridge.group,m.metal,[0,.004,-1-i*2],[2.4,.008,.035]);
   for(const side of [-1,1])solid(bridge.group,m.metal,[side*1.1,1.02,-9],[.045,.045,18]);
-  kit.shot('bridge',bridge.group,[.1,1.14,-.6],[.1,1.14,-4.2],[.02,.10,-3.0],{lookTo:[-.02,.08,-7.2],secs:9,light:{at:[0,2.7,-3],look:[0,.4,-4],power:16,fill:.9}});
+  kit.shot('bridge',bridge.group,[.1,1.14,-.6],[.1,1.14,-4.2],[.02,.10,-3.0],{lookTo:[-.02,.08,-7.2],secs:9,light:{at:[0,2.7,-3],look:[0,.4,-4],power:9,fill:.9}});
   const lap=kit.lap(bridge.group);
 
   // --- 409 from the corridor, then from the bed
   const {room:outside,door}=kit.doorway('409 outside',[-.2,0,-1.93]);
-  kit.shot('door',outside,[.0,1.14,-.78],[-.06,1.14,-1.04],[-.14,1.10,-1.95],{secs:7,light:{at:[.8,2.7,.3],power:24}});
+  kit.shot('door',outside,[.0,1.14,-.78],[-.06,1.14,-1.04],[-.14,1.10,-1.95],{secs:7,light:{at:[.8,2.7,.3],power:8}});
   const pusher=kit.own(outside,{side:1,sleeve:TEAL});
 
   const ward=kit.room('409-A',{zone:'first_campus_4f',size:[3.6,2.8,5]});
@@ -72,15 +72,15 @@ export function buildPatientizationScene({name='不詳男'}={}){
   kit.bed(ward,[-.35,0,.1],Math.PI);
   const lying=kit.lying(ward,[-.35,.74,.1],{turn:0});
   // The hand in the strap is his own; the hands that pull it tight are not.
-  for(const part of ['_Hand_-1','_Forearm_-1']){const old=lying.patient.getObjectByName(lying.patient.name+part);if(old)old.visible=false;}
-  const bound=kit.own(ward,{side:-1,bare:true}),pull=kit.own(ward,{side:1,sleeve:TEAL}),press=kit.own(ward,{side:-1,sleeve:TEAL}),strap=lying.straps[0];
-  kit.shot('strap',ward,[-.3,1.16,.42],[-.4,1.08,.26],[-.64,.66,-.12],{light:{at:[.5,2.4,.7],look:[-.6,.7,-.1],power:13,angle:.6,fill:.4}});
+  for(const part of ['_Hand_-1','_Forearm_-1','_UpperArm_-1','_Neck']){const old=lying.patient.getObjectByName(lying.patient.name+part);if(old)old.visible=false;}
+  const bound=kit.own(ward,{side:-1,bare:true,upper:true}),pull=kit.own(ward,{side:1,sleeve:TEAL,tail:.4}),press=kit.own(ward,{side:-1,sleeve:TEAL,tail:.4}),strap=lying.straps[0];
+  kit.shot('strap',ward,[-.3,1.16,.42],[-.4,1.08,.26],[-.64,.66,-.12],{light:{at:[.5,2.4,.7],look:[-.6,.7,-.1],power:7.5,angle:.6,fill:.4}});
   kit.shot('shut',ward,[-.36,1.12,.82],[-.36,1.1,.76],[.2,1.02,-2.4],{light:{at:[.9,2.5,-.9],look:[.4,1,-2.3],power:5,color:0xb8c6b4,fill:.5,ambient:.28}});
   // Knuckles on the wall beside the bed.
-  const fist=kit.own(ward,{side:-1,bare:true,band:true});fist.hand.set('fist');
+  const fist=kit.own(ward,{side:-1,bare:true,band:true,upper:true,tail:.3});fist.hand.set('fist');
   const marks=new THREE.MeshBasicMaterial({color:0x8f8a78,transparent:true,opacity:.35});
-  for(const [x,y] of [[-.004,.03],[0,-.02],[.003,.07]]){const mark=new THREE.Mesh(new THREE.CircleGeometry(.016,18),marks);mark.rotation.y=Math.PI/2;mark.position.set(-1.735,1.06+y,.35+x*3);ward.add(mark);}
-  kit.shot('wall',ward,[-.86,1.3,.78],[-.9,1.28,.7],[-1.66,1.13,.24],{light:{at:[-.4,2.3,.9],look:[-1.7,1.1,.2],power:7,angle:.6,fill:.4,ambient:.32}});
+  for(const [x,y] of [[-.004,.03],[0,-.02],[.003,.07]]){const mark=new THREE.Mesh(new THREE.CircleGeometry(.016,18),marks);mark.rotation.y=Math.PI/2;mark.position.set(-1.735,1.20+y,.35+x*3);ward.add(mark);}
+  kit.shot('wall',ward,[-.86,1.42,.78],[-.9,1.40,.7],[-1.66,1.23,.24],{light:{at:[-.4,2.3,.9],look:[-1.7,1.1,.2],power:7,angle:.6,fill:.4,ambient:.32}});
   const detector=new THREE.Group();detector.position.set(-.35,2.785,-.1);ward.add(detector);
   const shell=new THREE.Mesh(new THREE.CylinderGeometry(.075,.055,.042,36),new THREE.MeshStandardMaterial({color:0xd9d7cb,roughness:.5}));shell.position.y=-.021;detector.add(shell);
   const grille=new THREE.Mesh(new THREE.CylinderGeometry(.04,.034,.02,28),new THREE.MeshStandardMaterial({color:0x8e9189,roughness:.6}));grille.position.y=-.05;detector.add(grille);
@@ -90,12 +90,13 @@ export function buildPatientizationScene({name='不詳男'}={}){
 
   // --- 16:50, the third floor
   const third=corridor(kit,'ThirdFloor',{length:17});
+  solid(third.group,m.floor,[0,-.05,1.5],[2.7,.1,3]);
   sheet(third.group,{at:[1.26,1.75,-2.2],size:[.3,.15],turn:[0,-Math.PI/2,0],px:520,rough:.5},(c,W,H)=>{c.fillStyle='#f1eee2';c.fillRect(0,0,W,H);c.fillStyle='#2f584b';c.fillRect(0,0,W,H*.2);print(c,'316',W/2,H*.82,H*.6,{align:'center',weight:'700'});});
   kit.shot('hall',third.group,[.15,1.6,.4],[.12,1.6,-.25],[0,1.35,-9],{secs:12,light:{at:[0,2.7,-.4],power:0,fill:.25,ambient:.32}});
   // Held low, the way he holds it.
-  const mine=kit.own(third.group,{side:1}),{knife}=buildKnife();knife.traverse(o=>{if(o.isMesh)o.castShadow=true;});placeInGrip(knife);mine.wrist.add(knife);mine.hand.set('carry');
+  const mine=kit.own(third.group,{side:1,tail:.2}),{knife}=buildKnife();knife.traverse(o=>{if(o.isMesh)o.castShadow=true;});placeInGrip(knife);mine.wrist.add(knife);mine.hand.set('carry');
   const chain=new THREE.Group();third.group.add(chain);kit.chain(chain,[0,0,0],[.012,-.20,.02],{links:12,sag:0});
-  kit.shot('knife',third.group,[.04,1.6,.34],[.06,1.56,.26],[.17,.98,-.36],{light:{at:[-.5,2.6,.3],look:[.3,1,-.4],power:9,fill:.8,ambient:.5}});
+  kit.shot('knife',third.group,[.04,1.6,.34],[.06,1.56,.26],[.17,.98,-.36],{light:{at:[-.5,2.6,.3],look:[.3,1,-.4],power:5.5,fill:.8,ambient:.5}});
   // The coat, close: a sleeve of plastic with nothing left in it.
   const chest=kit.place('Coat');
   sheet(chest,{at:[0,1.3,-.02],size:[1.1,.8],turn:[0,0,0],px:700},(c,W,H)=>{
@@ -126,7 +127,7 @@ export function buildPatientizationScene({name='不詳男'}={}){
     print(c,'狀態　已建立',W*.05,H*.5,H*.075,{color:'#8fc9a6',font:TYPED});
     print(c,'比對中　符合者　1',W*.05,H*.75,H*.085,{color:'#e6c37b',font:TYPED,weight:'700'});
   });
-  kit.shot('record',er,[-.24,erTop+.50,.44],[-.12,erTop+.44,.30],[.08,erTop+.18,-.36],{light:{at:[-1,2.4,.8],power:12,fill:.8}});
+  kit.shot('record',er,[-.24,erTop+.50,.44],[-.12,erTop+.44,.30],[.08,erTop+.18,-.36],{light:{at:[-1,2.4,.8],power:6.5,fill:.8}});
   const typist=kit.own(er,{side:1});
 
   const panelRoom=kit.room('B-Panel',{zone:'first_campus_1f',size:[3.4,2.8,3.4]});
@@ -144,7 +145,7 @@ export function buildPatientizationScene({name='不詳男'}={}){
     return {lever,dot,x,at:PULL[i]};
   });
   const red=new THREE.PointLight(0xff4a30,2.4,3,1.7);red.position.set(0,1.75,-1.1);panelRoom.add(red);
-  kit.shot('panel',panelRoom,[-.10,1.58,-.58],[-.04,1.57,-.66],[.01,1.45,-1.5],{light:{at:[.7,2.5,.2],power:13,fill:.6}});
+  kit.shot('panel',panelRoom,[-.10,1.58,-.58],[-.04,1.57,-.66],[.01,1.45,-1.5],{light:{at:[.7,2.5,.2],power:7,fill:.6}});
   const puller=kit.own(panelRoom,{side:1});puller.hand.set('grip');
 
   const film=kit.finish();
@@ -196,10 +197,10 @@ export function buildPatientizationScene({name='不詳男'}={}){
       const t=clock,tight=smoothstep(t,.55,1.0),done=smoothstep(t,1.7,2.4),hurt=Math.sin(Math.PI*clamp((t-.5)/1.2,0,1));
       const c=[strap.strap.position.x-.35,strap.strap.position.y+.74,strap.strap.position.z+.1];
       strap.over.scale.set(1.12-.12*tight,.72+.16*(1-tight),4.2);strap.tail.position.x=Math.sign(strap.tail.position.x)*(.093+.030*tight);
-      bound.lay([-.634,.640,.075],[-.641,.622,-.137],[.12,-1,.05]);bound.hand.set('rest',hurt>.05?'splay':'claw',hurt>.05?hurt*.9:.35*smoothstep(t,1.7,2.6));
+      bound.hang([-.548,.760,.330],[-.641,.664,-.125],[.12,-1,.05],[-1,.1,0]);bound.hand.set('rest',hurt>.05?'splay':'claw',hurt>.05?hurt*.9:.35*smoothstep(t,1.7,2.6));
       const off=-.20*done;
-      pull.lay([c[0]-.32+off,c[1]+.34,c[2]-.10],mix([c[0]-.155,c[1]+.125,c[2]-.02],[c[0]-.215,c[1]+.115,c[2]-.03],tight).map((v,i)=>i?v+.16*done*(i===1?1:0):v+off),[.25,-.85,.1]);pull.hand.set('pen');
-      press.lay([c[0]-.02+off,c[1]+.42,c[2]-.40],[c[0]+.055+off*.8,c[1]+.150+.16*done,c[2]-.135],[.05,-.95,.25]);press.hand.set('rest','point',.8*(1-done));
+      pull.hang([c[0]-.43+off,c[1]+.53,c[2]-.14],mix([c[0]-.155,c[1]+.125,c[2]-.02],[c[0]-.215,c[1]+.115,c[2]-.03],tight).map((v,i)=>i?v+.16*done*(i===1?1:0):v+off),[.25,-.85,.1]);pull.hand.set('pen');
+      press.hang([c[0]+.02+off,c[1]+.60,c[2]-.38],[c[0]+.055+off*.8,c[1]+.150+.16*done,c[2]-.135],[.05,-.95,.25]);press.hand.set('rest','point',.8*(1-done));
       pull.root.visible=press.root.visible=t<2.42&&!still;
     }else pull.root.visible=press.root.visible=false;
     if(shot==='shut'){
@@ -212,7 +213,7 @@ export function buildPatientizationScene({name='不詳男'}={}){
       // Forearm and wrist: the knuckles arrive first and are thrown back a little by the wall.
       if(knocks)knocks.t+=dt;let hit=0;if(knocks&&!still)for(const at of knocks.hits){const s=knocks.t-at;if(s>-.10&&s<.14)hit=Math.max(hit,s<0?((s+.10)/.10)**2:(1-s/.14)**2);}
       const rest=knocks&&knocks.t>knocks.hits.at(-1)+.5?smoothstep(knocks.t,knocks.hits.at(-1)+.5,knocks.hits.at(-1)+1.6):0;
-      fist.lay([-1.285+.012*(1-hit),1.005-.015*rest,.660],[-1.566+.040*(1-hit)+.010*rest,1.100-.025*rest,.455],[-.25,-.95,.15]);fist.wrist.rotation.set(0,0,0);fist.wrist.rotation.z=-.20*(1-hit);
+      fist.hang([-1.02,1.075,.80],[-1.566+.040*(1-hit)+.010*rest,1.240-.030*rest,.455],[-.25,-.95,.15],[.1,-1,.3]);fist.wrist.rotation.set(0,0,0);fist.wrist.rotation.z=-.20*(1-hit);
       fist.hand.set('fist','rest',.45*rest);
     }
     // Half a second on, a second and a half off: far below any rate that could trouble anyone.
@@ -223,7 +224,7 @@ export function buildPatientizationScene({name='不詳男'}={}){
     else if(['knife','newcomer'].includes(shot)){for(const lamp of third.lamps)third.set(lamp,1);third.lit();}
     if(shot==='knife'){
       const t=clock,b=still?0:Math.sin(time*1.5),tight=smoothstep(t,.9,1.5)*(1-.5*smoothstep(t,2.4,3.4));
-      mine.lay([.40,1.235+.004*b,.10],[.262,1.085+.006*b+.010*tight,-.085],[-.88,.10,.40]);mine.wrist.rotation.set(-.22+.10*tight,0,0);mine.hand.set('carry','grip',tight);
+      mine.hang([.44,1.42+.004*b,.30],[.262,1.085+.006*b+.010*tight,-.085],[-.88,.10,.40],[.5,-1,.2]);mine.wrist.rotation.set(-.22+.10*tight,0,0);mine.hand.set('carry','grip',tight);
       const p=kit.within(third.group,knife,[0,.008,0]);chain.position.set(...p);chain.rotation.set(still?0:.05*Math.sin(time*2.3),0,still?0:.09*Math.exp(-time*.5)*Math.sin(time*4.4));
     }
     mine.root.visible=chain.visible=shot==='knife';
@@ -260,7 +261,8 @@ export function buildPatientizationScene({name='不詳男'}={}){
   film.camera=(camera,time)=>{
     const calm=!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if(jolt>0&&!calm){camera.position.y-=Math.sin(jolt*Math.PI)*.045;camera.rotation.x-=Math.sin(jolt*Math.PI)*.05;}
-    if(bridge.group.visible){spot.copy(camera.position);lap.root.position.set(spot.x-bridge.group.position.x,0,spot.z);}
+    lap.root.visible=[bridge.group,outside].some(o=>Math.abs(camera.position.x-o.position.x)<3);
+    if(lap.root.visible){spot.copy(camera.position);lap.root.position.set(spot.x-bridge.group.position.x,0,spot.z);}
     if(calm)return;
     if(Math.abs(camera.position.x-bridge.group.position.x)<3){
       // The wheels find every joint in the floor.
