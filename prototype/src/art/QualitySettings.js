@@ -120,7 +120,8 @@ export class QualitySettings {
       for (const modal of this.staticModals) {
         if (modal.classList.contains('active')) { this.heldBackdrop = true; return false; }
       }
-      if(this.coarse&&document.querySelector('dialog.ward-card[open],#journal-modal.active')){
+      // The testimony window covers the scene on every machine; phones also rest behind a conversation.
+      if(document.querySelector('dialog.confront[open]')||this.coarse&&document.querySelector('dialog.ward-card[open],#journal-modal.active')){
         this.heldBackdrop=true;return false;
       }
       if (!this.heldBackdrop) {

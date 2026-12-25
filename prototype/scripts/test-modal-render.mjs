@@ -12,7 +12,8 @@ test('reading and story choices keep their last backdrop frame and resume live r
     staticModals: modals, lastRender: 0, samples: [], preset: { targetFPS: 30 },
     renderer: { info: { reset() {} } }, composer: { render() { draws++; } }
   });
-  globalThis.document = { hidden: false };
+  let testimony = false;
+  globalThis.document = { hidden: false, querySelector: rule => testimony && rule.includes('dialog.confront[open]') ? {} : null };
   try {
     assert.equal(q.render(100), true, 'an opening still needs a backdrop');
     assert.equal(q.render(140), false, 'opening an archive leaves the existing backdrop in place');
@@ -26,6 +27,12 @@ test('reading and story choices keep their last backdrop frame and resume live r
     assert.equal(q.render(41060), true, 'dynamic overlays keep drawing');
     assert.deepEqual(q.samples, [40]);
     assert.equal(draws, 3);
+    active = null; testimony = true;
+    assert.equal(q.render(41100), false, 'the testimony window rests the scene behind it, on a desk as on a phone');
+    testimony = false;
+    assert.equal(q.render(52000), true, 'and it goes on when the paper is put away');
+    assert.deepEqual(q.samples, [40]);
+    assert.equal(draws, 4);
   } finally {
     delete globalThis.document;
   }
