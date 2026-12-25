@@ -34,6 +34,7 @@ export class CaughtView{
   place(keys,t){const v=through(keys,t,this.v);this.e.set(v[0],v[1],v[2]);this.w.set(v[3],v[4],v[5]);}
   /** The blow and the fall. away: unit vector from him to the player. */
   cut(t,away){
+    this.group.position.x=0;
     const s=this.still?Math.min(t,.24):t;
     this.place(SHIELD,s);const q=through(PALM,s,this.v);this.p.set(q[0],q[1],q[2]);
     this.arm.aim(this.e,this.w,this.p);
@@ -44,6 +45,8 @@ export class CaughtView{
   }
   wake(t){
     this.badge.visible=true;
+    // On an upright screen the hand comes in further, or the badge would be cut off.
+    const c=this.camera,half=.3*Math.tan(THREE.MathUtils.degToRad((c?.fov||72)/2))*(c?.aspect||1.6);this.group.position.x=Math.max(0,.262-half);
     const s=this.still?THREE.MathUtils.clamp(t,.9,t<1.4?1.0:1.9):t;
     this.place(HOLD,s);this.p.set(.86,.06,.50);this.arm.aim(this.e,this.w,this.p);
     // The thumb goes over the new cut once, and stops.
