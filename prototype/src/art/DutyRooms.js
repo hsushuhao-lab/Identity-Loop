@@ -153,11 +153,12 @@ export function furnishSecondDutyRoom(zone,o){
   for(const z of [5.64,6.06,6.41,6.83,7.26,7.58,7.76,7.86])k.box('pine',E-.10,2.115,z,.014,.055,.010,0xffffff,{r:.002});
   // Piles: read, unread, and somebody's chair.
   const pile=(x,z,n,seed)=>{let y=0;for(let i=0;i<n;i++){const h=.022+((i*7+seed)%4)*.009;k.box('plastic',x+Math.sin(i*2.3+seed)*.018,y+h/2,z+Math.cos(i*1.7+seed)*.018,.21+((i+seed)%3)*.02,h,.29,[0x6d3b32,0x3f5a55,khaki,0x4b5666,cream,brick][(i+seed)%6],{r:.002,ry:Math.sin(i*3.1+seed)*.22});y+=h;}return y;};
-  const top=pile(13.62,6.05,11,1);mug(k,13.60,top,6.05,0x8a4a38,false);pile(13.63,6.55,7,4);pile(13.60,7.15,14,2);
-  k.block(13.42,5.86,13.82,7.36,.42);
-  // Sports bag half under the bed, a badminton racket nobody has time for.
-  k.at(11.42,0,7.72,1.42,s=>{s.box('cloth',0,.135,0,.58,.25,.27,0x3f4f5c,{r:.10});s.box('cloth',0,.262,0,.44,.008,.03,0xb9b29a,{r:.002});for(const z of [-.07,.07])s.pipe('cloth',[[-.17,.22,z*1.7],[-.12,.33,z],[.12,.33,z],[.17,.22,z*1.7]],.009,0x2f3b45);});
-  k.block(11.24,7.42,11.60,8.02,.3);
+  // Out of the way, in the corner behind the bed: both lanes to the settee stay open.
+  const top=pile(13.64,9.10,11,1);mug(k,13.62,top,9.10,0x8a4a38,false);pile(13.63,9.46,7,4);pile(13.30,9.46,14,2);
+  k.block(13.16,8.94,13.85,9.64,.42);
+  // Sports bag against the wall, a badminton racket nobody has time for.
+  k.at(9.02,0,7.70,.06,s=>{s.box('cloth',0,.135,0,.58,.25,.27,0x3f4f5c,{r:.10});s.box('cloth',0,.262,0,.44,.008,.03,0xb9b29a,{r:.002});for(const z of [-.07,.07])s.pipe('cloth',[[-.17,.22,z*1.7],[-.12,.33,z],[.12,.33,z],[.17,.22,z*1.7]],.009,0x2f3b45);});
+  k.block(8.71,7.54,9.33,7.86,.3);
   slippers(k,11.42,6.42,.5,0x8a4a38);k.at(11.30,0,6.98,2.1,s=>{for(const d of [-1,1]){s.box('plastic',d*.06,.03,d*.03,.088,.05,.27,0xb9b4a4,{r:.02});s.box('cloth',d*.06,.07,d*.03+.04,.078,.05,.15,0x55606a,{r:.022});}});
   // Coats by the door, one of them on the floor of the wardrobe side.
   hookRail(k,8.11,7.55,Math.PI/2,.78,(r,n,at)=>{hungCoat(r,at(0),1.68,0xc9c6b6,.96,.03);hungCoat(r,at(2),1.68,0x5f8577,.70);lanyard(r,at(1),brick,.09);lanyard(r,at(1)+.03,0x2f5a73,.10);});
