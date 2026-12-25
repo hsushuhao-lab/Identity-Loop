@@ -33,7 +33,7 @@ const portraits={
   rounds:    [170,154,269,153,221,220,221,269,221,326,106,106]
 };
 const bell=(t,width)=>Math.exp(-((t/width)**2));
-function sculpt(id){
+export function sculpt(id){
   const [lx,ly,rx,ry,nx,ny,mx,my,cx,cy,left,right]=portraits[id];
   const broad=['volunteer','monitor','outpatient','watch','rounds'].includes(id);
   const rows=[[-.107,.036,.044,cx,cy],[-.090,broad?.064:.059,.083,cx,cy-13],[-.053,broad?.078:.074,.088,mx,my],

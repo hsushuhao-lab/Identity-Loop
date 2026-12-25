@@ -242,6 +242,8 @@ export class StalkerEncounters{
     this.warmed=true;
     try{
       this.figure??=this.buildFigure();
+      // His shaders too, while nobody is looking for him.
+      this.zone?.scareCast?.idle?.(()=>this.zone?.scareCast?.prepare?.(this.figure.root));
       this.nav.flood(this.controller.position,14,2500);
     }catch(error){console.warn('[stalker] prewarm failed',error);}
   }
@@ -463,7 +465,8 @@ export class StalkerEncounters{
       b.state==='lurk'&&this.lookedAt?.3:.12;
     this.audio.heartbeat(dt,this.hidden&&where.distance<3?1:tension);
     this.audio.score(dt,tension,hunting);
-    const pose=b.state==='search'||b.state==='leave'||b.state==='reel'?'stand':b.state==='hold'?'pound':b.state;
+    // Held, pushed off, stopped short: each has a body of its own.
+    const pose=b.state==='search'||b.state==='leave'?'stand':b.state;
     this.placeFigure(dt,pose);
   }
 
@@ -474,7 +477,7 @@ export class StalkerEncounters{
     f.root.rotation.y=b.heading;
     const p=this.controller.position;
     const gaze=wrap(Math.atan2(b.position.x-p.x,b.position.z-p.z)-b.heading);
-    f.pose(dt,{speed,mode,gaze:mode==='lurk'?0:gaze,strike,near:distance(b.position,p)});
+    f.pose(dt,{speed,mode,gaze:mode==='lurk'?0:gaze,strike,near:distance(b.position,p),since:mode==='reel'?b.stateTime:null});
   }
 
   cue(key,{state='danger',badge=STALKER_PROFILE.badge,autoHideMs=0,seconds=0}={}){

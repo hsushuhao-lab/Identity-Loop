@@ -2,7 +2,7 @@ import * as T from 'three';
 import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from './ClinicalCharacterGeometry.js';
 
 // A swept hairline, fitted to the forehead and ears of the portrait mesh.
-function comb(id){
+export function comb(id){
   const curl=id==='clerk',grey=['history','patient','outpatient','office','monitor','volunteer'].includes(id);
   const fullness=curl?1.085:id==='watch'?.94:.984;
   const part=id==='er'?-.37:id==='lin'?.19:.38;
@@ -33,7 +33,7 @@ function comb(id){
 }
 
 // Lock the direction of the fine strands to the swept profile, including the part.
-function hairGrain(grey){
+export function hairGrain(grey){
   const w=512,h=64,data=new Uint8Array(w*h*4);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const a=x*Math.PI*2/w,t=y/h;

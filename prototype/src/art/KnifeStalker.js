@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
+import {chestDepth,dressStalker,placeInGrip} from './StalkerBody.js';
 import {PLAYER_WALK_SPEED,PLAYER_SPRINT_SPEED} from '../player/FPSController.js';
 
 // The knife stalker: the other duty doctor, the one who signed in first on
@@ -543,33 +544,6 @@ export function buildKnife(){
   return {knife,steel};
 }
 
-function coatSkirtGeometry(){
-  // The white coat below the waist: knee length, open down the front.
-  const columns=28,rows=8,positions=[],uvs=[],indices=[];
-  for(let row=0;row<=rows;row++){
-    const v=row/rows,y=THREE.MathUtils.lerp(.07,-.5,v);
-    const hip=Math.min(1,v/.24),fall=Math.max(0,(v-.24)/.76);
-    // Close at the waist, then clear of the hips and thighs moving inside it.
-    const rx=.150+.026*hip+.036*fall,rz=.110+.031*hip+.045*fall;
-    const gap=THREE.MathUtils.lerp(.05,.36,v);
-    for(let col=0;col<=columns;col++){
-      const u=col/columns,a=gap+(Math.PI*2-gap*2)*u;
-      const fold=1+Math.sin(a*7+v*3)*.014*v;
-      positions.push(Math.sin(a)*rx*fold,y,-Math.cos(a)*rz*fold);
-      uvs.push(u*3,v*2);
-    }
-  }
-  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
-    const a=row*(columns+1)+col,b=a+1,c=a+columns+1;
-    indices.push(a,c,b,b,c,c+1);
-  }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  geometry.setIndex(indices);geometry.computeVertexNormals();
-  return geometry;
-}
-
 function badgeTexture(){
   // A staff badge with the name row scraped down to bare plastic.
   const w=64,h=32,bytes=new Uint8Array(w*h*4);
@@ -592,132 +566,208 @@ function badgeTexture(){
   return texture;
 }
 
+const {clamp,lerp,damp,smoothstep}=THREE.MathUtils;
+const TAU=Math.PI*2;
+/** Eased steps through [time, value] pairs. */
+function along(keys,t){
+  if(t<=keys[0][0])return keys[0][1];
+  for(let i=1;i<keys.length;i++)if(t<keys[i][0]){const [a,x]=keys[i-1],[b,y]=keys[i],k=(t-a)/(b-a);return x+(y-x)*k*k*(3-2*k);}
+  return keys.at(-1)[1];
+}
+// The cut, in shares of its .55 seconds: the arm goes up and back past the ear with the weight on
+// the far leg, comes down across the chest with the whole body behind it, and is left hanging there.
+export const STALKER_CONTACT=.3/.55;
+const CUT={
+  arm:[[0,1.3],[.34,2.25],[STALKER_CONTACT,1.42],[.78,.62],[1,.50]],
+  out:[[0,-.2],[.34,-.42],[STALKER_CONTACT,.10],[.78,.46],[1,.34]],
+  elbow:[[0,1.6],[.34,2.02],[STALKER_CONTACT,.52],[.78,.34],[1,.52]],
+  wrist:[[0,-.1],[.34,.34],[STALKER_CONTACT,-.42],[.78,-.5],[1,-.4]],
+  yaw:[[0,-.28],[.34,-.62],[STALKER_CONTACT,.22],[.78,.52],[1,.40]],
+  lean:[[0,.10],[.34,-.06],[STALKER_CONTACT,.30],[.78,.40],[1,.30]],
+  drop:[[0,0],[.34,-.01],[STALKER_CONTACT,.045],[.78,.075],[1,.05]]
+};
+
 /**
  * Builds the figure under `root` (feet at the root's origin, facing -Z).
  * Returns {root, pose(dt, state), ...}; see pose below for the state.
  */
 export function buildKnifeStalker(root=new THREE.Group()){
   root.name='KnifeStalker';
-  const rig=buildEquipmentAttendant(root);
-  const tint=(prefix,color,extra={})=>root.traverse(o=>{
-    const m=o.material;
-    if(m?.name?.startsWith(prefix)){m.color.set(color);Object.assign(m,extra);}
-  });
-  // The coat holds a little light of its own, so he reads as a pale shape at the far end of a dark hall.
-  tint('Attendant/TailoredCotton',0xe6e3d6,{emissive:new THREE.Color(0x8d8c82),emissiveIntensity:.3});
-  tint('Attendant/CottonTrousers',0x2a3033);
-  tint('Attendant/Seams',0xb4b1a4);
-  // The face stays unreadable: it is kept in its own shadow, eyes lost under the brow, head low.
-  tint('Attendant/Skin',0x8f8378);
-  tint('Attendant/FaceDetail',0x1c1b1a);
-  tint('Attendant/PleatedMask',0x4a4c47);
-  const hands=root.getObjectByName('Attendant_AdultFace')?.material;
-  if(hands){
-    const shade=hands.clone();shade.name='Stalker/ShadowedFace';shade.color.set(0x2f2a27);shade.roughness=.95;
-    for(const name of ['Attendant_AdultFace','Attendant_NoseBridge','Attendant_Ears']){
-      const mesh=root.getObjectByName(name);if(mesh)mesh.material=shade;
-    }
-  }
-  tint('Attendant/WorkShoe',0x1b1d1c,{roughness:.5});
-  tint('Attendant/RubberSole',0x101211);
-
-  const coatCloth=root.getObjectByName('Attendant_ScrubTop')?.material;
-  const skirtMaterial=coatCloth?coatCloth.clone():new THREE.MeshStandardMaterial({color:0xe6e3d6,roughness:.92});
-  skirtMaterial.name='Stalker/CoatSkirt';skirtMaterial.side=THREE.DoubleSide;
-  const skirt=new THREE.Mesh(coatSkirtGeometry(),skirtMaterial);
-  skirt.name='Stalker_CoatSkirt';skirt.castShadow=true;rig.torso.add(skirt);
+  const rig=buildEquipmentAttendant(root),body=dressStalker(root,rig);
+  rig.head.position.set(0,.652,-.026);rig.head.rotation.order='YXZ';
   const badge=new THREE.Mesh(new THREE.PlaneGeometry(.078,.039),new THREE.MeshStandardMaterial({name:'Stalker/ScrapedBadge',map:badgeTexture(),roughness:.38,emissive:0x2a2a26,emissiveIntensity:.35,side:THREE.DoubleSide}));
-  badge.name='Stalker_ScrapedBadge';badge.rotation.set(-.05,Math.PI-.17,0);badge.position.set(.068,.325,-.1135);rig.torso.add(badge);
-  const clip=new THREE.Mesh(new THREE.BoxGeometry(.016,.014,.006),new THREE.MeshStandardMaterial({name:'Stalker/BadgeClip',color:0x8f9698,metalness:.8,roughness:.35}));
-  clip.name='Stalker_BadgeClip';clip.position.set(.068,.349,-.114);rig.torso.add(clip);
+  const bx=.082,by=.292,bz=chestDepth(bx,by)-.0085;
+  badge.name='Stalker_ScrapedBadge';badge.rotation.set(-.05,Math.PI-.34,.05);badge.position.set(bx,by,bz);rig.torso.add(badge);
+  const clip=new THREE.Mesh(new THREE.BoxGeometry(.016,.018,.006),new THREE.MeshStandardMaterial({name:'Stalker/BadgeClip',color:0x8f9698,metalness:.8,roughness:.35}));
+  clip.name='Stalker_BadgeClip';clip.position.set(bx-.002,by+.026,bz+.001);clip.rotation.y=-.34;rig.torso.add(clip);
 
-  const hand=rig.elbows[1].children.find(child=>child.isGroup)||rig.elbows[1];
-  const {knife,steel}=buildKnife();
-  knife.position.set(0,-.062,-.012);
-  hand.add(knife);
+  const [free,armed]=body.hands,{knife,steel}=buildKnife();
+  placeInGrip(knife);armed.wrist.add(knife);
+  const home={at:knife.position.clone(),turn:knife.quaternion.clone()},acrossKnees=new THREE.Quaternion(),e=new THREE.Euler();
 
-  let phase=0,elapsed=0,motion=0,raise=0,lean=0,present=0,hipDrop=0;
+  let phase=0,elapsed=0,motion=0,raise=0,present=0,hipDrop=0,effort=0,pace=0,pull=0,turned=0,reach=0,knock=0,reelTime=9,weight=0,shift=0,wasMoving=false;
   const soles=[{x:0,z:0,down:true},{x:0,z:0,down:true}];
+  // Where each foot stands on the floor while he is not walking, in the metres of whatever he stands in.
+  const feet=[0,1].map(()=>({x:0,z:0,yaw:0,fromX:0,fromZ:0,fromYaw:0,t:1,set:false}));
+  const hipQ=new THREE.Quaternion(),legQ=new THREE.Quaternion(),kneeQ=new THREE.Quaternion(),want=new THREE.Quaternion(),d=new THREE.Vector3(),hipAt=new THREE.Vector3();
+  const neutral=(i,yaw)=>{const x=(i?1:-1)*(i?.098:.092),z=i?.055:-.045,c=Math.cos(yaw),s=Math.sin(yaw);return {x:root.position.x+x*c+z*s,z:root.position.z-x*s+z*c,yaw:yaw+(i?-.16:.10)};};
+
   /**
    * speed in metres a second, near: distance to the player (the knife comes up inside
-   * two metres). mode: lurk, stand, notice, chase, pound, strike, seated, or present
-   * (one hand held out flat, against glass or over a page).
+   * two metres). mode: lurk, stand, notice, chase, pound, hold, reel, strike, seated, or present
+   * (one hand held out flat, against glass or over a page). since: seconds in this state.
    */
-  const pose=(delta,{speed=0,mode='stand',gaze=0,strike=0,near=Infinity,stoop=0}={})=>{
-    const dt=Number.isFinite(delta)?THREE.MathUtils.clamp(delta,0,.25):0;
+  const pose=(delta,{speed=0,mode='stand',gaze=0,strike=0,near=Infinity,stoop=0,since=null}={})=>{
+    const dt=Number.isFinite(delta)?clamp(delta,0,.25):0;
     elapsed+=dt;
     const seated=mode==='seated',moving=speed>.08&&!seated,gait=stalkerGait(speed);
-    const run=moving?THREE.MathUtils.smoothstep(speed,2.2,4.6):0;
-    if(moving)phase+=dt*Math.PI*2*gait.cycles;
-    motion=THREE.MathUtils.damp(motion,moving?1:0,8,dt);
-    const hunting=mode==='chase'||mode==='strike'||mode==='pound';
-    const close=mode==='strike'||mode==='pound'||(hunting&&near<=STALKER_RAISE_RANGE);
-    raise=THREE.MathUtils.damp(raise,close?1:0,mode==='strike'?16:6,dt);
-    present=THREE.MathUtils.damp(present,mode==='present'?1:0,5,dt);
-    lean=THREE.MathUtils.damp(lean,run*.24+(hunting?.05:.015),5,dt);
-    // Two dips and two rises a cycle: lowest as the weight lands, highest in between.
-    const bounce=Math.cos(phase*2)*(.006+.022*run)*motion;
-    hipDrop=THREE.MathUtils.damp(hipDrop,seated?1:0,seated?4:9,dt);
-    const standing=THREE.MathUtils.lerp(REST_HIP,gait.hip,motion)+bounce;
-    rig.hips.position.y=THREE.MathUtils.lerp(standing,.53,hipDrop);
-    rig.hips.position.x=Math.sin(elapsed*.5)*.003*(1-motion)+Math.sin(phase)*.012*motion*(1-run);
-    rig.hips.rotation.y=Math.sin(phase)*.10*motion;
-    rig.torso.rotation.x=-lean*motion-.13*raise-stoop-.10*hipDrop;
-    rig.torso.rotation.z=Math.sin(phase)*.018*motion+(mode==='lurk'?Math.sin(elapsed*.35)*.012:0);
-    // The shoulders turn against the hips.
-    rig.torso.rotation.y=-Math.sin(phase)*(.13+.1*run)*motion-.3*raise*(1-present);
+    const run=moving?smoothstep(speed,2.2,4.6):0;
+    if(moving)phase+=dt*TAU*gait.cycles;
+    motion=damp(motion,moving?1:0,8,dt);
+    // How his speed has just changed: he leans into a start and rocks back out of a stop.
+    const before=pace;pace=damp(pace,moving?speed:0,7,dt);
+    pull=damp(pull,dt>0?clamp((pace-before)/dt/9,-1,1):0,6,dt);
+    effort=damp(effort,moving&&run>.2?1:0,moving?.5:.16,dt);
+    const hunting=['chase','strike','pound','hold'].includes(mode);
+    const close=mode==='strike'||mode==='pound'||mode==='hold'||(hunting&&near<=STALKER_RAISE_RANGE);
+    raise=damp(raise,close?1:0,mode==='strike'?16:6,dt);
+    present=damp(present,mode==='present'?1:0,5,dt);
+    reach=damp(reach,mode==='hold'?1:0,mode==='hold'?13:7,dt);
+    hipDrop=damp(hipDrop,seated?1:0,seated?4:9,dt);
+    // Pushed off, he goes back over his heels, catches himself, and comes up again slowly.
+    if(mode==='reel')reelTime=since??(reelTime>8?0:reelTime+dt);else reelTime=9;
+    const struck=reelTime<8?along([[0,0],[.11,1],[.42,.45],[.8,0]],reelTime):0,bowed=reelTime<8?along([[0,0],[.3,0],[.95,1],[1.9,.8],[3.2,0]],reelTime):0;
+    knock=damp(knock,struck,22,dt);
+    const cut=mode==='strike',blow=cut?clamp(strike,0,1):0,swing=Math.sin(phase),quiet=1-hipDrop;
+
+    // Breath: slow and low while he waits, high in the chest after running.
+    const breath=Math.sin(elapsed*lerp(1.5,4.4,effort)),heave=lerp(.35,1.35,effort);
+    // Standing, the weight wanders from one leg to the other.
+    weight=damp(weight,Math.sin(elapsed*.23)*.8+Math.sin(elapsed*.091+2)*.5,1.5,dt);
+
+    // --- the pelvis carries the weight over the foot that is down
+    const limp=.32*(1-run); // the left leg never takes as much as the right
+    const bounce=Math.cos(phase*2+.35)*(.006+.022*run)*motion-.009*limp*Math.max(0,swing)*motion;
+    const standing=lerp(REST_HIP-.012,gait.hip,motion)+bounce-(cut?along(CUT.drop,blow):0)-.05*bowed-.030*reach;
+    rig.hips.position.y=lerp(standing,.53,hipDrop);
+    shift=damp(shift,lerp(weight*.026,0,motion),6,dt);
+    rig.hips.position.x=(shift-swing*lerp(.020,.012,run)*motion)*quiet;
+    rig.hips.position.z=.05*knock-.02*reach*quiet;
+    const hipYaw=(Math.sin(phase+.2)*(.10+.06*run))*motion+(cut?along(CUT.yaw,blow)*.35:0)+turned*.22;
+    const list=(swing*.052*(1-.3*run)*motion-shift*2.2)*quiet;
+    rig.hips.rotation.set(-.05*run*motion,hipYaw*quiet,-list);
+    hipQ.setFromEuler(rig.hips.rotation);
+
+    // --- legs: every foot has a place on the floor, and the leg goes to it
+    if(!moving&&wasMoving)for(const [i,foot] of feet.entries()){
+      // Whatever is still in the air comes down where it was going.
+      const yaw=root.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw),x=soles[i].x,z=soles[i].z;
+      Object.assign(foot,{x:root.position.x+x*c+z*s,z:root.position.z-x*s+z*c,yaw,t:1,set:true});
+    }
+    wasMoving=moving;
     for(let i=0;i<2;i++){
-      const cycle=((phase/(Math.PI*2)+i*.5)%1+1)%1,down=cycle<gait.down;
-      let z,up,toe;
+      const side=i?1:-1,cycle=((phase/TAU+i*.5)%1+1)%1,down=cycle<gait.down;
+      let z,up,toe,outward=0;
       if(down){
         const t=cycle/gait.down;
         z=-gait.ahead+(gait.ahead+gait.behind)*t;
-        toe=THREE.MathUtils.smoothstep(t,.5,1);up=gait.heel*toe*toe;
+        toe=smoothstep(t,.5,1);up=gait.heel*toe*toe;
+        toe-=.32*(1-run)*(1-smoothstep(t,0,.16)); // the heel lands first
       }else{
         const t=(cycle-gait.down)/(1-gait.down);
         z=gait.behind-(gait.ahead+gait.behind)*THREE.MathUtils.smootherstep(t,0,1);
         // The heel is already up as the foot leaves; it comes through under the knee and lands flat.
-        up=gait.heel*(1-t)**2+Math.sin(Math.PI*Math.min(1,t*1.06))*gait.lift;
-        toe=(1-t)*.9;
+        up=gait.heel*(1-t)**2+Math.sin(Math.PI*Math.min(1,t*1.06))*gait.lift*(i?1:1-.45*limp);
+        toe=(1-t)*.9-.32*(1-run)*smoothstep(t,.7,1);
+        outward=Math.sin(Math.PI*t)*(i?.004:.004+.045*limp); // the bad leg swings round
       }
-      z=z*motion+(i===0?-.02:.03)*(1-motion);up*=motion;
-      const footY=.1+Math.max(0,up),dy=footY-rig.hips.position.y,span=Math.min(THIGH+CALF-.0002,Math.hypot(dy,z));
-      const aim=Math.atan2(-z,-dy);
-      const hip=Math.acos(THREE.MathUtils.clamp((THIGH*THIGH+span*span-CALF*CALF)/(2*THIGH*span),-1,1));
-      const flex=Math.PI-Math.acos(THREE.MathUtils.clamp((THIGH*THIGH+CALF*CALF-span*span)/(2*THIGH*CALF),-1,1));
-      const sit=hipDrop;
-      rig.legs[i].rotation.set(THREE.MathUtils.lerp(aim+hip,1.42,sit),-rig.hips.rotation.y*(1-sit),0);
-      rig.knees[i].rotation.x=THREE.MathUtils.lerp(-flex,-1.46,sit);
-      rig.feet[i].rotation.x=THREE.MathUtils.lerp(-(aim+hip-flex)-.75*toe*motion,.05,sit);
-      rig.contacts[i].position.set((i===0?-1:1)*.086+rig.hips.position.x,.01,THREE.MathUtils.lerp(z-.043,-.43,sit));
+      const gx=side*lerp(.082,.058,run)+side*outward;
+      // Standing: planted, and moved only by taking a step.
+      const foot=feet[i],aim=neutral(i,root.rotation.y),off=Math.hypot(aim.x-foot.x,aim.z-foot.z);
+      if(!foot.set||off>1.1){Object.assign(foot,aim,{t:1,set:true});}
+      if(moving)foot.t=1;
+      else if(foot.t>=1){
+        const twist=Math.abs(wrap(aim.yaw-foot.yaw)),other=feet[1-i];
+        if((off>.13||twist>.42)&&other.t>=1&&(off>=Math.hypot(neutral(1-i,root.rotation.y).x-other.x,neutral(1-i,root.rotation.y).z-other.z)-.001))Object.assign(foot,{fromX:foot.x,fromZ:foot.z,fromYaw:foot.yaw,t:0});
+      }
+      let lift=0;
+      if(foot.t<1){
+        foot.t=Math.min(1,foot.t+dt/(knock>.05||reelTime<1?.17:.30));const k=foot.t*foot.t*(3-2*foot.t);
+        foot.x=lerp(foot.fromX,aim.x,k);foot.z=lerp(foot.fromZ,aim.z,k);foot.yaw=foot.fromYaw+wrap(aim.yaw-foot.fromYaw)*k;lift=Math.sin(Math.PI*foot.t)*.055;
+      }
+      const yaw=root.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw),wx=foot.x-root.position.x,wz=foot.z-root.position.z;
+      const sx=wx*c-wz*s,sz=wx*s+wz*c,sy=wrap(foot.yaw-yaw);
+      const x=lerp(sx,gx,motion);z=lerp(sz,z,motion);up=lerp(lift,Math.max(0,up),motion);
+      const footY=.1+up,pitch=(-.75*toe*motion)-lift*2.2*(1-motion),splay=lerp(sy,-side*.10,motion);
+      hipAt.set(side*.086,0,0).applyQuaternion(hipQ).add(rig.hips.position);
+      d.set(x,footY,z).sub(hipAt).applyQuaternion(legQ.copy(hipQ).invert());
+      const span=Math.min(THIGH+CALF-.0002,d.length()),n=d.normalize();
+      const bend=Math.acos(clamp((THIGH*THIGH+span*span-CALF*CALF)/(2*THIGH*span),-1,1));
+      const flex=Math.PI-Math.acos(clamp((THIGH*THIGH+CALF*CALF-span*span)/(2*THIGH*CALF),-1,1));
+      const leg=rig.legs[i],sit=hipDrop;leg.rotation.order='ZXY';
+      leg.rotation.set(lerp(Math.asin(clamp(-n.z,-1,1))+bend,1.42,sit),0,lerp(Math.atan2(n.x,-n.y),side*.06,sit));
+      rig.knees[i].rotation.x=lerp(-flex,-1.46,sit);
+      // The sole keeps to the floor whatever the leg above it does.
+      legQ.setFromEuler(leg.rotation).premultiply(hipQ);kneeQ.setFromEuler(rig.knees[i].rotation);legQ.multiply(kneeQ).invert();
+      want.setFromEuler(e.set(pitch,splay,0,'YXZ'));rig.feet[i].quaternion.copy(legQ.multiply(want));
+      if(sit>.001)rig.feet[i].quaternion.slerp(want.setFromEuler(e.set(.05,0,0)),sit);
+      rig.contacts[i].position.set(lerp(x,side*.086,sit),.01,lerp(z-.043,-.43,sit));rig.contacts[i].rotation.z=splay;
       rig.contacts[i].material.opacity=1-Math.min(1,up/.12)*.8;
-      Object.assign(soles[i],{x:rig.contacts[i].position.x,z,down:down||!moving,y:footY});
+      Object.assign(soles[i],{x,z,down:moving?down:foot.t>=1,y:footY});
     }
-    skirt.rotation.x=lean*motion*.55+Math.abs(Math.sin(phase))*(.04+.05*run)*motion+1.05*hipDrop;
-    skirt.scale.y=1-.24*hipDrop;
-    // The left arm swings against the legs, bent when he runs. The right one keeps the knife:
-    // straight down beside the thigh, swinging only a little, the point trailing behind him.
-    const swing=Math.sin(phase),quiet=1-hipDrop;
-    const reach=raise*(1-present);
-    rig.arms[0].rotation.set((-.05+swing*(.3+.35*run)*motion)*quiet+.5*hipDrop+.62*reach,0,.05);
-    // The free hand goes for the badge.
-    rig.elbows[0].rotation.x=THREE.MathUtils.lerp(.14,.34+.95*run,motion)*quiet+.62*hipDrop+.55*reach;
-    // Inside two metres it comes up from the hip, blade first, and turns over; the cut goes down across the chest.
-    const cut=mode==='strike'?Math.sin(Math.min(1,strike)*Math.PI)*1.25:0,up=reach;
-    const low={x:.04-swing*(.13+.08*run)*motion,z:-.13-.04*run,elbow:.10+.16*run*motion};
-    const arm=THREE.MathUtils.lerp(low.x*quiet+.42*hipDrop,1.28-cut*.62,up),elbow=THREE.MathUtils.lerp(low.elbow*quiet+.72*hipDrop,1.62-cut*.8,up);
-    rig.arms[1].rotation.set(THREE.MathUtils.lerp(arm,1.38,present),0,THREE.MathUtils.lerp(THREE.MathUtils.lerp(low.z,-.2,up),-.05,present));
-    rig.elbows[1].rotation.x=THREE.MathUtils.lerp(elbow,.24,present);
-    knife.rotation.set(THREE.MathUtils.lerp(-.34-.22*run*motion,-.62,up),0,THREE.MathUtils.lerp(.10,.12,up));
+
+    // --- the trunk: the head goes first, the chest follows it, the hips last
+    const look=clamp(gaze,-1.15,1.15);
+    turned=damp(turned,look*(hunting||mode==='notice'?.34:.16)*(1-raise*.5),2.6,dt);
+    rig.head.rotation.y=damp(rig.head.rotation.y,clamp(look-turned*1.2,-.82,.82),mode==='notice'?8:5,dt);
+    const lean=(run*.23+(hunting?.06:.045))*motion+pull*.16+.12*raise+stoop+.10*hipDrop+.34*bowed-.40*knock+.12*reach+(cut?along(CUT.lean,blow):0);
+    rig.torso.rotation.order='YXZ';
+    rig.torso.rotation.x=-lean-.020*breath*heave;
+    // The spine takes out what the hips put in, and leans away from the knife's side a little.
+    rig.torso.rotation.z=list*1.35-.020*quiet+swing*.012*motion+(mode==='lurk'?Math.sin(elapsed*.35)*.010:0)+.06*knock;
+    rig.torso.rotation.y=-hipYaw*quiet*1.0-swing*(.10+.10*run)*motion+turned-.26*raise*(1-present)*(1-reach)*(cut?0:1)+.42*reach*(cut?0:1)+(cut?along(CUT.yaw,blow):0);
+    for(let i=0;i<2;i++)rig.arms[i].position.y=.418-(i?.008:0)+.0045*breath*heave+.012*effort;
+
+    // --- the free arm swings against the legs; it goes for the badge, or has the player by the coat
+    const up=raise*(1-present),grab=reach*(cut?1-smoothstep(blow,.55,.8):1);
+    const tremble=grab*Math.sin(elapsed*31)*.012;
+    const f=rig.arms[0].rotation;f.order='XZY';
+    f.x=(-.03+Math.sin(phase-.25)*(.30+.38*run)*motion)*quiet+.5*hipDrop+.62*up*(1-grab)+1.42*grab+.42*knock-.18*bowed+tremble;
+    f.z=-.07-.05*run*motion-1.05*knock+.10*up+.10*grab;f.y=-.18*grab;
+    rig.elbows[0].rotation.x=lerp(.20,.42+.95*run,motion)*quiet+.62*hipDrop+.55*up*(1-grab)+.18*grab+.35*knock+.5*bowed+Math.max(0,Math.sin(phase-.25))*.2*motion;
+    free.wrist.rotation.set(.10*grab+.25*knock-.10*(1-grab),0,.06-.25*grab);
+
+    // --- the knife arm: held in, the point low and ahead of him; it hardly swings, it weighs
+    const low={x:-.06-Math.sin(phase-.1)*(.12+.10*run)*motion-.10*run*motion,z:.10+.04*run,elbow:.16+.30*run*motion};
+    const r=rig.arms[1].rotation;r.order='XZY';
+    const ready={arm:1.30,out:.20,elbow:1.60,wrist:-.10};
+    const arm=cut?along(CUT.arm,blow):ready.arm-.05*breath*heave,out=cut?-along(CUT.out,blow):ready.out,elbow=cut?along(CUT.elbow,blow):ready.elbow;
+    r.x=lerp(lerp(low.x*quiet+.42*hipDrop,arm,up),1.38,present)+.55*knock;
+    r.z=lerp(lerp(low.z,out,up),.05,present)+.55*knock;r.y=0;
+    rig.elbows[1].rotation.x=lerp(lerp(low.elbow*quiet+.72*hipDrop,elbow,up),.24,present)+.25*bowed;
+    armed.wrist.rotation.set(lerp(lerp(-.52-.10*run*motion,cut?along(CUT.wrist,blow):ready.wrist,up),.15,present),0,lerp(0,-.05,up));
+    armed.hand.set('carry','grip',Math.max(up,hipDrop*.6));
+    // Fingers: slack while he walks, opening before they close.
+    const open=clamp(up*.9+knock,0,1);
+    if(grab>.35)free.hand.set('claw','fist',smoothstep(grab,.35,.95));
+    else if(present>.4)free.hand.set('rest','flat',present);
+    else free.hand.set('rest',up>.3||mode==='pound'?'claw':'splay',up>.3?open:knock);
+
     // Sitting, the blade lies across his knees.
-    if(hipDrop>.02)knife.rotation.set(THREE.MathUtils.lerp(knife.rotation.x,-.25,hipDrop),0,THREE.MathUtils.lerp(knife.rotation.z,1.35,hipDrop));
-    rig.head.rotation.y=THREE.MathUtils.damp(rig.head.rotation.y,THREE.MathUtils.clamp(gaze,-.7,.7),5,dt);
-    rig.head.rotation.x=THREE.MathUtils.damp(rig.head.rotation.x,(mode==='lurk'?-.38:mode==='strike'?-.46:-.3)+lean*motion*.7,4,dt);
-    rig.head.rotation.z=mode==='lurk'?Math.sin(elapsed*.4)*.025:THREE.MathUtils.damp(rig.head.rotation.z,0,4,dt);
+    knife.position.copy(home.at);knife.quaternion.copy(home.turn);
+    if(hipDrop>.02)knife.quaternion.slerp(acrossKnees.setFromEuler(e.set(-1.1,.2,1.25)),hipDrop);
+
+    // --- the head hangs, and stays level while the rest of him moves
+    const nod=(mode==='lurk'?-.34:cut?-.16:mode==='notice'?-.10:-.24)+lean*.55-.42*knock+.22*bowed*-1+.016*breath*heave;
+    rig.head.rotation.x=damp(rig.head.rotation.x,nod,knock>.1?18:4,dt);
+    rig.head.rotation.z=damp(rig.head.rotation.z,(mode==='lurk'?.075+Math.sin(elapsed*.4)*.025:.02)-list*.5-.10*turned,4,dt);
+
+    body.update(dt,{lean:lean+.05*run*motion,tilt:rig.torso.rotation.z,phase,stir:motion*(.35+.65*run),seat:hipDrop,
+      drive:{x:0,z:clamp(.036*pace+pull*.10-.12*knock,-.15,.17)}});
     return {phase,motion,raise,gait,soles};
   };
   pose(0,{});
-  return {root,rig,knife,steel,badge,skirt,pose,soles,gaitOf:speed=>stalkerGait(speed).cycles,
+  return {root,rig,knife,steel,badge,skirt:body.skirt.mesh,body,hands:{free,armed},pose,soles,gaitOf:speed=>stalkerGait(speed).cycles,
     /** Height of the knife point above the floor. */
     knifeTipHeight(){
       root.updateWorldMatrix(true,true);
