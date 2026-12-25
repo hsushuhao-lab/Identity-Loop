@@ -6,7 +6,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {IDENTITY_ROUTES,ROUTE_STEPS} from '../src/story/IdentityRoutes.js';
-import {IDENTITY_PROFILES} from '../src/core/IdentityManager.js';
+import {IDENTITY_PROFILES,IDENTITY_STORAGE_KEY,IdentityManager,QA_STORAGE_PREFIX} from '../src/core/IdentityManager.js';
 import {storyStep} from '../src/story/StoryScript.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {DRAFTS} from '../src/story/CaseNotes.js';
@@ -17,6 +17,8 @@ const out=process.argv[2]||'qa-results/identity-contextual';
 // clinical closure and the public entry, which belong to the full run.
 const onlyIdentity=process.env.IDENTITY_QA_ROUTE;
 const stopAfter=process.env.IDENTITY_QA_STOP_AFTER;
+// The same doctor's shift changes once others have signed out: round 4 has the other three behind it.
+const round=Number(process.env.IDENTITY_QA_ROUND||1);
 const closure=onlyIdentity?{status:0}:spawnSync(process.execPath,['scripts/test-clinical-interactions-browser.mjs',out+'/clinical-closure',...(process.argv[3]?[process.argv[3]]:[])],{stdio:'inherit',timeout:600000});
 if(closure.status!==0)process.exit(closure.status||1);
 const supplied=process.argv[3];
@@ -148,9 +150,15 @@ async function fresh(identity,width=1440){
   page.on('pageerror',e=>report.errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
   page.on('response',r=>{if(r.status()>=400)report.errors.push(`${r.status()} ${r.url()}`);});
+  if(round>1){
+    const manager=IdentityManager.createForTest(identity);
+    manager.metaSave.completedGoodEnds=Object.keys(IDENTITY_ROUTES).filter(other=>other!==identity).slice(0,round-1);
+    await page.addInitScript(([key,state])=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(state));},[QA_STORAGE_PREFIX+IDENTITY_STORAGE_KEY,manager.save()]);
+  }
   await page.goto(base+`?qa=story&identity=${identity}`,{waitUntil:'load',timeout:120000});
   await ready();
   await page.evaluate(()=>history.replaceState(null,'','?qa=story'));
+  assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.round),round);
 }
 
 async function reloaded(identity,run){
@@ -282,7 +290,7 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
       if(door){
         // Rooms with a single way out are left the way a player leaves them. Where the last beat was
         // the door itself (the lift of the sixth floor, the stairs of B2) it is already moving.
-        const last=getIdentityRouteScene(before,identity,{round:1}).at(-1).bind,carried=last.exit||last.ids?.includes(door);
+        const last=getIdentityRouteScene(before,identity,{round}).at(-1).bind,carried=last.exit||last.ids?.includes(door);
         if(carried)assert.equal(await page.evaluate(zone=>{const q=window.__storyQA;return q.worldRouter.activeZoneId===zone&&q.controller.enabled;},state.zone),false,'nobody walks about while the door closes behind them');
         else{
           const walked=await walkTo(page,door);
@@ -314,7 +322,7 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
       if(await button.evaluate(element=>element.classList.contains('his-confirm-armed')))await page.keyboard.press('Enter');
       await page.waitForFunction(({flag,value})=>window.__storyQA.identityManager.runSave.story.flags[flag]===value,{flag:card.flag,value:option.value},{timeout:15000});
       run.asked[card.flag]=option.value;
-      if(option.scar&&!card.freeIn?.includes(1))run.scars++;
+      if(option.scar&&!card.freeIn?.includes(round))run.scars++;
       if(card.flag==='ZHOU_BRIDGE_LOOKBACK_SEEN'){
         const after=await page.evaluate(()=>({step:window.__storyQA.identityManager.currentRouteStep,zone:window.__storyQA.worldRouter.activeZoneId}));
         assert.deepEqual(after,{step:'M5',zone:'skybridge'},'looking back must not roll the route back');

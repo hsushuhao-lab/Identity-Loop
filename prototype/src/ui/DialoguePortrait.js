@@ -34,13 +34,17 @@ const speakers=[
   [/清潔員/,'witnesses/cleaner'],
   [/批價員/,'witnesses/clerk']
 ];
+// Slips, books, tapes and screens are read, not met: nobody's face goes with them.
+// The repair slips are 劉志遠 talking, on paper: he keeps his.
+const read=/(紙條|便條|壓痕|手圈|單|值勤簿|交班簿|扉頁|分機表|第十四頁|封套背面|紀錄|終端|監視器|錄音|廣播|話筒)(　.*)?$/;
 export function portraitFor(speaker){
+  if(read.test(speaker||'')&&!speaker.includes('劉志遠'))return null;
   for(const [name,[id]] of witnessesByName)if(speaker?.includes(name))return 'witnesses/'+id;
   return speakers.find(([re])=>re.test(speaker))?.[1];
 }
 export function setPortrait(img,speaker,fallback){
   if(!img)return;
-  const key=portraitFor(speaker)??fallback;
+  const own=portraitFor(speaker),key=own===undefined?fallback:own;
   img.hidden=key==null;
   if(img.hidden)return;
   const tile=typeof key==='number';

@@ -16,8 +16,10 @@ async function start(identity,touch=false){
  if(context)await context.close();mobile=touch;context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1280,height:800},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});page=await context.newPage();
  page.on('pageerror',e=>report.errors.push(e.message));page.on('response',r=>{if(r.status()>=400)report.errors.push(r.status()+' '+r.url());});
  await page.addInitScript(name=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>{if(fn.name===name){window.__annexFrame=fn;return 0;}return raf(fn);};},loop);
- await page.goto(base+'?qa=story&identity='+identity,{timeout:120000});await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,null,{timeout:120000});
- await page.evaluate(async()=>{const q=window.__storyQA,d=q.identityRouteDirector,m=q.identityManager;q.uiManager.closeAllTransientOverlays();q.uiManager.dialogueSequence=null;d.removeInteractionTarget();m.runSave.currentRouteStep=m.route.indexOf('M2');m.runSave.currentMilestone='M2';m.save();await d.loadCurrentStep({forceLoad:true});q.gameState.setGameTime('21:17');q.gameState.markTaskComplete('KEY_PICKUP');q.controller.enabled=true;});
+ await page.goto(base+'?qa=story&identity='+identity,{timeout:120000});
+ // CHEN's shift opens on his own words; the checkpoint below replaces them.
+ await page.waitForFunction(()=>{const q=window.__storyQA,d=q?.identityRouteDirector;return d&&(!d.busy||q.uiManager.dialogueSequence);},null,{timeout:120000});
+ await page.evaluate(async()=>{const q=window.__storyQA,d=q.identityRouteDirector,m=q.identityManager;q.uiManager.closeAllTransientOverlays();q.uiManager.dialogueSequence=null;clearTimeout(d.autoTimer);d.busy=false;d.removeInteractionTarget();m.runSave.currentRouteStep=m.route.indexOf('M2');m.runSave.currentMilestone='M2';m.save();await d.loadCurrentStep({forceLoad:true});q.gameState.setGameTime('21:17');q.gameState.markTaskComplete('KEY_PICKUP');q.controller.enabled=true;});
 }
 async function aim(id){return page.evaluate(id=>{
  const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance,o=z.interactables.find(o=>o.userData?.id===id);if(!o)throw Error('Missing '+id);z.zoneGroup.updateMatrixWorld(true);

@@ -42,7 +42,11 @@ try{
         const z=q.worldRouter.activeZoneInstance;
         const present=()=>!!z.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST');
         const before=present();
-        await new Promise(done=>q.identityRouteDirector.playForcedBridgeReveal(done));
+        // Half way over, the other doctor falls in behind the player.
+        q.controller.teleport(45,1.7,0);
+        await new Promise(done=>setTimeout(done,600));
+        const behind=await q.identityRouteDirector.cue('bridge',{round:1});
+        if(!behind?.shown)throw Error('nobody follows over the bridge');
         return {before,after:present()};
       });
       assert.equal(requests.length,0,'the return crossing must not load a trainer');
