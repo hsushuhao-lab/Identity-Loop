@@ -114,17 +114,17 @@ export const EXPLORE_LAYOUT=Object.freeze({
       text:'椅面上有一個人坐過的凹痕，正在慢慢彈回來。這層樓今晚應該沒有別人。'})
   ],
   skybridge:[
-    p('XB_OPEN','plaque',42.5,-1.56,0,{top:'photo',find:'photo_bridge_open',label:'查看天橋落成紀念照'}),
-    p('XB_UMBRELLA','bench',17.5,1.51,P,{top:'umbrella',find:'note_bridge_umbrella',label:'查看長椅下的雨傘'}),
-    p('XB_RADIO','bench',47.5,1.51,P,{top:'radio',toggle:'radio',label:'長椅上的收音機',
+    p('XB_OPEN','plaque',42.5,-1.47,0,{top:'photo',find:'photo_bridge_open',label:'查看天橋落成紀念照'}),
+    p('XB_UMBRELLA','bench',17.5,1.47,P,{top:'umbrella',find:'note_bridge_umbrella',label:'查看長椅下的雨傘'}),
+    p('XB_RADIO','bench',47.5,1.47,P,{top:'radio',toggle:'radio',label:'長椅上的收音機',
       lines:'收音機只收得到一台。整點報時：「現在時刻，凌晨四點零九分。」過了很久又報了一次，還是四點零九分。'}),
-    p('XB_PLANTER','planter',27.5,1.56,P,{label:'查看花槽',
+    p('XB_PLANTER','planter',27.5,1.47,P,{label:'查看花槽',
       text:'花槽裡的植物全乾了，只有靠二院那一頭的還綠著。土是濕的。沒有人知道是誰在澆水。'}),
-    p('XB_WET','wetsign',37.5,1.53,P,{label:'查看黃色立牌',
+    p('XB_WET','wetsign',37.5,1.47,P,{label:'查看黃色立牌',
       text:'「小心地滑」。地板是乾的。立牌底下壓著一張紙：「不是地板滑。是你走到這裡會想回頭。」'}),
-    p('XB_SIGN','plaque',56.5,1.56,P,{label:'查看方向指示牌',
+    p('XB_SIGN','plaque',56.5,1.47,P,{label:'查看方向指示牌',
       text:'「← 第一院區　　第二院區 →」。兩個箭頭的漆不一樣新。有人重漆過其中一個，改了方向。'}),
-    p('XB_PLANTER2','planter',12.5,-1.56,0)
+    p('XB_PLANTER2','planter',12.5,-1.47,0)
   ],
   second_campus_2f:[
     p('XS2_VENDING','vending',67.53,7.75,-H,{puzzle:'vending',label:'只收舊硬幣的販賣機'}),
@@ -141,7 +141,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('XS2_COAT','hooks',62.27,-8.75,H,{label:'查看掛鉤上的警衛外套',
       text:'口袋裡有半包薄荷糖和一張當票。外套是濕的，只濕了左邊的肩膀。'}),
     p('XS2_PLANTER','planter',61,-4.03,0),
-    p('XS2_WET','wetsign',73.75,4.03,P)
+    p('XS2_WET','wetsign',74.4,4.03,P)
   ],
   second_campus_5f:[
     p('XS5_DRAWER','drawers',67.05,-7.25,-H,{puzzle:'nursedrawer',mark:'lock',label:'護理站上鎖的小抽屜'}),
@@ -194,7 +194,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('XB2_LAMP','desk',2.75,1.58,P,{top:'lamp',toggle:'lamp',label:'檯燈'}),
     p('XB2_SHELF','shelf',-4.58,-12.07,H,{label:'查看封存架',
       text:'每個檔案盒的側標都被撕掉了，只剩膠痕。膠痕的長度都一樣，剛好是一個三個字的名字。'}),
-    p('XB2_INDEX','drawers',4.58,-5.5,-H,{label:'拉開索引卡抽屜',
+    p('XB2_INDEX','drawers',4.58,-4.6,-H,{label:'拉開索引卡抽屜',
       text:'卡片按姓氏筆畫排。抽出任何一張，正面都是空白，背面都有同一枚指紋。'}),
     p('XB2_EXT','wallbox',-4.78,-.25,H,{label:'查看滅火器箱的檢查卡',
       text:'壓力錶的指針還在綠色範圍。檢查卡最後一次簽名是火災的前一天。同一個人，同一支筆，再也沒有下一格。'}),

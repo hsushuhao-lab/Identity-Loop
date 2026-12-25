@@ -91,7 +91,7 @@ for(const identity of Object.keys(expected)){
 console.log('PASS M1 regression: starts outside locked 316; physical entry starts handoff, which completes only after log/HIS/key-card');
 
 const guardSource=readFileSync(new URL('./src/world/zones/FirstCampus1F.js',import.meta.url),'utf8');
-assert.match(guardSource,/reflectionFrame\.position\.set\(-10\.72,1\.92,7\.76\)/);
+assert.match(guardSource,/reflectionFrame\.position\.set\(-11\.35,1\.92,7\.76\)/);
 assert.match(guardSource,/new THREE\.PlaneGeometry\(2\.52,1\.62\)/);
 assert.match(guardSource,/id:'IDENTITY_GUARD_PHONE'/);
 assert.match(guardSource,/OldGuardPost_DeskPhone_Handset/);

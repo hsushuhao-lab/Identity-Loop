@@ -152,7 +152,7 @@ export class SecondCampus2F {
     this.gf.buildWall(this.zoneGroup,this.colliders,68,1.6,7.45,.4,3.2,5.9);
     for(const [x,width] of [[69.5,3],[74.5,3]])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,4.5,width,3.2,.4);
     // Keep the elevator-side opening unobstructed: no door leaf/frame in front of this passage.
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:70.65,y:1.9,z:4.28,rotationY:Math.PI,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
+    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:69.95,y:1.9,z:4.28,rotationY:Math.PI,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
     buildDeskCluster(this.art,this.gf.materials,{x:69.62,z:7.95,chairs:1,name:'Second2F_DoctorDutyDesk'});
     buildSupplyCabinet(this.art,this,{x:69.25,z:5.02,name:'Second2F_DoctorShelf'});
     asset(this.art,'hospitalBed',[74.02,0,8.38],[1,1,.9]);

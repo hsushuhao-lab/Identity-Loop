@@ -48,6 +48,9 @@ function chase(f,bot,at,close,seed){
     if(!beside)return null;
     void d.chaseFrom(beside);
   }else if(!d.trigger('hunt',{force:true}).ok)return null;
+  // The player is wider than he is: a way planned for his shoulders catches theirs on a door jamb.
+  // The game plans both the arrows and this bot's way with the player's own width.
+  const steps=d.wayNav;assert.equal(steps.radius,c.playerRadius);
   const dt=1/20;let alarm=null,plan=null,next=0,held=0,out=null,goal=null,holds=0;
   for(let t=0;t<120&&d.active;t+=dt){
     const b=d.brain;
@@ -55,7 +58,7 @@ function chase(f,bot,at,close,seed){
     if(b?.state==='hold'){held||holds++;held+=dt;if(bot.push!==null&&held>=bot.push)d.pushed=true;}else held=0;
     c.speed=0;
     if(d.state==='live'&&!d.hidden&&alarm!==null&&t-alarm>=bot.react&&!(b.state==='hold'&&bot.push!==null)){
-      if(t>=next){next=t+.4;goal=d.escapePoint();plan=goal&&d.nav.findPath(c.position,goal,{maxNodes:7000});}
+      if(t>=next){next=t+.4;goal=d.escapePoint();steps.refresh();plan=goal&&steps.findPath(c.position,goal,{maxNodes:7000});}
       if(goal&&Math.hypot(goal.x-c.position.x,goal.z-c.position.z)<1.3){
         const spot=d.spots.find(s=>Math.hypot(s.front.x-goal.x,s.front.z-goal.z)<.3);
         if(spot)d.handleInteract(spot.data);

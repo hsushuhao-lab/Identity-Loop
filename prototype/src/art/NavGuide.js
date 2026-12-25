@@ -127,7 +127,8 @@ export class NavGuide{
     if(!zone)return;
     const doors=[...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{}),zone.dutyDoor,zone.wardDoor,zone.innerWardDoor,zone.glassBypassDoor,zone.acuteGateDoor];
     for(const door of doors)if(door?.closedBox)this.doorBoxes.add(door.closedBox);
-    this.nav=new StalkerNav({colliders:[],groundAt:makeGroundProbe(zone.walkables||[])});
+    // Planned for the player's own shoulders, so no arrow leads into a door jamb.
+    this.nav=new StalkerNav({colliders:[],groundAt:makeGroundProbe(zone.walkables||[]),radius:this.controller.playerRadius||undefined});
   }
 
   // Recomputed a few times a second; the markers themselves do not move between runs.

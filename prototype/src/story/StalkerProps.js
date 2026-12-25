@@ -15,7 +15,7 @@ export const SLIP_PLACES=Object.freeze({
   office:{zone:'first_campus_3f',at:[5.98,.822,6.28],turn:[-Math.PI/2,0,.22],label:'鏈子旁的紙條'},
   locker:{zone:'first_campus_4f',at:[-8.62,1.24,9.03],turn:[0,Math.PI,.05],label:'衣櫃裡的紙條'},
   bridge:{zone:'skybridge',at:[29.55,.008,1.0],turn:[-Math.PI/2,0,-.5],label:'長椅底下的紙條'},
-  er:{zone:'first_campus_2f',at:[10.55,.74,2.31],turn:[-.14,Math.PI,.06],label:'候診椅背的紙條'},
+  er:{zone:'first_campus_2f',at:[10.55,.80,2.25],turn:[-.14,Math.PI,.06],label:'候診椅背的紙條'},
   b2:{zone:'b2_archive',at:[.905,1.42,1.59],turn:[0,Math.PI,.04],label:'門框上的紙條'}
 });
 const PANES=Object.freeze({

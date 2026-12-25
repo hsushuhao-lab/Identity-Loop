@@ -150,6 +150,7 @@ jobs:
           node scripts/test-stalker-fair.mjs
           node scripts/test-vent-case.mjs
           node scripts/test-plain-words.mjs
+          node scripts/test-prop-layout.mjs
           node scripts/test-night-promises.mjs
           node scripts/test-night-calls.mjs
           node scripts/test-emergency-conversations.mjs

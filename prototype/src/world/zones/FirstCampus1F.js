@@ -212,7 +212,7 @@ export class FirstCampus1F {
     if(reflectionTexture)reflectionTexture.colorSpace=THREE.SRGBColorSpace;
     const reflectionFrame=new THREE.Group();
     reflectionFrame.name='IdentityGuardReflectionPhoto_Frame';
-    reflectionFrame.position.set(-10.72,1.92,7.76);
+    reflectionFrame.position.set(-11.35,1.92,7.76);
     reflectionFrame.rotation.y=Math.PI;
     const reflectionBacking=new THREE.Mesh(
       new THREE.BoxGeometry(2.70,1.80,.07),
@@ -237,7 +237,7 @@ export class FirstCampus1F {
     this.zoneGroup.add(reflectionFrame);
     this.interactables.push(reflectionPhoto);
     const photoLamp=new THREE.PointLight(0xffdfad,.22,3.8,2);
-    photoLamp.position.set(-10.72,2.75,6.95);
+    photoLamp.position.set(-11.35,2.75,6.95);
     this.zoneGroup.add(photoLamp);
     const cctv=monitor(guardPost,this.gf.materials,-.48,1.14,-.18,0);cctv.name='OldGuardPost_CCTVMonitor';
     solid(guardPost,this.gf.materials.metal,[.50,1.20,-.1],[.30,.12,.22]);

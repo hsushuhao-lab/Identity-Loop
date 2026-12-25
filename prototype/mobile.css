@@ -103,6 +103,7 @@ body.touch-mode.touch-objective-open #task-panel {
 .hospital-shell button[aria-pressed=true] { background: #4b6046; border-color: #ded9b7; }
 .hospital-content { padding: 8px 22px 22px; overflow-y: auto; line-height: 1.75; }
 #hospital-annex-return { position:fixed; right:max(12px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom)); z-index:150; min-height:44px; padding:10px 15px; border:1px solid #c2b98f; color:#ede4c6; background:#263b31; border-radius:4px; }
+.touch-mode #hospital-annex-return { right:auto; left:50%; transform:translateX(-50%); padding:8px 8px; font-size:13px; }
 body:has(.dialogue-clickable, .modal-overlay.active, #vent-knock, dialog[open]) #hospital-annex-return { visibility:hidden; }
 .hospital-zone-transition { position:fixed; inset:0; z-index:48000; display:grid; place-items:center; background:#0c1512; color:#d4d6bd; font-size:20px; }
 .hospital-content h3 { margin-top: 4px; color: #d2debd; }

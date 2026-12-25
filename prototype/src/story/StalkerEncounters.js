@@ -119,8 +119,8 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const between=([a,b],r)=>a+(b-a)*r;
 
-function defaultNav(zone,floorY){
-  return new StalkerNav({colliders:zone.colliders||[],groundAt:makeGroundProbe(zone.walkables||[]),floorY});
+function defaultNav(zone,floorY,radius){
+  return new StalkerNav({colliders:zone.colliders||[],groundAt:makeGroundProbe(zone.walkables||[]),floorY,radius});
 }
 
 export class StalkerEncounters{
@@ -213,7 +213,8 @@ export class StalkerEncounters{
     const c=this.controller;
     this.floorY=Math.round(((c?.position?.y??1.7)-(c?.eyeHeight??1.7))*100)/100;
     this.entry={x:c?.position?.x??0,z:c?.position?.z??0};
-    try{this.nav=this.navFor(zone,this.floorY);}
+    // The player is wider than he is and cannot follow through every gap.
+    try{this.nav=this.navFor(zone,this.floorY);this.wayNav=this.navFor(zone,this.floorY,c?.playerRadius);}
     catch(error){
       // A floor he cannot read is a floor he does not walk.
       console.warn('[stalker] floor unavailable',error);
@@ -811,10 +812,11 @@ export class StalkerEncounters{
     const b=this.brain;
     if(this.state!=='live'||!b||this.hidden||!this.nav||!(b.hunting||b.state==='search'&&this.wasChased))return null;
     const p=this.controller.position,near=b.hunting&&distance(b.position,p)<14;
+    this.wayNav.refresh();
     const places=[...this.spots.map(spot=>({...spot.front,hide:true})),...this.exits(this.zone)];
     let best=null,score=Infinity;
     for(const place of places){
-      const mine=this.nav.findPath(p,place,{maxNodes:7000});
+      const mine=this.wayNav.findPath(p,place,{maxNodes:7000});
       if(!mine?.points?.length||!mine.complete&&mine.gap>1.6)continue;
       const his=distance(b.position,place);
       // Never past him: the first steps must not go his way.

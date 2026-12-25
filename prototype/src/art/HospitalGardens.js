@@ -5,7 +5,7 @@ import {addModel} from './NightFurnishings.js';
 
 // The long axis is local X. The brass rail faces the waiting area.
 const places={
- first_campus_1f:[['basket',8.64,6.95,2],['basket',-1.02,5.64,2],['drinks',12.75,7.38,2],['tank',-5.05,7.46,2],['garden',-13.38,-3.3,1],['flowers',-12.8,-6.95],['flowers',7.24,7.28]],
+ first_campus_1f:[['basket',8.64,6.95,2],['basket',-1.02,5.64,2],['drinks',12.75,7.38,2],['tank',-5.05,7.4,2],['garden',-13.38,-3.3,1],['flowers',-12.8,-6.95],['flowers',7.24,7.28]],
  first_campus_2f:[['drinks',-15.48,5.4,1],['flowers',-18,2.63],['flowers',-12.81,-1.58],['flowers',-23.31,-1.44],['garden',-4.6,-2.84,0],['flowers',-11.16,1.85],['flowers',20.7,2.58]],
  first_campus_3f:[['basket',-14.4,10.95,2],['flowers',-4.43,1.78],['flowers',9.98,-1.60],['flowers',-16.56,9.62]],
  first_campus_4f:[['tank',8.88,5.48,1],['flowers',12.03,2.58],['flowers',15.48,5.39],['garden',4.28,9.38,2],['flowers',-6.92,-14.79]],

@@ -15,8 +15,10 @@ async function start(identity,touch=false){
  if(context)await context.close();mobile=touch;context=await browser.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:800},hasTouch:touch,isMobile:touch,deviceScaleFactor:1});page=await context.newPage();
  page.on('pageerror',e=>report.errors.push(e.message));page.on('response',r=>{if(r.status()>=400)report.errors.push(r.status()+' '+r.url());});
  await page.addInitScript(name=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>{if(fn.name===name){window.__annexFrame=fn;return 0;}return raf(fn);};},loop);
- await page.goto('http://127.0.0.1:4213/?qa=story&identity='+identity,{timeout:120000});await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy);
- await page.evaluate(async()=>{const q=window.__storyQA,d=q.identityRouteDirector,m=q.identityManager;q.uiManager.closeAllTransientOverlays();q.uiManager.dialogueSequence=null;d.removeInteractionTarget();m.runSave.currentRouteStep=m.route.indexOf('M2');m.runSave.currentMilestone='M2';m.save();await d.loadCurrentStep({forceLoad:true});q.gameState.setGameTime('21:17');q.controller.enabled=true;});
+ await page.goto('http://127.0.0.1:4213/?qa=story&identity='+identity,{timeout:120000});
+ // CHEN's shift opens on his own words; the checkpoint below replaces them.
+ await page.waitForFunction(()=>{const q=window.__storyQA,d=q?.identityRouteDirector;return d&&(!d.busy||q.uiManager.dialogueSequence);});
+ await page.evaluate(async()=>{const q=window.__storyQA,d=q.identityRouteDirector,m=q.identityManager;q.uiManager.closeAllTransientOverlays();q.uiManager.dialogueSequence=null;clearTimeout(d.autoTimer);d.busy=false;d.removeInteractionTarget();m.runSave.currentRouteStep=m.route.indexOf('M2');m.runSave.currentMilestone='M2';m.save();await d.loadCurrentStep({forceLoad:true});q.gameState.setGameTime('21:17');q.controller.enabled=true;});
 }
 async function aim(id){return page.evaluate(id=>{
  const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance,o=z.interactables.find(o=>o.userData?.id===id);if(!o)throw Error('Missing '+id);z.zoneGroup.updateMatrixWorld(true);
@@ -41,6 +43,7 @@ async function answer(kinds){for(const long of kinds)await page.evaluate(long=>n
 async function fan(){
  await use('CASE_FLOW');await page.waitForTimeout(150);await read();
  await page.waitForFunction(()=>/照樣敲回去/.test(document.querySelector('#vent-knock .vent-line')?.textContent||''),null,{timeout:20000});
+ if(mobile){const box=await page.locator('#vent-knock').boundingBox(),size=page.viewportSize();assert(box.x>=0&&box.y>=0&&box.x+box.width<=size.width&&box.y+box.height<=size.height,'the panel fits the phone');await page.screenshot({path:out+'/mobile-knock.png'});}
  await answer([false,false,true]);
  await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:30000});await read();
 }
@@ -101,7 +104,14 @@ try{
  });
  await check('unfinished branch can exit, emergency event blocks new excursions',async()=>{
   await start('LI',true);
-  await enter();await page.locator('#hospital-annex-return').click();await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneId==='first_campus_4f');
+  await enter();
+  // The way back stays clear of every control, held upright or sideways.
+  for(const size of [{width:390,height:844},{width:844,height:390}]){
+   await page.setViewportSize(size);await page.waitForTimeout(500);
+   assert.deepEqual(await page.evaluate(()=>{const box=e=>e.getBoundingClientRect(),own=box(document.getElementById('hospital-annex-return'));
+    return [...document.querySelectorAll('#touch-controls button,#touch-move,#quality-settings,#task-panel')].filter(e=>{const r=box(e);return r.width&&getComputedStyle(e).visibility!=='hidden'&&r.left<own.right-1&&r.right>own.left+1&&r.top<own.bottom-1&&r.bottom>own.top+1;}).map(e=>e.id);}),[],JSON.stringify(size));
+  }
+  await page.locator('#hospital-annex-return').click();await page.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneId==='first_campus_4f');
   assert.equal(await page.evaluate(()=>window.__storyQA.hospitalSimulation.data.sideCase.outcome),'pending');
   await page.evaluate(()=>window.__storyQA.gameState.setFlag('M8_IDENTITY_BATTLE_ACTIVE',true));assert.equal(await page.evaluate(()=>window.__storyQA.hospitalExcursion.travel('enter')),false);assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId),'first_campus_4f');return {exitAlwaysAvailable:true,emergencyProtected:true};
  });
