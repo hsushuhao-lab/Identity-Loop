@@ -139,6 +139,7 @@ jobs:
           node scripts/test-dialogue-stage.mjs
           node scripts/test-scare-library.mjs
           node scripts/test-knife-stalker.mjs
+          node scripts/test-figure-motion.mjs
           node scripts/test-knife-stalker-floors.mjs
           node scripts/test-exploration.mjs
           node scripts/test-save-resilience.mjs

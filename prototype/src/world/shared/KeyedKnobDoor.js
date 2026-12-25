@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { solid } from '../../art/ArtDetails.js';
+import { travel } from '../../art/DoorTravel.js';
 
 /** Single-leaf, normally closed wooden door with a traditional keyed round knob. */
 export class KeyedKnobDoor {
@@ -57,6 +58,7 @@ export class KeyedKnobDoor {
   }
 
   setClosed(closed){
+    const was=this.hinge.rotation.y;
     this.closed=closed;
     this.hinge.rotation.y=closed?0:this.openDirection*Math.PI/2;
     const i=this.zone.colliders.indexOf(this.closedBox);
@@ -65,6 +67,7 @@ export class KeyedKnobDoor {
     if(this.id==='3F_ARCHIVE_DOOR')this.interactionData.label=closed?'使用鑰匙打開文史館':'關閉文史館門';
     else if(this.id==='3F_ADMIN_OFFICE_DOOR')this.interactionData.label=closed?'開啟行政辦公室・科秘書林佩文':'關閉行政辦公室門';
     else this.interactionData.label=this.interactionData.type==='bathroom_door'?(closed?'開啟淋浴間門':'關閉淋浴間門'):(closed?'喇叭鎖：鑰匙開門':'喇叭鎖：關門');
+    travel(this.zone,[[this.hinge.rotation,'y',was]],!closed);
     this.root.updateWorldMatrix(true,true);
   }
 

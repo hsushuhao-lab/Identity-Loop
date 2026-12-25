@@ -781,7 +781,7 @@ export class FPSController {
     const candidates=this.interactables.filter(o=>o?.isObject3D&&o.userData?.interactable);
     for(const leaf of this.readerDoors||[])if(leaf.tapDoorHandles)candidates.push(leaf);
     const potential=this.raycaster.intersectObjects(candidates,true).find(h=>visibleInWorld(h.object));
-    let foundInteractable=null,litSurface=null;
+    let foundInteractable=null,litSurface=null;this.aimDistance=null;
     if(potential){
       const reach=this.raycaster.far;
       this.raycaster.far=Math.min(reach,potential.distance+.001);
@@ -790,6 +790,7 @@ export class FPSController {
       if(surface){
         const target=surface.object?surface:doorHardwareSurface(this,surface,this.raycaster.ray.origin,reach);
         foundInteractable=target.object?.userData||null;
+        if(foundInteractable)this.aimDistance=surface.distance??surface.hit?.distance??potential.distance;
         if(foundInteractable&&!/^(staff:|IDENTITY_.*NURSE)/.test(foundInteractable.id||'')){
           litSurface=target.hit?.object;
         }

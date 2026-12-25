@@ -1,6 +1,7 @@
 import { nightPressure } from './art/NightPressure.js';
 import * as THREE from 'three';
 import { animateCabinets } from './art/NightCabinets.js';
+import { moveDoors } from './art/DoorTravel.js';
 import {addShiftCast} from './art/ShiftCast.js';
 import { arrivalMode } from './story/WardWitnesses.js';
 import { people, protectedWitness } from './story/NightInterviews.js';
@@ -73,6 +74,8 @@ export function createFrameLoop(runtime,helpers,linear) {
     }
     updateAir(torch,torchSwitch.checked?torch.intensity/8.2:0,delta,reducedMotionQuery?.matches,qualitySettings.mode==='performance');
     animateCabinets(worldRouter.activeZoneInstance,delta);
+    moveDoors(worldRouter.activeZoneInstance,delta,reducedMotionQuery?.matches);
+    runtime.ownHands?.update(delta,!!runtime.stalkerEncounters?.busy);
     if(identityLoopMode&&!exploring){
       const zone=worldRouter.activeZoneInstance;
       if(zone.shiftCast===undefined)zone.shiftCast=addShiftCast(zone,worldRouter.activeZoneId)||null;

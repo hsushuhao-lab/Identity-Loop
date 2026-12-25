@@ -184,6 +184,7 @@ export function installInteractions(runtime,events) {
   controller.onInteract = async (interactable) => {
     if(runtime.stalkerEncounters?.handleInteract(interactable))return;
     guardLine?.cancel();
+    runtime.ownHands?.use(interactable,worldRouter.activeZoneInstance);
     if(sightings&&interactable===controller.currentInteractable&&sightings.action()?.stop==='annie'){
       return handleRule(interactable,'annie');
     }

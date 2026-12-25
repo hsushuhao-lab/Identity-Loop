@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { travel } from '../../art/DoorTravel.js';
 import { solid } from '../../art/ArtDetails.js';
 import { SignAnchor } from './SignAnchor.js';
 
@@ -61,6 +62,7 @@ export class AccessDoor {
   setClosed(closed) {
     this.closed=closed;
     for(const leaf of this.leaves)leaf.tapDoorHandles=closed?this.readers.filter(panel=>panel.userData.interactable):null;
+    const was=this.leaves.map(leaf=>leaf.position.x);
     this.leaves.forEach((leaf,i)=>{leaf.position.x=(i===0?-1:1)*(closed?this.width/4:this.width*.75);});
     const i=this.zone.colliders.indexOf(this.closedBox);
     if(closed&&i<0)this.zone.colliders.push(this.closedBox);
@@ -68,6 +70,7 @@ export class AccessDoor {
     const label=closed?(this.usesReader?'使用門邊讀卡機開門':'用鑰匙開門'):'關門';
     for(const panel of this.readers)panel.userData.label=label;
     if(this.readerSensor)this.readerSensor.userData.label=label;
+    travel(this.zone,this.leaves.map((leaf,k)=>[leaf.position,'x',was[k]]),!closed);
     this.root.updateWorldMatrix(true,true);
   }
   toggle(position) {

@@ -35,6 +35,7 @@ import { anonymousNarrative, maskIdentity } from './story/IdentityPrivacy.js';
 import { HospitalSimulation } from './core/HospitalSimulation.js';
 import { LightSlots, shareLightLoops } from './art/LightSlots.js';
 import { FloorShaders } from './art/FloorShaders.js';
+import { OwnHands } from './art/OwnHands.js';
 import { NightEquipment } from './story/NightEquipment.js';
 import {VentCase} from './story/VentCase.js';
 import {HospitalExcursion} from './story/HospitalExcursion.js';
@@ -603,6 +604,8 @@ nightThreatDirector = new NightThreatDirector({
   isTorchOn: () => !!torchSwitch.checked && nightThreatDirector.torchOverload <= 0,
   isTouchMode: () => document.body.classList.contains('touch-mode')
 });
+// Part of every floor's first compile, so the first door does not wait for a program.
+const ownHands=new OwnHands({camera,controller,still:()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches});
 const lightSlots=new LightSlots(scene);
 const floorShaders=new FloorShaders({renderer,scene,lights:lightSlots,camera,composer,zone:()=>worldRouter.activeZoneInstance,veil:document.getElementById('floor-veil')});
 qualitySettings.floorReady=()=>floorShaders.ready();
@@ -683,7 +686,7 @@ function restartFreshExperience(){
 }
 
 const runtime = {
-  floorShaders,
+  floorShaders, ownHands,
   identityLoopMode, exploring, identityManager, loadingMask, prefetchDestinationAssets,
   persistentMemory, scene, camera, renderer, output, qualitySettings, torchSwitch, torch, updateAir,
   torchSpill, controller, cinematicDirector, worldRouter, hospitalSimulation, dutyEvents, uiManager,

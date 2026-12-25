@@ -35,10 +35,10 @@ function sleeveGeometry(side,{from=.05,to=-.246,wide=1,seed=1,elbow=false}={}){
 }
 
 /** Upper arm, elbow at the origin, shoulder along +Y. */
-function upperGeometry(side,seed=3){
+function upperGeometry(side,beyond=.02,seed=3){
   const SEG=24,rows=22,position=[],color=[],uv=[],index=[];
   for(let r=0;r<rows;r++){
-    const t=r/(rows-1),y=lerp(-.050,UPPER+.02,t),end=y<0?Math.sqrt(Math.max(0,1-(y/.052)**2)):1,w0=lerp(.0545,.066,smoothstep(t,.1,1))*end;
+    const t=r/(rows-1),y=lerp(-.050,UPPER+beyond,t),end=y<0?Math.sqrt(Math.max(0,1-(y/.052)**2)):1,w0=lerp(.0545,.066,smoothstep(t,.1,1))*end;
     for(let i=0;i<=SEG;i++){
       const a=i/SEG*Math.PI*2,fold=end*(.0035*Math.sin(a*2+y*26+seed)+.0035*bell(y-.03,.05)*Math.sin(y*150+a*side)),w=w0+fold;
       position.push(Math.sin(a)*w*side,y,Math.cos(a)*w);const k=1-.11*Math.max(0,-Math.sin(a*2+y*26+seed));color.push(k,k,k*.985);uv.push(i/SEG*2.4,y*7);
@@ -61,7 +61,7 @@ export class OwnArm{
       this.forearm=put(forearmGeometry({length:WRIST+.006,side,grime}),this.skin,'OwnArm_Forearm');
       this.sleeve=put(sleeveGeometry(side,{from:.06,to:-.095,wide:1.16,seed:2}),this.cloth,'OwnArm_Sleeve');
     }else this.sleeve=put(sleeveGeometry(side,{elbow:upper}),this.cloth,'OwnArm_Sleeve');
-    if(upper){this.upper=put(upperGeometry(side),this.cloth,'OwnArm_Upper');this.upper.visible=false;}
+    if(upper){this.upper=put(upperGeometry(side,.02),this.cloth,'OwnArm_Upper');this.upper.visible=false;}
     if(near){this.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;o.raycast=()=>{};o.frustumCulled=false;}});}
   }
   /** Lays the arm from `elbow` towards `wrist` with the palm turned to `palm`. All in the metres of the parent. */
@@ -89,7 +89,7 @@ export class OwnArm{
   /** Brings a fingertip (by name) or a point of the hand to `target`. Returns how far short it stays. */
   touch(where,target,{shoulder,elbow,palm,pole}){
     const w=_t.copy(target);let miss=0;
-    for(let i=0;i<7;i++){
+    for(let i=0;i<16;i++){
       if(shoulder)this.reach(shoulder,w,palm,pole);else this.aim(elbow,w,palm);
       if(typeof where==='string')this.hand.tip(where,_h);else _h.copy(where);
       this.wrist.updateMatrix();this.root.updateMatrix();_h.applyMatrix4(this.wrist.matrix).applyMatrix4(this.root.matrix);

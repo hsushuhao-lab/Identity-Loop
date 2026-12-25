@@ -7,6 +7,10 @@ import {CeilingHands,CEILING_TIMES,TILE} from '../src/art/CeilingHands.js';
 import {STALKER_CONTACT,STALKER_TUNING as T,buildKnifeStalker} from '../src/art/KnifeStalker.js';
 import {CaughtView} from '../src/art/CaughtView.js';
 import {STALKER_TIMING} from '../src/story/StalkerEncounters.js';
+import {OwnArm,WRIST,UPPER} from '../src/art/OwnArm.js';
+import {OwnHands,OWN_HANDS,handFor} from '../src/art/OwnHands.js';
+import {travel,moveDoors,leafAt} from '../src/art/DoorTravel.js';
+import {KeyedKnobDoor} from '../src/world/shared/KeyedKnobDoor.js';
 let passed=0;const check=(name,fn)=>{fn();passed++;console.log('PASS '+name);};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const within=(pose,what)=>{for(const f of FINGERS){const lim=JOINT_LIMITS[f==='thumb'?'thumb':'finger'];for(let j=0;j<3;j++)assert(pose[f][j]>=lim.flex[j][0]-1e-6&&pose[f][j]<=lim.flex[j][1]+1e-6,`${what}: ${f} joint ${j} at ${pose[f][j].toFixed(2)}`);assert(pose[f][3]>=lim.spread[0]-1e-6&&pose[f][3]<=lim.spread[1]+1e-6,`${what}: ${f} spread`);}};
@@ -92,5 +96,50 @@ check('being caught from inside: down and back without tilting, the badge is sho
     let shown=false,before=null;for(let t=0;t<2;t+=1/60){v.wake(t);shown||=v.badge.visible&&t>.7;const y=camera.position.y;if(before!==null&&!still)assert(y>=before-.001,'up, and only up');before=y;}
     assert(shown);assert(Math.abs(camera.position.y-1.7)<.01,'standing again');v.dispose();assert.equal(camera.children.length,0);assert.deepEqual(camera.position.toArray(),[2,1.7,3]);
   }
+});
+const knobDoor=()=>{const mat=new THREE.MeshStandardMaterial(),zone={gf:{materials:{doorWood:mat,wall:mat,stainless:mat,metal:mat}},zoneGroup:new THREE.Group(),interactables:[],colliders:[]};return {zone,door:new KeyedKnobDoor(zone,{id:'a',x:0,z:0})};};
+check('an arm: the elbow bends where two bones let it, a finger arrives, and what is too far is not stretched for',()=>{
+  const arm=new OwnArm({upper:true}),s=V(.2,-.3,0),t=V(),e=V(),w=V();
+  for(let i=0;i<200;i++){const q=i*2.399,r=.30+.32*((i*7)%11)/11;t.set(Math.cos(q)*.6,Math.sin(i*1.7)*.5,-1).normalize().multiplyScalar(r).add(s);
+    const miss=arm.touch('index',t,{shoulder:s,palm:V(0,-1,-.2)});arm.root.updateMatrixWorld(true);e.setFromMatrixPosition(arm.root.matrixWorld);w.setFromMatrixPosition(arm.wrist.matrixWorld);
+    assert(Math.abs(w.distanceTo(e)-WRIST)<1e-6,'forearm');assert(Math.abs(e.distanceTo(s)-UPPER)<.004,'upper arm '+e.distanceTo(s));if(r<.5&&r>.36)assert(miss<.01,`misses by ${miss.toFixed(3)} at ${r.toFixed(2)}`);}
+  const miss=arm.touch('index',V(.2,-.3,-2),{shoulder:s,palm:V(0,-1,0)});assert(miss>1.2&&miss<1.5);arm.dispose();
+});
+check('a door: shut or open at once, its leaf takes its time, and nothing is left between',()=>{
+  const {zone,door}=knobDoor();
+  // Nobody walks here (every other test): no travel.
+  door.setClosed(false);assert.equal(door.hinge.rotation.y,-Math.PI/2);door.setClosed(true);assert.equal(door.hinge.rotation.y,0);
+  let now=performance.now();moveDoors(zone,.016,false,now);door.setClosed(false);
+  assert.equal(door.closed,false);assert.equal(zone.colliders.length,0,'the way is free at once');assert.equal(door.hinge.rotation.y,0);
+  let last=0,biggest=0,seconds=0;while(zone.doorsTravelling.length&&seconds<3){now+=16;seconds+=.016;moveDoors(zone,.016,false,now);biggest=Math.max(biggest,Math.abs(door.hinge.rotation.y-last));last=door.hinge.rotation.y;}
+  assert.equal(last,-Math.PI/2);assert(seconds>.5&&seconds<1,'takes '+seconds);assert(biggest<.09,'no jump: '+biggest);
+  // Changed its mind half way, and left the floor half way.
+  door.setClosed(true);for(let i=0;i<24;i++)moveDoors(zone,.016,false,now+=16);const half=door.hinge.rotation.y;assert(half<-.2&&half>-1.5);
+  zone.doorsLive=performance.now();door.setClosed(false);assert.equal(door.hinge.rotation.y,half);moveDoors(zone,.016,false,performance.now()+5000);assert.equal(door.hinge.rotation.y,-Math.PI/2);assert.equal(zone.doorsTravelling.length,0);
+  // Reduced motion: as before.
+  moveDoors(zone,.016,true);door.setClosed(true);assert.equal(door.hinge.rotation.y,0);
+  for(const opening of [true,false]){assert.equal(leafAt(0,opening),0);assert.equal(leafAt(1,opening),1);let was=0;for(let t=0;t<=1;t+=.01){const v=leafAt(t,opening);assert(v>-.001&&v<1.03&&v>was-.02);was=v;}}
+});
+check('the hand on the knob: it gets there, goes with it, is gone within a second and asks nothing of the game',()=>{
+  const {zone,door}=knobDoor(),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(72,1.6,.05,60);scene.add(camera,zone.zoneGroup);
+  const controller={position:V(.35,1.7,.72),enabled:true,aimDistance:null};camera.position.copy(controller.position);camera.lookAt(.39,1.05,0);camera.updateMatrixWorld(true);
+  const hands=new OwnHands({camera,controller});assert.equal(hands.arm.root.visible,false);
+  assert.equal(hands.use({type:'round_staff',id:'staff:lin'},zone),false,'nobody is grabbed');assert.equal(hands.use({type:'archive_document'},zone),false,'nothing under the eyes');
+  const run=item=>{
+    assert.equal(hands.use(item,zone),true);let near=9,shown=0,seconds=0;const p=V(),k=V();
+    while(hands.busy&&seconds<2){hands.update(1/60);seconds+=1/60;if(!hands.busy)break;shown++;within(hands.arm.hand.pose,'own hand');scene.updateMatrixWorld(true);
+      // The sleeve ends below the picture, and no part of it comes up against the eye.
+      for(const m of [hands.arm.upper,hands.arm.sleeve]){const at=m.geometry.attributes.position;for(let i=0;i<at.count;i+=9){m.localToWorld(p.fromBufferAttribute(at,i));camera.worldToLocal(p);assert(!(p.z<-.01&&p.z>-.16&&Math.abs(p.y)<-p.z*.727&&Math.abs(p.x)<-p.z*1.17),'in front of the eye: '+p.toArray().map(v=>v.toFixed(2)));}}
+      {const m=hands.arm.upper,at=m.geometry.attributes.position;m.localToWorld(p.fromBufferAttribute(at,at.count-12));camera.worldToLocal(p);assert(p.z>-.02||Math.abs(p.y)>-p.z*.727,'the end of the sleeve shows');}
+      p.set(...GRIP.at);hands.arm.wrist.localToWorld(p);door.hinge.localToWorld(k.set(door.width*.78,1.05,.135));near=Math.min(near,p.distanceTo(k));}
+    return {near,shown,seconds};
+  };
+  controller.aimDistance=.8;for(const d of [.5,.75,.95]){controller.aimDistance=d;for(const type of ['access_door','archive_document','elevator'])assert(run({type}).seconds<1);}
+  const {near,shown,seconds}=run(door.interactionData);
+  assert(near<.02,'on the knob: '+near.toFixed(3));assert(seconds<1&&Math.abs(seconds-(OWN_HANDS.out+OWN_HANDS.hold+OWN_HANDS.back))<.05);assert(shown>30);assert.equal(hands.arm.root.visible,false);assert.equal(controller.enabled,true);
+  controller.position.set(0,1.7,3);camera.position.copy(controller.position);camera.updateMatrixWorld(true);assert.equal(hands.use(door.interactionData,zone),false,'too far to touch');
+  controller.position.set(.35,1.7,.72);camera.position.copy(controller.position);camera.updateMatrixWorld(true);hands.use(door.interactionData,zone);hands.update(.1,true);assert.equal(hands.busy,false,'he comes first');
+  hands.still=()=>true;assert.equal(hands.use(door.interactionData,zone),false,'reduced motion: no hand');
+  assert.equal(handFor({type:'access_door'}),'press');assert.equal(handFor({id:'FOUND_ITEM_X'}),'take');assert.equal(handFor({type:'witness'}),null);assert.equal(handFor(null),null);
 });
 console.log(passed+' passed');
