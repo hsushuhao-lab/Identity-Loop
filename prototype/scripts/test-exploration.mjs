@@ -399,6 +399,8 @@ for(const zoneId of ZONES){
   previousGeometries=[];
   exploration?.group?.traverse(object=>{
     if(!object.isMesh)return;
+    // Leaves are drawn once and kept for every floor (NightFurnishings.js); only what a floor owns has to go.
+    if(object.name.startsWith('Greenery_')||object.name==='Garden_Foliage'){assert.ok(object.geometry.userData.sharedAsset,'a plant with leaves of its own');return;}
     previousGeometries.push(object.geometry);
     object.geometry.addEventListener('dispose',()=>disposed.add(object.geometry));
   });

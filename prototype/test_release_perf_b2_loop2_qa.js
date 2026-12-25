@@ -20,7 +20,7 @@ const ready=main.indexOf('await openingAssetsReady');
 assert(main.includes('await preloadZoneEssential(openingZoneId,')&&start>=0&&start<gpu&&gpu<ready&&ready<main.indexOf('new WorldRouter('),
   'GPU setup overlaps asset loading and the world receives complete models and PBR');
 assert(zoneAssets.includes('preloadAssetNames(entries.models')&&zoneAssets.includes('preloadMaterialSurfaces(entries.surfaces'),'essential contract must load models and PBR together');
-for(const asset of ['officeChair','storageCabinet','workDesk','printer','bench','plant'])assert(zoneAssets.includes(`'${asset}'`),'opening critical asset missing: '+asset);
+for(const asset of ['officeChair','storageCabinet','workDesk','printer','bench'])assert(zoneAssets.includes(`'${asset}'`),'opening critical asset missing: '+asset);
 assert(!main.includes('deferredHospitalAssets'),'first paint must not start a whole-world download storm');
 assert(main.includes("prepareLoopReset:()=>prepareZoneWithRetry('first_campus_3f')"),'loop reset must prepare 3F art and materials');
 const loopManager=readFileSync('./src/core/LoopManager.js','utf8');
@@ -30,7 +30,7 @@ const black=film.indexOf('film.blackout()'),done=film.indexOf('await onComplete?
 assert(black>0&&black<done&&done<closed,'patientization must stay black while loop art finishes loading, and never expose the old scene before the rebuilt 3F is ready');
 
 // Batch split: outdoor assets and textures are not part of the indoor preload.
-assert(assets.includes("outdoorAssets = new Set(['shrub', 'fern', 'campusTree'])"),'outdoor GLTF split missing');
+assert(assets.includes("outdoorAssets = new Set(['campusTree'])"),'outdoor GLTF split missing');
 assert(materials.includes("outdoorSurfaces = new Set(['ground', 'asphalt'])"),'outdoor PBR split missing');
 assert(!materials.includes("if (surface === 'plaster') material.map = null"),'plaster albedo must never be discarded; walls must render real texture maps');
 assert(materials.includes("surface === 'plaster' ? .065")&&materials.includes("surface === 'vinyl' ? .12"),'painted plaster and vinyl must retain their calibrated nonzero normal detail');

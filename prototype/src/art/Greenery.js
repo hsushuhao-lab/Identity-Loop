@@ -177,10 +177,10 @@ export function potted(s,kind='monstera',seed=1,k=1,limits=null,vessel=null){
 /** Mixed planting along a trough w by d, soil at y. */
 export function trough(s,w,d,y,seed=1,limits=null){
   s.of('rubber');for(let i=0;i<Math.round(w*9);i++)s.oval((rnd(seed+i)-.5)*(w-.1),y+.004,(rnd(seed*3+i)-.5)*(d-.1),.03,.012,.022,i%4?0x33291f:0x5b5346);s.of();
-  const from=s.mark(),n=max(2,Math.round(w/.36)),order=['snake','peace','fern','peace','ivy','fern','snake'];
+  const from=s.mark(),n=max(2,Math.round(w/.43)),order=['snake','peace','fern','peace','ivy','fern','snake'];
   for(let i=0;i<n;i++){
     const x=-w/2+w*(i+.5)/n+.05*(rnd(seed+i)-.5),z=(i%2?-.12:.12)*d*(kindAt(i)==='fern'?1:-.6),q=seed+i*3;
-    switch(kindAt(i)){case 'snake':snake(s,x,y,z,.62+.16*rnd(q),q,.085);break;case 'peace':peace(s,x,y,z,.56+.10*rnd(q),q);break;case 'fern':fern(s,x,y,z,.34+.06*rnd(q),q,17);break;default:for(let k=0;k<4;k++)trail(s,x,y,z,k*1.7+q,d*.5+.05,.18+.14*rnd(q+k),q+k);peace(s,x,y,z-.05,.5,q);}
+    switch(kindAt(i)){case 'snake':snake(s,x,y,z,.62+.16*rnd(q),q,.085);break;case 'peace':peace(s,x,y,z,.56+.10*rnd(q),q);break;case 'fern':fern(s,x,y,z,.36+.06*rnd(q),q,13);break;default:for(let k=0;k<4;k++)trail(s,x,y,z,k*1.7+q,d*.5+.05,.18+.14*rnd(q+k),q+k);peace(s,x,y,z-.05,.5,q);}
   }
   function kindAt(i){return order[(i+seed)%order.length];}
   // Something dropped in by somebody waiting.
@@ -214,7 +214,7 @@ const ringOf=(rings,make)=>()=>{ // several petals fused into one shape
 };
 // Heads look towards +Y, radius about one.
 const HEADS={
-  mum:ringOf([[13,.98,.06,0,0],[11,.84,.42,.5,.05],[8,.62,.84,.2,.10],[5,.42,1.22,.5,.14]],()=>petal(2,.23,.05,.14)),
+  mum:ringOf([[12,.98,.06,0,0],[9,.84,.42,.5,.05],[6,.62,.84,.2,.10],[4,.42,1.22,.5,.14]],()=>petal(2,.23,.05,.14)),
   daisy:ringOf([[13,.98,.10,0,0]],()=>petal(2,.18,.06,-.14)),
   lily:ringOf([[3,1.05,.55,0,0],[3,.98,.62,.5,.03]],()=>leaf(4,PLAIN,(t,u)=>[u*.22*lens(min(1,t*.9+.1),.55),.42*t-.72*t*t+abs(u)*.07,t])),
   floret:ringOf([[5,1,.62,0,0]],()=>petal(2,.36,.30,-.30)),
@@ -244,7 +244,7 @@ function face(s,cx,cy,cz,w,h,seed,tones,size=.062,dense=1){
     const spent=rnd(i*11+seed)>.87;
     bloom(s,kind,x,y,z,Math.atan2(sin(a)*.5,1),1.45-cos(a)*.45+(spent?.7:0),size*(kind==='lily'?1.25:.85+.35*rnd(i*3)),spent?0x7a6847:tones[(i*3+seed)%tones.length],i);
   }
-  for(let i=0;i<Math.round(16*dense);i++){const a=i*2.4+seed+1,f=Math.sqrt((i+.5)/16);s.of('plain');s.oval(cx+sin(a)*w/2*f,cy+cos(a)*h/2*f,cz+.09*(1-f*f)+.035,.0075,.0075,.0075,0xc9c6b6);s.of();}
+  for(let i=0;i<Math.round(11*dense);i++){const a=i*2.4+seed+1,f=Math.sqrt((i+.5)/11);s.of('plain');s.oval(cx+sin(a)*w/2*f,cy+cos(a)*h/2*f,cz+.09*(1-f*f)+.035,.0075,.0075,.0075,0xc9c6b6);s.of();}
 }
 const ribbon=(s,x,y,z,long,yaw,c,lean=0)=>{s.of('cloth');s.drape(x,y,z,.075,y-long,1.2,.014,c,1.1,yaw);s.of();};
 function bow(s,x,y,z,c){s.of('cloth');for(const d of [-1,1]){s.tube([[x,y,z],[x+d*.055,y+.045,z+.02],[x+d*.105,y+.012,z+.012],[x+d*.05,y-.022,z+.014],[x,y,z]],.013,c,9);}s.oval(x,y,z+.016,.021,.019,.016,c);s.of();}
@@ -257,10 +257,10 @@ export function standingBasket(s,seed=1){
   for(const [y,q] of [[.30,.205],[.74,.135]])s.tube([[-q,y,.09],[q,y,.09],[0,y,-.20+.1*y],[-q,y,.09]],.008,cane,9,.05);
   for(const [y,r,h] of [[.60,.155,.17],[1.24,.175,.20]]){
     s.lathe(0,y,.045,[[r*.62,0],[r*.70,.012],[r,h],[r*1.05,h+.012],[r*.92,h]],0x7a5d38,(a,b)=>.72+.34*(abs(sin(b*95))*.6+.4*abs(sin(Math.atan2(a,.1)*9))),16);
-    for(let i=0;i<4;i++)s.ring(0,y+.03+i*h/4.4,.045,r*(.70+.075*i),.0062,i%2?0x8f7044:0x6b5030,PI/2,0,5);
+    for(let i=0;i<3;i++)s.ring(0,y+.035+i*h/3.3,.045,r*(.71+.10*i),.0062,i%2?0x8f7044:0x6b5030,PI/2,0,5);
   }
   s.of();
-  face(s,0,.86,.10,.56,.36,seed+3,tones,.056,.66);face(s,0,1.56,.075,.74,.56,seed,tones,.064,1);
+  face(s,0,.86,.10,.56,.36,seed+3,tones,.060,.50);face(s,0,1.56,.075,.74,.56,seed,tones,.072,.72);
   for(let i=0;i<5;i++)gladiolus(s,(i-2)*.10,1.48,-.02,(i-2)*.42,.22,.50+.07*rnd(i+seed),tones[(i+1)%4],i+seed);
   bow(s,0,1.36,.245,0x7a2f2a);ribbon(s,-.055,1.35,.25,.50,.1,0x7a2f2a);ribbon(s,.06,1.35,.245,.40,-.12,0x7a2f2a);
 }

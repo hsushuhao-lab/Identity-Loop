@@ -11,13 +11,14 @@ const {addModel}=await import('../src/art/NightFurnishings.js');
 const {finishMaterial,kindOf,KIND}=await import('../src/art/FinishSurface.js');
 const K=await import('../src/art/WingKit.js');
 const F=await import('../src/art/FinishPieces.js');
+const G=await import('../src/art/Greenery.js');
 const {WorldRouter}=await import('../src/world/WorldRouter.js');
 const {FPSController}=await import('../src/player/FPSController.js');
 
 // 1. Every piece in the kit can be built, is whole, and says what it is made of.
 const stage=new THREE.Group(),material=finishMaterial(),pieces=[];
 for(const [name,make] of Object.entries(K))if(typeof make==='function'&&make.length<=4&&/^s\b|^\(s\b/.test(make.toString()))pieces.push([name,s=>make(s)]);
-pieces.push(['folded-chair',s=>F.wheelchair(s,0,.22)],['open-chair',s=>F.wheelchair(s)],['sofa',s=>F.sofa(s,3)],['vase',s=>F.vase(s,0,0,0)],['goods-row',s=>F.goodsRow(s,-.9,.9,0,0,5)]);
+pieces.push(['folded-chair',s=>F.wheelchair(s,0,.22)],['open-chair',s=>F.wheelchair(s)],['sofa',s=>F.sofa(s,3)],['vase',s=>G.bunch(s,0,0,0)],['wreath',s=>G.wreath(s,1)],['flower-basket',s=>G.standingBasket(s,1)],['planter',s=>G.trough(s,2.2,.62,.45,1)],['goods-row',s=>F.goodsRow(s,-.9,.9,0,0,5)]);
 assert(pieces.length>50,'the kit lost pieces: '+pieces.length);
 const before=canvases;let heaviest=['',0];
 for(const [name,make] of pieces){
