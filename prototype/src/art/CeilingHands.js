@@ -146,9 +146,9 @@ export class CeilingHands{
     else{come=1;load=1-smoothstep(t,.4,1.1);gone=smoothstep(t,2.15,T.away);}
     if(phase==='precursor')this.held=come;
     const grip=clamp(come*.9+load*.25,0,1);
-    if(gone<=0)this.fingers(arm,'rest','rim',grip,[.35,.10,.0,.16,.28],[.6,.6,.62,.6,.6]);
+    if(gone<=0)this.fingers(arm,'rest','rim',grip,[.66,.60,.56,.64,.70],[.26,.26,.26,.26,.28]);
     else this.fingers(arm,'rim','rest',t,[2.12,2.44,2.36,2.26,2.18],[.3,.16,.16,.16,.18]);
     // Turned a quarter: it hangs over the bar on the far side of the gap.
-    this.place(arm,{x:-.105+.020*load,y:lerp(.24,HOOK-.006*load,come)+.34*gone+full,z:-.228,yaw:0,swing:.02,roll:.03*load,elbow:.02,wrist:[-.04,Math.PI*.5+.22,0]});
+    this.place(arm,{x:-.105+.020*load,y:lerp(.24,HOOK-.012*load,come)+.34*gone+full,z:-.196,yaw:0,swing:.02,roll:.03*load,elbow:.02,wrist:[-.04,Math.PI*.5+.22,0]});
   }
 }

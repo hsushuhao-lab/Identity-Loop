@@ -605,7 +605,7 @@ export function buildKnifeStalker(root=new THREE.Group()){
   placeInGrip(knife);armed.wrist.add(knife);
   const home={at:knife.position.clone(),turn:knife.quaternion.clone()},acrossKnees=new THREE.Quaternion(),e=new THREE.Euler();
 
-  let phase=0,elapsed=0,motion=0,raise=0,present=0,hipDrop=0,effort=0,pace=0,pull=0,turned=0,reach=0,knock=0,reelTime=9,weight=0,shift=0,wasMoving=false;
+  let phase=0,elapsed=0,motion=0,raise=0,present=0,hipDrop=0,effort=0,pace=0,pull=0,turned=0,reach=0,knock=0,reelTime=9,weight=0,shift=0,lead=0,wasMoving=false;
   const soles=[{x:0,z:0,down:true},{x:0,z:0,down:true}];
   // Where each foot stands on the floor while he is not walking, in the metres of whatever he stands in.
   const feet=[0,1].map(()=>({x:0,z:0,yaw:0,fromX:0,fromZ:0,fromYaw:0,t:1,set:false}));
@@ -662,7 +662,13 @@ export function buildKnifeStalker(root=new THREE.Group()){
     if(!moving&&wasMoving)for(const [i,foot] of feet.entries()){
       // Whatever is still in the air comes down where it was going.
       const yaw=root.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw),x=soles[i].x,z=soles[i].z;
-      Object.assign(foot,{x:root.position.x+x*c+z*s,z:root.position.z-x*s+z*c,yaw,t:1,set:true});
+      Object.assign(foot,{x:root.position.x+x*c+z*s,z:root.position.z-x*s+z*c,yaw:yaw-(i?.10:-.10),t:1,set:true});
+      if(!soles[i].down)Object.assign(foot,{fromX:foot.x,fromZ:foot.z,fromYaw:foot.yaw,t:.35});
+    }
+    if(moving&&!wasMoving&&feet[0].set){
+      // He sets off from the foot that is behind him; the other one goes first.
+      const yaw=root.rotation.y,back=feet.map(f=>(f.x-root.position.x)*Math.sin(yaw)+(f.z-root.position.z)*Math.cos(yaw)),i=back[1]>=back[0]?1:0;
+      const t=clamp((back[i]+gait.ahead)/(gait.ahead+gait.behind),0,.9);phase=(t*gait.down-i*.5)*TAU;lead=i;
     }
     wasMoving=moving;
     for(let i=0;i<2;i++){
@@ -697,9 +703,13 @@ export function buildKnifeStalker(root=new THREE.Group()){
       }
       const yaw=root.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw),wx=foot.x-root.position.x,wz=foot.z-root.position.z;
       const sx=wx*c-wz*s,sz=wx*s+wz*c,sy=wrap(foot.yaw-yaw);
-      const x=lerp(sx,gx,motion);z=lerp(sz,z,motion);up=lerp(lift,Math.max(0,up),motion);
-      const footY=.1+up,pitch=(-.75*toe*motion)-lift*2.2*(1-motion),splay=lerp(sy,-side*.10,motion);
+      // Standing, a foot is where it was put. Walking, it goes over to the stride as it leaves the floor.
+      const go=moving?(i===lead?1:motion):0,x=lerp(sx,gx,moving?motion:0);z=lerp(sz,z,go);up=moving?lerp(lift,Math.max(0,up),go):lift;
+      let footY=.1+up;const splay=lerp(sy,-side*.10,moving?motion:0);
       hipAt.set(side*.086,0,0).applyQuaternion(hipQ).add(rig.hips.position);
+      // Too far off to be stood on flat, it stays on its toes until it is moved.
+      const far=Math.min(THIGH+CALF-.004,Math.hypot(x-hipAt.x,z-hipAt.z)),high=hipAt.y-Math.sqrt((THIGH+CALF-.003)**2-far*far),tiptoe=hipDrop>.05?0:Math.max(0,high-footY);footY+=tiptoe;
+      const pitch=(-.75*toe*go)-lift*2.2*(1-go)-Math.min(.9,tiptoe*5.5);
       d.set(x,footY,z).sub(hipAt).applyQuaternion(legQ.copy(hipQ).invert());
       const span=Math.min(THIGH+CALF-.0002,d.length()),n=d.normalize();
       const bend=Math.acos(clamp((THIGH*THIGH+span*span-CALF*CALF)/(2*THIGH*span),-1,1));

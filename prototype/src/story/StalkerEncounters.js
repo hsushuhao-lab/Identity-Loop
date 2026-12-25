@@ -1,5 +1,6 @@
 import {StalkerBrain,STALKER_TUNING,STALKER_RUN_SPEED,stalkerStride,buildKnifeStalker} from '../art/KnifeStalker.js';
 import {StalkerNav,makeGroundProbe} from '../art/StalkerNav.js';
+import {CaughtView} from '../art/CaughtView.js';
 import {installHidingSpots} from '../art/HidingSpots.js';
 import {hallOccupied,occupyHall} from '../art/HallEncounter.js';
 import {StalkerAudio} from '../audio/StalkerAudio.js';
@@ -638,6 +639,7 @@ export class StalkerEncounters{
     if(this.state==='staged'){this.cues.clear();return;}
     if(this.state==='cut'||this.state==='wake'){
       // The cut already happened; only the walk back is skipped.
+      this.dropView();
       if(!this.cut?.moved&&reason!=='zone')this.moveToSafety();
       this.setVeil(0,0);
       this.restoreControl();
@@ -714,6 +716,18 @@ export class StalkerEncounters{
     this.removeFigure();
   }
 
+  /** The player's own arm, badge and falling weight. Only a picture: without it the cut is the same. */
+  caughtView(camera){
+    const cut=this.cut;
+    if(cut.view===undefined){
+      cut.view=null;
+      if(camera?.isCamera)try{cut.view=new CaughtView({camera,controller:this.controller,scars:cut.count,still:this.reducedMotion()});}
+      catch(error){console.warn('[stalker] the cut plays without hands',error);}
+    }
+    return cut.view;
+  }
+  dropView(){const view=this.cut?.view;if(this.cut)this.cut.view=null;try{view?.dispose();}catch{/* already gone with the floor */}}
+
   restoreControl(){
     const c=this.controller;
     if(this.identityManager?.runSave?.runEnded||this.uiManager?.dialogueSequence)return;
@@ -723,13 +737,18 @@ export class StalkerEncounters{
   updateCut(dt,camera){
     const cut=this.cut,T=STALKER_TIMING,c=this.controller;
     cut.t+=dt;
-    const t=cut.t;
+    const t=cut.t,view=this.caughtView(camera);
     if(this.state==='cut'){
       if(this.brain&&!cut.moved){
         // Turn to face him; he brings the blade down across the badge.
         const b=this.brain,want=Math.atan2(c.position.x-b.position.x,c.position.z-b.position.z);
         c.yaw+=wrap(want-c.yaw)*Math.min(1,dt*9);
-        c.pitch=(c.pitch||0)+(-.14-(c.pitch||0))*Math.min(1,dt*6);
+        if(view){
+          const p=c.position,dx=p.x-b.position.x,dz=p.z-b.position.z,n=Math.hypot(dx,dz)||1,away={x:dx/n,z:dz/n};
+          // Back only as far as the wall behind allows.
+          view.room=this.nav?.canStand(p.x+away.x*.3,p.z+away.z*.3)?.28:.08;view.cut(t,away);
+        }
+        c.pitch=(c.pitch||0)+(-.14+(view?.pitch||0)-(c.pitch||0))*Math.min(1,dt*(view&&t>.3?11:6));
         c.updateCameraRotation?.();
         b.heading=Math.atan2(b.position.x-c.position.x,b.position.z-c.position.z);
         this.placeFigure(dt,'strike',0,Math.min(1,t/.55));
@@ -760,6 +779,10 @@ export class StalkerEncounters{
     }
     // wake
     const black=t<T.wakeHold?1:Math.max(0,1-(t-T.wakeHold)/T.wakeFade);
+    if(view){
+      view.wake(t);
+      if(!cut.woke){c.pitch=view.pitch;c.updateCameraRotation?.();}
+    }
     this.setVeil(0,black);
     if(!cut.woke&&t>=T.wakeHold+T.wakeFade*.45){
       cut.woke=true;
@@ -770,6 +793,7 @@ export class StalkerEncounters{
     if(t>=T.wakeHold+T.wakeFade){
       this.setVeil(0,0);
       if(!cut.woke)this.restoreControl();
+      this.dropView();
       this.finish('caught');
     }
   }
