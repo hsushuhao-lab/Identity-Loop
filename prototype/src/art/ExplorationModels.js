@@ -276,11 +276,6 @@ export const MODELS={
     c.box(0,.2,z,1.0,.40,.36,CONCRETE);
     c.box(0,.41,z,1.02,.03,.38,0x9d9c94);
     c.box(0,.427,z,.94,.01,.30,SOIL);
-    for(let i=0;i<9;i++){
-      const x=-.4+i*.1,h=.16+((i*37)%5)*.05,dz=((i%3)-1)*.07,tint=i%4?0x6d6a3e:0x4f6b45;
-      c.box(x,.43+h/2,z+dz,.012,h,.012,tint);
-      c.ball(x,.43+h,z+dz,.045,tint,1,.55,1);
-    }
     return {y:.44,z};
   },
   wetsign(c,e){

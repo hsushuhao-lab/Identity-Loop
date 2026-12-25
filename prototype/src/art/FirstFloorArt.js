@@ -19,32 +19,13 @@ export function applyFirstFloorArt(level) {
     return mesh;
   };
   const asset = (name, x, y, z, scale = [1, 1, 1], rotation = 0) => {
-    const object = instantiateAsset(name);
+    const object = instantiateAsset(name, x * 7 + z * 3);
     if (!object) return;
     object.position.set(x, y, z);
     object.scale.set(...scale);
     object.rotation.y = rotation;
     root.add(object);
   };
-  const monstera=(x,z,scale=1)=>{
-    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);root.add(g);
-    const potMat=new THREE.MeshStandardMaterial({color:0xb7a38d,roughness:.9});
-    const soilMat=new THREE.MeshStandardMaterial({color:0x3f3024,roughness:1});
-    const leafMat=new THREE.MeshStandardMaterial({color:0x315f3d,roughness:.78,side:THREE.DoubleSide});
-    const stemMat=new THREE.MeshStandardMaterial({color:0x58714d,roughness:.85});
-    const pot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.18,.42,24),potMat);pot.position.y=.21;g.add(pot);
-    const soil=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.025,24),soilMat);soil.position.y=.43;g.add(soil);
-    const shape=new THREE.Shape();shape.moveTo(0,-.28);shape.bezierCurveTo(-.34,-.16,-.38,.20,0,.43);shape.bezierCurveTo(.38,.20,.34,-.16,0,-.28);
-    for(const hx of [-.13,.13]){const hole=new THREE.Path();hole.absellipse(hx,.06,.055,.10,0,Math.PI*2,false);shape.holes.push(hole);}
-    const leafGeo=new THREE.ShapeGeometry(shape);
-    const leaves=[[-.18,.95,-.05,-.45],[.18,1.05,.02,.45],[-.26,1.25,.05,-.8],[.28,1.38,-.03,.8],[0,1.55,.02,0]];
-    leaves.forEach(([lx,ly,lz,ry],i)=>{
-      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,ly-.42,8),stemMat);stem.position.set(lx*.35,.42+(ly-.42)/2,lz);stem.rotation.z=-lx*.22;g.add(stem);
-      const leaf=new THREE.Mesh(leafGeo,leafMat);leaf.position.set(lx,ly,lz);leaf.rotation.y=ry;leaf.rotation.z=(i%2?-.18:.18);leaf.scale.set(.72,.72,.72);g.add(leaf);
-    });
-    return g;
-  };
-
   // Only presentation meshes are replaced; every collision and interaction object is retained.
   const furnitureCenters = [[6,.78,6.2],[6,.37,6.2],[6,.5,7.3],[10,.78,5.5],[10,.37,5.5]];
   for (const child of level.scene.children) {
@@ -59,7 +40,7 @@ export function applyFirstFloorArt(level) {
   asset('printer',10,.82,6.45,[1,1,1],-Math.PI/2);
   for(const z of [4.9,6.1])asset('officeChair',8.6,0,z,[1,1,1],-Math.PI/2);
   for(const x of [5.0,9.35])asset('bench',x,0,1.94,[1.25,1,1],Math.PI);
-  for(const [x,z,s] of [[-5.3,-1.55,.72],[13.6,-1.95,.72],[15.0,-1.72,.62]])asset('plant',x,0,z,[s,s,s]);
+  for(const [x,z,s] of [[-5.3,-1.55,.72],[13.6,-1.72,.72],[15.0,-1.72,.62]])asset('plant',x,0,z,[s,s,s]);
 
   // Keep both elevator-lobby openings physically and visually clear.
   // Seating was removed from the doorway axes after browser QA showed it could block 302/core access.

@@ -161,6 +161,10 @@ jobs:
           node scripts/test-lobby-hall.mjs
           node scripts/test-lift-halls.mjs
           node scripts/test-floor-wings.mjs
+          node scripts/test-clinic-rooms.mjs
+          node scripts/test-free-floor.mjs
+          node scripts/test-greenery.mjs
+          node scripts/test-room-life.mjs
           node scripts/test-story-focus.mjs
           node scripts/test-item-bar.mjs
           node scripts/test-confrontation.mjs

@@ -14,7 +14,7 @@ assert(packName,'HTML must preload the opening archive');
 const pack=await readFile(join(dist,packName));
 const files=Object.keys(unzipSync(pack));
 assert.equal(files[0],'room-reflection.bin');
-assert(files.slice(1,13).every(file=>file.endsWith('.avif'))&&files[13]==='plant.glb');
+assert(files.slice(1,13).every(file=>file.endsWith('.avif'))&&files[13]==='officeChair.glb'&&!files.includes('plant.glb'));
 assert.equal(files.at(-1),'hospitalBed.glb','the ward-only model must be at the end of the stream');
 const bedStart=pack.indexOf(Buffer.from('hospitalBed.glb'))-30;
 assert.equal(pack.readUInt32LE(bedStart),0x04034b50,'the bed entry must begin at a ZIP file header');

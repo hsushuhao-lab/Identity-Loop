@@ -16,9 +16,11 @@ const loaders={
   ward_service_annex:()=>import('./zones/WardServiceAnnex.js').then(m=>m.WardServiceAnnex)
 };
 // The added rooms of every floor share one furniture chunk, fetched with the first floor.
-let buildWings=null;
-const loadWings=()=>import('../art/WingRooms.js').then(m=>{buildWings=m.installFloorWings;});
+let buildWings=null,tend=null;
+const loadWings=()=>import('../art/WingRooms.js').then(m=>{buildWings=m.installFloorWings;tend=m.tendRooms;});
 export const installFloorWings=(zone,id)=>buildWings?.(zone,id);
+/** Insects, moths and a tap that runs by itself (art/RoomLife.js), once a frame. */
+export const tendRooms=(...given)=>tend?.(...given);
 const aliases=['second_campus_4f_story','second_campus_5f'];
 const pending=new Map();
 export const zoneFactories=Object.create(null);

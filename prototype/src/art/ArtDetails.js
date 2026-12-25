@@ -11,7 +11,7 @@ export function artRoot(parent, name) {
 }
 
 export function asset(parent, name, position, scale = [1, 1, 1], yaw = 0) {
-  const model = instantiateAsset(name);
+  const model = instantiateAsset(name, position[0] * 7 + position[2] * 3);
   if (!model) return null;
   model.position.set(...position);
   model.scale.set(...scale);

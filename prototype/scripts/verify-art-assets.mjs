@@ -28,28 +28,7 @@ for(const [key,file] of Object.entries(assetManifest)) {
   let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++;});
   if(meshes<(key==='campusTree'?3:10))throw new Error(`Insufficient asset detail ${key}`);
   await record(`models/${file}`,{meshes,dimensions:new Box3().setFromObject(scene).getSize(new Vector3()).toArray()});
- } else {
-  const gltf=JSON.parse(buffer.toString());
-  const folder=file.slice(0,file.lastIndexOf('/')+1);
-  for(const entry of gltf.buffers) {
-   const bytes=await record(`models/${folder}${entry.uri}`);
-   if(bytes.length!==entry.byteLength)throw new Error(`Buffer size mismatch ${file}`);
-   entry.uri=`data:application/octet-stream;base64,${bytes.toString('base64')}`;
-  }
-  for(const image of gltf.images)await record(`models/${folder}${image.uri}`);
-  const alpha=`models/${folder}textures/${key==='fern'?'fern_02':'shrub_02'}_alpha_2k.png`;
-  const alphaBytes=await record(alpha);
-  if(alphaBytes.readUInt32BE(0)!==0x89504e47)throw new Error(`Invalid vegetation alpha ${alpha}`);
-  if(gltf.materials.some(material=>material.alphaMode!=='MASK'))throw new Error(`Vegetation missing alpha mask ${file}`);
-  // Parse full geometry offline while browser-only texture decoding is verified separately.
-  delete gltf.images;delete gltf.textures;delete gltf.materials;
-  for(const mesh of gltf.meshes)for(const primitive of mesh.primitives)delete primitive.material;
-  scene=(await new GLTFLoader().parseAsync(JSON.stringify(gltf),'')).scene;
-  const variants={};
-  for(const object of scene.children)variants[object.name]={dimensions:new Box3().setFromObject(object).getSize(new Vector3()).toArray()};
-  if(Object.keys(variants).length!==4)throw new Error(`Missing vegetation variants ${file}`);
-  await record(`models/${file}`,{variants});
- }
+ } else throw new Error(`Unexpected model format ${file}`); // leaves are grown in src/art/Greenery.js, not downloaded
 }
 for(const file of await readdir(new URL('textures/',assets))) {
  if(!file.endsWith('.jpg'))continue;
@@ -70,5 +49,4 @@ for(const file of ['night-guard','night-desk'])await record('characters/security
 for(const file of ['bay-01','ward-504b'])await record('characters/patients/'+file+'.webp');
 for(const file of ['room316','station4','guardDesk','guard','emergency2','gallery8','wardRooms','bridgeWatch'])await record('remaster/'+file+'.glb');
 await writeFile(new URL('asset-integrity.json',assets),JSON.stringify({format:1,records},null,2)+'\n');
-console.log(`PASS: 8 GLBs + 2 vegetation glTF collections parsed, ${records.length} local files hashed; ${records.reduce((sum,r)=>sum+r.bytes,0)} bytes`);
-for(const record of records)if(record.variants)console.log(record.file,JSON.stringify(record.variants));
+console.log(`PASS: ${Object.keys(assetManifest).length} GLBs parsed, ${records.length} local files hashed; ${records.reduce((sum,r)=>sum+r.bytes,0)} bytes`);

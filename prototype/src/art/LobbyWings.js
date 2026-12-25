@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {addWing} from '../world/shared/FloorWings.js';
 import {printed} from './LiftLanding.js';
-import {T,carton,goodsRow,mug,papers,rnd,vase} from './FinishPieces.js';
+import {T,carton,goodsRow,mug,papers,rnd} from './FinishPieces.js';
+import {bunch,wreath} from './Greenery.js';
 
 // Three rooms off the ground-floor hall: the shop that keeps the night staff's
 // tab, a prayer room with a lamp for every patient, and the records room.
@@ -113,7 +114,7 @@ function altar(s){
   for(const x of [-1.5,-.5,.5,1.5])s.cylinder(x,.48,.35,.026,.030,.80,oak);
   // A runner that hangs over the front, fringe included
   s.of('cloth');s.box(0,.984,.0,1.5,.006,.79,0x66352c);s.box(0,.86,.405,1.5,.25,.006,0x66352c);s.box(0,.775,.4095,1.5,.03,.003,0x8f7a4d);for(let i=0;i<38;i++)s.box(-.735+i*.0397,.715,.405,.010,.05,.004,0x8f7a4d,.08*(i%3-1));
-  vase(s,-1.1,.98,.02,2,.42);vase(s,1.1,.98,.02,5,.42);
+  bunch(s,-1.1,.98,.02,0,.42);bunch(s,1.1,.98,.02,3,.42,true);
   // incense bowl on three feet, ash, sticks burnt to different lengths
   s.of('metal');s.lathe(0,1.015,.12,[[.06,0],[.12,.02],[.155,.07],[.145,.11],[.165,.135],[.15,.135],[.13,.105],[0,.10]],0x7d653b);for(let i=0;i<3;i++){const a=i*2.09+.5;s.cylinder(Math.cos(a)*.09,1.005,.12+Math.sin(a)*.09,.014,.010,.05,0x7d653b);}for(const e of [-1,1])s.ring(e*.165,1.125,.12,.028,.007,0x7d653b);
   s.of('plain');s.cylinder(0,1.118,.12,.128,.128,.006,0x8a8678);for(let i=0;i<5;i++)s.cylinder(-.045+i*.022,1.17+.012*(i%3),.11+.014*(i%2),.0022,.0022,.11+.03*(i%3),i%2?0x5d3a30:0x7a6a50,.05*(i-2),.05*(i%2));
@@ -145,6 +146,7 @@ function prayer(zone){
     furnish(wing){
       for(const x of [4.95,6.3])for(const z of [10.2,13.1])wing.put('prayer-pew',pew,x,z,-Math.PI/2,{name:'PrayerPew',scale:.85});
       wing.put('prayer-altar',altar,1.12,11.65,Math.PI/2,{name:'PrayerAltar'});
+      wing.put('funeral-wreath-1',s=>wreath(s,1),1.38,13.74,Math.PI,{name:'PrayerWreath'});
       wing.put('prayer-carpet',s=>{s.box(0,.006,0,1.15,.01,5.6,0x6e2c22);for(const x of [-.52,.52])s.box(x,.012,0,.05,.004,5.6,yellow);},4.7,11.65,Math.PI/2,{solid:false,name:'PrayerCarpet_floor'});
       wing.paper(printed(512,512,c=>{
         paint(c,512,512,'#2b1a12');const g=c.createRadialGradient?.(256,256,20,256,256,250);
