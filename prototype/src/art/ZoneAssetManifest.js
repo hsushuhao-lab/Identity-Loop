@@ -7,8 +7,8 @@ import {preloadAnnieArt} from './AnnieArt.js';
 const annieZones=new Set(['first_campus_3f','second_campus_5f','phantom_6f']);
 
 const clinicalSurfaces = ['plaster', 'vinyl', 'terrazzo', 'wood'];
-const clinicalFurniture = ['plant', 'officeChair', 'storageCabinet', 'workDesk', 'printer', 'bench'];
-const exteriorModels = ['shrub', 'fern', 'campusTree'];
+const clinicalFurniture = ['officeChair', 'storageCabinet', 'workDesk', 'printer', 'bench'];
+const exteriorModels = ['campusTree'];
 const indoor = models => ({ essential: { models, surfaces: clinicalSurfaces }, optional: { models: [], surfaces: [] } });
 const withExterior = models => ({ essential: { models, surfaces: clinicalSurfaces }, optional: { models: exteriorModels, surfaces: ['ground', 'asphalt'] } });
 
@@ -18,9 +18,9 @@ export const zoneAssetManifest = Object.freeze({
   ward_service_annex:indoor(['workDesk','storageCabinet']),
   first_campus_2f: withExterior([...clinicalFurniture, 'hospitalBed']),
   first_campus_1f: withExterior(clinicalFurniture),
-  first_campus_8f: withExterior(['plant']),
+  first_campus_8f: withExterior([]),
   // Skybridge scenery uses procedural distant silhouettes; campusTree is not on the entry path.
-  skybridge: { essential: { models: [], surfaces: clinicalSurfaces }, optional: { models: ['shrub', 'fern'], surfaces: ['ground', 'asphalt'] } },
+  skybridge: { essential: { models: [], surfaces: clinicalSurfaces }, optional: { models: [], surfaces: ['ground', 'asphalt'] } },
   second_campus_1f: { essential: { models: clinicalFurniture, surfaces: clinicalSurfaces }, optional: { models: [], surfaces: ['ground', 'asphalt'] } },
   second_campus_2f: indoor([...clinicalFurniture, 'hospitalBed']),
   second_campus_4f_story: indoor([...clinicalFurniture, 'hospitalBed']),

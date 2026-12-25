@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {printed,face} from './LiftLanding.js';
+import {standingBasket} from './Greenery.js';
 
 export function vendingMachine(root,zone,id){
   addModel(root,'NightDrinks',s=>{
@@ -39,28 +40,11 @@ export function vendingMachine(root,zone,id){
   glass.position.set(0,1.39,.497);root.add(glass);
 }
 
-// Woven basket, easel, paper streamers and clusters of small paper flowers.
-export function openingBasket(root){
-  addModel(root,'OpeningBasket',s=>{
-    for(const a of [-1,1])s.box(a*.173,.465,0,.05,.96,.08,0x765034,a*.25);
-    s.box(0,.47,0,.452,.042,.077,0xa87b46);
-    s.box(0,1.51,-.053,.032,.91,.032,0xa87b46);
-    s.lathe(0,.82,0,[[.19,0],[.34,.25],[.34,.31],[.317,.31]],0xac7544);
-    for(let i=0;i<7;i++)s.ring(0,.84+i*.043,0,.206+i*.023,.015,0xd6ac6a,Math.PI/2);
-    for(let i=0;i<23;i++){
-      const a=i*2.4,r=.39*Math.sqrt(i/23),x=Math.cos(a)*r,y=1.46+.31*Math.sin(a)*r/.39;
-      s.oval(x,y,-.056,.115,.119,.089,i%2?0x367751:0x59884a);
-      const color=[0xda4350,0xffb58f,0xffdd9a,0xd27783][i%4];
-      for(let j=0;j<6;j++)s.oval(x+.057*Math.sin(j*1.047),y+.057*Math.cos(j*1.047),.061,.042,.046,.041,color);
-      s.oval(x,y,.1,.042,.041,.025,0xf8c347);
-    }
-    for(const side of [-1,1]){
-      s.box(side*.134,.769,.31,.098,.56,.019,0xb42130,.29*side);
-      s.oval(side*.094,1.038,.33,.106,.068,.043,0xcb3232);
-    }
-  });
+// A standing basket of flowers with its card (Greenery.js).
+export function openingBasket(root,seed=0){
+  addModel(root,'OpeningBasket-'+seed%2,s=>standingBasket(s,seed%2));
   face(root,printed(512,180,c=>{
     c.fillStyle='#ffe8cc';c.fillRect(0,0,512,180);c.fillStyle='#a81b2b';c.textAlign='center';
     c.font='bold 64px serif';c.fillText('志工服務隊',256,112);
-  }),.68,.24,0,1.96,.07);
+  }),.42,.148,0,1.075,.245);
 }

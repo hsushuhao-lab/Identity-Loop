@@ -2,6 +2,7 @@ import {openingBasket,vendingMachine} from './WaitingRoom.js';
 import * as T from 'three';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {addModel} from './NightFurnishings.js';
+import {addPotted,trough,waterweed,wreath} from './Greenery.js';
 
 // The long axis is local X. The brass rail faces the waiting area.
 const places={
@@ -15,56 +16,26 @@ const places={
  second_campus_5f:[['tank',65.08,6.13,1],['flowers',78.2,3.69],['flowers',65.12,-14.98]],
  ward_service_annex:[['flowers',-5.18,2.8]]
 };
-const turn=Math.PI*2;
-const green=[0x316757,0x60834b,0x759448,0x285e4d,0x43795a];
 const brass=0xc5a56a;
-// Curved blades, folded veins and layered petals share one indexed surface.
-export function foliage(root,kind){
- const water=kind==='tank',long=kind==='garden',position=[],color=[],index=[];
- function blade(x,y,z,angle,rise,span,bend,width,tint){
-   const base=position.length/3,c=new T.Color(tint);
-   for(let j=0;j<=8;j++){
-     const t=j/8,r=span*t**1.28,w=width*(.013+Math.sin(Math.PI*t)**.78);
-     const height=y+rise*t+bend*Math.sin(Math.PI*t);
-     for(let i=-2;i<=2;i++){
-       const u=i*.5,edge=u*w;
-       position.push(x+r*Math.sin(angle)+edge*Math.cos(angle),height+w*(Math.abs(u)*.32+.08*Math.sin(11*t+angle)),z+r*Math.cos(angle)-edge*Math.sin(angle));
-       const k=(.52+.52*t)*(i===0?1.5:i===-1?.84:1.08);
-       color.push(c.r*k,c.g*k,c.b*k);
-       const a=base+5*j+i+2;
-       if(i<2&&j<8)index.push(a,a+1,a+5,a+1,a+6,a+5);
-     }
+/** How far leaves may reach from here, in the plant's own [back, front, left, right]. */
+export function reachAt(zone,x,z,yaw,most=.62){
+ return [[0,-1],[0,1],[-1,0],[1,0]].map(([u,v])=>{
+   const dx=Math.round(u*Math.cos(yaw)+v*Math.sin(yaw)),dz=Math.round(v*Math.cos(yaw)-u*Math.sin(yaw));
+   let free=most;
+   for(const b of zone.colliders){
+     if(!b?.isBox3||b.max.y<1.25||b.min.y>1.2)continue;
+     const near=dx?[b.min.x,b.max.x,b.min.z,b.max.z,x,z,dx]:[b.min.z,b.max.z,b.min.x,b.max.x,z,x,dz],[lo,hi,p,q,at,side,way]=near;
+     if(side<p-.3||side>q+.3)continue;
+     const gap=way>0?lo-at:at-hi;if(gap>-.05)free=Math.min(free,Math.max(.12,gap-.03));
    }
- }
- for(const x of water?[-.78,-.64,-.39,.36,.72]:long?[-.86,-.49,-.11,.26,.62,.91]:[0]){
-   const y=water?.85:long?.42:.58,z=water?-.19:0;
-   for(let j=0;j<(water?10:21);j++){
-     const a=j*2.4+x*9,f=(j*13%23)/23;
-     const span=water?.06+.13*f:.14+.23*f;
-     const rise=water?.19+.39*Math.sin(j*5+x)**2:.09+.74*(1-f)**2;
-     blade(x,y,z,a,rise,span,water?.027:.08+.13*f,water?.018:.042+.033*f,green[j%green.length]);
-   }
-   if(water)continue;
-   // Orchid sprays above the broad leaves. The blossoms turn toward the aisle.
-   for(const side of [-1,1]){
-     const h=y+.69+.16*side+.15*Math.sin(12*x);
-     blade(x,y,z,side*1.57,h-y,.19,.07,.009,0x779055);
-     for(let i=0;i<4;i++){
-       const ax=x+side*(.19-.026*i),ay=h-.049*i,az=.015+.032*(i%2);
-       for(let j=0;j<6;j++){
-         const a=turn*j/6+i*.42;
-         blade(ax,ay,az,a,.064*Math.cos(a),.055,.014,.033,side===1?0xffdfb0:j%2?0xc45653:0xec8d72);
-       }
-       blade(ax,ay,az,.01,.01,.071,.018,.023,0xffaf25);
-     }
-   }
- }
- const g=new T.BufferGeometry();g.setIndex(index);
- g.setAttribute('position',new T.Float32BufferAttribute(position,3));
- g.setAttribute('color',new T.Float32BufferAttribute(color,3));
- g.computeVertexNormals();
- const plant=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.73}));
- plant.name='Garden_Foliage';root.add(plant);return plant;
+   return Math.floor(free*10+.001)/10||.1;
+ });
+}
+/** The quarter turn that puts a plant's back to the nearest wall. */
+function backToWall(zone,x,z){
+ let best=0,least=9;
+ for(let k=0;k<4;k++){const [back]=reachAt(zone,x,z,k*Math.PI/2,1.2);if(back<least-.01){least=back;best=k;}}
+ return best;
 }
 
 function tank(root){
@@ -80,6 +51,7 @@ function tank(root){
      const r=.016+.027*(.5+.5*Math.sin(i*3));
      s.cylinder(.90*Math.sin(i*4),.855,.28*Math.cos(i*7),r*.64,r,r*1.2,[0xb69164,0x867862,0x557676][i%3]);
    }
+   waterweed(s,[[-.78,-.19],[-.64,-.12],[-.39,-.22],[.36,-.19],[.72,-.16]],.855);
  });
  const glass=new T.Mesh(new T.BoxGeometry(1.94,.71,.66),new T.MeshBasicMaterial({
    color:0x79eddd,opacity:.134,transparent:true,depthWrite:false
@@ -134,33 +106,42 @@ function tank(root){
  };
 }
 
+const KINDS=['monstera','ivy','peace','money','snake','dracaena','fern'];
 export function installGardens(zone,id){
- for(const [kind,x,z,turns=0,span=1] of places[id]||[]){
+ let n=[...id].reduce((sum,c)=>sum+c.charCodeAt(0),0);
+ for(const [kind,x,z,turns,span=1] of places[id]||[]){
+   n++;
    const root=new T.Group();root.name='Garden_'+kind;
-   root.position.set(x,0,z);root.rotation.y=turns*Math.PI/2;
+   const species=kind==='flowers'?KINDS[n%KINDS.length]:KINDS.includes(kind)?kind:null,quarter=turns??(species?backToWall(zone,x,z):0);
+   root.position.set(x,0,z);root.rotation.y=quarter*Math.PI/2;
    zone.zoneGroup.add(root);
+   if(species){
+     const reach=reachAt(zone,x,z,root.rotation.y,.7);
+     addPotted(root,species,n,{reach});
+     // The pot stops people; leaves only brush them.
+     const box=new T.Box3(new T.Vector3(x-.22,0,z-.22),new T.Vector3(x+.22,.62,z+.22));
+     zone.colliders.push(box);root.userData.footprint=box;root.userData.reach=reach;continue;
+   }
    if(kind==='drinks')vendingMachine(root,zone,id);
-   else if(kind==='basket')openingBasket(root);
+   else if(kind==='basket')openingBasket(root,n);
    else if(kind==='tank'){
      if(span>1)root.scale.set(span,1.34,1.12);
      zone.swim=tank(root);
      zone.swim(0); // Position and scale the bubbles before measuring the cabinet.
-   }
+   }else if(kind==='wreath')addModel(root,'funeral-wreath-'+n%2,s=>wreath(s,n%2));
    else addModel(root,'garden-'+kind,s=>{
-     if(kind==='garden'){
-       s.rounded(0,.23,0,2.36,.42,.79,.045,0x3c6058);
-       s.box(0,.422,0,2.38,.032,.78,brass);
-       s.box(0,.448,0,2.29,.023,.704,0x4b372a);
-       for(let i=-8;i<=8;i++)s.box(i*.134,.23,.399,.097,.29,.016,0x638073);
-     }else{
-       s.lathe(0,0,0,[[.16,.01],[.17,.08],[.259,.41],[.26,.55],[.274,.58],[.244,.60],[.235,.538]],0x49817c);
-       for(const y of [.44,.49,.57])s.ring(0,y,0,.262,.009,brass,Math.PI/2);
-       s.cylinder(0,.558,0,.237,.237,.047,0x382b24);
-     }
+     s.rounded(0,.23,0,2.36,.42,.79,.045,0x3c6058);
+     s.box(0,.422,0,2.38,.032,.78,brass);
+     s.box(0,.448,0,2.29,.023,.704,0x4b372a);
+     for(let i=-8;i<=8;i++)s.box(i*.134,.23,.399,.097,.29,.016,0x638073);
+     // Where the water has run over the rim for years.
+     s.of('plain');for(const [px,w,h] of [[-.72,.05,.21],[.18,.035,.28],[.83,.06,.16]])s.box(px,.40-h/2,.4085,w,h,.002,0x5d6a5a);s.of();
    });
-   // Only the solid planter or cabinet blocks the player and walking staff.
    const box=CollisionFactory.addFurniture(zone.colliders,root);
    root.userData.footprint=box;
-   if(kind!=='drinks'&&kind!=='basket')foliage(root,kind);
+   if(kind==='garden'){
+     const [back]=reachAt(zone,x,z,root.rotation.y,.6),seed=n%3;
+     addModel(root,'garden-greens-'+seed+'-'+back,s=>trough(s,2.2,.62,.452,1+seed*2,[Math.max(.36,back),.56,1.22,1.22])).name='Garden_Foliage';
+   }
  }
 }

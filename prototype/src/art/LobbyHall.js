@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {addModel,addFurnitureInstances} from './NightFurnishings.js';
 import {face,printed} from './LiftLanding.js';
-import {foliage} from './HospitalGardens.js';
+import {fallenLeaf,fern,peace,snake,treeLeaf,within} from './Greenery.js';
 import {T,papers,seating,wheelchair} from './FinishPieces.js';
 
 // The middle of the ground floor: what a visitor meets between the front doors,
@@ -162,15 +162,16 @@ function planter(zone,art){
       s.tube([[.02,y,0],[x*.45,(y+up)/2-.03,z*.45],[x,up,z]],.020,bark,6);tips.push([x,up,z],[x*.62,(y+up)/2+.16,z*.62]);
     }
     s.of();
-    tips.forEach(([x,y,z],k)=>{for(let i=0;i<15;i++){
-      const a=i*2.4+k,r=.05+.16*((i*5+k)%7)/6;
-      s.blade(x+Math.cos(a)*r,y+.12*(((i*3+k)%5)/4-.4),z+Math.sin(a)*r,.24+.08*((i+k)%3),.085,Math.PI/2-a+.4*((i%3)-1),.35-.3*((i+k)%4)/3,.5,[T.leaf,T.moss,0x567148,0x506f4c][(i+k)%4],3);
+    tips.forEach(([x,y,z],k)=>{for(let i=0;i<17;i++){
+      const a=i*2.4+k,r=.05+.17*((i*5+k)%7)/6;
+      treeLeaf(s,x+Math.cos(a)*r,y+.13*(((i*3+k)%5)/4-.4),z+Math.sin(a)*r,Math.PI/2-a+.4*((i%3)-1),.30-.75*((i*3+k)%5)/4,.17+.05*((i+k)%3),i+k*17);
     }});
-    for(let i=0;i<7;i++){const a=i*2.1;s.blade(Math.cos(a)*.6,.605,Math.sin(a)*.6,.18,.07,a*3,.05,.1,0x7a6a42,2);}
+    for(let i=0;i<9;i++){const a=i*2.1,r=i%3===2?1.18:.62;fallenLeaf(s,Math.cos(a)*r,i%3===2?.45:.607,Math.sin(a)*r,i);}
+    // What was planted round the trunk later, and never thinned.
+    const low=s.mark();for(let i=0;i<7;i++){const a=i*Math.PI/3.5+.3;[peace,fern,snake,peace,fern,peace,fern][i](s,Math.cos(a)*.60,.60,Math.sin(a)*.60,[.44,.34,.46][i%3],i+2,[17,16,.07][i%3]);}
+    within(s,low,[1.02,1.02,1.02,1.02]);
   });
   bed.name='LobbyTree';bed.position.set(-8.6,0,-2.3);
-  const low=foliage(bed,'garden');low.position.set(0,.16,.42);low.scale.set(.72,.8,.8);
-  const low2=low.clone();low2.position.z=-.42;low2.rotation.y=Math.PI;bed.add(low2);
   block(zone,-9.95,-3.1,-7.25,-1.5,.6);block(zone,-9.4,-3.65,-7.8,-.95,.6);
 }
 

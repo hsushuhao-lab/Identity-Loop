@@ -14,7 +14,7 @@ function openingArtPack(){
     name:'opening-art-pack',apply:'build',
     config(){
       const assets=new URL('./public/assets/',import.meta.url);
-      const models=['plant','officeChair','storageCabinet','workDesk','printer','bench','hospitalBed'];
+      const models=['officeChair','storageCabinet','workDesk','printer','bench','hospitalBed'];
       // The archive is streamed. All four openings use the surfaces, while
       // only the ward opening needs the bed model before its first frame.
       const paths=[

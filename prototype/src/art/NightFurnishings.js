@@ -67,6 +67,7 @@ function grow(needed){
   while(room<needed)room*=2;
   for(const k in store){const next=new Float32Array(room*({spot:4,made:1}[k]??3));next.set(store[k]);store[k]=next;}
 }
+const forms=new Map(),about=new THREE.Matrix4();
 function shapes() {
   const faces=[],same=new Map();
   let stuff=null,count=0,parts=0;
@@ -147,6 +148,30 @@ function shapes() {
       for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*row+i;index.push(a,a+row,a+1,a+1,a+row,a+row+1);index.push(n+a,n+a+1,n+a+row,n+a+1,n+a+row+1,n+a+row);}
       loose([...at,...at],index,c,x,0,z,yaw,(u,v,d)=>.9+.16*d/depth,KIND.cloth);
     },
+    /** One shape used many times, a leaf or a petal: turned about y, then tipped, then rolled, and sized.
+        make() returns {position,index,normal}; the shape is worked out once for all models. */
+    form(key,make,x,y,z,yaw,pitch,roll,size,c,wear,made,spin=0){
+      if(!forms.has(key)){
+        const {position,index}=make(),g=new THREE.BufferGeometry();
+        g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setIndex(index);g.computeVertexNormals();forms.set(key,part(g));
+      }
+      const p=forms.get(key),{position:P,normal:N,n}=p;if(count+n>room)grow(count+n);
+      const {position,normal,color:C,spot,made:M}=store;tint.set(c);const {r,g,b}=tint;
+      turn.makeRotationFromEuler(angles.set(pitch,yaw,roll,'YXZ'));if(spin)turn.multiply(about.makeRotationY(spin));
+      const e=turn.elements;
+      for(let i=0,o=count*3;i<n;i++,o+=3){
+        const a=P[i*3],h=P[i*3+1],d=P[i*3+2],u=N[i*3],v=N[i*3+1],w=N[i*3+2],light=wear?wear(a,h,d):1;
+        position[o]=(e[0]*a+e[4]*h+e[8]*d)*size+x;position[o+1]=(e[1]*a+e[5]*h+e[9]*d)*size+y;position[o+2]=(e[2]*a+e[6]*h+e[10]*d)*size+z;
+        normal[o]=e[0]*u+e[4]*v+e[8]*w;normal[o+1]=e[1]*u+e[5]*v+e[9]*w;normal[o+2]=e[2]*u+e[6]*v+e[10]*w;
+        C[o]=r*light;C[o+1]=g*light;C[o+2]=b*light;
+      }
+      spot.set(p.spot,count*4);M.fill(madeOf(made??stuff??KIND.leaf,(parts*.6180339887)%1),count,count+n);
+      for(let i=0;i<p.index.length;i++)faces.push(p.index[i]+count);
+      count+=n;parts++;
+    },
+    /** How much has been drawn so far; move(from) sends every later point through at(x,y,z)->[x,y,z]. */
+    mark:()=>count,
+    move(from,at){const P=store.position;for(let i=from;i<count;i++){const q=at(P[i*3],P[i*3+1],P[i*3+2]);P[i*3]=q[0];P[i*3+1]=q[1];P[i*3+2]=q[2];}},
     ring:(x,y,z,r,wire,c,rx=0,ry=0,around=wire<.006?4:7)=>put(again('t'+r+'|'+wire+'|'+around,()=>part(new THREE.TorusGeometry(r,wire,around,r<.09?14:24))),c,x,y,z,rx,ry),
     oval:(x,y,z,rx,ry,rz,c,wear)=>put(again('o'+rx+'|'+ry+'|'+rz,()=>part(new THREE.SphereGeometry(1,Math.max(rx,ry,rz)<.03?6:16,Math.max(rx,ry,rz)<.03?4:10).scale(rx,ry,rz))),c,x,y,z,0,0,0,wear),
     lathe:(x,y,z,profile,c,wear,sides=24)=>put(again('l'+sides+'|'+profile,()=>{const g=new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),sides);g.normalizeNormals();return part(g);}),c,x,y,z,0,0,0,wear),

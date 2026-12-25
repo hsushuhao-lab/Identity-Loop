@@ -150,7 +150,7 @@ function teachingFloor(zone){
       },-14.3,1.05,0,{y:.755,solid:false,name:'Wing_OpenManual',data:doc('3F_MANUAL','翻看攤開的那本手冊','攤開的手冊',
         '院內印的緊急操作手冊，書背已經脫線。攤開的那一頁印著三個數字，用粗框框住。',
         '頁邊有人用鉛筆畫了一個問號，又寫：「這一頁舊了。新的寫在報修單上。」\n\n書是印的，問號是手寫的。')});
-      w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-14.3,3.1,P);w.put('plant-tall',K.plantTall,-12.65,2.8);
+      w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-14.3,3.1,P);w.put('plant-tall-money-1',K.plantTall('money',1),-12.65,2.8);
       w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-12.245,1.65,-4.35,-H);
       w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-21.575,1.7,-2.4,H);
     }});
@@ -174,7 +174,7 @@ function teachingFloor(zone){
         '下面有另一行，字比較重：「誰問過本人？」\n\n底下沒有人回答。')});
       w.put('board-frame',s=>{for(const y of [-.53,.53])s.box(0,1.62+y,0,2.35,.05,.05,0x76543b);for(const x of [-1.15,1.15])s.box(x,1.62,0,.05,1.1,.05,0x76543b);s.box(0,1.07,.05,2.3,.025,.1,0x76543b);for(let i=0;i<4;i++)s.box(-.6+i*.35,1.09,.05,.08,.016,.016,i%2?0xe3c58a:0xd9d8c9);},23.79,4.05,-H,loose);
       w.put('bookcase-wall-3',s=>K.bookcase(s,1.8,false,23),16.38,7.4,H);w.put('coat-stand',K.coatStand,16.75,8.95,0,{pad:-.05});
-      w.put('plant-tall',K.plantTall,23.35,8.85);
+      w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),23.35,8.85);
       window_(w,1.5,.95,19.0,9.275,P,3,false);window_(w,1.5,.95,21.3,9.275,P,5,true);
     }});
 }
@@ -240,7 +240,7 @@ function gallery(zone){
       [['夜班人員','一人一塊名牌\n簽到寫全名\n職稱不算'],['跨院天橋','夜間推床過橋\n警衛登記\n人數與姓名'],['評鑑年度','床數三十二\n手冊第三版\n待核']].forEach(([t,b],i)=>w.paper(panel(t,b),1.35,1.01,-14.6-i*2.2,1.72,3.255,P));
       w.paper(panel('那一年的夜班','合照洗了兩張\n一張在走廊\n一張找不到','#3a2a22'),1.35,1.01,-21.775,1.72,-1.0,H);
       w.put('gallery-seat',s=>{s.rounded(0,.42,0,1.6,.09,.46,.02,0x76543b);for(const x of [-.65,.65])s.box(x,.18,0,.08,.36,.4,0x2c3532);},-13.6,-3.15);
-      w.put('plant-tall',K.plantTall,-12.65,-1.0);
+      w.put('plant-tall-monstera-3',K.plantTall('monstera',3),-12.65,-1.0);
     }});
   addWing(zone,{id:'8f_auditorium',name:'舊禮堂',parent:'8f_history',rect:[-21.8,-11.8,-12.22,-3.72],shared:['south'],
     openings:[{axis:'x',at:-3.61,center:-17.2,width:1.7}],sign:{title:'舊禮堂',width:1.35},floor:'floor',dado:0x5d2f2c,
@@ -297,7 +297,7 @@ function handoverFloor(zone){
       }),1.9,.89,63.1,1.85,-5.175,0,{glow:true,name:'Wing_Timetable',data:doc('S1_TIMETABLE','看看牆上的班次表','跨院接駁班次表',
         '今晚最後一班是 094，23:40 開。再下一班停駛。',
         '094 那一列後面用鉛筆補了一句：「隨車文件一封。」\n\n要送去哪裡，寫了。要接的人叫什麼名字，沒有寫。')});
-      w.put('luggage',K.luggage,64.95,1.25,0);w.put('plant-tall',K.plantTall,57.65,1.3);w.put('bin',K.binSmall,65.45,-1.75);
+      w.put('luggage',K.luggage,64.95,1.25,0);w.put('plant-tall-ivy-1',K.plantTall('ivy',1),57.65,1.3);w.put('bin',K.binSmall,65.45,-1.75);
       window_(w,1.75,1.0,57.225,-1.6,H,1,false);
       w.paper(notice('候車請先登記','姓名、單位、去哪裡。'),.62,.44,65.755,1.65,-.4,-H);
     }});
@@ -348,7 +348,7 @@ function dayRoom(zone){
         '紙條背面是另一個人的字：「他不是不應，是聽不到。問他叫什麼，要蹲下來問。」\n\n椅子對著門口。他在等他女兒。')});
       for(const [i,z] of [-7.4,-4.6,-1.8,.55].entries())window_(w,2.1,1.2,92.775,z,-H,7+i,i===2);
       w.put('planter-24',s=>K.planterBox(s,2.4),92.5,-2.0,-H);
-      w.put('television',K.television,90.5,-8.9);w.put('bench-3',row(3),90.5,-6.75,P);w.put('plant-tall',K.plantTall,88.8,-8.7);
+      w.put('television',K.television,90.5,-8.9);w.put('bench-3',row(3),90.5,-6.75,P);w.put('plant-tall-dracaena-1',K.plantTall('dracaena',1),88.8,-8.7);
       w.asset('plant',84.72,-1.0,0,[.72,.72,.72],.62,.62,1);w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),87.6,1.58,P);
       // Isolation ante-room: one more door nobody opens.
       w.put('sink-unit',s=>K.sinkUnit(s),85.0,-8.92);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,84.5,-8.0);

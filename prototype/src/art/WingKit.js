@@ -1,7 +1,8 @@
 // WingKit.js - furniture for the added rooms. Every piece is one merged mesh
 // with painted vertices: origin on the floor, front towards +Z, metres.
 import {printed} from './LiftLanding.js';
-import {bed,books,carton,clipboard,coatHung,easyChair,foliagePot,linens,mug,papers,seating,wheelchair} from './FinishPieces.js';
+import {potted,trough} from './Greenery.js';
+import {books,carton,clipboard,coatHung,easyChair,linens,mug,papers,seating,wheelchair} from './FinishPieces.js';
 
 export const C={enamel:0x566a64,pale:0x8c9c94,cream:0xc4bda6,bone:0xbfbaa6,oak:0x76543b,walnut:0x4a3528,lip:0x8a6d4b,brass:0x9c8450,
   steel:0x98a19b,chrome:0xa9b1ab,iron:0x2b3230,dark:0x1b201e,red:0x7d3b31,wine:0x693a33,blue:0x495f6b,navy:0x2d3b45,linen:0xb0b3a4,
@@ -60,7 +61,8 @@ export const bookcase=(s,w=2.2,double=true,seed=1)=>{
   }
   for(const x of [-w/2-.026,w/2+.026]){s.box(x,1.5,0,.008,.13,.22,brass);s.box(x*1.004,1.5,0,.008,.1,.19,cream);}
 };
-export const plantTall=s=>foliagePot(s,1.62);
+/** A tall plant for a corner: which one, and how far its leaves may reach. */
+export const plantTall=(kind='money',seed=1)=>s=>potted(s,kind,seed,1,[.42,.55,.45,.45]);
 export const coatStand=s=>{
   s.of('wood');s.cylinder(0,.92,0,.019,.027,1.72,walnut);s.oval(0,1.80,0,.03,.036,.03,walnut);
   for(let i=0;i<4;i++){const a=i*1.571+.4,x=Math.sin(a),z=Math.cos(a);s.of('wood');s.tube([[x*.02,.24,z*.02],[x*.13,.17,z*.13],[x*.25,.02,z*.25]],.017,walnut,6);s.of('metal');s.tube([[x*.02,1.66,z*.02],[x*.10,1.63,z*.10],[x*.135,1.70,z*.135]],.007,brass,5);}
@@ -369,7 +371,7 @@ export const telescope=s=>{s.cylinder(0,.06,0,.2,.24,.12,iron);s.cylinder(0,.62,
 export const planterBox=(s,w=1.8)=>{
   s.of('paint');s.box(0,.25,0,w,.46,.42,0x5a7069);for(const x of [-w/2+.03,w/2-.03])for(const z of [-.18,.18])s.box(x,.27,z,.05,.5,.05,0x4c5f59);
   s.of('metal');s.box(0,.49,.215,w+.04,.035,.035,brass);s.box(0,.49,-.215,w+.04,.035,.035,brass);for(const e of [-1,1])s.box(e*(w/2+.002),.49,0,.035,.035,.42,brass);
-  s.of('rubber');s.box(0,.455,0,w-.05,.04,.37,0x241c16);s.of();bed(s,w,.36,.47,w*7);
+  s.of('rubber');s.box(0,.455,0,w-.05,.04,.37,0x241c16);s.of();trough(s,w-.08,.34,.475,Math.round(w*7),[.25,.46,w/2+.04,w/2+.04]);
 };
 export const ironBed=s=>{for(const x of [-1,1]){for(const z of [-.42,.42])s.cylinder(x,.5,z,.022,.022,1.0,0x9aa39b);s.box(x,.98,0,.04,.04,.88,0x9aa39b);for(let i=0;i<6;i++)s.box(x,.72,-.3+i*.12,.014,.5,.014,0x9aa39b);}for(const z of [-.42,.42])s.box(0,.42,z,2,.05,.04,0x9aa39b);s.rounded(0,.53,0,1.92,.15,.84,.04,0xb7b19a);s.rounded(-.72,.65,0,.38,.11,.58,.04,0xc6c0a8);for(const x of [-.25,.5]){s.box(x,.612,0,.08,.012,.88,0x4a3a2c);s.box(x,.625,.12,.1,.03,.07,brass);}s.box(1.03,.62,0,.02,.2,.3,cream);};
 

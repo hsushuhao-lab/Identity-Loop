@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
-import {foliage} from './HospitalGardens.js';
+import {trough} from './Greenery.js';
 import {T,carton,clipboard,coatHung,linens,mug,papers,seating,sofa} from './FinishPieces.js';
 
 // What stands in the middle of each lift hall, in the hall's own coordinates:
@@ -169,7 +169,7 @@ export function furnishLiftHall(zone,id,root){
     // The other side leaves z=0 free too: on the wards that is the way to the duty room.
     group.position.z=!painted?.62-span.min.z:id==='first_campus_2f'?.34-span.max.z:(campus==='first'?.62:-.42)-span.min.z;
     group.updateWorldMatrix(true,false);claim(group,0,{lounge:[1.28,-.78,.92],gurneys:[0,-.95,1.05]}[kind]);
-    if(kind==='planted')for(const x of [-.6,.6]){const green=foliage(group,'garden');green.scale.set(.6,.8,.62);green.position.set(x,.23,0);}
+    if(kind==='planted')addModel(group,'hall-greens-'+campus,s=>trough(s,2.3,.36,.672,campus==='first'?1:4,[.46,.46,1.24,1.24])).name='Garden_Foliage';
     if(kind==='vitrine'){
       const glass=new THREE.Mesh(new THREE.BoxGeometry(2.24,.72,.88),new THREE.MeshStandardMaterial({color:0x9fc3ba,roughness:.18,transparent:true,opacity:.13,depthWrite:false}));
       glass.position.y=1.18;glass.name='VitrineGlass';group.add(glass);
