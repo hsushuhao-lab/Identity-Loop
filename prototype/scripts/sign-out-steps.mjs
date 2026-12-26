@@ -30,6 +30,8 @@ async function evidenceFor(page,identity,mobile){
 
 /** Nobody is offered a list of names: characters to set one with, and the roll only when it is asked for. */
 export async function checkCandidates(page){
+  // The instructions lie on top the first time.
+  await reachBoard(page);
   assert.equal(await page.locator('.sign-out input').count(),0,'nothing to tick and nothing to type');
   const shown=await page.locator('.sign-out').innerText();
   for(const {name} of CANDIDATES)assert(!shown.includes(name),'the terminal offers a name');
