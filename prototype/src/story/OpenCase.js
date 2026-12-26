@@ -63,8 +63,8 @@ export function chapter(log,role){
  const next=chapters.find(([id])=>!Object.hasOwn(log,id));
  return next?{id:next[0],title:next[1]}:{title:'終章　夜班點名'};
 }
-export const zones={'11':'first_campus_1f','12':'first_campus_2f','13':'first_campus_3f','14':'first_campus_4f','18':'first_campus_8f','B':'skybridge','21':'second_campus_1f','22':'second_campus_2f','25':'second_campus_5f'};
-export const floors={'11':'一院 1F','12':'一院 2F','13':'一院 3F','14':'一院 4F','18':'一院 8F','B':'天橋','21':'二院 1F','22':'二院 2F','25':'二院 5F'};
+export const zones={'11':'first_campus_1f','12':'first_campus_2f','13':'first_campus_3f','14':'first_campus_4f','15':'first_campus_5f','17':'first_campus_7f','18':'first_campus_8f','B':'skybridge','21':'second_campus_1f','22':'second_campus_2f','25':'second_campus_5f'};
+export const floors={'11':'一院 1F','12':'一院 2F','13':'一院 3F','14':'一院 4F','15':'一院 5F','17':'一院 7F','18':'一院 8F','B':'天橋','21':'二院 1F','22':'二院 2F','25':'二院 5F'};
 export const signals={
  training:['FLOOR6_STETHOSCOPE_SEARCH','FLOOR6_STETHOSCOPE_INSPECT'],
  dispatch:['CHEN_DISPATCH_BOARD','CHEN_DRIVER_LOG'],
