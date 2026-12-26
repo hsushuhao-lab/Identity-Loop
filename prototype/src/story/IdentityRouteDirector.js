@@ -21,6 +21,7 @@ import { callLead, callState } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { traceLead } from './Xiaoman.js';
+import { pianoLead } from './FourHands.js';
 import { recall } from './TheyRemember.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
 import { soundManager } from '../audio/SoundManager.js';
@@ -1028,7 +1029,7 @@ export class IdentityRouteDirector {
     this.objectiveZone=this.worldRouter.activeZoneId;
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
-    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave);
+    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave);
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;
@@ -1058,6 +1059,7 @@ export class IdentityRouteDirector {
       ...(legend?[{id:'night-rule',state:'optional',text:legend}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:person}]:[]),
       ...(trace?[{id:'seventeen',state:'optional',text:trace}]:[]),
+      ...(piano?[{id:'four-hands',state:'optional',text:piano}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])].map(item=>({...item,tie:SIDE_TIES[item.id]||''}))
     ]);
   }

@@ -1676,3 +1676,23 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
 
 /* The same minute as each doctor believed it, under their name in the ledger. */
 .identity-ledger-minute { display: block; margin-top: 6px; font-size: 14px; line-height: 1.7; opacity: .86; white-space: normal; }
+
+/* The two pianos (ui/PianoKeys.js). */
+#piano-keys { z-index: 400; display: grid; place-items: center; padding: 14px; background: #050c0bd9; }
+#piano-keys section { box-sizing: border-box; display: grid; gap: 10px; width: min(760px, 100%); max-height: 100%; overflow-y: auto; padding: 22px 26px 18px; color: var(--il-parchment); background: var(--il-panel-solid); border: 1px solid var(--il-brass-lo); border-top: 2px solid var(--il-brass); border-radius: var(--il-radius); box-shadow: var(--il-shadow); font: 400 17px/1.7 var(--il-font-body); text-align: left; }
+#piano-keys :is(h2, p) { margin: 0; }
+#piano-keys h2 { font-size: 20px; }
+.piano-sheet p { padding: 6px 14px; color: #2b2a26; background: linear-gradient(110deg, #dbcba6, #f0e5c9 78%, #d8c69c); border-radius: 2px; font: 600 18px/1.7 var(--il-font-title); }
+.piano-sheet p + p { margin-top: 6px; }
+.piano-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: min(230px, 38vh); padding: 10px 10px 12px; background: #17130f; border-radius: 4px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.piano-key { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding: 0 0 10px; cursor: pointer; border: 0; touch-action: none; }
+.piano-key.white { color: #3a342a; background: linear-gradient(#d8d0b8, #f3ecd8 30%, #efe7d0); border-radius: 0 0 4px 4px; box-shadow: inset 0 -6px 0 #cfc6ac; }
+.piano-key.white b { font: 700 24px/1.2 var(--il-font-title); }
+.piano-key small { font: 500 12px/1.2 system-ui, sans-serif; opacity: .62; }
+.piano-key.black { position: absolute; z-index: 1; left: calc(10px + (100% - 20px) / 8 * var(--after)); top: 10px; width: calc((100% - 20px) / 8 * .6); height: 58%; transform: translateX(-50%); color: #cfc6ac; background: linear-gradient(#2c2620, #0f0c0a); border-radius: 0 0 3px 3px; }
+.piano-key.white.down { background: #d9cfb2; box-shadow: inset 0 -2px 0 #b9ae8e; }
+.piano-key.black.down { background: #3a3129; }
+.piano-key:focus-visible { outline: 2px solid var(--il-brass-hi); outline-offset: -3px; }
+#piano-keys footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.touch-mode #piano-keys .piano-key small, .touch-mode #piano-keys footer small { display: none; }
+@media (max-height: 480px) { #piano-keys section { gap: 6px; padding: 12px 18px; font-size: 15px; } .piano-board { height: 42vh; } .piano-sheet p { padding: 3px 12px; font-size: 16px; } }

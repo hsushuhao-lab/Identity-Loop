@@ -118,6 +118,6 @@ worldRouter.activeZoneId='first_campus_8f';
 director.renderObjective();
 assert.match(board[0].text,/合照/);
 assert.doesNotMatch(board[0].text,/第一院區|（/,'a floor is named only from another one');
-assert.deepEqual(board.slice(1).map(item=>item.id),['night-interview','seventeen'],'no lead points at a paper that is gone');
+assert.deepEqual(board.slice(1).map(item=>item.id),['night-interview','seventeen','four-hands'],'no lead points at a paper that is gone');
 assert.doesNotMatch(board[1].text,/支線|病友畫廊|失物匣/);
 console.log('PASS 4 roles × 4 page patterns, tape sides, optional leads, persistence and B2 responses');

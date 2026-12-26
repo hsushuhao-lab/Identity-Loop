@@ -261,11 +261,6 @@ function gallery(zone){
       },-20.83,-7.8,H);
       w.put('lectern',K.lectern,-20.45,-9.3,H,{y:.365,solid:false});
       w.paper(words(1024,120,c=>{c.fillStyle='#8d2f25';c.fillRect(0,0,1024,120);c.fillStyle='#ecd9a0';c.font='bold 62px serif';c.textAlign='center';c.fillText('青嶺醫療中心　評鑑說明會',512,82);}),3.6,.42,-21.38,2.5,-7.8,H);
-      w.put('piano',s=>{
-        s.box(0,.62,0,1.45,1.2,.55,0x2a1a14);s.box(0,1.23,0,1.5,.04,.6,0x3b241b);s.box(0,.72,.36,1.4,.06,.22,0x2a1a14);s.box(0,.755,.37,1.28,.012,.15,0xd8ccaa);
-        for(let i=0;i<25;i++)if(![2,6,9,13,16,20,23].includes(i))s.box(-.6+i*.05,.77,.33,.022,.02,.09,0x14100e);
-        s.box(0,1.0,.285,.7,.22,.012,0x3b241b);for(const x of [-.6,.6])s.box(x,.35,.4,.08,.7,.08,0x2a1a14);
-      },-12.62,-6.6,-H);
       w.paper(words(520,300,c=>{
         c.fillStyle='#3a3a30';c.font='bold 34px serif';c.fillText('說明會座位表',24,48);
         for(let i=0;i<8;i++){const x=28+(i%4)*120,y=80+Math.floor(i/4)*100;c.strokeStyle='#6d6654';c.lineWidth=3;c.strokeRect(x,y,104,80);c.fillStyle='#b7ab8a';if(i<7)c.fillRect(x+10,y+24,84,30);}

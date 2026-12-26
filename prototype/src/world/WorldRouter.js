@@ -2,6 +2,7 @@ import {groupContactShadows} from '../art/ShadowBudget.js';
 import {installGardens} from '../art/HospitalGardens.js';
 import {installExplorationProps} from '../art/ExplorationProps.js';
 import {hangTraces} from '../art/SeventeenWalls.js';
+import {installPianos} from '../art/Pianos.js';
 // WorldRouter.js - Milestone M13: Central Scene/Zone Router, Traversal Verification & Debug Spawns
 import * as THREE from 'three';
 import { applyZoneLighting } from '../art/VisualProfile.js';
@@ -188,6 +189,7 @@ export class WorldRouter {
     furnishWards(this.activeZoneInstance);
     furnishSparePlaces(this.activeZoneInstance,zoneId);
     hangTraces(this.activeZoneInstance,zoneId);
+    installPianos(this.activeZoneInstance,zoneId);
     embodyFurniture(this.activeZoneInstance);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
 

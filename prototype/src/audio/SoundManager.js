@@ -488,6 +488,21 @@ export class SoundManager {
     }
   }
 
+  /** One key of a piano: 1 to 8 are the white keys of an octave, halves the black ones. */
+  playPianoNote(step,{point=null,level=1}={}) {
+    if(!this.isAudioReady())return false;
+    try{
+      const semis=[0,2,4,5,7,9,11,12],low=Math.floor(step),midi=60+semis[Math.max(0,Math.min(7,low-1))]+(step%1?1:0),f=440*2**((midi-69)/12);
+      const ctx=this.ctx,t=ctx.currentTime,out=this.incidentBus(point,3.2,.9),far=!!point;
+      for(const [k,amp,decay] of [[1,.20,2.6],[2,.085,1.7],[3,.042,1.1],[4,.020,.8],[5,.010,.5]]){
+        const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=f*k*(1+.00035*k*k);
+        gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(amp*level*(far&&k>2?.4:1),t+.006);gain.gain.exponentialRampToValueAtTime(.0002,t+decay);
+        osc.connect(gain);gain.connect(out);osc.start(t);osc.stop(t+decay+.05);
+      }
+      return true;
+    }catch{return false;}
+  }
+
   playComputerBeep() {
     if (!this.isAudioReady()) return;
     try {

@@ -83,6 +83,7 @@ const SIGNS=[
   ['the badges of the two who are up in the open ward',/^青嶺醫療中心(阿坤工務|老蔡推床員)$/],
   ['the salon: whose turn it was that afternoon, one of them only 「醫師」, and her badge',/^14:30洗＋剪507阿嬤15:10剪洗衣房16:05剪「醫師」16:40剃頭＿＿＿$|^青嶺醫療中心寶珠姨理髮部$/],
   ['what number seventeen left on the walls (Xiaoman.js)',/^(過號未領017|十分鐘|四歲五歲六歲七歲劉小滿)$/],
+  ['the page for four hands and the plate on the grand (FourHands.js)',/^院慶四手聯彈[\di]+$|^院慶紀念夜班全體同仁合送$/],
   ['0217 written in the sand, a figure at a time, and the date on the microfilm',/^(00|22|11|77|十月十二日四樓)$/],
   ['what comes out of it',/^飲水機$/],
   ['which desk does what',/掛號|批價|領藥|門診藥局|門診診間|請先取號|看診中|看診號|自動報到|夜間候位|過號重播|候診|正門|夜間門診|急診檢傷與護理站|急診醫學部|警衛|管制|監控室|總醫師辦公室|行政辦公室|夜間寄物室|寄物卡|家屬等候處|車輛封存區|兩院區地下|臨床技能中心|值勤聯絡|調度室|工務電梯|逃生門|封存|覆核|出院章移交簿|後勤|CHINGLING|急診初診／視檢|到院先報姓名|檢傷櫃台|急診醫師診療研究室|^0\d留觀床$|行政課|值勤名冊|夜班志工|工務專用/],

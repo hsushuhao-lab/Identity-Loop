@@ -2,6 +2,8 @@ import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
 import {inspectCall} from './story/LastCall.js';
 import {callFather,fatherCalled,fatherNamed,findTrace,hasAsked,traceById} from './story/Xiaoman.js';
 import {askName} from './ui/NameCall.js';
+import {playPiano} from './ui/PianoKeys.js';
+import {PIANO_TEXT,duetPages,findHalf,playedDuet,playedFirst} from './story/FourHands.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
@@ -310,6 +312,21 @@ export function installInteractions(runtime,events) {
           if(answer.ok)worldRouter.activeZoneInstance?.showLastCall?.('named');
           uiManager.showDialogue([...answer.pages],()=>{if(answer.ok)fatherCalled(identityManager);identityRouteDirector.renderObjective();done();});
         }:null);
+      return;
+    }
+    if(interactable.type==='piano'){
+      const run=identityLoopMode&&!exploring?identityManager:null,which=interactable.which;
+      if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||run&&(identityRouteDirector.busy||run.runSave.runEnded))return;
+      controller.enabled=false;controller.resetInput();
+      const zone=worldRouter.activeZoneInstance;if(which==='hall')zone.hallPiano?.lift();
+      const news=run&&which==='hall'&&findHalf(run);
+      const heard=await playPiano(which,run);
+      if(which==='hall')interactable.label=PIANO_TEXT.hall.again;
+      const done=()=>{identityRouteDirector?.renderObjective?.();uiManager.onTerminalClose();};
+      if(heard==='duet'){soundManager.playPianoNote(1,{point:zone.hallPiano?.point||null,level:.7});uiManager.showDialogue(duetPages(run),()=>{playedDuet(run);done();});return;}
+      done();
+      if(heard==='first'){setTimeout(()=>soundManager.playPianoNote(5,{level:.35}),500);playedFirst(run);uiManager.showSubtitle('內心',PIANO_TEXT.answered,5200);}
+      else if(news)uiManager.showSubtitle('內心',PIANO_TEXT.found,5200);
       return;
     }
     if(interactable.type==='x17_trace'){

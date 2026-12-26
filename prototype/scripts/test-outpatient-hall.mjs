@@ -70,8 +70,8 @@ for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_P
 }
 // Optional exploration props: each needs a free standing spot in front of it and
 // must be the first thing a ray from that spot meets.
-for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace'].includes(item.userData.type))){
-  const {id}=o.userData,entry=o.userData.entry||{x:o.position.x,z:o.position.z,yaw:o.rotation.y};
+for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace','piano'].includes(item.userData.type))){
+  const {id,type}=o.userData,w=o.getWorldPosition(new THREE.Vector3()),entry=o.userData.entry||{x:w.x-(type==='piano'?1.0:0),z:w.z+(type==='piano'?.1:0),yaw:o.rotation.y};
   const x=entry.x+Math.sin(entry.yaw)*.95,z=entry.z+Math.cos(entry.yaw)*.95;
   clear(id+' viewing area',x,z);
   const eye=new THREE.Vector3(x,1.7,z),box=new THREE.Box3().setFromObject(o),aim=new THREE.Vector3();
@@ -79,7 +79,7 @@ for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace'].incl
   for(const fx of [.5,.3,.7])for(const fy of [.5,.75,.25]){
     aim.set(box.min.x+(box.max.x-box.min.x)*fx,box.min.y+(box.max.y-box.min.y)*fy,box.min.z+(box.max.z-box.min.z)*fx);
     const hit=new THREE.Raycaster(eye,aim.sub(eye).normalize(),0,2.6).intersectObject(root,true)
-      .find(h=>h.object.visible&&h.object.material.visible&&h.object.material.opacity>.3);
+      .find(h=>type==='piano'&&h.object===o||h.object.visible&&h.object.material.visible&&h.object.material.opacity>.3);
     if(hit&&(hit.object===o||hit.object.parent===o)){seen=true;break;}
   }
   assert(seen,id+' cannot be aimed at from in front');
