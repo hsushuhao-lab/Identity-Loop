@@ -29,7 +29,9 @@ const expected=process.env.GITHUB_SHA;
 assert(expected,'GITHUB_SHA is required; do not verify against an unspecified release');
 await mkdir('qa-results',{recursive:true});
 let observed=null,lastError=null,verified=false;
-for(let attempt=1;attempt<=90;attempt++){
+// The deployment runs every Node check first and takes about twelve minutes; this waits for twenty.
+const ATTEMPTS=240;
+for(let attempt=1;attempt<=ATTEMPTS;attempt++){
  try{
   const url=new URL('build-info.json',base);url.searchParams.set('verify',`${expected}-${attempt}`);
   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -52,7 +54,7 @@ for(let attempt=1;attempt<=90;attempt++){
   lastError=`Expected ${expected}, observed ${observed.commit}`;
  }catch(e){lastError=e.message;}
  console.log(`Pages propagation check ${attempt}: ${lastError}`);
- if(attempt<90)await new Promise(r=>setTimeout(r,5000));
+ if(attempt<ATTEMPTS)await new Promise(r=>setTimeout(r,5000));
 }
 if(!verified){
  await writeFile('qa-results/live-build.json',JSON.stringify({verdict:'FAIL',expected,observed,error:lastError},null,2));
