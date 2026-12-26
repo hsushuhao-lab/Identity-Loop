@@ -21,14 +21,15 @@ export function buildVerticalCore(zone,zoneId){
  buildNightNoteBay(zone,zoneId,local);
  walls.build();zone.gf.buildFloor(root,local.walkables,0,0,0,16,8,m.floorTile);zone.gf.buildCeiling(root,0,3.2,0,16,8);
  for(const x of [-4,4])zone.gf.buildCeilingLight(root,x,3.15,0,.8,9);
- // One shared two-leaf lift model; call panel stays on the right wall, never on a leaf.
+ // One shared two-leaf lift model. The call panel stays on the right wall; the doors answer as well.
  for(const x of [-1.2,1.2])solid(root,m.stainless,[x,1.25,3.78],[.12,2.5,.15]);
  solid(root,m.stainless,[0,2.5,3.78],[2.52,.10,.15]);
- for(const x of [-.56,.56])solid(root,m.metal,[x,1.2,3.81],[1.10,2.4,.09]);
+ const leaves=[-.56,.56].map(x=>solid(root,m.metal,[x,1.2,3.81],[1.10,2.4,.09]));
  solid(root,m.stainless,[0,.02,3.72],[2.5,.04,.28]);
  const panel=new THREE.Group();panel.position.set(1.65,1.23,3.72);panel.rotation.y=Math.PI;root.add(panel);
  const hit=solid(panel,m.metal,[0,0,0],[.2,.42,.09]);
  hit.userData={interactable:true,id:`${zoneId}_elevator`,type:'elevator',kind:'elevator',label:'電梯：選擇樓層'};zone.interactables.push(hit);
+ leaves.forEach((leaf,i)=>{leaf.userData={...hit.userData,id:`${hit.userData.id}_leaf_${i?1:-1}`,doorLeaf:true};zone.interactables.push(leaf);});
  const button=new THREE.Mesh(new THREE.CircleGeometry(.047,20),new THREE.MeshBasicMaterial({color:0xffb326}));button.position.z=.051;hit.add(button);
 
  // Identy Loop Zhang route: the 6F foreshadow is read from the real elevator

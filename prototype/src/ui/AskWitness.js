@@ -11,8 +11,7 @@ export function speakerRole(label){
   if(/床頭分機/.test(label)&&!/(404|408|504)/.test(label))return 'patient';
   const key=portraitFor(label);
   if(key==='security/night-desk')return 'security';
-  if(key===5)return 'technician';
-  return typeof key==='string'?key.replace('witnesses/',''):undefined;
+  return typeof key==='string'&&key.startsWith('witnesses/')?key.slice(10):undefined;
 }
 
 // Questions live inside their conversation. They never advance the page,

@@ -108,7 +108,7 @@ try{
     await page.locator('#btn-close-archive').tap();
     return{...approach,arrived:end.position,title};
   });
-  await check('the nursing station exit can be used from its leaf and the middle of its lit reader',async()=>{
+  await check('the nursing station exit opens from its leaf, and from the middle of its lit reader',async()=>{
     const picked=[];
     for(const aim of ['leaf','LED']){
       await setup('first_campus_4f',[3.41,1.7,-7.16],[3.38,1.4,-8.6]);
@@ -120,7 +120,7 @@ try{
         return {aim,id:c.currentInteractable?.doorId,label:c.currentInteractable?.label};
       },aim));
       assert.equal(picked.at(-1).id,'first_station_ward',aim);
-      assert.match(picked.at(-1).label,/讀卡機/);
+      assert.equal(picked.at(-1).label,'刷卡開門');
       if(aim==='leaf')await page.keyboard.press('e');else await page.locator('#touch-interact').tap();
       assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.accessDoors.first_station_ward.closed),false);
     }

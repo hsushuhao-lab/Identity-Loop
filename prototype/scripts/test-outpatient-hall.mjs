@@ -43,7 +43,7 @@ for(const [prefix,x,z] of [
   ['call:bag',9.9,-1.42],['OPD_NIGHT_DISPENSER',6.72,4.22],['1F_INFO_MAP',1.59,-1.8],['staff:volunteer',1.24,-1.13],
   ['IDENTITY_GUARD_REFLECTION_PHOTO',-11.54,6.5],['OLD_GUARD_POST',-9.06,2.12],
   ['MEMORY_M7_GUARD_0217',-12.45,2.65],
-  ['first_campus_1f_elevator',-6.35,14.3],
+  ['first_campus_1f_elevator',-6.35,14.3],['first_campus_1f_elevator_leaf_-1',-8.56,13.8],['first_campus_1f_elevator_leaf_1',-7.44,13.8],
   ['FOUND_ITEM_first_campus_1f',-11.25,10.1],
   ['WATER_1F_LOBBY',-12.7,6.62],['DRINKS_first_campus_1f',12.75,5.9],['WATER_1F_CLINICS',11.2,-17.7],['CLINIC_VIEWER_03',6.0,-11.1],['MOMENT_SHOP_OVEN',15.2,13.75],['MOMENT_PRAYER_BOWL',2.4,10.3],['MOMENT_RECORDS_SHELF',-20.3,-4.3],['MOMENT_KITCHEN_LINE',21.6,13.45],['MOMENT_MUSALLA_SHOES',-1.2,17.6],['MOMENT_MUSALLA_WATER',-.95,18.25],['CHECKUP_SCALE',24.4,3.9],['CHECKUP_EYES',20.75,5.62],['CLINIC_XYLOPHONE_05',8.6,-17.24]
 ]){

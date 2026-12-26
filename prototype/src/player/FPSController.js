@@ -533,7 +533,7 @@ export class FPSController {
     const wasWalking=this.autoMoveOrigin==='touch';
     this.autoMoveTarget = null;
     this.tabletopPath=null;
-    this.autoMoveFocus=null;this.autoMoveOrigin=null;this.autoMoveElapsed=0;
+    this.autoMoveFocus=null;this.autoMoveOrigin=null;this.autoMoveElapsed=0;this.autoMovePress=false;
     if(wasWalking)this.onInputState?.();
   }
 
@@ -556,7 +556,10 @@ export class FPSController {
     if(!picked||tapBoundaryAt(this,picked.point.x,picked.point.z))return false;
     this.velocity.set(0,0,0);this.autoMoveOrigin='touch';this.autoMoveFocus=picked.focus;
     this.autoMoveTarget=picked.point;this.autoMoveTarget.y=this.position.y;
-    this.autoMoveStopDistance=picked.stopDistance;return true;
+    this.autoMoveStopDistance=picked.stopDistance;
+    // A finger on a door means the door: it is opened as soon as it is in reach. Everything else waits for the button.
+    if(picked.focus?.object.userData.doorLeaf){this.autoMovePress=true;this.autoMoveStopDistance=2.1;}
+    return true;
   }
 
   update(delta) {
@@ -631,8 +634,10 @@ export class FPSController {
       if (distance <= this.autoMoveStopDistance) {
         if(this.tabletopPath?.length)this.autoMoveTarget=this.tabletopPath.shift();
         else{
+          const press=this.autoMovePress;
           if(this.autoMoveOrigin==='touch')this.faceTapTarget();
           this.cancelAutoMove();
+          if(press){this.updateRaycast();if(this.currentInteractable?.doorLeaf){this.interact();return;}}
         }
       } else {
         toTarget.normalize();
@@ -779,7 +784,6 @@ export class FPSController {
 
     // Only test full scene geometry when an action is under the reticle.
     const candidates=this.interactables.filter(o=>o?.isObject3D&&o.userData?.interactable);
-    for(const leaf of this.readerDoors||[])if(leaf.tapDoorHandles)candidates.push(leaf);
     const potential=this.raycaster.intersectObjects(candidates,true).find(h=>visibleInWorld(h.object));
     let foundInteractable=null,litSurface=null;this.aimDistance=null;
     if(potential){

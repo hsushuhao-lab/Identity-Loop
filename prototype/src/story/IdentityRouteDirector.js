@@ -44,7 +44,7 @@ const ZONE_LABELS=Object.freeze({
 const DIRECTIONS=Object.freeze({
   IDENTITY_4F_NURSE_STATION:'看向 409 封條，玻璃下方亮橘燈的呼叫盤按 E。也可用靠窗的白色螢幕。',
   IDENTITY_SECOND_5F_NURSE_STATION:'刷開第一道鐵門，走到第二道門再按 E，護理師會來接你。若門已開，可直接用左邊靠窗的白色螢幕。',
-  BED33_409_SEALED:'找藥車旁有黃鈕的玻璃門，刷卡到 408 對面，沿玻璃牆外側走。貼黃封條的門就是 409。',
+  BED33_409_SEALED:'對著藥車旁的玻璃門按 E，出去就是 408 對面，沿玻璃牆外側走。貼黃封條的門就是 409。',
   BED33_ASSIGNMENT:'護理站雙扇門旁那排桌子走到底，藍綠資料夾旁那張單子。',
   DUTY_LOG:'進 316，走到桌燈下。簿子攤在桌上。',
   credential_drawer_316:'繞到書桌電話那一側，桌下帶兩個把手的木抽屜。也可以直接用左邊的白色螢幕。',
@@ -980,9 +980,9 @@ export class IdentityRouteDirector {
     if(away){
       if(away==='phantom_6f')return this.manager.currentIdentity==='ZHOU'?'回到電梯廳，搭一般電梯到四樓。':'回到電梯廳，搭一般電梯到一樓。';
       if(here==='first_campus_4f'&&away==='first_campus_2f')return '從值班室出門左轉，或從護理站穿過雙扇門。搭電梯到二樓急診。';
-      if(here==='first_campus_3f'&&away==='first_campus_4f')return '電梯在白色「夜間聯絡」板對面。對準亮燈的按鈕按 E，選四樓。';
+      if(here==='first_campus_3f'&&away==='first_campus_4f')return '電梯在白色「夜間聯絡」板對面。對著電梯門按 E，選四樓。';
       if(here==='phantom_6f')return '回到入口電梯按 E。';
-      if(here==='first_campus_4f'||here==='second_campus_5f')return '從護理站穿過櫃台後方的雙扇門就到電梯。若還在病房外，先找藥車旁有黃鈕的玻璃門回站。';
+      if(here==='first_campus_4f'||here==='second_campus_5f')return '從護理站穿過櫃台後方的雙扇門就到電梯。若還在病房外，先從藥車旁的玻璃門回站。';
       if(here==='skybridge')return '走向第一院區，穿過八樓院史長廊到電梯。';
       if(here==='first_campus_8f'&&away==='first_campus_3f')return '沿院史長廊往電梯方向走，搭到三樓找 316。';
       if(away==='first_campus_3f')return '搭電梯到第一院區三樓。';
@@ -1002,8 +1002,8 @@ export class IdentityRouteDirector {
     const point=target?.getWorldPosition?.(new THREE.Vector3())||target?.position;
     const id=binding.id||binding.type;
     const note=this.step==='M9'?'從電話那側繞過前桌，走到最裡面。對右邊黑底綠字的舊終端按 E。'
-      :id==='408C_BED_PLAQUE'?'對藥車旁亮黃鈕的玻璃門按 E。出門右轉，沿右牆越過貼封條的 409，進隔壁 408。對病人或 C 床牌按 E。'
-      :id==='SECOND_CHEST_PATIENT'?(binding.transfer||this.beatIndex>1?'留在 504，對準 B 床按 E。':'刷開藥車旁有黃鈕的玻璃門，沿右牆走過 509、508 到活動區。面向紙船後方那排病房，最左邊是 504，進去找 B 床。')
+      :id==='408C_BED_PLAQUE'?'對著藥車旁的玻璃門按 E。出門右轉，沿右牆越過貼封條的 409，進隔壁 408。對病人或 C 床牌按 E。'
+      :id==='SECOND_CHEST_PATIENT'?(binding.transfer||this.beatIndex>1?'留在 504，對準 B 床按 E。':'打開藥車旁的玻璃門，沿右牆走過 509、508 到活動區。面向紙船後方那排病房，最左邊是 504，進去找 B 床。')
       :DIRECTIONS[id]||'';
     if(!point)return note;
     const {position,yaw}=this.controller;

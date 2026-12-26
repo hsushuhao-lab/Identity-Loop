@@ -80,8 +80,9 @@ for(const room of zone.roomAreas.filter(r=>r.kind==='ward')){
 for(const id of ['first_ward','first_ward_inner','first_ward_glass','first_station_ward']){
   const door=zone.accessDoors[id];
   if(!door)continue;
-  assert(door.readerSensor,`${id} must interact at the jamb reader, not the door leaf`);
-  assert(door.leaves.every(leaf=>leaf.userData.interactable===false),`${id} leaves must not be fake reader targets`);
+  // The whole door answers, and the reader beside it still does.
+  assert(door.readerSensor?.userData.interactable,`${id} keeps its jamb reader`);
+  assert(door.leaves.every(leaf=>leaf.userData.interactable&&leaf.userData.doorId===id&&leaf.userData.label===door.readerSensor.userData.label),`${id} opens by pressing the door itself`);
 }
 
 // 3F: admin door swings inward and 21:17 checkpoint is a two-step visible interaction.

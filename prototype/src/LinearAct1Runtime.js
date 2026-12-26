@@ -327,11 +327,11 @@ export function createLinearRuntime(runtime,events,helpers) {
         registerBed33Clue('KNOCK_408C_49');
         worldRouter.activeZoneInstance?.setDutyDoorClosed?.(true);
         uiManager.showDialogue([
-          {speaker:'408C 老先生',text:'「隔壁有人敲牆，固定四下，停一下，再九下。」'},
+          {speaker:'408C 病人',text:'「隔壁有人敲牆，固定四下，停一下，再九下。」'},
           {speaker:'值班醫師',text:'「只有敲擊聲嗎？有聽到人說話嗎？」'},
-          {speaker:'408C 老先生',text:'「只有敲牆，沒有人說話。」'},
+          {speaker:'408C 病人',text:'「只有敲牆，沒有人說話。」'},
           {speaker:'值班醫師',text:'「其他人也聽到了嗎？會不會是水管、推車或整修的聲音？」'},
-          {speaker:'408C 老先生',text:'「我問過了，他們說沒聽到。我也不知道是不是水管。」'},
+          {speaker:'408C 病人',text:'「我問過了，他們說沒聽到。我也不知道是不是水管。」'},
           {speaker:'值班醫師',text:'「409 明明封閉整修。是環境聲音，還是知覺異常？先確認現場，現在還不能下結論。」'}
         ]);
         uiManager.updateTasks();

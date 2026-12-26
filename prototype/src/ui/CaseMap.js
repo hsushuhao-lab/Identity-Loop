@@ -162,7 +162,7 @@ export class CaseMap{
    for(const r of zone.roomAreas||[])if(r.rect){ctx.fillStyle='#d5dfca';ctx.fillText(r.id==='STORE_ENTRY'?'儲藏':r.id,X((r.rect[0]+r.rect[2])/2),Y((r.rect[1]+r.rect[3])/2)+6)}
    if(floor==='14'||floor==='25'){ctx.fillStyle='#d5dfca';ctx.fillText('值班室',X(floor==='14'?-11:84),Y(7))}
    for(const o of zone.interactables){
-     if(!o.isObject3D||!o.userData?.interactable)continue;
+     if(!o.isObject3D||!o.userData?.interactable||o.userData.doorLeaf)continue;
      const t=o.userData.type,a=point(o);
      if(t==='elevator'){ctx.fillStyle='#8ae2e4';ctx.fillText('▣ 電梯',X(a.x),Y(a.z));}
      else if(o.userData.doorId||t==='office_316_door'){ctx.fillStyle='#b8b096';ctx.fillRect(X(a.x)-4,Y(a.z)-4,8,8)}

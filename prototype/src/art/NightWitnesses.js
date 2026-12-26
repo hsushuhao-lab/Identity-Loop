@@ -264,7 +264,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  if(id==='outpatient'){
    root.scale.set(1.065,.963,1);
    rig.head.scale.set(1.04,.97,1);
-   hair.color.setHex(0x535150);
+   hair.color.setHex(0x211f1d);
    const frames=[];
    for(const s of [-1,1]){
      frames.push(new T.TorusGeometry(.029,.0024,6,24).scale(1,.65,1).translate(s*.031,.014,-.092));

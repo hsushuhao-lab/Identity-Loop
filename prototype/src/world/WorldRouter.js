@@ -212,7 +212,6 @@ export class WorldRouter {
       this.controller.walkables = this.activeZoneInstance.walkables || [];
       this.controller.interactables = this.activeZoneInstance.interactables || [];
       this.controller.navigationRoot=this.activeZoneInstance.zoneGroup;
-      this.controller.readerDoors=Object.values(this.activeZoneInstance.accessDoors||{}).flatMap(door=>door.leaves.filter(leaf=>!leaf.userData.interactable));
       this.controller.tapTravelBoundaries=ROUTE_PORTALS.filter(p=>p.from===zoneId).map(p=>p.bounds);
     }
 

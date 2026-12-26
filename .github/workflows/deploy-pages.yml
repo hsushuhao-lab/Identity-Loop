@@ -99,6 +99,8 @@ jobs:
           node scripts/test-night-equipment.mjs
           node scripts/test-task-words.mjs
           node scripts/test-doorways-clear.mjs
+          node scripts/test-press-the-door.mjs
+          node scripts/test-portraits.mjs
           node scripts/test-floor-shaders.mjs
           node scripts/test-bedside-stays.mjs
           node scripts/test-bridge-hall.mjs
