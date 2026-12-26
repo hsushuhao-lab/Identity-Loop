@@ -20,6 +20,7 @@ try{
   const {addStaff}=await import('/src/art/NightWitnesses.js');
   const {people}=await import('/src/story/NightInterviews.js');
   const {clinicStaff}=await import('/src/story/WardWitnesses.js');
+  const {preloadHair}=await import('/src/art/HairStyles.js');await preloadHair();
   const T=await import('/studio-three.js');
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(27,1,.02,10);
   const renderer=new T.WebGLRenderer({antialias:true});
@@ -34,7 +35,8 @@ try{
    ['volunteer','楊阿姨','夜班志工',0xbb573c],['rounds','推床員','運送組',0x687f82],
    ['office','李承禮','夜間總醫師',0xd6d0b9],['er','張守恆','住院醫師',0xd9dfcc],
    ['bridge','陳柏勳','跨院支援醫師',0xbac6c4],['monitor','劉志遠','工務技師',0x636f8a],
-   ['log','二院值勤員','夜班門禁',0x42545b],['second','周啟文','第二線醫師',0xcbd3be]
+   ['log','二院值勤員','夜班門禁',0x42545b],['mother','碎花衫的母親','家屬',0x6d4650],['triage','沈宜庭','急診護理師',0x5f938c],['ward5','陳淑華','護理師',0x9fb4c6],
+   ['patrol','','巡夜警衛',0x24374a],['admin','林佩文','科秘書',0x6b4048],['technician','阿坤','工務',0x4d5a50],['salon','寶珠姨','美髮師',0x8a7a9a],['second','周啟文','第二線醫師',0xcbd3be]
   ];
   const photos={};
   for(const [id,name,job,color,interview] of cast){

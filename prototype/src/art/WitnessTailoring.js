@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {BARE,hairLocks,hairShell} from './HairStyles.js';
 import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from './ClinicalCharacterGeometry.js';
 
 // A swept hairline, fitted to the forehead and ears of the portrait mesh.
@@ -49,7 +50,7 @@ export function hairGrain(grey){
   return tex;
 }
 
-export function tailorWitness(root,rig,id){
+export function tailorWitness(root,rig,id,own=id){
   const find=name=>root.getObjectByName('Attendant_'+name);
   const replace=(name,g)=>{const m=find(name);m.geometry.dispose();m.geometry=g;};
   rig.head.position.y=.637;
@@ -71,6 +72,13 @@ export function tailorWitness(root,rig,id){
   hair.color.multiplyScalar(1.5);
   const skin=find('AdultFace').material;
   skin.color.multiplyScalar(.86);
+  const locks=hairLocks(own);
+  if(locks){
+    // His own hair over the cap, which is only the shadow underneath now, or his bare crown.
+    const bare=BARE.includes(own);rig.head.add(locks);replace('CroppedHair',hairShell(bare));
+    if(bare)find('CroppedHair').material=new T.MeshStandardMaterial({name:'Witness_BareCrown',color:0x776a50,vertexColors:true,roughness:.52});
+    else{hair.map=hair.bumpMap=null;hair.color.multiplyScalar(.55);}
+  }
   replace('Neck',profileGeometry([[.448,.068,.044],[.475,.067,.049],[.50,.057,.051],[.538,.05,.049],
     [.582,.049,.049],[.617,.057,.057]],{segments:24,color:([,y],a)=>{
       const k=.74+.12*Math.cos(a*2)+.09*Math.cos(a*5)-.30*T.MathUtils.smoothstep(y,.505,.565);

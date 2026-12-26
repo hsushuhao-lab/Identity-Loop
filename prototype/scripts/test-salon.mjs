@@ -29,7 +29,7 @@ assert.equal(speakInWard(data.voice,{dialogueSequence:{},showDialogue(){throw Er
 const all=voice.lines.join('');assert.doesNotMatch(all,/張守恆|李承禮|周啟文|陳柏勳|值班醫師|04:09|白袍/,'she would give it away');assert.match(all,/不詳男/);assert.match(all,/天橋/);
 // 3. A face of her own, the same one in both places.
 assert.equal(portraitFor(voice.speaker),'witnesses/salon');assert(existsSync(new URL('../public/assets/characters/witnesses/salon.webp',import.meta.url)));assert(sculpt('salon').attributes.position.count>0);
-const names=[];her.traverse(o=>{if(/^WitnessFace_/.test(o.name))names.push(o.name);});assert.deepEqual(names,['WitnessFace_salon']);assert(her.getObjectByName('Witness_Perm'));
+const names=[];her.traverse(o=>{if(/^WitnessFace_/.test(o.name))names.push(o.name);});assert.deepEqual(names,['WitnessFace_salon']);{const perm=her.getObjectByName('Witness_HairLocks');assert(perm,'her perm');perm.geometry.computeBoundingBox();const {min,max}=perm.geometry.boundingBox;assert(max.x-min.x>.26&&max.y-min.y>.27,'it stands off her head all round');assert(!her.getObjectByName('Witness_Perm'),'and is not worn twice');}
 for(const {speaker} of Object.values(WARD_VOICES))assert.notEqual(portraitFor(speaker),'witnesses/salon',speaker);
 // 4. She moves and the pole turns, but not with reduced motion; nothing here is a clinic any more.
 const glass=wing.group.getObjectByName('SalonPoleGlass'),y=()=>glass.material.map.offset?.y??0,eye=new V(at.x-1.4,1.7,at.z+.6);wing.group.visible=true;

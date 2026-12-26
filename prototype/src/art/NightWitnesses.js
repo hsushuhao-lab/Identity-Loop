@@ -164,10 +164,10 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  for(const s of [-1,1]){
    const sleeve=root.getObjectByName('Attendant_Sleeve_'+s);
    sleeve.geometry.dispose();
-   sleeve.geometry=profileGeometry([[-.25,.046,.046],[-.235,.051,.051],[-.225,.046,.046],[-.2,.054,.053],[-.17,.051,.052],[-.085,.06,.064],[-.039,.062,.075],[.001,.057,.064],[.023,.042,.042],[.035,.021,.018]],{
+   sleeve.geometry=profileGeometry([[-.25,.044,.045],[-.235,.048,.049],[-.225,.044,.045],[-.2,.050,.051],[-.17,.048,.050],[-.085,.053,.060],[-.039,.054,.066],[-.006,.050,.060],[.010,.038,.046],[.018,.018,.020]],{
      segments:24,warp:(p,a)=>{
-       const roll=Math.max(0,p[1]+.07);
-       p[0]-=s*roll*roll*5;
+       const roll=Math.max(0,p[1]+.09);
+       p[0]-=s*roll*roll*4.2;
        p[2]+=.003*Math.cos(a*6+p[1]*47);
        return p;
      }
@@ -194,7 +194,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  hair.color.setHex(({patient:0x65615b,history:0x514e4a,log:0x403934,monitor:0x504e4a,volunteer:0x514941,salon:0x472a1f})[id]||0x272221);
  const outfit=({mother:'history',ward5:'lin',triage:'lin',patrol:'watch',technician:'monitor'})[id]||id;
  if(outfit==='history'||outfit==='office'||id==='patrol')hair.color.setHex(0x504943);
- tailorWitness(root,rig,outfit);
+ tailorWitness(root,rig,outfit,faceId);
  dressWitness(root,rig,outfit);
  if(outfit!==id)root.getObjectByName('Witness_Coat_'+outfit).material.color.setHex(color);
  if(id==='watch'||id==='clerk')root.scale.x*=1.13;
@@ -239,7 +239,9 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    const map=new T.CanvasTexture(tile);map.wrapS=map.wrapT=T.RepeatWrapping;
    map.repeat.set(7,5);map.colorSpace=T.SRGBColorSpace;fabric.map=map;
    fabric.color.setHex(0xcd8893);
-   for(const side of [-1,1])root.getObjectByName('Attendant_Sleeve_'+side).material=fabric;
+   // The same flowers down the arms; a sleeve has no shading of its own to multiply.
+   const sleeves=fabric.clone();sleeves.vertexColors=false;
+   for(const side of [-1,1])for(const part of ['Sleeve_','Forearm_'])root.getObjectByName('Attendant_'+part+side).material=sleeves;
  }
  if(['mother','ward5','triage'].includes(id)){
    // The edge lies on the fingertips, with the thumb folded over the top.
@@ -273,38 +275,14 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    frames.push(new T.BoxGeometry(.019,.004,.004).translate(0,.018,-.095));
    mergedCharacterMesh(rig.head,frames,new T.MeshStandardMaterial({color:0x303738,metalness:.42}),'Witness_ReadingGlasses');
  }
- if(id==='clerk'){
-   for(const s of [-1,1])mesh(rig.head,new T.TorusGeometry(.028,.002,6,22),0xb89760,s*.031,.016,-.093).scale.y=.82;
-   mesh(rig.head,new T.BoxGeometry(.018,.003,.004),0x705b40,0,.019,-.094);
- }
- if(id==='salon'){
-   // A perm that stands off the head all round, short at the neck.
-   const curls=[];
-   for(let i=0;i<64;i++){
-     const up=1-1.32*(i+.5)/64,a=i*2.4,r=Math.sqrt(1-up*up),x=Math.sin(a)*r,z=Math.cos(a)*r;
-     if(z<-.18&&up<.46)continue;
-     const g=new T.SphereGeometry(.0235+.006*Math.sin(i*5.1),7,5);g.translate(x*.103,.028+up*.108,.010+z*.104);curls.push(g);
-   }
-   mergedCharacterMesh(rig.head,curls,hair,'Witness_Perm');
- }else if(woman){
-   const bun=mesh(rig.head,new T.SphereGeometry(.067,22,14),id==='history'?0x3a3532:0x211e1a,0,-.019,.082);
-   if(id==='pharmacist'){
-     bun.material.color.copy(hair.color);
-     bun.position.set(0,.047,.096);
-     bun.scale.set(.82,.78,.83);
-   }else bun.scale.set(1,.94,1);
-   if(nurse){
-    const cap=mesh(rig.head,profileGeometry([[-.032,.085,.072],[.016,.115,.078],[.017,.116,.079],[.024,.119,.08],[.025,.12,.08],[.034,.122,.08]],{
-      segments:36,warp:p=>{p[1]-=1.7*p[0]**2;return p;},
-      color:(p,a,i)=>i===2||i===3?[.03,.17,.19]:[1,1,1]
-    }),0xe6e6d8,0,.113,.009);
-    cap.rotation.x=.24;
-    cap.material.vertexColors=true;
-   }
- }else if(id==='office'||id==='monitor'){
-   hair.color.setHex(0x66615c);
-   for(const s of [-1,1])mesh(rig.head,new T.TorusGeometry(.027,.002,5,18),0x705b40,s*.034,.015,-.092).scale.y=.78;
-   mesh(rig.head,new T.BoxGeometry(.019,.003,.004),0x705b40,0,.019,-.094);
+ // Bun, perm and fringe belong to each head's own hair (HairStyles.js); glasses only where the portrait has them.
+ if(nurse){
+   const cap=mesh(rig.head,profileGeometry([[-.032,.085,.072],[.016,.115,.078],[.017,.116,.079],[.024,.119,.08],[.025,.12,.08],[.034,.122,.08]],{
+     segments:36,warp:p=>{p[1]-=1.7*p[0]**2;return p;},
+     color:(p,a,i)=>i===2||i===3?[.03,.17,.19]:[1,1,1]
+   }),0xe6e6d8,0,.124,.012);
+   cap.rotation.x=.24;
+   cap.material.vertexColors=true;
  }
  const badge=mesh(rig.torso,new T.BoxGeometry(.084,.066,.005),0xeee6d8,.055,.292,-.112);
  badge.position.set(.071,.279,-.114);badge.rotation.y=-.41;badge.scale.set(.79,.85,1);
@@ -340,10 +318,17 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    badge.visible=false;
  }
  if(id==='cleaner'){
-   const bonnet=profileGeometry([[-.024,.099,.099],[-.016,.108,.105],[-.005,.111,.114],[.022,.108,.108],[.041,.091,.09],[.06,.043,.048],[.062,.018,.017]],{
-     segments:64,warp:(p,a,i)=>{const fold=1+.032*Math.sin(a*25);p[0]*=fold;p[2]*=fold;p[1]+=.021*Math.min(0,Math.cos(a))**2*(1-i/6);return p;}
+   // An elasticated cap over all of her hair: gathered at the band, full above it.
+   const bonnet=profileGeometry([[-.030,.096,.099],[-.024,.103,.105],[-.017,.100,.102],[-.004,.114,.116],[.024,.122,.125],[.052,.114,.118],[.076,.086,.092],[.090,.046,.052],[.094,.014,.016]],{
+     segments:96,warp:(p,a,i)=>{
+       const band=i<3?1:Math.max(0,1-(i-2)/5),fold=1+band*(.030*Math.sin(a*29)+.014*Math.sin(a*47+1))+(1-band)*(.020*Math.sin(a*7+i*.9)+.012*Math.sin(a*13-i*1.7));
+       p[0]*=fold;p[2]*=fold;
+       // High on the forehead, low in the neck, and a little of it hanging back.
+       p[1]+=(-Math.cos(a)*.030-.012)*Math.max(0,1-i/6)+.004*Math.sin(a*5+i);p[2]+=.010*Math.min(1,i/4);
+       return p;
+     },color:(p,a,i)=>{const k=.86+.10*Math.sin(a*29)*(i<4?1:.3)+.07*Math.sin(a*7+i*.9);return [k,k,k*.99];}
    });
-   mesh(rig.head,bonnet,0x8ba59c,0,.072,.005).scale.set(1,1.08,1.09);
+   const bonnetMesh=mesh(rig.head,bonnet,0x9db3a6,0,.048,.004);bonnetMesh.material.vertexColors=true;
  }
  if(id==='er'||id==='second'||id==='bridge'){
    const cord=new T.CatmullRomCurve3([[-.061,.493,-.033],[-.10,.45,-.104],[-.091,.371,-.124],[-.025,.32,-.126],[.051,.401,-.13],[.081,.457,-.104],[.065,.503,-.047]].map(a=>new T.Vector3(...a)));

@@ -92,6 +92,23 @@ export function dressWitness(root,rig,id){
    return [k,k,k];
  }});
  characterMesh(body,material,outer,'Witness_Coat_'+id);
+ // From the neck the cloth slopes over the shoulder to the top of the arm, and lies on front and back.
+ const slope=(name,cloth,reach=1,raise=0)=>{
+ const yoke=new T.BufferGeometry(),at=[],tone=[],flat=[],faces=[],along=10,round=14;
+ for(const side of [-1,1]){
+   const first=at.length/3;
+   for(let i=0;i<=along;i++)for(let j=0;j<=round;j++){
+     const u=i/along*reach,a=(j/round-.5)*Math.PI*1.12,x=.048+.176*u,crest=.526-.046*u-.052*Math.max(0,u-.60)**1.5*4.6,deep=.058+.016*Math.sin(Math.min(1,u*1.2)*Math.PI*.6)-.016*Math.max(0,u-.75)*4*.6,fold=.0016*Math.sin(j*1.9+i*.8)+raise;
+     at.push(side*(x-(1-Math.cos(a))*.010*u),crest-(1-Math.cos(a))*(.050+.030*u)+fold,Math.sin(a)*(deep+.004+raise));flat.push(u,j/round);
+     const k=(.96+.05*Math.sin(j*1.3+i))*(1-.10*(Math.abs(a)/1.76)**3)*(i===0?.82:1);tone.push(k,k,k);
+     if(i<along&&j<round){const p=first+i*(round+1)+j,q=p+round+1;if(side<0)faces.push(p,q,p+1,p+1,q,q+1);else faces.push(p,p+1,q,p+1,q+1,q);}
+   }
+ }
+ yoke.setAttribute('position',new T.Float32BufferAttribute(at,3));yoke.setAttribute('color',new T.Float32BufferAttribute(tone,3));yoke.setAttribute('uv',new T.Float32BufferAttribute(flat,2));yoke.setIndex(faces);yoke.computeVertexNormals();
+ characterMesh(body,yoke,cloth,name);};
+ const under=fabric.clone();under.vertexColors=true;
+ // A tabard or an apron ends on the shoulder; the shirt under it goes on to the arm.
+ slope('Witness_Yoke',id==='volunteer'||apron?under:outer);if(id==='volunteer')slope('Witness_TabardShoulder',outer,.66,.004);
  const seams=[],hardware=[];
  const box=(x,y,z,w,h,d)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
  const button=(x,y,z,r)=>new T.CylinderGeometry(r,r,.005,14).rotateX(Math.PI/2).translate(x,y,z);
