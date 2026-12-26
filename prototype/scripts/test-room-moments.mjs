@@ -10,7 +10,7 @@ const say=console.log;console.log=console.info=console.warn=console.error=()=>{}
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{useFixture}=await import('../src/art/Fixtures.js'),{tendRooms}=await import('../src/art/RoomLife.js'),{showWings}=await import('../src/world/shared/FloorWings.js');
 const ROOMS={
   first_campus_1f:['1f_shop','1f_kitchen','1f_prayer','1f_musalla','1f_records','1f_clinics'],first_campus_2f:['2f_radiology','2f_clinics'],first_campus_3f:['3f_library','3f_reading','3f_classroom'],
-  first_campus_4f:['4f_therapy','4f_pt','4f_ot'],first_campus_8f:['8f_history','8f_auditorium','8f_garden'],skybridge:['bridge_lookout'],second_campus_1f:['s1_shuttle','s1_laundry','s1_clinics','s1_court'],
+  first_campus_4f:['4f_therapy','4f_pt','4f_ot'],first_campus_8f:['8f_history','8f_auditorium','8f_garden'],skybridge:['bridge_lookout'],second_campus_1f:['s1_shuttle','s1_laundry','s1_salon','s1_court'],
   second_campus_2f:['s2_lab'],second_campus_5f:['s5_dayroom'],phantom_6f:['6f_mirror'],b1_dispatch_hub:['b1_mortuary','b1_garage'],b2_archive:['b2_boiler'],ward_service_annex:['annex_water']
 };
 // Things that stand outside the added rooms.

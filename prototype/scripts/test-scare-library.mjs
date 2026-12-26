@@ -23,7 +23,7 @@ function seededRandom(seed) {
   };
 }
 
-const ALL_CAPS = new Set(['guard', 'torch', 'lift', 'visitor']);
+const ALL_CAPS = new Set(['guard', 'torch', 'lift']);
 const FLOOR = 'first_campus_4f';
 
 test('catalogue offers at least eight distinct staged scares, each with data the scheduler can read', () => {
@@ -33,14 +33,16 @@ test('catalogue offers at least eight distinct staged scares, each with data the
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   for (const id of STAGED_SCARE_IDS) assert.ok(scareEntry(id), id + ' is in the catalogue');
   for (const entry of SCARE_CATALOG) {
-    assert.ok(STAGED_SCARE_IDS.includes(entry.id) || entry.needs.includes('guard') || entry.needs.includes('visitor'), entry.id + ' has a staging or uses the guard');
+    assert.ok(STAGED_SCARE_IDS.includes(entry.id) || entry.needs.includes('guard') , entry.id + ' has a staging or uses the guard');
     assert.match(entry.label, /[\u4e00-\u9fff]{3,}/, entry.id + ' has a Traditional Chinese label');
     assert.ok([1, 2, 3].includes(entry.tier));
     assert.ok(entry.floors.length > 0 && entry.cooldown[0] >= 20 && entry.cooldown[1] <= 100 && entry.cooldown[1] > entry.cooldown[0]);
   }
-  for (const wanted of ['corridor_lunge', 'door_face', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'xiaoman_glass', 'behind_guard']) {
+  for (const wanted of ['corridor_lunge', 'door_face', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'behind_guard']) {
     assert.ok(ids.includes(wanted), wanted);
   }
+  // 小滿 is not dealt out: somebody has to go to her (test-glass-invitation.mjs).
+  assert.ok(!ids.includes('xiaoman_glass'));
 });
 
 test('scheduler never deals the same scare twice in a row and works through the whole bag', () => {

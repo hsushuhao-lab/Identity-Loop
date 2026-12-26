@@ -20,8 +20,8 @@ export const SCARE_PHASES = Object.freeze(['precursor', 'payoff', 'aftermath']);
 // needs: capabilities the director reports for the current moment.
 // flash: the staging dims the lights; reduced motion gets one slow dim instead.
 //        Held back for a minute after a story beat (ctx.afterBeat).
+// 小滿 is not in the bag: she comes only to somebody who has gone up to her prints (GlassInvitation.js).
 export const SCARE_CATALOG = Object.freeze([
-  { id: 'xiaoman_glass', label: '貼在玻璃上的小滿', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: ['visitor'], cooldown: [52, 84] },
   { id: 'behind_guard', label: '背後的巡夜警衛', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: ['guard'], cooldown: [57, 90] },
   { id: 'shoulder_tap_guard', label: '拍肩後回頭', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['guard'], cooldown: [62, 96] },
   { id: 'corridor_lunge', label: '走廊盡頭的人影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [50, 77] },

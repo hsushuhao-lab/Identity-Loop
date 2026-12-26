@@ -3,6 +3,7 @@ import {findBehindFloorSpot,guardFits,pathClear} from './HallClearance.js';
 import {hallOccupied,hallReady,occupyHall} from './HallEncounter.js';
 import {ScareScheduler,prefersReducedMotion} from './ScareLibrary.js';
 import {liftInReach,putBack,stageScare} from './ScareStagings.js';
+import {GlassInvitation} from './GlassInvitation.js';
 import {prepareVisitor} from './GlassVisitor.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
@@ -341,6 +342,7 @@ export class NightScareDirector {
 
   armOnZoneEnter(zoneId) {
     this.clearActive();
+    this.invitation?.leaveFloor();
     this.previousZoneId = zoneId;
     this.cooldown=Math.max(this.cooldown,8+Math.random()*7);this.guardIn=Math.max(this.guardIn,12);
     if(this.isEnabled())prepareVisitor();
@@ -422,7 +424,6 @@ export class NightScareDirector {
     if (hallReady(zone)) caps.add('guard');
     if (env.torchOn) caps.add('torch');
     if (liftInReach(env)) caps.add('lift');
-    if (prepareVisitor()) caps.add('visitor');
     const ctx = { zoneId, time: storyTime, evidence: env.evidence, caps, afterBeat: this.justFinishedBeat, exclude: new Set() };
     // A staging that finds no wall, run of floor or lift here steps aside
     // for the next one in the bag.
@@ -509,6 +510,14 @@ export class NightScareDirector {
     this.updateStalkerOnly(dt, zone, camera);
     if (!zone || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return;
     if (this.stalker.active || this.transientRunner || this.staged) return;
+    // The small hands on the glass: she comes to whoever goes up to them, and to nobody else.
+    this.invitation ??= new GlassInvitation({ random: this.random });
+    const step = Math.max(0, Math.min(.15, Number(dt) || 0)), ready = this.scareCount >= 1 && prepareVisitor() && !hallOccupied(zone) && !zone.scareCast?.preparing;
+    if (!this.invitation.idle(step) && this.invitation.update(step, this.stagingEnv(zone, zoneId, camera), { ready })) {
+      if (this.playScare('xiaoman_glass', zone, zoneId, camera)) { this.lastKind = 'xiaoman_glass'; this.cooldown = Math.max(this.cooldown, 45); }
+      return;
+    }
+    if (this.invitation.beckoning) return;
 
     const quiet = Math.max(0, Math.min(0.15, Number(dt) || 0));
     this.scheduler.tick(quiet);

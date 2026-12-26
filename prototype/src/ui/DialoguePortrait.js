@@ -33,7 +33,8 @@ const speakers=[
   [/羅明遠|門診醫師/,'witnesses/outpatient'],
   [/急診醫師/,'witnesses/er'],
   [/清潔員/,'witnesses/cleaner'],
-  [/批價員/,'witnesses/clerk']
+  [/批價員/,'witnesses/clerk'],
+  [/寶珠姨|美髮師/,'witnesses/salon']
 ];
 // Slips, books, tapes and screens are read, not met: nobody's face goes with them.
 // The repair slips are 劉志遠 talking, on paper: he keeps his.

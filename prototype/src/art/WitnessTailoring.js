@@ -3,10 +3,10 @@ import {profileGeometry,characterMesh,mergedCharacterMesh,strokeGeometry} from '
 
 // A swept hairline, fitted to the forehead and ears of the portrait mesh.
 export function comb(id){
-  const curl=id==='clerk',grey=['history','patient','outpatient','office','monitor','volunteer'].includes(id);
+  const curl=id==='clerk'||id==='salon',grey=['history','patient','outpatient','office','monitor','volunteer'].includes(id);
   const fullness=curl?1.085:id==='watch'?.94:.984;
   const part=id==='er'?-.37:id==='lin'?.19:.38;
-  const fringe=({patient:.086,history:.082,clerk:.065,er:.061,watch:.077,lin:.074,cleaner:.078,pharmacist:.067,outpatient:.083,volunteer:.083,office:.082,monitor:.078,rounds:.071,bridge:.065})[id]??.074;
+  const fringe=({patient:.086,history:.082,clerk:.065,salon:.066,er:.061,watch:.077,lin:.074,cleaner:.078,pharmacist:.067,outpatient:.083,volunteer:.083,office:.082,monitor:.078,rounds:.071,bridge:.065})[id]??.074;
   return profileGeometry([[0,.091,.097],[.012,.095,.102],[.038,.097,.103],[.058,.094,.10],[.076,.083,.092],
     [.095,.068,.079],[.108,.047,.057],[.116,.022,.032],[.118,.004,.009]],{
     segments:128,
