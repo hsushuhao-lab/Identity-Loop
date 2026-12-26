@@ -8,7 +8,7 @@ globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementBy
 const log=console.log;console.log=console.info=console.warn=()=>{};
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{GlassInvitation,INVITE,panesOf}=await import('../src/art/GlassInvitation.js');
 const {SCARE_CATALOG}=await import('../src/art/ScareLibrary.js'),{NightScareDirector}=await import('../src/art/NightScareDirector.js');
-const {COMES_AFTER,TRACES,callFather,findTrace,handSeen,handsOnGlass,sheCame,tracesFound}=await import('../src/story/Xiaoman.js');
+const {COMES_AFTER,TRACES,callFather,fatherCalled,findTrace,handSeen,handsOnGlass,sheCame,tracesFound}=await import('../src/story/Xiaoman.js');
 const findNext=m=>assert(findTrace(m,TRACES[tracesFound(m.runSave).length].id));
 assert(!SCARE_CATALOG.some(e=>e.id==='xiaoman_glass'),'she is not drawn at random');
 const DT=1/20,scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(68,1.6,.1,200),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c);
@@ -43,7 +43,7 @@ for(const zoneId of FLOORS){
     sheCame(m);g.gone();assert.equal(hung('Glass_SmallHands').length,0);const still=taps.length;
     findNext(m);assert.equal(run(90,'come'),-1,'she asks once');assert.equal(hung('Glass_SmallHands').length,1);assert.equal(g.mark.what,2);assert.equal(taps.length,still);
     // Her father has been called: the glass is clear.
-    assert(callFather(m,'劉志遠').ok);run(20);assert.equal(hung('Glass_SmallHands').length,0);
+    assert(callFather(m,'劉志遠').ok&&fatherCalled(m));run(20);assert.equal(hung('Glass_SmallHands').length,0);
     g.leaveFloor();assert.equal(hung('Glass_SmallHands').length,0,'nothing is left in the memory');
   }
   assert(done,zoneId+': glass, and no hand on it');

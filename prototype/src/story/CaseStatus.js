@@ -12,7 +12,7 @@ export const STATUS_TEXT=Object.freeze({
   nameEarly:'今晚簽到的醫師有四個，我是其中一個。',nameLate:'底稿上有卡號，簽到簿上有員編。兩邊對一對，就知道我是誰。',
   proofSome:'能用的：{條數}。',proofAll:'三類都有了。三條放在一起，要只剩我一個。',
   oddNone:'還沒有。遇到兩件對不起來的事，先記著。',oddOne:'先記著，等另一半。',reasonOpen:'原因還沒找到。',reasonSeen:'原因我已經看過了，就在今晚的筆記裡。',
-  lackNotes:'一條「{類}」的佐證',lackOdd:'一件說不通的事',lackReason:'它的原因'
+  lackNotes:'佐證（{類}）',lackOdd:'一件說不通的事',lackReason:'說不通的事的原因'
 });
 
 /** {rows:[{label,lines,done}], lacking:[…]} or null outside a shift. */
@@ -24,7 +24,7 @@ export function caseStatus(manager){
   const count=CATEGORIES.map(({id,label})=>({label,n:usable.filter(note=>note.cat===id).length})),bare=count.filter(c=>!c.n);
   const odd=oddSoFar(manager),lacking=[];
   if(!drafts)lacking.push(T.name);
-  for(const {label} of bare)lacking.push(T.lackNotes.replace('{類}',label));
+  if(bare.length)lacking.push(T.lackNotes.replace('{類}',bare.map(c=>c.label).join('、')));
   if(odd.facts.length<2)lacking.push(T.lackOdd);else if(!odd.reason)lacking.push(T.lackReason);
   return {lacking,rows:[
     {label:T.name,lines:[drafts?T.nameLate:T.nameEarly],done:drafts},

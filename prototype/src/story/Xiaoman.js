@@ -99,12 +99,14 @@ export const sheCame=manager=>write(manager,{told:COMES_AFTER-1,visits:read(mana
 /** Calling a name over the loudspeaker. Never a price; what is still missing is said through the glass. */
 export function callFather(manager,name){
   const run=manager?.runSave,called={speaker:'大廳廣播',text:XIAOMAN.called.replace('{姓名}',name)};
-  if(name===FATHER){
-    if(!fatherNamed(run))manager.recordEvidence({id:'x17:named',category:'witness',milestone:manager.currentRouteStep,visibleText:XIAOMAN.known});
-    return {ok:true,pages:XIAOMAN.found};
-  }
+  if(name===FATHER)return {ok:true,pages:XIAOMAN.found};
   const e=evidence(run),hint=name[0]!==FATHER[0]&&!e['x17:height']?'height':!e['x17:photo']?'photo':!e['x17:plate']?'plate':'last';
   return {ok:false,pages:[called,{speaker:'內心',text:XIAOMAN.nobody},{speaker:XIAOMAN.name,text:XIAOMAN.hints[hint]}]};
+}
+/** She has stood up. Written down once her answer has been read. */
+export function fatherCalled(manager){
+  if(!manager?.runSave||manager.runSave.runEnded||fatherNamed(manager.runSave))return false;
+  manager.recordEvidence({id:'x17:named',category:'witness',milestone:manager.currentRouteStep,visibleText:XIAOMAN.known});return true;
 }
 /** What of hers is still on this floor, for the notebook. */
 export function traceLead(zone,run){

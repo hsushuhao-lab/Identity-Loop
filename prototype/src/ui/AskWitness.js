@@ -6,7 +6,7 @@ import {askWitness,questionsFor} from '../story/WitnessQuestions.js';
 export function speakerRole(label){
   if(!label||/錄音|回放|倒影|名冊|^現場$|^內心$|^值班醫師$/.test(label))return;
   if(/安妮/.test(label))return 'annie';
-  if(/過號廣播|分機那頭|未知聲音|電話那頭|^409・分機/.test(label))return 'caller';
+  if(/分機那頭|未知聲音|電話那頭|^409・分機/.test(label))return 'caller';
   if(/床頭呼叫盤/.test(label))return 'lin';
   if(/床頭分機/.test(label)&&!/(404|408|504)/.test(label))return 'patient';
   const key=portraitFor(label);

@@ -45,7 +45,7 @@ for(const role of ROLES){
   const scars=m.runSave.stalker?.scratches||0;
   for(const name of ['林婉真','不詳男',CANDIDATES[0].name]){const answer=X.callFather(m,name);assert.equal(answer.ok,false);assert.equal(answer.pages.length,3);assert(answer.pages[0].text.includes(name));assert(!X.fatherNamed(m.runSave));}
   assert.equal(m.runSave.stalker?.scratches||0,scars);assert.deepEqual(X.heardBy(m.runSave,'x'),[]);
-  const right=X.callFather(m,FATHER);assert(right.ok&&X.fatherNamed(m.runSave));for(const page of right.pages)assert(len(page.text)<=62,page.text);
+  const right=X.callFather(m,FATHER);assert(right.ok&&!X.fatherNamed(m.runSave),'not before she has answered');assert(X.fatherCalled(m)&&X.fatherNamed(m.runSave)&&!X.fatherCalled(m));for(const page of right.pages)assert(len(page.text)<=62,page.text);
   assert.deepEqual(state(),{hands:0,fresh:false,due:false,gentle:true});assert.equal(callState(m.runSave.evidence),'named');assert.equal(X.traceLead('first_campus_1f',m.runSave),'');
   // None of it moves the shift, and none of it is a note for 04:09.
   assert.equal(JSON.stringify(caseStatus(m)),before);

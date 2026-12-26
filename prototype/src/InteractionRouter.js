@@ -1,6 +1,6 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
 import {inspectCall} from './story/LastCall.js';
-import {callFather,fatherNamed,findTrace,hasAsked,traceById} from './story/Xiaoman.js';
+import {callFather,fatherCalled,fatherNamed,findTrace,hasAsked,traceById} from './story/Xiaoman.js';
 import {askName} from './ui/NameCall.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
@@ -304,8 +304,9 @@ export function installInteractions(runtime,events) {
         hasAsked(identityManager.runSave)&&!fatherNamed(identityManager.runSave)?async done=>{
           const name=await askName();if(!name){done();return;}
           const answer=callFather(identityManager,name);
-          soundManager.playCallSignal('long','short');identityRouteDirector.renderObjective();
-          uiManager.showDialogue([...answer.pages],done);
+          soundManager.playCallSignal('long','short');
+          if(answer.ok)worldRouter.activeZoneInstance?.showLastCall?.('named');
+          uiManager.showDialogue([...answer.pages],()=>{if(answer.ok)fatherCalled(identityManager);identityRouteDirector.renderObjective();done();});
         }:null);
       return;
     }
