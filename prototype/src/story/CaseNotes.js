@@ -63,7 +63,7 @@ ZHANG:table([
   ['ZHANG_SECURITY_ZHAO','ZHANG_SECOND_CAMPUS_SECURITY',people,'趙志成','「那天橋上過去一台輪椅。推的沒抬頭，坐的一直回頭。」','ZC','SECOND_CAMPUS_SECURITY'],
   ['ZHANG_M3_LIU','M3',people,'劉志遠','「那天有個第一線替我講話。」','ZL','M3','TAG_COPIED'],
   ['ZHANG_4F_LIN_PHONE','ZHANG_4F_WITNESS_RETURN',people,'林婉真（電話）','「那一行是你叫我寫的嗎？還是你是門裡那個？」','ZL','WITNESS_RETURN'],
-  ['ZHANG_BADGE','M5',people,'另一位值班醫師','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
+  ['ZHANG_BADGE','M5',people,'穿白袍的人','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
 ]),
 CHEN:table([
   ['CHEN_OPEN_WHEEL','CHEN_OPEN_SKYBRIDGE',hand,'天橋中段','左前輪卡進地縫。我整個人往前頓了一下。','ZC','OPEN'],
@@ -88,7 +88,7 @@ CHEN:table([
   ['CHEN_4F_INSIDE','CHEN_4F_DESTINATION_CHECK',people,'門裡','「十分鐘到了嗎？」「講完沒關係。再十分鐘。我這邊沒事。」','ZC','DESTINATION_CHECK'],
   ['CHEN_3F_PHONE','CHEN_3F_ROUTE_RECONCILE',people,'316（電話）','「三樣都對。那你送的就是不詳男。」','LC','ROUTE_RECONCILE'],
   ['CHEN_1F_WANG','CHEN_1F_TRANSIT_LOG',people,'王世榮','「01:43 來要鑰匙的那位，手一直拍我的桌子。」','W','TRANSIT_LOG'],
-  ['CHEN_BADGE','M5',people,'另一位值班醫師','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
+  ['CHEN_BADGE','M5',people,'穿白袍的人','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
 ]),
 LI:table([
   ['LI_M1_RED_FINGERS','M1',hand,'316','拇指和食指上有紅色，洗不掉。','LW','M1'],
@@ -112,7 +112,7 @@ LI:table([
   ['LI_M7_WANG','M7',people,'王世榮','「01:43 拍我桌子要鑰匙的是你。01:50 上樓，下來一句話都沒講。」','W','M7'],
   ['LI_M4_504B','M4',people,'504B 的病人','「他蹲在阿伯床邊問他叫什麼。問了三次，阿伯才聽到。」','Z','M4'],
   ['LI_M4_NURSE','M4',people,'二院護理師','「送達人那一格已經蓋了。推的那位沒有等你。」','LC','M4'],
-  ['LI_BADGE','LI_2117_PATROL',people,'另一位值班醫師','名牌刮得只剩一個「{偏旁}」。','','2117_PATROL／M5','SAW_HIM']
+  ['LI_BADGE','LI_2117_PATROL',people,'穿白袍的人','名牌刮得只剩一個「{偏旁}」。','','2117_PATROL／M5','SAW_HIM']
 ]),
 ZHOU:table([
   ['ZHOU_M4_PEN_GROOVE','M4',hand,'二院五樓','便條本上一張的筆溝，走向跟我剛寫的一樣。','W','M4'],
@@ -137,7 +137,7 @@ ZHOU:table([
   ['ZHOU_M7_WANG','M7',people,'王世榮','「你拿了就跑。電梯不動，你進梯間。後面我沒看到。」','WC','M7'],
   ['ZHOU_2117_XIE_STAMP','ZHOU_2117_RETURN',people,'謝玉琴','「下午蓋章的那位，看了一下錶就蓋了。」','LW','2117_RETURN'],
   ['ZHOU_M5_NURSE','M5',people,'二院護理師','「推的那個邊走邊看單子，從你那張紙上踩過去。」','WC','M5'],
-  ['ZHOU_BADGE','M5',people,'另一位值班醫師','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
+  ['ZHOU_BADGE','M5',people,'穿白袍的人','名牌刮得只剩一個「{偏旁}」。','','M5','TURNED_BACK']
 ])
 });
 

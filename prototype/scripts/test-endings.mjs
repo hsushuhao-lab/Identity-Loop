@@ -29,7 +29,7 @@ const manager=(identity,{done=[],wrong={},story={},scars=0}={})=>({currentIdenti
 
 await check('the document is read completely: nothing is left unparsed and every condition is known',()=>{
   const context={scars:0,round:1,flag:()=>undefined};
-  for(const id of ['2','3.1','3.2','4.1','4.2','4.3','4.4','5','6.2','6.3'])for(const line of readSection(id)){
+  for(const id of ['2','3.0','3.1','3.2','4.1','4.2','4.3','4.4','5','6.2','6.3'])for(const line of readSection(id)){
     if(id==='5'&&/^(「繼續」|班表小字|選「開始)/.test(line.text||''))continue;
     if(id==='5'&&line.type==='other')continue;
     assert.notEqual(line.type,'other',`第 ${id} 節看不懂：${line.text}`);
@@ -58,7 +58,7 @@ await check('staging: every cue hangs on exactly one sentence of its section, an
     for(const [anchor] of staging.cues)assert.equal(lines.filter(line=>line.includes(anchor)).length>=1,true,`${id}: 「${anchor}」不在第 ${staging.section} 節`);
     for(const page of goodEndingPages(id,all))assert(page.shot,`${id}: no shot for ${page.text||page.act?.label}`);
   }
-  for(const [anchor] of patientStaging.cues)assert(text('3.1').some(line=>line.includes(anchor)),`第 3.1 節沒有「${anchor}」`);
+  for(const [anchor] of patientStaging.cues)assert.equal([...text('3.0'),...text('3.1')].filter(line=>line.includes(anchor)).length>0,true,`第 3.0、3.1 節沒有「${anchor}」`);
   for(const [anchor] of closingStaging.cues)assert(text('5').some(line=>line.includes(anchor)),`第 5 節沒有「${anchor}」`);
 });
 
@@ -81,7 +81,9 @@ await check('wrong signature: two sentences for each name, never the right one, 
 
 await check('the patient: page by page, all in Chinese, the black two seconds, and the evening again with a knife in the hand',()=>{
   const pages=patientPages('signed',{scars:0,signed:'LI'});
-  assert(words(pages)[0].includes('一條手圈'));
+  // First the mask comes off: the one place where it is said who he is.
+  assert.deepEqual(pages.slice(0,3).map(page=>page.shot),['waits','unmask','bare']);
+  assert(words(pages)[3].includes('我是上一個值班醫師'));assert(words(pages)[6].includes('一條手圈'));
   const dark=pages.findIndex(page=>page.black);
   assert.equal(pages.filter(page=>page.black).length,1);assert.equal(pages[dark].hold,2000);
   assert.equal(pages[dark-1].text,'02:17。');assert(pages[dark+1].text.startsWith('16:50'));
@@ -99,12 +101,13 @@ await check('the patient: page by page, all in Chinese, the black two seconds, a
 await check('two ways a shift ends in the middle: their own first three pages, then the same road or straight to black',()=>{
   const record=patientPages('record',{}),panel=patientPages('panel',{}),signed=patientPages('signed',{});
   assert.deepEqual(record.slice(0,3).map(page=>page.who),['內心','劉志遠','內心']);
-  assert(record[3].who==='護理師'&&record.length===3+signed.length-2);
+  assert.deepEqual(record.slice(3,6).map(page=>page.shot),['waits','unmask','bare']);
+  assert(record[9].who==='護理師'&&record.length===3+signed.length-2);
   lacks(record,'一條手圈');
-  assert(words(panel)[0].startsWith('一，三，四'));assert(panel[3].black,'no wheelchair, straight to the black');
+  assert(words(panel)[0].startsWith('一，三，四'));assert.equal(panel[4].shot,'unmask');assert(panel[9].black,'no wheelchair, straight to the black');
   lacks(panel,'輪椅');at(panel,'名單只能留一個');
   assert.deepEqual([...PATIENT_KINDS],['signed','record','panel','badge']);
-  for(const kind of PATIENT_KINDS)for(const page of patientPages(kind,{}))assert(page.black||page.shot,kind);
+  for(const kind of PATIENT_KINDS){const pages=patientPages(kind,{});for(const page of pages)assert(page.black||page.shot,kind);assert.equal(pages.filter(page=>page.shot==='unmask').length,1,kind+' does not say who he is');}
 });
 
 await check('ZHANG 離院: the line about the receipt only for who signed it; three versions of his name being read',()=>{
@@ -226,7 +229,9 @@ await check('the other one: four voices, by route or by the last wrong name; sha
 
 await check('B2 door: the whole of it the first time, one more thing in each round after, never twice the same',()=>{
   const rounds=[1,2,3,4].map(round=>words(b2Lines(round)));
-  assert(rounds[0].some(line=>line.includes('多的那一行是我')));
+  // He keeps his mask on here, and nobody learns who he is.
+  for(const line of rounds.flat())assert(!/多的那一行是我|我簽過一個名字|值班醫師/.test(line),line);
+  assert(rounds[0].some(line=>line.includes('隔著口罩')));
   assert.equal(rounds[0].length,5);
   for(const lines of rounds)assert(lines.length>=3);
   assert.equal(new Set(rounds.flat()).size,rounds.flat().length);

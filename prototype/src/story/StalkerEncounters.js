@@ -23,11 +23,11 @@ export const STALKER_PROFILE=Object.freeze({
   speaker:'他',
   inner:'內心',
   wound:'刮痕',
-  badge:'另一位值班醫師',
+  badge:'穿白袍的人',
   lines:Object.freeze({
-    glimpse:'走廊那頭站著一件白袍。名牌的位置是白的，垂著的手握著一支長柄。',
+    glimpse:'走廊那頭站著一個人，穿白袍，戴口罩。垂著的手握著一支長柄。',
     glimpseGone:'他轉身走了。袍子的長度跟我這件一樣。',
-    seen:'那件白袍朝這邊轉過來。',
+    seen:'那件白袍朝這邊轉過來。口罩上面，兩隻眼睛。',
     omen:'有金屬在牆上拖。一格，一格。',
     behind:'身後的門開了，又關上。',
     lost:'腳步停了。',
@@ -56,7 +56,7 @@ export const STALKER_PROFILE=Object.freeze({
     wound:['名牌多了一道刮痕','證人和 316 的終端都會看你的名牌']
   }),
   notes:Object.freeze({
-    first_sight:'走廊盡頭有一件白袍，名牌是白的。手上那支長柄，跟 316 值班簿旁那條空鏈子上缺的是同一把。',
+    first_sight:'走廊盡頭有個人，穿白袍，戴口罩，看不清楚臉。手上那支長柄，跟 316 值班簿旁那條空鏈子上缺的是同一把。',
     first_escape:'他在外面停了一下，走了。',
     first_wound:'被他追上了。醒來的時候在電梯口，名牌上多了一道。',
     third_wound:'名牌上三道了。'

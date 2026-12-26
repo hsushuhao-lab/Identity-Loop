@@ -34,6 +34,13 @@ export function buildPatientizationScene({name='不詳男'}={}){
   kit.shot('band',office,[.02,top+.46,.42],[.1,top+.3,.2],[.12,top+.09,-.13],{light:{at:[-.7,2.3,.7],power:10,angle:.7}});
   kit.shot('printer',office,[-.35,top+.75,.95],[-.1,top+.6,.75],[.1,top+.08,-.25],{light:{at:[-.7,2.3,.7],power:22}});
 
+  // --- the door of 316: the one in the white coat, and what is under his mask
+  const threshold=corridor(kit,'Threshold',{zone:'first_campus_3f',length:9});
+  const masked=kit.him(threshold.group,[.02,0,-2.35],Math.PI);let bare=0;
+  kit.shot('waits',threshold.group,[-.10,1.52,.35],[-.06,1.52,-.05],[.02,1.18,-2.35],{secs:9,light:{at:[.5,2.6,-3.6],look:[0,1.2,-2.4],power:11,fill:.55,fillAt:[-.7,1.3,-.9],ambient:.42}});
+  kit.shot('unmask',threshold.group,[-.16,1.56,-1.28],[-.13,1.56,-1.40],[.01,1.53,-2.35],{secs:6,light:{at:[-.55,2.15,-1.35],look:[0,1.5,-2.35],power:5.2,angle:.6,fill:.5,fillAt:[.6,1.4,-1.5],ambient:.42}});
+  kit.shot('bare',threshold.group,[-.05,1.555,-1.52],[-.03,1.555,-1.66],[.01,1.545,-2.35],{secs:12,light:{at:[-.45,2.05,-1.45],look:[0,1.52,-2.35],power:5.4,angle:.55,fill:.6,fillAt:[.5,1.45,-1.6],ambient:.46}});
+
   // --- the wheelchair and the nurse
   const hall=corridor(kit,'WheelchairHall',{zone:'first_campus_3f',length:12});
   const chair=new THREE.Group();chair.position.set(.12,0,-2.1);chair.rotation.y=Math.PI-.35;hall.group.add(chair);buildHospitalWheelchair(chair,{old:true});
@@ -171,6 +178,12 @@ export function buildPatientizationScene({name='不詳男'}={}){
       const end=[slip.mesh.position.x+.140,slip.mesh.position.y+.010,slip.mesh.position.z+.004];
       taker.root.visible=bandAt>1.1;taker.put([-.012,-.150,-.030],mix([.50,top+.14,.34],end,come),{from:[.50,top+.30,.62],palm:[-.45,-.88,-.1],pole:[1,-.5,.2]});
       taker.hand.set('rest','pen',.35*come+.65*nip);
+    }
+    if(['waits','unmask','bare'].includes(shot)){
+      // He does not hurry: a breath, the hand, the cloth. Then he only looks.
+      bare=shot==='waits'?0:shot==='bare'?(still?1:Math.max(bare,.80)+dt*.5):still?.78:clamp((clock-.5)/2.7,0,.80);bare=Math.min(1,bare);
+      masked.pose(still?.5:dt,{mode:'stand',gaze:0});masked.unmask(bare);
+      for(const lamp of threshold.lamps)threshold.set(lamp,1);threshold.lit();
     }
     if(shot==='behind'||shot==='nurse'){
       // Her foot goes to the brake, bears down, and the chair is free: it rolls a hand's breadth.

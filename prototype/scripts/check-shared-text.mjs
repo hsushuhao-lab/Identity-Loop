@@ -11,7 +11,7 @@ import {fileURLToPath} from 'node:url';
 
 const MODULE=fileURLToPath(new URL('../src/story/script/endings.js',import.meta.url));
 const DOCUMENT=fileURLToPath(new URL('../../docs/narrative-v3/shared.md',import.meta.url));
-const SECTIONS=['2','3.1','3.2','4','4.1','4.2','4.3','4.4','5','6.1','6.2','6.3','6.4','6.5','6.6','7.1'];
+const SECTIONS=['2','3.0','3.1','3.2','4','4.1','4.2','4.3','4.4','5','6.1','6.2','6.3','6.4','6.5','6.6','7.1'];
 
 /** The text of one numbered section, up to the next heading of any level. */
 function sectionOf(doc,id){

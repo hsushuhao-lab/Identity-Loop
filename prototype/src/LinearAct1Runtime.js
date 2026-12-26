@@ -196,7 +196,7 @@ export function createLinearRuntime(runtime,events,helpers) {
         body:'走到一半，腳步忽然停住。窗戶倒影裡多出一個穿白袍的人影。她站在你身後，雙臂平舉，雙手交疊。\n\n要回頭看清楚，還是忍住不回頭？',
         primaryText:'回頭看清楚',
         secondaryText:'忍住，不要回頭',
-        onPrimary:()=>loopManager.triggerLegendOverride('BRIDGE',{legend:'LEGEND 04 — 不能回頭的天橋',reason:'另一位值班醫師已通過。'}),
+        onPrimary:()=>loopManager.triggerLegendOverride('BRIDGE',{legend:'LEGEND 04 — 不能回頭的天橋',reason:'有人先通過了。'}),
         onSecondary:()=>{
           gameState.setGameTime('02:00');
           gameState.setFlag('M5_BRIDGE_RESOLVED',true);

@@ -817,7 +817,7 @@ later('fourth round: panel stands him there, chase answers that he stays',async(
 
 later('speak: with the scares off the shared words are still said',async()=>{
   const s=cued({enabled:false});
-  for(const [id,words] of [['answer_for_you','「到。」'],['sign_for_you','我沒有簽'],['scrape_line','靠錯了'],['press_harder','你簽得太輕'],['b2_glass','多的那一行是我'],['roll_call','值班醫師']]){
+  for(const [id,words] of [['answer_for_you','「到。」'],['sign_for_you','我沒有簽'],['scrape_line','靠錯了'],['press_harder','你簽得太輕'],['b2_glass','隔著口罩'],['roll_call','值班醫師']]){
     s.subtitles.length=0;
     await during(s,s.director.cues.play(id,{speak:true}),{seconds:3});
     assert(s.subtitles.some(l=>l.text.includes(words)),id);

@@ -288,7 +288,37 @@ function headOf(rig,find,own){
   own.push(cap,loose);
   // He hardly blinks. influences: lids, mouth, brow.
   const lids=mask.morphTargetInfluences;if(lids){lids[0]=.10;lids[2]=.55;}
-  return {skin,mask};
+  return {skin,mask,cover:faceMask(head,face)};
+}
+
+/** The mask he wears wherever the player meets him: three pleats over the nose and chin, a loop to each
+    ear. It is laid on the sculpted face, and spans the hollows as cloth does. Only the failure film takes it off. */
+function faceMask(head,face){
+  const p=face.attributes.position,C=30,R=16,grid=[],group=new THREE.Group();group.name='Stalker_FaceMask';
+  const depth=(x,y)=>{let sum=0,w=0,out=0;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(z>-.02)continue;const d=(p.getX(i)-x)**2+(p.getY(i)-y)**2,k=Math.exp(-d/.00006);sum+=k*z;w+=k;if(d<.00012)out=Math.min(out,z);}return Math.min(out,w>1e-6?sum/w:-.05);};
+  for(let r=0;r<=R;r++)for(let c=0;c<=C;c++){
+    const u=c/C*2-1,v=r/R,wide=lerp(.0655,.0520,v**1.6),x=u*wide,y=lerp(-.0045+.0105*bell(u,.24)-.004*u*u,-.0905+.024*u*u,v);
+    grid.push([x,y,depth(x,Math.max(y,-.082))-.0042+.006*smoothstep(v,.86,1),u,v]);
+  }
+  for(let turn=0;turn<26;turn++)for(let r=1;r<R;r++)for(let c=1;c<C;c++){const i=r*(C+1)+c,mean=(grid[i-1][2]+grid[i+1][2]+grid[i-C-1][2]+grid[i+C+1][2])/4;grid[i][2]=Math.min(grid[i][2],mean);}
+  const position=[],color=[],index=[];
+  for(const [x,y,z,u,v] of grid){
+    const fold=(v*3.4)%1,pleat=v>.12&&v<.9?smoothstep(fold,0,.16)*(1-smoothstep(fold,.16,1)):0,hem=Math.max(smoothstep(-v,-.07,-.02),smoothstep(v,.94,.98),smoothstep(Math.abs(u),.93,.98));
+    position.push(x,y,z-.0020*pleat-.0008*hem);
+    const damp=.16*bell(u,.4)*bell(v-.52,.2),k=(.93-.30*bell(fold-.10,.05)*(v>.12&&v<.9?1:0)+.07*hem-damp)*(1-.18*smoothstep(Math.abs(u),.5,1));color.push(k*.93,k*1.0,k*1.0);
+  }
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const a=r*(C+1)+c,b=a+1,d=a+C+1;index.push(a,b,d,b,d+1,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setIndex(index);g.computeVertexNormals();
+  const cloth=new THREE.MeshStandardMaterial({name:'Stalker/FaceMask',color:0xaebfbd,vertexColors:true,roughness:.92,side:THREE.DoubleSide});
+  const sheet=new THREE.Mesh(g,cloth);sheet.name='Stalker_MaskCloth';sheet.castShadow=sheet.receiveShadow=true;group.add(sheet);
+  const cords=[];
+  for(const s of [-1,1])for(const [y,to] of [[-.012,.013],[-.066,-.022]]){
+    const end=grid.reduce((best,q)=>{const d=(q[0]-s*.064)**2+(q[1]-y)**2;return d<best[0]?[d,q]:best;},[1,null])[1];
+    const path=new THREE.CatmullRomCurve3([new THREE.Vector3(end[0],end[1],end[2]),new THREE.Vector3(s*.0815,lerp(y,to,.55),-.034),new THREE.Vector3(s*.0885,to,.004),new THREE.Vector3(s*.086,to*.4-.004,.017)]);
+    const cord=new THREE.TubeGeometry(path,14,.0011,5);cord.setAttribute('color',new THREE.Float32BufferAttribute(new Array(cord.attributes.position.count*3).fill(.95),3));cord.deleteAttribute('uv');cords.push(cord);
+  }
+  const loops=new THREE.Mesh(mergeGeometries(cords),cloth);loops.name='Stalker_MaskLoops';group.add(loops);
+  head.add(group);return group;
 }
 
 const SLEEVE=[[-.047,.004,.004],[-.044,.022,.024],[-.036,.037,.040],[-.021,.0490,.0520],[.000,.0565,.0600,.001],[.028,.0585,.0630,.002],[.066,.0570,.0620,.002],[.105,.0550,.0595,.001],
@@ -325,7 +355,7 @@ export function dressStalker(root,rig){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('color',new THREE.Float32BufferAttribute(color,3));g.setIndex(index);g.computeVertexNormals();
     neck.geometry.dispose();neck.geometry=g;
   }
-  const {skin:faceSkin}=headOf(rig,find,own);neck.material=faceSkin;
+  const {skin:faceSkin,cover}=headOf(rig,find,own);neck.material=faceSkin;
 
   // Shirt, tie and lapels: laid on the chest one over the other.
   const shirt=new THREE.MeshStandardMaterial({name:'Stalker/Shirt',color:0x7f8b8e,vertexColors:true,roughness:.92,map:cloth.map,bumpMap:cloth.bumpMap,bumpScale:cloth.bumpScale,side:THREE.DoubleSide});
@@ -380,7 +410,7 @@ export function dressStalker(root,rig){
 
   const down=new THREE.Vector3(),q=new THREE.Quaternion(),legs=[0,1].map(()=>({hip:new THREE.Vector3(),knee:new THREE.Vector3(),ankle:new THREE.Vector3()}));
   const m=new THREE.Matrix4(),t=new THREE.Vector3();
-  return {skirt,sleeves,trousers,hands,shirtMesh,lapelMesh,cloth,
+  return {skirt,sleeves,trousers,hands,shirtMesh,lapelMesh,cloth,cover,
     /** state: lean, tilt, drive, phase, stir, seat. */
     update(dt,state){
       for(const o of [hips,torso,...rig.legs,...rig.knees,...rig.feet])o.updateMatrix();

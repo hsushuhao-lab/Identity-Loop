@@ -243,6 +243,10 @@ export function goodEndingPages(identity,context){
 }
 
 const PATIENT_CUES={start:'printer',cues:[
+  // The only place that says who he is (shared.md 3.0).
+  ['門口站著那個穿白袍的人',{shot:'waits',sound:'chain'}],
+  ['勾住耳邊的帶子',{shot:'unmask',mark:'unmask',sound:'cloth'}],
+  ['口罩底下是我的臉',{shot:'bare'}],
   ['一條手圈。上面印著',{shot:'band',mark:'band'}],
   ['輪椅的煞車踩開',{shot:'behind',sound:'brake'}],
   ['先生，你說你是醫師',{shot:'nurse'}],
@@ -276,7 +280,8 @@ export function patientPages(kind='signed',context={}){
     const rest=lines.slice(from+1),to=rest.findIndex(line=>line.type==='heading');
     opening=sectionPages('3.2',context,to<0?rest:rest.slice(0,to)).map(page=>({...page,shot:kind}));
   }
-  const pages=kind==='signed'?body:[...opening,...body.slice(kind==='panel'?dark:nurse)];
+  const reveal=sectionPages('3.0',context);
+  const pages=kind==='signed'?[...reveal,...body]:[...opening,...reveal,...body.slice(kind==='panel'?dark:nurse)];
   const knocks=knocksFor(context.signed);
   return staged(pages,PATIENT_CUES).map((page,i)=>({...page,
     ...(i<opening.length?{shot:kind}:{}),

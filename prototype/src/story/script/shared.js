@@ -44,7 +44,7 @@ export const scars = [
  "「再一道，這張就要重辦了。」"
 ];
 export const scarSilent = "刮完，他看一眼自己的名牌。";
-export const badge = "「看到了？這個名字我簽過，被退件。」";
+export const badge = "「看什麼。低頭，簽你的單子。」";
 export const slips = [
  {
   "round": 1,
@@ -79,7 +79,7 @@ export const slips = [
  {
   "round": 2,
   "place": "316",
-  "text": "「上次我簽的是{上次簽錯的名字}。現在是我戴著。」",
+  "text": "「上次我簽的是{上次簽錯的名字}。被退回來了。」",
   "other": "「上次我簽的是『值班醫師』。四個字，沒有一個是名字。」"
  },
  {
@@ -91,7 +91,7 @@ export const slips = [
  {
   "round": 2,
   "place": "天橋",
-  "text": "「他的名牌只剩一個偏旁。那是我試過的。」",
+  "text": "「他的名牌只剩一個偏旁。旁邊都刮花了。」",
   "other": null
  },
  {
