@@ -15,7 +15,7 @@ assert.deepEqual(expected.filter(s=>!extra.includes(s)),old,'retain all original
 // What the doctor of this shift may not read about before the sign-out: their own name and number.
 const forbidden=/張守恆|MED-870409|THE NAME|車次 094|身分已/;
 const storage=value=>({value,getItem(key){assert.equal(key,IDENTITY_STORAGE_KEY);return this.value;},setItem(_,value){this.value=value;}});
-const bindings=[['ER_NURSE_COMPUTERS','ER_DOCTOR_CHARTING'],['ER_DESK_PHONE'],['ER_DOCTOR_CHARTING']];
+const bindings=[[undefined,undefined],['ER_DESK_PHONE'],['ER_DOCTOR_CHARTING']];
 const marks=['ZHANG_ER_OBSERVATIONS_SEPARATED','ZHANG_WITNESS_ACCOUNT_PRESERVED','ZHANG_OBSERVATION_HANDOFF_SAVED'];
 for(const [k,step] of extra.entries()){
  assert.equal(WORLD_SPAWNS[ROUTE_STEPS[step].spawn].zoneId,ROUTE_STEPS[step].zoneId);
@@ -24,7 +24,7 @@ for(const [k,step] of extra.entries()){
  for(const [index,beat] of beats.entries()){
   // Each beat has one thing to touch, and it is on the floor the chapter names.
   const bind=run.director.bindingFor(step,index);
-  assert.equal(bind.id,bindings[k][index],`${step}:${index}`);assert(!bind.auto&&bind.prompt);
+  assert.equal(bind.id,bindings[k][index],`${step}:${index}`);if(bindings[k][index])assert(!bind.auto&&bind.prompt);else assert.equal(bind.auto,true,'told where he stands: at the triage desk, without a walk to the computer and back');
   assert.equal(beat.zoneId,run.director.beats[0].zoneId,'one floor, no detour in between');
  }
  assert(beats.every(beat=>beat.zoneId==='first_campus_2f'),'the whole visit stays in the ER');

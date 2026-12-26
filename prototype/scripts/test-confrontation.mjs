@@ -48,7 +48,12 @@ for(const identity of routes){
       assert(ids.length>=3,`${identity} ${step} ${c.actor}: ${ids.length} things is no choice`);
       assert.equal(new Set(ids).size,ids.length);
       const table=C.tableFor(manager,c.actor,gameState);
-      assert.deepEqual(table.map(p=>p.id).sort(),[...ids].sort());assert(!keys.includes(table[0].id),`${identity} ${step} ${c.actor}: the answer lies under the cursor`);
+      // Four things at most: all of them really in hand, one of them right, and never by its kind alone.
+      assert.equal(table.length,Math.min(C.ON_TABLE,ids.length));assert(table.every(p=>ids.includes(p.id)));
+      if(ids.length>C.ON_TABLE)assert.equal(table.filter(p=>keys.includes(p.id)).length,1,`${identity} ${step} ${c.actor}: one of them is the answer`);
+      const answer=table.find(p=>keys.includes(p.id)),rest=C.proofsFor(manager,gameState).filter(p=>!keys.includes(p.id));assert(answer);
+      if(rest.some(p=>p.kind===answer.kind))assert(table.some(p=>p!==answer&&p.kind===answer.kind&&!keys.includes(p.id)),`${identity} ${step} ${c.actor}: the only ${answer.kind} on the table`);
+      assert(!keys.includes(table[0].id),`${identity} ${step} ${c.actor}: the answer lies under the cursor`);
       assert.deepEqual(C.tableFor(manager,c.actor,gameState),table,'the order holds still');
     }
     return false;

@@ -68,7 +68,7 @@ for(const round of [1,2,3])for(const n of [0,1]){
 }
 // 4. In his way he waits; elsewhere and on the fourth night nothing of this happens.
 {
-  const f=open({x:29});f.d.cues.farewell({x:26,z:0},{x:20,z:0});f.step(2,{until:()=>!!f.ui.dialogueSequence});f.read();f.step(4);const a=f.d.cues.actor;assert(a.x<29,'he does not walk through the player');f.c.position.z=1.5;f.step(3);assert(f.d.cues.actor.x>28.5);
+  const f=open({x:29});f.d.cues.farewell({x:26,z:0},{x:20,z:0});f.step(2,{until:()=>!!f.ui.dialogueSequence});f.read();f.step(4);const a=f.d.cues.actor;assert(a.x>=29||a.x<28.9,'on his way');assert(f.trail.length&&f.c.enabled&&f.d.state==='staged','one who has only been standing there is gone round, not cut down');assert(Math.hypot(a.x-29,a.z)>.6,'he does not walk through the player');f.c.position.z=1.5;f.step(3);assert(f.d.cues.actor.x>28.5);
   assert.equal(open({round:4}).d.cues.farewell({x:26,z:0}),false);
 }
 console.log=log;console.log('PASS he leaves the bridge by its doors, and answers whoever follows him');process.exit(0);

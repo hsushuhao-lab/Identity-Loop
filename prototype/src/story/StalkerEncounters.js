@@ -42,6 +42,7 @@ export const STALKER_PROFILE=Object.freeze({
     noticed:['他看見你了','按住 Shift 跑，跟著地上的黃色箭頭'],
     noticedTouch:['他看見你了','按住「快走」跑，跟著地上的黃色箭頭'],
     surge:['他加快了','別回頭，繼續跑'],
+    warn:['他舉起刀了','別擋他的路，快讓開'],
     hold:['他抓住你了','按 E 推開他，或趕快跑開'],
     holdTouch:['他抓住你了','點一下「推開他」，或趕快跑開'],
     broke:['推開了','快跑，跟著黃色箭頭'],
@@ -107,6 +108,10 @@ export const STALKER_TIMING=Object.freeze({
   afterMiss:[45,70],
   retry:20,
   frozenLimit:20,
+  // Barred: how far apart the blows come, and when it is dark.
+  blows:[.22,.66,1.04,1.38,1.68,1.95,2.2],
+  frenzyBlack:2.05,
+  frenzyEnd:2.75,
   cutStrike:.3,
   cutBlack:1.15,
   cutMove:1.3,
@@ -128,13 +133,13 @@ export class StalkerEncounters{
   constructor({
     controller=null,soundManager=null,uiManager=null,identityManager=null,nightScareDirector=null,
     isEnabled=()=>true,isBlocked=()=>false,isPaused=null,isTorchOn=()=>true,setTorch=null,exits=()=>[],isTouchMode=()=>false,
-    routeProgress=()=>({index:0,length:16}),journal=null,random=Math.random,
+    routeProgress=()=>({index:0,length:16}),journal=null,onFrenzy=null,random=Math.random,
     buildFigure=buildKnifeStalker,navFor=defaultNav,audio=null,
     reducedMotion=()=>Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches),
     doc=globalThis.document||null
   }={}){
     Object.assign(this,{controller,soundManager,uiManager,identityManager,nightScareDirector,
-      isEnabled,isBlocked,isTorchOn,setTorch,exits,isTouchMode,routeProgress,journal,random,buildFigure,navFor,reducedMotion,doc});
+      isEnabled,isBlocked,isTorchOn,setTorch,exits,isTouchMode,routeProgress,journal,onFrenzy,random,buildFigure,navFor,reducedMotion,doc});
     // isBlocked decides whether an encounter may start; isPaused freezes one that is already running.
     this.isPaused=isPaused||isBlocked;
     this.audio=audio||new StalkerAudio(soundManager);
@@ -468,7 +473,7 @@ export class StalkerEncounters{
     this.audio.heartbeat(dt,this.hidden&&where.distance<3?1:tension);
     this.audio.score(dt,tension,hunting);
     // Held, pushed off, stopped short: each has a body of its own.
-    const pose=b.state==='search'||b.state==='leave'?'stand':b.state;
+    const pose=b.state==='search'||b.state==='leave'?'stand':b.state==='warn'?'pound':b.state;
     this.placeFigure(dt,pose);
   }
 
@@ -561,6 +566,9 @@ export class StalkerEncounters{
           }
           this.glimpseSeen=!!event.seen;
           break;
+        case 'warn':this.warnOff(where);break;
+        case 'warned':this.cue(null);break;
+        case 'frenzy':this.beginFrenzy({...this.brain.position,heading:this.brain.heading});return;
         case 'caught':this.cues.hidePrompt();this.beginCut(event.dragged);return;
         case 'gone':
           if(this.zoneId==='skybridge'&&this.wasChased&&this.brain){
@@ -597,7 +605,7 @@ export class StalkerEncounters{
       this.cue(null);
       return;
     }
-    if(outcome==='caught'){
+    if(outcome==='caught'||outcome==='frenzy'){
       if(scene&&!scene.repeat)record.seen[id]=true;
       this.cooldown=between(T.afterChase,r);
       this.save();
@@ -641,6 +649,7 @@ export class StalkerEncounters{
     if(this.hidden)this.leaveHiding({silent:true,stay:reason==='zone'});
     this.cues.pane?.dispose();
     if(this.state==='staged'){this.cues.clear();return;}
+    if(this.cut?.frenzy){this.dropView();this.setVeil(0,0);this.restoreControl();this.finish('frenzy');return;}
     if(this.state==='cut'||this.state==='wake'){
       // The cut already happened; only the walk back is skipped.
       this.dropView();
@@ -671,6 +680,46 @@ export class StalkerEncounters{
     this.audio.hush();
     this.cue(null);
     this.log.push({type:'cut',count});
+  }
+
+  // Barring his way
+
+  warnOff(where){
+    this.audio.sting(where);this.cue('warn');
+    this.say(STALKER_PROFILE.speaker,'「讓開。」',2000);
+    this.log.push({type:'warn'});
+  }
+  /** He does not stop any more. There is no hold to break and no walk back: the shift fails here. */
+  beginFrenzy(at){
+    const c=this.controller;
+    if(this.hidden)this.leaveHiding({silent:true,stay:true});
+    this.cues.hidePrompt();c.cancelAutoMove?.();c.resetInput?.();c.enabled=false;
+    this.state='cut';this.cut={t:0,frenzy:true,at:{...at},count:Math.max(1,this.scratches),struck:0,moved:false,flash:!this.reducedMotion()};
+    this.figure??=this.buildFigure();const root=this.figure.root;
+    if(root.parent!==this.zone?.zoneGroup)this.zone?.zoneGroup?.add(root);root.visible=true;this.figure.knife&&(this.figure.knife.visible=true);
+    this.nightScareDirector?.suspend?.('knife-chase');
+    this.audio.hush();this.cue(null);this.log.push({type:'frenzy'});
+  }
+  updateFrenzy(dt,camera){
+    const cut=this.cut,T=STALKER_TIMING,c=this.controller,at=cut.at,p=c.position;
+    cut.t+=dt;const t=cut.t,view=this.caughtView(camera),calm=!cut.flash;
+    const dx=at.x-p.x,dz=at.z-p.z,gap=Math.hypot(dx,dz)||1e-3,keep=Math.max(1.08,gap-dt*2.2);
+    at.x=p.x+dx/gap*keep;at.z=p.z+dz/gap*keep;at.heading=Math.atan2(at.x-p.x,at.z-p.z);
+    c.yaw+=wrap(Math.atan2(p.x-at.x,p.z-at.z)-c.yaw)*Math.min(1,dt*10);
+    if(view){view.room=.08;view.cut(Math.min(t,1.1),{x:-dx/gap,z:-dz/gap});}
+    c.pitch=(c.pitch||0)+((view?.pitch||0)-.10+.34*Math.min(1,t/2.2)-(c.pitch||0))*Math.min(1,dt*7);c.updateCameraRotation?.();
+    // One blow runs into the next, each a little sooner than the one before.
+    let n=0;while(n<T.blows.length&&t>=T.blows[n])n++;
+    const from=n?T.blows[n-1]:0,to=T.blows[n]??from+.4;
+    this.figure.root.position.set(at.x,this.floorY,at.z);this.figure.root.rotation.y=at.heading;
+    this.figure.pose(dt,{speed:0,mode:'strike',gaze:0,near:keep,strike:.25+.75*Math.min(1,(t-from)/(to-from))});
+    if(n>cut.struck){cut.struck=n;this.audio.slash();if(!calm)c.triggerCameraJolt?.(.030+.004*n);}
+    // The red only ever comes up. Never a strobe.
+    this.setVeil(calm?0:.62*Math.min(1,t/1.9),Math.max(0,Math.min(1,(t-(calm?.6:1.45))/(T.frenzyBlack-(calm?.6:1.45)))));
+    if(t<T.frenzyEnd)return;
+    this.dropView();this.finish('frenzy');this.cue(null);
+    // The film begins on black and takes over from here.
+    if(this.onFrenzy)this.onFrenzy();else{this.setVeil(0,0);this.restoreControl();}
   }
 
   ensureVeil(){
@@ -739,6 +788,7 @@ export class StalkerEncounters{
   }
 
   updateCut(dt,camera){
+    if(this.cut.frenzy)return this.updateFrenzy(dt,camera);
     const cut=this.cut,T=STALKER_TIMING,c=this.controller;
     cut.t+=dt;
     const t=cut.t,view=this.caughtView(camera);

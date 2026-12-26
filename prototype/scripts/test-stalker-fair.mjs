@@ -74,7 +74,7 @@ function chase(f,bot,at,close,seed){
     }
     d.update(dt,zone,zoneId,camera);
   }
-  const caught=run.stalker.scratches>0;
+  const caught=run.stalker.scratches>0||d.lastOutcome==='frenzy'||!!d.cut?.frenzy;
   if(d.hidden)d.leaveHiding({silent:true});
   d.clearActive({reason:'zone'});
   return {caught,outcome:out||d.lastOutcome,holds,noticed:alarm!==null};

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {FAREWELL,farewellFor} from './BridgeFarewell.js';
-import {StalkerBrain} from '../art/KnifeStalker.js';
+import {STALKER_TUNING,StalkerBrain} from '../art/KnifeStalker.js';
 import {occupyHall} from '../art/HallEncounter.js';
 import {StalkerProps} from './StalkerProps.js';
 import {paperCloseup} from '../ui/PaperCloseup.js';
@@ -111,7 +111,7 @@ export class StalkerCues{
   walkTo(point,pace,then=null){
     const a=this.actor,path=this.d.nav.findPath(a,point);
     if(!path?.points?.length){then?.();return false;}
-    a.path=path.points;a.index=path.points.length>1?1:0;a.pace=pace;a.then=then;a.watch=false;a.mode='stand';
+    a.path=path.points;a.index=path.points.length>1?1:0;a.pace=a.walk=pace;a.then=then;a.watch=false;a.mode='stand';
     return true;
   }
   step(dt){
@@ -134,6 +134,7 @@ export class StalkerCues{
     a.t+=dt;
     a.tick?.(dt,a);
     if(this.actor!==a)return;
+    if(a.leaving&&!a.out&&a.path&&this.barred(dt,a))return;
     this.step(dt);
     if(this.actor!==a)return;
     this.pose(dt);
@@ -142,6 +143,27 @@ export class StalkerCues{
     if(!a.hold||a.stay)return;
     a.free=this.d.isPaused()?0:a.free+dt;
     if(a.free>a.linger)this.leave();
+  }
+  /** Somebody stands in front of him while he is going. He stops, lifts the knife and says so once;
+      whoever is still there when the time is up is not given another chance. The same on every floor.
+      One who has not moved since he set off is not barring anything: he goes round. */
+  barred(dt,a){
+    const d=this.d,p=this.player,to=a.path[a.index]||a.path.at(-1),near=gap(a,p);
+    let dx=to.x-a.x,dz=to.z-a.z,n=Math.hypot(dx,dz);if(n<.2){dx=-Math.sin(a.heading);dz=-Math.cos(a.heading);n=1;}
+    a.start??={x:p.x,z:p.z};a.came||=gap(p,a.start)>.8;a.pass=Math.max(0,(a.pass||0)-dt);
+    const inWay=!d.isPaused()&&!d.hidden&&!a.pass&&near<(a.barring?1.45:1.15)&&near>.01&&((p.x-a.x)*dx+(p.z-a.z)*dz)/(n*near)>(a.barring?.2:.5);
+    const goOn=()=>{a.barring=0;a.mode='stand';a.gaze=a.eyes;a.pace=a.walk;d.cue(null);};
+    if(!inWay){if(a.barring)goOn();return false;}
+    if(!a.barring){a.eyes=a.gaze;a.gaze=true;a.mode='pound';a.pace=0;d.warnOff(this.where());}
+    a.barring=(a.barring||0)+dt;
+    if(!a.came&&a.barring>1.3){
+      goOn();a.pass=4;
+      const side=[1,-1].map(k=>({x:p.x-dz/n*.85*k,z:p.z+dx/n*.85*k})).find(q=>d.nav.canStand(q.x,q.z));
+      if(side)a.path=[...a.path.slice(0,a.index),side,...a.path.slice(a.index)];
+      return false;
+    }
+    if(a.barring<STALKER_TUNING.warnFor)return false;
+    const at={x:a.x,z:a.z,heading:a.heading};this.handOver();d.beginFrenzy(at);return true;
   }
   where(){
     const p=this.player,a=this.actor,f=this.d.forward(),dx=a.x-p.x,dz=a.z-p.z,distance=Math.hypot(dx,dz)||1e-3;
@@ -160,12 +182,9 @@ export class StalkerCues{
     Object.assign(a,{farewell:true,leaving:true,gaze:false,side,scrapeIn:.6,asked:false,near:Infinity});
     const go=()=>{if(this.actor===a)this.walkTo(goal,1.5,()=>this.throughDoor(a,door,edge));};
     a.tick=dt=>{
-      const near=gap(a,this.player),ahead=(this.player.x-a.x)*side;
-      // Someone stands in his way: he waits, and looks.
-      const blocked=!a.out&&near<1&&ahead>.1;
-      a.pace=blocked?0:1.5;a.gaze=blocked;
+      const near=gap(a,this.player);
       if((a.scrapeIn-=dt)<=0&&a.speed>0){a.scrapeIn=1.6;d.audio.scrape(this.where(),1.3);}
-      if(!a.asked&&!a.out&&near<3.1&&a.t>1&&!d.isPaused()&&Math.abs(a.x-goal.x)>1){a.asked=true;a.path=null;a.speed=0;this.answered(a,go);}
+      if(!a.asked&&!a.out&&!a.barring&&near<3.1&&a.t>1&&!d.isPaused()&&Math.abs(a.x-goal.x)>1){a.asked=true;a.path=null;a.speed=0;this.answered(a,go);}
     };
     go();return true;
   }
@@ -174,7 +193,7 @@ export class StalkerCues{
     const d=this.d,words=farewellFor(d.round),ui=d.uiManager;
     if(!words||!ui?.showDialogue||!d.firstTime('bridge:followed')){go();return;}
     d.save();
-    const end=then=>ui.showDialogue([...then,...(d.round===1?FAREWELL.after:[])],()=>{d.journal?.('STALKER_BRIDGE_'+d.round,words.note);go();});
+    const end=then=>ui.showDialogue([...then,...(d.round===1?FAREWELL.after:[])],()=>{d.journal?.('STALKER_BRIDGE_'+d.round,words.note);a.pass=1;go();});
     ui.showDialogue(words.open,()=>{
       if(this.actor!==a)return;
       if(!ui.openStoryChoice){end(words.options[0].then);return;}

@@ -18,8 +18,8 @@ const said=step=>beats(step).flatMap(beat=>beat.lines.map(line=>line.text)).join
 
 // Where each chapter of the long night happens, and what starts it.
 for(const [step,places] of Object.entries({
-  LI_ER_2005:['2F_JANE_DOE_ASSESSMENT','ER_DOCTOR_CHARTING','2F_JANE_DOE_ASSESSMENT'],LI_RETURN_DUTY_2117:['ER_DESK_PHONE'],LI_2117_PATROL:['GUARD_SIGN_2117',undefined],
-  LI_RETURN_DUTY_0033:[undefined],LI_ER_0033:['ER_DOCTOR_CHARTING'],LI_316_ARCHIVE:['ER_DESK_PHONE',undefined],LI_OUTBOUND_8F:['IDENTITY_HISTORY_GROUP_PHOTO',undefined],
+  LI_ER_2005:['2F_JANE_DOE_ASSESSMENT',undefined,undefined],LI_RETURN_DUTY_2117:['ER_DESK_PHONE'],LI_2117_PATROL:['GUARD_SIGN_2117',undefined],
+  LI_RETURN_DUTY_0033:[undefined],LI_ER_0033:['ER_DOCTOR_CHARTING'],LI_316_ARCHIVE:[undefined,undefined],LI_OUTBOUND_8F:['IDENTITY_HISTORY_GROUP_PHOTO',undefined],
   M4:['IDENTITY_SECOND_5F_NURSE_STATION','SECOND_CHEST_PATIENT',undefined]}))assert.deepEqual(beats(step).map(beat=>beat.bind.ids?.[0]),places,step);
 const duty=await openAt('LI','LI_DUTY_CALL_2000');
 assert.equal(duty.director.bindingFor().dutyRoomEntry,true,'20:00 begins when he walks into the duty room');

@@ -511,8 +511,8 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
   }
   const identity=identityManager.currentIdentity;
   persistentMemory.recordOverride(result.reason||'IDENTITY_ROUTE');
-  // Two ways a shift ends in the middle: a patient who does not exist, or 1, 3, 4 at the panel.
-  void uiManager.playLegendOverride({kind:result.reason==='M7_HISTORICAL_PROCEDURE_PATIENTIZATION'?'panel':'record'},()=>{
+  // Three ways a shift ends in the middle: a patient who does not exist, 1, 3, 4 at the panel, or standing in his way.
+  void uiManager.playLegendOverride({kind:({M7_HISTORICAL_PROCEDURE_PATIENTIZATION:'panel',STALKER_FRENZY:'badge'})[result.reason]||'record'},()=>{
     // Back to the start of the chapter that failed. Finished chapters and evidence stay.
     if(!identityManager.retryCurrentStep(result.reason))identityManager.startNewRun({forceIdentity:identity,restart:true});
     location.reload();
@@ -633,7 +633,9 @@ stalkerEncounters = installStalkerEncounters({
   exits: () => waysOut({ director: identityRouteDirector, worldRouter, controller }),
   isTouchMode: () => document.body.classList.contains('touch-mode'),
   routeProgress: () => ({ index: Number(identityManager.runSave.currentRouteStep) || 0, length: identityManager.route?.length || 16 }),
-  journal: (id, text) => persistentMemory.addJournalNote(id, text)
+  journal: (id, text) => persistentMemory.addJournalNote(id, text),
+  // Whoever bars his way does not get off with a scratch.
+  onFrenzy: () => identityRouteDirector.triggerPatientization('STALKER_FRENZY')
 }, { worldRouter, hospitalExcursion, scaresSwitch: document.getElementById('rounds-scares') });
 
 const actPresentationDirector=new ActPresentationDirector({

@@ -9,16 +9,17 @@ async function test(name,run){try{await run();results.push({name,status:'PASS'})
 const words=beat=>beat.play.flatMap(function deep(item){return [item.text||'',...(item.choice?.options||[]).flatMap(option=>(option.then||[]).flatMap(deep))];}).join('\n');
 const REASON='ER_UNVERIFIED_RECORD_PATIENTIZATION';
 
-await test('Zhang: bedside, triage desk and doctor’s computer are each announced, on one floor',async()=>{
+await test('Zhang: bedside and triage desk are announced, and the desk tells the rest without another walk',async()=>{
   const run=await openAt('ZHANG','M3',{things:ER});
-  for(const [index,id,goal] of [[0,'2F_JANE_DOE_ASSESSMENT',/急診留觀區 01 床/],[1,'ER_NURSE_COMPUTERS',/檢傷櫃台/],[2,'ER_DOCTOR_CHARTING',/急診醫師電腦/]]){
+  for(const [index,id,goal] of [[0,'2F_JANE_DOE_ASSESSMENT',/急診留觀區 01 床/],[1,'ER_NURSE_COMPUTERS',/檢傷櫃台/]]){
     assert.equal(run.director.beatIndex,index);assert.equal(run.director.bindingFor().id,id);
     assert.equal(run.director.boundTarget.object.userData.id,id,'the thing itself answers');
     assert.match(run.screen.objective,goal);assert.match(run.screen.hint(),/公尺/);
     assert.equal(run.director.awaitingZone,null);assert.equal(run.router.activeZoneId,'first_campus_2f');
     await run.screen.begin();await run.screen.finish(()=>1);
   }
-  assert.equal(run.director.step,'ZHANG_2F_PRESENCE_CHECK','the chapter ends at the last desk');
+  assert.equal(run.director.bindingFor().auto,true);await run.director.completeBeat();
+  assert.equal(run.director.step,'ZHANG_2F_PRESENCE_CHECK','the chapter ends at the same desk');
 });
 await test('ER receives the archived number for each role with an M3 assessment, without a trip to 316',()=>{
   for(const id of ['ZHANG','ZHOU','CHEN']){

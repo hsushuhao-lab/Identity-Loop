@@ -9,7 +9,7 @@ const target=ward?'SECOND_CHEST_PATIENT':'2F_JANE_DOE_ASSESSMENT';
 await mkdir(out,{recursive:true});
 const files=await readdir(build+'/assets');
 const source=await readFile(build+'/assets/'+files.find(name=>/^index-.*\.js$/.test(name)),'utf8');
-const frameLoop=source.match(/function ([$\w]+)\(\)\{requestAnimationFrame\(\1\)/)?.[1];
+const frameLoop=source.match(/function ([$\w]+)\(\)\{(?:if\()?requestAnimationFrame\(\1\)/)?.[1];
 assert(frameLoop,'render loop for fixed-camera photographs');
 const server=await preview({configFile:false,base:'./',build:{outDir:build},preview:{host:'127.0.0.1',port:4281,strictPort:true}});
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});

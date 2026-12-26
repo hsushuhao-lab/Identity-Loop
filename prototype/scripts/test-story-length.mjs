@@ -2,6 +2,8 @@
 // at most eight pages, once or twice a route a scene that may run to twelve; nothing sends the
 // player to press the same thing twice in a row, and a route does not grow back.
 import assert from 'node:assert/strict';
+import {IDENTITY_ROUTES} from '../src/story/IdentityRoutes.js';
+import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 const MOST={ZHANG:190,LI:210,ZHOU:230,CHEN:215},PEAKS=3,LONG=8,PEAK=12;
 const problems=[];
 for(const role of ['ZHANG','LI','ZHOU','CHEN']){
@@ -42,6 +44,20 @@ for(const role of ['ZHANG','LI','ZHOU','CHEN']){
 }
 assert.deepEqual(problems,[]);
 console.log('PASS the story stays short enough to be read');
+// The emergency floor: whatever is to be done at the bed, at the desk or at the doctor's computer is
+// done in one go. During one stay nobody is sent back to a place he has already been.
+{
+  const place=id=>/^ER_(NURSE_COMPUTERS|DESK_PHONE)$/.test(id)?'desk':id==='ER_DOCTOR_CHARTING'?'computer':id==='2F_JANE_DOE_ASSESSMENT'?'bed':null,walks={};
+  for(const [identity,route] of Object.entries(IDENTITY_ROUTES)){
+    let stay=[];walks[identity]=0;
+    for(const step of route)for(const beat of getIdentityRouteScene(step,identity)){
+      if(beat.zoneId!=='first_campus_2f'){stay=[];continue;}
+      const at=beat.bind.ids?.map(place).find(Boolean);if(!at||stay.at(-1)===at)continue;
+      assert(!stay.includes(at),`${identity} ${step}: back to the ${at} after ${stay.join(' → ')}`);stay.push(at);walks[identity]++;
+    }
+  }
+  assert(Object.values(walks).every(n=>n<=3),JSON.stringify(walks));console.log('PASS nobody runs to and fro in the emergency room',JSON.stringify(walks));
+}
 // A paper of a few lines is one sheet, so that nobody misses its second page.
 {
   const node=()=>({classList:{add(){},remove(){},contains:()=>false,toggle(){}},style:{},dataset:{},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],append(){},setAttribute(){}});

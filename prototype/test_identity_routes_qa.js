@@ -224,7 +224,7 @@ assert.match(routeDirectorSource,/setIdentityDutyItemsVisible/);
 // Calls that send the player on: who rings, and where it leads.
 assert.match(wordsOf('LI','M1'),/電話|話筒|分機/);assert.deepEqual(placesOf('M1','LI').at(-1),['316_PHONE']);
 assert.deepEqual(placesOf('LI_DUTY_CALL_2000','LI'),[['4F_DUTY_PHONE']]);
-assert(placesOf('LI_ER_2005','LI').flat().includes('ER_DOCTOR_CHARTING'));
+assert.deepEqual([...new Set(placesOf('LI_ER_2005','LI').flat().filter(id=>id&&id!=='auto'))],['2F_JANE_DOE_ASSESSMENT'],'the whole visit is told at the bedside');
 assert.match(wordsOf('ZHANG','M1'),/0217 找到了，在我們五樓[\s\S]*走天橋過去/);
 assert.equal(expected.ZHANG[expected.ZHANG.indexOf('M1')+1],'ZHANG_OUTBOUND_8F');
 // The paper of 0217 is a real question upstairs, whichever way it is answered. It ends nothing.

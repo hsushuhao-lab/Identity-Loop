@@ -20,6 +20,8 @@ export const STALKER_TUNING=Object.freeze({
   stalk:WALK*.4,
   search:WALK*.6,
   leave:WALK*.72,
+  // Whoever stands in his way while he is going is told once, and has this long to step aside.
+  warnFor:2.3,
   hunt:WALK*.94,
   surge:WALK+BAND*.4,
   surgeFor:1.2,
@@ -301,6 +303,7 @@ export class StalkerBrain{
     if(this.state==='reel')return this.reel(dt,p);
     if(this.state==='search')return this.search(dt,p,gap);
     if(this.state==='leave')return this.leave(dt,p,gap);
+    if(this.state==='warn')return this.warn(dt,p,gap);
     this.speed=0;
     return this.events;
   }
@@ -482,9 +485,25 @@ export class StalkerBrain{
     return this.events;
   }
 
+  /** Is p in front of him, as he goes? */
+  inWay(p,gap,wide=.5){return gap>.01&&(-Math.sin(this.heading)*(p.x-this.position.x)-Math.cos(this.heading)*(p.z-this.position.z))/gap>wide;}
+  /** The knife is up and he waits. Out of the way he goes on; otherwise he does not stop any more. */
+  warn(dt,p,gap){
+    this.speed=0;
+    if(p.hidden||gap>2.3||!this.inWay(p,gap,.2)){this.letPass=3;this.emit('warned');this.enter('leave');return this.events;}
+    if(this.stateTime>=this.tuning.warnFor){this.path=null;this.state='strike';this.stateTime=0;this.emit('frenzy');}
+    return this.events;
+  }
+
   leave(dt,p,gap){
     const t=this.tuning;
-    if(this.mode!=='glimpse'&&gap<2.2&&this.sees(p,{allRound:true})){
+    // Somebody who has come round to bar his way, not one who has been standing there all along.
+    if(this.stateTime<=dt*1.5)this.leftFrom={x:p.x,z:p.z};
+    this.letPass=Math.max(0,(this.letPass||0)-dt);
+    if(this.mode!=='glimpse'&&this.everChased&&!p.hidden&&gap<1.9&&this.speed>.2&&this.inWay(p,gap)&&distance(p,this.leftFrom||p)>.8&&this.nav.lineOfSight(this.position,p)){
+      this.emit('warn');this.enter('warn');return this.events;
+    }
+    if(this.mode!=='glimpse'&&!this.letPass&&gap<2.2&&this.sees(p,{allRound:true})){
       this.notice(p,t.renoticeTime);return this.events;
     }
     this.route(this.exit||this.position);
