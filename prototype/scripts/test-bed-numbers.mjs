@@ -1,5 +1,5 @@
-// Every observation bed of the emergency floor carries a number, 01 to 04 on one side of the
-// corridor and on from there on the other, and the numbers can be made out from the doors.
+// Every observation bed of the emergency floor carries a number. They run on through the whole
+// ward, and each can be made out from a way into its part of it.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 const context=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:t.length*20}):o[k]??(()=>({addColorStop(){}}))});
@@ -10,17 +10,21 @@ const zone=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),null)
 for(const door of Object.values(zone.accessDoors||{}))door.setClosed(false);
 const plates=[];root.traverse(o=>{if(/^BedNumber_\d/.test(o.name))plates.push([Number(o.name.slice(-2)),o,o.getWorldPosition(new THREE.Vector3())]);});
 plates.sort((a,b)=>a[0]-b[0]);
-assert.deepEqual(plates.map(p=>p[0]),[1,2,3,4,5,6,7]);
-assert(plates.slice(0,4).every(p=>p[2].z>3.5)&&plates.slice(4).every(p=>p[2].z<-3.5),'one side of the corridor, then the other');
+const beds=zone.openWard.beds;
+assert.deepEqual(plates.map(p=>p[0]),Array.from({length:22},(_,i)=>i+1));
+assert(plates.slice(0,16).every(p=>p[2].z>1)&&plates.slice(16).every(p=>p[2].z<-1),'one side of the ward, then the other');
 // The beds themselves, each under its own number.
-const beds=zone.colliders.filter(b=>{const s=b.getSize(new THREE.Vector3());return Math.abs(s.x-.97)<.05&&Math.abs(s.z-2.04)<.08&&s.y<1&&b.min.x>9&&(b.min.z>3.5||b.max.z<-3.5);});
-assert.equal(beds.length,7,'beds on the floor: '+beds.length);
-for(const bed of beds){const c=bed.getCenter(new THREE.Vector3());assert.equal(plates.filter(p=>Math.abs(p[2].x-c.x)<.1&&p[2].z*c.z>0).length,1,'a bed without a number at '+c.x);}
-const ray=new THREE.Raycaster();
+assert.equal(beds.length,22,'beds on the floor: '+beds.length);
+for(const {number,box} of beds)assert.equal(plates.filter(p=>p[2].x>box.min.x&&p[2].x<box.max.x&&p[2].z>box.min.z-.2&&p[2].z<box.max.z+.2).map(p=>p[0]).join(),String(number),'a bed without its number: '+number);
+// From the ways into each part of the ward: the glass doors, the nurses' door, the gaps between the rows, the added room.
+const ways=[[9.2,1.7,.4],[9.8,1.7,5.7],[14.8,1.7,.9],[14.8,1.7,4.6],[20.8,1.7,.6],[20.6,1.7,5.7],[19.1,1.7,-3.2]],ray=new THREE.Raycaster();
 for(const [n,plate,at] of plates){
-  const eye=n<5?new THREE.Vector3(14.5,1.7,4.1):new THREE.Vector3(19.7,1.7,-4.3),aim=at.clone().sub(eye);
-  ray.set(eye,aim.clone().normalize());ray.far=aim.length()+.3;
-  const hit=ray.intersectObject(root,true).find(h=>h.object.visible&&h.object.material?.opacity!==0);
-  assert.equal(hit?.object,plate,`${n} cannot be read from the door, behind ${hit?.object.name}`);
+  let behind='';
+  const read=ways.some(way=>{
+    const eye=new THREE.Vector3(...way),aim=at.clone().sub(eye);if(Math.abs(aim.z)<.45*Math.abs(aim.x)||aim.length()>8.5)return false;
+    ray.set(eye,aim.clone().normalize());ray.far=aim.length()+.3;
+    const hit=ray.intersectObject(root,true).find(h=>h.object.visible&&h.object.material?.opacity!==0&&!h.object.material?.transparent);behind=hit?.object.name;return hit?.object===plate;
+  });
+  assert(read,`${n} cannot be read from any way in, behind ${behind}`);
 }
-say('PASS 7 observation beds, 01–04 and 05–07, each number in view from its door');process.exit(0);
+say('PASS 22 observation beds, 01–22 without a gap, each number in view from a way in');process.exit(0);

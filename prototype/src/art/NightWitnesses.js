@@ -192,7 +192,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  skin.roughness=.92;
  root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x99aaa3);
  hair.color.setHex(({patient:0x65615b,history:0x514e4a,log:0x403934,monitor:0x504e4a,volunteer:0x514941})[id]||0x272221);
- const outfit=({mother:'history',ward5:'lin',triage:'lin',patrol:'watch'})[id]||id;
+ const outfit=({mother:'history',ward5:'lin',triage:'lin',patrol:'watch',technician:'monitor'})[id]||id;
  if(outfit==='history'||outfit==='office'||id==='patrol')hair.color.setHex(0x504943);
  tailorWitness(root,rig,outfit);
  dressWitness(root,rig,outfit);
@@ -371,7 +371,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  let time=shift,attention=0,lastBlink=0,tension=0;
  return (dt,p,speaking,avoiding,flinch=0)=>{
    let stride=0;
-   const walk=stroll(dt,p,speaking||flinch>0||pose.seated||pose.pushing);
+   const walk=stroll(dt,p,speaking||flinch>0||pose.seated||pose.pushing||pose.still);
    if(!pose.pushing&&!pose.apparition)root.position.copy(home);
    if(canRush){
      if(!flinch){lane=undefined;root.position.copy(home);}

@@ -102,12 +102,13 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
  const z=r.loadZone('first_campus_2f');scene.updateMatrixWorld(true);
  for(const id of ['ER_MAIN','ER_BEDS','ER_HILLSIDE']){
   const d=z.accessDoors[id],p=d.closedBox.getCenter(new THREE.Vector3());
-  check(id+' closed barrier',()=>{assert(d.closed);c.teleport(p.x,1.7,p.z);assert(c.checkCollision(p.x,p.z));});
+  // The ward's glass doors stand open; shut by card they are as solid as the others.
+  check(id+' closed barrier',()=>{if(id==='ER_BEDS'){assert.equal(d.closed,false,'the ward stands open');d.setClosed(true);}assert(d.closed);c.teleport(p.x,1.7,p.z);assert(c.checkCollision(p.x,p.z));});
   check(id+' inner and outer readers',()=>assert.equal(d.readers.length,2));
   check(id+' rejects closing onto player',()=>{d.setClosed(false);assert.equal(d.toggle(new THREE.Vector3(p.x,1.7,p.z)),false);});
   check(id+' open geometry clears centre',()=>assert(!c.checkCollision(p.x,p.z)));
  }
- check('ER main to bed area via controlled entrances',()=>{walk([-4,1.7,0],[14.5,1.7,0]);walk([14.5,1.7,0],[14.5,1.7,4.6]);});
+ check('ER main to bed area via controlled entrances',()=>{walk([-4,1.7,0],[14.5,1.7,0]);walk([14.5,1.7,0],[14.5,1.7,1.1]);walk([14.5,1.7,1.1],[14.75,1.7,5.7]);walk([14.75,1.7,5.7],[10.5,1.7,5.75]);});
  check('ER hillside door is traversable on authorization',()=>walk([20.5,1.7,0],[24,1.7,0]));
 }
 for(const id of ['first_campus_8f','skybridge','second_campus_2f']){
