@@ -300,6 +300,11 @@ function faceMask(head,face){
     const u=c/C*2-1,v=r/R,wide=lerp(.0655,.0520,v**1.6),x=u*wide,y=lerp(-.0045+.0105*bell(u,.24)-.004*u*u,-.0905+.013*u*u,v);
     grid.push([x,y,depth(x,Math.max(y,-.082))-.0042+.006*smoothstep(v,.86,1),u,v]);
   }
+  // Pulled tight: from the tip of the nose the cloth runs straight to the chin, with no hollow under the nose.
+  for(let c=0;c<=C;c++){
+    const line=Array.from({length:R+1},(_,r)=>grid[r*(C+1)+c][2]);
+    for(let r=1;r<R;r++)for(let a=0;a<r;a++)for(let b=r+1;b<=R;b++)grid[r*(C+1)+c][2]=Math.min(grid[r*(C+1)+c][2],lerp(line[a],line[b],(r-a)/(b-a)));
+  }
   for(let turn=0;turn<26;turn++)for(let r=1;r<R;r++)for(let c=1;c<C;c++){const i=r*(C+1)+c,mean=(grid[i-1][2]+grid[i+1][2]+grid[i-C-1][2]+grid[i+C+1][2])/4;grid[i][2]=Math.min(grid[i][2],mean);}
   const position=[],color=[],index=[];
   for(const [x,y,z,u,v] of grid){
