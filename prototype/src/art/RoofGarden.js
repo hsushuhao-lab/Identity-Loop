@@ -352,7 +352,8 @@ export function furnishGarden(w,sky){
   plant('west',2.2,.56,-28.05,8.55,H,(s,y)=>{azalea(s,-.78,y,0,.27,2,0xb9556c);fern(s,-.28,y,.03,.33,5);lilies(s,.22,y,-.04,.50,4,0x9490b4);azalea(s,.72,y,.02,.28,9,0xd8d0b6);});
   plant('sill',3.7,.44,-21.95,4.02,0,(s,y)=>{snake(s,-1.55,y,-.03,.60,1,.09);azalea(s,-1.08,y,.03,.21,4,0xd8d0b6,.8);fern(s,-.62,y,.02,.28,6);lilies(s,-.18,y,-.03,.42,7,0x9490b4);azalea(s,.28,y,.03,.22,2,0xc8707e,.8);fern(s,.72,y,.02,.27,9);azalea(s,1.14,y,.02,.20,5,0xb9556c,.8);snake(s,1.56,y,-.02,.52,3,.08);});
   // The wall of the building
-  w.put('garden-facade',facade,cx,z1,0,over('Facade'));for(const [i,x] of [-1.55,.55].entries())w.paper(lit(i),1.02,1.14,cx+x,1.72,z1+.012,0,{glow:true,name:'Wing_LitWindow'});
+  w.put('garden-facade',facade,cx,z1,0,over('Facade'));for(const [i,x] of [-1.55,.55].entries())w.paper(lit(i),1.02,1.14,cx+x,1.72,z1+.012,0,{glow:true,name:'Wing_LitWindow'}).material.transparent=true; // a window behind bars, not a notice
+
   // To sit at, to work at
   w.put('garden-chess',chessTable,-18.55,10.72,0,{name:'Wing_ChessTable'});for(let i=1;i<4;i++){const a=i*H;w.put('garden-drum',drum,-18.55+sin(a)*.82,10.72+cos(a)*.82,0,{name:'Wing_StoneSeat'});}
   w.put('garden-bench',A.gardenBench,-20.75,12.55,P);w.put('garden-bench',A.gardenBench,-28.0,10.95,H);

@@ -470,7 +470,7 @@ const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.m
 // once round from west to west, and from 40 degrees below the horizon to straight overhead.
 // What would stand inside the building, below its roof, is left out.
 function nightSky(group,map,[x1,z1,x2,z2],parapet){
-  const R=17,cx=(x1+x2)/2,cz=(z1+z2)/2,cy=1.6,low=-40,turns=50,rows=41,position=[],uv=[];
+  const R=17,cx=(x1+x2)/2,cz=(z1+z2)/2,cy=1.6,low=-40,turns=56,rows=46,position=[],uv=[];
   const at=(i,j)=>{const a=i/turns*Math.PI*2,e=(low+(90-low)*j/rows)*Math.PI/180;return [cx+R*Math.cos(e)*Math.sin(a),cy+R*Math.sin(e),cz+R*Math.cos(e)*Math.cos(a)];};
   const masonry=([x,y,z])=>y<3.5&&(!parapet.includes('north')&&z<z1+.1&&x>x1-.3||!parapet.includes('south')&&z>z2-.1&&x>x1-.3||!parapet.includes('east')&&x>x2-.1&&z<z2+.3||!parapet.includes('west')&&x<x1+.1&&z<z2+.3);
   for(let j=0;j<rows;j++)for(let i=0;i<turns;i++)for(const corners of [[[i,j],[i,j+1],[i+1,j+1]],[[i,j],[i+1,j+1],[i+1,j]]]){

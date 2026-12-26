@@ -649,7 +649,7 @@ export class StalkerEncounters{
     if(this.hidden)this.leaveHiding({silent:true,stay:reason==='zone'});
     this.cues.pane?.dispose();
     if(this.state==='staged'){this.cues.clear();return;}
-    if(this.cut?.frenzy){this.dropView();this.setVeil(0,0);this.restoreControl();this.finish('frenzy');return;}
+    if(this.cut?.frenzy){this.dropView();this.setVeil(0,0);this.controller.camera?.position?.copy?.(this.controller.position);this.restoreControl();this.finish('frenzy');return;}
     if(this.state==='cut'||this.state==='wake'){
       // The cut already happened; only the walk back is skipped.
       this.dropView();
@@ -707,7 +707,10 @@ export class StalkerEncounters{
     at.x=p.x+dx/gap*keep;at.z=p.z+dz/gap*keep;at.heading=Math.atan2(at.x-p.x,at.z-p.z);
     c.yaw+=wrap(Math.atan2(p.x-at.x,p.z-at.z)-c.yaw)*Math.min(1,dt*10);
     if(view){view.room=.08;view.cut(Math.min(t,1.1),{x:-dx/gap,z:-dz/gap});}
-    c.pitch=(c.pitch||0)+((view?.pitch||0)-.10+.34*Math.min(1,t/2.2)-(c.pitch||0))*Math.min(1,dt*7);c.updateCameraRotation?.();
+    // The player goes down backwards and sees it coming every time.
+    const fall=Math.min(1,Math.max(0,(t-.3)/1.5)),low=fall*fall*(3-2*fall);
+    c.pitch=(c.pitch||0)+(.02+.34*low-(c.pitch||0))*Math.min(1,dt*7);c.updateCameraRotation?.();
+    if(c.camera?.position)c.camera.position.set(p.x-dx/gap*.16*low,p.y-.62*low,p.z-dz/gap*.16*low);
     // One blow runs into the next, each a little sooner than the one before.
     let n=0;while(n<T.blows.length&&t>=T.blows[n])n++;
     const from=n?T.blows[n-1]:0,to=T.blows[n]??from+.4;
