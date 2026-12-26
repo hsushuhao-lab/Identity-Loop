@@ -1,7 +1,7 @@
-// What fills the floors nobody is shown round: the garage hall in B1, the archive in B2 and the service
-// corridor behind the fourth floor. A drivers' corner under a lamp, a car that has not been driven for years,
-// spare beds, records waiting for a shelf. All of it leaves the ways between the doors open; each floor gets
-// a lamp of its own where people used to sit. Called last, when everything else on the floor has its place.
+// What fills the places nobody is shown round: the garage hall in B1, the archive in B2, the service
+// corridor behind the fourth floor, the ambulance bay of casualty and the far side of the health check. A drivers' corner under a lamp, a car that has not been driven for years,
+// spare beds, records waiting for a shelf. All of it leaves the ways between the doors open; where people used to
+// sit hangs a lamp. Called last, when everything else on the floor has its place.
 import * as THREE from 'three';
 import * as K from './WingKit.js';
 import {addModel} from './NightFurnishings.js';
@@ -60,25 +60,33 @@ const FLOORS={
     ['ug-records-1',records(1),-3.7,-2.0,H],['ug-records-5',records(5),1.7,-1.35,0],['ug-ladder',ladder,-1.6,-9.0,.5],['ug-crates',K.crateStack,3.75,-7.4,.2],['ug-trolley',K.trolley,-3.4,-11.3,.5]]},
   ward_service_annex:{lamps:[[0,4.75,.74,9,7.5]],things:[
     ['ug-toolBench',s=>K.toolBench(s),-5.38,5.0,H],['ug-ironBed',s=>K.ironBed(s),1.75,4.35,.0],['ug-ironBed',s=>K.ironBed(s),1.75,5.45,.0],['ug-crates',K.crateStack,-.35,6.85,.3],['ug-records-2',records(2),4.7,2.75,P],['ug-ladder',ladder,4.45,5.9,-.6],['ug-trolley',K.trolley,-3.2,5.6,.3],
-    ['ug-pipeRun',s=>K.pipeRun(s),-2.4,7.62,0,{solid:false}],['ug-pipeRun',s=>K.pipeRun(s),2.6,7.62,0,{solid:false}]]}
+    ['ug-pipeRun',s=>K.pipeRun(s),-2.4,7.62,0,{solid:false}],['ug-pipeRun',s=>K.pipeRun(s),2.6,7.62,0,{solid:false}]]},
+  first_campus_2f:{area:[22,-4,30,4],lamps:[[24.6,.9,.42,4.5,7]],things:[
+    ['ug-ambulance',s=>K.ambulance(s),26.6,-2.98,H],['ug-cot',s=>K.cot(s),25.4,3.22,.05],['ug-seatRow',s=>K.seatRow(s),28.25,3.46,P],['ug-crates',K.crateStack,22.75,3.35,.15],['ug-bin',K.binSmall,26.75,3.5,0],
+    ['ug-ivPole',K.ivPole,24.0,3.2,.4]]},
+  first_campus_1f:{area:[18,0,26,7.7],lamps:[],things:[
+    ['ug-foldSeats',s=>K.foldSeats(s),25.42,1.62,-H],['ug-gownRack',s=>K.gownRack(s),18.21,6.32,H,{solid:false}]]}
 };
-export const undergroundFloors=Object.keys(FLOORS);
+export const sparePlaces=Object.keys(FLOORS);
+/** The part of the floor that is meant, where it is not the whole of it. */
+export const spareArea=id=>FLOORS[id].area||[-99,-99,99,99];
 let halo;
-export function furnishUnderground(zone,zoneId){
+export function furnishSparePlaces(zone,zoneId){
   const plan=FLOORS[zoneId];if(!plan)return null;
-  const root=new THREE.Group();root.name='Underground';zone.zoneGroup.add(root);const spots=[];
+  const root=new THREE.Group();root.name='SparePlaces';zone.zoneGroup.add(root);const spots=[];
   for(const [key,draw,x,z,yaw,{solid=true,y=0}={}] of plan.things){
-    const m=addModel(root,key,draw);m.position.set(x,y,z);m.rotation.y=yaw;m.name='Underground_'+key.slice(3);m.raycast=()=>{};
+    const m=addModel(root,key,draw);m.position.set(x,y,z);m.rotation.y=yaw;m.name='SparePlace_'+key.slice(3);m.raycast=()=>{};
     if(!solid)continue;
     m.geometry.computeBoundingBox();const {min,max}=m.geometry.boundingBox,c=Math.abs(cos(yaw)),q=Math.abs(sin(yaw)),w=(max.x-min.x)/2,d=(max.z-min.z)/2,mx=(max.x+min.x)/2,mz=(max.z+min.z)/2,px=x+mx*cos(yaw)+mz*sin(yaw),pz=z-mx*sin(yaw)+mz*cos(yaw),hx=w*c+d*q,hz=w*q+d*c,loose=key.includes('records')?.72:1;
     zone.colliders.push(new THREE.Box3(new THREE.Vector3(px-hx*loose,0,pz-hz*loose*(loose<1?.62:1)),new THREE.Vector3(px+hx*loose,Math.max(.4,max.y),pz+hz*loose*(loose<1?.62:1))));
   }
   for(const [x,z,drop,power,reach] of plan.lamps){
-    const m=addModel(root,'ug-pendant-'+drop,pendant(drop,true));m.position.set(x,3.18,z);m.name='Underground_Pendant';m.raycast=()=>{};
-    const lamp=new THREE.PointLight(0xffd199,power,reach,2);lamp.position.set(x,3.18-drop-.24,z);lamp.name='Underground_Lamp';root.add(lamp);spots.push([x,3.18-drop-.17,z]);
+    const m=addModel(root,'ug-pendant-'+drop,pendant(drop,true));m.position.set(x,3.18,z);m.name='SparePlace_Pendant';m.raycast=()=>{};
+    const lamp=new THREE.PointLight(0xffd199,power,reach,2);lamp.position.set(x,3.18-drop-.24,z);lamp.name='SparePlace_Lamp';root.add(lamp);spots.push([x,3.18-drop-.17,z]);
   }
+  if(!spots.length)return root;
   halo??=Object.assign(printed(64,64,c=>{const g=c.createRadialGradient(32,32,1,32,32,31);for(const [k,v] of [[0,.95],[.16,.45],[.42,.13],[1,0]])g?.addColorStop?.(k,`rgba(255,214,146,${v})`);c.fillStyle=g||'rgba(255,214,146,.1)';c.fillRect(0,0,64,64);}),{userData:{sharedAsset:true}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(spots.flat(),3));
-  const glow=new THREE.Points(g,new THREE.PointsMaterial({map:halo,size:.95,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0xa5834f}));glow.name='Underground_Glow';glow.raycast=()=>{};root.add(glow);
+  const glow=new THREE.Points(g,new THREE.PointsMaterial({map:halo,size:.95,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:0xa5834f}));glow.name='SparePlace_Glow';glow.raycast=()=>{};root.add(glow);
   return root;
 }

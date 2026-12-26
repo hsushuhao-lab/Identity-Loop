@@ -34,10 +34,19 @@ const definitions = {
   waterPlaceholder: { color: 0x486159, roughness: .28, metalness: .2 },
   handrail: { color: 0xd7bd96, roughness: .62, surface: 'wood' },
 };
+const plainTexture = rgb => {
+  const texture = new THREE.DataTexture(new Uint8Array([...rgb, 255]), 1, 1);
+  texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.userData = { sharedAsset: true, standIn: true }; texture.needsUpdate = true;
+  return texture;
+};
+const standIns = { asphalt: plainTexture([87, 82, 72]), ground: plainTexture([154, 148, 90]) };
 const materials = Object.fromEntries(Object.entries(definitions).map(([name, definition]) => {
   const { surface, ...parameters } = definition;
   const material = new THREE.MeshStandardMaterial(parameters);
   material.name = `hospital/${name}`;
+  // The pictures of the ground outside come later, or on a slow line never. Until then it has their colour.
+  if (standIns[surface]) material.map = standIns[surface];
   material.userData = { sharedAsset: true, surface, physicalMetres: sources[surface]?.metres ?? 1, physicalMetresY: sources[surface]?.metresY ?? sources[surface]?.metres ?? 1 };
   return [name, material];
 }));

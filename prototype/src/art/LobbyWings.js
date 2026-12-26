@@ -17,7 +17,7 @@ function goods(s){
     const y=.125+row*.36;
     s.of('metal');s.box(0,y,side*.2,1.94,.018,.37,steel);s.of('plain');s.box(0,y-.004,side*.388,1.94,.036,.006,0xaeab98);
     for(let i=0;i<7;i++)s.plate(-.80+i*.26+.05*rnd(i+row*9+side),y-.004,side*.3925,.055,.026,i%3?ivory:0xb09a62,0,side>0?0:Math.PI);
-    goodsRow(s,-.92,.93,y+.010,.27,row*17+(side>0?5:71),side);
+    goodsRow(s,-.92,.93,y+.010,side*.27,row*17+(side>0?5:71),side);
   }
   s.of();
 }
