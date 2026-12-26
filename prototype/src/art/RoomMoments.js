@@ -66,8 +66,8 @@ const grey=(c,w,h,n,a)=>{for(let i=0;i<n;i++){const v=60+(i*37)%150;c.fillStyle=
 const near=(zone,name,x,z)=>{let best=null,least=1.2;zone.zoneGroup.traverse(o=>{if(o.name!==name)return;const p=o.getWorldPosition(new THREE.Vector3()),d=Math.hypot(p.x-x,p.z-z);if(d<least){least=d;best=o;}});return best;};
 const corridorPicture=(c,w,h,plate)=>{
   c.fillStyle='#1b2a28';c.fillRect(0,0,w,h);c.fillStyle='#2f4440';c.beginPath();c.moveTo(0,0);c.lineTo(w*.38,h*.34);c.lineTo(w*.38,h*.70);c.lineTo(0,h);c.fill();c.beginPath();c.moveTo(w,0);c.lineTo(w*.62,h*.34);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();
-  c.fillStyle='#55685f';c.beginPath();c.moveTo(0,h);c.lineTo(w*.38,h*.70);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();c.fillStyle='#8a9a86';c.fillRect(w*.42,h*.38,w*.16,h*.32);c.fillStyle='#0e1716';c.fillRect(w*.44,h*.41,w*.12,h*.29);
-  c.fillStyle='#f3d58a';c.fillRect(w*.44,h*.695,w*.12,h*.012);c.fillStyle='#e6dfc4';c.fillRect(w*.455,h*.355,w*.09,h*.05);c.fillStyle='#22332e';c.font=`bold ${Math.round(h*.045)}px sans-serif`;c.textAlign='center';c.fillText(plate,w*.5,h*.395);c.textAlign='left';
+  c.fillStyle='#55685f';c.beginPath();c.moveTo(0,h);c.lineTo(w*.38,h*.70);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();c.fillStyle='#8a9a86';c.fillRect(w*.39,h*.30,w*.22,h*.42);c.fillStyle='#0e1716';c.fillRect(w*.415,h*.40,w*.17,h*.31);
+  c.fillStyle='#ffdf94';c.fillRect(w*.415,h*.70,w*.17,h*.022);c.fillStyle='#e6dfc4';c.fillRect(w*.43,h*.315,w*.14,h*.075);c.fillStyle='#22332e';c.font=`bold ${Math.round(h*.07)}px sans-serif`;c.textAlign='center';c.fillText(plate,w*.5,h*.377);c.textAlign='left';
 };
 const bedPicture=(c,w,h)=>{
   c.fillStyle='#c6cbb6';c.fillRect(0,0,w,h);c.fillStyle='#98a08d';c.fillRect(0,h*.62,w,h*.38);c.fillStyle='#4a5148';c.fillRect(w*.16,h*.30,w*.03,h*.46);c.fillRect(w*.80,h*.40,w*.03,h*.36);c.fillStyle='#e6e4d2';c.fillRect(w*.19,h*.50,w*.61,h*.12);c.fillStyle='#d3d2be';c.beginPath();c.ellipse(w*.28,h*.48,w*.08,h*.05,0,0,7);c.fill();c.fillStyle='#7a8073';c.fillRect(w*.19,h*.62,w*.61,h*.03);
@@ -118,7 +118,7 @@ const ROOMS={
     const leaves=[0,1,2,3].map(i=>piece(book,'book-leaf',s=>{s.of('plain');s.box(.142,0,0,.272,.0015,.37,0xe0d6b8);for(let k=0;k<11;k++)for(const e of [-1,1])s.box(.145,e*.0012,-.13+k*.026,.20-.05*(k%3===2),.0006,.005,0x6b614c);s.of();},0,.044+i*.0006,0));
     m.add(stand,{id:'READING_BOOK',label:'碰一下架上的大書',long:13,hold:6,when:2.3,say:['書自己翻開，停在第 217 頁。借閱卡最後一格沒有名字。','同一頁。有人在空格旁邊寫：「問過了嗎？」'],sound:(s,p)=>S.pagesSound(s,p),
       play:t=>{const shut=1-ramp(t,11,12.8);cover.rotation.z=P*.985*ramp(t,.1,.8)*shut;leaves.forEach((leaf,i)=>{leaf.rotation.z=P*(.975-.012*i)*ramp(t,.55+i*.32,1.15+i*.32)*shut;leaf.position.y=.044+.0008*i;});}});
-    const reader=w.group.getObjectByName('Wing_FilmReader'),film=glow(w.group,'film-strip',512,384,c=>{bedPicture(c,512,384);c.fillStyle='rgba(20,30,28,.28)';c.fillRect(0,0,512,384);c.fillStyle='#22302c';c.fillRect(0,0,512,46);c.fillStyle='#d9d6c0';c.font='bold 30px sans-serif';c.fillText('十月十二日　四樓',20,34);c.strokeStyle='#7a3a2c';c.lineWidth=5;c.strokeRect(392,128,84,54);},.50,.40,-26.90,1.12,3.080,P);
+    const reader=w.group.getObjectByName('Wing_FilmReader'),film=glow(w.group,'film-strip',512,384,c=>{bedPicture(c,512,384);c.fillStyle='rgba(20,30,28,.28)';c.fillRect(0,0,512,384);c.fillStyle='#22302c';c.fillRect(0,0,512,46);c.fillStyle='#d9d6c0';c.font='bold 30px sans-serif';c.fillText('十月十二日　四樓',20,34);c.strokeStyle='#7a3a2c';c.lineWidth=5;c.strokeRect(392,128,84,54);},.50,.40,-26.90,1.12,3.060,P);
     m.add(reader,{id:'READING_FILM',label:'搖一下縮微膠卷',long:7,hold:4,when:2.4,say:['膠卷自己往前跑，停在十月十二日。照片裡的床沒有號碼。','床頭的號碼框是空的。拍照的人也看見了，沒有寫。'],sound:(s,p)=>{S.motorSound(s,p,2.2);S.clickSound(s,p);},play:t=>{lit(film,swell(t,.1,.3,6.3,6.9)*(t<2.2?.55+.35*Math.sin(t*40):1));film.position.y=1.12+(t<2.2&&t>0?.012*Math.sin(t*31):0);}});
   },
   '3f_classroom'(w,m){
@@ -132,7 +132,7 @@ const ROOMS={
   '4f_pt'(w,m){
     const button=piece(w.group,'mat-button',s=>{s.of('metal');s.box(0,0,0,.24,.10,.16,0x59645d);s.of('paint');s.cylinder(0,.056,.02,.045,.045,.03,0x4c6b45);s.of();},24.19,.97,-4.89,0);
     const foot=c=>{c.fillStyle='#bfe8c4';c.beginPath();c.ellipse(40,94,21,31,0,0,7);c.fill();c.beginPath();c.ellipse(43,42,27,31,0,0,7);c.fill();c.fillRect(27,40,26,56);for(let i=0;i<5;i++){c.beginPath();c.arc(17+i*12,14-(i===2?4:0)-(i===1||i===3?2:0)+(i===0?-3:0)+i*1.2,i===0?9:6.5,0,7);c.fill();}};
-    const steps=Array.from({length:7},(_,i)=>{const mesh=glow(w.group,'bare-foot',80,136,foot,.12,.27,24.55+(i%2?.13:-.13),.021,1.0-i*.80,0,-H);mesh.scale.x=i%2?1:-1;return mesh;});
+    const steps=Array.from({length:7},(_,i)=>{const mesh=glow(w.group,'bare-foot',80,136,foot,.16,.35,24.55+(i%2?.13:-.13),.021,1.0-i*.80,0,-H);mesh.scale.x=i%2?1:-1;return mesh;});
     m.add(button,{id:'GAIT_MAT',label:'打開步態踏墊',long:7.4,hold:4.2,when:3.6,say:['沒有人踩，踏墊自己亮了。光腳，七步，走到門口就停。','同樣七步。右腳比較輕，像是拖著東西。'],sound:(s,p)=>S.knockSound(s,p,[.6,1.1,1.6,2.1,2.6,3.1,3.6],70),play:t=>steps.forEach((mesh,i)=>lit(mesh,swell(t,.55+i*.5,.7+i*.5,5.2+i*.12,6.4+i*.12)*(i%2?.75:1)))});
   },
   '4f_ot'(w,m){
@@ -151,13 +151,20 @@ const ROOMS={
     m.add(piano,{id:'HALL_PIANO',label:'按一下琴鍵',long:4.4,hold:1.6,when:2.3,say:['我按了一個音，它自己往下接了三個。第四個沒有來。','同一段。少的那個音，像在等人補上。'],sound:(s,p)=>S.keysSound(s,p),play:t=>keys.forEach((key,i)=>{const at=[0,.9,1.5,2.1][i];key.position.y=.762-.010*swell(t,at+.01,at+.06,at+.35,at+.5);})});
   },
   '8f_garden'(w,m){
-    const valve=w.group.getObjectByName('Wing_WaterValve'),heads=[[-23.4,10.2],[-21.4,5.9],[-25.9,8.0]];
-    const fans=heads.map(([x,z])=>piece(w.group,'spray',s=>{s.of('lamp');for(let i=0;i<22;i++){const a=i*.2856,r=.95+.25*((i*7)%5)/5,p=[];for(let k=0;k<=5;k++){const u=k/5;p.push([Math.cos(a)*r*u,.02+1.05*u*(1.25-u)*1.6-.02*u,Math.sin(a)*r*u]);}s.tube(p,.0035,0x7f9aa0,5);}s.of();},x,.27,z));
+    const valve=w.group.getObjectByName('Wing_WaterValve'),heads=[[-23.4,10.2],[-19.6,6.2],[-25.9,8.0]];
+    const fans=heads.map(([x,z])=>piece(w.group,'spray',s=>{s.of('lamp');for(let i=0;i<22;i++){const a=i*.2856,r=.95+.25*((i*7)%5)/5,p=[];for(let k=0;k<=5;k++){const u=k/5;p.push([Math.cos(a)*r*u,.02+1.05*u*(1.25-u)*1.6-.02*u,Math.sin(a)*r*u]);}s.tube(p,.008,0x9fb8bc,5);}s.of();},x,.27,z));
     const wet=glow(w.group,'dry-shape',512,512,c=>{
-      const g=c.createRadialGradient(256,256,60,256,256,254);g?.addColorStop?.(0,'rgba(8,14,16,.74)');g?.addColorStop?.(.72,'rgba(8,14,16,.66)');g?.addColorStop?.(1,'rgba(8,14,16,0)');c.fillStyle=g||'rgba(8,14,16,.6)';c.fillRect(0,0,512,512);
-      // Somebody lay there: head, trunk, arms, legs stay dry.
-      c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,1)';c.strokeStyle='rgba(0,0,0,1)';c.lineCap='round';c.beginPath();c.ellipse(256,120,27,33,0,0,7);c.fill();c.beginPath();c.ellipse(256,218,50,74,0,0,7);c.fill();c.lineWidth=27;for(const e of [-1,1]){c.beginPath();c.moveTo(256+e*40,172);c.lineTo(256+e*66,250);c.lineTo(256+e*56,312);c.stroke();c.lineWidth=33;c.beginPath();c.moveTo(256+e*22,276);c.lineTo(256+e*28,408);c.stroke();c.lineWidth=27;}c.globalCompositeOperation='source-over';
-    },2.7,2.7,-19.2,.030,6.75,-H,-H);
+      const g=c.createRadialGradient(256,256,60,256,256,254);g?.addColorStop?.(0,'rgba(6,10,12,.88)');g?.addColorStop?.(.72,'rgba(6,10,12,.80)');g?.addColorStop?.(1,'rgba(8,14,16,0)');c.fillStyle=g||'rgba(8,14,16,.6)';c.fillRect(0,0,512,512);
+      // Somebody lay there on his side a little, one arm drawn in: what he covered stayed dry.
+      c.globalCompositeOperation='destination-out';c.lineCap=c.lineJoin='round';
+      const limb=(points,wide)=>{c.lineWidth=wide;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
+      for(let k=0;k<8;k++){
+        const w=1.34-.07*k;c.strokeStyle=c.fillStyle='rgba(0,0,0,.26)';c.beginPath();c.ellipse(263,118,19*w,24*w,.25,0,7);c.fill();
+        limb([[258,146],[254,176]],20*w);limb([[250,184],[250,232],[256,280]],60*w);limb([[226,182],[196,226],[212,276]],19*w);limb([[276,184],[306,214],[288,246]],19*w);
+        limb([[246,284],[232,350],[240,418]],26*w);limb([[266,284],[288,340],[270,404]],26*w);
+      }
+      c.globalCompositeOperation='source-over';
+    },2.9,2.9,-17.95,.012,7.2,P,-H);
     m.add(valve,{id:'GARDEN_VALVE',label:'轉一下花園的水閥',long:16,hold:7,when:4.4,say:['水停了。石板上有一塊沒有濕，是一個人躺著的形狀。','同一個地方，又乾了一塊。我繞過去，沒有踩。'],sound:(s,p)=>S.spraySound(s,p,3.6),
       play:t=>{const k=swell(t,.3,1,3.5,4.2);fans.forEach((fan,i)=>{fan.visible=k>.02;fan.scale.set(.4+.6*k,Math.max(.02,k),.4+.6*k);fan.rotation.y=t*1.5+i*2;});lit(wet,swell(t,1.2,4,12,15.8));}});
   },
@@ -176,7 +183,7 @@ const ROOMS={
     m.add(washer,{id:'LAUNDRY_DRUM',label:'敲一下洗衣機的圓窗',long:5.4,hold:2.4,when:3.0,say:['滾筒自己轉了兩圈才停。裡面是一件白袍，沒有名牌。','那件白袍翻過來了。口袋裡有四下敲擊的聲音。'],sound:(s,p)=>S.motorSound(s,p,3.4),play:t=>{drum.rotation.z=P*4*ramp(t,.2,3.4);}});
   },
   's1_court'(w,m){
-    const ball=piece(w.group,'court-ball',A.basketball,66.3,.13,15.0),score=glow(w.group,'score',512,208,c=>{c.fillStyle='#120b08';c.fillRect(0,0,512,208);c.fillStyle='#ff7a4c';c.font='bold 170px monospace';c.textAlign='center';c.fillText('02',126,164);c.fillText('17',386,164);c.fillRect(248,66,16,16);c.fillRect(248,120,16,16);c.textAlign='left';},2.3,.93,70.9,3.7,10.345);
+    const ball=piece(w.group,'court-ball',A.basketball,66.3,.13,15.0),score=glow(w.group,'score',512,208,c=>{c.fillStyle='#120b08';c.fillRect(0,0,512,208);c.fillStyle='#ff7a4c';c.font='bold 170px monospace';c.textAlign='center';c.fillText('02',126,164);c.fillText('17',386,164);c.fillRect(248,66,16,16);c.fillRect(248,120,16,16);c.textAlign='left';},2.3,.93,70.9,3.7,10.382);
     m.add(ball,{id:'COURT_BALL',label:'把球推出去',long:9.4,hold:7.4,when:5.6,say:['球滾進暗的那頭，停一下，又滾回來。記分板亮了：02、17。','又滾回來了。那一頭沒有人，記分板還是 02、17。'],sound:(s,p)=>S.ballSound(s,p,[0,.5,.85,1.1,1.3,5.3]),play:t=>{const u=ramp(t,.05,3)-ramp(t,3.8,6.6);ball.position.x=66.3+10.6*u;ball.position.y=.13+(t<1.5?Math.abs(Math.sin(t*P/.5))*.26*Math.max(0,1-t/1.5):0);ball.rotation.z=-10.6*u/.12;lit(score,swell(t,5.3,5.5,8.4,9.2));}});
   },
   's2_lab'(w,m){
@@ -198,7 +205,7 @@ const ROOMS={
       play:(t,n)=>{const early=n%2===0,mine=early?ramp(t,1.3,1.8):ramp(t,.05,.5),other=early?ramp(t,.05,.5):ramp(t,1.8,2.3),back=ramp(t,5,6.2);here.position.x=a-.20*(mine-back*(mine>0?1:0));there.position.x=b+.20*(other-back*(other>0?1:0));}});
   },
   'b1_mortuary'(w,m){
-    const drawer=piece(w.group,'cold-drawer',s=>{s.of('metal');s.rounded(0,0,0,.80,.74,.05,.02,0xa9b1ab);s.box(0,0,.028,.70,.64,.008,0x98a19b);s.box(.28,0,.055,.05,.20,.05,0x2b3230);s.box(-.08,.20,.036,.26,.12,.008,0x9c8450);s.box(0,-.20,-.52,.70,.03,1.0,0x98a19b);for(const e of [-1,1])s.box(e*.34,-.16,-.52,.02,.08,1.0,0xa9b1ab);s.of('cloth');s.rounded(0,-.15,-.52,.64,.07,.96,.03,0xb0b3a4,0,(a,b,c)=>.80+.24*clamp(Math.hypot(a*3.4,(c+.02)*2.0)-.35));s.rounded(0,-.10,-.90,.40,.06,.20,.03,0xc4c3b6);s.of();},16.815,.58,-10.07,-H);
+    const drawer=piece(w.group,'cold-drawer',s=>{s.of('metal');s.rounded(0,0,0,.80,.74,.05,.02,0xa9b1ab);s.box(0,0,.028,.70,.64,.008,0x98a19b);s.box(.28,0,.055,.05,.20,.05,0x2b3230);s.box(-.08,.20,.036,.26,.12,.008,0x9c8450);s.box(0,.16,-.52,.70,.03,1.0,0x98a19b);s.box(0,-.08,-.52,.10,.46,.96,0x59625c);for(const e of [-1,1])s.box(e*.34,.20,-.52,.02,.08,1.0,0xa9b1ab);s.of('cloth');s.rounded(0,.215,-.52,.64,.07,.96,.03,0xb0b3a4);s.oval(0,.253,-.50,.17,.004,.33,0x8a8d80);s.oval(0,.254,-.84,.10,.004,.09,0x8f9285);s.rounded(0,.25,-.92,.42,.06,.15,.03,0xc4c3b6);s.of();},16.815,.58,-10.07,-H);
     const home=drawer.position.x;drawer.position.x=home;
     m.add(drawer,{id:'MORTUARY_DRAWER',label:'碰一下沒有名牌的那一格',long:8,hold:4,when:2.2,say:['抽屜滑開。裡面沒有人，墊子上有壓痕，還沒有彈回來。','又滑開一次。墊子是溫的。'],sound:(s,p)=>S.slideSound(s,p,1.8),play:t=>{drawer.position.x=home-.92*(ramp(t,.1,2)-ramp(t,5.6,7.8));}});
   },
@@ -226,7 +233,7 @@ function isolation(w,m){
     s.of('metal');for(const e of [-1,1]){s.box(e*.87,0,.03,.09,1.24,.08,0x8d968d);s.box(0,e*.60,.03,1.82,.09,.08,0x8d968d);}s.box(0,-.66,.07,1.90,.04,.16,0x98a19b);
     s.of('rubber');s.box(0,0,.004,1.66,1.12,.012,0x2a3a38);s.of('plain');for(let i=0;i<22;i++)s.box(-.80+i*.076,0,.0105,.0035,1.10,.001,0x33443f);for(let i=0;i<15;i++)s.box(0,-.53+i*.076,.0105,1.64,.0035,.001,0x33443f);s.of();
   },x,y,z);
-  const at=(key,px,py,draw,wide,tall,dx=0,dy=0,lift=0)=>glow(w.group,key,px,py,draw,wide,tall,x+dx,y+dy,z+.013+lift);
+  const at=(key,px,py,draw,wide,tall,dx=0,dy=0,lift=0)=>{const mesh=glow(w.group,key,px,py,draw,wide,tall,x+dx,y+dy,z+.013+lift);mesh.renderOrder=3+Math.round(lift*1000);return mesh;};
   const light=at('isolation-light',256,176,c=>{const g=c.createRadialGradient(150,60,8,140,80,190);g?.addColorStop?.(0,'#dfe8c8');g?.addColorStop?.(.5,'#8fa38a');g?.addColorStop?.(1,'#33453f');c.fillStyle=g||'#9aac90';c.fillRect(0,0,256,176);c.strokeStyle='rgba(30,44,40,.22)';c.lineWidth=1;for(let i=0;i<=22;i++){c.beginPath();c.moveTo(i*11.6,0);c.lineTo(i*11.6,176);c.stroke();}for(let i=0;i<=15;i++){c.beginPath();c.moveTo(0,i*11.8);c.lineTo(256,i*11.8);c.stroke();}},1.66,1.12);
   const soft=(c,draw,blur)=>{for(let i=0;i<blur;i++){c.save();c.globalAlpha=.16;const k=1+i*.018;c.translate(128,170);c.scale(k,k);c.translate(-128,-170);draw();c.restore();}c.globalAlpha=.75;draw();c.globalAlpha=1;};
   // Head bent, the shoulders of a gown that ties at the back; one arm hangs, the other is lifted.

@@ -153,7 +153,7 @@ export const sprinkler=s=>{s.of('metal');s.cylinder(0,.11,0,.016,.02,.22,rust);s
 /** The wall towards which everybody turns: a plain pointed arch in wood and pale plaster, no writing. */
 export const mihrab=s=>{
   s.of('wood');s.box(0,1.28,0,1.74,2.56,.05,0x4a3a2a);for(const x of [-.80,.80])s.box(x,1.28,.04,.12,2.56,.05,oak);s.box(0,2.52,.04,1.74,.12,.05,oak);s.box(0,.06,.04,1.74,.12,.06,oak);
-  s.of('paint');const n=14;for(let i=0;i<n;i++){const u=-1+(i+.5)*2/n,h=1.55+.62*Math.pow(1-Math.abs(u),.62);s.box(u*.60,.12+h/2,.035,1.2/n+.002,h,.012,Math.abs(u)>.86?brass:0xc9c4ae);}
+  s.of('paint');const n=48;for(let i=0;i<n;i++){const u=-1+(i+.5)*2/n,h=1.55+.62*Math.pow(1-Math.abs(u),.62);s.box(u*.62,.12+h/2+.03,.034,1.24/n+.002,h+.06,.010,brass);if(Math.abs(u)<.94)s.box(u*.62,.12+h/2,.040,1.24/n+.002,h-.02,.012,0xc9c4ae);}
   s.of('wood');for(let i=0;i<9;i++)for(const y of [2.36])s.box(-.6+i*.15,y,.052,.07,.07,.012,i%2?0x3f6b5c:brass,Math.PI/4);for(const x of [-.80,.80])for(let i=0;i<8;i++)s.box(x,.42+i*.26,.068,.055,.055,.010,i%2?0x3f6b5c:brass,Math.PI/4);s.of();
 };
 /** Rows of the carpet: a deep green ground, a lighter band to stand along, a quiet border. d is the length of a row. */

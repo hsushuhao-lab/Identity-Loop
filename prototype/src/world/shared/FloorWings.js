@@ -220,10 +220,10 @@ export function addWing(zone,spec){
   const {id,name=id,rect,height=3.2,openings=[],shared=[],glazed=[],parapet=[],sky=null,sign,floor='floorTile',ceiling='ceiling',dado=0x506a5f,casing:paint=0x55483a,lamps=[],tubes=[],furnish}=spec;
   const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2;
   const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
-  const wing={id,name,rect,height,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
+  const wing={id,name,rect,height,open:!!sky,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
   const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
   gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
-  if(sky)nightSky(group,sky,rect);else gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
+  if(sky)nightSky(group,sky,rect,parapet);else gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
 
   const holes={north:[],south:[],west:[],east:[]},cuts={north:[],south:[],west:[],east:[]};
   for(const opening of openings){
@@ -452,18 +452,17 @@ function drawTogether(wing,cells){
 // Two rooms can share a lamp when nobody can stand in both. It burns where the player is
 // nearer, and is dimmed out before it changes places, so nobody sees it go.
 const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.max(z1-eye.z,0,eye.z-z2));
-// The night over a room without a ceiling: four sides and the top, one sheet. The upper half of
-// the map is the sky overhead, the lower half the horizon, four sides next to one another.
-function nightSky(group,map,[x1,z1,x2,z2]){
-  const far=13,low=-9,top=9,X1=x1-far,X2=x2+far,Z1=z1-far,Z2=z2+far,position=[],uv=[],quad=(a,b,c,d,[u1,v1,u2,v2])=>{
-    for(const [p,u,v] of [[a,u1,v1],[b,u2,v1],[c,u2,v2],[a,u1,v1],[c,u2,v2],[d,u1,v2]]){position.push(...p);uv.push(u,v);}
-  };
-  quad([X1,top,Z1],[X2,top,Z1],[X2,top,Z2],[X1,top,Z2],[.002,.504,.998,.998]);
-  // Beside and behind the building only what stands higher than its roof may be seen.
-  [[[X1,Z2],[X1,Z1],low],[[X2,Z2],[X1,Z2],low],[[X2,Z1],[X2,Z2],3.6],[[X1,Z1],[X2,Z1],3.6]].forEach(([[ax,az],[bx,bz],y],i)=>{const v=.002+.494*(y-low)/(top-low);quad([ax,y,az],[bx,y,bz],[bx,top,bz],[ax,top,az],[i/4+.002,v,i/4+.248,.496]);});
-  // Past the corners of the building the horizon goes on down.
-  const deep=.002+.494*(3.6-low)/(top-low),east=(z2+.4-Z1)/(Z2-Z1),north=(x1-.4-X1)/(X2-X1);
-  quad([X2,low,z2+.4],[X2,low,Z2],[X2,3.6,Z2],[X2,3.6,z2+.4],[.502+.246*east,.002,.748,deep]);quad([X1,low,Z1],[x1-.4,low,Z1],[x1-.4,3.6,Z1],[X1,3.6,Z1],[.752,.002,.752+.246*north,deep]);
+// The night over a room without a ceiling: a dome, seen from close to its middle. The map runs
+// once round from west to west, and from 40 degrees below the horizon to straight overhead.
+// What would stand inside the building, below its roof, is left out.
+function nightSky(group,map,[x1,z1,x2,z2],parapet){
+  const R=17,cx=(x1+x2)/2,cz=(z1+z2)/2,cy=1.6,low=-40,turns=56,rows=46,position=[],uv=[];
+  const at=(i,j)=>{const a=i/turns*Math.PI*2,e=(low+(90-low)*j/rows)*Math.PI/180;return [cx+R*Math.cos(e)*Math.sin(a),cy+R*Math.sin(e),cz+R*Math.cos(e)*Math.cos(a)];};
+  const masonry=([x,y,z])=>y<3.5&&(!parapet.includes('north')&&z<z1+.1&&x>x1-.3||!parapet.includes('south')&&z>z2-.1&&x>x1-.3||!parapet.includes('east')&&x>x2-.1&&z<z2+.3||!parapet.includes('west')&&x<x1+.1&&z<z2+.3);
+  for(let j=0;j<rows;j++)for(let i=0;i<turns;i++)for(const corners of [[[i,j],[i,j+1],[i+1,j+1]],[[i,j],[i+1,j+1],[i+1,j]]]){
+    const points=corners.map(c=>at(...c));if(points.some(masonry))continue;
+    points.forEach((p,k)=>{position.push(...p);uv.push(corners[k][0]/turns,corners[k][1]/rows);});
+  }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map}));mesh.name='WingSky';group.add(mesh);
 }
@@ -509,6 +508,9 @@ export function showWings(zone,eye){
     }
     wing.group.visible=seen;if(seen)wing.compact?.();
   }
+  // Under its own sky, the view that is hung up behind the windows is out of place.
+  const open=zone.wings.find(w=>w.open);
+  if(open){zone.windowView??=zone.zoneGroup.getObjectByName('ArtRoot_ExteriorCampus');if(zone.windowView)zone.windowView.visible=apart(open.rect,eye)>3;}
   shareLamps(zone,eye);
   // A room behind a room: from the inner one the outer one can be seen.
   for(const wing of zone.wings)if(wing.parent&&wing.group.visible)for(const outer of zone.wings)if(outer.id===wing.parent)outer.group.visible=true;

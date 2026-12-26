@@ -77,7 +77,7 @@ export function therapyRooms(zone){
     }});
   addWing(zone,{id:'4f_ot',name:'職能復健室',parent:'4f_therapy',rect:[12.4,-17.2,21.6,-9.42],shared:['south'],openings:[{axis:'x',at:-9.31,center:20.75,width:1.3}],
     sign:{title:'職能復健室',width:1.5},dado:0x6a6448,point:[20.4,1.7,-10.6],
-    lamps:[{x:17.2,z:-13.2,color:0xf3dfb6,power:18,reach:9.5}],borrow:['4f_family'],tubes:[[14.6,-13.2,true],[19.2,-13.2,true]],
+    lamps:[{x:17.2,z:-13.2,color:0xf3dfb6,power:25,reach:10}],borrow:['4f_family'],tubes:[[14.6,-13.2,true],[19.2,-13.2,true]],
     furnish(w){
       w.put('hand-table',A.handTable,17.3,-13.1,0,{name:'Wing_HandTable'});for(const [x,z,yaw] of [[16.7,-12.15,P],[17.9,-12.15,P],[16.7,-14.0,0],[17.9,-14.0,0]])w.put('chair-'+0x7a5a3a,s=>K.chair(s,0x7a5a3a),x,z,yaw,loose);
       w.put('sand-tray',A.sandTray,14.2,-11.2,H,{name:'Wing_SandTray'});w.put('stool',K.stool,15.05,-11.2,0,loose);w.put('loom',A.loom,12.8,-13.6,H);w.put('latch-board',A.latchBoard,12.5,-15.4,H);
@@ -91,31 +91,30 @@ export function therapyRooms(zone){
 // ---- first campus, eighth floor: out from the lift hall ------------------------------------------------------
 let night;
 const sky=()=>night??=Object.assign(printed(2048,1024,c=>{
-  // Overhead
-  const g=c.createRadialGradient(1024,250,60,1024,250,1100);g?.addColorStop?.(0,'#16283a');g?.addColorStop?.(1,'#0a121d');c.fillStyle=g||'#101d2b';c.fillRect(0,0,2048,512);
-  for(let i=0;i<620;i++){const x=(i*761+i*i*13)%2048,y=(i*389+i*i*7)%506,r=i%41===0?2.4:i%7===0?1.5:.9;c.fillStyle=['#dfe8e6','#c9d7e2','#f0dcb4'][i%3];c.globalAlpha=.30+.6*((i*17)%10)/10;c.beginPath();c.arc(x,y,r,0,7);c.fill();}
-  c.globalAlpha=.06;c.fillStyle='#cfe0ea';for(let i=0;i<70;i++){c.beginPath();c.ellipse(260+i*23,120+i*4.3+26*Math.sin(i*.7),60,20+9*Math.sin(i*1.9),.25,0,7);c.fill();}
-  c.globalAlpha=1;c.fillStyle='#e9e2c6';c.beginPath();c.arc(560,330,30,0,7);c.fill();c.fillStyle='#122233';c.beginPath();c.arc(574,322,27,0,7);c.fill();
-  // The horizon, four sides: ridges, a few lit windows of the town below
-  for(let k=0;k<4;k++){
-    const x0=k*512,h=c.createLinearGradient(0,512,0,1024);h?.addColorStop?.(0,'#0d1824');h?.addColorStop?.(.55,'#1b3240');h?.addColorStop?.(1,'#0b1519');c.fillStyle=h||'#142733';c.fillRect(x0,512,512,512);
-    for(let i=0;i<60;i++){c.fillStyle='#cfdde0';c.globalAlpha=.25+.05*(i%8);c.fillRect(x0+(i*97)%512,516+(i*53)%170,1.6,1.6);}c.globalAlpha=1;
-    for(const [y,a,tone] of [[772,30,'#142a33'],[812,20,'#0d1d23'],[850,12,'#08130f']]){c.fillStyle=tone;c.beginPath();c.moveTo(x0,1024);for(let x=0;x<=512;x+=8)c.lineTo(x0+x,y+a*Math.sin(x*Math.PI/256+k*1.3+y)+a*.35*Math.sin(x*Math.PI/64+k*2));c.lineTo(x0+512,1024);c.fill();}
-    for(let i=0;i<46;i++){c.fillStyle=i%5?'#e3a95a':'#d6e2d8';c.globalAlpha=.35+.05*(i%9);c.fillRect(x0+(i*61+k*37)%506,858+(i*29)%70,2.4,2);}c.globalAlpha=1;
-  }
+  // y 0 is overhead, 709 the horizon, 1024 forty degrees below it.
+  const g=c.createLinearGradient(0,0,0,1024),stop=(k,t)=>g?.addColorStop?.(k,t);stop(0,'#0a131f');stop(.45,'#132334');stop(.66,'#24404e');stop(.70,'#1a2f39');stop(1,'#0a1316');c.fillStyle=g||'#122330';c.fillRect(0,0,2048,1024);
+  for(let i=0;i<900;i++){const e=Math.asin(((i*47)%900)/900),y=709-e*451,x=(i*761+i*i*13)%2048,r=(i%43===0?2.2:i%7===0?1.4:.85),wide=Math.min(6,1/Math.max(.16,Math.cos(e)));c.fillStyle=['#dfe8e6','#c9d7e2','#f0dcb4'][i%3];c.globalAlpha=(.28+.6*((i*17)%10)/10)*Math.min(1,(709-y)/90);c.beginPath();c.ellipse(x,y,r*wide,r,0,0,7);c.fill();}
+  c.globalAlpha=.05;c.fillStyle='#cfe0ea';for(let i=0;i<90;i++){c.beginPath();c.ellipse(500+i*9,250+i*3+22*Math.sin(i*.7),46,15+7*Math.sin(i*1.9),.3,0,7);c.fill();}
+  // A thin moon over the reservoir, its light on the haze
+  c.globalAlpha=1;const m=c.createRadialGradient(1330,470,6,1330,470,120);m?.addColorStop?.(0,'rgba(214,222,206,.30)');m?.addColorStop?.(1,'rgba(214,222,206,0)');c.fillStyle=m||'rgba(214,222,206,.05)';c.fillRect(1200,340,260,260);
+  c.fillStyle='#ece5c8';c.beginPath();c.moveTo(1330,455);c.arc(1330,470,15,-Math.PI/2,Math.PI/2);c.quadraticCurveTo(1343,470,1330,455);c.fill();
+  // Ridges all the way round, the town at their foot, single lamps along a road
+  for(const [y,h,tone,k] of [[668,30,'#162c35',1],[692,20,'#0f2027',2],[722,12,'#0a1619',3]]){c.fillStyle=tone;c.beginPath();c.moveTo(0,1024);for(let x=0;x<=2048;x+=8){const a=x/2048*Math.PI*2;c.lineTo(x,y-h*(.5*Math.sin(a*3+k)+.35*Math.sin(a*7+k*2)+.18*Math.sin(a*17+k)+.07*Math.sin(a*61)));}c.lineTo(2048,1024);c.fill();}
+  for(let i=0;i<260;i++){const x=(i*127+i*i*3)%2048,dense=.5+.5*Math.sin(x/2048*Math.PI*4+1);if((i*7)%10/10>dense)continue;c.fillStyle=i%6?'#e3a95a':'#d6e2d8';c.globalAlpha=.35+.06*(i%9);c.fillRect(x,714+(i*29)%44,2.2,1.8);}
+  for(let i=0;i<34;i++){c.fillStyle='#f0c070';c.globalAlpha=.7;c.fillRect(900+i*21,742+18*Math.sin(i*.35),2.6,2.4);}c.globalAlpha=1;
 }),{userData:{sharedAsset:true}});
 export function roofGarden(zone){
   addWing(zone,{id:'8f_garden',name:'空中花園',rect:[-28.4,3.74,-16.22,13.0],openings:[{axis:'z',at:-16,center:6.6,width:1.7}],parapet:['west','south'],sky:sky(),
     sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,6.6],
     lamps:[{x:-19.4,z:6.4,y:1.9,color:0xffcf8a,power:12,reach:7.5},{x:-24.6,z:8.8,y:2.3,color:0xb9d2e6,power:14,reach:9}],
     furnish(w){
-      w.put('garden-path',s=>{s.of('paint');for(let i=0;i<46;i++){const u=i/45,a=u*Math.PI*1.72+.42,x=Math.cos(a)*3.7,z=-Math.sin(a)*2.55;s.box(x,.012,z,.62,.022,.44,[0x7d8078,0x8a8c80,0x6f746c][i%3],0,a+.1*Math.sin(i*3));}for(let i=0;i<4;i++)s.box(3.9+i*.58,.012,-1.75+.05*(i%2),.54,.022,.62,[0x7d8078,0x8a8c80][i%2]);s.of('cloth');s.box(-.3,.006,.1,5.1,.010,3.3,0x33452f);s.of();},-22.3,8.35,0,{solid:false,name:'Wing_GardenPath_floor'});
+      w.put('garden-path',s=>{s.of('paint');for(let i=0;i<46;i++){const u=i/45,a=u*Math.PI*1.72+.42,x=Math.cos(a)*3.7,z=-Math.sin(a)*2.55;s.box(x,.012,z,.62,.022,.44,[0x7d8078,0x8a8c80,0x6f746c][i%3],0,a+.1*Math.sin(i*3));}s.of('cloth');s.box(-.3,.006,.1,5.1,.010,3.3,0x33452f);s.of();},-22.3,8.35,0,{solid:false,name:'Wing_GardenPath_floor'});
       w.put('box-tree-1',A.boxTree(1),-24.3,8.7);w.put('box-tree-4',A.boxTree(4),-20.6,9.2);w.put('garden-pond',A.pond,-22.45,7.4);
       w.put('garden-pergola',A.pergola,-25.9,5.35,0,{solid:false,name:'Wing_over_Pergola'});for(const x of [-27.6,-24.2])for(const z of [4.25,6.45])w.solid(x,z,.2,.2,2.4);w.put('garden-bench',A.gardenBench,-25.9,4.45,0);
       w.put('garden-bench',A.gardenBench,-20.6,12.55,P);w.put('garden-bench',A.gardenBench,-28.0,10.2,H);
-      w.put('planter-24',s=>K.planterBox(s,2.4),-24.4,12.7,P);w.put('planter-18',s=>K.planterBox(s,1.8),-28.1,7.7,H);w.put('planter-18',s=>K.planterBox(s,1.8),-19.7,4.05,0);
+      w.put('planter-24',s=>K.planterBox(s,2.4),-24.4,12.7,P);w.put('planter-18',s=>K.planterBox(s,1.8),-19.7,4.05,0);
       for(const [x,z] of [[-18.0,8.7],[-22.4,4.1],[-26.5,11.9]])w.put('garden-lamp',A.gardenLamp,x,z);
-      w.put('water-valve',A.waterValve,-17.15,4.15,0,{name:'Wing_WaterValve'});for(const [x,z] of [[-23.4,10.2],[-21.4,5.9],[-25.9,8.0]])w.put('garden-sprinkler',A.sprinkler,x,z,0,loose);
+      w.put('water-valve',A.waterValve,-17.15,4.15,0,{name:'Wing_WaterValve'});for(const [x,z] of [[-23.4,10.2],[-19.6,6.2],[-25.9,8.0]])w.put('garden-sprinkler',A.sprinkler,x,z,0,loose);
       // The back of the building: a drain pipe, a grille, two windows somebody left the light on in.
       w.put('garden-facade',s=>{s.of('metal');s.cylinder(-3.6,1.6,.08,.05,.05,3.2,0x5d6a66);for(const y of [.5,1.6,2.7])s.box(-3.6,y,.05,.16,.04,.08,0x2b3230);s.box(1.2,2.4,.03,.9,.5,.05,0x2b3230);for(let i=0;i<7;i++)s.box(1.2,2.2+i*.066,.06,.84,.018,.03,0x7d8883);s.of();},-22.3,3.74,0,loose);
     }});
@@ -125,7 +124,7 @@ export function roofGarden(zone){
 export function court(zone){
   addWing(zone,{id:'s1_court',name:'運動場',rect:[62.2,10.24,79.6,21.8],height:5,openings:[{axis:'x',at:10,center:68.2,width:1.6}],
     sign:{title:'運動場',subtitle:'住院病友活動用',width:1.5},dado:0x3f5a4c,point:[68.2,1.7,11.8],
-    lamps:[{x:67.2,z:16,y:4.5,color:0xd9e6e0,power:24,reach:11},{x:74.8,z:16,y:4.5,color:0xe9dcb8,power:21,reach:11}],tubes:[[67,13.6],[74.8,13.6],[67,18.6],[74.8,18.6]],
+    lamps:[{x:67.2,z:16,y:4.5,color:0xd9e6e0,power:36,reach:12.5},{x:74.8,z:16,y:4.5,color:0xe9dcb8,power:32,reach:12.5}],tubes:[[67,13.6],[74.8,13.6],[67,18.6],[74.8,18.6]],
     furnish(w){
       w.put('court-lines',s=>{
         const y=.009,c=0xc9c3ab,line=(x,z,l,d)=>s.box(x,y,z,l,.004,d,c);s.of('plain');s.box(0,.004,0,14.9,.008,8.0,0x5b4430);for(let i=0;i<15;i++)s.box(-7.2+i,.0085,0,.012,.001,7.9,0x4a3727);
@@ -133,11 +132,13 @@ export function court(zone){
         for(let i=0;i<30;i++){const a=i*Math.PI/15;s.box(Math.cos(a)*1.2,y,Math.sin(a)*1.2,.06,.004,.26,c,0,-a);}
         for(const e of [-1,1]){s.box(e*5.55,.0088,0,3.5,.002,2.6,0x3f5a4c);for(const z of [-1.3,1.3])line(e*5.55,z,3.5,.06);line(e*3.8,0,.06,2.6);for(let i=0;i<=16;i++){const a=(i/16-.5)*Math.PI;s.box(e*(3.8-Math.cos(a)*1.3),y,Math.sin(a)*1.3,.06,.004,.27,c,0,e*a);}}
         s.of();},70.9,15.9,0,{solid:false,name:'Wing_CourtLines_floor'});
+      // Sheet metal above the plaster, as in every hall built that year.
+      for(const [x,z,yaw,l] of [[70.9,10.265,0,17.4],[70.9,21.775,P,17.4],[62.225,16.02,H,11.56],[79.575,16.02,-H,11.56]])w.put('cladding-'+l,s=>{s.of('metal');s.box(0,4.09,0,l,1.80,.02,0x59655f);for(let i=0;i<=l/.36;i++)s.box(-l/2+.05+i*.36,4.09,.018,.07,1.80,.022,0x66736c);s.box(0,3.18,.02,l,.05,.05,0x4a5550);s.of();},x,z,yaw,loose);
       w.put('hoop',A.hoop,63.35,15.9,H);w.put('hoop',A.hoop,78.45,15.9,-H);w.put('bleachers',s=>A.bleachers(s,7),70.9,20.95,P);w.put('ball-cart',A.ballCart,66.9,19.05,P);
       w.put('row-court',row(4,0x3f5a4c),72.4,10.62);w.put('row-court',row(4,0x3f5a4c),75.4,10.62);w.put('mat-table',K.matTable,78.4,20.9,0);w.put('exercise-balls',K.balls,76.4,21.1,P);
       w.put('luggage',K.luggage,64.2,21.2,P);w.put('plant-tall-ivy-1',K.plantTall('ivy',1),62.7,10.8);
-      for(const [i,x] of [65.2,70.9,76.6].entries()){w.paper(nightPane(i+2),2.6,1.1,x,3.95,21.78,P,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('sash-hall',A.highBars,x,21.76,P,{y:3.95,solid:false});}
-      w.put('score-frame',s=>{s.of('wood');s.box(0,0,0,2.5,1.05,.08,0x2c3f38);s.of('metal');for(const y of [-.53,.53])s.box(0,y,.01,2.56,.05,.12,0x59655f);for(const x of [-1.26,1.26])s.box(x,0,.01,.05,1.1,.12,0x59655f);s.of();},70.9,10.29,0,{y:3.7,solid:false,name:'Wing_ScoreFrame'});
+      for(const [i,x] of [65.2,70.9,76.6].entries()){w.paper(nightPane(i+2),2.6,1.1,x,3.95,21.745,P,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('sash-hall',A.highBars,x,21.73,P,{y:3.95,solid:false});}
+      w.put('score-frame',s=>{s.of('wood');s.box(0,0,0,2.5,1.05,.08,0x2c3f38);s.of('metal');for(const y of [-.53,.53])s.box(0,y,.01,2.56,.05,.12,0x59655f);for(const x of [-1.26,1.26])s.box(x,0,.01,.05,1.1,.12,0x59655f);s.of();},70.9,10.33,0,{y:3.7,solid:false,name:'Wing_ScoreFrame'});
     }});
 }
 
