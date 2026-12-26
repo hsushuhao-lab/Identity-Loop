@@ -16,8 +16,8 @@ const MODELLED=new Set(['lin','watch','office','resident','bridge']);
 /** Which model somebody wears: by the face he has here, and Wang by his name. */
 const modelOf=(id,face,name)=>name==='王世榮'?'guard':MODELLED.has(id==='er'?face:id)?'person-'+(id==='er'?face:id):null;
 
-const roster={
- '14':['lin','林婉真','夜班護理師',3.22,-4.13,2.18,0x92bab3],
+export const roster={
+ '14':['lin','林婉真','夜班護理師',2.55,-5.55,2.78,0x92bab3],
  '13':['office','李承禮','夜間總醫師',3.93,1.25,.45,0xd6d0b9],
  '12':['er','張守恆','住院醫師',-1.04,-2.15,Math.PI,0xd9dfcc],
  '18':['history','謝玉琴','文史管理員',-10.64,-1.22,-1.98,0x884b42],
@@ -66,12 +66,13 @@ function rushLane(zone,actor,body,home,player){
 }
 // Local patrols keep the witness near the landmark named in the journal.
 // The counter staff move along their own side of the desk.
-const rounds={
+export const rounds={
  admin:[[.37,1.32],[-.14,-.89]],
  clerk:[[-1.54,.21],[1.54,.21]],volunteer:[[-.81,.21],[.59,.47]],
  pharmacist:[[.21,-1.13],[.22,.85]],outpatient:[[.29,-1.45],[.11,.94]],
  er:[[1.05,.42],[-.68,.75],[.2,-.77]],cleaner:[[1.29,0],[.28,-.81]],
- lin:[[.08,-1.34],[.68,-.47]],history:[[1.33,.16],[.51,-.83]],
+ // Never before the call plate under the glass.
+ lin:[[.10,-1.35],[.62,-.55]],history:[[1.33,.16],[.51,-.83]],
  triage:[[.48,.22],[-.5,.14]],ward5:[[.28,-1.18],[.48,.35]],
  mother:[[.43,-.43],[-.36,-.23]],
  watch:[[.35,-1.12],[.98,.62]],patient:[[0,1.12],[.15,-.61]],

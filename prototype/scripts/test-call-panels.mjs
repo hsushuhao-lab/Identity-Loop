@@ -10,7 +10,7 @@ const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]|
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=console.error=()=>{};
 await realModels();
-const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{HospitalSimulation}=await import('../src/core/HospitalSimulation.js');
+const {roster,rounds}=await import('../src/art/NightWitnesses.js'),{WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{HospitalSimulation}=await import('../src/core/HospitalSimulation.js');
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c);router.hospitalSimulation=new HospitalSimulation({storage:null});
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),bad=[],line=new THREE.Ray(),hit=V();let panels=0,papers=0;
 /** centre, the way it faces, half its width and height. A panel is free from the middle and from both sides; for a
@@ -43,6 +43,11 @@ for(const id of Object.keys(router.zones)){
   let file=readFileSync(new URL('../public/assets/remaster/station4.glb',import.meta.url));if(file[0]===0x1f)file=gunzipSync(file);
   const bay=JSON.parse(file.subarray(20,20+file.readUInt32LE(12))).nodes.find(n=>n.name==='CallBay'),m=new THREE.Matrix4().fromArray(bay.matrix),at=V(-.82,.69,.235).applyMatrix4(m),face=V(0,0,1).transformDirection(m);
   panels++;seen(zone,'4F the lit call plate',at,face,.815,.285,b=>b.containsPoint(V(at.x-face.x*.25,at.y,at.z)));
+  // Nor does she who works there: her post and the places she walks to are beside it, not before it.
+  const [,,,x,z]=roster['14'];for(const [dx,dz] of [[0,0],...rounds.lin]){
+    const along=Math.abs(z+dz-at.z),off=(x+dx-at.x)*face.x;assert(along>1.35||off<0||off>2.4,`林婉真 stands before the call plate at ${x+dx},${z+dz}`);
+    const spot=V(x+dx,1,z+dz);assert(!zone.colliders.some(b=>b.isBox3&&!b.person&&!b.isEmpty()&&b.clone().expandByScalar(.2).containsPoint(spot)),`林婉真 has no room at ${x+dx},${z+dz}`);
+  }
   for(const o of zone.interactables){
     const u=o.userData||{};if(!o.visible||!o.isMesh||!u.interactable||!/notice|poster|paper|document|report|sheet|plaque|board/i.test((u.type||'')+(u.id||''))||u.type==='night_station')continue;
     const box=new THREE.Box3().setFromObject(o),size=box.getSize(V()),mid=box.getCenter(V());if(size.y<.2||Math.min(size.x,size.z)>.12||mid.y<1)continue; // what lies on a desk is read from above
