@@ -116,8 +116,8 @@ export class SignOutPanel{
       this.say();
     }
     this.renderPins();
-    for(const button of this.list.querySelectorAll('.so-note'))
-      if(button.getAttribute('aria-pressed')!==null)button.setAttribute('aria-pressed',String(this.pins[note.cat]?.id===button.dataset.note));
+    const pinned=new Set(Object.values(this.pins).map(item=>item?.id));
+    for(const button of this.list.querySelectorAll('.so-note'))button.setAttribute('aria-pressed',String(pinned.has(button.dataset.note)));
     this.noticeSameName();
   }
 

@@ -59,6 +59,7 @@ export async function fillSignOut(page,name,{mobile=false}={}){
     const words=await note.evaluate(button=>{const copy=button.cloneNode(true);copy.querySelector('small')?.remove();return copy.textContent.trim();});
     assert(words.length>4&&(await page.locator(`.so-slot[data-slot="${id}"]`).textContent()).includes(words),id+' is not pinned: '+words);
   }
+  assert.equal(await page.locator('.so-note[aria-pressed="true"]').count(),3,'all three stay marked in the list');
   // With one of each pinned everybody else has gone dark.
   assert.deepEqual(await page.locator('.so-card[data-out="false"]').evaluateAll(cards=>cards.map(card=>card.dataset.person)),[identity]);
   await press(page.locator(`.so-card[data-person="${name}"]`),mobile);

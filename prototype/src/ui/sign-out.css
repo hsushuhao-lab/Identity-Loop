@@ -65,9 +65,11 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .so-card b { font: 700 21px/1.3 var(--il-font-title); letter-spacing: .14em; }
 .so-card span { font: 500 14px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; color: #4d472f; }
 .so-card em { display: none; position: absolute; right: 12px; top: 8px; color: #7a2f23; font: 600 14px/1.4 var(--il-font-body); }
-.so-card { transition: filter .35s, opacity .35s; }
-.so-card[data-out="true"] { filter: brightness(.42) saturate(.5); }
-.so-card[data-out="true"] em { display: block; color: #ffd9c9; }
+.so-card { transition: background-color .35s, color .35s; }
+.so-card[data-out="true"] { color: #a9a390; background: #2b312d; border-color: #4a4f45; box-shadow: none; }
+.so-card[data-out="true"] span { color: #8b8775; }
+.so-card[data-out="true"] input { opacity: .45; }
+.so-card[data-out="true"] em { display: block; color: #ffb9a3; }
 .so-card[data-last="true"] { border-color: var(--il-brass-hi); box-shadow: 0 0 0 2px var(--il-brass-hi), 0 0 26px #ecd29a88; }
 .so-card:has(:checked) { border-color: var(--il-brass-hi); box-shadow: 0 0 0 3px #7a2f23, 0 3px 8px #02070680; }
 
