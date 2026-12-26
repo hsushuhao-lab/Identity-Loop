@@ -105,3 +105,10 @@ Create a new cinematic photorealistic game environment background matte painting
 Cinematic photorealistic panoramic landscape matte for a Taiwanese mountain hospital. 3:1 panorama, distinct east-facing shore view: dark reed-fringed canal in foreground opening into a still reservoir at center and right, old stone embankment beginning at bottom left, close thin black bamboo on left edge. One empty red-brown wooden skiff on shore, water reflects a tall bare gnarled tree near the right third and cold pale sky. In upper middle five distinct layers of slate blue mountains and clouds of white mist above rippled water. Cool blue hour in wet weather, subtle color, soft low light, ominous and quiet yet beautifully detailed with normal readable exposure. Horizon around middle, landscape dominates, no people, no monsters, no UI, no interior or window, no writing, no horizon mirror symmetry. Horizontal natural photographic composition.
 
 </details>
+
+## Night guard, made in Blender (2026-12-26)
+
+`public/assets/remaster/guard.glb` is made by `scripts/blender-people/` in Blender 5.3.
+- Body, face shapes, skin, shirt and trousers, shoes, hair and eyes start from MakeHuman's data, released under **CC0 1.0 Universal** by Data Collection AB, Joel Palmius and Jonas Hauquier (September 2020). Read from the npm package `ara3d-data` 1.4.0 (CC0-1.0), whose `assets/LICENSE.txt` lists the sources. No motion capture from that package is used.
+- The lines of his face come from this project's own portrait, `public/assets/characters/security/night-desk.webp`.
+- Rolled cuffs, shoulder straps, pockets, pen, buckle, keys and watch, the colours of the uniform, the skeleton and the clips were made for this game.

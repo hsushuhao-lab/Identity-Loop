@@ -1,6 +1,7 @@
-// Run from prototype with node scripts/night-guard-art/build.mjs.
+// Makes the clips (and the first, simpler body they were made on): node scripts/night-guard-art/build.mjs out.glb
+// The guard the game shows is made in Blender from them: see scripts/blender-people/README.md.
 // Chromium gives GLTFExporter the same JPEG encoder and canvas as the game.
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 
@@ -22,9 +23,8 @@ try {
     });
   },images);
   const bytes = Buffer.from(data,'base64');
-  await mkdir('public/assets/remaster',{recursive:true});
-  await writeFile('public/assets/remaster/guard.glb', bytes);
-  console.log('guard.glb',bytes.length,'bytes');
+  await writeFile(process.argv[2]||'guard-clips.glb', bytes);
+  console.log('clips',bytes.length,'bytes');
 } finally {
   await browser.close();
 }

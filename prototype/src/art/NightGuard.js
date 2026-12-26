@@ -9,9 +9,11 @@ export function createNightGuard(isDeskPhoneRinging) {
   attachRemaster(actor, 'guard', (root, clips) => {
     const mesh = root.getObjectByName('NightGuard_OnDuty');
     // Reuse the uniform atlas for fine relief without a second texture fetch.
-    mesh.material.bumpMap=mesh.material.map;
-    mesh.material.bumpScale=.00065;
-    mesh.material.roughness=.79;
+    for (const [name,scale] of [['NightGuard_OnDuty',.9],['Wang_Skin',.7]]) {
+      const {material} = root.getObjectByName(name);
+      material.bumpMap=material.map;
+      material.bumpScale=scale;
+    }
     legRig(mesh);
     const perform = guardPerformance(root,clips),rounds = new GuardRounds(),body = guardBody(root),from = new THREE.Vector3();
     // For photographs and checks: hold him in the middle of one thing.

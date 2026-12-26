@@ -87,6 +87,9 @@ const toward=(out,x,y,z)=>out.setFromUnitVectors(DOWN,aim.set(x,y,z).normalize()
 export function guardBody(root){
   const bone=Object.fromEntries(['Spine','Neck','Head',...SIDES.flatMap(s=>['Arm'+s,'Elbow'+s,'Wrist'+s,'Leg'+s,'Knee'+s,'Foot'+s]),'Hips'].map(name=>[name,root.getObjectByName(name)]));
   const floor=bone.Hips.position.y;let w=0,name='',t=0,long=1,stride=0;
+  // Fingers: loose at his side, round the cup, on the page. The model bends them at every joint.
+  const fingers=Object.fromEntries(SIDES.map(s=>[s,[0,1,2,3].map(k=>['Digit'+k+s,'Digit'+k+s+'b','Digit'+k+s+'c'].map(n=>root.getObjectByName(n)))])),thumbs=Object.fromEntries(SIDES.map(s=>[s,root.getObjectByName('Thumb'+s)]));let grip=0;
+  const hold=(side,to)=>{for(const [k,[a,b,c]] of fingers[side].entries()){const bend=2*Math.atan2(a.quaternion.x,a.quaternion.w);if(to>.001)a.quaternion.setFromEuler(euler.set(bend+(.55+.05*k-bend)*to,0,0));if(!b)continue;const curl=.30+.05*k+max(0,bend)*.9;b.quaternion.setFromEuler(euler.set(curl+(1.05-curl)*to,0,0));c.quaternion.setFromEuler(euler.set(curl*.65+(.62-curl*.65)*to,0,0));}};
   const turnBy=(b,x,y,z,k)=>{if(k)b.quaternion.multiply(q0.setFromEuler(euler.set(x*k,y*k,z*k)));};
   const arm=(side,upper,fore,k)=>{if(k<.001)return;toward(q0,...upper);toward(q1,...fore);q2.copy(q0).invert().multiply(q1);bone['Arm'+side].quaternion.slerp(q0,k);bone['Elbow'+side].quaternion.slerp(q2,k);};
   // His own cup: it is in his hand only while he drinks.
@@ -103,6 +106,7 @@ export function guardBody(root){
     }
     bone.Hips.position.y=floor-.016*stride*(.5-.5*cos(rounds.phase*2));
     turnBy(bone.Spine,.03*stride,.05*sin(rounds.phase)*stride,.016*cos(rounds.phase)*stride,1);
+    grip=damp(grip,name==='tea'&&w>.2?1:0,9,dt);hold('R',grip);hold('L',0);
     cup.visible=false;
     if(w<.001)return;
     if(name==='ledger'){
