@@ -134,6 +134,7 @@ export class StalkerCues{
     a.t+=dt;
     a.tick?.(dt,a);
     if(this.actor!==a)return;
+    if(a.jobs?.length){const now=a.jobs;a.jobs=[];for(const job of now)if(!job())a.jobs.push(job);if(this.actor!==a)return;}
     if(a.leaving&&!a.out&&a.path&&this.barred(dt,a))return;
     this.step(dt);
     if(this.actor!==a)return;
@@ -221,7 +222,7 @@ export class StalkerCues{
   leave(){
     const a=this.actor;if(!a||a.leaving)return;
     if(!a.vanish&&this.d.zoneId==='skybridge'&&this.farewell({x:a.x,z:a.z}))return;
-    a.leaving=true;a.hold=false;a.tick=null;a.mode='stand';
+    a.leaving=true;a.hold=false;a.tick=null;a.jobs=null;a.mode='stand';
     this.undress();
     const d=this.d,brain=new StalkerBrain({nav:d.nav,random:d.random});
     brain.position.x=a.x;brain.position.z=a.z;
@@ -254,11 +255,14 @@ export class StalkerCues{
   // -------------------------------------------------------------------------
   // Waiting, on game time
 
+  /** Something that goes on beside what he is doing, until it says it is done. Each by itself: the end of one
+      never takes another with it. */
+  also(a,job){(a.jobs??=[]).push(job);}
   wait(seconds,until=null){
     return new Promise(resolve=>{
       const a=this.actor;if(!a){resolve(false);return;}
-      const start=a.t,previous=a.tick;
-      a.tick=(dt,actor)=>{previous?.(dt,actor);if(until?.()||actor.t-start>=seconds){actor.tick=previous||null;resolve(true);}};
+      const start=a.t;
+      this.also(a,()=>{if(!until?.()&&a.t-start<seconds)return false;resolve(true);return true;});
       a.clean.push(()=>resolve(false));
     });
   }
@@ -354,8 +358,8 @@ export class StalkerCues{
     const c=this.d.controller,p=this.player;if(!c)return;
     const from=c.yaw,want=wrap(Math.atan2(p.x-point.x,p.z-point.z)-from);
     if(this.d.reducedMotion()||Math.abs(want)<.2){c.yaw=from+want;c.updateCameraRotation?.();return;}
-    const a=this.actor,start=a.t,previous=a.tick;
-    a.tick=(dt,actor)=>{previous?.(dt,actor);const t=(actor.t-start)/seconds;c.yaw=from+want*smooth(t);c.updateCameraRotation?.();if(t>=1&&actor.tick!==previous)actor.tick=previous||null;};
+    const a=this.actor,start=a.t;
+    this.also(a,()=>{const t=Math.min(1,(a.t-start)/seconds);c.yaw=from+want*smooth(t);c.updateCameraRotation?.();return t>=1;});
   }
 }
 

@@ -779,6 +779,8 @@ later('on the bridge, a long hall, he comes whichever way the player looks, neve
     const turned=()=>{const him=standing(s.zone)[0]?.position;return him?((him.x-p.x)*-Math.sin(s.controller.yaw)+(him.z-p.z)*-Math.cos(s.controller.yaw))/Math.hypot(him.x-p.x,him.z-p.z):null;};
     let first=null;const result=await during(s,s.director.cues.play('bridge'),{move:()=>{first??=turned();}});
     assert(result.shown,'he does not come when they look '+i*45+' degrees round');assert(first>-.15,'at their back: '+first);assert(turned()>.8,'they see him: '+turned());
+    // The turn of the head ends while he is running; the story must still hear that he has come past.
+    const rush=await during(s,s.director.cues.play('rush'),{seconds:12});assert(rush?.shown,'the story waits for ever when they looked '+i*45+' degrees round');
   }
 });
 
