@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {attachRemaster} from './RemasterAsset.js';
 import {guardPerformance} from './GuardPerformance.js';
+import {GuardRounds,guardBody,legRig} from './GuardRounds.js';
 
 export function createNightGuard(isDeskPhoneRinging) {
   const actor = new THREE.Group();
@@ -11,7 +12,10 @@ export function createNightGuard(isDeskPhoneRinging) {
     mesh.material.bumpMap=mesh.material.map;
     mesh.material.bumpScale=.00065;
     mesh.material.roughness=.79;
-    const perform = guardPerformance(root,clips);
+    legRig(mesh);
+    const perform = guardPerformance(root,clips),rounds = new GuardRounds(),body = guardBody(root),from = new THREE.Vector3();
+    // For photographs and checks: hold him in the middle of one thing.
+    let held = null;actor.userData.rounds = rounds;actor.userData.show = act => { held = act; };
     const visitor = new THREE.Vector3();
     const speaker = document.getElementById('subtitle-speaker');
     const subtitle = document.getElementById('subtitle-text');
@@ -21,10 +25,22 @@ export function createNightGuard(isDeskPhoneRinging) {
       const now = performance.now();
       const dt = reduced.matches ? 0 : Math.min(.14,(now-last)/1000);
       last = now;
-      if (camera) actor.worldToLocal(camera.getWorldPosition(visitor));
+      let near = Infinity;
+      if (camera) {
+        // How far from his place, not from him: he comes back for whoever stands at the desk.
+        camera.getWorldPosition(visitor);
+        if (actor.parent) near = Math.hypot(...actor.parent.worldToLocal(from.copy(visitor)).toArray().filter((_, i) => i !== 1));
+        actor.worldToLocal(visitor);
+      }
       const page = speaker?.closest('.visible') ? speaker.textContent+'　'+subtitle.textContent : '';
       const talking = page && (speaker.textContent==='警衛'||speaker.textContent==='王世榮');
-      perform(dt,visitor,isDeskPhoneRinging(),talking?subtitle.textContent:'',reduced.matches,page);
+      const ringing = isDeskPhoneRinging();
+      perform(dt,visitor,ringing,talking?subtitle.textContent:'',reduced.matches,page);
+      if (held) Object.assign(rounds,{x:held.x||0,z:held.z||0,yaw:held.yaw||0,speed:held.speed||0,phase:held.phase||0,act:held.act?[held.act,held.long||6]:null,time:held.time||0});
+      else if (!reduced.matches) rounds.update(dt,ringing||!!page||near<4.4);
+      actor.position.set(rounds.x,0,rounds.z);actor.rotation.y = rounds.yaw;
+      body(rounds,held?1:dt);
+      actor.updateMatrixWorld(true);
     }
     // A raycast can precede the first render. Bind the skin in the post's
     // world space before Three caches the character's bounding sphere.

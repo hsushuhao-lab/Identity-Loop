@@ -59,6 +59,8 @@ async function measure(name) {
     env:{...process.env,OPENING_ONLY_IDENTITY:'LI'},stdio:'ignore'
   });
   const code=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',resolve);});
+  // What the measurement itself says went wrong belongs in the log, not only in a file on a machine that is gone.
+  if(code&&name!=='unavailable')console.error(name,await readFile(output+'.failure.json','utf8').then(text=>text.slice(0,1800),()=>'left no report'));
   return {code,read:async suffix=>JSON.parse(await readFile(output+suffix,'utf8'))};
 }
 try {

@@ -11,9 +11,9 @@ const {people}=await import('../src/story/NightInterviews.js'),{clinicStaff}=awa
 
 // ---- people: picture, what is on it, and every name he speaks under -------------------------------
 const FACES={
-  'witnesses/lin':['young nurse in a cap',['林婉真','林婉真・分機','晚班護理師','夜班護理師','護理站','護理師']],
+  'witnesses/lin':['young nurse in a cap',['林婉真・電話','林婉真','林婉真・分機','晚班護理師','夜班護理師','護理站','護理師']],
   'witnesses/triage':['nurse in green scrubs, short brown hair',['急診護理師','急診護理師・分機','急診護理師・電話','檢傷護理師','沈宜庭・急診護理師']],
-  'witnesses/ward5':['nurse in blue, hair tied back',['二院護理師','二院護理師・電話','二院護理師・對講機','二院護理站','二院護理站・電話','第二院區護理師']],
+  'witnesses/ward5':['nurse in blue, hair tied back',['二院護理師・分機','二院護理師','二院護理師・電話','二院護理師・對講機','二院護理站','二院護理站・電話','第二院區護理師']],
   'witnesses/monitor':['heavy grey-haired man in a blue work jacket',['劉志遠','劉志遠・01 床','劉志遠・報修單','劉志遠的報修單','劉志遠・分機']],
   'witnesses/technician':['man in a work jacket, soot on his cheek',['夜間技師','工務・阿坤']],
   'witnesses/rounds':['broad man in a teal overall',['夜班推床員','推床員・老蔡']],
