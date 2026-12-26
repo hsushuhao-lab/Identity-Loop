@@ -82,11 +82,11 @@ const ROOMS={
   },
   '1f_kitchen'(w,m){
     for(const [i,x] of [21.35,22.05,22.75,24.35].entries()){const tray=piece(w.group,'tray-named',A.mealTray,x,.872,12.35);tray.userData.moves=i<0;}
-    const tray=piece(w.group,'tray-blank',s=>A.mealTray(s,false),25.35,.872,12.35),button=piece(w.group,'line-button',s=>{s.of('metal');s.box(0,0,0,.20,.13,.05,0x59645d);s.of('paint');s.cylinder(-.045,0,.03,.028,.028,.02,0x4c6b45,H);s.cylinder(.045,0,.03,.028,.028,.02,0x8d2f2b,H);s.of();},21.6,.79,12.70);
+    const tray=piece(w.group,'tray-blank',s=>A.mealTray(s,false),25.35,.872,12.35),button=piece(w.group,'line-button',s=>{s.of('metal');s.rounded(0,0,0,.36,.24,.06,.015,0x59645d);s.of('paint');s.cylinder(-.08,0,.035,.05,.05,.02,0x4c6b45,H);s.cylinder(.08,0,.035,.05,.05,.02,0x8d2f2b,H);s.of('plain');s.box(0,.088,.032,.22,.03,.002,0xc4bda6);s.of();},21.6,.80,12.93);
     m.add(button,{id:'KITCHEN_LINE',label:'按一下輸送台的鈕',long:9,hold:4,when:1.6,say:['三十二份都有名條。第三十三份自己滑出來，夾子是空的。','又是那一份。沒有名字，飯還是熱的。'],sound:(s,p)=>{S.clickSound(s,p);S.slideSound(s,p,2.6);},play:t=>{tray.position.x=25.35-1.8*(ramp(t,.4,3)-ramp(t,6.6,8.8));}});
   },
   '1f_prayer'(w,m){
-    const bowl=piece(w.group,'bowl',s=>{s.of('cloth');s.cylinder(0,.018,0,.085,.095,.036,0x66352c,0,0,18);s.of('metal');s.lathe(0,.036,0,[[.03,0],[.075,.02],[.092,.07],[.088,.10],[.082,.10],[.084,.068],[.06,.022],[0,.012]],0x9c8450,undefined,22);s.of('wood');s.box(.15,.02,.03,.17,.018,.018,0x4a3528,0,.4);s.of();},1.3,.982,10.32,H);
+    const bowl=piece(w.group,'bowl',s=>{s.of('cloth');s.cylinder(0,.022,0,.125,.135,.044,0x66352c,0,0,20);s.of('metal');s.lathe(0,.044,0,[[.04,0],[.105,.03],[.130,.10],[.125,.145],[.117,.145],[.118,.097],[.085,.032],[0,.018]],0x9c8450,undefined,26);s.of('wood');s.box(.20,.02,.05,.20,.020,.020,0x4a3528,0,.4);s.of();},1.3,.982,10.32,H);
     const flame=glow(w.group,'flame',64,96,c=>{const g=c.createRadialGradient(32,60,3,32,56,40);g?.addColorStop?.(0,'rgba(255,236,176,1)');g?.addColorStop?.(.35,'rgba(255,176,78,.75)');g?.addColorStop?.(1,'rgba(255,140,40,0)');c.fillStyle=g||'rgba(255,176,78,.5)';c.fillRect(0,0,64,96);},.20,.30,3.7,.80,9.22);
     m.add(bowl,{id:'PRAYER_BOWL',label:'輕輕敲一下磬',long:5.2,hold:2,when:1.2,say:['聲音很長。沒有名字的那盞燈，晃了一下。','我站到聲音停。那盞燈還亮著。'],sound:(s,p)=>S.bellSound(s,p,523,4.6),play:t=>{lit(flame,swell(t,.9,1.6,3.4,5)*(.75+.25*Math.sin(t*9)));flame.position.x=3.7+.015*Math.sin(t*7)*swell(t,.9,1.6,3.4,5);}});
   },
@@ -107,9 +107,9 @@ const ROOMS={
     m.add(desk,{id:'XRAY_BUTTON',label:'按一下曝光鈕',long:4,hold:1.5,when:2.2,say:['紅燈亮了三秒。檯上沒有人，底片匣裡多了一張。','又亮了三秒。機器記的編號是 0217。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,2.6);},play:t=>lit(red,swell(t,.2,.3,3.1,3.3))});
   },
   '3f_library'(w,m){
-    const drawer=piece(w.group,'card-drawer',s=>{s.of('wood');s.box(0,0,0,.21,.15,.018,0x8a6d4b);s.box(0,-.055,-.17,.18,.012,.32,0x76543b);for(const e of [-1,1])s.box(e*.09,-.01,-.17,.010,.10,.32,0x76543b);s.of('metal');s.box(0,-.03,.014,.04,.016,.022,0x9c8450);s.of('plain');s.box(0,.028,.010,.09,.035,.004,0xc4bda6);for(let i=0;i<9;i++)s.box(0,.012,-.05-i*.028,.16,.10,.004,i===6?0x7d3b31:0xc4bda6);s.of();},-12.71,.80,-.89,-H);
+    const drawer=piece(w.group,'card-drawer',s=>{s.of('wood');s.box(0,0,0,.21,.15,.018,0x8a6d4b);s.box(0,-.055,-.17,.18,.012,.32,0x76543b);for(const e of [-1,1])s.box(e*.09,-.01,-.17,.010,.10,.32,0x76543b);s.of('metal');s.box(0,-.03,.014,.04,.016,.022,0x9c8450);s.of('plain');s.box(0,.028,.010,.09,.035,.004,0xc4bda6);for(let i=0;i<9;i++)s.box(0,.012,-.05-i*.028,.16,.10,.004,i===6?0x7d3b31:0xc4bda6);s.of();},-12.71,.80,-.89,-H),catalog=w.group.getObjectByName('Wing_card-catalog');
     const home=drawer.position.x;
-    m.add(drawer,{id:'LIBRARY_DRAWER',label:'拉一下目錄櫃的抽屜',long:5.5,hold:2.5,when:1.2,say:['抽屜自己滑出來，停在「不詳」。後面一張卡都沒有。','還是「不詳」。那張紅卡的邊角被翻得很舊。'],sound:(s,p)=>S.slideSound(s,p,.9),play:t=>{drawer.position.x=home-.30*(ramp(t,.1,1)-ramp(t,4.2,5.4));}});
+    m.add(catalog,{id:'LIBRARY_DRAWER',label:'拉一下目錄櫃的抽屜',long:5.5,hold:2.5,when:1.2,say:['抽屜自己滑出來，停在「不詳」。後面一張卡都沒有。','還是「不詳」。那張紅卡的邊角被翻得很舊。'],sound:(s,p)=>S.slideSound(s,p,.9),play:t=>{drawer.position.x=home-.30*(ramp(t,.1,1)-ramp(t,4.2,5.4));}});
   },
   '3f_reading'(w,m){
     const stand=w.group.getObjectByName('Wing_BookStand'),book=new THREE.Group();book.name='Moment_BookPlace';book.position.set(-26.35,1.055,-2.45);book.rotation.set(.32,-H,0,'YXZ');w.group.add(book);
@@ -130,7 +130,7 @@ const ROOMS={
     m.add(ball,{id:'THERAPY_BALL',label:'推一下復健球',long:6.4,hold:3.2,when:3.4,say:['球滾到牆邊，停了一會兒，又自己滾回我腳邊。','又滾回來。推它的力氣，跟我用的一樣。'],sound:(s,p)=>S.ballSound(s,p,[0,2.3,2.5]),play:t=>{const u=ramp(t,.05,2.4)-ramp(t,3.3,6.2);ball.position.x=18.5-4.4*u;ball.rotation.z=4.4*u/.27;}});
   },
   '4f_pt'(w,m){
-    const button=piece(w.group,'mat-button',s=>{s.of('metal');s.box(0,0,0,.24,.10,.16,0x59645d);s.of('paint');s.cylinder(0,.056,.02,.045,.045,.03,0x4c6b45);s.of();},24.19,.97,-4.89,0);
+    const button=piece(w.group,'mat-button',s=>{s.of('metal');s.rounded(0,.02,0,.36,.14,.24,.02,0x59645d);s.of('paint');s.cylinder(0,.10,.02,.06,.06,.03,0x4c6b45);s.of('plain');s.box(0,.03,.122,.24,.05,.002,0xc4bda6);s.of();},24.19,.97,-4.89,0);
     const foot=c=>{c.fillStyle='#bfe8c4';c.beginPath();c.ellipse(40,94,21,31,0,0,7);c.fill();c.beginPath();c.ellipse(43,42,27,31,0,0,7);c.fill();c.fillRect(27,40,26,56);for(let i=0;i<5;i++){c.beginPath();c.arc(17+i*12,14-(i===2?4:0)-(i===1||i===3?2:0)+(i===0?-3:0)+i*1.2,i===0?9:6.5,0,7);c.fill();}};
     const steps=Array.from({length:7},(_,i)=>{const mesh=glow(w.group,'bare-foot',80,136,foot,.16,.35,24.55+(i%2?.13:-.13),.021,1.0-i*.80,0,-H);mesh.scale.x=i%2?1:-1;return mesh;});
     m.add(button,{id:'GAIT_MAT',label:'打開步態踏墊',long:7.4,hold:4.2,when:3.6,say:['沒有人踩，踏墊自己亮了。光腳，七步，走到門口就停。','同樣七步。右腳比較輕，像是拖著東西。'],sound:(s,p)=>S.knockSound(s,p,[.6,1.1,1.6,2.1,2.6,3.1,3.6],70),play:t=>steps.forEach((mesh,i)=>lit(mesh,swell(t,.55+i*.5,.7+i*.5,5.2+i*.12,6.4+i*.12)*(i%2?.75:1)))});
@@ -174,7 +174,7 @@ const ROOMS={
     m.add(table,{id:'LOOKOUT_LAMPS',label:'按亮說明台上的燈',long:7,hold:4,when:3.2,say:['燈從一樓亮到八樓。最後那顆沒有標名字，一直閃。','沒有名字的那顆，在四樓最邊邊。'],sound:(s,p)=>S.knockSound(s,p,[.3,.8,1.3,1.8,2.3,2.8],620),play:t=>lamps.forEach((lamp,i)=>{lamp.visible=t>.3+i*.5&&t<6.4&&(i<5||Math.sin(t*7)>-.2);})});
   },
   's1_shuttle'(w,m){
-    const bell=piece(w.group,'counter-bell',s=>{s.of('metal');s.cylinder(0,.012,0,.06,.065,.024,0x2b3230);s.lathe(0,.024,0,[[.055,0],[.05,.03],[.025,.05],[0,.055]],0xb69961,undefined,18);s.cylinder(0,.085,0,.008,.008,.02,0x9c8450);s.of();},58.95,1.06,-4.42),ticket=piece(w.group,'ticket',s=>{s.of('plain');s.box(0,0,.06,.09,.002,.13,0xd8ccaa);s.box(0,.0012,.04,.06,.001,.008,0x4b4a40);s.box(0,.0012,.07,.05,.001,.006,0x4b4a40);s.box(0,.0012,.10,.06,.001,.012,0x8d3b30);s.of();},58.3,1.075,-4.44);
+    const bell=piece(w.group,'counter-bell',s=>{s.of('cloth');s.rounded(0,.008,0,.30,.016,.24,.006,0x33453f);s.of('metal');s.cylinder(0,.028,0,.09,.098,.03,0x2b3230);s.lathe(0,.042,0,[[.085,0],[.078,.045],[.04,.078],[0,.086]],0xb69961,undefined,22);s.cylinder(0,.135,0,.012,.012,.03,0x9c8450);s.of();},58.95,1.06,-4.42),ticket=piece(w.group,'ticket',s=>{s.of('plain');s.box(0,0,.06,.09,.002,.13,0xd8ccaa);s.box(0,.0012,.04,.06,.001,.008,0x4b4a40);s.box(0,.0012,.07,.05,.001,.006,0x4b4a40);s.box(0,.0012,.10,.06,.001,.012,0x8d3b30);s.of();},58.3,1.075,-4.44);
     m.add(bell,{id:'SHUTTLE_BELL',label:'按一下票口的鈴',long:7,hold:3,when:1.8,say:['票自己吐出來：094，乘客一名。姓名那一格沒有印。','又一張 094。背面有人寫：車上沒有人問他。'],sound:(s,p)=>{S.bellSound(s,p,1480,1.6);S.typeSound(s,p,[.9,1.05,1.2]);},play:t=>{const k=ramp(t,.9,1.5)-ramp(t,5.8,6.8);ticket.visible=k>.02;ticket.position.z=-4.50+.17*k;}});
   },
   's1_laundry'(w,m){
@@ -187,8 +187,8 @@ const ROOMS={
     m.add(ball,{id:'COURT_BALL',label:'把球推出去',long:9.4,hold:7.4,when:5.6,say:['球滾進暗的那頭，停一下，又滾回來。記分板亮了：02、17。','又滾回來了。那一頭沒有人，記分板還是 02、17。'],sound:(s,p)=>S.ballSound(s,p,[0,.5,.85,1.1,1.3,5.3]),play:t=>{const u=ramp(t,.05,3)-ramp(t,3.8,6.6);ball.position.x=66.3+10.6*u;ball.position.y=.13+(t<1.5?Math.abs(Math.sin(t*P/.5))*.26*Math.max(0,1-t/1.5):0);ball.rotation.z=-10.6*u/.12;lit(score,swell(t,5.3,5.5,8.4,9.2));}});
   },
   's2_lab'(w,m){
-    const rotor=piece(w.group,'rotor',s=>{s.of('metal');s.cylinder(0,0,0,.115,.115,.016,0x8d958e,0,0,24);s.cylinder(0,.02,0,.02,.02,.03,0x59625c);for(let i=0;i<4;i++){const a=i*H;s.of('rubber');s.cylinder(Math.cos(a)*.078,.030,Math.sin(a)*.078,.013,.013,.055,i?0x5e2a24:0xc6c3b2,0,0,10);s.of('plain');s.cylinder(Math.cos(a)*.078,.062,Math.sin(a)*.078,.014,.014,.012,i?0x33454d:0xd8a83c,0,0,10);}s.of();},84.82,1.100,-.17);
-    m.add(rotor,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
+    const rotor=piece(w.group,'rotor',s=>{s.of('metal');s.cylinder(0,0,0,.115,.115,.016,0x8d958e,0,0,24);s.cylinder(0,.02,0,.02,.02,.03,0x59625c);for(let i=0;i<4;i++){const a=i*H;s.of('rubber');s.cylinder(Math.cos(a)*.078,.030,Math.sin(a)*.078,.013,.013,.055,i?0x5e2a24:0xc6c3b2,0,0,10);s.of('plain');s.cylinder(Math.cos(a)*.078,.062,Math.sin(a)*.078,.014,.014,.012,i?0x33454d:0xd8a83c,0,0,10);}s.of();},84.82,1.100,-.17),body=piece(w.group,'centrifuge',s=>{s.of('paint');s.lathe(0,0,0,[[.158,0],[.163,.02],[.163,.135],[.150,.172],[.122,.19]],0xb9b5a2,undefined,26);s.of('rubber');s.box(0,.075,.158,.13,.06,.014,0x23282a);s.of('lamp');s.box(-.03,.08,.167,.04,.018,.003,0xd8a83c);s.of('metal');s.cylinder(.035,.075,.168,.013,.013,.012,0xa9b1ab,H);s.of();},84.82,.898,-.17);
+    m.add(body,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
   },
   's5_dayroom'(w,m){
     const set=w.group.getObjectByName('Wing_television');
@@ -219,7 +219,7 @@ const ROOMS={
     m.add(dial,{id:'BOILER_DIAL',label:'敲一下壓力錶',long:5.6,hold:2.2,when:2.2,say:['指針爬到紅線，又掉回零。這座鍋爐三年沒點過火了。','又爬上去一次。管子裡有人敲了兩下。'],sound:(s,p,n)=>{S.knockSound(s,p,n%2?[0]:[0,3.6,4.0],310);S.motorSound(s,p,2.4);},play:t=>{const up=ramp(t,.4,2.2)-ramp(t,3.2,4.6);needle.rotation.z=2.2-4.25*up+(up>.02?.05*Math.sin(t*38):0);}});
   },
   'annex_water'(w,m){
-    const pole=piece(w.group,'level-pole',s=>{s.of('metal');s.box(0,.04,0,.26,.08,.22,0x2b3230);s.box(0,1.0,-.03,.12,1.9,.03,0x59645d);for(const y of [.35,1.75])s.cylinder(0,y,.02,.03,.03,.06,0x9c8450);for(let i=0;i<13;i++)s.box(.045,.42+i*.10,-.012,i%3?.02:.035,.006,.004,0xd2d1c5);for(const x of [-.028,.028])s.cylinder(x,1.05,.02,.004,.004,1.36,0x7b978f);s.of();},11.5,0,-6.1,-H),float=piece(w.group,'float',s=>{s.of('paint');s.oval(0,0,0,.024,.034,.024,0xb5432e);s.of();},11.48,1.35,-6.1,-H);
+    const pole=piece(w.group,'level-pole',s=>{s.of('metal');s.box(0,.04,0,.26,.08,.22,0x2b3230);s.box(0,1.0,-.03,.26,1.9,.03,0x59645d);for(const y of [.35,1.75])s.cylinder(0,y,.02,.03,.03,.06,0x9c8450);for(let i=0;i<13;i++)s.box(.045,.42+i*.10,-.012,i%3?.02:.035,.006,.004,0xd2d1c5);for(const x of [-.028,.028])s.cylinder(x,1.05,.02,.004,.004,1.36,0x7b978f);s.of();},11.5,0,-6.1,-H),float=piece(w.group,'float',s=>{s.of('paint');s.oval(0,0,0,.024,.034,.024,0xb5432e);s.of();},11.48,1.35,-6.1,-H);
     w.solid(11.5,-6.1,.24,.28,1.9);
     m.add(pole,{id:'WATER_LEVEL',label:'敲一下水位管',long:6.4,hold:2.4,when:2.0,say:['浮球自己沉到底，又慢慢浮上來。像底下有人放了手。','又沉了一次。水面沒有動。'],sound:(s,p)=>{S.knockSound(s,p,[0],420);S.waterSound(s,p,{alone:true});},play:t=>{float.position.y=1.35-.88*(ramp(t,.3,1.9)-ramp(t,3,6.2))+.008*Math.sin(t*5)*(t>0&&t<6.4?1:0);}});
   }
@@ -267,8 +267,8 @@ const PLACES={
   // The fan of the smoking room, on its cord.
   second_campus_2f(zone,m){
     const root=new THREE.Group();root.name='RoomMoments_Fan';zone.zoneGroup.add(root);const z=-4.28;
-    const blades=piece(root,'fan',s=>{s.of('plain');s.cylinder(0,0,-.004,.150,.150,.004,0x2a2618,H,0,28);for(let i=0;i<4;i++){const a=i*H+.3;s.box(Math.cos(a)*.075,Math.sin(a)*.075,.004,.135,.058,.006,0x6c5a38,a,0,0);}s.of('metal');s.cylinder(0,0,.010,.024,.024,.016,0x98a19b,H);s.of();},71.2,2.55,z+.126),pull=piece(root,'fan-pull',s=>{s.of('plain');s.rounded(0,0,0,.08,.12,.045,.012,0xd8ccaa);s.box(0,-.045,.026,.04,.012,.002,0x59503f);s.of();},70.95,1.45,z+.045);
-    m.add(pull,{id:'SMOKING_FAN',label:'拉一下抽風扇',long:7,hold:3.4,when:1.6,say:['風扇轉起來。煙往上走，菸還在燒，沒有人回來拿。','扇葉轉了幾圈又停。椅子上有一塊還是暖的。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,5.6);},play:t=>{pull.position.y=1.45-.04*swell(t,.02,.12,.2,.4);blades.rotation.z=-P*20*ramp(t,.2,6.8);}});
+    const blades=piece(root,'fan',s=>{s.of('plain');s.cylinder(0,0,-.004,.150,.150,.004,0x2a2618,H,0,28);for(let i=0;i<4;i++){const a=i*H+.3;s.box(Math.cos(a)*.075,Math.sin(a)*.075,.004,.135,.058,.006,0x6c5a38,a,0,0);}s.of('metal');s.cylinder(0,0,.010,.024,.024,.016,0x98a19b,H);s.of();},71.2,2.55,z+.126),pull=piece(root,'fan-pull',s=>{s.of('paint');s.rounded(0,.02,-.028,.24,.32,.014,.01,0x8c8468);s.of('plain');s.rounded(0,0,0,.10,.14,.045,.012,0xd8ccaa);s.box(0,-.045,.026,.05,.014,.002,0x59503f);s.box(0,.14,-.018,.14,.03,.002,0xc4bda6);s.of();},70.95,1.45,z+.045);
+    m.add(pull,{id:'SMOKING_FAN',label:'拉一下抽風扇',long:7,hold:3.4,when:1.6,say:['風扇轉起來。煙往上走，菸還在燒，沒有人回來拿。','扇葉轉了幾圈又停。椅子上有一塊還是暖的。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,5.6);},play:t=>{pull.position.y=1.45-.03*swell(t,.02,.12,.2,.4);blades.rotation.z=-P*20*ramp(t,.2,6.8);}});
   }
 };
 

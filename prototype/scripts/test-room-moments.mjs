@@ -51,6 +51,8 @@ for(const [zoneId,ids] of Object.entries(ROOMS)){
   const tick=(seconds,state)=>{for(let t=0;t<seconds;t+=1/30)zone.moments.update(1/30,state);};
   for(const [id,m] of zone.moments.list){
     moments++;longest=Math.max(longest,m.long);assert(m.long>=2&&m.long<=16.5,`${id} takes ${m.long} s`);assert(m.when<=6&&m.when<m.long,id);
+    // The aim is exact: nothing smaller than a hand and a half is offered.
+    const size=new B().setFromObject(m.object).getSize(new V()).toArray().sort((a,b)=>b-a);assert(size[0]>=.23&&size[1]>=.18,`${id} is too small to aim at: ${size.map(v=>v.toFixed(2))}`);
     assert(m.hold<=m.long);assert([...m.label].length<=14,m.label);assert.equal(zone.interactables.filter(o=>o.userData?.id===id).length,1,id);
     for(const text of m.say){assert([...text].length<=62,text);assert.doesNotMatch(text,/李承禮|張守恆|周啟文|陳柏勳|值班醫師|選項|任務|玩家/,text);}
     if(m.say.some(t=>/0217|409|沒有.{0,4}名|名字|姓名|不詳|0、?2|號碼|撕|無法核對|叫什麼/.test(t)))thread++;
