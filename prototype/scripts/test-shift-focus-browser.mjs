@@ -17,7 +17,7 @@ page.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
 async function shot(name){
  await page.evaluate(()=>window.__storyQA.qualitySettings.composer.render());
  await page.waitForTimeout(450);
- await page.screenshot({path:out+'/'+name+'.png'});
+ await page.screenshot({path:out+'/'+name+'.png',timeout:120000});
 }
 async function aim(pos,look,id){
  const hit=await page.evaluate(([pos,look])=>{

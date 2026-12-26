@@ -1,16 +1,19 @@
 // Works the M9 sign-out screen the way a player does: real buttons, real tabs.
 import assert from 'node:assert/strict';
 import {IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
-import {CATEGORIES,CANDIDATES,PLACES,SIGN_OUT_TEXT,candidate,judgePins,noteById,pinProblem} from '../src/story/CaseNotes.js';
+import {CATEGORIES,CANDIDATES,PLACES,SIGN_OUT_TEXT,candidate,judgePins,notesFor,pinProblem} from '../src/story/CaseNotes.js';
 
 const press=(target,mobile)=>mobile?target.tap():target.click();
 
 // Three notes from the list on screen that leave only this person.
 async function evidenceFor(page,identity,mobile){
   const listed={};
+  // A badge says something else every night, so what a note proves is read from tonight's list.
+  const night=await page.evaluate(key=>{const m=window.__storyQA?.identityManager;return m?{runSave:m.runSave,metaSave:m.metaSave}:JSON.parse(localStorage.getItem(key));},IDENTITY_STORAGE_KEY);
+  const written=notesFor({...night,currentIdentity:identity});
   for(const {id} of CATEGORIES){
     const ids=await page.locator(`.so-kind[data-kind="${id}"] .so-note`).evaluateAll(notes=>notes.map(note=>note.dataset.note));
-    listed[id]=ids.map(noteById).filter(note=>note.fits.length&&!pinProblem(note));
+    listed[id]=ids.map(name=>written.find(note=>note.id===name)).filter(note=>note?.fits.length&&!pinProblem(note));
     assert(ids.length&&ids.length<=2,'six notes at most, two of a kind');
     assert.equal(listed[id].length,ids.length,'a note that proves nothing under '+id);
   }
