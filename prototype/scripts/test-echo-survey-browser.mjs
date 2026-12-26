@@ -7,6 +7,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
+import {watchPage} from './page-watch.mjs';
 const out=process.argv[2]||'qa-results/echo-browser';await mkdir(out,{recursive:true});
 const server=process.argv[3]?null:await preview({root:fileURLToPath(new URL('..',import.meta.url)),preview:{host:'127.0.0.1',port:4273,strictPort:true}});
 const part=name=>!process.argv[4]||process.argv[4]===name; // one third of it, to run them side by side
@@ -16,7 +17,7 @@ const report={checks:[],errors:[]};let page,context,touch=false;
 const ok=async name=>{report.checks.push(name);await writeFile(out+'/result.json',JSON.stringify(report,null,2));console.log('PASS',name);};
 async function start(identity,viewport={width:1024,height:640},phone=false){
   await context?.close();touch=phone;
-  context=await browser.newContext({viewport,hasTouch:phone,isMobile:phone});page=await context.newPage();page.setDefaultTimeout(45000);
+  context=await browser.newContext({viewport,hasTouch:phone,isMobile:phone});page=await context.newPage();page.setDefaultTimeout(45000);watchPage(page);
   page.on('pageerror',e=>report.errors.push(e.message));
   await page.goto(base+'?qa=story&identity='+identity,{timeout:120000});
   await page.waitForFunction(()=>{const q=window.__storyQA,d=q?.identityRouteDirector;return q?.worldRouter?.activeZoneInstance&&(!d.busy||q.uiManager.dialogueSequence);},null,{timeout:120000});

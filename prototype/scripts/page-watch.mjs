@@ -1,0 +1,25 @@
+// A page that stops answering would leave a browser check waiting for as long as the machine allows and
+// say nothing about why. This asks it every fifteen seconds whether it is still there. When it is not,
+// the line it is busy with is read through the debugger, and the check ends as failed.
+const ASK=15000,ANSWER=14000,GIVE_UP=4;
+export function watchPage(page,{limit=600000,exit=code=>process.exit(code)}={}){
+  let silent=0,cdp=null,busy=false;const began=Date.now(),stacks=[];
+  page.on('crash',()=>console.error('PAGE CRASHED'));
+  page.context().newCDPSession(page).then(async session=>{
+    session.on('Debugger.paused',event=>{stacks.push(event.callFrames.slice(0,14).map(f=>`${f.functionName||'(anonymous)'} ${f.url.split('/').pop()}:${f.location.lineNumber+1}:${f.location.columnNumber+1}`));session.send('Debugger.resume').catch(()=>{});});
+    await session.send('Debugger.enable');cdp=session;
+  }).catch(()=>{});
+  const timer=setInterval(async()=>{
+    if(busy||page.isClosed())return;busy=true;
+    const state=page.evaluate(()=>{const q=window.__storyQA;return {floor:q?.worldRouter?.activeZoneId,scare:q?.nightScareDirector?.activeScare||null,talking:!!q?.uiManager?.dialogueSequence,loadFailed:!!document.getElementById('zone-load-recovery')};}).catch(()=>({closed:true}));
+    const answer=await Promise.race([state,new Promise(done=>setTimeout(done,ANSWER,null))]);
+    const late=Date.now()-began>limit;
+    if(!answer){
+      silent++;await cdp?.send('Debugger.pause').catch(()=>{});await new Promise(done=>setTimeout(done,1500));
+      console.error('PAGE SILENT',silent,JSON.stringify(stacks.splice(0)));
+    }else silent=0;
+    if(silent>=GIVE_UP||late&&!answer?.closed){console.error(silent?'PAGE FROZEN':'CHECK STUCK, the page answers: '+JSON.stringify(answer));stop();exit(1);}
+    busy=false;
+  },ASK);
+  const stop=()=>clearInterval(timer);page.on('close',stop);return stop;
+}
