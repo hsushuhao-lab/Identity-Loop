@@ -69,6 +69,7 @@ import { nightOf, questionLog } from './story/NightQuestions.js';
 import { renderCaseStatus, renderQuestionLog } from './ui/QuestionLog.js';
 import { STATUS_TEXT, caseStatus, lackingLine } from './story/CaseStatus.js';
 import { headerText } from './story/BedOrders.js';
+import { askOf, tallyLine } from './story/CoreDilemma.js';
 import { NightPhone } from './ui/NightPhone.js';
 import { speakerRole } from './ui/AskWitness.js';
 import { ItemBar } from './ui/ItemBar.js';
@@ -385,7 +386,7 @@ if(identityLoopMode&&!exploring){
   uiManager.standing=()=>headerText(identityManager.runSave);
   uiManager.nightLacking=()=>{const line=lackingLine(identityManager);return line&&{head:STATUS_TEXT.lacking,line,ready:line===STATUS_TEXT.ready};};
   uiManager.renderQuestionLog=container=>{
-    renderCaseStatus(container,caseStatus(identityManager),STATUS_TEXT.title,anonymousNarrative);
+    renderCaseStatus(container,caseStatus(identityManager),STATUS_TEXT.title,anonymousNarrative,{ask:askOf(identityManager),tally:tallyLine(identityManager)});
     const told=truthsByNight(identityManager);
     return renderQuestionLog(container,questionLog(identityManager).map((row,i)=>({...row,said:told[i]})),anonymousNarrative);
   };
@@ -662,7 +663,7 @@ const actPresentationDirector=new ActPresentationDirector({
 const itemBar=identityLoopMode&&!exploring?new ItemBar({manager:identityManager,game:gameState,controller,ui:uiManager,mask:anonymousNarrative,
   canOpen:()=>!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector.busy&&!stalkerEncounters?.busy&&!controller.mouseLookBlocked()&&!identityManager.runSave.runEnded,
   away:()=>!!stalkerEncounters?.busy}):null;
-if(identityRouteDirector)identityRouteDirector.onNight=turn=>actPresentationDirector.playNight({...turn,lacking:STATUS_TEXT.lacking+'：'+lackingLine(identityManager)});
+if(identityRouteDirector)identityRouteDirector.onNight=turn=>actPresentationDirector.playNight({...turn,lacking:[STATUS_TEXT.lacking+'：'+lackingLine(identityManager),tallyLine(identityManager)].filter(Boolean).join('\n')});
 
 const finalSuccessDirector=new FinalSuccessDirector({
   soundManager

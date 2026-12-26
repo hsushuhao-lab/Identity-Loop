@@ -6,6 +6,7 @@ import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
 import {interviewEnding} from '../story/NightInterviews.js';
 import { getGoodEnding } from '../story/IdentityLoopEndings.js';
 import { ROUTE_STEPS } from '../story/IdentityRoutes.js';
+import { minutesOf } from '../story/CoreDilemma.js';
 import { nightLetter, nightEntries } from '../story/NightPromises.js';
 
 export function resumeM9WorldInput(controller,manager,uiManager){
@@ -104,7 +105,7 @@ export class IdentityLoopPanel{
         message.className='night-letter';message.textContent='清晨留言　'+letter;body.append(message);
       }
     }
-    const completed=this.manager.metaSave?.completedGoodEnds||[];
+    const completed=this.manager.metaSave?.completedGoodEnds||[],minutes=minutesOf(this.manager);
     const ledger=document.createElement('section');ledger.className='identity-ending-ledger';
     const ledgerGrid=document.createElement('div');ledgerGrid.className='identity-ending-ledger-grid';
     if(typeof ledger.append==='function'&&typeof ledgerGrid.append==='function'){
@@ -120,6 +121,8 @@ export class IdentityLoopPanel{
           const ending=getGoodEnding(id);
           const profile=IDENTITY_PROFILES[id];
           slot.textContent=`✓ ${profile.name} · ${ending.title}`;
+          // One minute, told by each of them.
+          const minute=document.createElement('small');minute.className='identity-ledger-minute';minute.textContent='02:17　'+minutes[id];slot.append(minute);
         }else{
           slot.textContent=`◌ 夜班記憶 #${idx+1} · 尚未找回`;
         }

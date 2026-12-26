@@ -13,6 +13,7 @@ import {
 import { GAPS,ODD_POINTS,asTerminal } from '../story/OddPoints.js';
 import { heardBy } from '../story/Xiaoman.js';
 import { ORDER_TEXT,orderAnswers,standing } from '../story/BedOrders.js';
+import { verdictOf } from '../story/CoreDilemma.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const DRAG_START=8;      // px before a press becomes a drag
@@ -264,8 +265,8 @@ export class SignOutPanel{
     if(this.judge().code!=='OK')return;
     this.done=true;
     const pass=()=>this.onPass(this.manager.currentIdentity),run=this.manager.runSave;
-    const heard=[...(Object.keys(orderAnswers(run)).length?[{who:'終端',text:ORDER_TEXT.cleared.replace('{姓名}',this.name)}]:[]),...heardBy(run,this.name)];
-    // The orders for the empty bed fall with it, and somebody promised to listen when it is said aloud.
+    const verdict=verdictOf(this.manager),heard=[...(verdict?[{who:'內心',text:verdict}]:[]),...(Object.keys(orderAnswers(run)).length?[{who:'終端',text:ORDER_TEXT.cleared.replace('{姓名}',this.name)}]:[]),...heardBy(run,this.name)];
+    // The shift answers its own question, the orders for the empty bed fall, and somebody promised to listen when it is said aloud.
     if(heard.length)this.readOut(heard,pass);else pass();
   }
 

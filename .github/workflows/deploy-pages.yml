@@ -194,6 +194,8 @@ jobs:
           node scripts/test-front-page.mjs
           node scripts/test-seventeen.mjs
           node scripts/test-institution.mjs
+          node scripts/test-core-dilemma.mjs
+          node scripts/test-kept.mjs
           node scripts/test-first-sight.mjs
           node scripts/test-ground-colour.mjs
           node scripts/test-greenery.mjs

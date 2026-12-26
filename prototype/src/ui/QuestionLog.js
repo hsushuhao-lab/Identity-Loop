@@ -2,10 +2,15 @@
 // what is still open, in the order it happened. The rows come from
 // story/NightQuestions.js; nothing is counted and nothing missing is listed.
 /** What 04:09 will ask for, above the questions: name, notes, and what does not add up. */
-export function renderCaseStatus(container,status,title,mask=text=>text){
+export function renderCaseStatus(container,status,title,mask=text=>text,{ask='',tally=''}={}){
   if(!status)return;
   const box=document.createElement('section'),head=document.createElement('h3'),list=document.createElement('dl');
   box.className='case-status';head.textContent=title;
+  if(ask){
+    const why=document.createElement('p');why.className='shift-question';why.textContent=ask;
+    if(tally){const count=document.createElement('small');count.textContent='今晚到現在：'+tally;why.append(count);}
+    box.append(why);
+  }
   for(const {label,lines,done} of status.rows){
     const name=document.createElement('dt'),text=document.createElement('dd');
     name.textContent=label;name.className=text.className=done?'answered':'open';
