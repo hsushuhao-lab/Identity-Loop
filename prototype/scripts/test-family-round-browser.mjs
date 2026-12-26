@@ -111,6 +111,7 @@ try{
    const q=window.__storyQA,r=q.worldRouter,z=r.activeZoneInstance;
    r.hauntings(z,r.activeZoneId,r.camera,.1,'20:00');
    q.nightScareDirector.clearActive();
+   z.scareCast.schedule.remaining=0; // the pause a hall keeps between two encounters is over as well
    return !z.zoneGroup.getObjectByName('NightShift_Double')&&
      q.nightScareDirector.triggerBehindGuard(z,r.camera,q.controller);
  }));

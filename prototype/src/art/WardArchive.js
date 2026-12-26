@@ -135,9 +135,9 @@ export function buildWardArchive(zone,walls){
      s.rounded(x,.737,-.234,.966,.48,.12,.038,green,-.09);
    }
  });
- // Across from the row against the wall: whoever sits here looks at the ward gate.
- bench.position.set(4.75,0,5.02);bench.rotation.y=Math.PI;
- CollisionFactory.addBox(zone.colliders,4.75,.49,5.02,1.96,.98,.65);
+ // Across from the row against the wall, and clear of the straight way to the meal wing.
+ bench.position.set(4.12,0,5.02);bench.rotation.y=Math.PI;
+ CollisionFactory.addBox(zone.colliders,4.12,.49,5.02,1.96,.98,.65);
  // A band in the floor shows where one waits; it stops short of the way from the lifts to the gate.
  const place=addModel(g,'4f-waiting-inlay',s=>{
    for(const [x,z,w,d] of [[4.95,5.62,4.7,.07],[2.62,4.0,.07,3.2],[7.28,4.0,.07,3.2]])s.box(x,.005,z,w,.006,d,brass);
