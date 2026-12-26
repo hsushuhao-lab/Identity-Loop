@@ -46,8 +46,9 @@ const aim=(id,area=null)=>page.evaluate(([id,area])=>{
 },[id,area]);
 const use=async(id,area)=>{const at=await aim(id,area);if(touch)await page.locator('#touch-interact').tap();else await page.keyboard.press('KeyE');return at;};
 const said=()=>page.evaluate(()=>document.querySelector('#subtitle-text')?.textContent||document.querySelector('#subtitle-box')?.textContent||'');
-/** Reads a conversation to its end; returns all of it. */
+/** Reads a conversation to its end; returns all of it. The key that opened it may still be on its way. */
 async function read(){
+  await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);
   const all=await page.evaluate(()=>(window.__storyQA.uiManager.dialogueSequence?.lines||[]).map(l=>l.text));
   for(let n=0;n<40&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++){
     await page.evaluate(()=>window.__storyQA.uiManager.confirmDialogue());await page.waitForTimeout(90);
