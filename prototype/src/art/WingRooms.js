@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
-import {numberBeds} from './BedNumbers.js';
+import {wardNorth} from './OpenWard.js';
 import {installLobbyWings} from './LobbyWings.js';
 import {wreath} from './Greenery.js';
 import {installDispensers} from './WaterDispensers.js';
@@ -112,14 +112,10 @@ function radiology(zone){
       w.put('enlarger',K.enlarger,-3.14,-5.3,H);w.put('crates',K.crateStack,-1.85,-4.1,P);w.put('stool',K.stool,-1.6,-7.6,0,loose);
     }});
   addWing(zone,{id:'2f_observation',name:'急診留觀區',rect:[16.22,-10,21.98,-3.72],shared:['south'],
-    openings:[{axis:'x',at:-3.5,center:19.7,width:1.5}],sign:{title:'急診留觀區　05–07 床',width:1.9},dado:0x4d6a70,
+    openings:[{axis:'x',at:-3.5,center:19.1,width:4.8,height:2.5}],sign:{title:'急診留觀區　19–22 床',width:2.1},dado:0x4d6a70,
     lamps:[{x:19.1,z:-6.6,color:0xdbe8e0,power:14,reach:8}],tubes:[[17.8,-6.6],[20.6,-6.6]],point:[19.7,1.7,-5.6],
     furnish(w){
-      for(const x of [17.15,19.1,21.05])w.asset('hospitalBed',x,-8.9,0,[.82,1,.95],.95,1.98,.95);
-      // On from 01 to 04 across the corridor.
-      numberBeds(w.group,[[5,17.15,-7.9],[6,19.1,-7.9],[7,21.05,-7.9]]);
-      for(const x of [18.12,20.07])w.put('curtain-ward',s=>K.curtain(s,1.15,2.3),x,-8.8,H,loose);
-      w.put('monitor-pole',K.monitorPole,17.86,-9.7);w.put('iv-pole',K.ivPole,19.82,-9.7);w.put('monitor-pole',K.monitorPole,20.35,-9.7);
+      wardNorth(zone,w.group);
       deskWith(w,17.4,-5.1,P);
       w.put('trolley',K.trolley,21.62,-6.8,-H);w.put('cabinet-glass',s=>K.cabinetGlass(s),21.68,-5.35,-H);
       w.put('instrument-table',s=>K.steelTable(s,.95,.5,.86),21.7,-4.27,-H);

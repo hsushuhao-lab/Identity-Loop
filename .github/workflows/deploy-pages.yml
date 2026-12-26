@@ -104,6 +104,7 @@ jobs:
           node scripts/test-bridge-hall.mjs
           node scripts/test-bridge-farewell.mjs
           node scripts/test-bed-numbers.mjs
+          node scripts/test-open-ward.mjs
           node scripts/test-guard-voices.mjs
           node scripts/test-duty-rooms.mjs
           node scripts/test-m9-defer-recovery.mjs

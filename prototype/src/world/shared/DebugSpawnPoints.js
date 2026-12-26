@@ -90,7 +90,7 @@ export const DEBUG_SPAWN_POINTS = {
   'm4_2f_er_bays': {
     zoneId: 'first_campus_2f',
     name: '2F 急診留觀床位區',
-    pos: [14.0, 1.7, 5.5],
+    pos: [14.75, 1.7, 5.75],
     yaw: Math.PI / 2,
     pitch: -0.05,
     milestone: 'M4'

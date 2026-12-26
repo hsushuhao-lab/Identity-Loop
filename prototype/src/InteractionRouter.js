@@ -24,6 +24,7 @@ import { installExploration } from './ui/ExplorationPanel.js';
 import { explorePass } from './story/ExplorationFinds.js';
 import { useHint } from './story/CarriedItems.js';
 import { useFixture } from './art/Fixtures.js';
+import { speakInWard } from './story/WardVoices.js';
 
 export function installInteractions(runtime,events) {
   const {
@@ -316,6 +317,10 @@ export function installInteractions(runtime,events) {
     }
     if(interactable.type==='room_fixture'){
       if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId)useFixture(interactable,worldRouter.activeZoneInstance,{sound:soundManager,ui:uiManager});
+      return;
+    }
+    if(interactable.type==='ward_voice'){
+      if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy){controller.cancelAutoMove();controller.resetInput();speakInWard(interactable.voice,uiManager);}
       return;
     }
     if(interactable.type==='explore_prop'){exploration.use(interactable);return;}

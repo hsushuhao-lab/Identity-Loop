@@ -69,7 +69,8 @@ try{
    if(identity==='ZHANG'){
     await page.evaluate(()=>window.__storyQA.worldRouter.teleportToSpawn('first_2f_lift'));
     await walk([[-8,6],[-8,2],[-8,0],[-1,0]]);await doorHere('ER_MAIN');
-    await walk([[2,0],[14.5,0],[14.5,2.4]]);await doorHere('ER_BEDS');await walk([[14.5,5.7],[10.5,5.7]]);
+    assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.accessDoors.ER_BEDS.closed),false,'the ward stands open');
+    await walk([[2,0],[14.75,0],[14.75,5.75],[10.5,5.75]]);
     const hit=await page.evaluate(()=>{const q=window.__storyQA,z=q.worldRouter.activeZoneInstance;z.zoneGroup.updateMatrixWorld(true);q.lookAt(z.janeDoeHit.getWorldPosition(q.controller.position.clone()).toArray());q.controller.enabled=true;return q.controller.currentInteractable?.id;});
     assert.equal(hit,'2F_JANE_DOE_ASSESSMENT');await shot('er-01-patient-from-entry');await page.keyboard.press('KeyE');await dialogue();
    }else{await e('2F_JANE_DOE_ASSESSMENT');}

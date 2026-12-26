@@ -58,7 +58,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X2_LAMP','desk',-12.47,-3,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
     p('X2_VENDING','vending',-23.53,.9,H),
     p('X2_MAGS','shelf',-21.75,-7.88,0),
-    p('X2_LINEN','linen',21,-3.03,0),
+    p('X2_LINEN','linen',21.45,-2.35,-H),
     p('X2_PLANTER','planter',-3.5,11.12,P)
   ],
   first_campus_1f:[

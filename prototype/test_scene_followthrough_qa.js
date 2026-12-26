@@ -101,7 +101,7 @@ await test('The nameless-patient notice is the only poster in the emergency hall
  const z=r.loadZone('first_campus_2f');
  assert.deepEqual(z.eraPosters.map(o=>o.name.split('/')[1]),['poster_08_er_jane_doe_triage']);
  const box=new THREE.Box3().setFromObject(z.eraPosters[0]);let checked=0;
- z.zoneGroup.traverse(o=>{const p=o.geometry?.parameters;if(p?.width===.8&&p?.height===.5&&p?.depth===.12){assert(!box.intersectsBox(new THREE.Box3().setFromObject(o)));checked++;}});assert.equal(checked,4);
+ z.zoneGroup.updateMatrixWorld(true);z.zoneGroup.traverse(o=>{if(o.name==='ER_MedicalHeadwall'){assert(!box.intersectsBox(new THREE.Box3().setFromObject(o)));checked++;}});assert.equal(checked,2,'one gas rail for each row along a wall');
 });
 await test('Bridge scene text never forecasts forced view or mouse control',()=>{
  for(const id of ['LI','ZHANG','ZHOU','CHEN'])assert.doesNotMatch(JSON.stringify(getIdentityRouteScene('M5',id)),/視角會被|強制拉|硬生生扯|滑鼠/);
