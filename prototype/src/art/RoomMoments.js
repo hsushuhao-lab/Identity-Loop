@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {printed} from './LiftLanding.js';
 import * as A from './ActivityKit.js';
-import {GARDEN,flowerRing} from './RoofGarden.js';
+import {GARDEN,flowerRings} from './RoofGarden.js';
 import {chairSeat,cuttings} from './Salon.js';
 import * as S from '../audio/RoomSounds.js';
 
@@ -179,7 +179,7 @@ const ROOMS={
     // It opens one night in the year, and only at night.
     const plant=near(w.zone,'Wing_over_Cereus',...GARDEN.flower);if(!plant)return;
     const bud=new THREE.Group();bud.name='Moment_cereus';bud.position.set(.27,1.24,.17);bud.rotation.set(1.02,.85,0,'YXZ');plant.add(bud);
-    const rings=[['cereus-outer',flowerRing(12,.10,.30),1.12],['cereus-mid',flowerRing(9,.19,.62),1],['cereus-inner',flowerRing(7,.24,.92),.86]].map(([key,build,size])=>[piece(bud,key,build,0,.045,0),size]);
+    const rings=flowerRings();for(const [ring] of rings){ring.position.set(0,.045,0);bud.add(ring);}
     piece(bud,'cereus-calyx',s=>{s.of('leaf');s.tube([[-.16,-.10,-.06],[-.08,-.13,-.02],[0,-.06,0],[0,.03,0]],.013,0x8a6656,7);s.oval(0,.045,0,.026,.040,.026,0x9a7462);s.of('plain');for(let i=0;i<9;i++){const a=i*2.4;s.cylinder(Math.sin(a)*.020,.115,Math.cos(a)*.020,.0035,.0020,.09,0xd8cf96,.22*Math.cos(a),-.22*Math.sin(a),5);}s.of();},0,0,0);
     const breath=glow(bud,'cereus-breath',128,128,c=>{const g=c.createRadialGradient(64,64,4,64,64,62);g?.addColorStop?.(0,'rgba(244,238,214,.42)');g?.addColorStop?.(1,'rgba(244,238,214,0)');c.fillStyle=g||'rgba(244,238,214,.2)';c.fillRect(0,0,128,128);},.62,.62,0,.13,0,0,-H);
     m.add(plant,{id:'GARDEN_CEREUS',label:'碰一下曇花的花苞',long:15,hold:8,when:4.6,say:['花開了，很香。掛牌上寫著四樓 409，認養人那一格是空的。','又開了一次。一株花一年只開一夜，它不記得已經開過。'],sound:(s,p)=>S.slideSound(s,p,.9),

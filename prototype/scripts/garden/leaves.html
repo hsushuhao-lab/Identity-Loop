@@ -1,0 +1,126 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#33443f"><canvas id="c"></canvas><script type="module">
+// Paints src/art/GardenLeaves.webp: every leaf, flower and tuft of the roof garden, once, by brush.
+// Eight by four squares; the places are listed in src/art/GardenPlants.js. Whatever is to take its colour
+// from the plant (petals, bracts) is painted in white and greys. Run: node scripts/garden/paint.mjs
+const N=512,canvas=document.getElementById('c');canvas.width=N*8;canvas.height=N*4;const g=canvas.getContext('2d');
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;},span=(a,b)=>a+(b-a)*rnd(),{sin,cos,PI,abs,min,max,hypot}=Math,TAU=PI*2,mix=(a,b,t)=>a+(b-a)*t;
+const hex=c=>[c>>16&255,c>>8&255,c&255],tone=(c,k,a=1)=>{const [r,gg,b]=hex(c),f=v=>Math.round(max(0,min(255,k>1?v+(255-v)*(k-1):v*k)));return `rgba(${f(r)},${f(gg)},${f(b)},${a})`;};
+const shift=(c,d)=>{const [r,gg,b]=hex(c),q=v=>max(0,min(255,Math.round(v)));return q(r+d*span(-1,1))<<16|q(gg+d*span(-1,1))<<8|q(b+d*span(-1,1));};
+const lens=(t,peak)=>t<peak?Math.sqrt(max(0,1-((peak-t)/peak)**2)):max(0,1-((t-peak)/(1-peak))**1.7);
+/** One leaf: stalk end at 0,0, tip towards -y. */
+function leaf(len,wide,c,{peak=.45,bend=0,veins=7,slant=.55,saw=0,gloss=.5,wave=0,heart=0,point=1,rib=1.5,edge=.55,net=0,spots=0,ribTone=1.45}={}){
+  const M=48,axis=t=>[bend*t*t,-len*t],half=(t,s)=>{let w=wide*lens(min(1,t*.97+.03),peak);if(point!==1)w*=(1-t**8)**point;if(saw)w*=1-saw*((t*22+(s>0?.4:0))%1);if(wave)w*=1+wave*sin(t*23+s*2);return w;};
+  const at=(t,u)=>{const [x,y]=axis(t),s=Math.sign(u)||1,w=half(t,s)*abs(u),n=2*bend*t/len;return [x+s*w,y+s*w*n*.6+heart*abs(u)*(1-t)**4*len*.34];};
+  const side=s=>{const p=new Path2D();p.moveTo(...at(0,0));for(let i=1;i<=M;i++)p.lineTo(...at(i/M,s));for(let i=M;i>=0;i--)p.lineTo(...at(i/M,0));p.closePath();return p;};
+  const light=span(-1,1)>0?1:-1;
+  for(const s of [-1,1]){
+    const p=side(s),k=s===light?1.12:.86,q=g.createLinearGradient(0,0,s*wide*.9,-len);q.addColorStop(0,tone(c,k*.80));q.addColorStop(.45,tone(c,k*1.02));q.addColorStop(1,tone(c,k*1.10));
+    g.fillStyle=q;g.fill(p);g.save();g.clip(p);
+    // Between the veins the blade swells: a light and a dark side to each field.
+    for(let v=0;v<veins;v++){const t0=.05+.86*v/veins,t1=t0+.86/veins;g.beginPath();g.moveTo(...at(t0+.012,0));g.quadraticCurveTo(...at(min(1,t0+slant*.12),s*.55),...at(min(1,t0+slant*.30),s));g.lineTo(...at(min(1,t0+slant*.30+.05),s));g.quadraticCurveTo(...at(min(1,t0+slant*.12+.05),s*.55),...at(t0+.05,0));g.closePath();g.fillStyle=tone(c,1.28,.32*gloss+.10);g.fill();
+      g.beginPath();g.moveTo(...at(t0,0));g.quadraticCurveTo(...at(min(1,t0+slant*.12),s*.55),...at(min(1,t0+slant*.30),s*.97));g.lineWidth=max(1,len*.0055);g.strokeStyle=tone(c,.60,.55);g.stroke();
+      g.beginPath();g.moveTo(...at(t0,0));g.quadraticCurveTo(...at(min(1,t0+slant*.12-.006),s*.55),...at(min(1,t0+slant*.30-.006),s*.95));g.lineWidth=max(.8,len*.0032);g.strokeStyle=tone(c,1.50,.55);g.stroke();
+      if(net)for(let n=1;n<5;n++){const u=n/5,[ax,ay]=at(min(1,t0+slant*.30*u*u*.6+slant*.12*u),s*u),[bx,by]=at(min(1,t1+slant*.30*u*u*.6+slant*.12*u),s*u);g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo((ax+bx)/2+s*3,(ay+by)/2,bx,by);g.lineWidth=.8;g.strokeStyle=tone(c,.62,.35*net);g.stroke();}}
+    // The brush: strokes along the blade.
+    for(let i=0;i<13;i++){const u=span(.06,.92),t=span(.02,.6),l=span(.14,.42);g.beginPath();g.moveTo(...at(t,s*u));g.lineTo(...at(min(1,t+l*.5),s*u*1.02));g.lineTo(...at(min(1,t+l),s*u));g.lineWidth=span(.008,.03)*len;g.lineCap='round';g.strokeStyle=tone(shift(c,14),span(.78,1.24),.17);g.stroke();}
+    if(gloss){const h=g.createLinearGradient(...at(.25,s*.2),...at(.6,s*.9));h.addColorStop(0,'rgba(235,245,225,0)');h.addColorStop(.5,`rgba(235,245,225,${.20*gloss*(s===light?1.3:.4)})`);h.addColorStop(1,'rgba(235,245,225,0)');g.fillStyle=h;g.fill(p);}
+    for(let i=0;i<spots;i++){const [x,y]=at(span(.1,.95),s*span(.1,.95));g.beginPath();g.ellipse(x,y,span(1,4),span(1,3),0,0,TAU);g.fillStyle=tone(0x6b4c26,1,.35);g.fill();}
+    g.beginPath();for(let i=0;i<=M;i++)g[i?'lineTo':'moveTo'](...at(i/M,s));g.lineWidth=len*.022;g.strokeStyle=tone(c,edge,.42);g.stroke();
+    g.restore();
+  }
+  g.beginPath();for(let i=0;i<=24;i++)g[i?'lineTo':'moveTo'](...axis(i/24*.97));g.lineCap='round';g.lineWidth=max(1.2,wide*.075*rib);g.strokeStyle=tone(c,.62,.6);g.stroke();g.lineWidth=max(.9,wide*.042*rib);g.strokeStyle=tone(c,ribTone,.9);g.stroke();
+}
+const put=(x,y,a,f)=>{g.save();g.translate(x,y);g.rotate(a);f();g.restore();};
+const stem=(pts,w,c)=>{g.lineCap=g.lineJoin='round';for(const [k,o] of [[.62,0],[1.05,-.22]]){g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(...pts[i],(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2);g.lineTo(...pts.at(-1));g.lineWidth=o?w*.5:w;g.strokeStyle=tone(c,k);g.stroke();}};
+/** A thin petal: veins like silk, light at the edge, deeper at the throat. */
+function petal(len,wide,{peak=.62,bend=0,ruffle=0,throat=.62,lines=9,notch=0,c=0xf2f0ec,mid=0,fold=.10}={}){
+  const M=40,at=(t,u)=>{const w=wide*lens(min(1,t*.95+.05),peak)*(1+ruffle*sin(t*17+u*2.3+bend)),top=notch*len*(1-abs(u))**2*(t>.9?(t-.9)*10:0);return [bend*t*t+u*w,-len*t+top+abs(u)*0];},p=new Path2D();
+  p.moveTo(0,0);for(let i=0;i<=M;i++)p.lineTo(...at(i/M,-1));for(let i=M;i>=0;i--)p.lineTo(...at(i/M,1));p.closePath();
+  const q=g.createLinearGradient(0,0,0,-len);q.addColorStop(0,tone(c,throat));q.addColorStop(.35,tone(c,mix(throat,1,.55)));q.addColorStop(.8,tone(c,.98));q.addColorStop(1,tone(c,.93));g.fillStyle=q;g.fill(p);g.save();g.clip(p);
+  const f=g.createLinearGradient(-wide,0,wide,0);f.addColorStop(0,`rgba(20,16,24,${fold*2.2})`);f.addColorStop(.38,'rgba(20,16,24,0)');f.addColorStop(.62,'rgba(255,255,255,.16)');f.addColorStop(1,`rgba(20,16,24,${fold*1.5})`);g.fillStyle=f;g.fill(p);
+  for(let i=0;i<lines;i++){const u=(i+.5)/lines*2-1;g.beginPath();for(let k=0;k<=14;k++){const t=k/14*.94;g[k?'lineTo':'moveTo'](...at(t,u*(.35+.65*t)));}g.lineWidth=len*.006;g.strokeStyle=tone(c,.66,.36);g.stroke();}
+  for(let i=0;i<8;i++){const u=span(-.8,.8),t=span(.1,.6);g.beginPath();g.moveTo(...at(t,u));g.lineTo(...at(t+.3,u));g.lineWidth=len*span(.02,.05);g.strokeStyle=tone(c,span(.85,1.3),.14);g.stroke();}
+  if(mid){g.beginPath();for(let k=0;k<=14;k++)g[k?'lineTo':'moveTo'](...at(k/14*.92,0));g.lineWidth=wide*mid;g.strokeStyle=tone(c,.58,.6);g.stroke();}
+  g.restore();g.lineWidth=max(1,len*.008);g.strokeStyle=tone(c,.60,.40);g.stroke(p);
+}
+const cell=(n,f)=>{g.save();g.beginPath();g.rect((n%8)*N+5,Math.floor(n/8)*N+5,N-10,N-10);g.clip();g.translate((n%8)*N,Math.floor(n/8)*N);seed=n*7919+13;f();g.restore();};
+const G={deep:0x3f5f3c,leaf:0x53784a,moss:0x4c6c48,olive:0x71804a,young:0x8ba45c,blue:0x4d7266,pale:0x93a266,dead:0x8a6d3c,twig:0x6f5a42};
+const C=N/2;
+
+// 0,1 azalea: a whorl from above, a twig from the side
+const whorl=(cx,cy,R,cs,young)=>{for(const [n,l,w,o,cc] of [[7,.98,.21,0,cs[0]],[6,.76,.19,.5,cs[1]],[4,.46,.13,.2,young]])for(let i=0;i<n;i++)put(cx,cy,(i+o+span(-.12,.12))*TAU/n,()=>{g.translate(0,-R*.05);leaf(R*l*span(.88,1.04),R*w,shift(cc,12),{peak:.56,bend:R*span(-.08,.08),veins:6,gloss:.8,rib:1.6});});};
+cell(0,()=>whorl(C,C,238,[G.deep,G.leaf],G.young));
+cell(1,()=>{stem([[C,N-8],[C+16,360],[C-6,200],[C+4,96]],9,G.twig);for(let i=0;i<13;i++){const t=i/13,y=N-60-t*350,x=C+10*sin(t*5),s=i%2?1:-1;put(x,y,s*(1.28-.55*t+span(-.1,.1)),()=>leaf(190*(1-.30*t),44*(1-.2*t),shift([G.deep,G.leaf,G.moss][i%3],12),{peak:.56,bend:s*-18,veins:6,gloss:.8}));}whorl(C+2,104,96,[G.leaf,G.leaf],G.young);});
+// 2 azalea flower, 3 three of them and buds (white: the plant gives the colour)
+const azalea=(x,y,R,turn)=>{for(let i=0;i<5;i++)put(x,y,turn+i*TAU/5+span(-.05,.05),()=>petal(R,R*.40,{peak:.66,ruffle:.045,throat:.66,lines:9,bend:R*span(-.05,.05),notch:.03}));
+  put(x,y,turn,()=>{for(let i=0;i<46;i++){const a=span(-.42,.42),r=R*span(.18,.68);g.beginPath();g.ellipse(sin(a)*r,-cos(a)*r,R*.010,R*.018,a,0,TAU);g.fillStyle='rgba(70,24,48,.62)';g.fill();}});
+  const q=g.createRadialGradient(x,y,1,x,y,R*.30);q.addColorStop(0,'rgba(46,18,36,.62)');q.addColorStop(1,'rgba(46,18,36,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,R*.3,0,TAU);g.fill();
+  for(let i=0;i<7;i++){const a=turn+PI+span(-.75,.75),l=R*span(.40,.72);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+sin(a)*l*.5+span(-6,6),y-cos(a)*l*.5,x+sin(a)*l,y-cos(a)*l);g.lineWidth=R*.014;g.strokeStyle='rgba(255,246,248,.95)';g.stroke();g.beginPath();g.ellipse(x+sin(a)*l,y-cos(a)*l,R*.026,R*.017,a,0,TAU);g.fillStyle='#5b3040';g.fill();}};
+cell(2,()=>azalea(C,C,232,.2));
+cell(3,()=>{for(const [x,y,a] of [[92,150,-.5],[430,168,.6]])put(x,y,a,()=>{petal(120,30,{peak:.5,throat:.7,lines:5});petal(108,20,{peak:.5,throat:.6,lines:3,bend:14});});azalea(168,330,152,.5);azalea(352,316,146,2.3);azalea(256,168,150,1.2);});
+// 4 bougainvillea: three bracts and the little flowers in them; 5 leaves on a twig; 6 a whole spray
+const bracts=(x,y,R,turn)=>{for(let i=0;i<3;i++)put(x,y,turn+i*TAU/3+span(-.14,.14),()=>{g.save();petal(R,R*.47,{peak:.44,throat:.80,lines:0,bend:R*span(-.10,.10),fold:.13});
+    // the net of veins that makes a bract look like paper
+    g.lineWidth=R*.011;g.strokeStyle='rgba(60,20,50,.40)';g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*.94);g.stroke();g.lineWidth=R*.0065;for(let v=0;v<6;v++)for(const s of [-1,1]){const y0=-R*(.08+v*.135);g.beginPath();g.moveTo(0,y0);g.quadraticCurveTo(s*R*.20,y0-R*.05,s*R*.37*lens(.12+v*.13,.42),y0-R*.17);g.stroke();for(let k=1;k<4;k++){g.beginPath();g.moveTo(s*R*.10*k,y0-R*.045*k);g.lineTo(s*R*(.10*k+.02),y0-R*(.045*k+.12));g.stroke();}}g.restore();});
+  for(let i=0;i<3;i++){const a=turn+.5+i*TAU/3,l=R*.27,tx=x+sin(a)*l,ty=y-cos(a)*l;g.beginPath();g.moveTo(x,y);g.lineTo(tx,ty);g.lineWidth=R*.05;g.lineCap='round';g.strokeStyle='#c9a7b0';g.stroke();for(let k=0;k<5;k++)put(tx,ty,k*TAU/5,()=>{g.beginPath();g.ellipse(0,-R*.040,R*.022,R*.042,0,0,TAU);g.fillStyle='#fffdf0';g.fill();});g.beginPath();g.arc(tx,ty,R*.022,0,TAU);g.fillStyle='#d9cf86';g.fill();}};
+cell(4,()=>bracts(C,C+34,250,.1));
+cell(5,()=>{stem([[C-30,N-8],[C+34,380],[C-18,220],[C+10,60]],8,G.twig);for(let i=0;i<12;i++){const t=i/12,y=N-50-t*410,x=C-10+24*sin(t*6+.6),s=i%2?1:-1;put(x,y,s*(1.15-.35*t+span(-.15,.15)),()=>{g.beginPath();g.moveTo(0,0);g.lineTo(0,-24);g.lineWidth=4;g.strokeStyle=tone(G.olive,.9);g.stroke();g.translate(0,-20);leaf(150*(1-.35*t),56*(1-.32*t),shift([G.leaf,G.young,G.moss][i%3],14),{peak:.34,heart:.5,bend:s*-14,veins:5,slant:.8,gloss:.6});});}put(C+8,74,.1,()=>leaf(72,22,G.young,{peak:.4,veins:4}));});
+cell(6,()=>{stem([[70,N-20],[190,330],[300,210],[440,92]],7,0xb9a39a);for(const [x,y,r,a] of [[110,420,92,.3],[212,404,88,1.3],[150,300,98,2.0],[268,300,102,.7],[236,190,96,1.6],[362,226,98,.1],[338,112,92,2.3],[440,132,78,1.0],[74,320,70,.9]])bracts(x,y,r,a);});
+// 7 frangipani leaf, 8 its flower
+cell(7,()=>put(C,N-10,0,()=>{g.beginPath();g.moveTo(0,0);g.lineTo(0,-40);g.lineWidth=11;g.strokeStyle=tone(G.young,.95);g.stroke();g.translate(0,-34);leaf(456,92,G.leaf,{peak:.56,bend:12,veins:21,slant:.30,gloss:.9,rib:1.9,edge:.62});}));
+cell(8,()=>{const R=236;for(let i=0;i<5;i++)put(C,C,i*TAU/5,()=>{const len=R,p=new Path2D();p.moveTo(-6,0);p.bezierCurveTo(-len*.20,-len*.25,-len*.42,-len*.78,-len*.06,-len*.98);p.bezierCurveTo(len*.34,-len*1.02,len*.42,-len*.46,10,0);p.closePath();
+    const q=g.createRadialGradient(0,0,4,0,0,len);q.addColorStop(0,'#c98a1e');q.addColorStop(.20,'#e2b53a');q.addColorStop(.42,'#f3e4a4');q.addColorStop(.62,'#f6f2e2');q.addColorStop(1,'#ebe7da');g.fillStyle=q;g.fill(p);g.save();g.clip(p);const f=g.createLinearGradient(-len*.36,0,len*.36,0);f.addColorStop(0,'rgba(96,82,60,.42)');f.addColorStop(.30,'rgba(96,82,60,.04)');f.addColorStop(.7,'rgba(255,255,255,.22)');f.addColorStop(1,'rgba(150,130,100,.12)');g.fillStyle=f;g.fill(p);
+    for(let k=0;k<11;k++){g.beginPath();g.moveTo(0,-10);g.quadraticCurveTo((k-5)*len*.05,-len*.5,(k-5)*len*.064,-len*.94);g.lineWidth=1.6;g.strokeStyle='rgba(140,116,70,.20)';g.stroke();}g.restore();g.lineWidth=2;g.strokeStyle='rgba(120,100,66,.45)';g.stroke(p);});g.beginPath();g.arc(C,C,9,0,TAU);g.fillStyle='#9a5f14';g.fill();});
+// 9,10 fern: a frond with its leaflets, one old and one young
+const frond=(c,wide,n,curve)=>{const rib=t=>[C+curve*t*t*70,N-8-t*486];const at=t=>{const [x,y]=rib(t);return [x,y];};
+  for(let i=0;i<n;i++)for(const s of [-1,1]){const t=.05+.93*(i+(s>0?.35:0))/n,[x,y]=at(t),l=wide*Math.sqrt(sin(PI*min(1,t*.90+.10)))*span(.92,1.04);put(x,y,s*(1.46-.42*t),()=>leaf(max(10,l),max(4,486/n*.60),shift(c,10),{peak:.30,bend:s*-l*.10,veins:6,saw:.16,gloss:.35,rib:1.2,edge:.5}));}
+  g.beginPath();for(let k=0;k<=20;k++)g[k?'lineTo':'moveTo'](...rib(k/20));g.lineWidth=7;g.lineCap='round';g.strokeStyle=tone(0x5b4a2c,.8);g.stroke();g.lineWidth=3;g.strokeStyle=tone(0x9a8a52,1);g.stroke();};
+cell(9,()=>frond(G.leaf,196,24,.4));cell(10,()=>frond(G.young,150,21,-.5));
+// 11 agapanthus floret (white)
+cell(11,()=>{for(const [k,o] of [[0,0],[1,.5]])for(let i=0;i<3;i++)put(C,C,(i+o)*TAU/3,()=>petal(236,k?66:56,{peak:.58,throat:.70,lines:5,mid:.16,bend:span(-10,10)}));for(let i=0;i<6;i++){const a=i*TAU/6+.3,l=112;g.beginPath();g.moveTo(C,C);g.lineTo(C+sin(a)*l,C-cos(a)*l);g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.95)';g.stroke();g.beginPath();g.ellipse(C+sin(a)*l,C-cos(a)*l,9,5,a,0,TAU);g.fillStyle='#4a3a3c';g.fill();}});
+// 12 four straps side by side: agapanthus, two swords of a snake plant, iris
+cell(12,()=>{const strap=(x,w,c,o)=>put(x,N-6,0,()=>leaf(498,w,c,{peak:.30,veins:0,gloss:.7,rib:.9,edge:.7,...o}));
+  strap(64,40,G.leaf,{bend:0});
+  for(const [x,w] of [[192,50],[320,46]]){const L=496,W=t=>w*min(1,.62+t*1.6)*(t>.84?Math.sqrt(max(0,1-((t-.84)/.16)**2)):1),out=k=>{const p=new Path2D();for(let i=0;i<=60;i++)p[i?'lineTo':'moveTo'](x-W(i/60)*k,N-6-L*i/60);for(let i=60;i>=0;i--)p.lineTo(x+W(i/60)*k,N-6-L*i/60);p.closePath();return p;};
+    g.fillStyle='#a9a45c';g.fill(out(1));const p=out(.80);g.fillStyle=tone(G.moss,1.0);g.fill(p);g.save();g.clip(p);for(let y=0;y<54;y++){const yy=N-6-y*9.4+span(-3,3);g.beginPath();g.moveTo(x-w,yy);for(let k=1;k<=8;k++)g.lineTo(x-w+k*w/4,yy+span(-7,7));g.lineWidth=span(2,6);g.strokeStyle=y%2?'rgba(150,172,128,.50)':'rgba(32,54,36,.50)';g.stroke();}const f=g.createLinearGradient(x-w,0,x+w,0);f.addColorStop(0,'rgba(10,20,14,.35)');f.addColorStop(.5,'rgba(230,240,210,.16)');f.addColorStop(1,'rgba(10,20,14,.30)');g.fillStyle=f;g.fill(p);g.restore();}
+  strap(448,32,G.blue,{bend:0,ribTone:1.3});for(const x of [440,456]){g.beginPath();g.moveTo(x,N-10);g.lineTo(448+(x-448)*.2,40);g.lineWidth=2;g.strokeStyle='rgba(190,215,190,.35)';g.stroke();}});
+// 13,14 podocarpus: a tuft from above, a twig from the side
+const needles=(x,y,R,n,cs,lo=0,hi=TAU)=>{for(let i=0;i<n;i++)put(x,y,lo+(hi-lo)*(i+span(0,.6))/n,()=>leaf(R*span(.72,1),R*.060,shift(cs[i%cs.length],14),{peak:.5,veins:0,gloss:.7,rib:1.6,bend:R*span(-.06,.06)}));};
+cell(13,()=>{needles(C,C,240,34,[G.deep,G.moss,G.blue]);needles(C,C,176,22,[G.leaf,G.moss]);needles(C,C,104,14,[G.young,G.pale]);});
+cell(14,()=>{stem([[C,N-8],[C+10,300],[C,120]],9,G.twig);for(let i=0;i<46;i++){const t=i/46,s=i%2?1:-1;put(C+7*sin(t*3),N-40-t*380,s*(1.05-.5*t+span(-.14,.14)),()=>leaf(176*(1-.42*t),10,shift([G.deep,G.moss,G.leaf,G.blue][i%4],14),{peak:.5,veins:0,gloss:.7,rib:1.5,bend:s*-10}));}needles(C,122,104,18,[G.young,G.leaf]);});
+// 15,16 grass
+const tuft=(n,cs,h,lean)=>{for(let i=0;i<n;i++){const x=C+(i/n-.5)*330+span(-20,20),a=(x-C)/250*lean+span(-.16,.16);put(x*.55+C*.45,N-4,a,()=>leaf(h*span(.55,1),span(6,11),shift(cs[i%cs.length],16),{peak:.25,veins:0,gloss:.3,rib:1,bend:span(-60,60)}));}};
+cell(15,()=>tuft(46,[G.leaf,G.moss,G.young,G.olive],470,.75));
+cell(16,()=>{tuft(34,[G.olive,G.pale,G.leaf,0xa39a5c],440,.6);for(let i=0;i<5;i++){const x=C+span(-90,90),h=span(360,470),b=span(-50,50);g.beginPath();g.moveTo(x,N-4);g.quadraticCurveTo(x,N-h*.6,x+b,N-h);g.lineWidth=3;g.strokeStyle='#a89a62';g.stroke();for(let k=0;k<9;k++)put(x+b*(.72+k*.032),N-h*(.80+k*.025),(k%2?.7:-.7)+b/200,()=>leaf(26,5,0xb7a873,{veins:0,gloss:0}));}});
+// 17 creeping dichondra and 29 moss, from above, with a ragged edge
+cell(17,()=>{for(let i=0;i<86;i++){const f=Math.sqrt(i/86),a=i*2.4,r=212*f*span(.90,1.05),x=C+sin(a)*r,y=C+cos(a)*r,q=span(26,38)*(1-.25*f);put(x,y,span(0,TAU),()=>{const c=shift([G.deep,G.leaf,G.moss,G.young][i%4],14),p=new Path2D();p.moveTo(0,0);p.bezierCurveTo(-q*1.2,q*.6,-q*1.25,-q,0,-q*.98);p.bezierCurveTo(q*1.25,-q,q*1.2,q*.6,0,0);const h=g.createRadialGradient(0,-q*.4,2,0,-q*.4,q);h.addColorStop(0,tone(c,1.25));h.addColorStop(1,tone(c,.72));g.fillStyle=h;g.fill(p);g.lineWidth=1.6;g.strokeStyle=tone(c,.45,.7);g.stroke(p);for(const v of [-.7,-.3,.3,.7]){g.beginPath();g.moveTo(0,-2);g.lineTo(sin(v)*q*.8,-cos(v)*q*.8);g.lineWidth=1;g.strokeStyle=tone(c,1.5,.55);g.stroke();}});}});
+// 18 a creeper that hangs: root at the top
+cell(18,()=>{for(const [x0,x1,l] of [[C-90,C-150,400],[C,C+14,490],[C+96,C+140,350]]){stem([[C+(x0-C)*.4,6],[x0,l*.4],[x1,l]],5,0x7c6a48);for(let i=0;i<13;i++){const t=(i+.6)/13,x=mix(mix(C+(x0-C)*.4,x0,min(1,t*2)),x1,max(0,t*2-1)),y=6+(l-6)*t,s=i%2?1:-1;put(x,y,PI+s*(.95-.3*t)+span(-.2,.2),()=>leaf(78*(1-.4*t),30*(1-.35*t),shift([G.leaf,G.deep,G.young][i%3],14),{peak:.30,heart:.7,veins:4,slant:.9,gloss:.5}));}}});
+// 19 lily pad
+cell(19,()=>{const R=238,p=new Path2D(),a0=.16;p.moveTo(C,C);for(let i=0;i<=90;i++){const a=a0+(TAU-2*a0)*i/90,r=R*(1+.012*sin(a*13)-.10*(i<4||i>86));p.lineTo(C+sin(a)*r,C-cos(a)*r);}p.closePath();const q=g.createRadialGradient(C,C,8,C,C,R);q.addColorStop(0,tone(G.young,1.1));q.addColorStop(.35,tone(G.leaf,1.04));q.addColorStop(.86,tone(G.moss,.94));q.addColorStop(1,'#7a5440');g.fillStyle=q;g.fill(p);g.save();g.clip(p);
+  for(let i=0;i<19;i++){const a=a0+(TAU-2*a0)*(i+.5)/19;g.beginPath();g.moveTo(C,C);const m=[C+sin(a)*R*.62,C-cos(a)*R*.62];g.lineTo(...m);g.lineWidth=5;g.strokeStyle='rgba(172,192,120,.55)';g.stroke();for(const s of [-.09,.09]){g.beginPath();g.moveTo(...m);g.lineTo(C+sin(a+s)*R*.95,C-cos(a+s)*R*.95);g.lineWidth=2.4;g.stroke();}const w=(TAU-2*a0)/19/2;g.beginPath();g.moveTo(C,C);g.arc(C,C,R,a-w-PI/2,a-PI/2);g.closePath();g.fillStyle='rgba(18,34,22,.16)';g.fill();}
+  for(let i=0;i<60;i++){const a=span(0,TAU),r=span(20,R);g.beginPath();g.ellipse(C+sin(a)*r,C-cos(a)*r,span(4,20),span(2,7),a,0,TAU);g.fillStyle=i%5?'rgba(210,225,170,.10)':'rgba(96,64,32,.26)';g.fill();}g.restore();g.lineWidth=5;g.strokeStyle='rgba(74,44,34,.75)';g.stroke(p);});
+// 20 petals side by side: water lily, 曇花, and one long outer 曇花 petal, a bud
+cell(20,()=>{put(64,N-8,0,()=>petal(492,54,{peak:.55,throat:1.02,lines:11,c:0xeecfd2,fold:.12}));put(192,N-8,0,()=>petal(492,56,{peak:.62,throat:.92,lines:13,c:0xf6f2e4,fold:.10}));put(320,N-8,0,()=>petal(496,24,{peak:.5,throat:.8,lines:4,c:0xc9ae92}));put(448,N-8,0,()=>petal(492,50,{peak:.42,throat:.70,lines:9,c:0xdcd2c0,fold:.2}));});
+// 21 iris
+cell(21,()=>{const c=0x9a8cc0,d=0x6f5fa0;for(const a of [2.1,-2.1,PI])put(C,C-10,a,()=>{petal(232,78,{peak:.66,ruffle:.05,throat:.80,lines:11,c:d,fold:.2});g.beginPath();g.ellipse(0,-92,12,58,0,0,TAU);g.fillStyle='#d9b23e';g.fill();for(let i=0;i<9;i++){g.beginPath();g.moveTo((i-4)*5,-60);g.quadraticCurveTo((i-4)*9,-130,(i-4)*13,-170);g.lineWidth=2.2;g.strokeStyle='rgba(246,240,250,.6)';g.stroke();}});for(const [a,w] of [[.52,62],[-.52,62],[0,70]])put(C,C+6,a,()=>petal(236,w,{peak:.62,ruffle:.05,throat:.75,lines:9,c,fold:.16}));});
+// 22 hydrangea leaf
+cell(22,()=>put(C,N-8,0,()=>{g.beginPath();g.moveTo(0,0);g.lineTo(0,-46);g.lineWidth=13;g.strokeStyle=tone(G.young,.9);g.stroke();g.translate(0,-38);leaf(452,168,G.leaf,{peak:.42,veins:9,slant:.62,saw:.10,gloss:.55,net:1,rib:1.3,edge:.6});}));
+// 23,24 hydrangea florets (white): a patch of them, and one
+const floret=(x,y,R,a)=>{for(let i=0;i<4;i++)put(x,y,a+i*PI/2,()=>petal(R,R*.56,{peak:.60,throat:.82,lines:7,fold:.12,ruffle:.02}));g.beginPath();g.arc(x,y,R*.10,0,TAU);g.fillStyle='rgba(248,246,232,1)';g.fill();g.lineWidth=2;g.strokeStyle='rgba(90,80,100,.5)';g.stroke();};
+cell(23,()=>{const P=[];for(let i=0;i<34;i++){const f=Math.sqrt((i+.4)/34);P.push([C+sin(i*2.4)*188*f,C+cos(i*2.4)*188*f,f]);}P.sort((a,b)=>b[2]-a[2]);for(const [x,y] of P){g.save();g.shadowColor='rgba(24,20,36,.55)';g.shadowBlur=9;g.shadowOffsetY=3;floret(x,y,span(50,60),span(0,1.5));g.restore();}});
+cell(24,()=>floret(C,C,236,.4));
+// 25 曇花 stem: flat, scalloped, with its rib
+cell(25,()=>{const L=498,w=t=>78*min(1,.22+t*5)*(1-t**9)*(1-.22*((t*8.5)%1)**2.2),p=new Path2D();p.moveTo(C,N-4);for(let i=0;i<=160;i++)p.lineTo(C-w(i/160),N-4-L*i/160);for(let i=160;i>=0;i--)p.lineTo(C+w(max(0,i/160-.02)),N-4-L*i/160);p.closePath();const q=g.createLinearGradient(C-80,0,C+80,0);q.addColorStop(0,tone(G.moss,.86));q.addColorStop(.48,tone(G.leaf,1.10));q.addColorStop(.52,tone(G.leaf,.90));q.addColorStop(1,tone(G.moss,1.06));g.fillStyle=q;g.fill(p);g.save();g.clip(p);for(let i=0;i<9;i++)for(const s of [-1,1]){const y=N-4-L*(i+.2)/8.5;g.beginPath();g.moveTo(C,y+26);g.quadraticCurveTo(C+s*40,y,C+s*84,y-20);g.lineWidth=3;g.strokeStyle='rgba(180,200,140,.38)';g.stroke();}for(let i=0;i<34;i++){const x=C+span(-70,70),y=span(10,N);g.beginPath();g.moveTo(x,y);g.lineTo(x+span(-8,8),y-span(30,90));g.lineWidth=span(4,14);g.strokeStyle=tone(shift(G.leaf,18),span(.8,1.2),.13);g.stroke();}g.lineWidth=7;g.strokeStyle='rgba(40,56,30,.45)';g.stroke(p);g.restore();g.beginPath();g.moveTo(C,N);g.lineTo(C,30);g.lineWidth=9;g.strokeStyle=tone(G.moss,.62);g.stroke();g.lineWidth=4.5;g.strokeStyle=tone(G.young,1.1);g.stroke();});
+// 26 what has fallen: two dry leaves and a flower
+cell(26,()=>{put(150,300,-.5,()=>leaf(270,60,0x8b6a3c,{peak:.5,veins:9,bend:34,gloss:.1,spots:14}));put(400,470,.35,()=>leaf(240,50,0xa08a4a,{peak:.5,veins:9,bend:-26,gloss:.1,spots:9}));for(let i=0;i<5;i++)put(372,140,i*TAU/5,()=>petal(108,38,{peak:.6,throat:.78,lines:4,c:i%2?0xcbb98c:0xd9cda8}));});
+// 27 nest fern (山蘇): one broad waved blade with a dark rib
+cell(27,()=>put(C,N-6,0,()=>leaf(500,84,0x628a4e,{peak:.52,veins:26,slant:.16,gloss:1,wave:.055,rib:2.2,edge:.7,ribTone:.42})));
+// 28 small white flowers in the grass
+cell(28,()=>{for(let i=0;i<7;i++){const x=C+(i-3)*56+span(-12,12),h=span(250,470),b=span(-34,34);g.beginPath();g.moveTo(C+(x-C)*.45,N-4);g.quadraticCurveTo(x,N-h*.5,x+b,N-h);g.lineWidth=4;g.strokeStyle=tone(G.olive,.95);g.stroke();for(let k=0;k<13;k++)put(x+b,N-h,k*TAU/13,()=>{g.beginPath();g.ellipse(0,-21,6,17,0,0,TAU);g.fillStyle=k%2?'#f1eee0':'#dedac8';g.fill();});g.beginPath();g.arc(x+b,N-h,9,0,TAU);g.fillStyle='#d5a634';g.fill();}for(let i=0;i<12;i++)put(C+span(-110,110),N-4,span(-.7,.7),()=>leaf(span(120,250),span(8,14),shift(G.leaf,14),{veins:0,gloss:.3,bend:span(-24,24)}));});
+cell(29,()=>{for(let i=0;i<900;i++){const f=Math.sqrt(rnd()),a=span(0,TAU),r=222*f*(1+.10*sin(a*5)+.07*sin(a*11+2)),x=C+sin(a)*r*.96,y=C+cos(a)*r*.96;put(x,y,span(0,TAU),()=>{const c=shift([G.moss,G.olive,G.leaf,G.young][i%4],18);g.beginPath();g.ellipse(0,0,span(3,6),span(8,16),0,0,TAU);g.fillStyle=tone(c,span(.62,1.18));g.fill();});}});
+// 30 croton-like shrub leaf for the dark corner, 31 water-lily leaf stalks are plain geometry; the square stays a second pinna for the pine
+cell(30,()=>put(C,N-8,0,()=>leaf(494,70,0x7a5b4a,{peak:.5,veins:15,slant:.4,gloss:.9,wave:.03,rib:2,ribTone:1.7,edge:.6,spots:26})));
+cell(31,()=>{for(const [x,y,a,l] of [[C,N-6,0,470],[C-20,N-120,-.62,300],[C+18,N-150,.6,290]])put(x,y,a,()=>{for(let i=0;i<34;i++){const t=i/34,s=i%2?1:-1;put(0,-l*t*.86,s*(1.0-.45*t),()=>leaf(l*.30*(1-.5*t),7,shift([G.blue,G.moss,G.leaf][i%3],14),{veins:0,gloss:.6,rib:1.4}));}g.beginPath();g.moveTo(0,0);g.lineTo(0,-l*.9);g.lineWidth=5;g.strokeStyle=tone(G.twig,.9);g.stroke();});});
+document.title='painted';
+</script>

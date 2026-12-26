@@ -46,6 +46,7 @@ jobs:
         if: steps.freshness.outputs.current == 'true'
         working-directory: prototype
         run: |
+          node scripts/run-checks.mjs <<'CHECKS'
           npm run test:identity
           node test_privacy_3f_fast_qa.js
           node test_3f_archive_qa.js
@@ -186,6 +187,7 @@ jobs:
           node scripts/test-night-promises.mjs
           node scripts/test-night-calls.mjs
           node scripts/test-emergency-conversations.mjs
+          CHECKS
       - name: Report runtime asset budget
         if: steps.freshness.outputs.current == 'true'
         working-directory: prototype
