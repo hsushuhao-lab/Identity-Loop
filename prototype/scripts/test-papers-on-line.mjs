@@ -101,7 +101,7 @@ for(const [text,zoneId] of printed){
 }
 
 // ── gone, and gone for good ──────────────────────────────────────────
-const REMOVED=['小滿','跳房子','紅雨鞋','小紅雨鞋','玩具電話','撤稿','退藥盤','綠衣遞溫水','舊 404','四樓病房夜班守則','替身妄想','現實感喪失','複雜性幻聽','電氣痙攣','院史大事紀','歷任院長','病友聯展',
+const REMOVED=['小滿','小滿的守則','小滿的畫','小滿留下','跳房子','紅雨鞋','小紅雨鞋','玩具電話','撤稿','退藥盤','綠衣遞溫水','舊 404','四樓病房夜班守則','替身妄想','現實感喪失','複雜性幻聽','電氣痙攣','院史大事紀','歷任院長','病友聯展',
   '讀作品題記','值夜手記','末班以後','茶水簿','器械沖洗表','家醫科・過號單','視力檢查紀錄','漏雨紀錄','活動點名冊','夜班借物簿','青色熱水瓶','退幣口','抱怨單','林主任','棋譜','拍立得','雨傘名條',
   'MAIN ENTRANCE','NIGHT GALLERY','HERITAGE &','不要把它們當成時間','只收舊硬幣'];
 const root=new URL('../',import.meta.url);
@@ -110,8 +110,10 @@ for(const file of [...files('src/'),'index.html','style.css']){
   let text=readFileSync(new URL(file,root),'utf8');
   // The one place that may still know the word: the filter that keeps an old save's retired notes out of sight.
   if(file==='src/story/NightPromises.js')text=text.replace('/小滿|車票|','/車票|');
-  // 小滿 herself is back at the glass (GlassVisitor.js); her drawings, keepsakes and side story are not.
-  if(/Glass(Visitor|Invitation)\.js$|ScareLibrary\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
+  // 小滿 is number seventeen, who waits in the hall and asks for names (Xiaoman.js). She may be named there, at
+  // the glass, and by the two who say who number seventeen is; her drawings, keepsakes and rules stay away.
+  if(/story\/Xiaoman\.js$|Glass(Visitor|Invitation)\.js$|ScareLibrary\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
+  if(file==='src/story/WitnessQuestions.js')text=text.replace('工務組的。小滿以前住過院','工務組的。').replace('家屬。小滿不知道','家屬。');
   for(const phrase of REMOVED){
     if(text.includes(phrase))fail(`${file}: 「${phrase}」 is back`);
   }

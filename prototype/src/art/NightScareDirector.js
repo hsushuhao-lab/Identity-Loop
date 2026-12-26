@@ -4,7 +4,7 @@ import {hallOccupied,hallReady,occupyHall} from './HallEncounter.js';
 import {ScareScheduler,prefersReducedMotion} from './ScareLibrary.js';
 import {liftInReach,putBack,stageScare} from './ScareStagings.js';
 import {GlassInvitation} from './GlassInvitation.js';
-import {prepareVisitor} from './GlassVisitor.js';
+import {GlassVisitor,prepareVisitor} from './GlassVisitor.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { makePatrolGuard, shoulderTap } from './NightWitnesses.js';
@@ -202,13 +202,15 @@ export class BehindGuardStalker {
 }
 
 export class NightScareDirector {
-  constructor({ soundManager: audio = soundManager, controller, uiManager, isEnabled = () => true, blocked = () => false, guardLine, state = null, random = Math.random } = {}) {
+  constructor({ soundManager: audio = soundManager, controller, uiManager, isEnabled = () => true, blocked = () => false, guardLine, state = null, xiaoman = null, random = Math.random } = {}) {
     this.audio = audio;
     this.controller = controller;
     this.uiManager = uiManager;
     this.isEnabled = isEnabled;
     this.blocked = blocked;
     this.guardLine=guardLine;
+    // The child's count of wrong answers (story/Xiaoman.js): { hands(), seen(n), piece(), came() }.
+    this.xiaoman = xiaoman;
     // Optional story read-out: { torch, evidence }.
     this.state = state;
     this.random = random;
@@ -391,6 +393,7 @@ export class NightScareDirector {
       reduced: prefersReducedMotion(),
       torchOn: !!state.torch,
       evidence: Number(state.evidence) || 0,
+      piece: this.xiaoman?.piece() || '', gentle: !!this.xiaoman?.hands().gentle,
       lamp: level => { this.lampLevel = Math.max(0, Math.min(1, Number(level) || 0)); },
       shock: (kind, intensity) => this.triggerShock(kind, intensity),
       subtitle: (speaker, text, ms) => this.uiManager?.showSubtitle?.(speaker, text, ms)
@@ -413,6 +416,19 @@ export class NightScareDirector {
     const schedule = zone.scareCast?.schedule;
     if (schedule) schedule.remaining = Math.max(schedule.remaining, 38);
     return true;
+  }
+
+  /** The third wrong answer was given at the terminal: she comes there and then. Resolves when she has gone. */
+  visitAtTerminal() {
+    if (!this.isEnabled() || !this.xiaoman?.hands().due || !prepareVisitor()) return Promise.resolve(false);
+    const visit = GlassVisitor.stage({ audio: this.audio, reduced: prefersReducedMotion(), piece: this.xiaoman.piece(), gentle: this.xiaoman.hands().gentle });
+    if (!visit) return Promise.resolve(false);
+    this.xiaoman.came();
+    return new Promise(done => {
+      let last = performance.now();
+      const step = now => { const dt = Math.min(.1, (now - last) / 1000); last = now; if (visit.update(dt)) requestAnimationFrame(step); else { visit.dispose(); done(true); } };
+      requestAnimationFrame(step);
+    });
   }
 
   triggerRandomScare(zone, zoneId, camera, storyTime = '18:00') {
@@ -510,14 +526,19 @@ export class NightScareDirector {
     this.updateStalkerOnly(dt, zone, camera);
     if (!zone || !ELIGIBLE_SCARE_ZONES.has(zoneId)) return;
     if (this.stalker.active || this.transientRunner || this.staged) return;
-    // The small hands on the glass: she comes to whoever goes up to them, and to nobody else.
+    // The small hands on the glass: one for every wrong answer, and at the third she comes herself.
     this.invitation ??= new GlassInvitation({ random: this.random });
-    const step = Math.max(0, Math.min(.15, Number(dt) || 0)), ready = this.scareCount >= 1 && prepareVisitor() && !hallOccupied(zone) && !zone.scareCast?.preparing;
-    if (!this.invitation.idle(step) && this.invitation.update(step, this.stagingEnv(zone, zoneId, camera), { ready })) {
-      if (this.playScare('xiaoman_glass', zone, zoneId, camera)) { this.lastKind = 'xiaoman_glass'; this.cooldown = Math.max(this.cooldown, 45); }
-      return;
-    }
-    if (this.invitation.beckoning) return;
+    const wrong = this.xiaoman?.hands();
+    if (wrong && (wrong.hands || wrong.due || this.invitation.mark)) {
+      const env = this.stagingEnv(zone, zoneId, camera), step = this.invitation.update(Math.max(0, Math.min(.15, Number(dt) || 0)), env, wrong);
+      if (step === 'seen') this.xiaoman.seen(wrong.hands);
+      if (step === 'come' && this.playScare('xiaoman_glass', zone, zoneId, camera)) {
+        this.invitation.write(env, this.xiaoman.came());
+        this.lastKind = 'xiaoman_glass'; this.cooldown = Math.max(this.cooldown, 45); return;
+      }
+      // Nothing else starts between the third answer and her.
+      if (wrong.due && prepareVisitor()) return;
+    } else this.invitation.tick(Math.max(0, Number(dt) || 0));
 
     const quiet = Math.max(0, Math.min(0.15, Number(dt) || 0));
     this.scheduler.tick(quiet);

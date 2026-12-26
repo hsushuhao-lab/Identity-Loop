@@ -345,7 +345,7 @@ test('every staging runs precursor, payoff and aftermath in a hall, keeps its di
 
 test('小滿 comes to the glass, asks once, and leaves nothing behind; without her picture she stays away', async () => {
   const kept = globalThis.document;
-  const element = () => { const list = new Set(); return { list, hidden: false, isConnected: true, complete: false, naturalWidth: 0, children: [], append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, setAttribute() {}, set className(v) { list.clear(); if (v) list.add(v); }, get className() { return [...list].join(' '); }, classList: { add: v => list.add(v), contains: v => list.has(v) } }; };
+  const element = () => { const list = new Set(); return { list, hidden: false, isConnected: true, complete: false, naturalWidth: 0, children: [], append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, setAttribute() {}, set className(v) { list.clear(); for (const w of String(v).split(' ')) if (w) list.add(w); }, get className() { return [...list].join(' '); }, classList: { add: v => list.add(v), contains: v => list.has(v) } }; };
   const made = [], body = element();
   globalThis.document = { body, createElement: tag => { const e = element(); e.tag = tag; made.push(e); return e; }, getElementById: () => null };
   try {
@@ -355,12 +355,19 @@ test('小滿 comes to the glass, asks once, and leaves nothing behind; without h
     const picture = made.find(e => e.tag === 'img'), panel = body.children[0];
     assert.match(picture.src, /assets\/characters\/xiaoman\.webp$/); assert.equal(panel.hidden, true);
     picture.complete = true; picture.naturalWidth = 1280; assert.equal(prepareVisitor(), true);
-    for (const reduced of [false, true]) {
-      hall.env.reduced = reduced; const run = stageScare('xiaoman_glass', hall.env), phases = [run.phase]; let t = 0, seen = 0;
-      for (; run.update(1 / 30); t += 1 / 30) { if (phases.at(-1) !== run.phase) phases.push(run.phase); if (!panel.hidden) seen += 1 / 30; assert(t < 6); }
-      run.dispose(); assert.deepEqual(phases, ['precursor', 'payoff', 'aftermath']); assert(seen > 1.8 && seen < 3.2, seen); assert.equal(panel.hidden, true);
+    const text = node => (node.textContent || '') + node.children.map(text).join('');
+    const { VISIT } = await import('../src/art/GlassVisitor.js'), [face, written] = panel.children;
+    assert.equal(text(face), '小滿「大哥哥，陪我玩嗎？這次換你猜，你叫什麼名字。」'); assert.equal(text(written), '小滿「你名字裡有這個。」');
+    for (const reduced of [false, true]) for (const gentle of [false, true]) {
+      Object.assign(hall.env, { reduced, gentle, piece: '豆' }); const run = stageScare('xiaoman_glass', hall.env), phases = [run.phase], seen = { 'at-glass': 0, wrote: 0 }; let t = 0;
+      for (; run.update(1 / 30); t += 1 / 30) { if (phases.at(-1) !== run.phase) phases.push(run.phase); if (!panel.hidden) seen[panel.className.split(' ')[0]] += 1 / 30; assert.equal(written.children[0].ariaLabel, '豆'); assert(t < 9); }
+      run.dispose(); assert.deepEqual(phases, ['precursor', 'payoff', 'aftermath']); assert.equal(panel.hidden, true);
+      // Long enough to be read, and no longer; whoever fetched her from the hall never sees her face.
+      if (gentle) assert.equal(seen['at-glass'], 0); else assert(Math.abs(seen['at-glass'] - VISIT.stay) < .1, seen['at-glass']);
+      assert(seen.wrote > 2 && seen.wrote < 3.4, seen.wrote);
       assert.equal(hall.log.lamps.at(-1), 1); assert.equal(scareNodes(hall.zoneGroup).length, 0);
     }
+    assert(VISIT.taps + VISIT.stay + VISIT.write + VISIT.fade < 7.5);
     assert.equal(body.children.length, 1, 'one panel, used again');
   } finally { globalThis.document = kept; }
 });

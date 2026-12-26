@@ -112,6 +112,7 @@ jobs:
           node scripts/test-bar-his-way.mjs
           node scripts/test-left-standing.mjs
           node scripts/test-glass-invitation.mjs
+          node scripts/test-xiaoman-game.mjs
           node scripts/test-story-length.mjs
           node scripts/test-room-moments.mjs
           node scripts/test-salon.mjs

@@ -68,7 +68,7 @@ export class IdentityLoopPanel{
     this.root.querySelector('[data-identity-detail]').replaceChildren();
     prepareSignOut(this.manager);
     this.signOut=new SignOutPanel({manager:this.manager,host:this.root.querySelector('[data-identity-choices]'),
-      onPass:identity=>this.commit(identity),onRefused:result=>this.conclude(result),onDefer:()=>this.deferM9()});
+      onPass:identity=>this.commit(identity),onRefused:result=>this.conclude(result),onDefer:()=>this.deferM9(),onWrongPins:()=>this.onWrongPins?.()});
     this.signOut.open();
     this.root.scrollTop=0;
     this.render();

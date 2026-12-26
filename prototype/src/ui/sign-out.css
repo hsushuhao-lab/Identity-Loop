@@ -33,6 +33,9 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .so-head { grid-area: head; display: flex; align-items: center; gap: 8px 28px; padding-bottom: 12px; border-bottom: 1px solid var(--il-brass-lo); }
 .so-head h2 { font-size: 22px; line-height: 1.4; letter-spacing: .06em; }
 .so-sub { color: var(--il-parchment-2); font-size: 15px; }
+.so-glass { display: flex; align-items: center; gap: 8px; color: var(--il-parchment-2); font-size: 15px; }
+.so-glass[hidden] { display: none; }
+.so-glass b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(#c9d8d6e6, #a9bdbb99 62%, #a9bdbb00); color: #14211f; font: 500 24px/1 "BiauKai","DFKai-SB","KaiTi","Noto Serif TC",serif; transform: rotate(-4deg); }
 .so-greeting { flex: 1; padding-left: 14px; border-left: 3px solid var(--il-ok); color: var(--il-ok); font-size: 17px; letter-spacing: .04em; }
 
 /* ---------- notes ---------- */

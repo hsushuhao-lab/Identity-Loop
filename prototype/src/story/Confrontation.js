@@ -12,6 +12,7 @@
 import {notesFor} from './CaseNotes.js';
 import {carriedItems,itemPages} from './CarriedItems.js';
 import {nightOf} from './NightQuestions.js';
+import {wrongAnswer} from './Xiaoman.js';
 
 /** Papers in the rooms that can be copied down by reading them. */
 export const COPIED_PAPERS=Object.freeze({
@@ -170,6 +171,7 @@ export function present(manager,actor,proofId,game){
   const before=temper(run,actor),step=manager.currentRouteStep;
   const misses=(before?.step===step?before.misses:0)+1;
   run.confront={...(run.confront||{}),[actor]:{misses,step}};
+  wrongAnswer(manager);
   manager.save?.();
   return {right:false,lines:[claim.wrong[proof.kind],...(misses>=PATIENCE?[claim.close]:[])],left:Math.max(0,PATIENCE-misses)};
 }

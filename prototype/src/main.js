@@ -48,6 +48,7 @@ import './ui/rounds.css';
 import {withLoadDeadline} from './art/LoadDeadline.js';
 import {CATEGORIES,SIGN_OUT_TEXT,notesFor,scratchedText,shiftRound} from './story/CaseNotes.js';
 import {nightEntries} from './story/NightPromises.js';
+import {XIAOMAN,handSeen,handsOnGlass,nextPiece,sheCame,writtenPieces} from './story/Xiaoman.js';
 import './ui/ward-dialogue.css';
 import './ui/night-dialogue.css';
 import './ui/theme.css';
@@ -415,6 +416,7 @@ uiManager.openFieldNotes = () => {
     text:note.source+'　'+(note.scratched?scratchedText(note.text)+SIGN_OUT_TEXT.scratched:note.text),
     group:'note-'+note.cat,groupLabel:'今晚我記下的・'+tab[note.cat]
   })));
+  structuredEntries.unshift(...writtenPieces(identityManager).map(piece=>({text:XIAOMAN.glass+'　「'+piece+'」',group:'note-person',groupLabel:'今晚我記下的・'+XIAOMAN.name})));
   structuredEntries.unshift(...(uiManager.fieldLeads||[]).map(item=>({
     text:item.main?item.text:[item.text,item.tie,item.way].filter(Boolean).join('　'),
     group:item.main?'main':'todo',groupLabel:item.main?'下一站':'順路可以看看'
@@ -582,8 +584,11 @@ const nightScareDirector = new NightScareDirector({
   isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
   guardLine:()=>patrolLine(identityManager.runSave.evidence,worldRouter.activeZoneId,nightScareDirector.scareCount),
   state:()=>({torch:!!torchSwitch?.checked,evidence:Object.keys(identityManager.runSave.evidence||{}).length}),
+  xiaoman:{hands:()=>handsOnGlass(identityManager.runSave),piece:()=>nextPiece(identityManager),came:()=>sheCame(identityManager),
+    seen:hands=>{handSeen(identityManager);uiManager.showSubtitle('內心',XIAOMAN.hands[hands-1],4200);}},
   blocked: () => isBaseScareBlocked() || !!goldenOpeningShock?.active || !!nightThreatDirector?.active
 });
+identityLoopPanel.onWrongPins=()=>nightScareDirector.visitAtTerminal();
 goldenOpeningShock = new GoldenOpeningShock({
   identityManager,
   soundManager,

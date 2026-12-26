@@ -8,6 +8,7 @@ import {
   CANDIDATES,CATEGORIES,PLACES,SIGN_OUT_TEXT as TEXT,addScar,candidate,exhaustedPages,greetingFor,judgePins,judgePlaces,
   lastWrongName,pinProblem,settledIdentities,shiftRound,shortNotes,stalkerScratches,stillPossible,wrongNamePages
 } from '../story/CaseNotes.js';
+import { XIAOMAN,writtenPieces,wrongAnswer } from '../story/Xiaoman.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const DRAG_START=8;      // px before a press becomes a drag
@@ -35,8 +36,8 @@ function shuffled(items,random){
 export class SignOutPanel{
   // onPass(identity): name and evidence hold; the caller commits and plays the ending.
   // onRefused(result): the wrong ending is already saved and its pages were read.
-  constructor({manager,host,random=Math.random,onPass=()=>{},onRefused=()=>{},onDefer=()=>{}}){
-    Object.assign(this,{manager,host,random,onPass,onRefused,onDefer});
+  constructor({manager,host,random=Math.random,onPass=()=>{},onRefused=()=>{},onDefer=()=>{},onWrongPins=()=>{}}){
+    Object.assign(this,{manager,host,random,onPass,onRefused,onDefer,onWrongPins});
     this.name=null;
     this.pins={hand:null,record:null,person:null};
     this.sheet=null;
@@ -59,11 +60,11 @@ export class SignOutPanel{
     this.root.append(
       el('header',{class:'so-head'},
         el('div',{},el('h2',{id:'so-title',class:'il-title',text:TEXT.title}),el('p',{class:'so-sub',text:TEXT.sub})),
-        this.greeting,
+        this.greeting,this.glass=el('p',{class:'so-glass',hidden:true}),
         this.briefButton=el('button',{type:'button',class:'il-btn so-brief-open',text:'說明',onclick:()=>this.openBrief()})),
       this.buildNotes(),this.buildPeople(),this.buildDesk(),this.buildPlaces());
     this.host.replaceChildren(this.root);
-    this.renderGreeting();
+    this.renderGreeting();this.renderGlass();
     this.renderNotes();
     this.renderPins();
     this.showStep();
@@ -183,6 +184,12 @@ export class SignOutPanel{
 
   renderGreeting(){this.greeting.textContent=greetingFor(stalkerScratches(this.manager.runSave));}
 
+  /** What the child has written on the glass tonight: pieces of the right name. */
+  renderGlass(){
+    const pieces=writtenPieces(this.manager);this.glass.hidden=!pieces.length;
+    this.glass.replaceChildren(el('span',{text:XIAOMAN.glass}),...pieces.map(text=>el('b',{text})));
+  }
+
   say(who=null,text='',scarred=false){
     this.status.dataset.who=who||'';
     this.status.replaceChildren(...(who?[el('b',{text:who}),el('span',{text})]:[]),...(scarred?[el('em',{text:'名牌多了一道刮痕'})]:[]));
@@ -222,11 +229,14 @@ export class SignOutPanel{
     if(answer.code==='WRONG_NAME'){this.finish(this.manager.commitM9(answer.signed),wrongNamePages(answer.signed,answer.settled));return;}
     this.session.failedPins=answer.failedPins;
     if(answer.scar)addScar(this.manager,'m9:'+answer.code);else this.manager.save();
+    wrongAnswer(this.manager);
     this.renderGreeting();
     if(answer.exhausted){this.finish(this.manager.failM9Evidence(),exhaustedPages(answer.line));return;}
     this.say('終端',answer.line,answer.scar);
     this.flash(answer.slots);
     this.slots[answer.slots[0]].focus();
+    // The third wrong answer tonight: she does not wait until he has left the terminal.
+    setTimeout(async()=>{if(!this.done&&this.root.isConnected&&await this.onWrongPins())this.renderGlass();},1400);
   }
 
   // The shift is over and saved. The terminal answers one line per press.

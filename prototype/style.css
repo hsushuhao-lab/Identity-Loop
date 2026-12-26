@@ -1630,16 +1630,23 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
 }
 
 /* 小滿 against the glass (src/art/GlassVisitor.js): over the picture, never over the controls. */
-#xiaoman-visitor { position:fixed; inset:0; z-index:24000; pointer-events:none; overflow:hidden; background:#0b1413; }
-#xiaoman-visitor[hidden] { display:none; }
-#xiaoman-visitor img { width:100%; height:100%; object-fit:cover; object-position:49% 44%; transform-origin:49% 44%; animation:visitor-rush 2.6s cubic-bezier(.2,.9,.3,1) both; }
-#xiaoman-visitor::after { content:''; position:absolute; inset:0; background:radial-gradient(closest-side at 46% 74%,#cfe0d633,#cfe0d600 70%),linear-gradient(transparent 62%,#0a0f0dd9); }
-#xiaoman-visitor p { position:absolute; z-index:1; inset-inline:0; bottom:calc(5vh + env(safe-area-inset-bottom)); margin:0; text-align:center; color:#fff3cd; font:600 clamp(21px,3vw,42px)/1.6 "Noto Serif TC",serif; letter-spacing:.12em; text-shadow:0 2px 8px #0a0603; }
+#xiaoman-visitor { position:fixed; inset:0; z-index:24000; pointer-events:none; overflow:hidden; }
+#xiaoman-visitor[hidden], #xiaoman-visitor.at-glass .written, #xiaoman-visitor.wrote .face { display:none; }
+#xiaoman-visitor .face, #xiaoman-visitor .written { position:absolute; inset:0; }
+#xiaoman-visitor .face { background:#0b1413; }
+#xiaoman-visitor img { width:100%; height:100%; object-fit:cover; object-position:49% 44%; transform-origin:49% 44%; animation:visitor-rush 3.4s cubic-bezier(.2,.9,.3,1) both; }
+#xiaoman-visitor .face::after { content:''; position:absolute; inset:0; background:radial-gradient(closest-side at 46% 74%,#cfe0d633,#cfe0d600 70%),linear-gradient(transparent 54%,#0a0f0dd9); }
+#xiaoman-visitor p { position:absolute; z-index:1; inset-inline:0; bottom:calc(5vh + env(safe-area-inset-bottom)); margin:0; padding-inline:16px; text-align:center; color:#fff3cd; font:600 clamp(20px,2.8vw,38px)/1.55 "Noto Serif TC",serif; letter-spacing:.1em; text-shadow:0 2px 8px #0a0603; }
+#xiaoman-visitor p span { display:block; }
 #xiaoman-visitor small { display:block; font:500 15px/1.9 system-ui,sans-serif; letter-spacing:.38em; color:#edd2a9; }
+/* Her breath is still on the glass, and in it what a small finger has written. */
+#xiaoman-visitor .written { background:radial-gradient(ellipse 52% 58% at 50% 45%,#c9d8d6e0,#b7c9c8a6 55%,#8fa4a400 100%),linear-gradient(transparent 62%,#0a0f0dd9); animation:visitor-breath 2.6s ease-out both; }
+#xiaoman-visitor .written canvas { position:absolute; left:50%; top:43%; width:min(58vh,72vw); height:min(58vh,72vw); transform:translate(-50%,-50%) rotate(-4deg); opacity:.84; }
 #xiaoman-visitor.leaving { opacity:0; transition:opacity .5s ease-in; }
-#xiaoman-visitor.still img { animation:none; }
+#xiaoman-visitor.still img, #xiaoman-visitor.still .written { animation:none; }
+@keyframes visitor-breath { 0% { opacity:0; } 14% { opacity:1; } 100% { opacity:.92; } }
 @keyframes visitor-rush { 0% { transform:scale(1.7) rotate(3deg); } 5% { transform:scale(1.03) rotate(0); } 8% { transform:scale(1.1); } 12% { transform:scale(1.02); } 100% { transform:scale(1.12); } }
-@media (prefers-reduced-motion:reduce) { #xiaoman-visitor img { animation:none; } }
+@media (prefers-reduced-motion:reduce) { #xiaoman-visitor img, #xiaoman-visitor .written { animation:none; } }
 
 /* A paper that fits on one sheet has nothing to turn. */
 #archive-modal.one-sheet .archive-reader-footer { display:none; }

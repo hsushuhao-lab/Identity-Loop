@@ -1,5 +1,7 @@
 // A second question has a different answer even if the player leaves the
 // conversation, changes floors or reloads the shift between the two.
+import {whoseHands} from './Xiaoman.js';
+
 const names={
   lin:'林婉真',clerk:'方秀蘭',er:'徐明哲',cleaner:'吳月娥',admin:'林佩文',history:'謝玉琴',watch:'趙志成',log:'陳國安',patient:'許阿福',triage:'沈宜庭',ward5:'陳淑華',bed:'408 C 床','bed-404':'404 A 床','bed-504b':'504 B 床',
   mother:'404 的母親',volunteer:'楊阿姨',pharmacist:'何素芬',outpatient:'羅明遠',
@@ -22,8 +24,8 @@ const interviews={
  admin:['名牌能補發嗎？','要本人來領，簽全名。職稱不算。','今晚的班表是誰改的？','正本上看不出來。底聯還留著，要看的話去文史館。'],
  cleaner:['今晚誰走過這裡？','下午有個醫師在行政室，班表攤在桌上，墨水還沒乾。','你看到他寫什麼？','我不看人家的字。我只看到他拇指是紅的。'],
  history:['合照少了誰？','牌子上七個名字，照片裡八個人。你自己數。','第八個是誰？','名冊說那晚他沒有排班。我手上那張底聯不是這樣寫的。'],
- clerk:['領回單上的名字可信嗎？','上面寫的是「值班醫師」。那是職稱，不是名字。','十七號在等誰？','等她爸爸。工務組的，說修好就來接她。'],
- volunteer:['那個孩子在等誰？','等爸爸。她說爸爸在院裡修東西。','廣播沒有叫她嗎？','廣播只叫『不詳男』的家屬。她不知道那是在叫誰。'],
+ clerk:['領回單上的名字可信嗎？','上面寫的是「值班醫師」。那是職稱，不是名字。','十七號在等誰？','等她爸爸，工務組的。小滿以前住過院，最愛跟值班醫師玩猜名字。'],
+ volunteer:['那個孩子在等誰？','等爸爸。她說爸爸在院裡修東西。','廣播沒有叫她嗎？','廣播只叫『不詳男』的家屬。小滿不知道那是在叫她爸爸。'],
  er:['那晚你收了誰？','一個滿身煙灰的人。吊牌燒掉一半，他自己拔了氧氣又走了。','他叫什麼？','紙本上有人寫了。電腦裡到現在還是「不詳男」。'],
  pharmacist:['手寫處方是誰開的？','字很小，擠在格子左邊。電腦說沒有這個人值班。','你還是給藥了？','護理師在等，病人也在等。電腦又不會來領藥。'],
  outpatient:['你見過今晚的值班醫師嗎？','下午見過。端著黑咖啡，往四樓去了。','可是班表上沒有他？','班表我也看到了。我以為是印錯。'],
@@ -53,6 +55,7 @@ export function questionsFor(run,actor){
  else if(actor==='mother'&&e['4b:bed404'])list.push(q('cup','讓她看藍杯','缺口在這裡。是他的，沒有錯。'));
  else if(actor==='bed-504b'&&e['promise:boat'])list.push(q('boat','外面下雨嗎？','來接我的船到了。紙船還在床邊，你記得。'));
  else if(actor==='bed-504b'&&e['promise:sun'])list.push(q('sun','外面下雨嗎？','把被子拿出去曬。你還記得我們的暗號。'));
+ const hands=whoseHands(run,actor);if(hands)list.push(q('hands','玻璃上的小手印是誰的？',hands));
  return list;
 }
 
