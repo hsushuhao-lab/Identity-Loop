@@ -19,7 +19,7 @@ export const ROUTE_STEPS=Object.freeze({
   LI_2117_PATROL:{zoneId:'first_campus_3f',spawn:'m0_3f_corridor',label:'三樓查哨',time:'21:17'},
   LI_RETURN_DUTY_0033:{zoneId:'first_campus_3f',spawn:'m0_3f_corridor',label:'00:30 急診轉接',time:'00:30'},
   LI_ER_0033:{zoneId:'first_campus_2f',spawn:'m4_2f_er_triage',label:'00:33 異常掛號',time:'00:33'},
-  LI_316_ARCHIVE:{zoneId:'first_campus_2f',spawn:'m4_2f_er_triage',label:'316 舊終端',time:null},
+  LI_316_ARCHIVE:{zoneId:'first_campus_2f',spawn:'m4_2f_er_triage',label:'二院五樓來電',time:null},
   LI_OUTBOUND_8F:{zoneId:'first_campus_8f',spawn:'m6_8f_bridge_entry',label:'前往第二院區',time:null},
   LI_3F_EVIDENCE:{zoneId:'first_campus_3f',spawn:'m0_3f_corridor',label:'三樓交叉核對',time:'03:30'},
   M4:{zoneId:'second_campus_5f',spawn:'second_5f_lift',label:'504B 會診',time:null},

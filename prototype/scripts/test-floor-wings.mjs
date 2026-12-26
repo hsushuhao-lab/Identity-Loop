@@ -171,12 +171,14 @@ for(const zoneId of Object.keys(WANT)){
     });
   }
   check(`${zoneId}: nobody can get out through a new wall`,()=>{
+    // Inside is what the walls enclose, whatever furniture stands there: a gap between two beds is not outside.
+    const tall=boxes.filter(b=>b.max.y>=1.25),held=boxes.splice(0,boxes.length,...tall),building=reach(lift,controller.hipRadius,.1);boxes.splice(0,boxes.length,...held);
     for(const wing of wings){
       const [x1,z1,x2,z2]=wing.rect,inside=walk.list.filter(([x,z])=>x>x1&&x<x2&&z>z1&&z<z2);
       for(let n=0;n<24;n++){
         const [x,z]=inside[Math.floor(n*inside.length/24)];controller.teleport(x,1.7,z);
         const a=n*2.4;for(let i=0;i<160;i++)controller.moveWithCollision(Math.sin(a)*.09,Math.cos(a)*.09);
-        const p=controller.position;assert((walk.has(p.x,p.z)||p.x>x1&&p.x<x2&&p.z>z1&&p.z<z2)&&controller.supportedHeight(p.x,p.z)!==null,'got out at '+at([p.x,p.z]));
+        const p=controller.position;assert((building.has(p.x,p.z)||p.x>x1&&p.x<x2&&p.z>z1&&p.z<z2)&&controller.supportedHeight(p.x,p.z)!==null,'got out at '+at([p.x,p.z]));
       }
     }
   });

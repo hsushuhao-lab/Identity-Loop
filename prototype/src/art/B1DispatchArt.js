@@ -109,7 +109,7 @@ export function buildDispatchRoomDetails(zone){
     const cabinet=asset(parent,'storageCabinet',[-8.15,0,z],[.8,.9,.8],Math.PI/2);
     cabinet.updateWorldMatrix(true,true);zone.colliders.push(new THREE.Box3().setFromObject(cabinet));
   }
-  const bench=asset(parent,'bench',[-6.7,0,1.45],[.85,.9,.85],Math.PI);
+  const bench=asset(parent,'bench',[-.80,0,2.44],[.85,.9,.85],Math.PI);
   bench.updateWorldMatrix(true,true);zone.colliders.push(new THREE.Box3().setFromObject(bench));
   // Low-intensity task lighting leaves the scene's global exposure untouched.
   for(const [x,y,z,power,distance] of [[-5.8,2.7,-3.5,2.2,7],[-4.8,2.6,-13,2.0,5],[4.4,2.8,-10,2.4,7]]){
