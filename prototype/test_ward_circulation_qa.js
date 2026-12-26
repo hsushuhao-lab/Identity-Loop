@@ -50,7 +50,7 @@ walk(room509.corridor[0],room509.corridor[2]);walk(room509.point[0],room509.poin
 for(const [floor,x] of [['first_campus_4f',0],['second_campus_5f',72]]){
  const ward=r.loadZone(floor);
  for(const direction of [-1,1]){
-   c.teleport(x+1.45,1.7,-3.15);
+   c.teleport(x+4.08,1.7,-3.15); // the carts stand along the east wall
    assert(!c.checkCollision(c.position.x,c.position.z));
    for(let n=0;n<45;n++)c.moveWithCollision(0,.05*direction);
    const travel=direction*(c.position.z+3.15);

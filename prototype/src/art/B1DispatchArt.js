@@ -105,7 +105,7 @@ export function buildDispatchRoomDetails(zone){
   pipe(desk,m.stainless,[-.61,top+.13,-.015],[-.65,top+.43,-.015],.006);
   textPlate(parent,'值勤聯絡／車次核對',[-8.82,2.35,-6.4],[1.5,.30],Math.PI/2).name='B1_WorkstationWallPlaque';
   solid(parent,m.metal,[-8.84,2.35,-6.4],[.03,.34,1.56]).name='B1_WorkstationWallPlaque_Frame';
-  for(const z of [-9.25,-11.4]){
+  for(const z of [-9.25,-14.05]){ // the door of the garage lies between them
     const cabinet=asset(parent,'storageCabinet',[-8.15,0,z],[.8,.9,.8],Math.PI/2);
     cabinet.updateWorldMatrix(true,true);zone.colliders.push(new THREE.Box3().setFromObject(cabinet));
   }

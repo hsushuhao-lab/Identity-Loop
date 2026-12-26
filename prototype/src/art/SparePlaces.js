@@ -56,10 +56,10 @@ const FLOORS={
     ['ug-ironBed',s=>K.ironBed(s),-7.45,.95,0],['ug-ironBed',s=>K.ironBed(s),-7.45,-.15,0],
     ['ug-seatRow',s=>K.seatRow(s),.75,-3.25,P],['ug-crates',K.crateStack,-2.9,1.0,.2],['ug-records-3',records(3),4.6,1.45,P],['ug-linen',K.linenCart,.4,-6.4,.12]]},
   b2_archive:{lamps:[[-.3,-6.9,.78,9,7.5],[.4,-1.4,.70,7,6.5]],things:[
-    ['ug-stockShelf',s=>K.stockShelf(s),1.9,-5.35,0],['ug-stockShelf',s=>K.stockShelf(s),1.9,-4.86,P],['ug-cardCatalog',s=>K.cardCatalog(s),-3.95,-5.6,H],
-    ['ug-records-1',records(1),-3.7,-2.0,H],['ug-records-5',records(5),4.0,-2.95,-H],['ug-ladder',ladder,-1.6,-9.0,.5],['ug-crates',K.crateStack,4.05,-5.55,.1],['ug-trolley',K.trolley,-3.4,-11.3,.5]]},
+    ['ug-stockShelf',s=>K.stockShelf(s),3.55,-7.05,0],['ug-stockShelf',s=>K.stockShelf(s),3.55,-6.56,P],['ug-cardCatalog',s=>K.cardCatalog(s),-3.95,-5.6,H],
+    ['ug-records-1',records(1),-3.75,.35,H],['ug-records-5',records(5),4.0,-2.95,-H],['ug-ladder',ladder,-4.05,-7.35,1.2],['ug-crates',K.crateStack,-4.15,-8.55,.1],['ug-trolley',K.trolley,-4.0,-9.9,1.5]]},
   ward_service_annex:{lamps:[[0,4.75,.74,9,7.5]],things:[
-    ['ug-toolBench',s=>K.toolBench(s),-5.38,5.0,H],['ug-ironBed',s=>K.ironBed(s),1.75,4.35,.0],['ug-ironBed',s=>K.ironBed(s),1.75,5.45,.0],['ug-crates',K.crateStack,-.35,6.85,.3],['ug-records-2',records(2),4.7,2.75,P],['ug-ladder',ladder,4.45,5.9,-.6],['ug-trolley',K.trolley,-3.2,5.6,.3],
+    ['ug-toolBench',s=>K.toolBench(s),-5.38,5.0,H],['ug-ironBed',s=>K.ironBed(s),4.95,6.2,H],['ug-crates',K.crateStack,-1.75,7.1,.3],['ug-records-2',records(2),4.7,2.75,P],['ug-trolley',K.trolley,-4.3,3.05,.3],
     ['ug-pipeRun',s=>K.pipeRun(s),-2.4,7.62,0,{solid:false}],['ug-pipeRun',s=>K.pipeRun(s),2.6,7.62,0,{solid:false}]]},
   first_campus_2f:{area:[22,-4,30,4],lamps:[[24.6,.9,.42,4.5,7]],things:[
     ['ug-ambulance',s=>K.ambulance(s),26.6,-2.98,H],['ug-cot',s=>K.cot(s),25.4,3.22,.05],['ug-seatRow',s=>K.seatRow(s),28.25,3.46,P],['ug-crates',K.crateStack,22.75,3.35,.15],['ug-bin',K.binSmall,26.75,3.5,0],

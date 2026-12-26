@@ -6,6 +6,7 @@ import { lightDipLevel, lightDipPlan } from './ScareLibrary.js';
 import { CEILING_TIMES, CeilingHands } from './CeilingHands.js';
 import { leaveStanding, movesOn, standAgain, staysClear } from './LeftStanding.js';
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
+import { drawShadow, drawShadowFace } from './ShadowFigure.js';
 
 // Every staging here is built from primitives and painted canvases, owns no
 // collider, ignores the E ray, and releases all of its resources on dispose.
@@ -61,6 +62,15 @@ function drawFace(c, w, h) {
     c.bezierCurveTo(x + ((i % 5) - 2) * 6, h * .2, x + ((i % 3) - 1) * 10, h * .34, x + ((i % 7) - 3) * 5, h * (.28 + .42 * ((i * 13) % 10) / 10));
     c.stroke();
   }
+}
+
+// Painted once, for every time it comes.
+let shadows = null;
+function shadowMaps() {
+  if (shadows) return shadows;
+  const own = map => { if (map) map.userData = { sharedAsset: true }; return map; };
+  shadows = [own(paint(256, 384, c => drawShadow(c, 256, 384))), [0, 1, 2, 3].map(step => own(paint(256, 384, c => drawShadow(c, 256, 384, step)))), own(paint(512, 512, drawShadowFace))];
+  return shadows;
 }
 
 function drawPalm(c, w, h) {
@@ -548,69 +558,122 @@ function mountOnWall(root, wall, height = 1.5, proud = .012) {
   root.rotation.y = wall.yaw;
 }
 
-// 門上小窗貼上一張臉。
-class DoorFace extends Staging {
+// 走廊那頭站著一個全黑的人。你一看見它，它就跑過來，直接衝到你臉前。
+class ShadowRush extends Staging {
   static stage(env) {
-    const wall = wallAhead(env, undefined, .8);
-    return wall ? new DoorFace(env, wall) : null;
-  }
-  constructor(env, wall) {
-    super(env, 'door_face');
-    mountOnWall(this.root, wall, 1.52);
-    this.anchor = this.root.position.clone();
-    // A locked service door that this wall does not have by day.
-    const floor = -1.52;
-    const jamb = lambert(0x2f3532), leaf = lambert(0x66736b, { emissive: 0x070908 });
-    for (const x of [-.5, .5]) mesh(this.root, new THREE.BoxGeometry(.07, 2.12, .05), jamb, x, floor + 1.06, .014);
-    mesh(this.root, new THREE.BoxGeometry(1.07, .07, .05), jamb, 0, floor + 2.155, .014);
-    mesh(this.root, new THREE.BoxGeometry(.93, 2.1, .02), leaf, 0, floor + 1.05, -.008);
-    mesh(this.root, new THREE.BoxGeometry(.93, .2, .006), lambert(0x7c8581), 0, floor + .12, .012);
-    mesh(this.root, new THREE.BoxGeometry(.16, .03, .03), lambert(0x8f9793), .33, floor + 1.02, .036);
-    mesh(this.root, new THREE.BoxGeometry(.05, .16, .012), lambert(0x8f9793), .39, floor + 1.02, .014);
-    const steel = lambert(0x59605c);
-    for (const [x, y, w, h] of [[0, .3, .5, .05], [0, -.3, .5, .05], [-.225, 0, .05, .6], [.225, 0, .05, .6]]) {
-      mesh(this.root, new THREE.BoxGeometry(w, h, .035), steel, x, y, .012);
+    const eye = env.controller.position, f = horizontalForward(env).clone();
+    const run = freeRun(env, eye.x, eye.z, f.x, f.z, 9.4, .25);
+    if (run < 5.2) return null;
+    // Off the middle of the hall where there is room: somebody stands there, he was not put there.
+    for (const d of [run - .4, run * .8, run * .66]) {
+      if (d < 4.8) break;
+      const x = eye.x + f.x * d, z = eye.z + f.z * d, far = new THREE.Vector3(x, groundY(env), z);
+      if (standable(env, x, z) && sightClear(env, far)) return new ShadowRush(env, far);
     }
-    this.glass = plane(this.root, null, .4, .55, { fallback: 0x040606, opacity: .96, z: .006 });
-    this.face = plane(this.root, paint(128, 160, drawFace), .3, .38, { color: 0xd8d8cc, opacity: 0, y: -.18, z: .009 });
-    const palm = paint(64, 80, drawPalm);
-    this.palms = [-1, 1].map(side => {
-      const p = plane(this.root, palm, .11, .14, { opacity: 0, x: side * .12, y: -.12, z: .012, fallback: 0xb9b9a8 });
-      p.rotation.z = -side * .3; p.scale.x = side;
-      return p;
-    });
-    this.fog = plane(this.root, null, .2, .14, { fallback: 0xa9b3ad, opacity: 0, y: -.06, z: .015 });
-    this.maxLife = 30;
+    return null;
+  }
+  constructor(env, spot) {
+    super(env, 'shadow_rush');
+    this.spot = spot.clone();
+    const [still, runs, near] = shadowMaps();
+    this.runs = runs;
+    this.body = plane(this.root, still, 1.24, 1.86, { fallback: 0x050606, opacity: .97, y: .93 });
+    // Two of itself that have not caught up.
+    this.trail = [0, 1].map(() => { const p = plane(this.root, runs[0], 1.24, 1.86, { fallback: 0x050606, opacity: 0, y: .93 }); p.visible = false; return p; });
+    this.face = plane(this.root, near, 1.95, 1.95, { fallback: 0x050606, opacity: 0 });
+    this.face.visible = false; this.face.renderOrder = 6; this.face.material.depthTest = false; this.face.material.fog = false; this.face.material.color.setScalar(1.4);
+    this.motes = Array.from({ length: 14 }, (_, i) => { const p = plane(this.root, runs[i % 4], .34, .5, { fallback: 0x050606, opacity: 0 }); p.visible = false; p.renderOrder = 7; return p; });
+    this.at = spot.clone(); this.anchor = this.at; this.past = [];
+    this.stand(this.body, this.at);
+    this.maxLife = 24;
+    this.cue('hum', spot);
     this.arriveInDip();
   }
+  // Upright, turned to whoever is looking.
+  stand(card, at) {
+    const eye = this.env.controller.position;
+    card.position.set(at.x, at.y + card.geometry.parameters.height / 2, at.z);
+    card.rotation.y = Math.atan2(eye.x - at.x, eye.z - at.z);
+  }
+  // In front of the eyes, whichever way they turn.
+  hold(card, ahead, side = 0, up = 0) {
+    const { camera, controller } = this.env, from = camera?.position || controller.position;
+    if (camera?.getWorldDirection) camera.getWorldDirection(_fwd); else horizontalForward(this.env);
+    const right = _to.set(-_fwd.z, 0, _fwd.x).normalize();
+    card.position.set(from.x + _fwd.x * ahead + right.x * side, from.y + _fwd.y * ahead + up, from.z + _fwd.z * ahead + right.z * side);
+    if (camera?.quaternion) card.quaternion.copy(camera.quaternion); else card.rotation.y = Math.atan2(-_fwd.x, -_fwd.z);
+  }
+  strike(look) {
+    const { env } = this;
+    this.struck = true; this.pt = 0;
+    this.body.visible = false; for (const p of this.trail) p.visible = false;
+    env.audio?.playJumpScareSting?.('flash', this.at);
+    this.cue('nearFace', this.at);
+    env.shock('face', env.reduced ? .5 : 1);
+    env.controller?.triggerCameraJolt?.(env.reduced ? .02 : .075);
+  }
   step(dt) {
-    const look = gaze(this.env, this.anchor);
+    const { env } = this, look = gaze(env, this.at);
     if (this.phase === 'precursor') {
-      if (!this.knocked && this.pt > 4.5) { this.knocked = true; this.env.audio?.playSpatialCue?.('knock', this.anchor); }
-      if (look.dist < 5.2 && look.dot > .74 && this.pt > .6) {
-        this.to('payoff');
-        this.cue('glassThump', this.anchor);
-        this.env.shock('face', .55);
-        this.env.controller?.triggerCameraJolt?.(.03);
-      } else if (this.pt > 15 && unseen(look)) return false;
+      this.stand(this.body, this.at);
+      // It breathes. Nothing else.
+      this.body.scale.y = 1 + .006 * Math.sin(this.t * 1.7);
+      if (look.dist < 2.6 || (look.dot > .86 && this.pt > .55)) {
+        this.seen = (this.seen || 0) + dt;
+        if (this.seen > .5 || look.dist < 2.6) {
+          this.to('payoff'); this.from = this.at.clone();
+          // Quick enough to be over before one has decided anything.
+          this.takes = Math.min(.62, Math.max(.36, look.dist * .064));
+          this.cue('lightDip');
+          env.audio?.playThreatApproach?.('run', this.at);
+        }
+      } else if (this.pt > 11 && unseen(look)) return false;
+      return true;
+    }
+    if (this.phase === 'payoff' && !this.struck) {
+      const eye = env.controller.position;
+      if (env.reduced) {
+        // No rush for whoever asked for calm: it fades from there, and is close, once.
+        this.body.material.opacity = .97 * (1 - smooth(this.pt, 0, .5));
+        if (this.pt > .7) this.strike(look);
+        return true;
+      }
+      const k = clamp01(this.pt / this.takes), e = k * k * (1.6 - .6 * k);
+      const dx = eye.x - this.from.x, dz = eye.z - this.from.z, whole = Math.hypot(dx, dz) || 1, go = Math.max(0, whole - .95) * e;
+      this.past.unshift(this.at.clone()); this.past.length = Math.min(this.past.length, 7);
+      this.at.set(this.from.x + dx / whole * go, this.from.y, this.from.z + dz / whole * go);
+      const frame = Math.floor(this.pt * 17) % 4;
+      if (this.runs[frame]) { this.body.material.map = this.runs[frame]; }
+      this.body.scale.setScalar(1 + .10 * e); this.stand(this.body, this.at);
+      this.trail.forEach((p, i) => { const at = this.past[2 + i * 3]; p.visible = !!at; if (at) { p.material.opacity = .40 - .16 * i; this.stand(p, at); } });
+      env.lamp(1 - .62 * e);
+      if (k >= 1) this.strike(look);
       return true;
     }
     if (this.phase === 'payoff') {
-      const rise = smooth(this.pt, 0, .09);
-      this.face.position.y = -.18 + .2 * rise;
-      this.face.material.opacity = rise;
-      for (const p of this.palms) p.material.opacity = smooth(this.pt, .05, .12) * .9;
-      this.face.rotation.z = Math.sin(this.pt * 5.2) * .035;
-      if (this.pt > 1.5 || (this.pt > .7 && unseen(look))) this.to('aftermath');
+      const hold = env.reduced ? .5 : .46, k = clamp01(this.pt / hold);
+      this.face.visible = true;
+      const shake = env.reduced ? 0 : .016 * (1 - k);
+      this.hold(this.face, 1.06 - .16 * (env.reduced ? 0 : k), shake * Math.sin(this.pt * 83), shake * Math.cos(this.pt * 97) - .03);
+      this.face.scale.setScalar(.94 + .22 * k);
+      this.face.material.opacity = Math.min(1, this.pt / (env.reduced ? .3 : .03)) * (env.reduced ? .8 : 1);
+      env.lamp(env.reduced ? .8 : .38);
+      if (this.pt >= hold) { this.to('aftermath'); this.cue('settle'); }
       return true;
     }
-    // It slides down out of the pane and leaves breath on the glass.
-    const drop = smooth(this.pt, 0, .5);
-    this.face.position.y = .02 - .2 * drop;
-    this.face.material.opacity = 1 - drop;
-    for (const p of this.palms) { p.position.y = -.12 - .22 * drop; p.material.opacity = .9 * (1 - smooth(this.pt, .2, 1.4)); }
-    this.fog.material.opacity = .22 * smooth(this.pt, 0, .4) * (1 - smooth(this.pt, 1.4, 4));
-    return this.leave(look, 4);
+    // It goes to pieces on you, and past you on both sides.
+    const out = .55, k = clamp01(this.pt / out);
+    this.face.material.opacity = (env.reduced ? .8 : 1) * (1 - smooth(this.pt, 0, .16));
+    if (this.pt > .18) this.face.visible = false;
+    if (!env.reduced) this.motes.forEach((p, i) => {
+      const side = i % 2 ? 1 : -1, r = (i * .618) % 1, q = clamp01(k * 1.25 - r * .25);
+      p.visible = q > 0 && q < 1; if (!p.visible) return;
+      this.hold(p, .98 - .08 * q, side * (.14 + 1.15 * q * (.6 + r)), (r - .5) * .9);
+      p.rotateZ(side * (1.1 + 2 * q)); p.scale.set(.5 + 1.4 * q, 1 + 1.6 * q, 1); p.material.opacity = .85 * (1 - q);
+    });
+    env.lamp(env.reduced ? 1 : .38 + .62 * smooth(this.pt, .1, out));
+    if (this.pt > out && !this.settled) { this.settled = true; env.lamp(1); for (const p of this.motes) p.visible = false; }
+    return this.pt < out + 1.1;
   }
 }
 
@@ -1363,7 +1426,7 @@ class TorchFace extends Staging {
 
 const STAGES = Object.freeze({
   corridor_lunge: CorridorLunge,
-  door_face: DoorFace,
+  shadow_rush: ShadowRush,
   glass_double: GlassDouble,
   screen_riser: ScreenRiser,
   vent_hand: VentHand,
@@ -1408,5 +1471,7 @@ export function buildScareKit() {
   kit.add(figure.root, buildGurney().root, buildWheelchair().root, new CeilingHands().root);
   plane(kit, paint(8, 8, c => c.fillRect(0, 0, 8, 8)), .1, .1);
   plane(kit, null, .1, .1);
+  const [still, runs, near] = shadowMaps();
+  for (const map of [still, ...runs, near]) plane(kit, map, .1, .1);
   return kit;
 }

@@ -3,9 +3,11 @@
 // out only where outside is, and no two neighbouring rooms are the same.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {realModels} from './real-models.mjs';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const log=console.log;console.log=console.info=console.warn=()=>{};
+await realModels();
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js');
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c),s=.1;let beds=0,things=0;
 for(const id of ['first_campus_4f','second_campus_5f']){
@@ -16,13 +18,14 @@ for(const id of ['first_campus_4f','second_campus_5f']){
   const comfort=zone.zoneGroup.getObjectByName('WardComfort');assert(comfort,id+' is bare');let last='';
   for(const room of zone.roomAreas.filter(r=>r.kind==='ward')){
     const mine=zone.bedAreas.filter(b=>b.roomId===room.id);if(!mine.length)continue;
-    const [x1,z1,x2,z2]=room.rect,inside=comfort.children.filter(o=>o.isMesh&&o.position.x>x1-.05&&o.position.x<x2+.05&&o.position.z>z1-.05&&o.position.z<z2+.05),of=what=>inside.filter(o=>o.name.startsWith('WardComfort_'+what));
+    const [x1,z1,x2,z2]=room.rect,inside=comfort.children.filter(o=>o.isMesh&&o.position.x>x1-.05&&o.position.x<x2+.05&&o.position.z>z1-.05&&o.position.z<z2+.05),of=what=>[...inside.map(o=>({key:o.name.replace('WardComfort_','')})),...inside.flatMap(o=>o.userData.parts||[])].filter(o=>o.key.startsWith(what));
+    assert(inside.length<=9,`${room.id} is ${inside.length} things to draw`);
     for(const bed of mine){const [x,,z]=bed.position;assert(reach(x+(x<(x1+x2)/2?.95:-.95),z,.35),`${id} ${bed.id}: nobody can get to the side of this bed`);beds++;}
     assert(reach(room.door[0],room.door[2],.25),`${id} ${room.id}: the door is blocked`);
     assert.equal(of('bedside').length,mine.length,room.id+': a lamp and a bell at every bed');assert.equal(of('lower').length,1);assert(of('locker').length>=2,`${room.id}: ${of('locker').length} lockers`);assert(of('curtain').length>=1,room.id+' has no curtain');
     // Outside is only beyond the back of the building; the inner rooms look at a wall.
     if(of('window').length)assert(Math.abs(z1+22)<.01,room.id+': a window into the next room');else assert(Math.abs(z1+22)>.01,room.id+' could have a window');
-    const look=of('locker').map(o=>o.name).sort().join()+of('curtain').map(o=>o.name).sort().join();assert.notEqual(look,last,room.id+' is the same as the room before');last=look;things+=inside.length;
+    const look=of('locker').map(o=>o.key).sort().join()+of('curtain').map(o=>o.key).sort().join();assert.notEqual(look,last,room.id+' is the same as the room before');last=look;things+=inside.length+of('').length;
   }
   // What was put in stands clear of what was there.
   const all=zone.colliders,flat=b=>[b.min.x,b.min.z,b.max.x,b.max.z];

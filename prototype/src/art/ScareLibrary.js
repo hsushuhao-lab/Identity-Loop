@@ -25,7 +25,7 @@ export const SCARE_CATALOG = Object.freeze([
   { id: 'behind_guard', label: '背後的巡夜警衛', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: ['guard'], cooldown: [57, 90] },
   { id: 'shoulder_tap_guard', label: '拍肩後回頭', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['guard'], cooldown: [62, 96] },
   { id: 'corridor_lunge', label: '走廊盡頭的人影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [50, 77] },
-  { id: 'door_face', label: '門上小窗的臉', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [31, 47] },
+  { id: 'shadow_rush', label: '衝到面前的黑影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [46, 72] },
   { id: 'screen_riser', label: '屏風後站起的剪影', tier: 2, floors: WARD_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [34, 50] },
   { id: 'vent_hand', label: '天花板伸下來的手', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [30, 46] },
   { id: 'gurney_pass', label: '自己滑過的推床', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [32, 48] },

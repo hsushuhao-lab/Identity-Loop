@@ -132,6 +132,16 @@ export class NavGuide{
     this.nav=new StalkerNav({colliders:[],groundAt:makeGroundProbe(zone.walkables||[]),radius:this.controller.playerRadius||undefined,berth:[[.42,2.6],[.62,.7]]});
   }
 
+  /** For a tap on the floor or on a thing: the points to walk there by, or null. */
+  way(from,to){
+    const zone=this.worldRouter.activeZoneInstance;if(zone!==this.zone)this.bind(zone);if(!this.nav)return null;
+    this.nav.floorY=this.controller.position.y-(this.controller.eyeHeight||1.7);
+    // A closed door is a wall for somebody who only wants to walk.
+    this.nav.colliders=zone.colliders||[];this.nav.refresh();
+    const path=this.nav.findPath(from,to,{maxNodes:9000});
+    return path&&(path.complete||path.gap<1.7)?path.points:null;
+  }
+
   // Recomputed a few times a second; the markers themselves do not move between runs.
   update(){
     const zone=this.worldRouter.activeZoneInstance;

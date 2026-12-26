@@ -229,7 +229,7 @@ export function installExploration(runtime,{canInspect=()=>true}={}){
 
   const blocked=()=>Boolean(uiManager.dialogueSequence||manager.runSave?.runEnded||
     document.querySelector('.modal-overlay.active,.cutscene-overlay.active,dialog[open]'));
-  const guide=scene?new NavGuide({scene,controller,worldRouter,director:identityRouteDirector,blocked,escape:()=>runtime.stalkerEncounters?.escapePoint()||null,enabled:stored(EXPLORE_NAV_KEY,'1')!=='0'}):null;
+  const guide=scene?new NavGuide({scene,controller,worldRouter,director:identityRouteDirector,blocked,escape:()=>runtime.stalkerEncounters?.escapePoint()||null,enabled:stored(EXPLORE_NAV_KEY,'1')!=='0'}):null;if(guide)controller.planWay=(from,to)=>guide.way(from,to);
 
   let lastUnstuck=-Infinity;
   const unstuck=()=>{

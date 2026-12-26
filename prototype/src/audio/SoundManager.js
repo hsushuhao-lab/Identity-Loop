@@ -1128,6 +1128,26 @@ export class SoundManager {
         voice.onended=()=>{voice.disconnect();filter.disconnect();gain.disconnect();};
         voice.start(now);return;
       }
+      if (kind === 'run') {
+        // Bare feet on a hard floor, each step sooner than the last, and the air it brings along.
+        let at = 0;
+        for (let i = 0; i < 6; i++) {
+          const t = now + at, slap = this.ctx.createBufferSource(), body = this.ctx.createOscillator(), band = this.ctx.createBiquadFilter(), gain = this.ctx.createGain();
+          at += .118 - i * .011;
+          slap.buffer = this.scareNoise(.06); band.type = 'bandpass'; band.frequency.value = 760 + 90 * (i % 2); band.Q.value = .8;
+          body.type = 'triangle'; body.frequency.setValueAtTime(118, t); body.frequency.exponentialRampToValueAtTime(46, t + .07);
+          gain.gain.setValueAtTime(.001, t); gain.gain.linearRampToValueAtTime(.10 + .035 * i, t + .006); gain.gain.exponentialRampToValueAtTime(.0008, t + .085);
+          slap.connect(band); band.connect(gain); body.connect(gain); gain.connect(dest);
+          slap.onended = () => { slap.disconnect?.(); body.disconnect?.(); band.disconnect?.(); gain.disconnect?.(); };
+          body.start(t); body.stop(t + .09); slap.start(t); slap.stop(t + .092);
+        }
+        const wind = this.ctx.createBufferSource(), sweep = this.ctx.createBiquadFilter(), swell = this.ctx.createGain();
+        wind.buffer = this.scareNoise(.62, 'breath'); sweep.type = 'bandpass'; sweep.Q.value = .7; sweep.frequency.setValueAtTime(240, now); sweep.frequency.exponentialRampToValueAtTime(1500, now + .52);
+        swell.gain.setValueAtTime(.001, now); swell.gain.exponentialRampToValueAtTime(.26, now + .50); swell.gain.exponentialRampToValueAtTime(.001, now + .60);
+        wind.connect(sweep); sweep.connect(swell); swell.connect(dest);
+        wind.onended = () => { wind.disconnect(); sweep.disconnect(); swell.disconnect(); }; wind.start(now); wind.stop(now + .61);
+        return;
+      }
       if (kind === 'patrol') {
         for (const offset of [0, 0.42, 0.84]) {
           const t = now + offset;

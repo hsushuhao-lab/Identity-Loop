@@ -38,7 +38,7 @@ test('catalogue offers at least eight distinct staged scares, each with data the
     assert.ok([1, 2, 3].includes(entry.tier));
     assert.ok(entry.floors.length > 0 && entry.cooldown[0] >= 20 && entry.cooldown[1] <= 100 && entry.cooldown[1] > entry.cooldown[0]);
   }
-  for (const wanted of ['corridor_lunge', 'door_face', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'behind_guard']) {
+  for (const wanted of ['corridor_lunge', 'shadow_rush', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'behind_guard']) {
     assert.ok(ids.includes(wanted), wanted);
   }
   // 小滿 is not dealt out: somebody has to go to her (test-glass-invitation.mjs).
@@ -394,7 +394,7 @@ test('light-failing stagings flash slower than three times a second, and not at 
     lamps.forEach((level, i) => { const dark = level < 0.5; if (dark && !wasDark) starts.push(i * dt); wasDark = dark; });
     return starts;
   };
-  for (const id of ['corridor_lunge', 'phone_blackout', 'false_turn']) {
+  for (const id of ['corridor_lunge', 'shadow_rush', 'phone_blackout', 'false_turn']) {
     for (const reduced of [false, true]) {
       const hall = buildHall({ reduced, seed: 21 });
       const run = playThrough(id, hall);
@@ -414,7 +414,7 @@ test('light-failing stagings flash slower than three times a second, and not at 
 });
 
 test('props never pop into plain view: they arrive inside one dip of the lights', () => {
-  for (const id of ['wheelchair_turn', 'door_face', 'glass_double', 'screen_riser', 'corridor_lunge', 'phone_blackout']) {
+  for (const id of ['wheelchair_turn', 'shadow_rush', 'glass_double', 'screen_riser', 'corridor_lunge', 'phone_blackout']) {
     for (const reduced of [false, true]) {
       const hall = buildHall({ reduced, seed: 31 });
       const staging = stageScare(id, hall.env);
@@ -440,6 +440,26 @@ test('props never pop into plain view: they arrive inside one dip of the lights'
   }
 });
 
+test('no door comes out of a wall any more; the shadow stands far off, is seen, and is in front of the face in less than a second', () => {
+  assert.equal(stageScare('door_face', buildHall().env), null);assert(!SCARE_CATALOG.some(entry => entry.id === 'door_face'));
+  const hall = buildHall({ seed: 12 }), staging = stageScare('shadow_rush', hall.env), eye = hall.controller.position, d = p => Math.hypot(p.x - eye.x, p.z - eye.z);
+  assert.ok(staging);const first = d(staging.at);assert.ok(first > 4.7, 'it starts at ' + first.toFixed(1) + ' m');
+  let t = 0, went = null, struck = null, last = first, shown = 0;
+  while (staging.update(1 / 60) && t < 20) {
+    t += 1 / 60;const now = d(staging.at);
+    if (staging.phase === 'precursor') assert.equal(now, first, 'it stands still until it runs');
+    if (staging.phase === 'payoff') went ??= t;
+    assert.ok(now <= last + 1e-6, 'it only ever comes nearer');last = now;
+    if (staging.struck) struck ??= t;
+    if (staging.face.visible) { shown += 1 / 60; const f = staging.face.position; assert.ok(Math.hypot(f.x - eye.x, f.y - hall.camera.position.y, f.z - eye.z) < 1.15, 'in front of the eyes'); }
+  }
+  assert.ok(went > .5, 'there is a moment to see it');assert.ok(struck - went < .7, 'the rush takes ' + (struck - went).toFixed(2) + ' s');assert.ok(last < 1.2 && shown > .4 && shown < .9, shown.toFixed(2) + ' s');
+  assert.ok(hall.log.shocks.some(([, k]) => k >= .95));
+  // Turned round while it looks at you: it is there too, because it is held before the eyes and not left in the hall.
+  const again = buildHall({ seed: 12 }), two = stageScare('shadow_rush', again.env);for (let i = 0; i < 1200 && !two.struck; i++) two.update(1 / 60);
+  again.lookAt(0, 10);two.update(1 / 60);const f = two.face.position, look = again.camera.getWorldDirection(new THREE.Vector3());assert.ok((f.x - again.camera.position.x) * look.x + (f.z - again.camera.position.z) * look.z > .8);two.dispose();
+});
+
 test('the near face needs the torch and the lift crowd needs the player in front of the doors', () => {
   const dark = buildHall({ torchOn: false });
   assert.equal(stageScare('torch_face', dark.env), null);
@@ -461,11 +481,11 @@ test('wall-mounted scares refuse glass, signed or railed walls', () => {
     const hall = buildHall({ seed: 2 });
     decorate?.(hall);
     hall.zoneGroup.updateMatrixWorld(true);
-    const staging = stageScare('door_face', hall.env);
+    const staging = stageScare('glass_double', hall.env);
     staging?.dispose();
     return !!staging;
   };
-  assert.equal(stageOnWall(), true, 'a plain wall takes the door');
+  assert.equal(stageOnWall(), true, 'a plain wall takes the glass case');
   assert.equal(stageOnWall(hall => {
     for (const wall of hall.zoneGroup.children) if (/HallSide/.test(wall.name)) wall.material = new THREE.MeshLambertMaterial({ color: 0x99aabb, transparent: true, opacity: 0.4 });
   }), false, 'never on a window');

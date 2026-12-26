@@ -4,9 +4,11 @@
 // and no floor pays for it with more than two lamps.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {realModels} from './real-models.mjs';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const log=console.log;console.log=console.info=console.warn=console.error=()=>{};
+await realModels();
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{sparePlaces,spareArea}=await import('../src/art/SparePlaces.js');
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c),s=.15,v=new THREE.Vector3();let used=0,things=0;
 assert.deepEqual(sparePlaces,['b1_dispatch_hub','b2_archive','ward_service_annex','first_campus_2f','first_campus_1f']);

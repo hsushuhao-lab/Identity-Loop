@@ -193,7 +193,8 @@ export class SecondCampus1F {
     CollisionFactory.addBox(this.colliders, 74, .6, -4.5, 2.7, 1.2, .9);
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:74,y:.73,z:-4.02,rotationY:0,code:'SEC-1',title:'1F 警衛駐守台',subtitle:'過橋、進出都要登記',header:'青嶺醫療中心 ｜ 第二院區'});
 
-    asset(art,'bench',[76.5,0,-2],[1,1,1],-Math.PI/2);
+    // Along the west wall, clear of the shuttle room's door. (It used to stand before the laundry.)
+    asset(art,'bench',[66.52,0,-.35],[1,1,1],Math.PI/2);
     asset(art,'plant',[67.3,0,1]);
     solid(art,this.gf.materials.metal,[72,.02,-7.85],[1.6,.04,.6]);
     solid(art,this.gf.materials.metal,[72,2.7,-8.22],[.42,.18,.12]);

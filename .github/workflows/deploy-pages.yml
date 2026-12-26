@@ -184,6 +184,7 @@ jobs:
           node scripts/test-spare-places.mjs
           node scripts/test-walking.mjs
           node scripts/test-roomy-ways.mjs
+          node scripts/test-door-fronts.mjs
           node scripts/test-ground-colour.mjs
           node scripts/test-greenery.mjs
           node scripts/test-room-life.mjs

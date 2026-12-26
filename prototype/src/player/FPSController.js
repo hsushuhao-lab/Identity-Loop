@@ -532,12 +532,28 @@ export class FPSController {
 
     target.y = this.position.y;
     this.autoMoveTarget = target;
+    this.goRound(target);
+  }
+
+  /** Something stands between here and there: walk round it, as one would. Set by the game: planWay(from,to). */
+  goRound(goal){
+    const from=this.position,far=Math.hypot(goal.x-from.x,goal.z-from.z),stop=this.autoMoveStopDistance;
+    const clear=(a,b,end=0)=>{const l=Math.hypot(b.x-a.x,b.z-a.z);for(let d=.12;d<l-end;d+=.12){const x=a.x+(b.x-a.x)*d/l,z=a.z+(b.z-a.z)*d/l;if(this.checkCollision(x,z)||tapBoundaryAt(this,x,z))return false;}return true;};
+    if(!this.planWay||far<=stop||clear(from,goal,stop))return;
+    const way=this.planWay({x:from.x,z:from.z},{x:goal.x,z:goal.z});
+    if(!way||way.length<2)return;
+    const points=way.slice(1),last=points.at(-1);
+    if(Math.hypot(last.x-goal.x,last.z-goal.z)>Math.max(stop,.5)+.3)return; // it would not lead there
+    if([from,...points].some((p,i,all)=>i&&!clear(all[i-1],p)))return;
+    this.tabletopPath=points.map(p=>new THREE.Vector3(p.x,from.y,p.z));
+    this.autoMoveTarget=this.tabletopPath.shift();this.autoMoveStopDistance=.12;
+    this.wayEnd={x:goal.x,z:goal.z,stop};
   }
 
   cancelAutoMove() {
     const wasWalking=this.autoMoveOrigin==='touch';
     this.autoMoveTarget = null;
-    this.tabletopPath=null;
+    this.tabletopPath=null;this.wayEnd=null;
     this.autoMoveFocus=null;this.autoMoveOrigin=null;this.autoMoveElapsed=0;this.autoMovePress=false;
     if(wasWalking)this.onInputState?.();
   }
@@ -564,6 +580,7 @@ export class FPSController {
     this.autoMoveStopDistance=picked.stopDistance;
     // A finger on a door means the door: it is opened as soon as it is in reach. Everything else waits for the button.
     if(picked.focus?.object.userData.doorLeaf){this.autoMovePress=true;this.autoMoveStopDistance=2.1;}
+    this.goRound(picked.point);
     return true;
   }
 
@@ -636,7 +653,8 @@ export class FPSController {
         this.autoMoveTarget.z - this.position.z
       );
       const distance = toTarget.length();
-      if (distance <= this.autoMoveStopDistance) {
+      const there=this.wayEnd&&Math.hypot(this.wayEnd.x-this.position.x,this.wayEnd.z-this.position.z)<=this.wayEnd.stop&&!this.tabletopPath?.length;
+      if (there || distance <= this.autoMoveStopDistance) {
         if(this.tabletopPath?.length)this.autoMoveTarget=this.tabletopPath.shift();
         else{
           const press=this.autoMovePress;

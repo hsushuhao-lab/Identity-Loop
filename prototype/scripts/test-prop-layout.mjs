@@ -23,10 +23,7 @@ const {HIDE_KINDS,installHidingSpots}=await import('../src/art/HidingSpots.js');
 const ZONES=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','skybridge',
   'second_campus_1f','second_campus_2f','second_campus_5f','phantom_6f','b1_dispatch_hub','b2_archive','ward_service_annex'];
 // Streamed furniture has no mesh here, so its measured size stands in for it.
-const STREAMED={
-  bench:[-.795,.03,-.278,.795,.843,.235],plant:[-.29,0,-.226,.29,1.3,.191],workDesk:[-.702,.01,-.363,.702,.76,.363],
-  officeChair:[-.302,.01,-.26,.302,1.012,.308],storageCabinet:[-.45,0,-.225,.45,1.8,.284]
-};
+const {FURNITURE}=await import('../src/art/FurnitureBodies.js'),STREAMED={plant:[-.29,0,-.226,.29,1.3,.191],...FURNITURE};
 const V=THREE.Vector3,B=THREE.Box3;
 
 let passed=0,failed=0;
@@ -217,6 +214,11 @@ for(const zoneId of ZONES){
     none(bad,'crowded notices');
   });
 
+  check(`${zoneId}: the index of the floors hangs over no picture, notice or button`,()=>{
+    const bad=[],boards=all.filter(piece=>/LandingDirectory/.test(piece.names)),hung=all.filter(piece=>!/LandingDirectory/.test(piece.names)&&!roomPart(piece)&&piece.box.min.y>.6&&piece.box.max.y<2.7&&Math.min(piece.size.x,piece.size.z)<.3);
+    for(const board of boards){const front=board.box.clone().expandByVector(new V(board.size.x<board.size.z?.12:.04,.03,board.size.x<board.size.z?.04:.12));for(const piece of hung)if(cuts(piece,front))bad.push(`${piece.names||piece.object.geometry.type} at ${flat(piece.box.getCenter(new V()))}`);}
+    none([...new Set(bad)],'things behind or on the index');
+  });
   check(`${zoneId}: lifts, doors and corridor mouths have 1.4 m clear`,()=>{
     const openings=[],core=CORE_ORIGINS[zoneId];
     if(core){

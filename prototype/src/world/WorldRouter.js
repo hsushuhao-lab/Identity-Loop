@@ -21,6 +21,7 @@ import { installHospitalSystems } from './shared/HospitalSystems.js';
 import {furnishNightRooms} from '../art/NightFurnishings.js';
 import {furnishWards} from '../art/WardComfort.js';
 import {furnishSparePlaces} from '../art/SparePlaces.js';
+import {embodyFurniture} from '../art/FurnitureBodies.js';
 import { batchStaticWardBeds } from '../art/StaticWardBeds.js';
 import {installHospitalSurfaceKit,finishHospitalLighting} from '../art/HospitalSurfaceKit.js';
 import {isMaterialSurfaceReady} from '../art/MaterialRegistry.js';
@@ -185,6 +186,7 @@ export class WorldRouter {
     installExplorationProps(this.activeZoneInstance,zoneId);
     furnishWards(this.activeZoneInstance);
     furnishSparePlaces(this.activeZoneInstance,zoneId);
+    embodyFurniture(this.activeZoneInstance);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
 
     // The new wards have an authored light plan. Do not multiply shader lights

@@ -36,7 +36,7 @@ for(const zoneId of Object.keys(WANT)){
   const boxes=zone.colliders.filter(b=>b?.isBox3&&!b.isEmpty()&&b.min.y<1.7&&b.max.y>.36);
   const radius=controller.playerRadius,step=.2;
   const over=(x,z)=>floors.some(b=>x>=b.min.x-.005&&x<=b.max.x+.005&&z>=b.min.z-.005&&z<=b.max.z+.005);
-  const blocked=(x,z,r)=>boxes.some(b=>{const dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);return dx*dx+dz*dz<r*r;});
+  const slim=radius-controller.hipRadius,blocked=(x,z,body)=>boxes.some(b=>{const r=b.max.y<1.25?body-slim:body,dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);return dx*dx+dz*dz<r*r;});
   // Everywhere a body of this width can get to on foot.
   const reach=(from,r,cell=step)=>{
     const key=(i,j)=>i+','+j,start=[Math.round(from[0]/cell),Math.round(from[1]/cell)],seen=new Set([key(...start)]),queue=[start];

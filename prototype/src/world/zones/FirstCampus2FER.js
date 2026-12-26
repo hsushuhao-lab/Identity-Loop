@@ -338,7 +338,7 @@ export class FirstCampus2FER {
     };
     this.zoneGroup.add(doctorChartHit);this.interactables.push(doctorChartHit);
     this.identityErDoctorCharting=doctorChartHit;
-    asset(this.art,'officeChair',[13,0,-7.45],[1,1,1],Math.PI);
+    asset(this.art,'officeChair',[12.42,0,-7.45],[1,1,1],Math.PI);
     wardrobe(this,this.art,'er','急診備品櫃',[10.2,0,-8.55],[.9,.9,.9],0);
     CollisionFactory.addBox(this.colliders,10.2,.82,-8.55,.81,1.64,.50);
     asset(this.art,'hospitalBed',[14.65,0,-6.2],[1.05,.95,.95],Math.PI/2);

@@ -4,13 +4,15 @@
 // nobody steering him round anything. node scripts/test-roomy-ways.mjs [floor,floor]
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {realModels} from './real-models.mjs';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=console.error=()=>{};
+await realModels();
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController,PLAYER_SPRINT_SPEED:RUN}=await import('../src/player/FPSController.js'),{HospitalSimulation}=await import('../src/core/HospitalSimulation.js');
 const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js'),{NavGuide}=await import('../src/art/NavGuide.js');
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c);router.hospitalSimulation=new HospitalSimulation({storage:null,runKey:'x'});
-const only=process.argv[2]?.split(','),show=process.argv.includes('--show');
+const only=process.argv.slice(2).find(a=>!a.startsWith('-'))?.split(','),show=process.argv.includes('--show');
 /** Metres of the way that lie closer than this to something are walked with care. */
 const NEAR=.40;let ways=0,metres=0,careful=0,slowest=0;const bad=[],tightest=[];
 for(const id of Object.keys(router.zones)){

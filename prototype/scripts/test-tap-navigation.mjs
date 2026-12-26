@@ -89,7 +89,7 @@ test('opaque walls occlude target selection and collision blocks a target after 
   assert.equal(f.c.handleTap(f.pointEvent([0,0,1])),false);
   f.root.remove(wall);assert(f.c.handleTap(f.pointEvent([0,0,1])));
   f.c.colliders.push(new THREE.Box3(new THREE.Vector3(-3,0,4.85),new THREE.Vector3(3,3,5.15)));f.tick(180);
-  assert(f.c.position.z>5.49);assert.equal(f.c.autoMoveTarget,null);
+  assert(f.c.position.z>5.15+f.c.playerRadius-.01);assert.equal(f.c.autoMoveTarget,null);
 });
 test('the desktop reticle, double-click and touch all respect the same wall',()=>{
   const {c,root,pointEvent}=fixture();
@@ -156,7 +156,7 @@ test('a paper beyond normal reach is approached around the counter edge without 
   assert.equal(f.c.autoMoveTarget,null);assert.equal(f.calls,0);
 });
 test('tap navigation stops before portal boundaries without crossing floors',()=>{
-  const f=fixture();assert(f.c.handleTap(f.pointEvent([0,0,1])));f.c.tapTravelBoundaries=[[[-1,-1,3],[1,3,4]]];f.tick(250);assert(f.c.position.z>4.39);assert.equal(f.c.autoMoveTarget,null);
+  const f=fixture();assert(f.c.handleTap(f.pointEvent([0,0,1])));f.c.tapTravelBoundaries=[[[-1,-1,3],[1,3,4]]];f.tick(250);assert(f.c.position.z>4+f.c.playerRadius+.04);assert.equal(f.c.autoMoveTarget,null);
   assert.equal(f.c.handleTap(f.pointEvent([0,0,3.5])),false);
 });
 test('hidden targets and gaps cannot be tapped into walkable destinations',()=>{

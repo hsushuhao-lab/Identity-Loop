@@ -2,13 +2,15 @@
 // lies behind furniture stays a corner, not a room. Headless. node scripts/test-free-floor.mjs
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {realModels} from './real-models.mjs';
 const context=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:t.length*20}):o[k]??(()=>({addColorStop(){}}))});
 globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=console.error=()=>{};
+await realModels();
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js');
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c),step=.15,cell=step*step;
 // m² one can walk to, and m² of free floor out of reach, as they are now. Rooms behind story locks count here.
-const NOW={first_campus_1f:[727,2.5],first_campus_2f:[580,0.0],first_campus_3f:[443,43.7],first_campus_8f:[264,0.0],skybridge:[205,0.0],b2_archive:[223,1.3],second_campus_1f:[507,0.0],phantom_6f:[127,0.8],b1_dispatch_hub:[372,0.4],ward_service_annex:[188,0.0],first_campus_4f:[619,0.0],second_campus_std:[475,0.0],second_campus_4f_story:[422,1.8],second_campus_5f:[452,0.0],second_campus_2f:[282,21.6]};
+const NOW={first_campus_1f:[727,2.5],first_campus_2f:[573,0.0],first_campus_3f:[438,40.9],first_campus_8f:[264,0.0],skybridge:[205,0.0],b2_archive:[223,1.3],second_campus_1f:[504,0.0],phantom_6f:[127,0.8],b1_dispatch_hub:[365,0.4],ward_service_annex:[194,0.3],first_campus_4f:[619,0.0],second_campus_std:[475,0.0],second_campus_4f_story:[421,1.8],second_campus_5f:[452,0.0],second_campus_2f:[281,21.6]};
 const bad=[];let total=0;
 for(const id of Object.keys(router.zones)){
   const zone=router.loadZone(id),box=new THREE.Box3();c.position.y=1.7;zone.zoneGroup.updateMatrixWorld(true);

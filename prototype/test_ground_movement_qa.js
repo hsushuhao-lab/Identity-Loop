@@ -14,7 +14,7 @@ function player(floors,position=[0,1.7,0]){
 }
 const edge=player([plane(0,0,0,4,4)]);
 for(let i=0;i<60;i++)edge.moveWithCollision(.1,0);
-assert.ok(edge.position.x<=1.73,'Player walks beyond supported floor');
+assert.ok(edge.position.x<=2-edge.playerRadius*.8+.01,'Player walks beyond supported floor');
 const stairs=player([plane(0,0,0,2,2),plane(2,-.15,0,2,2),plane(4,-.30,0,2,2)]);
 for(let i=0;i<40;i++)stairs.moveWithCollision(.1,0);
 assert.ok(stairs.position.x>3.8,'Cannot descend bounded steps');

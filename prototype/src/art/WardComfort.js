@@ -73,34 +73,36 @@ const bedCurtain=(long,toward,n)=>s=>{
 
 export function furnishWards(zone){
   if(!zone.bedAreas?.length)return null;
-  const root=new THREE.Group();root.name='WardComfort';zone.zoneGroup.add(root);const glows=[];let n=0;
+  const root=new THREE.Group();root.name='WardComfort';zone.zoneGroup.add(root);const glows=[];let n=0,fitted=[];
   const solid=(x,z,w,d,h)=>zone.colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,h,z+d/2)));
   const model=(key,draw,x,z,yaw=0,y=0)=>{const m=addModel(root,key,draw);m.position.set(x,y,z);m.rotation.y=yaw;m.name='WardComfort_'+key;m.raycast=()=>{};return m;};
+  /** What hangs on the walls of a room or lies on its floor is one piece with it: seventeen wards are not two hundred things to draw. */
+  const fit=(key,draw,x,z,yaw=0,y=0)=>fitted.push([key,draw,x,z,yaw,y]);
   const taken=(x,z)=>(zone.interactables||[]).some(o=>{if(!o?.isObject3D)return false;const p=o.getWorldPosition(new THREE.Vector3());return Math.hypot(p.x-x,p.z-z)<.55;})||zone.colliders.some(b=>b.min.x<x+.20&&b.max.x>x-.20&&b.min.z<z+.18&&b.max.z>z-.18&&b.max.y>.2&&b.min.y<.7);
   zone.zoneGroup.updateMatrixWorld(true);
   for(const room of zone.roomAreas){
     const beds=zone.bedAreas.filter(b=>b.roomId===room.id);if(room.kind!=='ward'||!beds.length)continue;
     const [x1,z1,x2,z2]=room.rect,w=x2-x1,d=z2-z1,cx=(x1+x2)/2,cz=(z1+z2)/2,[dx,,dz]=room.door,number=Number(room.id),seed=number*3+1;
     const plants=new Growth(),door=dx===x1?{side:'west',at:dz-cz}:dx===x2?{side:'east',at:dz-cz}:dz===z1?{side:'north',at:dx-cx}:{side:'south',at:dx-cx};
-    model('lower-'+w+'-'+d+'-'+door.side+door.at.toFixed(1),lowerWall(w,d,door),cx,cz);
+    fit('lower-'+w+'-'+d+'-'+door.side+door.at.toFixed(1),lowerWall(w,d,door),cx,cz);
     if(NIGHT.has(room.id)){
-      const wide=w>4.5?1.7:1.5,shut=number%4===1;model('window-'+wide+'-'+(shut?1:0)+'-'+number%3,window_(wide,shut,number%3),cx,z1+.10);
+      const wide=w>4.5?1.7:1.5,shut=number%4===1;fit('window-'+wide+'-'+(shut?1:0)+'-'+number%3,window_(wide,shut,number%3),cx,z1+.10);
       const pane=new THREE.Mesh(new THREE.PlaneGeometry(wide,1.22),new THREE.MeshBasicMaterial({map:outside(),color:0x9fb0b4}));pane.position.set(cx,1.59,z1+.112);pane.name='WardComfort_Night';pane.raycast=()=>{};root.add(pane);
     }
     // Between the two heads at the wall there is room for their lockers.
     const [a,b]=[...beds].sort((p,q)=>p.position[2]-q.position[2]||p.position[0]-q.position[0]),near=a.position[2]-1.02-z1<.5;
     for(const bed of beds){
       const [bx,,bz]=bed.position,left=bx<cx,wall=left?x1+.10:x2-.10,lit=(number+n)%7===2;n++;
-      model('bedside-'+(lit?1:0),bedside(lit),wall,bz-.55,left?0:PI);if(lit)glows.push([wall+(left?.27:-.27),1.36,bz-.55+(left?.12:-.12)]);
-      if(bed.id!=='408C'&&bed.id!=='404A'&&n%3)model('slippers-'+n%4,slippers([0x5f6f7a,0x7a4a44,0x4f6257,0x8a7d62][n%4]),left?bx+.66:bx-.66,bz-.2+.5*rnd(n),(rnd(n*3)-.5)*.8+(left?H:-H));
+      fit('bedside-'+(lit?1:0),bedside(lit),wall,bz-.55,left?0:PI);if(lit)glows.push([wall+(left?.27:-.27),1.36,bz-.55+(left?.12:-.12)]);
+      if(bed.id!=='408C'&&bed.id!=='404A'&&n%3)fit('slippers-'+n%4,slippers([0x5f6f7a,0x7a4a44,0x4f6257,0x8a7d62][n%4]),left?bx+.66:bx-.66,bz-.2+.5*rnd(n),(rnd(n*3)-.5)*.8+(left?H:-H));
     }
     const put=(x,z,yaw)=>{if(taken(x,z))return false;const key=seed+n*7;model('locker-'+key%12+'-'+(2+key%2),locker(key%12,2+key%2),x,z,yaw);solid(x,z,.43,.39,.77);n++;return true;};
-    if(near)for(const s of [-1,1])if(put(cx+s*(w>4.5?.56:.23),z1+.32,0)&&(n+number)%3===0){const x=cx+s*(w>4.5?.56:.23);azalea(plants,x-.02,.90,z1+.34,.085,n,pick([TONES.rose,TONES.cream,TONES.salmon],n),1.6);model('vase',q=>{q.of('plain');q.lathe(0,0,0,[[.030,0],[.042,.02],[.038,.09],[.028,.13],[.034,.145]],0x6f8f97,undefined,14);q.of();},x-.02,z1+.34,0,.755);}
+    if(near)for(const s of [-1,1])if(put(cx+s*(w>4.5?.56:.23),z1+.32,0)&&(n+number)%3===0){const x=cx+s*(w>4.5?.56:.23);azalea(plants,x-.02,.90,z1+.34,.085,n,pick([TONES.rose,TONES.cream,TONES.salmon],n),1.6);fit('vase',q=>{q.of('plain');q.lathe(0,0,0,[[.030,0],[.042,.02],[.038,.09],[.028,.13],[.034,.145]],0x6f8f97,undefined,14);q.of();},x-.02,z1+.34,0,.755);}
     // The two beds nearer the door: a locker and a curtain behind the head, where no door is.
     for(const bed of beds.filter(q=>Math.abs(q.position[2]-a.position[2])>1||!near)){
       const [bx,,bz]=bed.position,left=bx<cx,wall=left?x1+.10:x2-.10,back=bz-1.02;if(door.side===(left?'west':'east')&&Math.abs(back-.3-dz)<1.15)continue;
-      model('curtain-'+(w>4.5?1:0)+(left?'l':'r')+n%5,bedCurtain(w>4.5?1.55:1.38,left?1:-1,n%5),wall,back-.05);n++;
-      if(!near&&bed.position[2]-a.position[2]<1)put(wall+(left?.23:-.23),back-.32,0); // in the corner behind the head, where nobody passes
+      fit('curtain-'+(w>4.5?1:0)+(left?'l':'r')+n%5,bedCurtain(w>4.5?1.55:1.38,left?1:-1,n%5),wall,back-.05);n++;
+      if(!near&&bed.position[2]-a.position[2]<1)[.32,.60,.88].some(d=>put(wall+(left?.23:-.23),back-d,0)); // in the corner behind the head, where nobody passes
     }
     if(!near){ // the long rooms have a corner for whoever stays the night
       const free=(x,z)=>!taken(x,z),seat=(x,yaw)=>{if(free(x,z1+.60)){model('family-chair',K.chair,x,z1+.60,yaw);solid(x,z1+.60,.46,.46,.9);}};
@@ -110,6 +112,8 @@ export function furnishWards(zone){
       if(px!==undefined){model('ward-pot',q=>{q.of('paint');q.lathe(0,0,0,[[.11,0],[.12,.01],[.155,.24],[.17,.245],[.17,.29],[.15,.29]],0x7c5138,undefined,16);q.of('rubber');q.cylinder(0,.26,0,.145,.145,.02,0x2a211a);q.of();},px,pz);solid(px,pz,.34,.34,.5);(number%2?fern:snake)(plants,px,.27,pz,number%2?.40:.66,number,number%2?22:12);}
     }
     if(plants.index.length)root.add(plants.mesh('WardComfort_Plants_'+room.id));
+    const parts=fitted;fitted=[];
+    const one=model('fittings-'+room.id+'-'+x1,s=>{for(const [,draw,x,z,yaw,y] of parts){const from=s.mark();draw(s);s.turn(from,x-cx,y,z-cz,yaw);}},cx,cz);one.userData.parts=parts.map(([key,,x,z])=>({key,x,z}));
   }
   if(glows.length){ // the lamps somebody has left on
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(glows.flat(),3));
