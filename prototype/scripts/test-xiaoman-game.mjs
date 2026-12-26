@@ -63,7 +63,7 @@ pass('two hands, one question, one name; kept with the shift, and never a price'
 // 4. She is the one who says the player's name back, after it is signed and never before.
 {
   const panel=read('ui/SignOutPanel.js'),sign=panel.slice(panel.indexOf('  sign(){'),panel.indexOf('  // The shift is over and saved.'));
-  assert(sign.indexOf("this.judge().code!=='OK'")<sign.indexOf('heardBy(this.manager.runSave,this.name)'));assert.equal(panel.split('heardBy(').length,2);assert.doesNotMatch(panel,/writtenPieces|XIAOMAN/);
+  assert(sign.indexOf("this.judge().code!=='OK'")<sign.indexOf('heardBy(run,this.name)'));assert.equal(panel.split('heardBy(').length,2);assert.doesNotMatch(panel,/writtenPieces|XIAOMAN/);
   const m=shift('LI'),of=actor=>questionsFor(m.runSave,actor).find(q=>q.id.endsWith(':hands'));
   for(const actor of ['lin','cleaner'])assert(!of(actor));
   X.findTrace(m,'photo');for(const actor of ['lin','cleaner']){const q=of(actor);assert.equal(q.label,'玻璃上的小手印是誰的？');assert(len(q.reply)<=62,q.reply);assert.equal(askWitness(m,actor,q),q.reply);}

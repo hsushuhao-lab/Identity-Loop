@@ -113,7 +113,7 @@ for(const file of [...files('src/'),'index.html','style.css']){
   if(file==='src/story/NightPromises.js')text=text.replace('/小滿|車票|','/車票|');
   // 小滿 is number seventeen, who waits in the hall and asks for names (Xiaoman.js). She may be named there, at
   // the glass, and by the two who say who number seventeen is; her drawings, keepsakes and rules stay away.
-  if(/story\/Xiaoman\.js$|Glass(Visitor|Invitation)\.js$|ScareLibrary\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
+  if(/story\/Xiaoman\.js$|Glass(Visitor|Invitation)\.js$|ScareLibrary\.js$|DialoguePortrait\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
   if(file==='src/story/WitnessQuestions.js')text=text.replace('工務組的。小滿以前住過院','工務組的。').replace('家屬。小滿不知道','家屬。');
   for(const phrase of REMOVED){
     if(text.includes(phrase))fail(`${file}: 「${phrase}」 is back`);
@@ -148,7 +148,7 @@ for(const evidence of [{},{'4b:family':{}},{'4b:family':{},'4b:bed404':{}}]){
 // Every row the notebook can show has its reason, and no reason is left without a row.
 const {SIDE_TIES}=await import('../src/story/NightQuestions.js');
 const director=readFileSync(new URL('src/story/IdentityRouteDirector.js',root),'utf8');
-const rows=new Set([...director.matchAll(/id:'([\w-]+)',state:'optional'/g)].map(match=>match[1]).concat(['side-rain','side-switchboard','side-guard','side-desk']));
+const rows=new Set([...director.matchAll(/id:'([\w-]+)',state:'optional'/g)].map(match=>match[1]).concat(['side-rain','side-switchboard','side-guard','side-desk','side-order']));
 assert.deepEqual([...rows].sort(),Object.keys(SIDE_TIES).sort());
 // The free walk tells the same night: every place it opens at has words on the line, and none of the four is named.
 const {leads,signals}=await import('../src/story/OpenCase.js');

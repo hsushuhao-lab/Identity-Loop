@@ -12,7 +12,9 @@ import {firstWorldSurface} from '../player/TapDestination.js';
 import {dressAs} from './PeopleSkin.js';
 
 // Made in Blender: scripts/blender-people. The others are still the figure itself.
-const MODELLED=new Set(['lin','watch','office','resident','bridge','triage','ward5','mother','outpatient','pharmacist','salon']);
+// Not the one who is suddenly behind the player: he is to stay as he is (docs/narrative-v3/keep.md).
+const MODELLED=new Set(['lin','watch','office','resident','bridge','triage','ward5','mother','outpatient','pharmacist','salon',
+  'volunteer','admin','log','rounds','technician','clerk','cleaner','history','monitor','second','er','patient']);
 /** Who has a sheet of paper in the left hand: the fingers under it, the thumb on top. */
 export const HOLDS=Object.freeze([{twist:1.9,hand:{pose:{index:[-.20,.04,.04,.10],middle:[-.18,.05,.05,.03],ring:[-.14,.06,.06,-.04],little:[-.10,.08,.08,-.12],thumb:[.66,.30,.20,0]}}},{twist:1.2}]);
 /** On the open palm (it looks along -Z, the thumb is on the -X side), a little steeper than the hand, the near edge under
@@ -381,7 +383,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    clerk:[-.024,.48,.04,.94],salon:[-.046,.74,.05,1.02],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
  let time=shift,attention=0,lastBlink=0,tension=0;
- const model=(!pose.apparition||pose.film)&&modelOf(id,faceId,name),person=model?dressAs(root,rig,model,{reach:!!paper,onReady(dressed){
+ const model=(!pose.apparition||pose.film)&&modelOf(id,faceId,name),person=model?dressAs(root,rig,model,{reach:!!paper||!!pose.pushing,onReady(dressed){
    if(paper)layInHand(paper,dressed.getObjectByName('WristL'));
    hit.scale.set(1.25,1.9,1.25);hit.position.y=.93;}}):null;
  return (dt,p,speaking,avoiding,flinch=0)=>{

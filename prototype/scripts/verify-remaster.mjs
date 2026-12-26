@@ -8,7 +8,8 @@ const dist=process.argv[2];
 const manifest=JSON.parse(await readFile('public/assets/asset-integrity.json','utf8'));
 for(const key of ['room316','station4','guardDesk','guard','emergency2','gallery8','wardRooms','bridgeWatch',
   'person-lin','person-watch','person-resident','person-office','person-bridge','person-stalker',
-  'person-triage','person-ward5','person-mother','person-outpatient','person-pharmacist','person-salon']){
+  'person-triage','person-ward5','person-mother','person-outpatient','person-pharmacist','person-salon',
+  'person-volunteer','person-admin','person-log','person-rounds','person-technician','person-clerk','person-cleaner','person-history','person-monitor','person-second','person-er','person-patient']){
   const file=key+'.glb',path='remaster/'+file;
   const bytes=await readFile('public/assets/'+path);
   const report=await validateBytes(bytes,{uri:file});

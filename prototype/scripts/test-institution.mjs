@@ -68,11 +68,14 @@ pass('the order waits on the computers that are there anyway');
 {
   const role='ZHANG',rig=()=>{
     const m=shift(role);while(m.route.indexOf(m.currentRouteStep)/m.route.length<.5)m.completeRouteStep(m.currentRouteStep);
+    m.runSave.orders={o1:'signed',o2:'signed',o3:'signed',o4:'refused'};m.runSave.ordersCalled=1;
     const log=[],stalker={active:false,cooldown:0,trigger:id=>{log.push(id);return {ok:log.filter(x=>x==='hunt').length>=2};}},scares={cooldown:3},controller={enabled:true,resetInput(){},cancelAutoMove(){}};
     const ui={dialogueSequence:null,answer:'onPrimary',showDialogue(lines,done){log.push(lines.map(l=>l.speaker+l.text).join());done();},showSubtitle(who,text){log.push(who+text);},openStoryChoice(o){this[0]=o;o[this.answer]();},closeStoryChoice(){}};
     const phone=new NightPhone({manager:m,director:{step:m.currentRouteStep,busy:false,renderObjective(){}},ui,controller,sound:{playPhoneRingPattern(){log.push('ring');}},worldRouter:{activeZoneId:'first_campus_1f'},stalker:()=>stalker,scares:()=>scares,doc:globalThis.document});
     return {m,log,stalker,scares,controller,ui,phone,step:s=>{for(let t=0;t<s;t+=.1)phone.update(.1);}};
   };
+  // An order nobody came for is announced when it is quiet, once, and so is what the hospital calls the player.
+  {const r=rig();r.m.runSave.orders={};r.m.runSave.ordersCalled=0;r.step(8);assert.deepEqual(r.log.filter(x=>/^(終端|廣播)/.test(x)),['終端'+B.ORDER_TEXT.late,'廣播'+B.CALLED[1].text]);}
   // Nothing rings into a conversation or a chase; left alone it stops, and that is all.
   let r=rig();r.ui.dialogueSequence={};r.step(60);assert.deepEqual(r.log,[]);r.ui.dialogueSequence=null;r.stalker.active=true;r.step(60);assert.deepEqual(r.log,[]);r.stalker.active=false;
   r.step(PHONE.calm+1);assert.equal(r.log.filter(x=>x==='ring').length>=1,true);assert(r.phone.ringing);assert(r.controller.enabled,'one can walk on while it rings');r.step(PHONE.ring+1);assert.equal(r.phone.ringing,null);assert.equal(r.m.runSave.calls.c3,'missed');assert(r.log.some(x=>x.includes('電話響到停了')));r.step(60);assert(!r.phone.ringing,'not twice');

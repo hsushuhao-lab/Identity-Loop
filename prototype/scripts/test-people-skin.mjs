@@ -22,12 +22,13 @@ const settle=(root,scene)=>{root.updateMatrixWorld(true);for(const m of meshes(s
 const lowest=scene=>{let y=9;const cloth=meshes(scene).find(m=>/Cloth|OnDuty/.test(m.name));points(cloth,3,p=>{y=Math.min(y,p.y);});return y;};
 
 // 1. Standing and walking about, each as tall as he is, none in the floor and none above it.
-const tall={lin:[1.60,1.72],watch:[1.70,1.80],resident:[1.72,1.82],office:[1.72,1.84],bridge:[1.74,1.84],triage:[1.60,1.72],ward5:[1.60,1.74],mother:[1.52,1.66],outpatient:[1.64,1.78],pharmacist:[1.56,1.70],salon:[1.52,1.68]};let worst=0;
+const tall={lin:[1.60,1.72],watch:[1.70,1.80],resident:[1.72,1.82],office:[1.72,1.84],bridge:[1.74,1.84],triage:[1.60,1.72],ward5:[1.60,1.74],mother:[1.52,1.66],outpatient:[1.64,1.78],pharmacist:[1.56,1.70],salon:[1.52,1.68],
+  volunteer:[1.50,1.66],admin:[1.54,1.70],log:[1.64,1.80],rounds:[1.62,1.78],technician:[1.64,1.80],clerk:[1.52,1.68],cleaner:[1.50,1.68],history:[1.56,1.72],monitor:[1.64,1.80],second:[1.68,1.84],er:[1.68,1.84],patient:[1.58,1.74]};let worst=0;
 for(const [who,[low,high]] of Object.entries(tall)){
   const pose={apparition:true,distance:0,heading:0};addStaff(null,[who==='resident'?'er':who,'','',0,0,0,0x888888],false,0,pose);
   const root=pose.root,rig=buildEquipmentAttendant(new THREE.Group());rig.hips.removeFromParent();root.add(rig.hips);const scene=await model('person-'+who),wear=wearOn(root,rig,scene);
   for(const n of ['Neck','Head','Jaw','EyeL','EyeR','LidL','LidR','ArmL','ArmR','WristL','WristR','Digit3Rc','ThumbL','FootL','FootR'])assert(scene.getObjectByName(n)?.isBone,who+' '+n);
-  if(['resident','office','outpatient','pharmacist'].includes(who))assert(scene.getObjectByName('CoatFL')&&meshes(scene).some(m=>m.name==='Person_Coat'),who+' has his coat');
+  if(['resident','office','outpatient','pharmacist','second','er'].includes(who))assert(scene.getObjectByName('CoatFL')&&meshes(scene).some(m=>m.name==='Person_Coat'),who+' has his coat');
   let z=0;for(let t=0;t<4;t+=DT){
     if(t>1.5)z-=.64*DT;rig.update(DT,{z,mode:'patrol'},null,{heading:0});wear(DT,{lids:t%1,jaw:.5});if(Math.round(t/DT)%9)continue;settle(root,scene);
     const y=lowest(scene);worst=Math.max(worst,Math.abs(y));assert(Math.abs(y)<.030,`${who} at ${t.toFixed(1)} s: soles at ${y.toFixed(3)}`);
@@ -65,4 +66,4 @@ const masked=()=>{settle(f.root,him);const m=him.getObjectByName('Mask').getWorl
 for(let t=0;t<2;t+=DT)f.pose(DT,{mode:'stand'});wear(DT,state);const on=masked();f.unmask(1);wear(DT,state);const off=masked();assert(on-off>.10,'the mask comes down '+(on-off).toFixed(3));
 // 4. The guard at the desk downstairs wears it too, in the films.
 const g={apparition:true,film:true,distance:0,heading:0};addStaff(null,['log','王世榮','',0,0,0,0x444444],false,0,g);assert(g.root&&g.head);
-console.log=say;console.log(`PASS eleven people within ${(worst*1000).toFixed(0)} mm of the floor, his hands within ${(hand*1000).toFixed(0)} mm, his soles never more than ${(sole*1000).toFixed(0)} mm into the floor, the mask down ${((on-off)*100).toFixed(0)} cm`);process.exit(0);
+console.log=say;console.log(`PASS ${Object.keys(tall).length} people within ${(worst*1000).toFixed(0)} mm of the floor, his hands within ${(hand*1000).toFixed(0)} mm, his soles never more than ${(sole*1000).toFixed(0)} mm into the floor, the mask down ${((on-off)*100).toFixed(0)} cm`);process.exit(0);

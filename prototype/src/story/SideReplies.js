@@ -10,7 +10,7 @@ import { testimony } from './NightInterviews.js';
 import { reviewDossier } from './WardTape.js';
 import { backupVoice } from './WardWitnesses.js';
 import { storyStep } from './StoryScript.js';
-import { ORDER_TEXT, answerOrder, closeLate, dueOrder } from './BedOrders.js';
+import { ORDER_TEXT, answerOrder, dueOrder } from './BedOrders.js';
 import { bridgeReply, callsAnswered, lastLine, lineReport, offerLastLine, offerRainPhrase, offerSwitchboard, rainPhrase } from './NightPromises.js';
 
 export const SIDE_IDS=Object.freeze({
@@ -212,7 +212,6 @@ export class SideThreads {
   /** The reply on the bridge: heard while walking, never in the way of the middle. */
   tick(){
     const d=this.director;
-    if(this.quiet===false&&closeLate(d.manager)){d.uiManager.showSubtitle('終端',ORDER_TEXT.late,5200);d.renderObjective();}
     if(d.worldRouter.activeZoneId!=='skybridge'||d.busy||d.hunting||!d.controller.enabled||d.uiManager.dialogueSequence)return;
     const {x}=d.controller.position;
     if(x>56.5||x<44)return;

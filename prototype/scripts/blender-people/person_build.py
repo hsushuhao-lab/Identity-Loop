@@ -7,7 +7,7 @@ ID=sys.argv[1];who=PEOPLE[ID];clean();rng=np.random.default_rng(sum(map(ord,ID))
 W,q,C0,p2,Y=fit_face(who);MOOD={'lin':{'mouth-corner-puller':.12,'eyebrows-left-inner-up':.2,'eyebrows-right-inner-up':.2}}.get(ID,{});P0=shape(W);fl=floor_of(P0);V0=metres(P0,fl);H=V0[:BODY,2].max();D,Wt,pos,tone=portrait(ID,who,V0,q,C0,p2,Y,R)
 if MOOD:
     P1=shape(W|{'expression/units/asian/'+k:v for k,v in MOOD.items()});V0=metres(P1,fl);P0=P1
-DOCTOR=ID in('resident','office','stalker','outpatient','pharmacist');names,JN,W0,hand,J=skeleton(P0,V0,fl,DOCTOR or ID=='salon',ID=='stalker')
+DOCTOR=ID in('resident','office','stalker','outpatient','pharmacist','second','er');names,JN,W0,hand,J=skeleton(P0,V0,fl,DOCTOR or ID=='salon',ID=='stalker')
 if ID=='stalker':JN['Mask']=('Head',np.array([0,JN['Head'][1][1],H-.122]))
 only=lambda **k:np.array([k.get(n,0.) for n in names])
 def load(entry,P):
@@ -67,13 +67,43 @@ import bmesh
 def open_collar(z0,w,zt,patch,tip=.104,wide=.050):
     """A collar worn open: two points lying on the chest beside the V, one piece round the back of the neck."""
     n=J('neck01')
+    def neck(a): # how thick it is there, seen from the middle
+        d=np.array([math.sin(a),-math.cos(a),0]);h=sew.cast(np.array([0,n[1]+.004,n[2]+.006])+d*.3,-d,bare);return float(np.hypot(h[0][0],h[0][1]-n[1]-.004)) if h else .06
     for sg in(-1,1):
         def front(u,v,sg=sg):
             a=np.array([w*(.42+.58*u),z0+(zt-z0)*(.42+.58*u)-.010]);b=np.array([tip-.010*u,z0+.020+(n[2]-.026-z0-.020)*u]);p=a*(1-v)+b*v;return (sg*p[0],-1,p[1]),(0,1,0),.0020*(1-v)*u
         sew.sheet(f'point{sg}',12,7,front,.0042,patch,10.,.0022,sg>0,None,both)
         def back(u,v,sg=sg):
-            a=.95+(math.pi-.95)*u;d=np.array([sg*math.sin(a),-math.cos(a)]);r=.058+.012*abs(math.sin(a))+wide*v;p=np.array([d[0]*r,n[1]+.004+d[1]*r,n[2]-.002-.030*v]);k=np.array([d[0]*.62,d[1]*.62,.78]);k/=np.linalg.norm(k);return p+k*(.045+.10*u),-k,.004*(1-v)
+            a=1.12+(math.pi-1.12)*u;d=np.array([sg*math.sin(a),-math.cos(a)]);r=max(.058+.012*abs(math.sin(a)),neck(sg*a)+.007)+wide*v;p=np.array([d[0]*r,n[1]+.004+d[1]*r,n[2]-.002-.030*v-.022*(1-u)**3]);k=np.array([d[0]*.62,d[1]*.62,.78]);k/=np.linalg.norm(k);return p+k*(.045+.10*u),-k,.004*(1-v)
         sew.sheet(f'fall{sg}',14,6,back,.0044,patch,10.,.0022,sg<0,None,both)
+def flowers(c,m,size=(.013,.019),gap=.044,seed=404,rose=(176,120,112),pale=(196,168,142),leaf=(92,92,58,215),share=.55):
+    """Flowers strewn over a cloth, each five petals and two leaves."""
+    y_,x_=np.where(m);d=np.linalg.norm(np.diff(np.where(m[...,None],pl[...,:3],np.nan),axis=1),axis=2);px=1/np.nanmedian(d[d>0]);K=3;I=Image.new('RGBA',(N1*K,N1*K),(0,0,0,0));g=ImageDraw.Draw(I);r_=np.random.default_rng(seed);spots=[]
+    for _ in range(9000):
+        i=r_.integers(len(x_));p=(x_[i],y_[i])
+        if all((p[0]-a)**2+(p[1]-b)**2>(px*gap)**2 for a,b in spots):spots.append(p)
+    for x,y in spots:
+        s=px*r_.uniform(*size)*K;t=r_.uniform(0,6.28);x*=K;y*=K;red=r_.random()<share;tint=np.array(rose if red else pale)*r_.uniform(.80,1.02)
+        for k in range(2):
+            a=t+2.1+k*1.9+r_.uniform(-.3,.3);q=[(x+math.cos(a)*s*l-math.sin(a)*s*o,y+math.sin(a)*s*l+math.cos(a)*s*o) for l,o in((.7,0),(1.15,.28),(1.75,.05),(1.15,-.25))];g.polygon(q,fill=leaf)
+        for k in range(5):
+            a=t+k*2*math.pi/5;cx,cy=x+math.cos(a)*s*.62,y+math.sin(a)*s*.62;pts=[(cx+math.cos(a)*math.cos(b)*s*.50-math.sin(a)*math.sin(b)*s*.40,cy+math.sin(a)*math.cos(b)*s*.50+math.cos(a)*math.sin(b)*s*.40) for b in np.linspace(0,6.28,14,endpoint=False)];g.polygon(pts,fill=(*(tint*r_.uniform(.88,1.06)).clip(0,255).astype(int).tolist(),235));g.line([(x,y),(x+math.cos(a)*s*.85,y+math.sin(a)*s*.85)],fill=(126,76,78,150),width=K)
+        g.ellipse([x-s*.2,y-s*.2,x+s*.2,y+s*.2],fill=(150,112,62,255))
+    f=np.asarray(I.resize((N1,N1),Image.LANCZOS)).astype(float)/255;a=f[...,3:]*m[...,None];shade_=np.minimum(np.exp(detail*1.35+crease*.46+weave*.03),1.3)[...,None];return c*(1-a)+f[...,:3]*shade_*a
+def tee(z0,w,zt,patch='white'):
+    """What is worn under an open collar."""
+    n=J('neck01')[2];sew.sheet('tee',14,10,lambda u,v:(((u-.5)*2*(w*1.05)*(1-.62*v),-1,n-.030-v*(n-.030-z0+.030)-.016*(1-(2*u-1)**2)*(1-v)),(0,1,0),0),.0030,patch,10.,.0012,True,None,bare)
+def lanyard(low,patch='lining',half=.0062):
+    """A band round the neck, meeting low on the chest, with a card on it."""
+    n=J('neck01')
+    for sg in(-1,1):
+        path=[(sg*.066,n[2]-.012),(sg*.074,n[2]-.060),(sg*.060,n[2]-.130),(sg*.030,low+.045),(sg*.003,low)];zs=np.linspace(low,path[0][1],60);xs=np.interp(zs,[p[1] for p in path][::-1],[p[0] for p in path][::-1]);xs=np.convolve(np.pad(xs,9,'edge'),np.ones(19)/19,'valid');xs=xs-xs[0]+.003
+        def at(u,v,sg=sg):z=path[0][1]+(low-path[0][1])*v;return (np.interp(z,zs,xs)+(u-.5)*2*half,-1,z),(0,1,0),0
+        sew.sheet(f'band{sg}',2,22,at,.0078,patch,20.,.0012,True,None,both)
+    sew.badge(0,low-.030)
+def shirt_front(z0,n=5,gap=.072,patch='edge',button='white',wide=.028):
+    sew.sheet('placket',4,26,lambda u,v:(((u-.5)*wide,-1,z0-.006-v*(z0-hz-.030)),(0,1,0),0),.0024,patch,12.,.0014,True)
+    for k in range(n):p,m=sew.on(0,z0-.016-gap*k,off=.0052);sew.disc(p,m,.0058,.0028,button)
 def printed(ob):
     """Cut from the same cloth as what lies under it: the print runs on."""
     ix=[i for i,c in enumerate(cls) if c!=1];t_=tree(SV,[SF[i] for i in ix]);me=ob.data;lay=me.uv_layers[0].data
