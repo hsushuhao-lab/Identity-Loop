@@ -57,13 +57,15 @@ def fit_face(who,rounds=7,ridge=2.6):
     Dt=np.zeros((len(names),len(P0),3),'f4')
     for k,n in enumerate(names):
         for t in M[n]:i,d=target(t);Dt[k,i]+=d
-    Dm=np.stack([Dt[...,0],-Dt[...,2],Dt[...,1]],2)*.1;x=np.zeros(len(names));q=np.array([0,0,0,1000.,Y[:4,0].mean(),Y[:4,1].mean(),.55]);fl=floor_of(P0);V0=metres(P0,fl);H=V0[:BODY,2].max();C0=np.array([0,V0[MV['eyes'][0],1]+.05,V0[MV['eyes'],2].mean()])
+    Dm=np.stack([Dt[...,0],-Dt[...,2],Dt[...,1]],2)*.1;x=np.zeros(len(names));nod=who.get('nod',0);q=np.array([nod,0,0,1000.,Y[:4,0].mean(),Y[:4,1].mean(),.55]);fl=floor_of(P0);V0=metres(P0,fl);H=V0[:BODY,2].max();C0=np.array([0,V0[MV['eyes'][0],1]+.05,V0[MV['eyes'],2].mean()])
     def edges(V,q):
-        px,_=project(V[SIDE],q,C0);idx=np.where(SIDE)[0];o=[];y=[]
+        side=SIDE&(V[:,2]>V[MV['chin'][0],2]-.012) if nod else SIDE # bowed, the shoulders stand beside the jaw
+        px,_=project(V[side],q,C0);idx=np.where(side)[0];o=[];y=[]
         for row,l,r in who['sides']:
             m=np.where(abs(px[:,1]-row)<5)[0]
             if len(m):o+=[idx[m[px[m,0].argmin()]],idx[m[px[m,0].argmax()]]];y+=[l,r]
         return o,y
+    if nod:wt[[i for i,v in enumerate(ids) if v in MV['lobes']]]=.08 # a bowed head: a known angle, an ordinary lens, and the ears tell nothing
     # what is under the hair is not to be guessed at from the jaw
     stiff=np.array([4. if n.startswith('head/') else 1. for n in names])
     for it in range(rounds):
@@ -71,7 +73,7 @@ def fit_face(who,rounds=7,ridge=2.6):
         def res(q):
             p,_=project(V[I],q,C0);r=(p-np.r_[Y,np.c_[ey,np.zeros(len(ey))]] if ed else p-Y);
             if ed:r[len(ids):,1]=0
-            return np.concatenate([(r*np.r_[wt,np.full(len(ed),.8)][:,None]).ravel(),[(q[6]-.55)*30,q[0]*25,q[1]*40,q[2]*20]])
+            return np.concatenate([(r*np.r_[wt,np.full(len(ed),.8)][:,None]).ravel(),[*(((q[6]-.55)*30,q[0]*25) if not nod else ((q[6]-.8)*160,(q[0]-nod)*160)),q[1]*40,q[2]*20]])
         st=np.array([1e-4,1e-4,1e-4,1e-1,1e-2,1e-2,1e-3]);lam=1e-2
         for _ in range(60):
             r=res(q);A=np.stack([(res(q+np.eye(7)[i]*st[i])-r)/st[i] for i in range(7)],1);h=A.T@A;d=np.linalg.solve(h+lam*np.diag(np.diag(h)),-A.T@r)
@@ -98,13 +100,13 @@ def raster(tuv,vals,R,pad=.03):
     return out,has
 def portrait(who_id,who,V,q,C0,p2,Y,R=2048,sigma=20.):
     """The portrait's skin on the sheet of the body: what is darker or lighter than its surroundings, and the colour of the whole."""
-    H=V[:BODY,2].max();N=normals(V);I=Image.open(GAME+'public/assets/characters/witnesses/'+who_id+'.webp').convert('RGB');img=np.asarray(I).astype(float)/255
+    H=V[:BODY,2].max();N=normals(V);I=Image.open(GAME+'public/assets/characters/witnesses/'+who_id+'.webp').convert('RGB');I=I if I.width==414 else I.resize((414,414),Image.LANCZOS);img=np.asarray(I).astype(float)/255
     def poly(pts,f):
         m=Image.new('L',(I.width*4,I.height*4),0);ImageDraw.Draw(m).polygon([(x*4,y*4) for x,y in pts],fill=255);return np.asarray(m.filter(ImageFilter.GaussianBlur(f*4)).resize(I.size,Image.BOX)).astype(float)/255
     s=who['sides'];c=who['chin'];n=who['mouth'];left=[(l+7,y) for y,l,r in s];right=[(r-7,y) for y,l,r in s];low=[(left[-1][0]*.55+c[0]*.45,c[1]-14),(c[0]-14,c[1]-5),(c[0]+14,c[1]-5),(right[-1][0]*.55+c[0]*.45,c[1]-14)];outline=who['top']+right+low[::-1]+left[::-1];face=poly(outline,5)
     e=who['eyes'];ld=who['lids'];ey=lambda a,b,u,l:[a,((a[0]+u[0])/2,(a[1]+u[1])/2-2),u,((b[0]+u[0])/2,(b[1]+u[1])/2-1),b,((b[0]+l[0])/2,(b[1]+l[1])/2+1),l,((a[0]+l[0])/2,(a[1]+l[1])/2+1)]
-    hole=np.maximum.reduce([poly(ey(e[0],e[1],ld[0],ld[1]),1.),poly(ey(e[3],e[2],ld[2],ld[3]),1.)]);lin=np.log(np.maximum(img,.02));solid=(poly(outline,1)>.5)*(1-hole);lo=blurfit(lin,solid,sigma);det=lin-lo;g=det.mean(2,keepdims=True);det=g*.45+det*.55
-    core=(poly([who['brows'][1],who['brows'][4],right[0],right[-1],left[-1],left[0]],1)>.5)&(hole<.1);tone=np.exp(np.median(lin[core],0));print('skin tone',tone.round(3).tolist())
+    hole=np.maximum.reduce([poly(ey(e[0],e[1],ld[0],ld[1]),1.),poly(ey(e[3],e[2],ld[2],ld[3]),1.)]);lin=np.log(np.maximum(img,.02));specs=np.maximum.reduce([np.zeros(I.size[::-1])]+[poly(k,1.6) for k in who.get('skip',[])]);face=face*(1-np.clip(np.maximum.reduce([specs]+[poly(k,7) for k in who.get('skip',[])])*1.9,0,1));solid=(poly(outline,1)>.5)*(1-hole)*(specs<.05);lo=blurfit(lin,solid,sigma);det=lin-lo;g=det.mean(2,keepdims=True);det=g*.45+det*.55
+    core=(specs<.05)&(poly([who['brows'][1],who['brows'][4],right[0],right[-1],left[-1],left[0]],1)>.5)&(hole<.1);tone=np.exp(np.median(lin[core],0));tone=np.array(who['tone']) if 'tone' in who else tone;print('skin tone',tone.round(3).tolist())
     bend=tps(np.r_[p2,[[90,60],[207,5],[330,60],[360,200],[340,380],[207,410],[70,380],[55,200]]],np.r_[Y,[[90,60],[207,5],[330,60],[360,200],[340,380],[207,410],[70,380],[55,200]]],12.)
     head=V[TRI][:,:,2].min(1)>H-.30;pn,has=raster(UV[TUV[head]],np.concatenate([V[TRI[head]],N[TRI[head]]],2),R);yy,xx=np.where(has);p=pn[yy,xx,:3].astype(float);nn=pn[yy,xx,3:].astype(float)
     def bil(a,p):
@@ -121,6 +123,6 @@ if __name__=='__main__':
         who=PEOPLE[i];W,q,C0,p2,Y=fit_face(who);P0=shape(W);fl=floor_of(P0);V=metres(P0,fl);H=V[:BODY,2].max();D,Wt,pos,tone=portrait(i,who,V,q,C0,p2,Y,1024)
         a,b_,c=who['skin'];rd=lambda n:np.asarray(Image.open(A+f'textures/skin_{n}_asian_{who["sex"]}.jpg').convert('RGB').resize((1024,1024))).astype(float)/255;sk=np.log(np.maximum(rd(a)*b_+rd(c)*(1-b_),.02));m=Wt>.6;sk=sk-np.median(sk[m],0)+np.log(tone);out=np.exp(sk+D);Image.fromarray((np.clip(out,0,1)*255).astype('u1')).save(OUT+i+'-face.png')
         for r in(0,1):
-            b=body(P0,fl);b.data.materials.append(material('s',OUT+i+'-face.png',rough=.55));e,_,_=proxy(CAT['eyeMesh'],P0,fl);e.data.materials.append(material('e','eyes_darkbrown.png',rough=.12,alpha=True))
+            b=body(P0,fl,head_of(P0,fl));b.data.materials.append(material('s',OUT+i+'-face.png',rough=.55));e,_,_=proxy(CAT['eyeMesh'],P0,fl);e.data.materials.append(material('e','eyes_darkbrown.png',rough=.12,alpha=True))
             for o in(b,e):o.location=((k-(len(ids)-1)/2)*.27,0,-r*.33+1.6-H);o.rotation_euler.z=r*.6
     shoot(SH+'faces.png',(0,-6,1.31),(0,0,1.31),36/(.27*len(ids))*6*.97)

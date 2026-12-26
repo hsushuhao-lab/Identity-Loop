@@ -68,9 +68,9 @@ class Tailor:
         for q in me.polygons:
             for li in q.loop_indices:d=np.array(me.vertices[me.loops[li].vertex_index].co)-p;lay[li].uv=(u0+w*(.5+.47*np.clip(d@r/.030,-1,1)),v0+h*(.5+.47*np.clip(d@u/.019,-1,1)))
         t.tube([p+u*.016+n*.002,p+u*.030+n*.0015],.0035,'steel',6,None,'clip')
-    def skirt(t,z0,z1,open_,flare,JN,patch='cloth',seg=60,rows=11,wave=1.,seed=0):
+    def skirt(t,z0,z1,open_,flare,JN,patch='cloth',seg=60,rows=11,wave=1.,seed=0,span=None,name='coat'):
         """The long part of a white coat, hung from the waist, open in front."""
-        ang=np.linspace(open_,2*math.pi-open_*.55,seg+1);c=np.array([0,.0]);hip=JN['CoatFL'][1][2]
+        ang=np.linspace(*(span or (open_,2*math.pi-open_*.55)),seg+1);c=np.array([0,.0]);hip=JN['CoatFL'][1][2]
         cy=np.mean([t.on(0,z0+.02,f)[0][1] for f in(True,False)]);V=[];W=[];rng=np.random.default_rng(seed);ph=rng.random(4)*6.28
         dirs=[(math.sin(a),-math.cos(a)) for a in ang] # from the front round by his left
         def radius(d,z):h=t.cast((d[0]*.31,cy+d[1]*.31,z),(-d[0],-d[1],0));return np.hypot(h[0][0],h[0][1]-cy) if h else np.nan
@@ -89,4 +89,4 @@ class Tailor:
                     for g,wg in(('L',lf),('R',1-lf)):q[t.names.index('Coat'+f+g)]+=wf*wg
                 for n in('LegL','LegR','KneeL','KneeR'):j=t.names.index(n);w[t.names.index('Hips')]+=w[j];w[j]=0
                 W.append(w*(1-low)+q*low)
-        F=[(r*(seg+1)+i,r*(seg+1)+i+1,(r+1)*(seg+1)+i+1,(r+1)*(seg+1)+i) for r in range(rows) for i in range(seg)];return t.add('coat',V,[f[::-1] for f in F],patch,np.array(W),6.,solid=.0030,offset=-1),V,F,ang,zs
+        F=[(r*(seg+1)+i,r*(seg+1)+i+1,(r+1)*(seg+1)+i+1,(r+1)*(seg+1)+i) for r in range(rows) for i in range(seg)];return t.add(name,V,[f[::-1] for f in F],patch,np.array(W),6.,solid=.0030,offset=-1),V,F,ang,zs

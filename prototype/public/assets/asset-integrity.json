@@ -507,6 +507,36 @@
       "file": "remaster/person-stalker.glb",
       "bytes": 1097032,
       "sha256": "a4c568f8660aadfc6e125df8bedd238fa9571777af083d4085be6d3b517e561f"
+    },
+    {
+      "file": "remaster/person-triage.glb",
+      "bytes": 919220,
+      "sha256": "d3b0fdefaa3bea07bfff1ee171d274671bef9282e7d6000d568d38dd4f181f81"
+    },
+    {
+      "file": "remaster/person-ward5.glb",
+      "bytes": 1029144,
+      "sha256": "6394d364890c9ef9e2b56717da063b34e84f2da3f814839b652b349b70ee028d"
+    },
+    {
+      "file": "remaster/person-mother.glb",
+      "bytes": 1055396,
+      "sha256": "f794ef27f34580a618efa63515d25bb2474a0d9de91ded56dc496c9307a2bc17"
+    },
+    {
+      "file": "remaster/person-outpatient.glb",
+      "bytes": 1012464,
+      "sha256": "ef2781bf040da888fca7280350b8ca2651ec35ed68f7a3bfa39017a0e79947de"
+    },
+    {
+      "file": "remaster/person-pharmacist.glb",
+      "bytes": 1082652,
+      "sha256": "38d478da0e867e7485b3a415c7351885402d7ae93643c4a588a8fe23c96660b2"
+    },
+    {
+      "file": "remaster/person-salon.glb",
+      "bytes": 1290480,
+      "sha256": "71c2b49fbaf9bd35bb294c9cd6f9ef78eea049956818102e5aa10bd9f9ad9ae8"
     }
   ]
 }

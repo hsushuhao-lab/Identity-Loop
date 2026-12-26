@@ -23,7 +23,8 @@ export function bonesOf(model){
 
 /**
  * Returns wear(dt, state): turns the model's bones after the figure's joints. Both must already share a root.
- * reach: hands go exactly where the figure's hands are. state: {jaw, lids, brow, cover, hands}.
+ * reach: hands go exactly where the figure's hands are. state: {jaw, lids, brow, cover, hands};
+ * a hand may have {wrist, hand: {pose}, twist}.
  */
 export function wearer(model,rig,root,{reach=false}={}){
   const {bone,rest,thigh,calf,ankle,...arms}=bonesOf(model),s=root.scale;let {upper,fore}=arms;
@@ -76,10 +77,12 @@ export function wearer(model,rig,root,{reach=false}={}){
     // --- arms
     for(let i=0;i<2;i++){
       const n=SIDE[i],arm=bone['Arm'+n],elbow=bone['Elbow'+n],wrist=bone['Wrist'+n],hand=hands?.[i]?.wrist||rig.elbows[i].children.find(c=>c.isGroup);
+      // twist: how the hand is turned about the forearm. 0 the back of it forward, 1 the thumb forward, 2 the palm forward or, with the arm bent, up.
+      const turned=hands?.[i]?.twist,k=i?-1:1,turn=turned===undefined?twist[i]:turnA.setFromAxisAngle(UP,k*turned*Math.PI/2),part=turned===undefined?half[i]:turnB.setFromAxisAngle(UP,k*turned*.62);
       if(reach){
         limbQ.copy(torsoQ).multiply(rig.arms[i].quaternion);at.copy(rig.arms[i].position).applyQuaternion(torsoQ).add(torsoP);
         at.add(way.copy(rig.elbows[i].position).applyQuaternion(limbQ));turnV(eye,at);limbQ.multiply(rig.elbows[i].quaternion);at.add(way.copy(hand.position).applyQuaternion(limbQ));
-        footQ.copy(limbQ).multiply(hand.quaternion);turnQ(world,footQ).multiply(twist[i]);turnV(side,at);side.z+=rest.Hips.p.z+rest.LegL.p.z;eye.z+=rest.Hips.p.z+rest.LegL.p.z;
+        footQ.copy(limbQ).multiply(hand.quaternion);turnQ(world,footQ).multiply(turn);turnV(side,at);side.z+=rest.Hips.p.z+rest.LegL.p.z;eye.z+=rest.Hips.p.z+rest.LegL.p.z;
         side.addScaledVector(way.set(0,1,0).applyQuaternion(world),-.004);
         at.copy(rest['Arm'+n].p).applyQuaternion(spineQ).add(spineP);
         // The shoulder gives a little towards what is just out of reach.
@@ -90,7 +93,7 @@ export function wearer(model,rig,root,{reach=false}={}){
         // The hinge keeps to the outside, whichever way the elbow points, so the sleeve is not wrung.
         turnQ(q2,limbQ);
         along(q,at,mid,x2.set(1,0,0).applyQuaternion(turnQ(q1,q2.copy(torsoQ).multiply(rig.arms[i].quaternion))));local(arm,spineQ,q);limbQ.copy(q);
-        along(q,mid,to,x2.set(1,0,0).applyQuaternion(limbQ)).multiply(half[i]);local(elbow,limbQ,q);local(wrist,q,world);
+        along(q,mid,to,x2.set(1,0,0).applyQuaternion(limbQ)).multiply(part);local(elbow,limbQ,q);local(wrist,q,world);
       }else{
         turnQ(arm.quaternion,rig.arms[i].quaternion);turnQ(elbow.quaternion,rig.elbows[i].quaternion).multiply(half[i]);
         turnQ(q,hand.quaternion);wrist.quaternion.copy(halfBack[i]).multiply(q).multiply(twist[i]);
@@ -127,6 +130,7 @@ export function wearer(model,rig,root,{reach=false}={}){
     if(bone.Mask&&cover){turnV(at,cover.position);bone.Mask.position.copy(rest.Mask.p).add(at);turnQ(bone.Mask.quaternion,cover.quaternion);bone.Mask.scale.copy(cover.scale);}
   };
 }
+const turnA=new THREE.Quaternion(),turnB=new THREE.Quaternion();
 const eye=new THREE.Vector3(),hingeOf=new THREE.Vector3(),x2=new THREE.Vector3();
 
 function inScene(o){for(;o;o=o.parent)if(o.isScene)return true;return false;}

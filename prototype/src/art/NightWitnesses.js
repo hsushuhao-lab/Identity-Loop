@@ -12,7 +12,15 @@ import {firstWorldSurface} from '../player/TapDestination.js';
 import {dressAs} from './PeopleSkin.js';
 
 // Made in Blender: scripts/blender-people. The others are still the figure itself.
-const MODELLED=new Set(['lin','watch','office','resident','bridge']);
+const MODELLED=new Set(['lin','watch','office','resident','bridge','triage','ward5','mother','outpatient','pharmacist','salon']);
+/** Who has a sheet of paper in the left hand: the fingers under it, the thumb on top. */
+export const HOLDS=Object.freeze([{twist:1.9,hand:{pose:{index:[-.20,.04,.04,.10],middle:[-.18,.05,.05,.03],ring:[-.14,.06,.06,-.04],little:[-.10,.08,.08,-.12],thumb:[.66,.30,.20,0]}}},{twist:1.2}]);
+/** On the open palm (it looks along -Z, the thumb is on the -X side), a little steeper than the hand, the near edge under
+    the thumb and the writing to whoever stands before her. */
+export function layInHand(paper,wrist){
+ const c=Math.cos(.17),n=Math.sin(.17);wrist.add(paper);paper.position.set(.043,-.156,-.041);paper.scale.setScalar(1);
+ paper.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(1,0,0),new T.Vector3(0,n,-c),new T.Vector3(0,c,n)));
+}
 /** Which model somebody wears: by the face he has here, and Wang by his name. */
 const modelOf=(id,face,name)=>name==='王世榮'?'guard':MODELLED.has(id==='er'?face:id)?'person-'+(id==='er'?face:id):null;
 
@@ -250,12 +258,13 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    const sleeves=fabric.clone();sleeves.vertexColors=false;
    for(const side of [-1,1])for(const part of ['Sleeve_','Forearm_'])root.getObjectByName('Attendant_'+part+side).material=sleeves;
  }
+ let paper=null;
  if(['mother','ward5','triage'].includes(id)){
    // The edge lies on the fingertips, with the thumb folded over the top.
    // Local -Y points out along the forearm. All motion inherits the palm pose.
    const palm=root.getObjectByName('Attendant_Hand_-1');
    const copy=mesh(palm,new T.BoxGeometry(.18,.005,.226),0xdbcbaa,.04,-.186,-.033);
-   copy.name='Shift_Carbon';copy.rotation.x=-Math.PI/2+.115;
+   paper=copy;copy.name='Shift_Carbon';copy.rotation.x=-Math.PI/2+.115;
    const thumb=new T.Mesh(strokeGeometry([[-.042,-.055,-.008],[-.045,-.072,-.029],
      [-.031,-.087,-.035],[-.012,-.098,-.033]],.011),palm.material.clone());
    thumb.material.vertexColors=false;
@@ -372,7 +381,9 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    clerk:[-.024,.48,.04,.94],salon:[-.046,.74,.05,1.02],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
  let time=shift,attention=0,lastBlink=0,tension=0;
- const model=(!pose.apparition||pose.film)&&modelOf(id,faceId,name),person=model?dressAs(root,rig,model,{onReady(){hit.scale.set(1.25,1.9,1.25);hit.position.y=.93;}}):null;
+ const model=(!pose.apparition||pose.film)&&modelOf(id,faceId,name),person=model?dressAs(root,rig,model,{reach:!!paper,onReady(dressed){
+   if(paper)layInHand(paper,dressed.getObjectByName('WristL'));
+   hit.scale.set(1.25,1.9,1.25);hit.position.y=.93;}}):null;
  return (dt,p,speaking,avoiding,flinch=0)=>{
    let stride=0;
    const walk=stroll(dt,p,speaking||flinch>0||pose.seated||pose.pushing||pose.still);
@@ -475,7 +486,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
        rig.elbows[i].rotation.y=i?-.39:.39;
      }
    }
-   person?.wear(dt,{lids:expression[0],jaw:expression[1],brow:expression[2]});
+   person?.wear(dt,{lids:expression[0],jaw:expression[1],brow:expression[2],hands:paper?HOLDS:null});
  };
 }
 

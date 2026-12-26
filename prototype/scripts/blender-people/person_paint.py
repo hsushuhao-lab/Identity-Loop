@@ -38,10 +38,12 @@ def dye(m,c,a=1.,d=1.35):f=np.minimum(np.exp(detail*d*a+crease*.46*a+seam+weave*
 dye(kind==2,col['cloth'],PALE);dye(kind==1,col['trouser'],.8 if np.mean(COLOUR['trouser'])>.4 else 1.1,.25);dye(kind==3,col['shirt'],.35);cloth[kind==4]=col['cloth']*.45
 if who['suit']=='male_elegantsuit01':
     t=(kind==3)&((raw1.max(2)-raw1.min(2)>.045)|(raw1.mean(2)<.42))&(pl[...,1]<-.02)&(abs(pl[...,0])<.045);t=blur2(t.astype(float),3.2)>.45;dye(t,col['tie'],.3);shade=(kind==3)&~t;cloth[shade]*=np.clip(raw1.mean(2)/.72,.55,1.08)[shade][:,None]
+if 'PRINT' in globals():cloth[:]=PRINT(cloth)
 def box(r,n=N1):u,v,w,h=r;return slice(int((1-v-h)*n),int((1-v)*n)),slice(int(u*n),int((u+w)*n))
 SW_=dict(cloth=(col['cloth'],.88,0),edge=(col['cloth']*1.05,.88,0),lining=((.5,.5,.5),.9,0),leather=((.045,.042,.040),.34,0),brass=((.66,.50,.22),.32,.9),steel=((.60,.61,.62),.26,.95),dark=((.050,.052,.055),.42,0),white=((.80,.80,.76),.62,0),trouser=(col['trouser'],.88,0),tie=(col['tie'],.8,0),band=((.030,.032,.040),.6,0))
 if ID=='stalker':SW_['white']=((.52,.55,.53),.8,0)
-if ID=='lin':SW_['white']=((.82,.82,.79),.75,0)
+NURSE=ID in('lin','ward5');SW_.update(globals().get('PATCHES',{}))
+if NURSE:SW_['white']=((.82,.82,.79),.75,0)
 for n,(c,r,m) in SW_.items():
     b=box(PATCH[n]);s=cloth[b].shape;cloth[b]=np.array(c)*np.exp(weave[b]*(.04 if n in('cloth','edge','white','trouser') else .015)+gauss(rng.normal(0,1,s[:2]),4)*.35)[...,None];rough[b]=r;metal[b]=m
 # the card with his name on it, or what is left of it
@@ -53,8 +55,8 @@ for k,(a,e_) in enumerate(((.42,.92),(.42,.80),(.42,.88))):
         for z_ in range(26):x_=ww*8*rng.uniform(.38,.95);d_.line([x_,y_-14,x_-ww*2*rng.uniform(.1,.5),y_+14],fill=(188,184,172),width=5)
     else:d_.rectangle([ww*8*a,y_-7,ww*8*e_,y_+7],fill=(58,60,62))
 cloth[b]=np.asarray(cd.resize((ww,hh),Image.LANCZOS)).astype(float)/255;rough[b]=.35
-b=box(SHOE);hh,ww=cloth[b].shape[:2];cloth[b]=np.asarray(Image.open(TX+sh['material']['diffuse']).convert('RGB').resize((ww,hh),Image.LANCZOS)).astype(float)/255*(.9 if ID!='lin' else .9);rough[b]=.40
-if ID=='lin':g_=cloth[b].mean(2,keepdims=True);cloth[b]=np.clip(.66+g_*.35,0,.86)*np.array([1,.99,.95])
+b=box(SHOE);hh,ww=cloth[b].shape[:2];cloth[b]=np.asarray(Image.open(TX+sh['material']['diffuse']).convert('RGB').resize((ww,hh),Image.LANCZOS)).astype(float)/255*.9;rough[b]=.40
+if NURSE:g_=cloth[b].mean(2,keepdims=True);cloth[b]=np.clip(.66+g_*.35,0,.86)*np.array([1,.99,.95])
 has2=kind>0
 for p in(*PATCH.values(),SHOE):has2[box(p)]=True
 if ID=='stalker': # nights of it: hem, cuffs, and one old spatter low on the left
@@ -82,14 +84,17 @@ cm_=(V0[SKF][:,:,2].min(1)>H-.62)&(abs(V0[SKF][:,:,0]).max(1)<.26);a_,b_,_=trian
 # under the hair the skin is not bare
 hd=np.zeros(len(P0));htree=tree(LV,[f for i,f in enumerate(LF) if lk is None or lk[i]]);idx=np.where((np.arange(len(P0))<BODY)&(V0[:,2]>H-.24))[0]
 for v in idx:d=htree.find_nearest(Vector(V0[v]));hd[v]=1 if d[3] is not None and d[3]<.0065 else 0
-hm=V0[TRI][:,:,2].min(1)>H-.26;cv,_=raster(UV[TUV[hm]],np.repeat(hd[TRI[hm]][:,:,None],1,2),R);cv=np.clip((blur2(cv[...,0],9)+blur2(rng.normal(0,1,(R,R)),2.2)*.55-.34)*2.2,0,1)*ok;HC=np.array(HAIR[0]);fz=np.exp(blur2(rng.normal(0,1,(R,R)),1.1)*1.6)[...,None]*(HC*1.5+HAIR[1]*.18);fac=fac*(1-cv*.72)[...,None]+fz*(cv*.72)[...,None]
+hm=V0[TRI][:,:,2].min(1)>H-.26;cv,_=raster(UV[TUV[hm]],np.repeat(hd[TRI[hm]][:,:,None],1,2),R);cv=np.clip((blur2(cv[...,0],9)+blur2(rng.normal(0,1,(R,R)),2.2)*.55-.34)*2.2,0,1)*ok;HC=np.array(HAIR[0]);fz=np.exp(blur2(rng.normal(0,1,(R,R)),1.1)*1.6)[...,None]*(HC*globals().get('ROOTS',1.5)+HAIR[1]*.18);fac=fac*(1-cv*.72)[...,None]+fz*(cv*.72)[...,None]
 seen=~hide[SKF].any(1);a_,b_,_=triangles(SKF[seen].tolist(),SKU[seen].tolist());_,sees=raster(UV[b_],V0[a_],R,.3);fac=np.where(sees[...,None],np.clip(fac,0,1),np.exp(np.median(sk[m],0)))
 im(fac,'skin.png');im(cloth,'suit.png');im(np.dstack([np.zeros((N1,N1)),rough,metal]),'suit_r.png')
 # ---- hair
-hi=Image.open(TX+he['material']['diffuse']).convert('RGBA');NH=1024;hi=np.asarray(hi.resize((NH,NH),Image.LANCZOS)).astype(float)/255;a_,b_,_=triangles(LF,LFU);hp,_=raster(LUV[b_],LV[a_],NH);hx=abs(hp[...,0]);hy=hp[...,1];hz_=hp[...,2]-H;hm=(hi[...,3]>.5).astype(float);l=np.log(np.maximum(hi[...,:3].mean(2),.01));l=np.where(hm>0,l-blur2(l*hm,10)/(blur2(hm,10)+1e-3),0);l=l/(l[hm>0].std()+1e-6)*.35
+hi=Image.open(TX+he['material']['diffuse']).convert('RGBA');NH=1024
+if he2:
+    q_=Image.new('RGBA',(NH,NH));q_.paste(hi.resize((NH//2,NH),Image.LANCZOS),(0,0));q_.paste(Image.open(TX+he2['material']['diffuse']).convert('RGBA').resize((NH//2,NH),Image.LANCZOS),(NH//2,0));hi=q_
+hi=np.asarray(hi.resize((NH,NH),Image.LANCZOS)).astype(float)/255;a_,b_,_=triangles(LF,LFU);hp,_=raster(LUV[b_],LV[a_],NH);hx=abs(hp[...,0]);hy=hp[...,1];hz_=hp[...,2]-H;hm=(hi[...,3]>.5).astype(float);l=np.log(np.maximum(hi[...,:3].mean(2),.01));l=np.where(hm>0,l-blur2(l*hm,10)/(blur2(hm,10)+1e-3),0);l=l/(l[hm>0].std()+1e-6)*.35
 def comb(ac,n):
     t=rng.random(4096)*.6+rng.random(4096)*.4;x=ac*n+gauss(rng.normal(0,1,(NH,NH)),14)*22;i=np.floor(x).astype(int);f=x-i;return t[i%4096]*(1-f)+t[(i+1)%4096]*f
-sd=np.clip((hx-.050)/.018,0,1);lk_=(comb(hy*.90+hz_*.42,1500)*sd+comb(hp[...,0]*.9+hy*.25,1500)*(1-sd)-.5)*2;gm=np.clip(HAIR[1]*(.62+.6*np.clip((hx-.045)/.03,0,1))+lk_*HAIR[2]*.8+l*HAIR[2]*.9,0,1)[...,None];hc_=HC*(1-gm)+np.array([.46,.455,.44])*gm;hc_=hc_*np.exp(np.clip(l,-.9,.9)*.45+lk_*.26)[...,None];im(np.dstack([np.clip(hc_,0,1),hi[...,3]]),'hair.png','RGBA')
+sd=np.clip((hx-.050)/.018,0,1);lk_=(comb(hy*.90+hz_*.42,1500)*sd+comb(hp[...,0]*.9+hy*.25,1500)*(1-sd)-.5)*2;gm=np.clip(HAIR[1]*(.62+.6*np.clip((hx-.045)/.03,0,1))+lk_*HAIR[2]*.8+l*HAIR[2]*.9,0,1)[...,None];hc_=HC*(1-gm)+np.array([.46,.455,.44])*gm;hc_=hc_*np.exp(np.clip(l,-.9,.9)*.45+lk_*.26)[...,None];im(np.dstack([np.clip(hc_,0,1),hi[...,3]]) if 'HAIRPAINT' not in globals() else np.dstack([HAIRPAINT(NH),np.ones((NH,NH))]),'hair.png','RGBA')
 # ---- shade where things meet
 scene=bpy.context.scene;scene.world=scene.world or bpy.data.worlds.new('w')
 def shaded(ob,tex,k_,size=1024):
@@ -97,7 +102,10 @@ def shaded(ob,tex,k_,size=1024):
     for o in bpy.context.selected_objects:o.select_set(False)
     ob.select_set(True);bpy.context.view_layer.objects.active=ob;scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.render.threads_mode='FIXED';scene.render.threads=3;scene.cycles.samples=20;scene.world.light_settings.distance=.15;bpy.ops.object.bake(type='AO',margin=6,use_clear=False)
     a=np.empty(size*size*4,'f4');i.image.pixels.foreach_get(a);a=a.reshape(size,size,4)[::-1,:,0];a=blur2(np.where(np.isfinite(a),a,1),1.2);t=np.asarray(Image.open(OUT+ID+'-'+tex)).astype(float)/255;a=np.asarray(Image.fromarray(a.astype('f4')).resize(t.shape[1::-1],Image.BICUBIC));im(t*(1-k_*(1-np.clip(a,0,1)))[...,None],tex);ob.data.materials.clear()
-shaded(suit,'suit.png',.70);shaded(skin,'skin.png',.40)
+for o in globals().get('SAME',[]):o.hide_render=True # they share the shirt's own colours, so they may not darken it
+shaded(suit,'suit.png',.70)
+for o in globals().get('SAME',[]):o.hide_render=False
+shaded(skin,'skin.png',.40)
 mats={'skin':material('skin',OUT+ID+'-skin.png',rough=.58),'cloth':material('cloth',OUT+ID+'-suit.png',rough=.86),'hair':material('hair',OUT+ID+'-hair.png',rough=.62,alpha=True),'eyes':material('eyes','eyes_darkbrown.png',(.8,.77,.72),rough=.2,alpha=True)}
 if DOCTOR:
     mats['coat']=material('coat',OUT+ID+'-coat.png',rough=.9);me=ob.data;lay=me.uv_layers[0].data;ce=np.array([v.co[:] for v in me.vertices]);zt_,zb_=ce[:,2].max(),ce[:,2].min();cyy=ce[:,1].mean()
@@ -112,7 +120,7 @@ def thin(ob,W,ratio,free=None):
         for i,v in enumerate(me.vertices):g.add([i],float(free(v.co)),'REPLACE')
         m.vertex_group='free';m.vertex_group_factor=10
     new=bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()));ob.modifiers.clear();ob.data=new;new.polygons.foreach_set('use_smooth',[True]*len(new.polygons));return W[[old.find(v.co)[1] for v in new.vertices]]
-face_=lambda c:0 if c.z>H-.26 and c.y<J('head')[1]+.004 else 1;keepf=np.mean([all(not face_(skin.data.vertices[v].co) for v in p.vertices) for p in skin.data.polygons]);skinW=thin(skin,skinW,keepf+(1-keepf)*.52,face_);nf=len(suit.data.polygons);suitW=thin(suit,suitW,min(1,5200/(2*nf)));shoesW=thin(shoes,shoesW,.32);eyesW=thin(eyes,eyesW,.42);nh=len(hair.data.polygons);hairW=thin(hair,hairW,min(1,6400/(2*nh)))
+face_=lambda c:0 if c.z>H-.26 and c.y<J('head')[1]+.004 else 1;keepf=np.mean([all(not face_(skin.data.vertices[v].co) for v in p.vertices) for p in skin.data.polygons]);skinW=thin(skin,skinW,keepf+(1-keepf)*.52,face_);nf=len(suit.data.polygons);suitW=thin(suit,suitW,min(1,5200/(2*nf)));shoesW=thin(shoes,shoesW,.32);eyesW=thin(eyes,eyesW,.42);nh=len(hair.data.polygons);hairW=thin(hair,hairW,min(1,globals().get('HAIRMAX',6400)/(2*nh)))
 def dump(ob,W):
     me=ob.data;me.calc_loop_triangles();co=np.array([v.co for v in me.vertices]);no=np.array([n.vector for n in me.corner_normals]);u=np.array([d.uv for d in me.uv_layers[0].data]);t=np.array([l.loops[:] for l in me.loop_triangles]);vi=np.array([l.vertex_index for l in me.loops]);return dict(co=co[vi],no=no,uv=u,tri=t,w=W[vi])
 parts={'skin':[dump(skin,skinW)],'cloth':[dump(suit,suitW),dump(shoes,shoesW)]+[dump(o,w) for o,w,_ in sew.made if not o.name.startswith('coat')],'hair':[dump(hair,hairW)],'eyes':[dump(eyes,eyesW)]}

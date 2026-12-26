@@ -116,3 +116,5 @@ Cinematic photorealistic panoramic landscape matte for a Taiwanese mountain hosp
 ## Six more people, made in Blender (2026-12-26)
 
 `public/assets/remaster/person-*.glb` (Lin Wan-chen, Chao Chih-cheng, Chang Shou-heng, Li Cheng-li, Chen Po-hsun and the man with the knife) are made by the same scripts from the same CC0 MakeHuman data (npm `ara3d-data` 1.4.0). Their faces are fitted to this project's own portraits in `public/assets/characters/witnesses/`. Coats, collars, caps, belts, pockets, mask and stethoscope, and all colours, were made for this game. No motion capture is used.
+
+The second six (Shen Yi-ting, Chen Shu-hua, the mother of 404, Lo Ming-yuan, Ho Su-fen and Bao-zhu of the hairdresser's) are made the same way. The flowered cloth, the reading glasses, the apron with its scissors and comb, and Bao-zhu's perm were made for this game.

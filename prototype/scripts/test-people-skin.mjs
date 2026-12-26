@@ -7,7 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};globalThis.ProgressEvent=class{};
 const say=console.log;console.log=console.info=console.warn=()=>{};
-const {buildKnifeStalker}=await import('../src/art/KnifeStalker.js'),{addStaff}=await import('../src/art/NightWitnesses.js'),{wearer,bonesOf}=await import('../src/art/PeopleSkin.js'),{buildEquipmentAttendant}=await import('../src/art/EquipmentAttendant.js');
+const {buildKnifeStalker}=await import('../src/art/KnifeStalker.js'),{addStaff,HOLDS,layInHand}=await import('../src/art/NightWitnesses.js'),{wearer,bonesOf}=await import('../src/art/PeopleSkin.js'),{buildEquipmentAttendant}=await import('../src/art/EquipmentAttendant.js');
 async function model(key){
   const b=readFileSync(new URL(`../public/assets/remaster/${key}.glb`,import.meta.url)),end=20+b.readUInt32LE(12),g=JSON.parse(b.subarray(20,end));
   assert(b.length<1.35e6,key+' is '+b.length+' bytes');g.materials=g.materials.map(({name})=>({name}));delete g.images;delete g.textures;g.buffers[0].uri='data:application/octet-stream;base64,'+b.subarray(end+8).toString('base64');
@@ -22,16 +22,27 @@ const settle=(root,scene)=>{root.updateMatrixWorld(true);for(const m of meshes(s
 const lowest=scene=>{let y=9;const cloth=meshes(scene).find(m=>/Cloth|OnDuty/.test(m.name));points(cloth,3,p=>{y=Math.min(y,p.y);});return y;};
 
 // 1. Standing and walking about, each as tall as he is, none in the floor and none above it.
-const tall={lin:[1.60,1.72],watch:[1.70,1.80],resident:[1.72,1.82],office:[1.72,1.84],bridge:[1.74,1.84]};let worst=0;
+const tall={lin:[1.60,1.72],watch:[1.70,1.80],resident:[1.72,1.82],office:[1.72,1.84],bridge:[1.74,1.84],triage:[1.60,1.72],ward5:[1.60,1.74],mother:[1.52,1.66],outpatient:[1.64,1.78],pharmacist:[1.56,1.70],salon:[1.52,1.68]};let worst=0;
 for(const [who,[low,high]] of Object.entries(tall)){
   const pose={apparition:true,distance:0,heading:0};addStaff(null,[who==='resident'?'er':who,'','',0,0,0,0x888888],false,0,pose);
   const root=pose.root,rig=buildEquipmentAttendant(new THREE.Group());rig.hips.removeFromParent();root.add(rig.hips);const scene=await model('person-'+who),wear=wearOn(root,rig,scene);
   for(const n of ['Neck','Head','Jaw','EyeL','EyeR','LidL','LidR','ArmL','ArmR','WristL','WristR','Digit3Rc','ThumbL','FootL','FootR'])assert(scene.getObjectByName(n)?.isBone,who+' '+n);
-  if(['resident','office'].includes(who))assert(scene.getObjectByName('CoatFL')&&meshes(scene).some(m=>m.name==='Person_Coat'),who+' has his coat');
+  if(['resident','office','outpatient','pharmacist'].includes(who))assert(scene.getObjectByName('CoatFL')&&meshes(scene).some(m=>m.name==='Person_Coat'),who+' has his coat');
   let z=0;for(let t=0;t<4;t+=DT){
     if(t>1.5)z-=.64*DT;rig.update(DT,{z,mode:'patrol'},null,{heading:0});wear(DT,{lids:t%1,jaw:.5});if(Math.round(t/DT)%9)continue;settle(root,scene);
     const y=lowest(scene);worst=Math.max(worst,Math.abs(y));assert(Math.abs(y)<.030,`${who} at ${t.toFixed(1)} s: soles at ${y.toFixed(3)}`);
     if(t===0){let top=0;for(const m of meshes(scene))points(m,2,p=>{top=Math.max(top,p.y);assert(Number.isFinite(p.x+p.y+p.z),who+' came apart');});assert(top>low&&top<high+.09,`${who} is ${top.toFixed(2)} m`);}
+  }
+}
+// 1b. The two nurses and the mother hold their sheet: palm up under it, no finger through it, the writing to the player.
+for(const who of ['triage','ward5','mother']){
+  const root=new THREE.Group(),rig=buildEquipmentAttendant(root),scene=await model('person-'+who),wear=wearOn(root,rig,scene,{reach:true}),sheet=new THREE.Mesh(new THREE.BoxGeometry(.18,.005,.226)),wrist=scene.getObjectByName('WristL');layInHand(sheet,wrist);
+  for(let k=0;k<5;k++){
+    rig.update(DT,{z:0},null,{heading:0});rig.arms[0].rotation.set(.17+.02*k,0,-.075);rig.elbows[0].rotation.set(1.08+.03*k,-.28,.19);wear(DT,{hands:HOLDS});settle(root,scene);
+    const up=new THREE.Vector3(0,1,0).transformDirection(sheet.matrixWorld);assert(up.y>.5&&up.z<.15,`${who}: the writing looks ${up.toArray().map(n=>n.toFixed(2))}`);
+    // In the sheet's own measure: the skin of the hand is under it, but for the thumb.
+    let through=0,near=9;for(const n of [0,1,2,3])for(const j of ['','b','c']){const at=sheet.worldToLocal(scene.getObjectByName(`Digit${n}L${j}`).getWorldPosition(new THREE.Vector3()));if(at.y>-.002)through++;near=Math.min(near,Math.abs(at.y));}
+    assert.equal(through,0,who+': fingers through the sheet');assert(near<.03,`${who}: the sheet floats ${near.toFixed(3)} m over the hand`);
   }
 }
 // 2. The man with the knife, in everything he does.
@@ -54,4 +65,4 @@ const masked=()=>{settle(f.root,him);const m=him.getObjectByName('Mask').getWorl
 for(let t=0;t<2;t+=DT)f.pose(DT,{mode:'stand'});wear(DT,state);const on=masked();f.unmask(1);wear(DT,state);const off=masked();assert(on-off>.10,'the mask comes down '+(on-off).toFixed(3));
 // 4. The guard at the desk downstairs wears it too, in the films.
 const g={apparition:true,film:true,distance:0,heading:0};addStaff(null,['log','王世榮','',0,0,0,0x444444],false,0,g);assert(g.root&&g.head);
-console.log=say;console.log(`PASS five people within ${(worst*1000).toFixed(0)} mm of the floor, his hands within ${(hand*1000).toFixed(0)} mm, his soles never more than ${(sole*1000).toFixed(0)} mm into the floor, the mask down ${((on-off)*100).toFixed(0)} cm`);process.exit(0);
+console.log=say;console.log(`PASS eleven people within ${(worst*1000).toFixed(0)} mm of the floor, his hands within ${(hand*1000).toFixed(0)} mm, his soles never more than ${(sole*1000).toFixed(0)} mm into the floor, the mask down ${((on-off)*100).toFixed(0)} cm`);process.exit(0);

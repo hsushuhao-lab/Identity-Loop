@@ -27,10 +27,10 @@ BODY_DATA=<ara3d-data/assets> WORK=<空資料夾> PYTHON=<裝好 bpy 的 python>
 
 ## 其他人物
 
-林婉真、趙志成、張守恆、李承禮、陳柏勳與持刀的人用同一套程式做，臉由程式依對話頭像自動擬合：
+林婉真、趙志成、張守恆、李承禮、陳柏勳、持刀的人，以及沈宜庭、陳淑華、四樓等候的母親、羅明遠、何素芬、寶珠姨用同一套程式做，臉由程式依對話頭像自動擬合：
 
 ```sh
-BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh lin watch resident office bridge stalker
+BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh lin watch resident office bridge stalker triage ward5 mother outpatient pharmacist salon
 ```
 
 | 檔案 | 做什麼 |
@@ -38,7 +38,7 @@ BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh li
 | `people.py` | 每個人的年紀、體型、髮型，以及頭像上的眼角、眉、鼻翼、嘴角、下巴、臉寬 |
 | `person_face.py` | 找出讓模型對上這些點的臉型，再把頭像的膚色與細紋轉過來 |
 | `skeleton.py`、`tailor.py` | 骨架與權重；口袋、肩章、鈕扣、識別證、長白袍的裁縫工具 |
-| `person_coat.py`、`person_watch.py`、`person_bridge.py`、`person_lin.py` | 每一種制服 |
+| `person_coat.py`、`person_watch.py`、`person_bridge.py`、`person_lin.py`、`person_triage.py`、`person_ward5.py`、`person_mother.py`、`person_salon.py` | 每一種制服 |
 | `person_build.py`、`person_paint.py`、`person_export.py` | 組裝、上色（皺褶取自一件真的穿過的襯衫）、匯出 |
 
 加一個人：在 `people.py` 加一筆（414 px 頭像上的座標），再寫一份或沿用一份制服。遊戲裡由 `src/art/PeopleSkin.js` 讓模型跟著原有的關節動作走，關節名稱要留著。新人物要列進 `NightWitnesses.js` 的 `MODELLED`。

@@ -51,6 +51,9 @@ BODY=13380 # the vertices of the body proper; everything after are helpers for c
 def body(P,floor,hide=()):
     v=BASE['faceVerts'];hidden=np.zeros(len(P),bool);hidden[list(hide)]=True;f=v.reshape(-1,4);keep=(f<BODY).all(1)&~hidden[f].any(1)
     return mesh('body',metres(P,floor),np.full(len(f),4),v,BASE['faceUVs'],BASE['uvs'],keep)
+def head_of(P,floor,below=.235):
+    """Vertices to hide so that only the head is left: for looking at faces and hair."""
+    z=metres(P,floor)[:,2];return np.where(z<z[:BODY].max()-below)[0]
 def proxy(name,P,floor,hide=()):
     V,m,a=fit(name,P);hid=np.zeros(len(V),bool);r=a['refs'].reshape(-1,3);H=np.zeros(len(P),bool);H[list(hide)]=True;hid=H[r].all(1);n=a['faceSizes'];start=np.concatenate([[0],np.cumsum(n,dtype=np.int64)]).astype(int)[:-1]
     keep=np.array([not hid[a['faceVerts'][s:s+k]].any() for s,k in zip(start,n.astype(int))]);return mesh(m['id'],metres(V,floor),n,a['faceVerts'],a['faceUVs'],a['uvs'],keep),m,a

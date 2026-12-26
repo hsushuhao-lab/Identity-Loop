@@ -7,7 +7,7 @@ ID=sys.argv[1];who=PEOPLE[ID];clean();rng=np.random.default_rng(sum(map(ord,ID))
 W,q,C0,p2,Y=fit_face(who);MOOD={'lin':{'mouth-corner-puller':.12,'eyebrows-left-inner-up':.2,'eyebrows-right-inner-up':.2}}.get(ID,{});P0=shape(W);fl=floor_of(P0);V0=metres(P0,fl);H=V0[:BODY,2].max();D,Wt,pos,tone=portrait(ID,who,V0,q,C0,p2,Y,R)
 if MOOD:
     P1=shape(W|{'expression/units/asian/'+k:v for k,v in MOOD.items()});V0=metres(P1,fl);P0=P1
-DOCTOR=ID in('resident','office','stalker');names,JN,W0,hand,J=skeleton(P0,V0,fl,DOCTOR,ID=='stalker')
+DOCTOR=ID in('resident','office','stalker','outpatient','pharmacist');names,JN,W0,hand,J=skeleton(P0,V0,fl,DOCTOR or ID=='salon',ID=='stalker')
 if ID=='stalker':JN['Mask']=('Head',np.array([0,JN['Head'][1][1],H-.122]))
 only=lambda **k:np.array([k.get(n,0.) for n in names])
 def load(entry,P):
@@ -64,6 +64,27 @@ def cut_v(z0,w,ztop):
     for f in bm.faces:SFU.append(list(range(len(U),len(U)+len(f.loops))));U+=[tuple(l[uvl].uv) for l in f.loops]
     SUV=np.array(U);cls=np.array([f[cl] for f in bm.faces]);SW=np.stack([near(v) for v in SV]);bm.free()
 import bmesh
+def open_collar(z0,w,zt,patch,tip=.104,wide=.050):
+    """A collar worn open: two points lying on the chest beside the V, one piece round the back of the neck."""
+    n=J('neck01')
+    for sg in(-1,1):
+        def front(u,v,sg=sg):
+            a=np.array([w*(.42+.58*u),z0+(zt-z0)*(.42+.58*u)-.010]);b=np.array([tip-.010*u,z0+.020+(n[2]-.026-z0-.020)*u]);p=a*(1-v)+b*v;return (sg*p[0],-1,p[1]),(0,1,0),.0020*(1-v)*u
+        sew.sheet(f'point{sg}',12,7,front,.0042,patch,10.,.0022,sg>0,None,both)
+        def back(u,v,sg=sg):
+            a=.95+(math.pi-.95)*u;d=np.array([sg*math.sin(a),-math.cos(a)]);r=.058+.012*abs(math.sin(a))+wide*v;p=np.array([d[0]*r,n[1]+.004+d[1]*r,n[2]-.002-.030*v]);k=np.array([d[0]*.62,d[1]*.62,.78]);k/=np.linalg.norm(k);return p+k*(.045+.10*u),-k,.004*(1-v)
+        sew.sheet(f'fall{sg}',14,6,back,.0044,patch,10.,.0022,sg<0,None,both)
+def printed(ob):
+    """Cut from the same cloth as what lies under it: the print runs on."""
+    ix=[i for i,c in enumerate(cls) if c!=1];t_=tree(SV,[SF[i] for i in ix]);me=ob.data;lay=me.uv_layers[0].data
+    for p in me.polygons:
+        h=t_.find_nearest(p.center);f=SF[ix[h[2]]];u=SFU[ix[h[2]]];a,b,c=(SV[f[k]] for k in(0,1,2));M_=np.linalg.pinv(np.stack([b-a,c-a],1));B_=np.stack([SUV[u[1]]-SUV[u[0]],SUV[u[2]]-SUV[u[0]]],1)
+        for li in p.loop_indices:lay[li].uv=SUV[u[0]]+B_@(M_@(np.array(me.vertices[me.loops[li].vertex_index].co)-a))
+def open_neck(z0,w,zt):
+    """Cut the V, and let the skin show in it."""
+    global kd
+    cut_v(z0,w,zt);kd=KDTree(len(SV));[kd.insert(Vector(v),i) for i,v in enumerate(SV)];kd.balance();sew.cloth=tree(SV,[f for f,c in zip(SF,cls) if c!=1]);k=(zt-z0)/w;nz=J('neck01')[2]
+    fr=(np.arange(len(V0))<BODY)&(V0[:,1]<.02)&(V0[:,2]>z0-.040+k*abs(V0[:,0])*.70)&(V0[:,2]<nz+.08);hide[fr]=False;hide[(np.arange(len(V0))<BODY)&(V0[:,2]>nz-.012)&(abs(V0[:,0])<.12)]=False
 exec(open(HERE+'person_'+('coat' if DOCTOR else ID)+'.py').read())
 # ---- meshes
 def make(name,V,F,FU,UV,keep=None,rect=None):
@@ -76,9 +97,18 @@ sock=np.array([HV[f][:,2].max()<.15 for f in HF]);shoes,hi=make('shoes',HV,HF,HF
 for i,v in enumerate(shoes.data.vertices):
     if v.co.z<.075:shoesW[i]=only(**{'Foot'+('L' if v.co.x>0 else 'R'):1})
 skin=body(P0,fl,np.where(hide)[0]);skinW=W0[np.array([d.value for d in skin.data.attributes['source'].data])]
-he=next(x for x in CAT['hair'] if x['id']==who['hair']);LV,LF,LFU,LUV,la,_=load(he,P0)
+he=next(x for x in CAT['hair'] if x['id']==who['hair']);LV,LF,LFU,LUV,la,_=load(he,P0);he2=None
+if 'HAIRMESH' in globals():LV,LF,LFU,LUV=HAIRMESH()
+if 'fringe' in who: # what falls over the forehead comes from another head: both on one sheet, side by side
+    he2=next(x for x in CAT['hair'] if x['id']==who['fringe']);FV,FF,FFU,FUV,*_=load(he2,P0);bz=np.mean([V0[v][2] for v in MV['brows']]);ok_=[(lambda c:c[1]<JN['Head'][1][1]-.030 and c[2]>bz-.012 and abs(c[0])<.057 and c[2]<H-.012)(FV[list(set(f))].mean(0)) for f in FF];FF=[f for f,o in zip(FF,ok_) if o];FFU=[f for f,o in zip(FFU,ok_) if o]
+    # it lies on her own hair and forehead, a finger's breadth away at the tips
+    on_=tree(np.concatenate([LV,V0[:BODY]]),LF+(SKF+len(LV)).tolist());c_=np.array([0,JN['Head'][1][1]+.010,H-.105])
+    for i in sorted({v for f in FF for v in f}):
+        d_=FV[i]-c_;d_/=np.linalg.norm(d_);h_=sew.cast(c_+d_*.35,-d_,on_)
+        if h_:FV[i]=h_[0]+d_*min(max(.0028,(FV[i]-h_[0])@d_),.0036+.0075*np.clip((H-.045-FV[i][2])/.045,0,1))
+    n0,m0=len(LV),len(LUV);LV=np.concatenate([LV,FV]);LF=LF+[[v+n0 for v in f] for f in FF];LUV=np.concatenate([LUV*[.5,1],FUV*[.5,1]+[.5,0]]);LFU=LFU+[[v+m0 for v in f] for f in FFU]
 if who.get('mirror'):LV=LV*[-1,1,1];LF=[f[::-1] for f in LF];LFU=[f[::-1] for f in LFU]
-lk=HAIRCUT(LV,LF) if 'HAIRCUT' in globals() else None;hair,li=make('hair',LV,LF,LFU,LUV,lk);hairW=np.tile(only(Head=1),(len(li),1));
+LV=HAIRSHAPE(LV) if 'HAIRSHAPE' in globals() else LV;lk=HAIRCUT(LV,LF) if 'HAIRCUT' in globals() else None;hair,li=make('hair',LV,LF,LFU,LUV,lk);hairW=np.tile(only(Head=1),(len(li),1));
 eyes,_,_=proxy(CAT['eyeMesh'],P0,fl);eyesW=np.stack([only(**{'EyeL' if v.co.x>0 else 'EyeR':1}) for v in eyes.data.vertices])
 print({o.name:len(o.data.polygons) for o in(skin,suit,shoes,hair,eyes)},'sewn on',sum(len(o.data.polygons) for o,_,_ in sew.made))
 exec(open(HERE+'person_paint.py').read())
