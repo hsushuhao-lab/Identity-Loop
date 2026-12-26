@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {printed} from './LiftLanding.js';
 import * as A from './ActivityKit.js';
+import {chairSeat,cuttings} from './Salon.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -176,6 +177,23 @@ const ROOMS={
   's1_shuttle'(w,m){
     const bell=piece(w.group,'counter-bell',s=>{s.of('cloth');s.rounded(0,.008,0,.30,.016,.24,.006,0x33453f);s.of('metal');s.cylinder(0,.028,0,.09,.098,.03,0x2b3230);s.lathe(0,.042,0,[[.085,0],[.078,.045],[.04,.078],[0,.086]],0xb69961,undefined,22);s.cylinder(0,.135,0,.012,.012,.03,0x9c8450);s.of();},58.95,1.06,-4.42),ticket=piece(w.group,'ticket',s=>{s.of('plain');s.box(0,0,.06,.09,.002,.13,0xd8ccaa);s.box(0,.0012,.04,.06,.001,.008,0x4b4a40);s.box(0,.0012,.07,.05,.001,.006,0x4b4a40);s.box(0,.0012,.10,.06,.001,.012,0x8d3b30);s.of();},58.3,1.075,-4.44);
     m.add(bell,{id:'SHUTTLE_BELL',label:'按一下票口的鈴',long:7,hold:3,when:1.8,say:['票自己吐出來：094，乘客一名。姓名那一格沒有印。','又一張 094。背面有人寫：車上沒有人問他。'],sound:(s,p)=>{S.bellSound(s,p,1480,1.6);S.typeSound(s,p,[.9,1.05,1.2]);},play:t=>{const k=ramp(t,.9,1.5)-ramp(t,5.8,6.8);ticket.visible=k>.02;ticket.position.z=-4.50+.17*k;}});
+  },
+  's1_salon'(w,m){
+    // The middle chair: it comes round from the mirror, and the sheet over it fills as if somebody sat there.
+    const x=86.35,z=5.45,seat=piece(w.group,'salon-seat',chairSeat(),x,0,z,H);
+    // Shoulders, a chest, a lap: a grown man under a cutting sheet, and no head.
+    const cape=piece(w.group,'salon-cape',s=>{
+      const c=0xb0b3a4,d=0xa2a698;s.of('cloth');s.block(0,.86,-.03,.44,.36,.24,.095,c,-.08);for(const q of [-1,1]){s.oval(q*.185,.985,-.045,.095,.085,.098,c);s.oval(q*.255,.86,.01,.070,.150,.085,d);s.oval(q*.225,.735,.12,.075,.062,.165,c);}
+      s.oval(0,1.035,-.05,.135,.050,.090,c);for(const q of [-.118,.118])s.block(q,.690,.13,.225,.14,.40,.062,c,.05);
+      s.drape(0,.70,.315,.50,.34,4,.026,c,1.12);for(const q of [-1,1])s.drape(q*.262,.80,.06,.40,.44,3,.022,d,1.08,H);s.of('rubber');s.oval(0,1.080,-.05,.062,.010,.058,0x23211e);s.of();},x,0,z,H);
+    const band=piece(w.group,'salon-band',s=>{s.of('plain');s.ring(0,0,0,.062,.0085,0xd2d1c5,H,0,5);s.box(0,.0,.064,.062,.026,.004,0xe0dccb);s.box(0,.004,.0665,.046,.004,.001,0x3a3a34);},x-.06,1.075,z,H);
+    const cut=piece(w.group,'salon-cut',cuttings(.20,.17,22,11),x-.62,.002,z+.05);
+    m.add(seat,{id:'SALON_CHAIR',label:'把理髮椅轉回去',long:11,hold:6,when:3.4,say:['椅子自己轉過來。圍巾鼓起一個人的肩膀，地上多了一撮頭髮。','又轉過來了。圍巾的領口別著一條手圈，名字那一格是空的。'],sound:(s,p)=>{S.chairSound(s,p);S.motorSound(s,p,3.4);},
+      play:(t,n)=>{
+        const turn=swell(t,.3,2.6,8.4,10.7),full=swell(t,2.2,3.6,7.2,8.4),yaw=H-P*.86*turn;seat.rotation.y=cape.rotation.y=band.rotation.y=yaw;
+        cape.visible=full>.02;cape.scale.set(.80+.20*full,.64+.36*full,.80+.20*full);const odd=n%2===0&&n>0;band.visible=odd&&full>.6;band.position.set(x-Math.sin(yaw)*.05,1.082,z-Math.cos(yaw)*.05);
+        cut.visible=t>3.2&&t<9.6;
+      }});
   },
   's1_laundry'(w,m){
     const washer=near(w.zone,'Wing_washer',82.5,-7.25);if(!washer)return;

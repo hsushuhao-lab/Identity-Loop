@@ -1,7 +1,7 @@
 // Things in the rooms that answer when they are tried: a sound, something that moves or
 // lights up, one plain line. Nothing here is a clue and nothing is written down.
 import * as THREE from 'three';
-import {barsSound,chairSound,ecgSound,forkSound,lampSound,vendSound,waterSound} from '../audio/RoomSounds.js';
+import {barsSound,chairSound,forkSound,lampSound,vendSound,waterSound} from '../audio/RoomSounds.js';
 
 const LINES={
   water:['水是溫的。我喝完，杯子捏扁丟掉。','冷的那邊沒有水，熱的那邊也是冷的。','我倒了一杯。喉嚨乾得比我想的還久。'],
@@ -9,7 +9,7 @@ const LINES={
   scale:['指針往右擺了一下才停。比我一個人重。','我站好，橫桿自己往下降，停在我頭頂。','六十一公斤。我下來以後，指針還停在那裡。'],
   eyes:['「零、二、一、七。」唸完我才想到，視力表上不該有數字。','我遮住左眼，再唸一次。還是那四個數字。'],
   fork:['音停了很久，手指上還有感覺。'],xylophone:['少一片。每次敲到那裡都會空一拍。'],
-  chair:['椅背升起來一點，停住。像有人坐著時的高度。'],ecg:['紙走出來一截，是平的。它沒有接在誰身上。'],
+  chair:['椅背升起來一點，停住。像有人坐著時的高度。'],
   viewerOn:['燈管閃了幾下才亮。片子還夾在上面，沒有人收。'],viewerOff:['燈暗了。片子的影子留在眼睛裡。']
 };
 let turn=0,can,paint;
@@ -37,7 +37,6 @@ export function useFixture(data,zone,{sound,ui}={}){
     case 'fork':forkSound(sound,point);return say('fork');
     case 'xylophone':barsSound(sound,point);return say('xylophone');
     case 'chair':chairSound(sound,point);return say('chair');
-    case 'ecg':ecgSound(sound,point);return say('ecg');
     case 'moment':return zone.moments?.use(data.id,{sound,ui})??'';
     case 'viewer':{
       const film=zone.zoneGroup.getObjectByName('ClinicFilm_'+data.id.replace('CLINIC_',''));if(film)film.visible=!film.visible;

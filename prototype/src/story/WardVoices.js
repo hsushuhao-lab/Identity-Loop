@@ -25,8 +25,16 @@ export const WARD_VOICES=Object.freeze({
     '「我推到 409 門口，敲了門。裡面敲回來：四下，停，九下。」',
     '「我把床留在那裡，自己下來了。」']}
 });
+/** 寶珠姨 of the 理髮部 on the ground floor of the second campus. */
+export const SALON_VOICES=Object.freeze({
+  salon:{speaker:'美髮師・寶珠姨',label:'和理髮部的寶珠姨說話',lines:[
+    '「坐啦，醫師。那天下午也有一個來剪，說晚上要值班，評鑑的會來拍照。」',
+    '「我問他簿子要寫誰。他笑笑，說寫『醫師』就好，大家都這樣叫。」',
+    '「晚上我上二樓收毛巾，一台輪椅要過天橋。坐的那個，後腦勺是我剪的。」',
+    '「手圈寫不詳男。我說我認得。推的人說：阿姨，頭髮不算證件。」']}
+});
 export function speakInWard(id,ui){
-  const voice=WARD_VOICES[id];
+  const voice=WARD_VOICES[id]||SALON_VOICES[id];
   if(!voice||ui.dialogueSequence)return false;
   ui.showDialogue(voice.lines.map(text=>({speaker:voice.speaker,text,scripted:true})));
   return true;

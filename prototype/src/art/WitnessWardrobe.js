@@ -18,6 +18,7 @@ const clothes={
  watch:  [0x314561,0x202835,0xc8a263,0x231e1b,.012,.159],
  clerk:  [0x743e40,0x47343a,0xd3b18a,0x3c2822,-.385,.182],
  cleaner:[0x466662,0x394d4b,0xd7b979,0x385456,-.29,.205],
+ salon:  [0x7f9183,0x3a3a44,0xb9b39d,0x39302c,-.27,.198],
  history:[0x713f32,0x3f3632,0xb69a6d,0x3d2b22,-.088,.17],
  patient:[0xa8bbc4,0x869aa9,0x385765,0x787d77,-.096,.172]
 };
@@ -67,7 +68,7 @@ export function dressWitness(root,rig,id){
    trim.color.setHex(0x633d30);
    for(const key of ['Witness_FoldedCollar','Witness_CollarBand'])root.getObjectByName(key).material.color.setHex(0x733926);
  }
- const pleat=id==='clerk'||id==='lin',pattern=id==='patient',apron=id==='cleaner';
+ const pleat=id==='clerk'||id==='lin',pattern=id==='patient',apron=id==='cleaner'||id==='salon';
  const waist=id==='watch'?.108:.14;
  const rings=[[hem,sweep,.128],[hem+.009,sweep+.001,.13],[hem+.021,sweep,.128],
    [(hem+waist)*.5,.168,.121],[waist-.025,.157,.113],[waist,.154,.112],[waist+.008,.157,.113],
@@ -135,7 +136,7 @@ export function dressWitness(root,rig,id){
      welt([[side*.038,.06,-.121],[side*.085,.057,-.11],[side*.13,.05,-.084]],.004);
    }
  }
- const beltColor={lin:0x437d78,watch:0x201d20,clerk:0x412531,cleaner:0x36504c};
+ const beltColor={lin:0x437d78,watch:0x201d20,clerk:0x412531,cleaner:0x36504c,salon:0x5a6b5e};
  if(beltColor[id]){
    const belt=profileGeometry([[waist-.017,.162,.12],[waist+.017,.161,.12]],{segments:44});
    const m=fabric.clone();m.color.setHex(beltColor[id]);

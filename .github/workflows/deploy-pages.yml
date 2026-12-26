@@ -109,6 +109,7 @@ jobs:
           node scripts/test-masked-man.mjs
           node scripts/test-story-length.mjs
           node scripts/test-room-moments.mjs
+          node scripts/test-salon.mjs
           node scripts/test-duty-rooms.mjs
           node scripts/test-m9-defer-recovery.mjs
           node scripts/test-archive-access-recovery.mjs

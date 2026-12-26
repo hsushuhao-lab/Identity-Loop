@@ -60,6 +60,7 @@ export const HIDING_SPOTS=Object.freeze({
   second_campus_1f:[
     {id:'s1_shuttle_locker',kind:'locker',x:64.85,z:-4.87,yaw:0,wing:true},
     {id:'s1_laundry_gurney',kind:'gurney',x:86.79,z:.1,yaw:-Math.PI/2,wing:true},
+    {id:'s1_salon_curtain',kind:'curtain',x:81.28,z:2.68,yaw:0,wing:true},
     {id:'s1_court_locker',...cupboard('器材櫃','court'),x:77.9,z:10.57,yaw:0},
     {id:'s1_court_locker_west',...cupboard('球具櫃','court'),x:62.53,z:18.9,yaw:Math.PI/2}
   ],

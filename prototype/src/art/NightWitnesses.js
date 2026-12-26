@@ -154,7 +154,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  const rig=buildEquipmentAttendant(root);
  const hit=new T.Mesh(new T.CapsuleGeometry(id==='admin'?.245:.178,.54,4,10),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
  hit.position.y=pose.seated?.96:1.26;root.add(hit);
- const nurse=['lin','triage','ward5'].includes(id),woman=nurse||id==='mother'||['history','cleaner','clerk','admin','pharmacist','volunteer'].includes(id);
+ const nurse=['lin','triage','ward5'].includes(id),woman=nurse||id==='mother'||['history','cleaner','clerk','admin','pharmacist','volunteer','salon'].includes(id);
  root.scale.set(woman?.89:1,woman?.944:id==='office'?1.04:1,1);
  rig.head.scale.x=woman?1.035:id==='office'?1.08:1;
  root.getObjectByName('Attendant_ScrubTop').material.color.setHex(color);
@@ -191,7 +191,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  skin.color.setHex(({patient:0x996f5e,patrol:0x825c4d,watch:0x906655,er:0xa87962,cleaner:0x996e57})[id]||0xb2846c);
  skin.roughness=.92;
  root.getObjectByName('Attendant_FittedMask').material.color.setHex(0x99aaa3);
- hair.color.setHex(({patient:0x65615b,history:0x514e4a,log:0x403934,monitor:0x504e4a,volunteer:0x514941})[id]||0x272221);
+ hair.color.setHex(({patient:0x65615b,history:0x514e4a,log:0x403934,monitor:0x504e4a,volunteer:0x514941,salon:0x472a1f})[id]||0x272221);
  const outfit=({mother:'history',ward5:'lin',triage:'lin',patrol:'watch',technician:'monitor'})[id]||id;
  if(outfit==='history'||outfit==='office'||id==='patrol')hair.color.setHex(0x504943);
  tailorWitness(root,rig,outfit);
@@ -277,7 +277,16 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    for(const s of [-1,1])mesh(rig.head,new T.TorusGeometry(.028,.002,6,22),0xb89760,s*.031,.016,-.093).scale.y=.82;
    mesh(rig.head,new T.BoxGeometry(.018,.003,.004),0x705b40,0,.019,-.094);
  }
- if(woman){
+ if(id==='salon'){
+   // A perm that stands off the head all round, short at the neck.
+   const curls=[];
+   for(let i=0;i<64;i++){
+     const up=1-1.32*(i+.5)/64,a=i*2.4,r=Math.sqrt(1-up*up),x=Math.sin(a)*r,z=Math.cos(a)*r;
+     if(z<-.18&&up<.46)continue;
+     const g=new T.SphereGeometry(.0235+.006*Math.sin(i*5.1),7,5);g.translate(x*.103,.028+up*.108,.010+z*.104);curls.push(g);
+   }
+   mergedCharacterMesh(rig.head,curls,hair,'Witness_Perm');
+ }else if(woman){
    const bun=mesh(rig.head,new T.SphereGeometry(.067,22,14),id==='history'?0x3a3532:0x211e1a,0,-.019,.082);
    if(id==='pharmacist'){
      bun.material.color.copy(hair.color);
@@ -366,7 +375,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    second:[-.042,.28,.05,.93],log:[-.044,.33,-.04,.92],
    lin:[-.032,.72,.09,1.06],er:[-.061,.31,-.06,1.15],patient:[-.146,.93,-.11,.77],
    pharmacist:[-.046,.81,.034,1.12],outpatient:[-.087,.55,-.032,.88],
-   clerk:[-.024,.48,.04,.94],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
+   clerk:[-.024,.48,.04,.94],salon:[-.046,.74,.05,1.02],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
  let time=shift,attention=0,lastBlink=0,tension=0;
  return (dt,p,speaking,avoiding,flinch=0)=>{

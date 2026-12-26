@@ -102,7 +102,7 @@ export function createFrameLoop(runtime,helpers,linear) {
       zone.watch??=postWitness(zone,worldRouter.activeZoneId,0);
       zone.watch.tick(delta,controller.position,!controller.enabled,false);
     }
-    worldRouter.activeZoneInstance?.openWard?.tick(delta,controller.position,uiManager.dialogueSequence?.lines[0]?.speaker);
+    (worldRouter.activeZoneInstance?.openWard||worldRouter.activeZoneInstance?.salon)?.tick(delta,controller.position,uiManager.dialogueSequence?.lines[0]?.speaker);
     if(worldRouter.activeZoneId==='second_campus_2f'){
       const zone=worldRouter.activeZoneInstance;
       zone.restGuard??=addRestingGuard(zone);
