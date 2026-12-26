@@ -3,18 +3,22 @@ import assert from 'node:assert/strict';
 import {IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
 import {CATEGORIES,CANDIDATES,OFFERED,PLACES,SIGN_OUT_TEXT,STAFF,candidate,clockAt,judgePins,notesFor,pinProblem} from '../src/story/CaseNotes.js';
 import {GAPS,ODD_POINTS} from '../src/story/OddPoints.js';
+import {verdictOf} from '../src/story/CoreDilemma.js';
+import {ORDER_TEXT,orderAnswers} from '../src/story/BedOrders.js';
+import {heardBy} from '../src/story/Xiaoman.js';
 
 const press=(target,mobile)=>mobile?target.tap():target.click();
 const truth=identity=>Object.fromEntries(GAPS.map(gap=>[gap,ODD_POINTS[identity].gaps[gap].items[0]]));
 const FIELDS=['n0','n1','n2',...CATEGORIES.map(cat=>cat.id),...GAPS];
 const field=id=>CATEGORIES.some(cat=>cat.id===id)?`.so-slot[data-slot="${id}"]`:`.so-box[data-box="${id}"]`;
+const tonight=page=>page.evaluate(key=>{const m=window.__storyQA?.identityManager;return m?{runSave:m.runSave,metaSave:m.metaSave}:JSON.parse(localStorage.getItem(key));},IDENTITY_STORAGE_KEY);
 const onDuty=page=>page.evaluate(key=>window.__storyQA?.identityManager.currentIdentity??JSON.parse(localStorage.getItem(key)).runSave.currentIdentity,IDENTITY_STORAGE_KEY);
 
 // Everything the terminal offers, and the ways through it.
 async function evidenceFor(page,identity,mobile){
   const listed={};
   // A badge says something else every night, so what a note proves is read from tonight's list.
-  const night=await page.evaluate(key=>{const m=window.__storyQA?.identityManager;return m?{runSave:m.runSave,metaSave:m.metaSave}:JSON.parse(localStorage.getItem(key));},IDENTITY_STORAGE_KEY);
+  const night=await tonight(page);
   const written=notesFor({...night,currentIdentity:identity});
   for(const {id} of CATEGORIES){
     await press(page.locator(field(id)),mobile);
@@ -105,10 +109,16 @@ export async function fillSignOut(page,name,{mobile=false}={}){
   return evidence;
 }
 
-/** Signs. With somebody else's name it goes on refusing until 04:09, and never says whose it should be;
-    then the terminal's answer is read to the end. */
+/** What the right name is answered with: the question of the shift, the orders that fall, whoever promised to listen. */
+async function answerTo(page){
+  const night=await tonight(page),identity=await onDuty(page),name=candidate(identity).name,verdict=verdictOf({...night,currentIdentity:identity});
+  return [...(verdict?[verdict]:[]),...(Object.keys(orderAnswers(night.runSave)).length?[ORDER_TEXT.cleared.replace('{姓名}',name)]:[]),...heardBy(night.runSave,name).map(line=>line.text)];
+}
+/** Signs. The right name closes the shift, and nothing is refused: []. With somebody else's name it goes on
+    refusing until 04:09, and never says whose it should be; then the terminal's answer is read to the end. */
 export async function confirmSignOut(page,{mobile=false}={}){
-  if(await page.locator('.so-confirm').count())await press(page.locator('.so-confirm'),mobile);
+  let closing=null;
+  if(await page.locator('.so-confirm').count()){closing=await answerTo(page);await press(page.locator('.so-confirm'),mobile);}
   else{
     const right=candidate(await onDuty(page)).name;
     for(let i=1;i<=9&&!await page.locator('.so-reply').count();i++){
@@ -125,6 +135,7 @@ export async function confirmSignOut(page,{mobile=false}={}){
     assert(lines.length<=12,'the terminal does not stop');
     await press(next,mobile);
   }
+  if(closing){assert.deepEqual(lines,closing,'the shift is closed in its own words');return [];}
   return lines;
 }
 
