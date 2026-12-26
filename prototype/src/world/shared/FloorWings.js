@@ -71,7 +71,21 @@ function clipOutside(points,u,a,b,top){
   return kept;
 }
 
+/** Whether any triangle of the mesh stands in the opening. Most do not, and are left as they are. */
+function touches(mesh,box,axis){
+  const {index,attributes:{position}}=mesh.geometry,e=mesh.matrixWorld.elements,along=axis==='x'?0:2,across=axis==='x'?2:0;
+  const key=['x','y','z'],a=box.min[key[along]],b=box.max[key[along]],near=box.min[key[across]],far=box.max[key[across]],top=box.max.y;
+  const at=(axis,i)=>e[axis]*position.getX(i)+e[axis+4]*position.getY(i)+e[axis+8]*position.getZ(i)+e[axis+12];
+  for(let i=0,n=index?index.count:position.count;i+2<n;i+=3){
+    const p=index?index.getX(i):i,q=index?index.getX(i+1):i+1,r=index?index.getX(i+2):i+2;
+    const w=(at(across,p)+at(across,q)+at(across,r))/3;if(w<near||w>far)continue;
+    const up=at(along,p),uq=at(along,q),ur=at(along,r);if(Math.max(up,uq,ur)<=a||Math.min(up,uq,ur)>=b)continue;
+    if(Math.min(at(1,p),at(1,q),at(1,r))<top)return true;
+  }
+  return false;
+}
 function cutSurface(mesh,box,axis){
+  if(!touches(mesh,box,axis))return false;
   const source=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry;
   const names=Object.keys(source.attributes).filter(name=>name!=='position');
   const sizes=names.map(name=>source.attributes[name].itemSize);

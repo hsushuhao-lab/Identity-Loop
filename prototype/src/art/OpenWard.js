@@ -172,12 +172,17 @@ export const BEDS=Object.freeze([
   [19,'bed',17.02,-8.86,0,'side',2],[20,'bed',18.42,-8.86,0,'back',1,null,{arm:1}],[21,'bed',19.82,-8.86,0,'thrown'],[22,'bed',21.22,-8.86,0,'knees',3,null,{long:true}]
 ].map(b=>Object.freeze(b)));
 
-/** What stands still is joined into one mesh; what moves or answers stays on its own. */
+/** What stands still is joined into one mesh; what moves or answers stays on its own. The ward is the
+    same every time somebody comes back to it, so the joined shape is made once. */
+const joined=new Map();
 function join(root,name,list){
-  root.updateWorldMatrix(true,true);
-  const back=root.matrixWorld.clone().invert(),parts=list.map(mesh=>mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(back,mesh.matrixWorld)));
+  if(!joined.has(name)){
+    root.updateWorldMatrix(true,true);
+    const back=root.matrixWorld.clone().invert(),parts=list.map(mesh=>mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(back,mesh.matrixWorld)));
+    const all=mergeGeometries(parts);parts.forEach(g=>g.dispose());all.userData.sharedAsset=true;joined.set(name,all);
+  }
   for(const mesh of list)mesh.removeFromParent();
-  const one=new THREE.Mesh(mergeGeometries(parts),finishMaterial());parts.forEach(g=>g.dispose());
+  const one=new THREE.Mesh(joined.get(name),finishMaterial());
   one.name=name;one.castShadow=one.receiveShadow=true;root.add(one);return one;
 }
 function furnishBeds(zone,root,beds,name){
