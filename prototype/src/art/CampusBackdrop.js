@@ -121,7 +121,13 @@ function addReservoir(root,sky,bridge,officeView){
   const view=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,photoHeight*3,64,1,false),material);
   view.name='Reservoir beyond the windows';view.renderOrder=-2;
   if(bridge){view.position.set(30,3,0);view.scale.x=2.15;}
-  else if(officeView)view.position.set(6,1,0);
+  else if(officeView){
+    view.position.set(6,1,0);
+    // The library reaches out to x -33.6, where no window looks: there the shore stands further off.
+    const p=view.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){const k=1+.38*THREE.MathUtils.smoothstep(-p.getX(i)/radius,.86,.92);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k);}
+    p.needsUpdate=true;view.geometry.computeBoundingSphere();
+  }
   else{view.position.set(22,1,0);view.rotation.y=.41;}
   root.add(view);
 }

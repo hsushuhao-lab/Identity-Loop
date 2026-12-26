@@ -1,0 +1,94 @@
+// Every added room answers something in one press: a thing one can stand in front of and aim at,
+// that moves or lights up for a few seconds, says one line, and lies afterwards as it did.
+// Headless. node scripts/test-room-moments.mjs [zone,zone]
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {readFileSync} from 'node:fs';
+const context=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:t.length*20}):o[k]??(()=>({addColorStop(){}}))});
+globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
+const say=console.log;console.log=console.info=console.warn=console.error=()=>{};
+const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{useFixture}=await import('../src/art/Fixtures.js'),{tendRooms}=await import('../src/art/RoomLife.js'),{showWings}=await import('../src/world/shared/FloorWings.js');
+const ROOMS={
+  first_campus_1f:['1f_shop','1f_kitchen','1f_prayer','1f_musalla','1f_records','1f_clinics'],first_campus_2f:['2f_radiology','2f_clinics'],first_campus_3f:['3f_library','3f_reading','3f_classroom'],
+  first_campus_4f:['4f_therapy','4f_pt','4f_ot'],first_campus_8f:['8f_history','8f_auditorium','8f_garden'],skybridge:['bridge_lookout'],second_campus_1f:['s1_shuttle','s1_laundry','s1_clinics','s1_court'],
+  second_campus_2f:['s2_lab'],second_campus_5f:['s5_dayroom'],phantom_6f:['6f_mirror'],b1_dispatch_hub:['b1_mortuary','b1_garage'],b2_archive:['b2_boiler'],ward_service_annex:['annex_water']
+};
+// Things that stand outside the added rooms.
+const ELSEWHERE={first_campus_4f:['MOMENT_PANTRY_LIFT'],second_campus_2f:['MOMENT_SMOKING_FAN'],first_campus_1f:['CHECKUP_SCALE','CHECKUP_EYES']};
+const only=process.argv[2]?.split(','),V=THREE.Vector3,B=THREE.Box3;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,controller);
+const pose=root=>{const list=new Map();root.traverse(o=>{if(/^Life_|^RoomLife/.test(o.name))return;if(!o.visible){list.set(o,[0]);return;}list.set(o,[1,...o.position.toArray(),...[o.rotation.x,o.rotation.y,o.rotation.z].flatMap(a=>[Math.sin(a),Math.cos(a)]),...o.scale.toArray(),o.visible?1:0,o.visible&&o.name.startsWith('Moment_')&&o.material?.transparent?o.material.opacity:1]);});return list;};
+const moved=(a,b)=>[...b].filter(([o,p])=>{const q=a.get(o);return !q||q.length!==p.length||p.some((v,i)=>Math.abs(v-q[i])>1e-6);}).map(([o])=>o.name||o.type);
+let rooms=0,moments=0,longest=0,thread=0;
+for(const [zoneId,ids] of Object.entries(ROOMS)){
+  if(only&&!only.includes(zoneId))continue;
+  const zone=router.loadZone(zoneId);
+  for(const door of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])door.setClosed?.(false);
+  zone.setWardGateClosed?.(false);zone.setInnerWardGateClosed?.(false);controller.position.y=1.7;scene.updateMatrixWorld(true);
+  const box=new B();for(const mesh of zone.walkables)box.expandByObject(mesh);
+  const step=.2,stands=[];for(let x=box.min.x;x<box.max.x;x+=step)for(let z=box.min.z;z<box.max.z;z+=step)if(!controller.checkCollision(x,z)&&controller.supportedHeight(x,z)!==null)stands.push([x,z]);
+  const ray=new THREE.Raycaster();
+  const aimed=thing=>{
+    const size=new B().setFromObject(thing),centre=size.getCenter(new V());
+    return stands.some(([x,z])=>{
+      const d=Math.hypot(Math.max(size.min.x-x,0,x-size.max.x),Math.max(size.min.z-z,0,z-size.max.z));if(d>1.9)return false;
+      return [centre,new V(centre.x,size.max.y-.03,centre.z)].some(aim=>{
+        const eye=new V(x,1.7,z),way=aim.clone().sub(eye),far=way.length();if(far>2.5)return false;ray.set(eye,way.normalize());ray.far=far+.3;
+        const hit=ray.intersectObject(zone.zoneGroup,true).find(h=>h.object.name!=='WingPane'&&![h.object.material].flat().every(m=>m.visible===false||m.opacity<.3));
+        for(let node=hit?.object;node;node=node.parent)if(node===thing)return true;return false;
+      });
+    });
+  };
+  const fixture=o=>o.userData?.interactable&&o.userData.type==='room_fixture';
+  for(const id of ids){
+    const wing=zone.wings.find(w=>w.id===id);assert(wing,id+' is not on its floor');wing.group.visible=true;
+    const things=[];wing.group.traverse(o=>{if(fixture(o)&&o.userData.act!=='water')things.push(o);});
+    assert(things.length>=1,wing.name+' is only scenery');rooms++;
+    for(const thing of things){assert(zone.interactables.includes(thing),thing.userData.id);assert(aimed(thing),`${wing.name}: ${thing.userData.id} cannot be aimed at`);}
+  }
+  for(const id of ELSEWHERE[zoneId]||[]){const thing=zone.interactables.find(o=>o.userData?.id===id);assert(thing,id);assert(aimed(thing),id+' cannot be aimed at');}
+  const colliders=JSON.stringify(zone.colliders.map(b=>[b.min?.toArray(),b.max?.toArray()])),here=controller.position.clone();
+  const tick=(seconds,state)=>{for(let t=0;t<seconds;t+=1/30)zone.moments.update(1/30,state);};
+  for(const [id,m] of zone.moments.list){
+    moments++;longest=Math.max(longest,m.long);assert(m.long>=2&&m.long<=16.5,`${id} takes ${m.long} s`);assert(m.when<=6&&m.when<m.long,id);
+    assert(m.hold<=m.long);assert([...m.label].length<=14,m.label);assert.equal(zone.interactables.filter(o=>o.userData?.id===id).length,1,id);
+    for(const text of m.say){assert([...text].length<=62,text);assert.doesNotMatch(text,/李承禮|張守恆|周啟文|陳柏勳|值班醫師|選項|任務|玩家/,text);}
+    if(m.say.some(t=>/0217|409|沒有.{0,4}名|名字|姓名|不詳|0、?2|號碼|撕|無法核對|叫什麼/.test(t)))thread++;
+    // One press, one line; pressing again meanwhile changes nothing; the third time is as good as the first.
+    const rest=pose(zone.zoneGroup),label=m.object.userData.label;
+    for(let press=1;press<=4;press++){
+      const lines=[],ui={showSubtitle:(who,text)=>lines.push([who,text])},data=m.object.userData;
+      const before=pose(zone.zoneGroup),text=useFixture(data,zone,{sound:null,ui});assert(text,id+' does not answer');
+      assert.equal(useFixture(data,zone,{sound:null,ui}),'','a second press while it runs');
+      let seen=false;for(let t=0;t<m.long+.2;t+=1/15){zone.moments.update(1/15);if(!seen&&moved(before,pose(zone.zoneGroup)).length)seen=true;}
+      assert(seen,id+' shows nothing');assert.deepEqual(lines,[['內心',text]],id);assert(!zone.moments.busy,id+' does not end');
+      if(press%2===0||!m.label2){assert.deepEqual(moved(rest,pose(zone.zoneGroup)),[],`${id} is not at rest after press ${press}`);assert.equal(m.object.userData.label,label);}else assert.equal(m.object.userData.label,m.label2);
+    }
+    // With reduced motion there are two pictures and nothing between them.
+    zone.moments.update(0,{calm:true});const states=new Set(),lines=[];useFixture(m.object.userData,zone,{ui:{showSubtitle:(w,t)=>lines.push(t)}});
+    const shot=()=>JSON.stringify([...pose(zone.zoneGroup)].filter(([o])=>o.name.startsWith('Moment_')||o===m.object).map(([,p])=>p.map(v=>+v.toFixed(4))));
+    states.add(shot());for(let t=0;t<m.long+.2;t+=.1){zone.moments.update(.1,{calm:true});states.add(shot());}
+    assert(states.size<=2,`${id} moves although motion is reduced: ${states.size} states`);assert.equal(lines.length,1);
+    if(m.label2){useFixture(m.object.userData,zone,{});tick(m.long+.2,{calm:true});}zone.moments.update(0,{});
+    assert.deepEqual(moved(rest,pose(zone.zoneGroup)),[],id+' after reduced motion');
+  }
+  assert.equal(JSON.stringify(zone.colliders.map(b=>[b.min?.toArray(),b.max?.toArray()])),colliders,'something got in the way');assert(controller.position.equals(here));
+  // Its clock is the frame's, also with the frights switched off; a floor that is left stops with it.
+  const first=[...zone.moments.list.values()][0];
+  if(first){useFixture(first.object.userData,zone,{});tendRooms(zone,zoneId,.05,{seed:1,controller,sound:null,scares:false,quiet:false});assert(first.t>0,'nothing runs while the frights are off');zone.moments.update(99);assert.equal(first.t,-1);}
+}
+if(!only){
+  // The one behind the glass: he comes nearer, knocks four times, and is gone again.
+  const zone=router.loadZone('second_campus_5f'),m=zone.moments.list.get('MOMENT_ISOLATION_GLASS');assert(m);
+  const part=name=>{const found=[];zone.zoneGroup.traverse(o=>{if(o.name==='Moment_isolation-'+name)found.push(o);});return found;};
+  const [body]=part('shadow'),[hand]=part('hand'),marks=part('mark');assert.equal(marks.length,4);
+  useFixture(m.object.userData,zone,{});let hits=0,was=1,small=9,big=0;
+  for(let t=0;t<m.long+.1;t+=1/60){zone.moments.update(1/60);if(body.visible){small=Math.min(small,body.scale.x);big=Math.max(big,body.scale.x);}const k=hand.scale.x;if(k>1.05&&was<=1.05)hits++;was=k;}
+  assert.equal(hits,4,'he knocks '+hits+' times');assert(big-small>.3,'he comes nearer');assert(!body.visible&&!hand.visible&&marks.every(k=>!k.visible));
+  assert(thread>=moments*.4,`${thread} of ${moments} touch the night of 409`);
+  // The Muslim prayer room is left in peace: nothing there but shoes, water and quiet.
+  const ground=router.loadZone('first_campus_1f').moments;assert.deepEqual([...ground.list.keys()].filter(k=>k.startsWith('MOMENT_MUSALLA')),['MOMENT_MUSALLA_SHOES','MOMENT_MUSALLA_WATER']);
+  assert.doesNotMatch(ground.list.get('MOMENT_MUSALLA_SHOES').say.join()+ground.list.get('MOMENT_MUSALLA_WATER').say.join(),/0217|409|血|影|敲/);
+}
+assert.doesNotMatch(readFileSync(new URL('../src/art/RoomMoments.js',import.meta.url),'utf8'),/setTimeout|setInterval|requestAnimationFrame/);
+say(`PASS ${rooms} rooms answer, ${moments} moments of at most ${longest} s end where they began, ${thread} of them about the night of 409`);process.exit(0);

@@ -38,6 +38,7 @@ export function useFixture(data,zone,{sound,ui}={}){
     case 'xylophone':barsSound(sound,point);return say('xylophone');
     case 'chair':chairSound(sound,point);return say('chair');
     case 'ecg':ecgSound(sound,point);return say('ecg');
+    case 'moment':return zone.moments?.use(data.id,{sound,ui})??'';
     case 'viewer':{
       const film=zone.zoneGroup.getObjectByName('ClinicFilm_'+data.id.replace('CLINIC_',''));if(film)film.visible=!film.visible;
       const on=!!film?.visible;data.label=on?'關掉看片燈':'打開看片燈';lampSound(sound,point,on);return say(on?'viewerOn':'viewerOff');

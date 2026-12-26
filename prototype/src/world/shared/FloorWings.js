@@ -9,6 +9,7 @@
 //     shared:['south'],                           // sides that already have a wall
 //     glazed:['east'],                            // sides with a window band instead of masonry
 //     sign:{title:'放射科',code:'',subtitle:''},   // plaque over the first opening, corridor side
+//     parapet:['south'], sky:map,                 // open air: a wall to lean on, and a printed night all round
 //     floor:'floorTile', dado:0x4f6b60,           // painted lower wall, null for none
 //     lamps:[{x,z,color,power,reach}],            // real lights (few!); tubes are drawn for tubes:[[x,z,turned]]
 //     blind:{east:[z,...],south:[x,...]},          // doors that never open, painted on: no skirting across them
@@ -216,13 +217,13 @@ const SIDES={north:['x',1,0,2],south:['x',3,0,2],west:['z',0,1,3],east:['z',2,1,
 const gaps=(a,b,holes)=>holes.reduce((runs,[l,r])=>runs.flatMap(([p,q])=>r<=p||l>=q?[[p,q]]:[[p,Math.max(p,l)],[Math.min(q,r),q]].filter(([m,n])=>n-m>.02)),[[a,b]]);
 
 export function addWing(zone,spec){
-  const {id,name=id,rect,height=3.2,openings=[],shared=[],glazed=[],sign,floor='floorTile',ceiling='ceiling',dado=0x506a5f,casing:paint=0x55483a,lamps=[],tubes=[],furnish}=spec;
+  const {id,name=id,rect,height=3.2,openings=[],shared=[],glazed=[],parapet=[],sky=null,sign,floor='floorTile',ceiling='ceiling',dado=0x506a5f,casing:paint=0x55483a,lamps=[],tubes=[],furnish}=spec;
   const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2;
   const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
-  const wing={id,name,rect,height,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
+  const wing={id,name,rect,height,open:!!sky,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
   const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
   gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
-  gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
+  if(sky)nightSky(group,sky,rect,parapet);else gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
 
   const holes={north:[],south:[],west:[],east:[]},cuts={north:[],south:[],west:[],east:[]};
   for(const opening of openings){
@@ -279,6 +280,17 @@ export function addWing(zone,spec){
         for(const y of [.92,2.68])axis==='x'?s.box(mid,y,centre-outward*.03,long,.05,.2,0x6d6148):s.box(centre-outward*.03,y,mid,.2,.05,long,0x6d6148);
       });
       posts.name='WingLining';
+    }else if(parapet.includes(side)){
+      // Chest high, with a rail; the air above it stops everybody all the same.
+      const centre=face+outward*T/2,a=from-(axis==='x'?T:0),b=to+(axis==='x'?T:0),mid=(a+b)/2,long=b-a;
+      if(axis==='x')gf.buildWall(group,zone.colliders,mid,.5,centre,long,1,T);else gf.buildWall(group,zone.colliders,centre,.5,mid,T,1,long);
+      zone.colliders.push(axis==='x'?new B(new V(a,1,centre-T/2),new V(b,3.2,centre+T/2)):new B(new V(centre-T/2,1,a),new V(centre+T/2,3.2,b)));
+      const rail=addModel(group,`wing-parapet-${id}-${side}`,s=>{
+        const put=(u,y,l,t,d,c)=>axis==='x'?s.box(u,y,centre,l,t,d,c):s.box(centre,y,u,d,t,l,c);
+        put(mid,1.02,long,.05,.30,0x7d8078);put(mid,1.42,long,.045,.045,0x5d6a66);put(mid,1.24,long,.022,.022,0x5d6a66);
+        const n=Math.max(1,Math.round(long/1.5));for(let i=0;i<=n;i++)put(a+.06+i*(long-.12)/n,1.23,.035,.40,.035,0x5d6a66);
+      });
+      rail.name='WingLining';
     }else if(!shared.includes(side)){
       const centre=face+outward*T/2;
       const brick=(p,q,y,h)=>axis==='x'?gf.buildWall(group,zone.colliders,(p+q)/2,y,centre,q-p,h,T):gf.buildWall(group,zone.colliders,centre,y,(p+q)/2,T,h,q-p);
@@ -420,7 +432,7 @@ function drawTogether(wing,cells){
   const back=new THREE.Matrix4(),middle=new V(),finish=finishMaterial(),groups=cells.map(()=>[]);
   wing.group.updateWorldMatrix(true,true);back.copy(wing.group.matrixWorld).invert();
   wing.group.traverse(mesh=>{
-    if(!mesh.isMesh||mesh.isInstancedMesh||mesh.material!==finish||mesh.children.length||mesh.userData.interactable||!mesh.visible)return;
+    if(!mesh.isMesh||mesh.isInstancedMesh||mesh.material!==finish||mesh.children.length||mesh.userData.interactable||!mesh.visible||mesh.userData.moves)return;
     new B().setFromObject(mesh).getCenter(middle);
     const i=cells.findIndex(([x1,z1,x2,z2])=>middle.x>=x1&&middle.x<=x2&&middle.z>=z1&&middle.z<=z2);if(i>=0)groups[i].push(mesh);
   });
@@ -440,19 +452,46 @@ function drawTogether(wing,cells){
 // Two rooms can share a lamp when nobody can stand in both. It burns where the player is
 // nearer, and is dimmed out before it changes places, so nobody sees it go.
 const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.max(z1-eye.z,0,eye.z-z2));
+// The night over a room without a ceiling: a dome, seen from close to its middle. The map runs
+// once round from west to west, and from 40 degrees below the horizon to straight overhead.
+// What would stand inside the building, below its roof, is left out.
+function nightSky(group,map,[x1,z1,x2,z2],parapet){
+  const R=17,cx=(x1+x2)/2,cz=(z1+z2)/2,cy=1.6,low=-40,turns=56,rows=46,position=[],uv=[];
+  const at=(i,j)=>{const a=i/turns*Math.PI*2,e=(low+(90-low)*j/rows)*Math.PI/180;return [cx+R*Math.cos(e)*Math.sin(a),cy+R*Math.sin(e),cz+R*Math.cos(e)*Math.cos(a)];};
+  const masonry=([x,y,z])=>y<3.5&&(!parapet.includes('north')&&z<z1+.1&&x>x1-.3||!parapet.includes('south')&&z>z2-.1&&x>x1-.3||!parapet.includes('east')&&x>x2-.1&&z<z2+.3||!parapet.includes('west')&&x<x1+.1&&z<z2+.3);
+  for(let j=0;j<rows;j++)for(let i=0;i<turns;i++)for(const corners of [[[i,j],[i,j+1],[i+1,j+1]],[[i,j],[i+1,j+1],[i+1,j]]]){
+    const points=corners.map(c=>at(...c));if(points.some(masonry))continue;
+    points.forEach((p,k)=>{position.push(...p);uv.push(corners[k][0]/turns,corners[k][1]/rows);});
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map}));mesh.name='WingSky';group.add(mesh);
+}
+
 function shareLamps(zone,eye){
   // zone.loans: parts of the old floor that are lent a lamp, {rect,bias,borrowed}.
-  for(const list of [zone.wings,zone.loans||[]])for(const wing of list){
-    if(!wing.borrowed)continue;
-    const near=apart(wing.rect,eye);
-    for(const loan of wing.borrowed){
-      const owner=zone.wings.find(w=>w.id===loan.from),light=owner?.lights[owner.lights.length-1-loan.nth];if(!light)continue;
-      loan.home??={position:light.position.clone(),color:light.color.clone(),power:light.intensity,reach:light.distance};
-      const lead=apart(owner.rect,eye)-near+(wing.bias??5),here=lead>0,place=here?loan.here:loan.home,power=place.power*Math.min(1,Math.abs(lead)/3);
-      if(loan.at!==here){loan.at=here;light.position.copy(place.position);light.color.copy(place.color);light.distance=place.reach;light.updateMatrixWorld();light.intensity=power;loan.power=power;}
-      else if(Math.abs(loan.power-power)>.03){light.intensity=power;loan.power=power;}
+  // zone.lenders: parts of the old floor whose lamps may be lent, {id,rect,lights}.
+  // One lamp may be promised to several rooms: it goes to the one the player is most clearly
+  // nearer to, and is dark whenever two of them have an equal claim.
+  const claims=zone.lampClaims??=claim(zone);
+  for(const {light,home,loans} of claims){
+    let best=null,first=-Infinity,second=-Infinity;
+    for(const loan of loans){
+      const lead=apart(loan.owner,eye)-apart(loan.rect,eye)+loan.bias;
+      if(lead>first){second=first;first=lead;best=loan;}else if(lead>second)second=lead;
     }
+    const here=first>0?best:null,place=here?here.here:home,edge=here?Math.min(first,first-second):-first,power=place.power*Math.min(1,Math.abs(edge)/3);
+    if(light.userData.at!==(here||home)){light.userData.at=here||home;light.position.copy(place.position);light.color.copy(place.color);light.distance=place.reach;light.updateMatrixWorld();light.intensity=power;}
+    else if(Math.abs(light.intensity-power)>.03||power===place.power)light.intensity=power;
   }
+}
+function claim(zone){
+  const found=new Map();
+  for(const list of [zone.wings,zone.loans||[]])for(const wing of list)for(const loan of wing.borrowed||[]){
+    const owner=zone.wings.find(w=>w.id===loan.from)||zone.lenders?.find(w=>w.id===loan.from),light=owner?.lights[owner.lights.length-1-loan.nth];if(!light)continue;
+    if(!found.has(light))found.set(light,{light,loans:[],home:{position:light.position.clone(),color:light.color.clone(),power:light.intensity,reach:light.distance}});
+    found.get(light).loans.push({rect:wing.rect,owner:owner.rect,bias:wing.bias??5,here:loan.here});
+  }
+  return [...found.values()];
 }
 
 // A room round the corner costs nothing: it is drawn only from inside, or from
@@ -469,6 +508,9 @@ export function showWings(zone,eye){
     }
     wing.group.visible=seen;if(seen)wing.compact?.();
   }
+  // Under its own sky, the view that is hung up behind the windows is out of place.
+  const open=zone.wings.find(w=>w.open);
+  if(open){zone.windowView??=zone.zoneGroup.getObjectByName('ArtRoot_ExteriorCampus');if(zone.windowView)zone.windowView.visible=apart(open.rect,eye)>3;}
   shareLamps(zone,eye);
   // A room behind a room: from the inner one the outer one can be seen.
   for(const wing of zone.wings)if(wing.parent&&wing.group.visible)for(const outer of zone.wings)if(outer.id===wing.parent)outer.group.visible=true;

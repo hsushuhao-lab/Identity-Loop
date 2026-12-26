@@ -98,7 +98,7 @@ function noticeColumn(zone,pool){
     ['一、單號','二、手圈','三、目的地'].forEach((t,i)=>pen(c,t,44,142+i*68,34));pen(c,'四、清醒者，請本人說出姓名',22,360,26,'#7d8580');
     c.save();c.translate(200,350);c.rotate(-.05);c.fillStyle='#f1e7a9';c.fillRect(-172,-34,344,68);pen(c,'單子齊全即可放行',0,12,32,'#8a2f22',{align:'center'});c.restore();
     pen(c,'第二院區警衛室',w/2,520,24,'#5d6a62',{align:'center'});}));
-  sheets.push(written(400,560,(c,w,h)=>{aged(c,w,h);pen(c,'夜班電梯',w/2,70,46,'#6b2c1e',{align:'center',family:'serif'});['一樓　候車室・洗衣房','二樓　檢驗科・監控室','五樓　病房・日光室'].forEach((t,i)=>pen(c,t,34,170+i*70,30));pen(c,'電梯在 203 旁的通道',34,430,28,'#8a3a28');}));
+  sheets.push(written(400,560,(c,w,h)=>{aged(c,w,h);pen(c,'夜班電梯',w/2,70,46,'#6b2c1e',{align:'center',family:'serif'});['一樓　洗衣房・運動場','二樓　檢驗科・監控室','五樓　病房・日光室'].forEach((t,i)=>pen(c,t,34,170+i*70,30));pen(c,'電梯在 203 旁的通道',34,430,28,'#8a3a28');}));
   sheets.push(written(400,560,(c,w,h)=>{aged(c,w,h,'#d8d2bd');pen(c,'尋　物',w/2,74,50,'#33413b',{align:'center',family:'serif'});pen(c,'床尾名條，半張',34,170,32);pen(c,'五樓的，剪得很直',34,222,30);pen(c,'撿到請送五樓',34,300,30);for(let i=0;i<8;i++){c.strokeStyle='#8f876e';c.strokeRect(10+i*48,470,46,84);c.save();c.translate(38+i*48,478);c.rotate(Math.PI/2);pen(c,'五樓護理站',0,8,14);c.restore();}}));
   sheets.push(written(400,560,(c,w,h)=>{aged(c,w,h,'#dfe0d2');c.fillStyle='#8c3d2b';c.fillRect(0,0,w,70);pen(c,'推床注意',w/2,50,40,'#f3e6c4',{align:'center'});['過縫請放慢','病人手腳勿出床沿','下坡時人在前面'].forEach((t,i)=>pen(c,t,40,160+i*80,32));}));
   // The rule is on the side that faces the bridge.

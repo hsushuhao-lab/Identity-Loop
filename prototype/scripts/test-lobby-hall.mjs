@@ -40,7 +40,7 @@ for(const x of [0,1,2])for(const u of [-3.5,-2,0,2,3.5]){
 // The shop, the prayer room behind it and the records room are entered on foot from the lift.
 for(const [what,x,z] of [['shop',14.8,9.4],['shop till',15.2,13.4],['shop shelves',12.1,10.4],['shop fridge',10.8,13.3],['prayer room',8,12.2],['altar',2.2,11.6],['unnamed lamp',3.7,10],['prayer book',7.2,9.2],['records room',-15,-6.4],['records desk',-16.4,-3.4],['records index',-15.95,-3.6],['records shelves',-20.3,-4.3]])
   assert([[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>reach.has(key(Math.round(x/step)+a,Math.round(z/step)+b))),'cannot walk to the '+what);
-assert(![...reach].some(k=>{const [i,j]=k.split(',').map(v=>v*step);return i<-22.4||i>26||j>16||j<-8&&!(i>4.6&&i<12.8&&j>-18.9);}),'the player can stand outside the building'); // the consulting rooms lie north of the front wall
+assert(![...reach].some(k=>{const [i,j]=k.split(',').map(v=>v*step);return i<-22.4||i>(j>8.4&&j<16.6?28.2:26)||j>(i>-8.6&&i<.6?22.2:i>17.9?16.6:16)||j<-8&&!(i>4.6&&i<12.8&&j>-18.9);}),'the player can stand outside the building'); // the consulting rooms lie north of the front wall, the kitchen east of the canteen, the Muslim prayer room behind the lifts
 assert(!zone.wingConflicts?.length,'something stands in a new doorway: '+zone.wingConflicts);
 for(const id of ['1F_SHOP_TAB','1F_BLANK_LAMP','1F_PRAYER_BOOK','1F_RECORDS_INDEX'])assert(zone.interactables.some(o=>o.userData.id===id&&o.userData.pages.length===2),id);
 // No notice on the old walls is cut by a new doorway or its frame.
