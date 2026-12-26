@@ -250,7 +250,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    const copy=mesh(palm,new T.BoxGeometry(.18,.005,.226),0xdbcbaa,.04,-.186,-.033);
    copy.name='Shift_Carbon';copy.rotation.x=-Math.PI/2+.115;
    const thumb=new T.Mesh(strokeGeometry([[-.042,-.055,-.008],[-.045,-.072,-.029],
-     [-.031,-.087,-.035],[-.012,-.098,-.033]],.011),palm.material);
+     [-.031,-.087,-.035],[-.012,-.098,-.033]],.011),palm.material.clone());
+   thumb.material.vertexColors=false;
    thumb.name='Shift_Grip';palm.add(thumb);
    const lines=[];
    for(let i=0;i<6;i++)lines.push(new T.BoxGeometry(.144,.001,.002).translate(0,.0045,.042-.018*i));

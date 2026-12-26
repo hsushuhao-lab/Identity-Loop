@@ -4,6 +4,7 @@ import {hospitalPhone} from '../../art/HospitalPhone.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 // SecondCampus2F.js - Milestone M9: Second Campus 2F Special Bridge Landing & Gallery
 import * as THREE from 'three';
+import {buildFarShore} from '../../art/CampusBackdrop.js';
 import { artRoot, solid, asset, monitor, counterFront, wallTrim } from '../../art/ArtDetails.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { Doorway } from '../shared/Doorway.js';
@@ -253,6 +254,13 @@ export class SecondCampus2F {
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_60_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
     new AccessDoor(this,{id:'BRIDGE_ACCESS',x:60,z:0,yaw:Math.PI/2,width:2.8,title:'天橋感應門',portal:'bridge_from_second',portalFace:1,signDepth:.209});
+    // What the open door shows: the first metres of the bridge, and the water on both sides of it.
+    buildFarShore(this.zoneGroup,[40,3,0],.4);
+    {
+      const m=this.gf.materials,mouth=artRoot(this.zoneGroup,'BridgeMouth'),part=(x,y,z,w,h,d,c)=>solid(mouth,c,[x,y,z],[w,h,d]);
+      part(51.9,-.06,0,15.8,.12,4.2,m.pathGravel);part(51.9,3.12,0,15.8,.14,4.2,m.wallDark);
+      for(const z of [-2.02,2.02]){part(51.9,.46,z,15.8,.92,.14,m.wallDark);part(51.9,.95,z,15.8,.07,.22,m.metal);part(51.9,2.86,z,15.8,.40,.16,m.wallDark);for(let x=45;x<59;x+=2.7)part(x,1.85,z,.16,1.75,.16,m.metal);}
+    }
     furnishBridgeHall(this);
     furnishPassageDutyRoom(this);
     wallTrim(this.zoneGroup,this.gf.materials);

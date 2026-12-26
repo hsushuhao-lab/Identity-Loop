@@ -169,6 +169,8 @@ function shapes() {
       for(let i=0;i<p.index.length;i++)faces.push(p.index[i]+count);
       count+=n;parts++;
     },
+    /** Everything drawn since from, turned about y and set down at x,y,z. */
+    turn(from,x,y,z,yaw=0){const {position:P,normal:N}=store,c=Math.cos(yaw),q=Math.sin(yaw);for(let i=from*3;i<count*3;i+=3){const a=P[i],d=P[i+2],u=N[i],w=N[i+2];P[i]=a*c+d*q+x;P[i+1]+=y;P[i+2]=d*c-a*q+z;N[i]=u*c+w*q;N[i+2]=w*c-u*q;}},
     /** How much has been drawn so far; move(from) sends every later point through at(x,y,z)->[x,y,z]. */
     mark:()=>count,
     move(from,at){const P=store.position;for(let i=from;i<count;i++){const q=at(P[i*3],P[i*3+1],P[i*3+2]);P[i*3]=q[0];P[i*3+1]=q[1];P[i*3+2]=q[2];}},
@@ -495,6 +497,8 @@ function furnishBedWalls(zone){
     const inward=alongX?(doorZ===z1?-1:1):(doorX===x1?-1:1);
     root.rotation.y=alongX?(inward>0?0:Math.PI):inward*Math.PI/2;
     root.position.set(alongX?(x1+x2)/2:(inward>0?x1+.11:x2-.11),0,alongX?(inward>0?z1+.11:z2-.11):(z1+z2)/2);
+    // On an outer wall the middle belongs to the window (WardComfort.js).
+    if(alongX&&inward>0)root.position.x-=1.42;
     root.name='NightFurnishing_BedRack_'+room.id;root.userData.furnishingKind='bedside';
     const variant=Number(room.id)%3;
     addModel(root,'bedside'+variant,s=>bedsideRack(s,variant));zone.zoneGroup.add(root);

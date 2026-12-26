@@ -180,6 +180,7 @@ jobs:
           node scripts/test-floor-wings.mjs
           node scripts/test-clinic-rooms.mjs
           node scripts/test-free-floor.mjs
+          node scripts/test-wards.mjs
           node scripts/test-greenery.mjs
           node scripts/test-room-life.mjs
           node scripts/test-story-focus.mjs

@@ -151,6 +151,28 @@ export function applyExteriorTime(root,time=gameState.gameTime) {
   return phase;
 }
 
+/** The sky by itself. */
+function skyMesh(){
+  // Infinite-distance gradient: camera translation and the local ER height offset do not move the sky.
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.ShaderMaterial({
+    uniforms:{zenith:{value:new THREE.Color(0x94adb7)},horizon:{value:new THREE.Color(0xd7dad1)},starOpacity:{value:0}},
+    vertexShader:'varying vec3 direction; void main(){ direction=position; vec4 clip=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.0); gl_Position=clip.xyww; }',
+    fragmentShader:`${skyShader}
+      varying vec3 direction;
+      void main(){gl_FragColor=vec4(skyAt(normalize(direction)),1.0);
+      #include <colorspace_fragment>
+      }`,
+    side:THREE.BackSide,depthWrite:false,toneMapped:false,
+  }));
+  sky.name='Campus atmospheric sky';sky.frustumCulled=false;sky.renderOrder=-100;return sky;
+}
+/** Sky, hills and the reservoir round a place that has no campus of its own to look at: the second building. */
+export function buildFarShore(parent,[x,y,z],turn=0){
+  const root=new THREE.Group();root.name='ArtRoot_FarShore';const sky=skyMesh();root.add(sky);addReservoir(root,sky,false,false);
+  const view=root.getObjectByName('Reservoir beyond the windows');if(view){view.position.set(x,y,z);view.rotation.y=turn;}
+  parent.add(root);return root;
+}
+
 /** Decorative context is below/beyond each locked campus route, never a walkable surface. */
 export function preloadCampusBackdropAssets() {
   return Promise.all([preloadOutdoorAssets(), preloadOutdoorMaterials()]);
@@ -174,18 +196,7 @@ export function buildCampusBackdrop(parent, { landscapeView = false, officeView 
   };
   const floor = (x,z,w,d,material,y=-11.99) => { const mesh=add(new THREE.PlaneGeometry(w,d),material,x,y,z);mesh.rotation.x=-Math.PI/2;return mesh; };
 
-  // Infinite-distance gradient: camera translation and the local ER height offset do not move the sky.
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.ShaderMaterial({
-    uniforms:{zenith:{value:new THREE.Color(0x94adb7)},horizon:{value:new THREE.Color(0xd7dad1)},starOpacity:{value:0}},
-    vertexShader:'varying vec3 direction; void main(){ direction=position; vec4 clip=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.0); gl_Position=clip.xyww; }',
-    fragmentShader:`${skyShader}
-      varying vec3 direction;
-      void main(){gl_FragColor=vec4(skyAt(normalize(direction)),1.0);
-      #include <colorspace_fragment>
-      }`,
-    side:THREE.BackSide,depthWrite:false,toneMapped:false,
-  }));
-  sky.name='Campus atmospheric sky';sky.frustumCulled=false;sky.renderOrder=-100;root.add(sky);
+  const sky=skyMesh();root.add(sky);
   floor(30,0,240,180,materialForSurface('pathGravel',240,180),-12);
 
   // A service lane, concrete walks, expansion joints and planted islands give ground-level views scale.

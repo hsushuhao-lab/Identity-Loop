@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { applyAlbumCover } from '../../art/SharedMediaArt.js';
 import { buildHillsidePreview } from '../../art/LandscapeArt.js';
+import { buildFarShore } from '../../art/CampusBackdrop.js';
 import { artRoot, solid, asset, monitor, wallTrim } from '../../art/ArtDetails.js';
 import { dressHillsideGuard } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
@@ -101,6 +102,7 @@ export class SecondCampus1F {
 
     const art=artRoot(this.zoneGroup,'SecondCampus1F');
     buildHillsidePreview(art);
+    buildFarShore(this.zoneGroup,[72,4,-11],.9);
     solid(art, this.gf.materials.doorWood, [74, .55, -4.5], [2.6, 1.1, .8]);
     solid(art, this.gf.materials.floorWood, [74, 1.14, -4.5], [2.7, .08, .9]);
     dressHillsideGuard(this,art);

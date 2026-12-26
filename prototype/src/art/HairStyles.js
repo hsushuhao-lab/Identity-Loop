@@ -64,7 +64,7 @@ function perm(h,{n=210,out=1.17,low=-30,size=.050,open=46}){for(let i=0;i<n;i++)
 /** Cut close. */
 function cropped(h,{out=1.012,tip=.012,front=32,n=300}){for(let i=0;i<n;i++){const q=(i+.5)/n,el=Math.asin(1-q*(1-sin(-28*D)))/D,az=((i*137.508)%360)-180;if(el<line(az)+(abs(az)<60?front-32:0))continue;const to=abs(az)<70||el>60?[az*.86,el-17]:[az+Math.sign(az)*4,el-20];h.lock([az,el],to,{out,lift:.008,end:tip/.09*.4,wide:.020,what:i%2?'thin':'full',rows:2,k:span(i*11,.8,1.0)});}}
 /** Every which way. */
-function tousled(h,{n=150,out=1.05,long=30,low=-24,wild=22,what='thin',size=.026}){for(let i=0;i<n;i++){const q=(i+.5)/n,el=Math.asin(1-q*(1-sin(low*D)))/D,az=((i*137.508)%360)-180;if(el<line(az)+4)continue;h.lock([az,el],[az+span(i*3,-wild,wild)*1.3,el-long*span(i*5,.6,1.2)],{out:out*span(i*7,.99,1.03),lift:.03,end:.05*rnd(i),wide:size,what:i%4?what:'wavy',rows:3,k:span(i,.85,1.1)});}}
+function tousled(h,{n=150,out=1.05,long=30,low=-24,wild=22,what='thin',size=.026}){for(let i=0;i<n;i++){const q=(i+.5)/n,el=Math.asin(1-q*(1-sin(low*D)))/D,az=((i*137.508)%360)-180;if(el<line(az)+4)continue;const to=az+span(i*3,-wild,wild)*1.3;h.lock([az,el],[to,max(abs(to)<56?15:-60,el-long*span(i*5,.6,1.2))],{out:out*span(i*7,.99,1.03),lift:.03,end:.05*rnd(i),wide:size,what:i%4?what:'wavy',rows:3,k:span(i,.85,1.1)});}}
 
 const BLACK=0x2f2a28,SOOT=0x3a3431,BROWN=0x5b3d2a,CHESTNUT=0x6d452c,AUBURN=0x7c3a22,GREY=0x716d68,SILVER=0x8f8b84;
 /** Who wears what: colour, how much of it is grey, and the combing. Names as on the portraits. */

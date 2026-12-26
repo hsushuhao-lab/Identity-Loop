@@ -19,6 +19,7 @@ import { floorStateManager } from '../core/FloorStateManager.js';
 import { gameState } from '../core/GameState.js';
 import { installHospitalSystems } from './shared/HospitalSystems.js';
 import {furnishNightRooms} from '../art/NightFurnishings.js';
+import {furnishWards} from '../art/WardComfort.js';
 import { batchStaticWardBeds } from '../art/StaticWardBeds.js';
 import {installHospitalSurfaceKit,finishHospitalLighting} from '../art/HospitalSurfaceKit.js';
 import {isMaterialSurfaceReady} from '../art/MaterialRegistry.js';
@@ -181,6 +182,7 @@ export class WorldRouter {
     this.installReadySurfaceKit(zoneId,this.activeZoneInstance);
     floorStateManager.apply(zoneId,this.activeZoneInstance);
     installExplorationProps(this.activeZoneInstance,zoneId);
+    furnishWards(this.activeZoneInstance);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
 
     // The new wards have an authored light plan. Do not multiply shader lights
