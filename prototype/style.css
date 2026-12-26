@@ -1306,14 +1306,14 @@ button.travel-target {
 .touch-mode #rule-prompt { z-index:181; bottom:36%; font-size:14px; padding:6px 10px; }
 body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule-prompt { display:none; }
 
-/* Dialogue portraits share a square matte, including crops of the 3x3 cast sheet. */
+/* Dialogue portraits share a square matte. A picture that is still on its way is not shown. */
 .dialogue-face {
   flex:none; width:100px; aspect-ratio:1; overflow:hidden; border:1px solid #c7aa71;
   background:#141d19; box-shadow:0 0 0 3px #121e1c,0 0 0 4px #ad8e5745;
 }
 .dialogue-face:has(img[hidden]) { display:none; }
 .dialogue-face img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 28%; }
-.dialogue-face .sheet { width:300%; height:300%; max-width:none; max-height:none; }
+.dialogue-face img.arriving { visibility:hidden; }
 #subtitle-box { width:min(746px,90vw); }
 #subtitle-speaker { font-size:14px; color:#efcb85; }
 .story-conversation .dialogue-face, .ward-card .dialogue-face { float:left; margin:19px 21px 14px 20px; }

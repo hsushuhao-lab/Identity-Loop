@@ -219,7 +219,7 @@ export class PageFilm{
     box.hidden=false;box.dataset.voice=voice;box.classList.remove('ds-ready');
     name.replaceChildren(...nameParts(page.who).map(part=>el('span','ds-'+part.kind,part.text)));
     setPortrait(img,!page.faceless&&voice==='npc'?page.who:null);
-    bust.dataset.bust=voice==='phone'?'phone':!img.hidden&&!img.classList.contains('sheet')?'photo':'none';
+    bust.dataset.bust=voice==='phone'?'phone':!img.hidden&&!img.classList.contains('silhouette')?'photo':'none';
     bust.hidden=voice==='inner'||voice==='self'||voice==='ambient'||page.who==='他'||(voice==='npc'&&bust.dataset.bust==='none');
     live.textContent=(voice==='inner'?'':page.who+'：')+page.text;
     text.replaceChildren(el('span','ds-shown'),el('span','ds-rest',page.text));

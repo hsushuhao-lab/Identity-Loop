@@ -1,9 +1,10 @@
 import {witnessesByName} from '../story/NightInterviews.js';
 
 const base=(import.meta.env?.BASE_URL||'./')+'assets/characters/';
-// Two squares of the contact sheet are still used: the anonymous doctor, deliberately the same for
-// all four runs until the player commits a name, and the figure in a coat with its back turned.
-export const SELF=7,TURNED=8;
+// The anonymous doctor, deliberately the same for all four runs until the player commits a name, and the
+// figure in a coat with its back turned: seen against the light, graded a little differently.
+export const SELF='self',TURNED='turned';
+const shadows=new Set([SELF,TURNED]);
 // Whose picture goes with whom. Every person has one face, the one his figure in the building wears;
 // scripts/test-portraits.mjs keeps the list. null: heard or read, or nobody has a picture of him.
 const speakers=[
@@ -60,9 +61,13 @@ export function setPortrait(img,speaker,fallback){
   const own=portraitFor(speaker),key=own===undefined?fallback:own;
   img.hidden=key==null;
   if(img.hidden)return;
-  const tile=typeof key==='number';
-  const url=base+(tile?'night-shift':key)+'.webp';
-  if(img.getAttribute('src')!==url)img.src=url;
-  img.classList.toggle('sheet',tile);
-  img.style.transform=tile?'translate('+(-(key%3)*100/3)+'%,'+(-Math.floor(key/3)*100/3)+'%)':'';
+  const url=base+key+'.webp';
+  img.classList.toggle('silhouette',shadows.has(key));
+  if(img.getAttribute('src')===url)return;
+  // Until his own picture is here the frame stays empty: the last one belongs to somebody else.
+  const mine=()=>img.getAttribute('src')===url;
+  img.classList.add('arriving');
+  img.onload=()=>{if(mine())img.classList.remove('arriving');};
+  img.onerror=()=>{if(mine())img.hidden=true;};
+  img.src=url;
 }

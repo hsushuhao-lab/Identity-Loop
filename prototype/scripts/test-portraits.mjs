@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){}};
 const log=console.log;console.log=console.info=console.warn=()=>{};
-const {portraitFor,SELF,TURNED}=await import('../src/ui/DialoguePortrait.js'),{speakerRole}=await import('../src/ui/AskWitness.js'),{voiceOf}=await import('../src/ui/DialogueStage.js');
+const {portraitFor,setPortrait,SELF,TURNED}=await import('../src/ui/DialoguePortrait.js'),{speakerRole}=await import('../src/ui/AskWitness.js'),{voiceOf}=await import('../src/ui/DialogueStage.js');
 const {IDENTITY_ROUTES}=await import('../src/story/IdentityRoutes.js'),{getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js');
 const {people}=await import('../src/story/NightInterviews.js'),{clinicStaff}=await import('../src/story/WardWitnesses.js'),{SALON_VOICES,WARD_VOICES}=await import('../src/story/WardVoices.js');
 
@@ -103,4 +103,18 @@ for(const [title,key] of [['夜班推床員　／　交接','witnesses/rounds'],
 assert.equal(speakerRole('他'),undefined);assert.equal(speakerRole('夜間技師'),'technician');assert.equal(voiceOf('聲音'),'ambient');
 const ui=readFileSync(new URL('../src/ui/UIManager.js',import.meta.url),'utf8');
 assert.match(ui,/setPortrait\(portrait,photoSpeaker\);/,'an unknown speaker must not borrow the picture of the player');
+// ---- one person to a picture, always ----------------------------------------------------------------------
+// The sheet with nine people is a source, not a part of the game; nothing in the game cuts a face out of a bigger picture.
+assert(!existsSync(new URL('../public/assets/characters/night-shift.webp',import.meta.url)),'the sheet is back in the game');
+for(const key of [SELF,TURNED])assert(typeof key==='string'&&existsSync(new URL('../public/assets/characters/'+key+'.webp',import.meta.url)),key);
+for(const file of ['ui/DialoguePortrait.js','ui/dialogue-stage.css','../style.css'])assert.doesNotMatch(readFileSync(new URL('../src/'+file,import.meta.url),'utf8'),/night-shift\.webp|300%|key%3/,file);
+{ // While a picture is on its way the one before it is not to be seen under the new name.
+  const classes=new Set(),img={src:'',hidden:true,style:{},classList:{toggle:(c,on)=>on?classes.add(c):classes.delete(c),add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)},getAttribute:()=>img.src};
+  for(const [who,shadow] of [['內心',true],['林婉真',false],['安妮',true],['王世榮',false],['值班醫師',true]]){
+    const before=img.src;setPortrait(img,who);assert.notEqual(img.src,before);assert(!img.hidden);assert(classes.has('arriving'),who+': the last face is still there');assert.equal(classes.has('silhouette'),shadow,who);assert(!img.style.transform,'nothing is cut out');
+    const late=img.onload;setPortrait(img,who);assert(classes.has('arriving'));late();assert(!classes.has('arriving'),who+' never shows');
+  }
+  setPortrait(img,'林婉真');const old=img.onload;setPortrait(img,'王世榮');old();assert(classes.has('arriving'),'a late picture of somebody else');img.onerror();assert(img.hidden,'no picture, no broken frame');
+}
+assert.match(readFileSync(new URL('../style.css',import.meta.url),'utf8'),/\.dialogue-face img\.arriving \{ visibility:hidden; \}/);
 console.log=log;console.log(`PASS ${said.size} speakers: ${reviewed.size} names on ${Object.keys(FACES).length} pictures, ${figures.length} figures with the face of their box`);process.exit(0);

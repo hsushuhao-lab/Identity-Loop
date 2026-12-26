@@ -111,6 +111,7 @@ jobs:
           node scripts/test-masked-man.mjs
           node scripts/test-bar-his-way.mjs
           node scripts/test-left-standing.mjs
+          node scripts/test-hands-need-ceiling.mjs
           node scripts/test-glass-invitation.mjs
           node scripts/test-xiaoman-game.mjs
           node scripts/test-story-length.mjs

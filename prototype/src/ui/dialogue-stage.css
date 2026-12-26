@@ -104,14 +104,13 @@ body:has(dialog.ward-card.ds-stage[open], #story-choice-modal.story-conversation
   position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none;
   object-fit: cover; object-position: 50% 30%; animation: none; transform-origin: 50% 50%;
 }
-.ds-box:not(#_#_#_) .ds-bust img.sheet { width: 300%; height: 300%; inset: 0 auto auto 0; }
 .ds-box:not(#_#_#_) .ds-bust .ward-still { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; }
 .ds-box:not(#_#_#_) .ds-bust .ward-still::after { display: none; }
 /* One grade for every face: the scene's dark green oil light. */
-.ds-bust img:not(.sheet), .ds-badge img:not(.sheet), .ds-log-face img {
+.ds-bust img:not(.silhouette), .ds-badge img:not(.silhouette), .ds-log-face img {
   filter: url(#ds-oil) contrast(1.06) brightness(.96);
 }
-.ds-bust img.sheet { filter: saturate(.7) brightness(.9) contrast(1.05); }
+.ds-bust img.silhouette, .ds-badge img.silhouette { filter: saturate(.7) brightness(.9) contrast(1.05); }
 
 /* Speakers without a photograph share one silhouette; calls show the handset. */
 .ds-box:not(#_#_#_) .ds-bust[data-bust="none"] {

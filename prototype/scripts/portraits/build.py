@@ -1,9 +1,13 @@
-"""Two portraits made from the cast sheet (public/assets/characters/night-shift.webp).
+"""Four portraits made from the cast sheet (scripts/portraits/night-shift.webp). The sheet itself is not part
+of the game: a picture with nine people on it must never be able to turn up in a conversation.
+
 
 outpatient.webp  the balding doctor in coat and tie (row 3, column 1), brought to the light of the other
                  portraits. The landmarks for his face are in src/art/WitnessFace.js.
 masked.webp      whoever is behind the knife, as far as anybody can tell: the dark figure in a white coat
                  (row 3, column 2) with a surgical mask over it. No eyes, no face.
+self.webp        the night-shift doctor whose shift it is: against the light, no face (row 3, column 2).
+turned.webp      somebody in a coat with her back turned (row 3, column 3).
 Run from prototype/: python3 scripts/portraits/build.py
 """
 from pathlib import Path
@@ -11,9 +15,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 here = Path('public/assets/characters')
-sheet = Image.open(here / 'night-shift.webp').convert('RGB')
+sheet = Image.open(Path(__file__).with_name('night-shift.webp')).convert('RGB')
 tile = sheet.width // 3
 cut = lambda col, row: sheet.crop((col * tile, row * tile, (col + 1) * tile, (row + 1) * tile))
+
+# ---- two that are used as they are, without the seam to their neighbours
+for name, col in (('self', 1), ('turned', 2)):
+    cut(col, 2).crop((3, 3, tile - 3, tile - 3)).resize((414, 414), Image.LANCZOS).save(here / f'{name}.webp', quality=90, method=6)
 
 # ---- the doctor of the evening clinic
 a = np.asarray(cut(0, 2).resize((414, 414), Image.LANCZOS), dtype=float) / 255

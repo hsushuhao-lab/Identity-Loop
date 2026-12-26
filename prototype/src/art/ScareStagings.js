@@ -380,11 +380,15 @@ function wallOccupied(env, wall) {
   return (env.zone.roomAreas || []).some(room => room.door && Math.hypot(room.door[0] - wall.point.x, room.door[2] - wall.point.z) < 1.5);
 }
 
+/** Out on the roof, with nothing but the night above. */
+const openAir = (zone, x, z) => (zone.wings || []).some(w => w.open && x > w.rect[0] - .4 && x < w.rect[2] + .4 && z > w.rect[1] - .4 && z < w.rect[3] + .4);
 const CEILING_FITTING = /lamp|light|tube|fixture|sign|exit|sprinkler|speaker|fan/i;
 
-// Height of the ceiling over a point, and whether a fitting already hangs there.
+// Height of the ceiling over a point, and whether a fitting already hangs there. null where there is none:
+// on the roof the night is above, and a branch or a pergola is no ceiling either.
 function ceilingAbove(env, x, z) {
   const y = groundY(env);
+  if (openAir(env.zone, x, z)) return null;
   try {
     _ray.set(_from.set(x, y + 1.95, z), UP);
     _ray.near = .05; _ray.far = 3.2; _ray.camera = env.camera;
@@ -399,7 +403,7 @@ function ceilingAbove(env, x, z) {
       return { y: hit.point.y, fitting, tone: material?.color?.getHex?.() };
     }
   } catch {}
-  return { y: y + 3, fitting: false };
+  return null;
 }
 
 let building = null;
@@ -772,9 +776,9 @@ class VentHand extends Staging {
         const x = eye.x + f.x * d + right.x * side, z = eye.z + f.z * d + right.z * side;
         if (side && !standable(env, x, z)) continue;
         const ceiling = ceilingAbove(env, x, z);
-        if (!ceiling.fitting && [[.7, 0], [-.7, 0], [0, .7], [0, -.7]].every(([ox, oz]) => {
+        if (ceiling && !ceiling.fitting && [[.7, 0], [-.7, 0], [0, .7], [0, -.7]].every(([ox, oz]) => {
           const near = ceilingAbove(env, x + ox, z + oz);
-          return !near.fitting && Math.abs(near.y - ceiling.y) < .03;
+          return near && !near.fitting && Math.abs(near.y - ceiling.y) < .03;
         })) return new VentHand(env, x, z, ceiling);
       }
     }

@@ -340,10 +340,10 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
   let lastBust = '';
   function bust(face, voice, fresh) {
     const img = face.querySelector('img');
-    const photo = img && !img.hidden && !img.classList.contains('sheet');
-    const sheet = img && !img.hidden && img.classList.contains('sheet');
+    const photo = img && !img.hidden && !img.classList.contains('silhouette');
+    const shadow = img && !img.hidden && img.classList.contains('silhouette');
     face.classList.add('ds-bust');
-    face.dataset.bust = voice === 'phone' && !photo ? 'phone' : photo ? 'photo' : sheet ? 'sheet' : 'none';
+    face.dataset.bust = voice === 'phone' && !photo ? 'phone' : photo ? 'photo' : shadow ? 'silhouette' : 'none';
     const id = face.dataset.bust + '|' + voice + '|' + (img?.getAttribute('src') || '') + '|' + (img?.style.transform || '');
     if (!fresh && id !== lastBust && !reduced()) {
       face.classList.remove('ds-swap'); void face.offsetWidth; face.classList.add('ds-swap');
@@ -407,7 +407,7 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
   dialogueStage.line = (owner, { speaker, shown, text, sequence }) => {
     if (!box) return;
     const img = doc.getElementById('subtitle-portrait');
-    const photo = Boolean(img && !img.hidden && !img.classList.contains('sheet'));
+    const photo = Boolean(img && !img.hidden && !img.classList.contains('silhouette'));
     const voice = voiceOf(speaker, { photo });
     const interactive = Boolean(sequence);
     box.dataset.voice = voice;
@@ -440,7 +440,7 @@ export function installDialogueStage({ ui, controller, doc = globalThis.document
     const titleEl = doc.getElementById('story-choice-title');
     const bodyEl = doc.getElementById('story-choice-body');
     const img = doc.getElementById('choice-portrait');
-    const voice = voiceOf(title, { photo: Boolean(img && !img.hidden && !img.classList.contains('sheet')) });
+    const voice = voiceOf(title, { photo: Boolean(img && !img.hidden && !img.classList.contains('silhouette')) });
     form.classList.add('ds-box'); form.dataset.voice = voice;
     modal.querySelector('.bed33-form-actions')?.classList.add('ds-menu');
     bodyEl.classList.add('ds-text'); bodyEl.setAttribute('aria-hidden', 'true');
