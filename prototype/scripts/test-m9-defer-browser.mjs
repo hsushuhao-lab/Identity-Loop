@@ -28,7 +28,9 @@ async function aimTerminal(){return page.evaluate(()=>{
  for(const radius of [.8,1.1,1.5,1.9,2.3])for(let i=0;i<48;i++){
   const x=target.x+radius*Math.cos(i*Math.PI/24),zz=target.z+radius*Math.sin(i*Math.PI/24);
   if(c.checkCollision(x,zz)||c.supportedHeight(x,zz)===null)continue;
-  c.teleport(x,1.7,zz);if(q.lookAt(target.toArray()).current===o.userData.id)return c.position.toArray();
+  // A place a person would stop at: half a step to any side of it the terminal can still be used.
+  const sees=(px,pz)=>{if(c.checkCollision(px,pz)||c.supportedHeight(px,pz)===null)return false;c.teleport(px,1.7,pz);return q.lookAt(target.toArray()).current===o.userData.id;};
+  if([[.25,0],[-.25,0],[0,.25],[0,-.25]].every(([a,b])=>sees(x+a,zz+b))&&sees(x,zz))return c.position.toArray();
  }throw Error('No supported terminal approach');
 });}
 async function walk(goal){
@@ -39,8 +41,8 @@ async function walk(goal){
   // Only this synchronous planner omits the door; movement retains every collider.
   c.colliders=colliders.filter(box=>box!==z.archiveDoor.closedBox);
   const open=(x,y)=>{const k=key(x,y);if(!cache.has(k))cache.set(k,x*step>=-24&&x*step<=24&&y*step>=-10&&y*step<=12&&!c.checkCollision(x*step,y*step)&&c.supportedHeight(x*step,y*step)!==null);return cache.get(k);};
-  const queue=[start],parents=new Map([[key(...start),null]]);let found;
-  try{for(let head=0;head<queue.length;head++){const p=queue[head];if(Math.hypot(p[0]-end[0],p[1]-end[1])<1.5){found=p;break;}for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){const n=[p[0]+d[0],p[1]+d[1]],k=key(...n);if(!parents.has(k)&&open(...n)){parents.set(k,p);queue.push(n);}}}}finally{c.colliders=colliders;}
+  const queue=[start],parents=new Map([[key(...start),null]]),near=open(...end)?.9:1.5;let found; // back to the very spot, if one can stand on it
+  try{for(let head=0;head<queue.length;head++){const p=queue[head];if(Math.hypot(p[0]-end[0],p[1]-end[1])<near){found=p;break;}for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){const n=[p[0]+d[0],p[1]+d[1]],k=key(...n);if(!parents.has(k)&&open(...n)){parents.set(k,p);queue.push(n);}}}}finally{c.colliders=colliders;}
   if(!found)throw Error('No physical floor path to '+goal);const result=[];for(let p=found;p;p=parents.get(key(...p)))result.push([p[0]*step,p[1]*step]);return result.reverse().slice(1);
  },goal);
  let frames=0,distance=0;
