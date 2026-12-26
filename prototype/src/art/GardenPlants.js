@@ -39,6 +39,15 @@ export function azalea(g,x,y,z,r,seed,tone,open=1){
   dome(round(13*open*r/.28),seed*2+.9,(i,q,a)=>{q=q*.94+.03;const h=sqrt(max(0,1-q*q));g.disc(i%3?'azaleas':'azalea',[x+sin(a)*r*1.05*q,y+r*(.17+.90*h),z+cos(a)*r*1.05*q],{yaw:a,tip:q*1.35,spin:i*2.1,size:r*(i%3?.62:.40)*span(i+seed*3,.88,1.1),cup:i%3?.07:.16,tone:blend(tone,WHITE,span(i*7+seed,0,.22)),heart:.72});});
   g.ball(null);
 }
+/** What grows on a slope nobody clips: a bush of whorls, dark inside, with twigs that stand out of it. Light
+    enough for a hillside of them. */
+export function bush(g,x,y,z,r,h,seed){
+  g.ball([x,y+h*.34,z],.88);
+  for(const [k,n,dark,size] of [[.70,15,.46,.98],[1,34,.92,.74]])dome(n,seed+k,(i,q,a)=>{const e=sqrt(max(0,1-q*q)),m=k*span(i*5+seed,.84,1.12);
+    g.disc(i%9===4?'moss':'whorl',[x+sin(a)*r*q*m,y+h*(.08+.80*e*m),z+cos(a)*r*q*m],{yaw:a+span(i*3+seed,-.5,.5),tip:q*1.40+span(i+seed,-.3,.3),spin:i,size:r*size*span(i*7+seed,.80,1.20),tone:tint(green(i+seed),dark*mix(1,.62,q))});});
+  for(let i=0;i<7;i++){const a=i*2.39996+seed*1.7,q=span(i+seed,.2,.8);g.strip('twig',[x+sin(a)*r*q*.6,y+h*.45,z+cos(a)*r*q*.6],{yaw:a,lift:span(i*3+seed,.6,1.3),droop:.5,long:h*span(i*5+seed,.45,.72),wide:r*.42,rows:2,tone:tint(green(i+seed),.95),dark:.6});}
+  g.ball(null);
+}
 /** 繡球花: broad toothed leaves in pairs, and heads as big as a fist. */
 export function hydrangea(g,x,y,z,r,seed,tones){
   g.ball([x,y+r*.35,z],.62);

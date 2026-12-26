@@ -5,6 +5,8 @@ import {preloadAnnieArt} from './AnnieArt.js';
 import {preloadLeaves} from './GardenPlants.js';
 
 // The 8F mannequin belongs to the elevator cutscene, not the gallery itself.
+// The roof garden, and the slope outside the second building.
+const leafyZones=new Set(['first_campus_8f','second_campus_1f']);
 const annieZones=new Set(['first_campus_3f','second_campus_5f','phantom_6f']);
 
 const clinicalSurfaces = ['plaster', 'vinyl', 'terrazzo', 'wood'];
@@ -46,7 +48,7 @@ export async function preloadZoneEssential(zoneId,{routeStep}={}) {
   const deferredTrainer=zoneId==='first_campus_3f' && routeStep==='M1';
   const needsAnnie=annieZones.has(zoneId) && !deferredTrainer;
   for(let attempt=0;attempt<3;attempt++) {
-    try {return await Promise.all([preloadEntries(manifest.essential),needsAnnie?preloadAnnieArt():null,zoneId==='first_campus_8f'?preloadLeaves():null,prepareFloor(zoneId)]);}
+    try {return await Promise.all([preloadEntries(manifest.essential),needsAnnie?preloadAnnieArt():null,leafyZones.has(zoneId)?preloadLeaves():null,prepareFloor(zoneId)]);}
     catch(error) {
       if(attempt===2)throw error;
       await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));

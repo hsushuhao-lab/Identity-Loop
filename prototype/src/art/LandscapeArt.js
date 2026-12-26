@@ -3,6 +3,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getMaterials, materialForSurface } from './MaterialRegistry.js';
 import { instantiateAsset } from './AssetRegistry.js';
+import {Growth,bush,fern,grass} from './GardenPlants.js';
 
 const mainPath = [[72,-18],[65,-20],[55,-22],[42,-25],[30,-28],[20,-32],[10,-35]];
 const branchPath = [[42,-25],[46,-30],[50,-35]];
@@ -74,9 +75,13 @@ function vegetation(root,positions,mats,seed) {
   positions.forEach(([x,y,z,height],index)=>{
     const tree=height>2;
     const type=tree?'campusTree':index%3===0?'fern':'shrub';
-    const plant=instantiateAsset(tree?type:type+'_'+['a','b','c','d'][index%4]);
+    if(!tree){ // a place for now: plantLow() lets it grow once it is known how high the ground is there
+      const spot=new THREE.Object3D();spot.name='ArtAsset/'+type;spot.position.set(x,y,z);spot.rotation.y=random()*Math.PI*2;
+      spot.userData.low={kind:type,height:type==='fern'?Math.min(height,.55):height,seed:index};root.add(spot);return;
+    }
+    const plant=instantiateAsset(type);
     if(!plant)return;
-    const targetHeight=type==='fern'?Math.min(height,.55):height;
+    const targetHeight=height;
     plant.scale.setScalar(targetHeight/plant.userData.dimensions[1]);
     if(plant.userData.pendingAsset)plant.userData.targetHeight=targetHeight;
     if(tree){plant.scale.x*=1.22;plant.scale.z*=1.22;}
@@ -84,6 +89,22 @@ function vegetation(root,positions,mats,seed) {
     plant.position.set(x,y,z);
     root.add(plant);
   });
+}
+/** Everything low on the slope, in patches of twelve metres, so that what lies behind one is not drawn. */
+function plantLow(root) {
+  const patches=new Map();
+  for(const spot of [...root.children].filter(o=>o.userData.low)) {
+    root.remove(spot);if(!spot.visible)continue;
+    const {x,y,z}=spot.position,{kind,height,seed}=spot.userData.low,key=Math.floor(x/12)+','+Math.floor(z/12);
+    if(!patches.has(key))patches.set(key,{growth:new Growth(),roots:[]});
+    const {growth,roots}=patches.get(key),low=y-.025; // rooted, not standing on the grass
+    if(kind==='fern')fern(growth,x,low,z,height*1.05,seed,15);else bush(growth,x,low,z,height*.72,height,seed);
+    if(seed%3===1)grass(growth,x+Math.sin(seed)*.5,low,z+Math.cos(seed)*.5,.34+.2*(seed%4)/4,seed,seed%2?'grass':'straw');
+    roots.push([x,y,z,kind]);
+  }
+  for(const {growth,roots} of patches.values()) {
+    const mesh=growth.mesh('HillsidePlants');mesh.castShadow=false;mesh.userData.roots=roots;root.add(mesh);
+  }
 }
 function drains(root,nodes,halfWidth,mat) {
   for(let i=1;i<nodes.length;i++) {
@@ -200,7 +221,7 @@ export function buildDistantNightLandscape(parent, { position = [0, 0, 0], rotat
   return root;
 }
 
-export function applyHillsideArt(zone) {
+export function applyHillsideArt(zone,{grow=true}={}) {
   const original=[...zone.zoneGroup.children],root=rootFor(zone,'ArtRoot/Hillside'),mats=landscapeMaterials();
   for(const mesh of original) {
     if(!mesh.isMesh||zone.walkables.includes(mesh))continue;
@@ -240,6 +261,7 @@ export function applyHillsideArt(zone) {
     box(root,x,3.08,z,.36,.055,.16,mats.metal);
     box(root,x,3.045,z,.28,.025,.12,getMaterials().lightWarm);
   }
+  if(grow)plantLow(root);
   mergeStaticArt(root);
   return root;
 }
@@ -298,6 +320,7 @@ export function applyPondArt(zone) {
   vegetation(root,plants,mats,4191);
   // Physically support the already-approved ecology plaque.
   for(const x of [53.6,54.4])box(root,x,-.1,-41.04,.05,1.4,.05,mats.metal);
+  plantLow(root);
   mergeStaticArt(root);
   return root;
 }
@@ -305,7 +328,7 @@ export function applyPondArt(zone) {
 export function buildHillsidePreview(parent) {
   const preview={zoneGroup:new THREE.Group(),walkables:[]};
   parent.add(preview.zoneGroup);
-  applyHillsideArt(preview);
+  applyHillsideArt(preview,{grow:false});
   // Keep the neighboring landscape below the existing lobby, landing and steps.
   preview.zoneGroup.traverse(mesh=>{
     if(mesh.name.startsWith('ArtAsset/') && mesh.position.z>-17)mesh.visible=false;
@@ -331,6 +354,7 @@ export function buildHillsidePreview(parent) {
     const hit=ray.intersectObject(terrain,false)[0];
     if(hit)plant.position.y=hit.point.y;
   }
+  plantLow(terrain.parent);
   for(let i=1;i<mainPath.length;i++) {
     const [ax,az]=mainPath[i-1],[bx,bz]=mainPath[i],length=Math.hypot(bx-ax,bz-az);
     const path=new THREE.Mesh(new THREE.PlaneGeometry(3.6,length+.5),materialForSurface('pathGravel',3.6,length+.5));
