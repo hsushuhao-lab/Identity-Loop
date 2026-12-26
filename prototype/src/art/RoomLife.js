@@ -229,6 +229,7 @@ const kept=new Map();
 export function tendRooms(zone,zoneId,dt,{seed,controller,sound,...state}){
   if(!zone?.zoneGroup)return null;
   zone.moments?.update(dt,state);
+  for(const wing of zone.wings||[])if(wing.tick&&wing.group.visible)wing.tick(dt,{eye:controller.position,calm:state.calm});
   if(!kept.has(seed)){kept.clear();kept.set(seed,new Set());}
   zone.life??=new RoomLife(zone,zoneId,{seed,sound,seen:kept.get(seed),stands:(x,z)=>!controller.checkCollision(x,z)&&controller.supportedHeight(x,z)!==null});
   const yaw=controller.yaw||0,given={eye:controller.position,look:{x:-Math.sin(yaw),z:-Math.cos(yaw)},...state};

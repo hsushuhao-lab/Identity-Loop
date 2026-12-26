@@ -119,12 +119,23 @@ export function proofsFor(manager,game){
   ];
 }
 const keysOf=(claim,identity)=>[...(claim.keys[identity]||[]),...claim.keys.all];
-/** The things as they lie on the table: a fixed order for each person that says nothing
-    about which one matters. The first one, under the cursor, is never the answer. */
+/** How many things lie on the table. Late in the night the pockets hold fifteen and more. */
+export const ON_TABLE=4;
+/** The few things that could matter to this person: one that does, and beside it what is most like it,
+    of the same sort first. In a fixed order for each person that says nothing about which one it is.
+    The first one, under the cursor, is never the answer. */
 export function tableFor(manager,actor,game){
   const claim=claimOf(actor),keys=claim?keysOf(claim,manager.currentIdentity):[];
   const rank=id=>{let h=2166136261;for(const ch of actor+id)h=Math.imul(h^ch.codePointAt(0),16777619);return h>>>0;};
-  const list=proofsFor(manager,game).sort((a,b)=>rank(a.id)-rank(b.id)),at=list.findIndex(p=>!keys.includes(p.id));
+  const all=proofsFor(manager,game).sort((a,b)=>rank(a.id)-rank(b.id)),answer=all.find(p=>keys.includes(p.id));
+  let list=all;
+  if(answer&&all.length>ON_TABLE){
+    const like=all.filter(p=>!keys.includes(p.id)).sort((a,b)=>(b.kind===answer.kind)-(a.kind===answer.kind)||rank(a.id)-rank(b.id));
+    // Two of its own sort at most: the kind must not give it away either.
+    const near=like.filter(p=>p.kind===answer.kind).slice(0,2),chosen=new Set([answer,...near,...like.filter(p=>!near.includes(p)&&p.kind!==answer.kind),...like].slice(0,ON_TABLE));
+    list=all.filter(p=>chosen.has(p));
+  }
+  const at=list.findIndex(p=>!keys.includes(p.id));
   return at>0?[...list.slice(at),...list.slice(0,at)]:list;
 }
 const temper=(run,actor)=>run.confront?.[actor]||null;

@@ -2,7 +2,7 @@
 // garden and the Muslim prayer room. Same rules as WingKit.js: one merged mesh a piece, origin
 // on the floor, front towards +Z, metres.
 import {C} from './WingKit.js';
-import {potted,treeLeaf} from './Greenery.js';
+import {potted} from './Greenery.js';
 
 const {enamel,pale,cream,bone,oak,walnut,lip,brass,steel,chrome,iron,dark,red,wine,blue,navy,linen,mustard,rubber,white,leaf,rust}=C;
 const Q=Math.PI/2,rnd=n=>{const v=Math.sin(n*91.7+3.1)*43758.5453;return v-Math.floor(v);};
@@ -127,26 +127,9 @@ export const basketball=s=>{s.of('rubber');s.oval(0,0,0,.12,.12,.12,0x8f4c28);s.
 export const highBars=(s,w=2.6,h=1.1)=>{s.of('metal');for(let i=0;i<=4;i++)s.box(-w/2+i*w/4,0,.012,.026,h,.022,iron);for(const y of [-h/2,h/2])s.box(0,y,.012,w+.08,.05,.04,0x59655f);s.box(0,0,.012,w,.022,.022,0x59655f);for(const x of [-w/2-.02,w/2+.02])s.box(x,0,.02,.05,h+.06,.05,0x59655f);s.of();};
 
 // ---- the roof garden --------------------------------------------------------------------------------------
-/** A small tree in a square box: real branches, four hundred leaves. */
-export const boxTree=(seed=1)=>s=>{
-  s.of('wood');s.box(0,.25,0,.92,.50,.92,0x6a5a42);for(const y of [.12,.38])for(const z of [-.465,.465])s.box(0,y,z,.94,.03,.02,walnut);for(const y of [.12,.38])for(const x of [-.465,.465])s.box(x,y,0,.02,.03,.94,walnut);s.rounded(0,.51,0,1.02,.05,1.02,.015,0x7a694e);s.of('rubber');s.box(0,.525,0,.80,.02,.80,0x241c16);
-  const lean=(rnd(seed)-.5)*.3;s.of('wood');s.tube([[0,.5,0],[lean*.3,1.0,.04],[lean,1.55,-.03],[lean*1.2,2.0,.02]],.05,0x4d3b2b,10,.3);
-  for(let i=0;i<7;i++){const a=i*2.4+seed,y=1.35+i*.13,r=.62-.05*i;s.tube([[lean*(y-.5)/1.1,y,0],[lean+Math.cos(a)*r*.5,y+.20,Math.sin(a)*r*.5],[lean+Math.cos(a)*r,y+.34,Math.sin(a)*r]],.016,0x4d3b2b,5);
-    for(let k=0;k<26;k++){const t=k*2.399,q=.10+.30*Math.sqrt(k/26);treeLeaf(s,lean+Math.cos(a)*r*.86+Math.cos(t)*q,y+.36+.20*(rnd(k+i*31+seed)-.4),Math.sin(a)*r*.86+Math.sin(t)*q,t,.4,.17+.06*rnd(k),k+i*29);}}
-  s.of();
-};
 export const gardenBench=s=>{s.of('metal');for(const x of [-.68,.68]){s.tube([[x,0,.22],[x,.40,.20],[x,.42,-.18],[x,.86,-.30]],.018,iron,10);s.tube([[x,0,-.26],[x,.40,-.18]],.018,iron,3);s.tube([[x,.42,.20],[x,.62,.20],[x,.63,-.20]],.014,iron,6);}s.of('wood');for(let i=0;i<4;i++)s.box(0,.43,.18-i*.11,1.52,.025,.09,i===2?0x6b5638:oak);for(let i=0;i<3;i++)s.box(0,.58+i*.11,-.225-i*.032,1.52,.08,.022,oak,0,0,-.28);s.of();};
-/** Posts and rafters with ivy hanging from them. */
-export const pergola=(s,w=3.4,d=2.2)=>{
-  s.of('wood');for(const x of [-w/2,w/2])for(const z of [-d/2,d/2]){s.box(x,1.2,z,.11,2.4,.11,0x5f4c34);s.box(x,.05,z,.18,.10,.18,0x6d756c);}for(const z of [-d/2,d/2])s.box(0,2.45,z,w+.5,.12,.07,0x5f4c34);for(let i=0;i<9;i++)s.box(-w/2-.1+i*(w+.2)/8,2.56,0,.06,.10,d+.5,0x6a563b);
-  for(let i=0;i<14;i++){const x=-w/2+rnd(i*3)*w,z=-d/2-.12+rnd(i*5+1)*(d+.24),n=5+Math.floor(rnd(i)*7);for(let k=0;k<n;k++)treeLeaf(s,x+.05*Math.sin(k*2+i),2.52-k*.085,z+.05*Math.cos(k*3),k*2.1+i,.9,.12,k+i*9);}s.of();
-};
-/** A low lamp on a post; the light itself comes from the wing. */
-export const gardenLamp=s=>{s.of('metal');s.cylinder(0,.04,0,.13,.15,.08,iron);s.cylinder(0,.62,0,.03,.035,1.16,0x33433f);s.lathe(0,1.38,0,[[.15,0],[.13,.03],[.03,.09],[0,.12]],0x33433f,undefined,14);for(let i=0;i<4;i++){const a=i*Q+.78;s.cylinder(Math.cos(a)*.10,1.28,Math.sin(a)*.10,.006,.006,.22,0x33433f);}s.of('lamp');s.cylinder(0,1.28,0,.07,.07,.18,0xd9b36a);s.of();};
-/** A square basin with a stone lip and still water. */
-export const pond=s=>{s.of('paint');for(const e of [-1,1]){s.rounded(e*.74,.20,0,.22,.40,1.7,.03,0x7d8078);s.rounded(0,.20,e*.74,1.7,.40,.22,.03,0x7d8078);}s.box(0,.10,0,1.3,.2,1.3,0x4a5550);s.of('lamp');s.box(0,.31,0,1.28,.01,1.28,0x16292c);s.of('plain');for(let i=0;i<7;i++)s.cylinder(-.4+rnd(i)*.8,.318,-.4+rnd(i*3)*.8,.07+.04*rnd(i*7),.07,.004,0x48683f,0,0,14);s.of();};
 /** Riser with a valve wheel, a hose on its reel, and the pipe that runs to the heads. */
-export const waterValve=s=>{s.of('metal');s.box(.17,.76,-.055,.86,.84,.02,0x5d6a66);for(const x of [-.20,.54])for(const y of [.40,1.12])s.cylinder(x,y,-.04,.012,.012,.02,chrome,Q);s.cylinder(0,.5,0,.03,.03,1.0,rust);s.cylinder(0,.98,.03,.05,.05,.10,brass,Q);s.ring(0,.98,.12,.10,.013,red);for(let i=0;i<2;i++)s.box(0,.98,.12,.19,.014,.012,red,i*Q);s.cylinder(0,.98,.09,.012,.012,.08,chrome,Q);s.ring(.34,.52,.02,.20,.035,0x4c6b45);s.ring(.34,.52,.07,.17,.035,0x4c6b45);s.cylinder(.34,.52,.03,.06,.06,.18,iron,Q);s.box(.34,.26,.02,.05,.5,.05,iron);s.tube([[.34,.33,.08],[.55,.10,.2],[.8,.03,.35]],.018,0x4c6b45,6);s.of();};
+export const waterValve=s=>{s.of('metal');s.box(.17,.76,-.055,.86,.84,.02,0x5d6a66);for(const x of [-.20,.54])for(const y of [.40,1.12])s.cylinder(x,y,-.04,.012,.012,.02,chrome,Q);s.cylinder(0,.5,0,.03,.03,1.0,rust);s.cylinder(0,.98,.03,.05,.05,.10,brass,Q);s.ring(0,.98,.12,.10,.013,red,0,0,5);for(let i=0;i<2;i++)s.box(0,.98,.12,.19,.014,.012,red,i*Q);s.cylinder(0,.98,.09,.012,.012,.08,chrome,Q);s.ring(.34,.52,.02,.20,.035,0x4c6b45,0,0,5);s.ring(.34,.52,.07,.17,.035,0x4c6b45,0,0,5);s.cylinder(.34,.52,.03,.06,.06,.18,iron,Q);s.box(.34,.26,.02,.05,.5,.05,iron);s.tube([[.34,.33,.08],[.55,.10,.2],[.8,.03,.35]],.018,0x4c6b45,6);s.of();};
 export const sprinkler=s=>{s.of('metal');s.cylinder(0,.11,0,.016,.02,.22,rust);s.cylinder(0,.235,0,.03,.02,.04,brass);s.box(0,.262,0,.09,.012,.02,brass);s.of();};
 
 // ---- the Muslim prayer room ------------------------------------------------------------------------------

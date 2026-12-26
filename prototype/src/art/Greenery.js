@@ -21,6 +21,7 @@ function leaf(rows,across,at,faces=2){
   return {position,index};
 }
 const FINE=[-1,-.52,0,.52,1],PLAIN=[-1,0,1];
+export {GREEN,leaf as leafShape,lens};
 /** width along the leaf: widest at peak, pointed at the end. */
 const lens=(t,peak=.42)=>t<peak?Math.sqrt(max(0,1-((peak-t)/peak)**2)):max(0,1-((t-peak)/(1-peak))**1.7);
 function frond(n,wide){

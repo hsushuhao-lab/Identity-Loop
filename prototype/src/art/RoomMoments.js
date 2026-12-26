@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {printed} from './LiftLanding.js';
 import * as A from './ActivityKit.js';
+import {GARDEN,flowerRing} from './RoofGarden.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -151,8 +152,8 @@ const ROOMS={
     m.add(piano,{id:'HALL_PIANO',label:'按一下琴鍵',long:4.4,hold:1.6,when:2.3,say:['我按了一個音，它自己往下接了三個。第四個沒有來。','同一段。少的那個音，像在等人補上。'],sound:(s,p)=>S.keysSound(s,p),play:t=>keys.forEach((key,i)=>{const at=[0,.9,1.5,2.1][i];key.position.y=.762-.010*swell(t,at+.01,at+.06,at+.35,at+.5);})});
   },
   '8f_garden'(w,m){
-    const valve=w.group.getObjectByName('Wing_WaterValve'),heads=[[-23.4,10.2],[-19.6,6.2],[-25.9,8.0]];
-    const fans=heads.map(([x,z])=>piece(w.group,'spray',s=>{s.of('lamp');for(let i=0;i<22;i++){const a=i*.2856,r=.95+.25*((i*7)%5)/5,p=[];for(let k=0;k<=5;k++){const u=k/5;p.push([Math.cos(a)*r*u,.02+1.05*u*(1.25-u)*1.6-.02*u,Math.sin(a)*r*u]);}s.tube(p,.008,0x9fb8bc,5);}s.of();},x,.27,z));
+    const valve=w.group.getObjectByName('Wing_WaterValve'),heads=GARDEN.heads;
+    const fans=heads.map(([x,z])=>piece(w.group,'spray',s=>{s.of('lamp');for(let i=0;i<12;i++){const a=i*.5236,r=.95+.25*((i*7)%5)/5,p=[];for(let k=0;k<=5;k++){const u=k/5;p.push([Math.cos(a)*r*u,.02+1.05*u*(1.25-u)*1.6-.02*u,Math.sin(a)*r*u]);}s.tube(p,.0068,0x9fb8bc,5);}s.of();},x,.27,z));
     const wet=glow(w.group,'dry-shape',512,512,c=>{
       const g=c.createRadialGradient(256,256,60,256,256,254);g?.addColorStop?.(0,'rgba(6,10,12,.88)');g?.addColorStop?.(.72,'rgba(6,10,12,.80)');g?.addColorStop?.(1,'rgba(8,14,16,0)');c.fillStyle=g||'rgba(8,14,16,.6)';c.fillRect(0,0,512,512);
       // Somebody lay there on his side a little, one arm drawn in: what he covered stayed dry.
@@ -164,9 +165,17 @@ const ROOMS={
         limb([[246,284],[232,350],[240,418]],26*w);limb([[266,284],[288,340],[270,404]],26*w);
       }
       c.globalCompositeOperation='source-over';
-    },2.9,2.9,-17.95,.012,7.2,P,-H);
+    },2.9,2.9,-17.95,.048,7.2,P,-H);
     m.add(valve,{id:'GARDEN_VALVE',label:'轉一下花園的水閥',long:16,hold:7,when:4.4,say:['水停了。石板上有一塊沒有濕，是一個人躺著的形狀。','同一個地方，又乾了一塊。我繞過去，沒有踩。'],sound:(s,p)=>S.spraySound(s,p,3.6),
       play:t=>{const k=swell(t,.3,1,3.5,4.2);fans.forEach((fan,i)=>{fan.visible=k>.02;fan.scale.set(.4+.6*k,Math.max(.02,k),.4+.6*k);fan.rotation.y=t*1.5+i*2;});lit(wet,swell(t,1.2,4,12,15.8));}});
+    // It opens one night in the year, and only at night.
+    const plant=near(w.zone,'Wing_over_Cereus',...GARDEN.flower);if(!plant)return;
+    const bud=new THREE.Group();bud.name='Moment_cereus';bud.position.set(.27,1.24,.17);bud.rotation.set(1.02,.85,0,'YXZ');plant.add(bud);
+    const rings=[['cereus-outer',flowerRing(12,.10,.30),1.12],['cereus-mid',flowerRing(9,.19,.62),1],['cereus-inner',flowerRing(7,.24,.92),.86]].map(([key,build,size])=>[piece(bud,key,build,0,.045,0),size]);
+    piece(bud,'cereus-calyx',s=>{s.of('leaf');s.tube([[-.16,-.10,-.06],[-.08,-.13,-.02],[0,-.06,0],[0,.03,0]],.013,0x8a6656,7);s.oval(0,.045,0,.026,.040,.026,0x9a7462);s.of('plain');for(let i=0;i<9;i++){const a=i*2.4;s.cylinder(Math.sin(a)*.020,.115,Math.cos(a)*.020,.0035,.0020,.09,0xd8cf96,.22*Math.cos(a),-.22*Math.sin(a),5);}s.of();},0,0,0);
+    const breath=glow(bud,'cereus-breath',128,128,c=>{const g=c.createRadialGradient(64,64,4,64,64,62);g?.addColorStop?.(0,'rgba(244,238,214,.42)');g?.addColorStop?.(1,'rgba(244,238,214,0)');c.fillStyle=g||'rgba(244,238,214,.2)';c.fillRect(0,0,128,128);},.62,.62,0,.13,0,0,-H);
+    m.add(plant,{id:'GARDEN_CEREUS',label:'碰一下曇花的花苞',long:15,hold:8,when:4.6,say:['花開了，很香。掛牌上寫著四樓 409，認養人那一格是空的。','又開了一次。一株花一年只開一夜，它不記得已經開過。'],sound:(s,p)=>S.slideSound(s,p,.9),
+      play:t=>{rings.forEach(([ring,size],i)=>{const k=swell(t,.5+.55*i,4.6+.5*i,11.2,14.6),wide=size*(.13+.87*k);ring.scale.set(wide,size*(1.10-.34*k),wide);});lit(breath,.8*swell(t,3,5.5,10.5,13.5));}});
   },
   'bridge_lookout'(w,m){
     const table=w.group.getObjectByName('Wing_lookout-table');if(!table)return;

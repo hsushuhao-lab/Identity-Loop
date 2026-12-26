@@ -5,6 +5,7 @@
 import {addWing} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import * as A from './ActivityKit.js';
+import {GARDEN,furnishGarden} from './RoofGarden.js';
 
 const H=Math.PI/2,P=Math.PI,{words,printed}=K,loose={solid:false};
 const row=(n,tone)=>s=>K.seatRow(s,n,tone);
@@ -104,20 +105,8 @@ const sky=()=>night??=Object.assign(printed(2048,1024,c=>{
   for(let i=0;i<34;i++){c.fillStyle='#f0c070';c.globalAlpha=.7;c.fillRect(900+i*21,742+18*Math.sin(i*.35),2.6,2.4);}c.globalAlpha=1;
 }),{userData:{sharedAsset:true}});
 export function roofGarden(zone){
-  addWing(zone,{id:'8f_garden',name:'空中花園',rect:[-28.4,3.74,-16.22,13.0],openings:[{axis:'z',at:-16,center:6.6,width:1.7}],parapet:['west','south'],sky:sky(),
-    sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,6.6],
-    lamps:[{x:-19.4,z:6.4,y:1.9,color:0xffcf8a,power:12,reach:7.5},{x:-24.6,z:8.8,y:2.3,color:0xb9d2e6,power:14,reach:9}],
-    furnish(w){
-      w.put('garden-path',s=>{s.of('paint');for(let i=0;i<46;i++){const u=i/45,a=u*Math.PI*1.72+.42,x=Math.cos(a)*3.7,z=-Math.sin(a)*2.55;s.box(x,.012,z,.62,.022,.44,[0x7d8078,0x8a8c80,0x6f746c][i%3],0,a+.1*Math.sin(i*3));}s.of('cloth');s.box(-.3,.006,.1,5.1,.010,3.3,0x33452f);s.of();},-22.3,8.35,0,{solid:false,name:'Wing_GardenPath_floor'});
-      w.put('box-tree-1',A.boxTree(1),-24.3,8.7);w.put('box-tree-4',A.boxTree(4),-20.6,9.2);w.put('garden-pond',A.pond,-22.45,7.4);
-      w.put('garden-pergola',A.pergola,-25.9,5.35,0,{solid:false,name:'Wing_over_Pergola'});for(const x of [-27.6,-24.2])for(const z of [4.25,6.45])w.solid(x,z,.2,.2,2.4);w.put('garden-bench',A.gardenBench,-25.9,4.45,0);
-      w.put('garden-bench',A.gardenBench,-20.6,12.55,P);w.put('garden-bench',A.gardenBench,-28.0,10.2,H);
-      w.put('planter-24',s=>K.planterBox(s,2.4),-24.4,12.7,P);w.put('planter-18',s=>K.planterBox(s,1.8),-19.7,4.05,0);
-      for(const [x,z] of [[-18.0,8.7],[-22.4,4.1],[-26.5,11.9]])w.put('garden-lamp',A.gardenLamp,x,z);
-      w.put('water-valve',A.waterValve,-17.15,4.15,0,{name:'Wing_WaterValve'});for(const [x,z] of [[-23.4,10.2],[-19.6,6.2],[-25.9,8.0]])w.put('garden-sprinkler',A.sprinkler,x,z,0,loose);
-      // The back of the building: a drain pipe, a grille, two windows somebody left the light on in.
-      w.put('garden-facade',s=>{s.of('metal');s.cylinder(-3.6,1.6,.08,.05,.05,3.2,0x5d6a66);for(const y of [.5,1.6,2.7])s.box(-3.6,y,.05,.16,.04,.08,0x2b3230);s.box(1.2,2.4,.03,.9,.5,.05,0x2b3230);for(let i=0;i<7;i++)s.box(1.2,2.2+i*.066,.06,.84,.018,.03,0x7d8883);s.of();},-22.3,3.74,0,loose);
-    }});
+  addWing(zone,{id:'8f_garden',name:'空中花園',rect:GARDEN.rect,openings:[{axis:'z',at:-16,center:6.6,width:1.7}],parapet:['west','south'],sky:sky(),
+    sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,6.6],cells:[[-28.6,3.5,-22.3,13.2],[-22.3,3.5,-16,13.2]],lamps:GARDEN.lamps,furnish:w=>furnishGarden(w,sky())});
 }
 
 // ---- second campus, ground floor: behind the lift hall ----------------------------------------------------------
