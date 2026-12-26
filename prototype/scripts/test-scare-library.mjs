@@ -23,7 +23,7 @@ function seededRandom(seed) {
   };
 }
 
-const ALL_CAPS = new Set(['guard', 'torch', 'lift']);
+const ALL_CAPS = new Set(['guard', 'torch', 'lift', 'visitor']);
 const FLOOR = 'first_campus_4f';
 
 test('catalogue offers at least eight distinct staged scares, each with data the scheduler can read', () => {
@@ -33,12 +33,12 @@ test('catalogue offers at least eight distinct staged scares, each with data the
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   for (const id of STAGED_SCARE_IDS) assert.ok(scareEntry(id), id + ' is in the catalogue');
   for (const entry of SCARE_CATALOG) {
-    assert.ok(STAGED_SCARE_IDS.includes(entry.id) || entry.needs.includes('guard'), entry.id + ' has a staging or uses the guard');
+    assert.ok(STAGED_SCARE_IDS.includes(entry.id) || entry.needs.includes('guard') || entry.needs.includes('visitor'), entry.id + ' has a staging or uses the guard');
     assert.match(entry.label, /[\u4e00-\u9fff]{3,}/, entry.id + ' has a Traditional Chinese label');
     assert.ok([1, 2, 3].includes(entry.tier));
-    assert.ok(entry.floors.length > 0 && entry.cooldown[0] >= 40 && entry.cooldown[1] > entry.cooldown[0]);
+    assert.ok(entry.floors.length > 0 && entry.cooldown[0] >= 20 && entry.cooldown[1] <= 100 && entry.cooldown[1] > entry.cooldown[0]);
   }
-  for (const wanted of ['corridor_lunge', 'door_face', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face']) {
+  for (const wanted of ['corridor_lunge', 'door_face', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'xiaoman_glass', 'behind_guard']) {
     assert.ok(ids.includes(wanted), wanted);
   }
 });
@@ -98,8 +98,8 @@ test('scheduler picks by floor, story progress, torch, lift, and how the shift h
   // Intensity curve: a shift opens with a wrong detail, never a lunge.
   const opening = fresh();
   for (const entry of opening.eligible({ zoneId: FLOOR, time: '02:00', evidence: 9, caps: ALL_CAPS })) assert.ok(entry.tier <= 2, entry.id);
-  // Early evening stays at tier two until the shift has seen three scares.
-  const evening = fresh(); evening.count = 2;
+  // Early evening stays at tier two until the shift has seen two scares.
+  const evening = fresh(); evening.count = 1;
   assert.equal(evening.tierCap({ time: '19:00' }), 2);
   assert.equal(isDeepNight('19:00'), false);
   assert.equal(isDeepNight('23:10'), true);
@@ -323,6 +323,43 @@ test('every staging runs precursor, payoff and aftermath in a hall, keeps its di
   assert.ok(played.length >= 8);
 });
 
+test('小滿 comes to the glass, asks once, and leaves nothing behind; without her picture she stays away', async () => {
+  const kept = globalThis.document;
+  const element = () => { const list = new Set(); return { list, hidden: false, isConnected: true, complete: false, naturalWidth: 0, children: [], append(...c) { this.children.push(...c); }, prepend(...c) { this.children.unshift(...c); }, setAttribute() {}, set className(v) { list.clear(); if (v) list.add(v); }, get className() { return [...list].join(' '); }, classList: { add: v => list.add(v), contains: v => list.has(v) } }; };
+  const made = [], body = element();
+  globalThis.document = { body, createElement: tag => { const e = element(); e.tag = tag; made.push(e); return e; }, getElementById: () => null };
+  try {
+    const { prepareVisitor } = await import('../src/art/GlassVisitor.js');
+    const hall = buildHall({ seed: 3 });
+    assert.equal(stageScare('xiaoman_glass', hall.env), null, 'no empty frame while the picture is on its way');
+    const picture = made.find(e => e.tag === 'img'), panel = body.children[0];
+    assert.match(picture.src, /assets\/characters\/xiaoman\.webp$/); assert.equal(panel.hidden, true);
+    picture.complete = true; picture.naturalWidth = 1280; assert.equal(prepareVisitor(), true);
+    for (const reduced of [false, true]) {
+      hall.env.reduced = reduced; const run = stageScare('xiaoman_glass', hall.env), phases = [run.phase]; let t = 0, seen = 0;
+      for (; run.update(1 / 30); t += 1 / 30) { if (phases.at(-1) !== run.phase) phases.push(run.phase); if (!panel.hidden) seen += 1 / 30; assert(t < 6); }
+      run.dispose(); assert.deepEqual(phases, ['precursor', 'payoff', 'aftermath']); assert(seen > 1.8 && seen < 3.2, seen); assert.equal(panel.hidden, true);
+      assert.equal(hall.log.lamps.at(-1), 1); assert.equal(scareNodes(hall.zoneGroup).length, 0);
+    }
+    assert.equal(body.children.length, 1, 'one panel, used again');
+  } finally { globalThis.document = kept; }
+});
+
+test('the guard behind the player keeps a clock of his own that nobody can learn', () => {
+  const gaps = [];
+  for (let seed = 1; seed <= 40; seed++) {
+    const hall = buildHall({ seed }), director = new NightScareDirector({ controller: hall.controller, soundManager: hall.env.audio, uiManager: { showSubtitle() {} }, isEnabled: () => true, blocked: () => false, state: () => ({ torch: true, evidence: 4 }), random: seededRandom(seed) });
+    gaps.push(director.guardIn);
+    if (seed > 6) continue;
+    let came = false; director.triggerBehindGuard = () => { came = true; return true; };
+    director.update(0.016, hall.zone, FLOOR, hall.camera, '02:00'); director.cooldown = 1e6; director.sinceBeat = 100; director.guardIn = 0.05;
+    for (let i = 0; i < 4 && !came; i++) director.update(0.1, hall.zone, FLOOR, hall.camera, '02:00');
+    assert(came, 'he comes without waiting for the bag');
+  }
+  gaps.sort((a, b) => a - b);
+  assert(gaps[0] >= 55 && gaps.at(-1) <= 245 && gaps.at(-1) - gaps[0] > 90, gaps[0] + ' to ' + gaps.at(-1));
+});
+
 test('light-failing stagings flash slower than three times a second, and not at all under reduced motion', () => {
   const dips = (lamps, dt) => {
     const starts = [];
@@ -440,7 +477,7 @@ test('director: switch, blocked moments, suspension and zone changes all end a s
 
   // The first update on a floor arms the director; nothing fires on arrival.
   director.update(0.016, zone, FLOOR, camera, '02:00');
-  assert.ok(director.cooldown >= 18);
+  assert.ok(director.cooldown >= 8 && director.cooldown <= 34, 'the first scare is not far off');
   settle();
 
   // Switch off: nothing starts, and a running scare ends on the next frame.
@@ -482,7 +519,7 @@ test('director: switch, blocked moments, suspension and zone changes all end a s
   assert.equal(director.suspended, true, 'every holder must let go');
   assert.equal(director.resume('cutscene'), true);
   assert.equal(director.suspended, false);
-  assert.ok(director.cooldown >= 40, 'the hall gets a breather after a chase');
+  assert.ok(director.cooldown >= 24 && director.guardIn >= 24, 'the hall gets a breather after a chase');
 
   // Zone change: the old floor's staging is aborted and disposed.
   assert.equal(start('gurney_pass'), true);
@@ -501,18 +538,18 @@ test('director: switch, blocked moments, suspension and zone changes all end a s
     director.update(0.016, zone, FLOOR, camera, '02:00');
     if (director.busy) {
       dealt.push(director.lastKind);
-      assert.ok(director.cooldown >= 40 * 0.82, 'each scare buys a long quiet stretch');
+      assert.ok(director.cooldown >= 20 * 0.82, 'each scare buys a quiet stretch');
     }
   }
   assert.ok(dealt.length >= 8, 'dealt: ' + dealt.join(','));
   for (let i = 1; i < dealt.length; i++) assert.notEqual(dealt[i], dealt[i - 1]);
   assert.ok(new Set(dealt).size >= 5, 'variety: ' + dealt.join(','));
 
-  // A story beat buys a calm minute: only quiet scares, no blackout.
+  // A story beat buys a calm half minute: only quiet scares, no blackout.
   director.clearActive();
   director.armAfterBeat();
   assert.equal(director.justFinishedBeat, true);
-  assert.ok(director.cooldown >= 22);
+  assert.ok(director.cooldown >= 14 && director.guardIn >= 20);
   director.scheduler.tension = 0; director.scheduler.lastTier = 0;
   for (let round = 0; round < 6; round++) {
     director.clearActive();
@@ -520,10 +557,10 @@ test('director: switch, blocked moments, suspension and zone changes all end a s
     director.sinceBeat = 5;
     if (!director.triggerRandomScare(zone, FLOOR, camera, '02:00')) continue;
     const entry = scareEntry(director.lastKind);
-    assert.ok(entry.tier <= 2 && !entry.flash, director.lastKind + ' is too loud for the minute after a beat');
+    assert.ok(entry.tier <= 2 && !entry.flash, director.lastKind + ' is too loud right after a beat');
   }
   director.clearActive();
-  director.sinceBeat = 61;
+  director.sinceBeat = 31;
   assert.equal(director.justFinishedBeat, false);
   settle();
 });

@@ -3,6 +3,7 @@ import {findBehindFloorSpot,guardFits,pathClear} from './HallClearance.js';
 import {hallOccupied,hallReady,occupyHall} from './HallEncounter.js';
 import {ScareScheduler,prefersReducedMotion} from './ScareLibrary.js';
 import {liftInReach,stageScare} from './ScareStagings.js';
+import {prepareVisitor} from './GlassVisitor.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { makePatrolGuard, shoulderTap } from './NightWitnesses.js';
@@ -24,7 +25,9 @@ const ELIGIBLE_SCARE_ZONES = new Set([
 ]);
 
 // How long a completed story beat keeps the scares gentle.
-const BEAT_CALM_SECONDS = 60;
+const BEAT_CALM_SECONDS = 30;
+// The patrol guard keeps his own clock beside the bag: nobody can learn when he is due.
+const guardDue = random => 55 + random() * random() * 190;
 
 const _dir = new THREE.Vector3();
 const _toGuard = new THREE.Vector3();
@@ -221,7 +224,8 @@ export class NightScareDirector {
 
     this.previousZone = null;
     this.previousZoneId = null;
-    this.cooldown = 48+Math.random()*44;
+    this.cooldown = 16+Math.random()*18;
+    this.guardIn = guardDue(random);
     this.lastKind = '';
     this.scareCount = 0;
 
@@ -248,7 +252,8 @@ export class NightScareDirector {
   resume(reason = 'external') {
     if (!this.holds.delete(String(reason))) return false;
     // Give the hall a breather before the next scare is allowed.
-    if (!this.holds.size) this.cooldown = Math.max(this.cooldown, 40);
+    if (!this.holds.size) this.cooldown = Math.max(this.cooldown, 24);
+    this.guardIn = Math.max(this.guardIn, 30);
     return true;
   }
 
@@ -337,16 +342,17 @@ export class NightScareDirector {
   armOnZoneEnter(zoneId) {
     this.clearActive();
     this.previousZoneId = zoneId;
-    this.cooldown=Math.max(this.cooldown,18+Math.random()*14);
+    this.cooldown=Math.max(this.cooldown,8+Math.random()*7);this.guardIn=Math.max(this.guardIn,12);
+    if(this.isEnabled())prepareVisitor();
   }
 
   armAfterBeat() {
     // Let the player absorb a discovery without accelerating the next encounter.
-    this.cooldown=Math.max(this.cooldown,22);
+    this.cooldown=Math.max(this.cooldown,14);this.guardIn=Math.max(this.guardIn,20);
     this.sinceBeat=0;
   }
 
-  // The first minute after a discovery only admits quiet scares.
+  // The first half minute after a discovery only admits quiet scares.
   get justFinishedBeat() {
     return this.sinceBeat < BEAT_CALM_SECONDS;
   }
@@ -416,6 +422,7 @@ export class NightScareDirector {
     if (hallReady(zone)) caps.add('guard');
     if (env.torchOn) caps.add('torch');
     if (liftInReach(env)) caps.add('lift');
+    if (prepareVisitor()) caps.add('visitor');
     const ctx = { zoneId, time: storyTime, evidence: env.evidence, caps, afterBeat: this.justFinishedBeat, exclude: new Set() };
     // A staging that finds no wall, run of floor or lift here steps aside
     // for the next one in the bag.
@@ -462,7 +469,7 @@ export class NightScareDirector {
       }
       if (!running) {
         this.endStaged();
-        this.cooldown = Math.max(this.cooldown, 24);
+        this.cooldown = Math.max(this.cooldown, 13);this.guardIn = Math.max(this.guardIn, 16);
       }
     }
 
@@ -473,7 +480,8 @@ export class NightScareDirector {
           this.uiManager?.showSubtitle?.('巡夜警衛',this.guardLine?.()??'「走廊裡只准一個人答到。剛剛那聲，是你嗎？」',4700);
         },
         onVanish: () => {
-          this.cooldown = Math.max(this.cooldown, 45);
+          this.cooldown = Math.max(this.cooldown, 22);
+          this.guardIn = guardDue(this.random) + 25;
         }
       });
     }
@@ -504,9 +512,15 @@ export class NightScareDirector {
     this.scheduler.tick(quiet);
     this.sinceBeat += quiet;
     this.cooldown -= quiet;
+    this.guardIn -= quiet;
+    if (this.guardIn <= 0) {
+      const free = !zone.scareCast?.preparing && !hallOccupied(zone) && hallReady(zone) && !this.justFinishedBeat;
+      if (free && this.triggerBehindGuard(zone, camera, this.controller, { withTap: this.random() < .3 })) { this.lastKind = 'behind_guard'; return; }
+      this.guardIn = 6 + this.random() * 9;
+    }
     if (this.cooldown <= 0) {
       const triggered = this.triggerRandomScare(zone, zoneId, camera, storyTime);
-      if (!triggered) this.cooldown = 15+Math.random()*24;
+      if (!triggered) this.cooldown = 5+Math.random()*7;
     }
   }
 }

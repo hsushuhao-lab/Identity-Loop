@@ -1,3 +1,4 @@
+import {GlassVisitor} from './GlassVisitor.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { findBehindFloorSpot, obstacles, pathClear } from './HallClearance.js';
@@ -1331,6 +1332,8 @@ const STAGES = Object.freeze({
   wheelchair_turn: WheelchairTurn,
   torch_face: TorchFace
 });
+// Drawn over the page, not in the hall.
+const ON_THE_GLASS = Object.freeze({ xiaoman_glass: GlassVisitor });
 
 export const STAGED_SCARE_IDS = Object.freeze(Object.keys(STAGES));
 
@@ -1340,7 +1343,7 @@ export function liftInReach(env) {
 
 // Returns a running staging, or null when this spot has no room for it.
 export function stageScare(id, env) {
-  const stage = STAGES[id];
+  const stage = STAGES[id] || ON_THE_GLASS[id];
   if (!stage || !env?.zone?.zoneGroup || !env.controller?.position) return null;
   building = null;
   try { return stage.stage(env); }

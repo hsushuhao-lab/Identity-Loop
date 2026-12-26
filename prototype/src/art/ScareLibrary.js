@@ -21,19 +21,20 @@ export const SCARE_PHASES = Object.freeze(['precursor', 'payoff', 'aftermath']);
 // flash: the staging dims the lights; reduced motion gets one slow dim instead.
 //        Held back for a minute after a story beat (ctx.afterBeat).
 export const SCARE_CATALOG = Object.freeze([
-  { id: 'behind_guard', label: '背後的巡夜警衛', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['guard'], cooldown: [118, 188] },
-  { id: 'shoulder_tap_guard', label: '拍肩後回頭', tier: 3, floors: HALL_FLOORS, minCount: 2, minEvidence: 0, needs: ['guard'], cooldown: [130, 200] },
-  { id: 'corridor_lunge', label: '走廊盡頭的人影', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: [], flash: true, cooldown: [105, 160] },
-  { id: 'door_face', label: '門上小窗的臉', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [64, 98] },
-  { id: 'screen_riser', label: '屏風後站起的剪影', tier: 2, floors: WARD_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [70, 104] },
-  { id: 'vent_hand', label: '天花板伸下來的手', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [62, 96] },
-  { id: 'gurney_pass', label: '自己滑過的推床', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [66, 100] },
-  { id: 'lift_crowd', label: '電梯裡站滿的人', tier: 3, floors: LIFT_FLOORS, minCount: 1, minEvidence: 1, needs: ['lift'], cooldown: [110, 170] },
-  { id: 'glass_double', label: '玻璃櫃裡多一個人', tier: 1, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [42, 66] },
-  { id: 'phone_blackout', label: '聽筒裡自己的聲音', tier: 2, floors: HALL_FLOORS, minCount: 1, minEvidence: 2, needs: [], flash: true, cooldown: [84, 124] },
-  { id: 'false_turn', label: '回頭沒有人', tier: 3, floors: HALL_FLOORS, minCount: 2, minEvidence: 0, needs: [], cooldown: [112, 172] },
-  { id: 'wheelchair_turn', label: '自己轉過來的輪椅', tier: 1, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [44, 70] },
-  { id: 'torch_face', label: '手電筒照到的近臉', tier: 3, floors: HALL_FLOORS, minCount: 2, minEvidence: 1, needs: ['torch'], cooldown: [120, 185] }
+  { id: 'xiaoman_glass', label: '貼在玻璃上的小滿', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: ['visitor'], cooldown: [52, 84] },
+  { id: 'behind_guard', label: '背後的巡夜警衛', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: ['guard'], cooldown: [57, 90] },
+  { id: 'shoulder_tap_guard', label: '拍肩後回頭', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['guard'], cooldown: [62, 96] },
+  { id: 'corridor_lunge', label: '走廊盡頭的人影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [50, 77] },
+  { id: 'door_face', label: '門上小窗的臉', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [31, 47] },
+  { id: 'screen_riser', label: '屏風後站起的剪影', tier: 2, floors: WARD_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [34, 50] },
+  { id: 'vent_hand', label: '天花板伸下來的手', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [30, 46] },
+  { id: 'gurney_pass', label: '自己滑過的推床', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [32, 48] },
+  { id: 'lift_crowd', label: '電梯裡站滿的人', tier: 3, floors: LIFT_FLOORS, minCount: 0, minEvidence: 0, needs: ['lift'], cooldown: [53, 82] },
+  { id: 'glass_double', label: '玻璃櫃裡多一個人', tier: 1, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [20, 32] },
+  { id: 'phone_blackout', label: '聽筒裡自己的聲音', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 2, needs: [], flash: true, cooldown: [40, 60] },
+  { id: 'false_turn', label: '回頭沒有人', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: [], cooldown: [54, 83] },
+  { id: 'wheelchair_turn', label: '自己轉過來的輪椅', tier: 1, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [21, 34] },
+  { id: 'torch_face', label: '手電筒照到的近臉', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['torch'], cooldown: [58, 89] }
 ].map(entry => Object.freeze(entry)));
 
 export function scareEntry(id, catalog = SCARE_CATALOG) {
@@ -83,7 +84,7 @@ export function lightDipLevel(plan, t, { dark = 0.16, ramp = 0.07, reduced = fal
 }
 
 // A wrong detail barely registers; something coming at you takes minutes to shake.
-const TENSION_GAIN = Object.freeze([0, 0.08, 0.3, 0.55]);
+const TENSION_GAIN = Object.freeze([0, 0.06, 0.2, 0.36]);
 
 function shuffle(list, random) {
   const out = list.slice();
@@ -114,15 +115,15 @@ export class ScareScheduler {
 
   tick(seconds) {
     const dt = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-    // A full peak takes about six quiet minutes to drain.
-    this.tension = Math.max(0, this.tension - dt / 360);
+    // A full peak takes about two and a half quiet minutes to drain.
+    this.tension = Math.max(0, this.tension - dt / 150);
   }
 
   tierCap({ time = '18:00', count = this.count, afterBeat = false } = {}) {
     let cap = count < 1 ? 2 : 3;
     // Right after a discovery nothing comes at the player.
     if (afterBeat) cap = Math.min(cap, 2);
-    if (!isDeepNight(time) && count < 3) cap = Math.min(cap, 2);
+    if (!isDeepNight(time) && count < 2) cap = Math.min(cap, 2);
     if (this.lastTier >= 3) cap = Math.min(cap, 2);
     if (this.tension > 0.78) cap = 1;
     else if (this.tension > 0.5) cap = Math.min(cap, 2);
