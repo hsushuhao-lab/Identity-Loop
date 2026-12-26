@@ -49,6 +49,6 @@ for(const file of ['masked','witnesses/outpatient'])await record('characters/'+f
 for(const file of ['night-prints','heritage-portraits','enamel-boards','reservoir-dusk','reservoir-east','guard-rest-reservoir','night-wear-atlas','administration-reservoir'])await record('artpass2/'+file+'.webp');
 for(const file of ['night-guard','night-desk'])await record('characters/security/'+file+'.webp');
 for(const file of ['bay-01','ward-504b'])await record('characters/patients/'+file+'.webp');
-for(const file of ['room316','station4','guardDesk','guard','emergency2','gallery8','wardRooms','bridgeWatch'])await record('remaster/'+file+'.glb');
+for(const file of ['room316','station4','guardDesk','guard','emergency2','gallery8','wardRooms','bridgeWatch',...['lin','watch','resident','office','bridge','stalker'].map(who=>'person-'+who)])await record('remaster/'+file+'.glb');
 await writeFile(new URL('asset-integrity.json',assets),JSON.stringify({format:1,records},null,2)+'\n');
 console.log(`PASS: ${Object.keys(assetManifest).length} GLBs parsed, ${records.length} local files hashed; ${records.reduce((sum,r)=>sum+r.bytes,0)} bytes`);

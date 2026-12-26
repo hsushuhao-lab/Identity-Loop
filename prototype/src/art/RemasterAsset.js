@@ -35,17 +35,37 @@ function inScene(parent) {
   return false;
 }
 
+const here = new Map();
+function fetchOnce(key) {
+  if (!cache.has(key)) cache.set(key, load(key).then(asset => { here.set(key, asset); return asset; }).catch(error => {
+    cache.delete(key);
+    console.warn('[art] ' + key + ' detail unavailable', error);
+  }));
+  return cache.get(key);
+}
+
+/** Brings models in ahead of the moment they are seen. Never rejects; gives up waiting after `patience` ms. */
+export function preloadRemaster(keys, patience = 9000) {
+  if (typeof requestAnimationFrame !== 'function') return Promise.resolve();
+  return Promise.race([Promise.all(keys.map(fetchOnce)), new Promise(resolve => setTimeout(resolve, patience))]);
+}
+
+/** The model at once, if it has been brought in already; otherwise nothing. */
+export function takeRemaster(parent, key, onReady) {
+  return here.has(key) ? put(parent, key, here.get(key), onReady) : null;
+}
+
 export async function attachRemaster(parent, key, onReady) {
   if (typeof requestAnimationFrame !== 'function') return;
   // Let the first rendered frame reach the player before scheduling new I/O.
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   if (!inScene(parent)) return;
-  if (!cache.has(key)) cache.set(key, load(key).catch(error => {
-    cache.delete(key);
-    console.warn('[art] ' + key + ' detail unavailable', error);
-  }));
-  const asset = await cache.get(key);
+  const asset = await fetchOnce(key);
   if (!asset || !inScene(parent)) return;
+  return put(parent, key, asset, onReady);
+}
+
+function put(parent, key, asset, onReady) {
   const root = clone(asset.scene);
   root.userData.remaster = key;
   // Keep state (e.g. call lamps) local. disposeZoneArt releases these on exit.

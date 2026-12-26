@@ -477,6 +477,36 @@
       "file": "remaster/bridgeWatch.glb",
       "bytes": 335488,
       "sha256": "6882ccb5c73c9fb37125244dd9f31639fd35ce3e1b02d1908b9bcaad6346dea4"
+    },
+    {
+      "file": "remaster/person-lin.glb",
+      "bytes": 1021332,
+      "sha256": "738925dfb52bdff43c5bc8d5ddd4c0227534ea61f53fed29717ac61c88f151cd"
+    },
+    {
+      "file": "remaster/person-watch.glb",
+      "bytes": 1003572,
+      "sha256": "089ee930867f3908e16127574bb7eb5027d3409d1550c2a9303dd55cfb40cdac"
+    },
+    {
+      "file": "remaster/person-resident.glb",
+      "bytes": 966652,
+      "sha256": "7e8bb4cf1b5e3eb1dd25f54e30826eb665ee8a3bbf0e6f041d695c25d11987e9"
+    },
+    {
+      "file": "remaster/person-office.glb",
+      "bytes": 1024512,
+      "sha256": "131a4da6d69696b316d3f2c9ce5c17c04fed6a9093464c9133bc7992f0f0f13f"
+    },
+    {
+      "file": "remaster/person-bridge.glb",
+      "bytes": 821580,
+      "sha256": "bb6e499e1c94d927832114f23108c9db81a2d66f0295335fd4ab612256be9e32"
+    },
+    {
+      "file": "remaster/person-stalker.glb",
+      "bytes": 1097032,
+      "sha256": "a4c568f8660aadfc6e125df8bedd238fa9571777af083d4085be6d3b517e561f"
     }
   ]
 }

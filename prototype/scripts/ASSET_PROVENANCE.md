@@ -112,3 +112,7 @@ Cinematic photorealistic panoramic landscape matte for a Taiwanese mountain hosp
 - Body, face shapes, skin, shirt and trousers, shoes, hair and eyes start from MakeHuman's data, released under **CC0 1.0 Universal** by Data Collection AB, Joel Palmius and Jonas Hauquier (September 2020). Read from the npm package `ara3d-data` 1.4.0 (CC0-1.0), whose `assets/LICENSE.txt` lists the sources. No motion capture from that package is used.
 - The lines of his face come from this project's own portrait, `public/assets/characters/security/night-desk.webp`.
 - Rolled cuffs, shoulder straps, pockets, pen, buckle, keys and watch, the colours of the uniform, the skeleton and the clips were made for this game.
+
+## Six more people, made in Blender (2026-12-26)
+
+`public/assets/remaster/person-*.glb` (Lin Wan-chen, Chao Chih-cheng, Chang Shou-heng, Li Cheng-li, Chen Po-hsun and the man with the knife) are made by the same scripts from the same CC0 MakeHuman data (npm `ara3d-data` 1.4.0). Their faces are fitted to this project's own portraits in `public/assets/characters/witnesses/`. Coats, collars, caps, belts, pockets, mask and stethoscope, and all colours, were made for this game. No motion capture is used.

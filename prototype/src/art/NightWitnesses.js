@@ -9,6 +9,12 @@ import {addBedsidePatient} from './BedsidePatient.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {people,posts} from '../story/NightInterviews.js';
 import {firstWorldSurface} from '../player/TapDestination.js';
+import {dressAs} from './PeopleSkin.js';
+
+// Made in Blender: scripts/blender-people. The others are still the figure itself.
+const MODELLED=new Set(['lin','watch','office','resident','bridge']);
+/** Which model somebody wears: by the face he has here, and Wang by his name. */
+const modelOf=(id,face,name)=>name==='王世榮'?'guard':MODELLED.has(id==='er'?face:id)?'person-'+(id==='er'?face:id):null;
 
 const roster={
  '14':['lin','林婉真','夜班護理師',3.22,-4.13,2.18,0x92bab3],
@@ -365,6 +371,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    clerk:[-.024,.48,.04,.94],salon:[-.046,.74,.05,1.02],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
  let time=shift,attention=0,lastBlink=0,tension=0;
+ const model=(!pose.apparition||pose.film)&&modelOf(id,faceId,name),person=model?dressAs(root,rig,model,{onReady(){hit.scale.set(1.25,1.9,1.25);hit.position.y=.93;}}):null;
  return (dt,p,speaking,avoiding,flinch=0)=>{
    let stride=0;
    const walk=stroll(dt,p,speaking||flinch>0||pose.seated||pose.pushing||pose.still);
@@ -467,6 +474,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
        rig.elbows[i].rotation.y=i?-.39:.39;
      }
    }
+   person?.wear(dt,{lids:expression[0],jaw:expression[1],brow:expression[2]});
  };
 }
 

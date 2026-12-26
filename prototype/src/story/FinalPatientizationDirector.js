@@ -2,6 +2,7 @@ import {PageFilm} from './PageFilm.js';
 import {patientPages} from './EndingScript.js';
 import {buildPatientizationScene} from './PatientizationScene.js';
 import {FILM_ASSETS,FILM_SURFACES} from '../art/FilmKit.js';
+import {preloadPeople} from '../art/PeopleSkin.js';
 import {preloadAssetNames} from '../art/AssetRegistry.js';
 import {preloadMaterialSurfaces} from '../art/MaterialRegistry.js';
 
@@ -22,7 +23,7 @@ export class FinalPatientizationDirector{
     const film=this.film=new PageFilm({soundManager:this.sound,label:'病人',id:'patientization-film',kind:'patientization',skipText:skippable?'略過':''});
     try{
       await film.open(async()=>{
-        await Promise.all([preloadAssetNames(FILM_ASSETS),preloadMaterialSurfaces(FILM_SURFACES)]);
+        await Promise.all([preloadAssetNames(FILM_ASSETS),preloadMaterialSurfaces(FILM_SURFACES),preloadPeople()]);
         return buildPatientizationScene();
       });
       await film.play(patientPages(kind,{scars,signed}));

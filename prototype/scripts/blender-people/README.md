@@ -4,7 +4,7 @@
 
 ## 需要的東西
 
-- Python 3.13 與 `bpy`（Blender 5.3）、`numpy`、`pillow`。只在製作時用，遊戲本身不需要。
+- Python 3.13 與 `bpy`（Blender 5.3）、`numpy`、`scipy`、`pillow`。只在製作時用，遊戲本身不需要。
 - npm 套件 `ara3d-data` 1.4.0 解開後的 `assets` 資料夾（MakeHuman 的身體、衣服、頭髮與皮膚，CC0）。只讀資料，不執行它的程式。
 
 ```sh
@@ -25,6 +25,20 @@ BODY_DATA=<ara3d-data/assets> WORK=<空資料夾> PYTHON=<裝好 bpy 的 python>
 
 動作片段仍由 `scripts/night-guard-art/build.mjs` 產生；走路、翻簿子、喝茶在 `src/art/GuardRounds.js`。
 
-## 換下一個人
+## 其他人物
 
-抄一份 `wang_shape.py` 改年紀、體型與五官；有照片就在 `wang_face.py` 標出眼角、鼻翼、嘴角等點。關節名稱要留著，動作才接得上。
+林婉真、趙志成、張守恆、李承禮、陳柏勳與持刀的人用同一套程式做，臉由程式依對話頭像自動擬合：
+
+```sh
+BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh lin watch resident office bridge stalker
+```
+
+| 檔案 | 做什麼 |
+|---|---|
+| `people.py` | 每個人的年紀、體型、髮型，以及頭像上的眼角、眉、鼻翼、嘴角、下巴、臉寬 |
+| `person_face.py` | 找出讓模型對上這些點的臉型，再把頭像的膚色與細紋轉過來 |
+| `skeleton.py`、`tailor.py` | 骨架與權重；口袋、肩章、鈕扣、識別證、長白袍的裁縫工具 |
+| `person_coat.py`、`person_watch.py`、`person_bridge.py`、`person_lin.py` | 每一種制服 |
+| `person_build.py`、`person_paint.py`、`person_export.py` | 組裝、上色（皺褶取自一件真的穿過的襯衫）、匯出 |
+
+加一個人：在 `people.py` 加一筆（414 px 頭像上的座標），再寫一份或沿用一份制服。遊戲裡由 `src/art/PeopleSkin.js` 讓模型跟著原有的關節動作走，關節名稱要留著。新人物要列進 `NightWitnesses.js` 的 `MODELLED`。

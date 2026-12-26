@@ -2,6 +2,7 @@ import {PageFilm} from './PageFilm.js';
 import {closingPages} from './EndingScript.js';
 import {buildClosingScene} from './ClosingScene.js';
 import {FILM_ASSETS,FILM_SURFACES} from '../art/FilmKit.js';
+import {preloadPeople} from '../art/PeopleSkin.js';
 import {preloadAssetNames} from '../art/AssetRegistry.js';
 import {preloadMaterialSurfaces} from '../art/MaterialRegistry.js';
 
@@ -16,7 +17,7 @@ export class ClosingDirector{
     const film=this.film=new PageFilm({soundManager:this.sound,label:'終章',id:'closing-film',kind:'closing',skipText:''});
     try{
       await film.open(async()=>{
-        await Promise.all([preloadAssetNames(FILM_ASSETS),preloadMaterialSurfaces(FILM_SURFACES)]);
+        await Promise.all([preloadAssetNames(FILM_ASSETS),preloadMaterialSurfaces(FILM_SURFACES),preloadPeople()]);
         return buildClosingScene();
       });
       await film.play(closingPages());

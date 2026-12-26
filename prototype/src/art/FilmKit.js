@@ -295,14 +295,14 @@ export class FilmKit{
   }
   /** Someone the player knows by name. id picks face and clothes. */
   person(group,[id,name,job,color],at,facing=0,pose={}){
-    const hold={apparition:true,distance:0,heading:facing,...pose};
+    const hold={apparition:true,film:true,distance:0,heading:facing,...pose};
     addStaff(null,[id,name,job,0,0,facing,color],false,0,hold);
     const holder=new THREE.Group();holder.position.set(...at);group.add(holder);holder.add(hold.root);
     return {root:hold.root,head:hold.head,holder};
   }
   /** The first-line doctor's own face, from the shoulders up. */
   face(color=0x87988e){
-    const shell=new THREE.Group(),someone=this.person(shell,['er','','',color],[0,0,0],0);
+    const shell=new THREE.Group(),someone=this.person(shell,['er','','',color],[0,0,0],0,{film:false});
     const head=someone.head;head.removeFromParent();head.position.set(0,0,0);head.rotation.set(0,0,0);
     return head;
   }

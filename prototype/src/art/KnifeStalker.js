@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {buildEquipmentAttendant} from './EquipmentAttendant.js';
 import {chestDepth,dressStalker,placeInGrip} from './StalkerBody.js';
+import {dressAs} from './PeopleSkin.js';
 import {PLAYER_WALK_SPEED,PLAYER_SPRINT_SPEED} from '../player/FPSController.js';
 
 // The knife stalker: the other duty doctor, the one who signed in first on
@@ -625,6 +626,9 @@ export function buildKnifeStalker(root=new THREE.Group()){
   const home={at:knife.position.clone(),turn:knife.quaternion.clone()};
   placeInGrip(knife,{at:-STALKER_KNIFE.handle-.035,reversed:true});const given={at:knife.position.clone(),turn:knife.quaternion.clone()};knife.position.copy(home.at);knife.quaternion.copy(home.turn);
   const acrossKnees=new THREE.Quaternion(),e=new THREE.Euler();
+  // The model from Blender; his hands stay where the knife, the door and the player's coat are.
+  const person=dressAs(root,rig,'person-stalker',{reach:true,keep:[knife],glow:.14,eager:true,onReady(){body.cover.visible=false;}});
+  const looks={jaw:0,lids:.12,brow:.6,cover:body.cover,hands:body.hands};
 
   let phase=0,elapsed=0,motion=0,raise=0,present=0,hipDrop=0,effort=0,pace=0,pull=0,turned=0,reach=0,knock=0,reelTime=9,weight=0,shift=0,lead=0,wasMoving=false;
   const soles=[{x:0,z:0,down:true},{x:0,z:0,down:true}];
@@ -795,6 +799,7 @@ export function buildKnifeStalker(root=new THREE.Group()){
 
     body.update(dt,{lean:lean+.05*run*motion,tilt:rig.torso.rotation.z,phase,stir:motion*(.35+.65*run),seat:hipDrop,
       drive:{x:0,z:clamp(.036*pace+pull*.10-.12*knock,-.15,.17)}});
+    person.wear(dt,looks);
     return {phase,motion,raise,gait,soles};
   };
   pose(0,{});

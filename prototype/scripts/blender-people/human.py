@@ -29,7 +29,7 @@ def male(age,muscle,weight,height,race='asian',ideal=.6):
 def metres(P,floor):return np.stack([P[:,0],-P[:,2],P[:,1]-floor],1)*.1
 def fit(name,P):
     m,a=read(name);r=a['refs'].reshape(-1,3);w=a['weights'].reshape(-1,3);o=a['offsets'].reshape(-1,3).astype(float)
-    s=[abs(P[i][k]-P[j][k])/d for k,(i,j,d) in enumerate(m['scale'])] if m.get('scale') else [1,1,1]
+    s=[abs(P[q[0]][k]-P[q[1]][k])/q[2] if q else 1 for k,q in enumerate(m.get('scale') or [None]*3)]
     return (P[r]*w[:,:,None]).sum(1)+o*np.array(s),m,a
 def mesh(name,V,sizes,verts,uvids,uvs,keep=None):
     """keep: bool per face."""

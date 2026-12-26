@@ -1,3 +1,4 @@
+import {preloadPeople} from '../art/PeopleSkin.js';
 import {StalkerBrain,STALKER_TUNING,STALKER_RUN_SPEED,stalkerStride,buildKnifeStalker} from '../art/KnifeStalker.js';
 import {StalkerNav,makeGroundProbe} from '../art/StalkerNav.js';
 import {CaughtView} from '../art/CaughtView.js';
@@ -251,6 +252,8 @@ export class StalkerEncounters{
       this.figure??=this.buildFigure();
       // His shaders too, while nobody is looking for him.
       this.zone?.scareCast?.idle?.(()=>this.zone?.scareCast?.prepare?.(this.figure.root));
+      // And the model he wears, once it has come: dressed and sent to the graphics card before he is ever seen.
+      if(typeof requestAnimationFrame==='function')void preloadPeople(['person-stalker']).then(()=>this.zone?.scareCast?.idle?.(()=>{const root=this.figure?.root;if(!root||root.parent)return;root.updateMatrixWorld(true);this.zone?.scareCast?.prepare?.(root);}));
       this.nav.flood(this.controller.position,14,2500);
     }catch(error){console.warn('[stalker] prewarm failed',error);}
   }
