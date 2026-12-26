@@ -42,11 +42,12 @@ try{
         const z=q.worldRouter.activeZoneInstance;
         const present=()=>!!z.zoneGroup.getObjectByName('Annie_BRIDGE_MANIFEST');
         const before=present();
-        // Half way over, the other doctor falls in behind the player.
+        // Half way over, he stands ahead of the player, runs at them, and ends beyond them.
         q.controller.teleport(45,1.7,0);
         await new Promise(done=>setTimeout(done,600));
-        const behind=await q.identityRouteDirector.cue('bridge',{round:1});
-        if(!behind?.shown)throw Error('nobody follows over the bridge');
+        const ahead=await q.identityRouteDirector.cue('bridge',{round:1});
+        if(!ahead?.shown)throw Error('nobody stands on the bridge');
+        if(!(await q.identityRouteDirector.cue('rush',{round:1}))?.shown)throw Error('nobody runs at the player');
         return {before,after:present()};
       });
       assert.equal(requests.length,0,'the return crossing must not load a trainer');

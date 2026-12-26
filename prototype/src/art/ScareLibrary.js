@@ -12,6 +12,9 @@ const LIFT_FLOORS = Object.freeze([
   'second_campus_1f', 'second_campus_2f', 'second_campus_5f'
 ]);
 
+// Not where she has a place of her own: the training room on the third floor and the sixth.
+const ANNIE_FLOORS = Object.freeze(HALL_FLOORS.filter(id => !['first_campus_3f', 'phantom_6f', 'b2_archive'].includes(id)));
+
 export const SCARE_PHASES = Object.freeze(['precursor', 'payoff', 'aftermath']);
 
 // tier: 1 a wrong detail, 2 something moves, 3 it comes at you.
@@ -34,7 +37,8 @@ export const SCARE_CATALOG = Object.freeze([
   { id: 'phone_blackout', label: '聽筒裡自己的聲音', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 2, needs: [], flash: true, cooldown: [40, 60] },
   { id: 'false_turn', label: '回頭沒有人', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: [], cooldown: [54, 83] },
   { id: 'wheelchair_turn', label: '自己轉過來的輪椅', tier: 1, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [21, 34] },
-  { id: 'torch_face', label: '手電筒照到的近臉', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['torch'], cooldown: [58, 89] }
+  { id: 'torch_face', label: '手電筒照到的近臉', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['torch'], cooldown: [58, 89] },
+  { id: 'annie_behind', label: '站在身後的安妮', tier: 3, floors: ANNIE_FLOORS, minCount: 1, minEvidence: 0, needs: [], cooldown: [58, 92] }
 ].map(entry => Object.freeze(entry)));
 
 export function scareEntry(id, catalog = SCARE_CATALOG) {

@@ -7,6 +7,8 @@ import { CEILING_TIMES, CeilingHands } from './CeilingHands.js';
 import { leaveStanding, movesOn, standAgain, staysClear } from './LeftStanding.js';
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
 import { drawShadow, drawShadowFace } from './ShadowFigure.js';
+import { createAnnieArt, preloadAnnieArt } from './AnnieArt.js';
+import { isAnnieAssetReady } from './AnnieAsset.js';
 
 // Every staging here is built from primitives and painted canvases, owns no
 // collider, ignores the E ray, and releases all of its resources on dispose.
@@ -1424,6 +1426,72 @@ class TorchFace extends Staging {
   }
 }
 
+// 安妮站在你身後。沒有聲音，沒有動作；你回頭才看見她。之後她就留在那裡，下一次又換一個地方。
+const ANNIE = Object.freeze({ half: [.30, .30], tall: 1.62 });
+let annieCalled = null;
+/** The training figure is fetched the first time she is wanted; until then she does not come. */
+export function prepareAnnie() {
+  if (isAnnieAssetReady()) return Promise.resolve(true);
+  return annieCalled ??= preloadAnnieArt().then(() => { annieCalled.done = true; return true; });
+}
+function buildAnnie(zone) {
+  const shelf = new THREE.Group();
+  const annie = createAnnieArt(shelf, { materials: zone?.gf?.materials, state: 'STORAGE_STATIC', posture: 'standing', stool: false, contactShadow: false, position: [0, 0, 0] });
+  annie.name = 'Scare_Annie';
+  // The lamp over her on the sixth floor stays there: a light more would have to be compiled into every wall.
+  for (const name of ['Annie_Local_CoolWhite_Practical', 'Annie_Local_Practical_Target']) annie.getObjectByName(name)?.removeFromParent();
+  annie.removeFromParent();
+  return annie;
+}
+class AnnieBehind extends Staging {
+  static place(env) {
+    for (const far of [2.7, 3.2, 2.25]) {
+      const at = findBehindFloorSpot(env.controller, env.camera, [far], env.zone);
+      if (at && staysClear(env, { x: at.x, z: at.z, yaw: at.yaw, ...ANNIE })) return at;
+    }
+    return null;
+  }
+  static stage(env) {
+    if (!isAnnieAssetReady() && !annieCalled?.done) { void prepareAnnie(); return null; }
+    if (!movesOn(env, 'annie')) return null;
+    const at = AnnieBehind.place(env);
+    return at ? new AnnieBehind(env, at) : null;
+  }
+  constructor(env, at) {
+    super(env, 'annie_behind');
+    this.annie = buildAnnie(env.zone);
+    this.root.add(this.annie);
+    this.stand(at);
+    this.followed = 0;
+    this.thing = ['annie', this.annie, ANNIE];
+    this.maxLife = 90;
+  }
+  stand(at) {
+    const eye = this.env.controller.position;
+    this.annie.position.set(at.x, at.y, at.z);
+    this.annie.rotation.y = Math.atan2(eye.x - at.x, eye.z - at.z);
+  }
+  step() {
+    const p = this.annie.position, look = gaze(this.env, p);
+    if (this.phase === 'precursor') {
+      if (look.dot > .55 && look.dist < 8 && sightClear(this.env, p)) {
+        this.to('payoff');
+        this.env.shock?.('annie', .45);
+        this.env.audio?.playJumpScareSting?.('guard', p);
+        return true;
+      }
+      // Walked away from without a look back: she stands there again, just as still. She is never seen to move.
+      if (this.pt > 3 && look.dist > 5 && unseen(look) && this.followed < 3) {
+        const at = AnnieBehind.place(this.env);
+        if (at) { this.stand(at); this.followed++; this.pt = 0; }
+      }
+      return this.pt < 40;
+    }
+    if (this.phase === 'payoff') { if (this.pt > 1.1) this.to('aftermath'); return true; }
+    return this.stay('annie', this.annie, ANNIE, 1.2);
+  }
+}
+
 const STAGES = Object.freeze({
   corridor_lunge: CorridorLunge,
   shadow_rush: ShadowRush,
@@ -1435,7 +1503,8 @@ const STAGES = Object.freeze({
   phone_blackout: PhoneBlackout,
   false_turn: FalseTurn,
   wheelchair_turn: WheelchairTurn,
-  torch_face: TorchFace
+  torch_face: TorchFace,
+  annie_behind: AnnieBehind
 });
 // Drawn over the page, not in the hall.
 const ON_THE_GLASS = Object.freeze({ xiaoman_glass: GlassVisitor });
@@ -1462,7 +1531,7 @@ export function stageScare(id, env) {
 }
 
 /** What had been left on this floor stands there again. Called once when a floor is entered. */
-export const putBack = env => standAgain(env, { gurney: ({ arm }) => { const g = buildGurney(); g.root.userData.arm = g.arm.visible = !!arm; g.arm.rotation.z = 0; return g.root; }, chair: () => buildWheelchair().root, screen: () => { const s = buildScreen(); for (const c of s.cloths) c.material.emissiveIntensity = 0; return s.root; } });
+export const putBack = env => standAgain(env, { annie: () => buildAnnie(env.zone), gurney: ({ arm }) => { const g = buildGurney(); g.root.userData.arm = g.arm.visible = !!arm; g.arm.rotation.z = 0; return g.root; }, chair: () => buildWheelchair().root, screen: () => { const s = buildScreen(); for (const c of s.cloths) c.material.emissiveIntensity = 0; return s.root; } });
 
 // One of every material and geometry family, for shader warm-up off screen.
 export function buildScareKit() {

@@ -9,7 +9,7 @@ import {
   MAX_FLASH_HZ, SCARE_CATALOG, SCARE_PHASES, ScareScheduler,
   isDeepNight, lightDipLevel, lightDipPlan, scareEntry, scaresAllowed
 } from '../src/art/ScareLibrary.js';
-import { STAGED_SCARE_IDS, liftInReach, stageScare } from '../src/art/ScareStagings.js';
+import { prepareAnnie, STAGED_SCARE_IDS, liftInReach, stageScare } from '../src/art/ScareStagings.js';
 import { NightScareDirector } from '../src/art/NightScareDirector.js';
 
 function seededRandom(seed) {
@@ -38,7 +38,7 @@ test('catalogue offers at least eight distinct staged scares, each with data the
     assert.ok([1, 2, 3].includes(entry.tier));
     assert.ok(entry.floors.length > 0 && entry.cooldown[0] >= 20 && entry.cooldown[1] <= 100 && entry.cooldown[1] > entry.cooldown[0]);
   }
-  for (const wanted of ['corridor_lunge', 'shadow_rush', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'behind_guard']) {
+  for (const wanted of ['corridor_lunge', 'shadow_rush', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'behind_guard', 'annie_behind']) {
     assert.ok(ids.includes(wanted), wanted);
   }
   // 小滿 is not dealt out: somebody has to go to her (test-glass-invitation.mjs).
@@ -230,7 +230,7 @@ function scareNodes(zoneGroup) {
 }
 
 function focusOf(staging) {
-  const actor = staging.figure?.root || staging.gurney?.root || staging.chair?.root;
+  const actor = staging.figure?.root || staging.gurney?.root || staging.chair?.root || staging.annie;
   if (actor) return actor.getWorldPosition(new THREE.Vector3());
   return staging.anchor ? staging.anchor.clone() : staging.root.getWorldPosition(new THREE.Vector3());
 }
@@ -284,7 +284,7 @@ function playThrough(id, hall, { seconds = 70 } = {}) {
     if (phases.at(-1) !== staging.phase) phases.push(staging.phase);
     track();
     // Anything solid the staging shows must stand on the floor and keep its distance.
-    for (const actor of [staging.figure?.root, staging.gurney?.root, staging.chair?.root]) {
+    for (const actor of [staging.figure?.root, staging.gurney?.root, staging.chair?.root, staging.annie]) {
       // Handed over to the floor it is furniture itself.
       if (!actor || !actor.visible || hall.zone.leftStanding?.some(t => t.object === actor)) continue;
       const p = actor.getWorldPosition(new THREE.Vector3());
@@ -299,6 +299,23 @@ function playThrough(id, hall, { seconds = 70 } = {}) {
   staging.dispose();
   return { staging, phases, closest, lowestActor, endedAfter, turnedAway, resources, log };
 }
+
+test('Annie stands behind the player without a sound, is only found by looking round, and never moves while she is seen', async () => {
+  await prepareAnnie();
+  const hall = buildHall({ seed: 11 }), { env, controller, lookAt, log } = hall, staging = stageScare('annie_behind', env);
+  assert.ok(staging); const p = staging.annie.position, away = () => Math.hypot(p.x - controller.position.x, p.z - controller.position.z);
+  const ahead = () => { const f = env.camera.getWorldDirection(new THREE.Vector3()); return ((p.x - controller.position.x) * f.x + (p.z - controller.position.z) * f.z) / away(); };
+  assert.ok(ahead() < -.7 && away() > 1.9 && away() < 3.4, 'behind, at ' + away().toFixed(2));
+  assert.ok(Math.cos(staging.annie.rotation.y - Math.atan2(controller.position.x - p.x, controller.position.z - p.z)) > .99, 'she looks at the player');
+  for (let i = 0; i < 90; i++) assert.ok(staging.update(1 / 30));
+  assert.equal(log.cues.length, 0, 'nothing is heard'); assert.equal(staging.phase, 'precursor');
+  const pose = () => { const out = []; staging.annie.updateMatrixWorld(true); staging.annie.traverse(o => out.push(...o.matrixWorld.elements)); return out.map(v => v.toFixed(5)).join(); };
+  const still = pose(); lookAt(p.x, p.z);
+  for (let i = 0; i < 20; i++) { staging.update(1 / 30); assert.equal(pose(), still, 'she moved'); }
+  assert.equal(staging.phase, 'payoff'); assert.ok(log.cues.length > 0);
+  let lights = 0; staging.root.traverse(o => { if (o.isLight) lights++; }); assert.equal(lights, 0, 'she brings no lamp of her own');
+  staging.dispose();
+});
 
 test('every staging runs precursor, payoff and aftermath in a hall, keeps its distance, and cleans up completely', () => {
   const played = [];
@@ -315,7 +332,7 @@ test('every staging runs precursor, payoff and aftermath in a hall, keeps its di
     assert.equal(hall.log.lamps.at(-1), 1, id + ' hands the lights back at full level');
     assert.ok(hall.log.cues.length > 0, id + ' is heard as well as seen');
     assert.equal(scareNodes(hall.zoneGroup).length, 0, id + ' leaves no node of its own in the zone');
-    const thing = { gurney_pass: 'gurney', wheelchair_turn: 'chair', screen_riser: 'screen' }[id];
+    const thing = { gurney_pass: 'gurney', wheelchair_turn: 'chair', screen_riser: 'screen', annie_behind: 'annie' }[id];
     if (thing) {
       // A thing does not vanish. It stands where it stopped, as solid as the rest of the furniture.
       const [left, ...more] = hall.zone.leftStanding; assert.equal(left.kind, thing); assert.equal(more.length, 0);

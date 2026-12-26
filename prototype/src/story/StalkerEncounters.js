@@ -30,7 +30,7 @@ export const STALKER_PROFILE=Object.freeze({
     glimpseGone:'他轉身走了。袍子的長度跟我這件一樣。',
     seen:'那件白袍朝這邊轉過來。口罩上面，兩隻眼睛。',
     omen:'有金屬在牆上拖。一格，一格。',
-    behind:'身後的門開了，又關上。',
+    ahead:'橋的那一頭，門開了，又關上。有人站在那裡。',
     lost:'腳步停了。',
     hiddenNear:'刀尖沿著外面刮了一下，停住。',
     passed:'刮擦聲往走廊另一頭去了。',
@@ -67,8 +67,8 @@ export const STALKER_PROFILE=Object.freeze({
 
 /**
  * Staged encounters. `sight` says where he first stands: 'seen' at the far
- * end of a sight line, 'unseen' round a corner, 'behind' at the door the
- * player came through. `range` is walking distance in metres.
+ * end of a sight line, 'unseen' round a corner. He hunts the player from where he can be seen or heard coming: he is
+ * never put down at their back (Annie stands there instead). `range` is walking distance, `far` as the crow flies.
  */
 export const STALKER_SCENES=Object.freeze({
   // Foreshadowing: he shows himself once and walks away.
@@ -78,14 +78,14 @@ export const STALKER_SCENES=Object.freeze({
   ward_4f:{zone:'first_campus_4f',mode:'lurk',sight:'seen',range:[10,22],minStep:3},
   // 2F emergency: he comes in from the bays, looking.
   er_2f:{zone:'first_campus_2f',mode:'patrol',sight:'unseen',range:[9,20],minStep:3,omen:3.2},
-  // Skybridge: sixty metres, no doors, and he is behind you.
+  // Skybridge: sixty metres, no doors, and he stands at the far end of it.
   // On the way back in M5 the crossing belongs to the route scripts and their cues.
-  bridge:{zone:'skybridge',mode:'pursuit',sight:'behind',range:[11,34],minStep:4,omen:2.4,travel:12,notStep:'M5'},
+  bridge:{zone:'skybridge',mode:'pursuit',sight:'seen',ahead:true,range:[13,30],far:28,minStep:4,omen:2.4,travel:8,notStep:'M5'},
   // Second campus 5F: the same corridor, mirrored, and the same man.
   ward_5f:{zone:'second_campus_5f',mode:'lurk',sight:'seen',range:[10,22],minStep:5},
   // Late chapters: he walks the floors on his own schedule.
-  // Asked for by a route script (StalkerCues.js): from where he stands, or from behind.
-  cue:{mode:'pursuit',sight:'behind',range:[6,16],repeat:true,scripted:true,zones:[]},
+  // Asked for by a route script (StalkerCues.js): from where he stands.
+  cue:{mode:'pursuit',sight:'seen',range:[6,16],repeat:true,scripted:true,zones:[]},
   hunt:{mode:'patrol',sight:'unseen',range:[10,22],late:.55,omen:3,repeat:true,
     zones:['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f']}
 });
@@ -308,20 +308,17 @@ export class StalkerEncounters{
       const straight=distance(cell,p);
       if(straight<min*.7)continue;
       let s;
-      if(scene.sight==='behind'){
-        // The way the player came in.
-        s=-distance(cell,this.entry);
-        if(((cell.x-p.x)*facing.x+(cell.z-p.z)*facing.z)/straight>.2)s-=8;
-      }else{
-        // Close enough to be made out in torchlight, far enough to be a shape and no more.
-        if(scene.sight==='seen'&&straight>13)continue;
-        const seen=nav.lineOfSight(cell,p);
-        if(seen!==(scene.sight==='seen'))continue;
-        const ahead=((cell.x-p.x)*facing.x+(cell.z-p.z)*facing.z)/straight;
-        // The first sighting has to happen in front of the player or it is no sighting.
-        if(scene.mode==='glimpse'&&ahead<.35)continue;
-        s=scene.sight==='seen'?-Math.abs(straight-10)+ahead*5:-Math.abs(cell.distance-(min+max)/2)+this.random()*4;
-      }
+      const ahead=((cell.x-p.x)*facing.x+(cell.z-p.z)*facing.z)/straight;
+      // Never at the player's back: in sight he is in front of them. Round a corner he had better come from ahead or
+      // from the side; from behind only where there is no other way in, and then from far off and on foot.
+      if(scene.sight==='seen'?ahead<.2:ahead<-.25&&cell.distance<Math.min(12,min+2))continue;
+      // Close enough to be made out in torchlight, far enough to be a shape and no more.
+      if(scene.sight==='seen'&&straight>(scene.far||13))continue;
+      const seen=nav.lineOfSight(cell,p);
+      if(seen!==(scene.sight==='seen'))continue;
+      // The first sighting has to happen in front of the player or it is no sighting.
+      if((scene.mode==='glimpse'||scene.ahead)&&ahead<.35)continue;
+      s=scene.sight==='seen'?-Math.abs(straight-(scene.far?18:10))+ahead*5:-Math.abs(cell.distance-(min+max)/2)+this.random()*4+ahead*3-(ahead<-.25?12:0);
       if(s<=score)continue;
       if(nav.clearance(cell,.75)<.5)continue;
       score=s;best=cell;
@@ -364,7 +361,7 @@ export class StalkerEncounters{
     this.log.push({type:'begin',scene:sceneId});
     if(scene.omen){
       this.state='omen';this.omen=scene.omen;
-      this.think(scene.sight==='behind'?'behind':'omen',4200);
+      this.think(scene.ahead?'ahead':'omen',4200);
     }else this.goLive();
   }
 

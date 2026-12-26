@@ -59,7 +59,7 @@ ZHANG:{
     'OUTBOUND_8F':{beat:'ZHANG_OUTBOUND_8F:1',3:[keep('被刮掉了','玻璃上有我','再看玻璃')]},
     'M4 拍 2':{beat:'M4:2',2:[ok()]},
     'M5 拍 1':{beat:'M5:1',2:[ok()]},
-    'M5 拍 2':{beat:'M5:2',2:[ok()],3:[ok()],4:[cardFree(),drop('刀背在我的名牌上')]},
+    'M5 拍 2':{beat:'M5:2',2:[ok()],3:[ok()],4:[cardFree(),drop('刀背在我的名牌上','刀從我頭上過去')]},
     'M3 拍 1':{beat:'M3:1',2:[ok()],3:[ok()],4:[swap('你叫什麼名字','我抄下來')]},
     'WITNESS_RETURN':{beat:'ZHANG_4F_WITNESS_RETURN:1',2:[ok()]},
     'OBSERVATION_RECORD':{beat:'ZHANG_3F_OBSERVATION_RECORD:1',2:[ok()],3:[ok()],4:[noRollcall(),drop('值班醫師。單號')]},
@@ -74,7 +74,7 @@ ZHANG:{
   cues:{
     'M1:A':[['first','seated',{},[round(4)]]],
     'ZHANG_OUTBOUND_8F:1':[[{before:'玻璃上有我'},'reflection',{surface:'photo'}]],
-    'M5:2':[['first','bridge'],[{before:'刀背在我的名牌上'},'mark',{wait:4}],[{after:'腳步聲跟到門口'},'chase']],
+    'M5:2':[['first','bridge'],[{after:'單子給我看'},'rush'],[{before:'刀背在我的名牌上'},'mark',{wait:4}],[{after:'腳步聲跟到門口'},'chase']],
     'ZHANG_3F_OBSERVATION_RECORD:1':[[{before:'玻璃裡三件白袍'},'reflection',{surface:'window'}]],
     'M7:2':[],
     'M7:4':[[{after:'在等你簽名'},'panel'],['last','chase']],
@@ -129,7 +129,7 @@ LI:{
     'M1:1':[['first','seated',{},[round(4)]]],
     'LI_DUTY_CALL_2000:1':[[{before:'我背後多了一件白袍'},'reflection',{surface:'window'},[round(1,2,3)]]],
     'LI_2117_PATROL:2':[['first','roll_call',{prompt:false,calls:2,place:'3f'},[round(1,2,3)]],['first','seated',{place:'3f'},[round(4)]],[{after:'他不敲門了'},'chase',{wait:90}],[{after:'章你先不要收'},'leave',{},[round(2,3)]]],
-    'M5:3':[['first','bridge',{},[round(1,2,3)]],['first','seated',{place:'bridge'},[round(4)]],[{before:'他沒有走。他把我的名牌套'},'mark',{wait:4}],[{after:'章你先不要收'},'chase']],
+    'M5:3':[['first','bridge',{},[round(1,2,3)]],['first','seated',{place:'bridge'},[round(4)]],[{before:'刀從我耳邊過去'},'rush',{},[round(1,2,3)]],[{before:'他沒有走。他把我的名牌套'},'mark',{wait:4}],[{after:'章你先不要收'},'chase']],
     'M7:5':[[{before:'大廳的自動門開了'},'panel'],['last','chase']],
     'B2:1':[['first','b2_glass'],['last','leave']]
   },
@@ -181,7 +181,7 @@ ZHOU:{
   cues:{
     'M1:A':[['first','seated',{},[round(4)]]],
     'ZHOU_OPEN_8F:1':[[{before:'長廊底多一件白袍'},'reflection',{surface:'photo'},[round(1,2,3)]]],
-    'M5:3':[['first','bridge',{},[round(1,2,3)]],['first','seated',{place:'bridge'},[round(4)]],[{before:'刀尖在我名牌上'},'mark',{wait:4}],[{after:'在長椅旁邊停住了'},'chase']],
+    'M5:3':[['first','bridge',{},[round(1,2,3)]],['first','seated',{place:'bridge'},[round(4)]],[{after:'先照程序做'},'rush',{},[round(1,2,3)]],[{before:'刀尖在我名牌上'},'mark',{wait:4}],[{after:'在長椅旁邊停住了'},'chase']],
     'ZHOU_2117_RETURN:3':[[{after:'鏈子的聲音變快了'},'chase'],['last','leave',{},[round(2,3),flag('ZHOU_ROLLCALL_ANSWERED','NO')]],[{before:'自己點名'},'seated',{place:'3f'},[round(4)]]],
     'M7:4':[['first','panel'],['last','chase']],
     'B2:1':[['first','b2_glass'],['last','leave']]
@@ -199,7 +199,7 @@ CHEN:{
     '開場提示卡':{beat:null,2:[ok()],3:[ok()],4:[ok()]},
     'OPEN 拍 1':{beat:'CHEN_OPEN_SKYBRIDGE:1',2:[ok()],3:[ok()],4:[ok()]},
     'M5 拍 1':{beat:'M5:1',2:[ok()]},
-    'M5 拍 2':{beat:'M5:2',2:[ok()],3:[ok()],4:[drop('長椅底下露出','你叫什麼名字','一對握把的距離'),noChoice(),add('first','內心',staging('他坐在橋頭','不起身。'))]},
+    'M5 拍 2':{beat:'M5:2',2:[ok()],3:[ok()],4:[drop('長椅底下露出','你叫什麼名字','劃在扶手上'),noChoice(),add('first','內心',staging('他坐在橋頭','不起身。'))]},
     'M1 拍 1':{beat:'M1:1',2:[add({after:'筆尖停在紙上'},'內心','一行一樣的')],3:[add({after:'筆尖停在紙上'},'內心','拖得很長')],4:[add({after:'筆尖停在紙上'},'內心','紙快磨穿'),add('last','他','老地方')]},
     'M1 拍 2':{beat:'M1:2',2:[swap('一張登入卡','不是我插的')],3:[skip()],4:[skip()]},
     'M1 拍 3':{beat:'M1:3',2:[swap('那一頁要重印嗎','我還沒印')],3:[swap('櫃子裡一串鑰匙','三道刮痕'),drop('最裡面還有一個名牌套'),swap('那一頁要重印嗎','每次都是紅筆')],4:[drop('櫃子裡一串鑰匙','最裡面還有一個名牌套'),swap('那一頁要重印嗎','我都給'),bind({auto:true})]},
@@ -221,7 +221,7 @@ CHEN:{
   cues:{
     'M1:1':[['first','seated',{},[round(4)]]],
     'M4:5':[[{before:'電梯門是不鏽鋼的'},'reflection',{surface:'lift'}]],
-    'M5:2':[['first','bridge',{},[round(1,2,3)]],['first','seated',{place:'bridge'},[round(4)]],[{before:'刀尖已經在我的名牌套上'},'mark',{wait:4}],[{before:'七，八，九'},'chase']],
+    'M5:2':[['first','bridge',{},[round(1,2,3)]],['first','seated',{place:'bridge'},[round(4)]],[{before:'是衝過來'},'rush',{},[round(1,2,3)]],[{before:'刀尖已經在我的名牌套上'},'mark',{wait:4}],[{before:'七，八，九'},'chase']],
     'CHEN_2F_HANDOFF_RECEIPT:2':[[{after:'我都跟另一位講了'},'leave',{},[round(2,3),flag('CHEN_2F_ROLLCALL_ANSWERED','false')]]],
     'M7:3':[[{before:'那兩道黑印上站著'},'panel'],['last','chase']],
     'B2:1':[['first','b2_glass'],['last','leave']]

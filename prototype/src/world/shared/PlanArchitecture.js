@@ -138,13 +138,14 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
     for(const [wx,wz] of [[-.28,-.20],[.28,-.20],[-.28,.20],[.28,.20]]){
       const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.04,12),m.wallDark);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.05,wz);g.add(wheel);
     }
-    // Against the east wall of the station, drawers to the room: the middle is where everybody walks.
-    g.rotation.y=-Math.PI/2;
+    // Against the south wall of the station, side by side, drawers to the room: the middle is where everybody walks, on
+    // the east wall hangs the lit call plate, and the long table with the telephone stands free of them.
+    g.rotation.y=Math.PI;
     CollisionFactory.addFurniture(zone.colliders,g);
     return g;
   };
 
-  const med=cart('medication_cart','medication_cart',x+4.08,z+2.15);
+  const med=cart('medication_cart','medication_cart',x+2.38,z+3.84);
   for(let i=0;i<4;i++){
     const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,.12,12),i%2?m.bedSheet:m.wallBumper);
     bottle.position.set(-.24+i*.16,cartTop+.06,.05);med.add(bottle);
@@ -156,8 +157,7 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
     solid(tray,m.metal,[-.044+i*.16,.0375,0],[.10,.006,.006],.001);
   }
 
-  // Beside the other one. North of them hangs the lit call plate (z-.33 to z+1.30), and there one walks to the ward door.
-  const treatment=cart('treatment_cart','treatment_cart',x+4.08,z+3.10);
+  const treatment=cart('treatment_cart','treatment_cart',x+3.42,z+3.84);
   const bp=make('bp_device','bp_device',[-.15,cartTop,-.09],treatment);solid(bp,m.metal,[0,.12,0],[.34,.24,.18]);solid(bp,m.glass,[0,.15,.095],[.24,.11,.02]);
   const pulse=make('pulse_oximeter','pulse_oximeter',[.23,cartTop,-.09],treatment);solid(pulse,m.wallDark,[0,.045,0],[.18,.09,.12]);solid(pulse,m.glass,[0,.10,.01],[.12,.025,.08]);
 

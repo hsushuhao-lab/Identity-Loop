@@ -50,20 +50,18 @@ walk(room509.corridor[0],room509.corridor[2]);walk(room509.point[0],room509.poin
 // lit call plate, from the first cart to the way out. Then leave down the aisle.
 for(const [floor,x] of [['first_campus_4f',0],['second_campus_5f',72]]){
  const ward=r.loadZone(floor);
- for(const z of [-2.15,-1.20]){ // the carts stand side by side along the east wall, their fronts at 3.77
-   c.teleport(x+2.7,1.7,z);assert(!c.checkCollision(c.position.x,c.position.z));
-   for(let n=0;n<45;n++)c.moveWithCollision(.05,0);
-   const gap=x+3.77-c.position.x;
-   assert(gap>.22&&gap<.33, // the same distance as lengthwise below: .58 m of floor less .25 to .36 walked
-     floor+' cart at '+z+' stops at '+gap);
+ for(const at of [2.38,3.42]){ // the carts stand side by side along the south wall, their fronts at -.77
+   c.teleport(x+at,1.7,-1.65);assert(!c.checkCollision(c.position.x,c.position.z));
+   for(let n=0;n<45;n++)c.moveWithCollision(0,.05);
+   const gap=-.77-c.position.z;
+   assert(gap>.22&&gap<.33,floor+' cart at '+at+' stops at '+gap);
  }
  for(const direction of [-1,1]){
    c.teleport(x+4.08,1.7,-3.15);
    assert(!c.checkCollision(c.position.x,c.position.z));
    for(let n=0;n<45;n++)c.moveWithCollision(0,.05*direction);
    const travel=direction*(c.position.z+3.15);
-   if(direction>0)assert(travel>.25&&travel<.36,floor+' cart stop at '+travel);
-   else assert(travel>2.2,floor+' something stands before the call plate, '+travel+' m on');
+   assert(travel>(direction>0?.3:2.2),floor+' something stands before the call plate, '+travel+' m on');
    walk(x+1.45,-3.15);
  }
  walk(x,-3.15);

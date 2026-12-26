@@ -63,7 +63,7 @@ for(const round of [1,2,3])for(const n of [0,1]){
 }
 // 3. The scripted meeting in the middle: he goes back the way he came, by the door.
 {
-  const f=open({x:30});const played=f.d.cues.play('bridge');f.step(1);assert((await played).shown);
+  const f=open({x:30});const played=f.d.cues.play('bridge');f.step(2);assert((await played).shown);const run=f.d.cues.play('rush');f.step(7);assert((await run).shown);
   const from=f.trail.length;f.step(70,{until:()=>f.d.state==='idle'});leavesByADoor(f,from);
 }
 // 4. In his way he waits; elsewhere and on the fourth night nothing of this happens.

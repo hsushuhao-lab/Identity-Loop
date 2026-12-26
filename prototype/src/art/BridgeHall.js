@@ -216,7 +216,7 @@ function island(zone,pool){
 
 function wheelchairs(zone,pool){
   // Lent out by the hour. The third hook of the chain is open.
-  for(const [i,x] of [62.55,63.45].entries()){
+  for(const [i,x] of [62.48,63.52].entries()){
     const chair=new THREE.Group();chair.name='BridgeHall_Wheelchair_'+(i+1);chair.position.set(x,0,3.72);chair.rotation.y=i?.10:-.05;zone.zoneGroup.add(chair);buildHospitalWheelchair(chair,{old:i===1});
     zone.colliders.push(new THREE.Box3(new THREE.Vector3(x-.36,0,3.18),new THREE.Vector3(x+.36,.96,4.22)));
   }

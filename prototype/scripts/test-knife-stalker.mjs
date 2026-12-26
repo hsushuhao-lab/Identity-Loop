@@ -568,12 +568,10 @@ check('hidden with the torch on: found, dragged out, and the crouch is undone',(
   assert.equal(s.controller.enabled,true);
 });
 
-check('behind a shut door: he comes from behind, hammers, gives up; an escape is recorded',()=>{
+check('behind a shut door: he comes down the hall, hammers, gives up; an escape is recorded',()=>{
   const s=chased({at:[10,4]});
-  const result=s.director.trigger('bridge',{force:true});
-  assert(result.ok,result.reason);
-  assert.equal(s.director.state,'omen','he is heard before he is seen');
-  assert(result.spawn.distance>=11);
+  void s.director.chaseFrom({x:-2,z:-.8});
+  assert(s.director.active&&Math.hypot(s.director.brain.position.x-10,s.director.brain.position.z-4)>=11);
   s.closeDoor();
   s.run(120,{until:()=>!s.director.active});
   assert.equal(s.director.lastOutcome,'escaped');
@@ -608,7 +606,9 @@ check('floor change mid-chase: everything of his is cleared and nothing follows 
     audio:s.director.audio,doc:null,random:seeded(4),navFor:s.director.navFor,isTorchOn:()=>true},{worldRouter:router,hospitalExcursion:excursion});
   hooked.update(1/30,s.zone,s.zoneId,null);
   s.controller.position.set(-10,1.7,-.2);
-  assert(hooked.trigger('ward_4f',{force:true}).ok);
+  // With a wall before the player and the hall at their back he does not come: he would stand behind them.
+  assert.equal(hooked.trigger('ward_4f',{force:true}).ok,false);
+  s.controller.yaw=-Math.PI/2;assert(hooked.trigger('ward_4f',{force:true}).ok);
   for(let i=0;i<300&&hooked.brain?.state!=='chase';i++)hooked.update(1/30,s.zone,s.zoneId,null);
   assert.equal(hooked.brain.state,'chase');
   assert.equal(standing(s.zone).length,1);
@@ -748,7 +748,7 @@ async function during(s,promise,{seconds=30,move=null}={}){
 const cued=options=>{const s=stage(options);s.run(1.5);return s;};
 
 later('cues: every name the routes use is there, and none of them throws',async()=>{
-  assert.deepEqual([...STALKER_CUES].sort(),['answer_for_you','b2_glass','bridge','chase','leave','m9_door','mark','panel','press_harder','reflection','roll_call','scrape_line','seated','sign_for_you'].sort());
+  assert.deepEqual([...STALKER_CUES].sort(),['answer_for_you','b2_glass','bridge','chase','leave','m9_door','mark','panel','press_harder','reflection','roll_call','rush','scrape_line','seated','sign_for_you'].sort());
   for(const id of [...STALKER_CUES,'nothing']){
     const s=cued({enabled:false});
     const result=await during(s,s.director.cues.play(id),{seconds:4});
@@ -775,9 +775,13 @@ later('roll call: nobody answers, he turns away; the result says so and no scrat
 
 later('mark: he does it to their face, the count is left to the caller, and he goes by himself',async()=>{
   const s=cued();
-  assert((await during(s,s.director.cues.play('bridge'))).shown);
-  const him=standing(s.zone)[0].position,behind=(him.x-s.controller.position.x)*-Math.sin(s.controller.yaw)+(him.z-s.controller.position.z)*-Math.cos(s.controller.yaw);
-  assert(behind<-2,'behind the player');
+  // He is first seen in front of the player, never at their back; then he runs at them, once, and misses.
+  const facing=()=>{const him=standing(s.zone)[0].position,p=s.controller.position;return ((him.x-p.x)*-Math.sin(s.controller.yaw)+(him.z-p.z)*-Math.cos(s.controller.yaw))/Math.hypot(him.x-p.x,him.z-p.z);};
+  const start=s.controller.yaw;assert((await during(s,s.director.cues.play('bridge'))).shown);
+  assert(facing()>.8,'in front of the player');const first=Math.hypot(standing(s.zone)[0].position.x-s.controller.position.x,standing(s.zone)[0].position.z-s.controller.position.z);assert(first>4.5,'and well away: '+first);
+  let near=9;const p=s.controller.position;assert((await during(s,s.director.cues.play('rush'),{seconds:8,move:()=>{const him=standing(s.zone)[0].position;near=Math.min(near,Math.hypot(him.x-p.x,him.z-p.z));}})).shown);
+  assert(near<1.2&&near>.35,'the stroke goes past them at '+near.toFixed(2));assert.equal(stalkerScratches(s.identityManager.runSave),0,'and does not touch them');
+  const gone=standing(s.zone)[0].position;assert(Math.hypot(gone.x-p.x,gone.z-p.z)>1.5&&Math.hypot(gone.x-p.x,gone.z-p.z)<5,'he comes to a stop beyond them');assert(Number.isFinite(start));
   const reds=[];const result=await during(s,s.director.cues.play('mark'),{move:()=>reds.push(s.director.veilLevel.red)});
   assert(result.shown&&s.calls.includes('slash'));
   assert(Math.max(...reds)>0&&Math.max(...reds)<.5,'one dim red, no more');

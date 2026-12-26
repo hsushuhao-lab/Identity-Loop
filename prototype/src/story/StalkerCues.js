@@ -382,15 +382,43 @@ const CUES={
     return {shown:true,surface:target.name};
   },
 
-  /** ② He is behind the player, and stops when they stop. */
+  /** ② The lamps fail for a moment; when they come back he stands ahead on the bridge, where he can be seen. He is
+      never found standing behind the player's back. */
   async bridge(options,{round,calm}){
     if(calm)return null;
     if(round>=4)return CUES.seated.call(this,{place:'bridge'},{round,calm});
-    const d=this.d,p=this.player,f=d.forward();
-    const spot=d.nav?.nearestWalkable({x:p.x-f.x*4,z:p.z-f.z*4},2.5);
+    const d=this.d,p=this.player,f=d.forward();let spot=null;
+    for(const far of [13,11,9,7,5.5]){
+      const at=d.nav?.nearestWalkable({x:p.x+f.x*far,z:p.z+f.z*far*.3},1.2);
+      if(at&&gap(at,p)>4.5&&((at.x-p.x)*f.x+(at.z-p.z)*f.z)/gap(at,p)>.6&&d.nav.lineOfSight(at,p)){spot=at;break;}
+    }
     if(!spot)return null;
+    d.blink(); // put down while it is dark
     const a=this.place(spot,{id:'bridge',linger:1.2});if(!a)return null;
-    d.audio.step(this.where());setTimeout(()=>{if(this.actor===a)d.audio.step(this.where());},360);
+    this.turnPlayer(spot,.7);await this.wait(.5);d.audio.sting(this.where());
+    return {shown:true};
+  },
+
+  /** ② He runs at them. The first stroke misses; he comes to a stop beyond them and turns round. No scratch. */
+  async rush(options,{round,calm}){
+    if(calm||round>=4)return null;
+    const d=this.d,a=this.actor,p=this.player;if(!a||!d.nav)return null;
+    const away=gap(a,p)||1,dx=(p.x-a.x)/away,dz=(p.z-a.z)/away;
+    const past=[.85,-.85,.7,-.7,.55,-.55].map(k=>({x:p.x-dz*k,z:p.z+dx*k})).find(q=>d.nav.canStand(q.x,q.z));
+    const end=[3.4,2.8,2.2,1.7].map(k=>({x:(past||p).x+dx*k,z:(past||p).z+dz*k})).find(q=>d.nav.canStand(q.x,q.z));
+    if(!past||!end)return {shown:true};
+    a.stay=true;a.leaving=a.out=false;a.free=0; // he has not come to walk off again
+    a.watch=false;a.path=[{x:a.x,z:a.z},past,end];a.index=1;a.pace=a.walk=3.7;a.mode='chase';let there=false,cut=0;
+    a.then=()=>{there=true;if(this.actor!==a)return;a.mode='stand';a.strike=0;a.near=Infinity;a.watch=true;};
+    const before=a.tick;
+    a.tick=(dt,actor)=>{
+      before?.(dt,actor);if(there)return;const near=gap(actor,p);actor.near=near;
+      if(!cut&&near<1.7){cut=actor.t;actor.mode='strike';}
+      if(cut){const t=actor.t-cut;actor.strike=Math.min(1,t/.45);if(t>.2&&!actor.swung){actor.swung=true;d.audio.slash();if(!d.reducedMotion())d.controller.triggerCameraJolt?.(.025);}if(t>.62&&actor.mode==='strike'){actor.mode='chase';actor.strike=0;}}
+    };
+    await this.wait(6,()=>there);
+    if(this.actor===a&&!there)a.then?.();
+    if(this.actor===a){a.tick=before||null;this.turnPlayer(a,.6);await this.wait(.6);a.stay=false;a.free=0;}
     return {shown:true};
   },
 
@@ -399,8 +427,8 @@ const CUES={
     if(calm)return null;
     const d=this.d,p=this.player,f=d.forward();
     if(!d.zone||!d.nav)return null;
-    const behind=this.actor?{x:this.actor.x-p.x,z:this.actor.z-p.z}:{x:-f.x,z:-f.z},n=Math.hypot(behind.x,behind.z)||1;
-    const spot={x:p.x+behind.x/n*1.3,z:p.z+behind.z/n*1.3};
+    const way=this.actor?{x:this.actor.x-p.x,z:this.actor.z-p.z}:{x:f.x,z:f.z},n=Math.hypot(way.x,way.z)||1;
+    const spot={x:p.x+way.x/n*1.3,z:p.z+way.z/n*1.3};
     const stand=d.nav.canStand(spot.x,spot.z)?spot:d.nav.nearestWalkable(spot,1);
     if(!stand)return null;
     const a=this.place(stand,{id:'mark',linger:1.4});if(!a)return null;
