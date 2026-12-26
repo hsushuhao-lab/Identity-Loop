@@ -45,7 +45,9 @@ export async function playElevatorGlimpse(container) {
   const cabinLight=new THREE.PointLight(0xc8b994,3,5);cabinLight.position.set(0,2.7,1.8);scene.add(cabinLight);
   const light=new THREE.PointLight(0xb4cec4,8,15);light.position.set(0,2.8,-3);scene.add(light,new THREE.AmbientLight(0x526a60,.2));
   const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};window.addEventListener('resize',resize);
-  try{await new Promise(resolve=>{const start=performance.now();const tick=now=>{const t=(now-start)/1000;const gap=t<.6?0:t<1.2?(t-.6)/.6:t<1.75?1:t<2.25?1-(t-1.75)/.5:0;
+  try{await new Promise(resolve=>{let t=0,last=0;const tick=now=>{
+    // Time goes on with the pictures, not without them: on a slow telephone the doors must still be seen to open.
+    t+=last?Math.min(.15,(now-last)/1000):0;last=now;const gap=t<.6?0:t<1.2?(t-.6)/.6:t<1.75?1:t<2.25?1-(t-1.75)/.5:0;
     for(const {side,mesh}of doors)mesh.position.x=side*(.55+.18*gap);
     light.intensity=(t>1.35&&t<1.43)||(t>1.6&&t<1.66)?.10:6;
     camera.position.x=t>1.2&&t<1.75?Math.sin(t*62)*.008:0;
