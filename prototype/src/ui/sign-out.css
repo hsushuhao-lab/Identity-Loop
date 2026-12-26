@@ -1,6 +1,6 @@
 /* The M9 sign-out (SignOutPanel.js). Tokens, buttons and titles come from
    theme.css. Paper is used only for what is paper in the room: the four name
-   cards and the B2 drafts. The notes list is the only part that scrolls.
+   cards. The notes list is the only part that scrolls.
 
    :not(#_#_) only lifts the frame above the older identity-loop-panel rules. */
 body #identity-loop-panel.m9-open:not(#_#_) {
@@ -15,7 +15,7 @@ body #identity-loop-panel.m9-open:not(#_#_) {
   --so-gap: 18px; --so-paper: linear-gradient(110deg, #dbcba6, #f0e5c9 78%, #d8c69c); --so-ink: #2b2d25;
   position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; outline: none;
   display: grid; gap: 12px var(--so-gap);
-  grid-template: "head head" auto "notes people" auto "notes desk" minmax(0, 1fr) "handle handle" 48px / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: "head head" auto "notes people" auto "notes desk" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
   padding: max(16px, env(safe-area-inset-top)) max(28px, calc(50vw - 620px), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(28px, calc(50vw - 620px), env(safe-area-inset-left));
   font: 400 16px/1.65 var(--il-font-body); -webkit-tap-highlight-color: transparent;
 }
@@ -23,7 +23,7 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .sign-out :where(h2, h3, h4, p, ul, li) { margin: 0; padding: 0; }
 .sign-out :where(ul) { list-style: none; }
 .sign-out button { font-family: var(--il-font-body); }
-.sign-out :is(button, .so-drawer):focus-visible, .so-card:focus-within:has(:focus-visible) { outline: 2px solid var(--il-brass-hi); outline-offset: 2px; }
+.sign-out button:focus-visible, .so-card:focus-within:has(:focus-visible) { outline: 2px solid var(--il-brass-hi); outline-offset: 2px; }
 .sign-out .il-btn { justify-content: center; }
 .sign-out h3 { font-size: 17px; line-height: 1.5; }
 .so-actions { display: flex; justify-content: flex-end; gap: 12px; }
@@ -37,13 +37,8 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 
 /* ---------- notes ---------- */
 .so-notes { grid-area: notes; display: flex; flex-direction: column; min-height: 0; }
-.so-tabs { display: flex; gap: 4px; margin-top: 6px; border-bottom: 1px solid var(--il-brass-lo); }
-.so-tab {
-  position: relative; flex: 1; min-height: 44px; cursor: pointer; color: var(--il-parchment-2); background: #0b181699;
-  border: 1px solid transparent; border-bottom: 0; border-radius: var(--il-radius) var(--il-radius) 0 0; font-size: 16px; font-weight: 500; letter-spacing: .1em;
-}
-.so-tab[aria-selected="true"] { color: #fff8e6; background: var(--il-enamel-700); border-color: var(--il-brass-lo); box-shadow: inset 0 2px 0 var(--il-brass); }
-.so-tab[data-pinned="true"]::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--il-brass-hi); vertical-align: .12em; }
+.so-kind + .so-kind { margin-top: 10px; }
+.so-kind h4 { padding: 7px 16px 5px; color: var(--il-brass-hi); background: #16302a; font: 600 15px/1.5 var(--il-font-title); letter-spacing: .3em; }
 .so-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--il-brass-lo) transparent; background: #0b18168c; }
 .so-note {
   position: relative; display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 44px 11px 16px; cursor: pointer; text-align: left;
@@ -58,10 +53,6 @@ body #identity-loop-panel.m9-open:not(#_#_) {
   content: ""; position: absolute; right: 17px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border: 1px solid var(--il-brass-lo); border-radius: 50%;
 }
 .so-note[aria-pressed="true"]::after { background: var(--il-brass-hi); border-color: var(--il-brass-hi); box-shadow: 0 0 0 3px #ecd29a33; }
-.so-note[data-scratched] { cursor: default; color: var(--il-parchment-3); background: repeating-linear-gradient(174deg, #0000 0 9px, #c9523f1f 9px 10px, #0000 10px 23px); }
-.so-note[data-scratched] small { color: var(--il-parchment-3); }
-.so-note s { text-decoration: line-through var(--il-alert) 1.5px; }
-.so-none { padding: 14px 16px; color: var(--il-parchment-3); }
 
 /* ---------- the four people ---------- */
 .so-people { grid-area: people; }
@@ -73,6 +64,11 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .so-card input { position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; margin: -10px 0 0; accent-color: #7a2f23; cursor: pointer; }
 .so-card b { font: 700 21px/1.3 var(--il-font-title); letter-spacing: .14em; }
 .so-card span { font: 500 14px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; color: #4d472f; }
+.so-card em { display: none; position: absolute; right: 12px; top: 8px; color: #7a2f23; font: 600 14px/1.4 var(--il-font-body); }
+.so-card { transition: filter .35s, opacity .35s; }
+.so-card[data-out="true"] { filter: brightness(.42) saturate(.5); }
+.so-card[data-out="true"] em { display: block; color: #ffd9c9; }
+.so-card[data-last="true"] { border-color: var(--il-brass-hi); box-shadow: 0 0 0 2px var(--il-brass-hi), 0 0 26px #ecd29a88; }
 .so-card:has(:checked) { border-color: var(--il-brass-hi); box-shadow: 0 0 0 3px #7a2f23, 0 3px 8px #02070680; }
 
 /* ---------- pins and signature ---------- */
@@ -120,31 +116,6 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .so-lifted { opacity: .35; }
 .so-ghost { position: fixed; z-index: 5; box-sizing: border-box; transform: translate(-50%, -60%) rotate(-3deg); pointer-events: none; cursor: grabbing; }
 
-/* ---------- B2 drafts ---------- */
-.so-handle {
-  grid-area: handle; position: relative; z-index: 3; justify-self: center; width: min(340px, 100%); min-height: 44px; padding-top: 6px; cursor: pointer; touch-action: none;
-  color: var(--il-brass-hi); background: linear-gradient(180deg, #24463e, #152b26); border: 1px solid var(--il-brass); border-bottom: 0; border-radius: 6px 6px 0 0;
-  font-size: 16px; font-weight: 600; letter-spacing: .14em;
-}
-.so-handle::before { content: ""; position: absolute; left: 50%; top: 5px; width: 44px; height: 3px; margin-left: -22px; border-radius: 2px; background: var(--il-brass); }
-.so-drawer {
-  position: absolute; z-index: 2; inset: auto 0 calc(47px + env(safe-area-inset-bottom)); box-sizing: border-box; height: min(54%, 480px); overflow-y: auto; overscroll-behavior: contain;
-  display: grid; grid-template: "a b c" auto "d b c" 1fr / minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.15fr); gap: 14px; align-items: start;
-  padding: 16px max(28px, calc(50vw - 620px)); background: #0a1513f7; border-top: 2px solid var(--il-brass); box-shadow: 0 -18px 40px #020706d0;
-}
-.sign-out .so-drawer:focus-visible { outline-offset: -4px; }
-.so-draft { padding: 12px 16px 14px; color: var(--so-ink); background: repeating-linear-gradient(0deg, #9275380d 0 1px, transparent 1px 26px), var(--so-paper); border-radius: 2px; font-size: 15px; line-height: 1.7; }
-.so-draft[data-draft="甲"] { grid-area: a; } .so-draft[data-draft="乙"] { grid-area: b; } .so-draft[data-draft="丙"] { grid-area: c; } .so-draft[data-draft="丁"] { grid-area: d; }
-.so-draft h4 { display: flex; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid #7a6a4480; font: 700 15px/1.55 var(--il-font-title); }
-.so-draft h4 b { color: #7a2f23; }
-.so-draft li { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px dotted #7a6a4466; }
-.so-draft li b { flex: none; font-weight: 700; }
-.so-draft i { display: inline-block; margin-right: 12px; font-style: normal; }
-.so-draft[data-draft="乙"] :is(li b, i:nth-last-child(1)) { font-variant-numeric: tabular-nums; }
-.so-draft[data-draft="丙"] li { display: block; }
-.so-draft[data-draft="丙"] li b { display: block; }
-.so-draft footer { padding-top: 8px; color: #4d472f; }
-
 /* ---------- sheets ---------- */
 .so-sheet { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; box-sizing: border-box; padding: 16px; background: #050c0bd6; }
 .so-sheet-card {
@@ -161,8 +132,8 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .so-reply .il-btn { align-self: flex-end; min-width: 120px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .so-drawer:not([hidden]) { animation: so-pull .22s cubic-bezier(.2, .7, .2, 1); }
-  @keyframes so-pull { from { translate: 0 40px; opacity: 0; } }
+  .so-card[data-last="true"] { animation: so-last .5s ease-out; }
+  @keyframes so-last { from { box-shadow: 0 0 0 9px #ecd29a00, 0 0 60px #ecd29acc; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .so-slot.so-flash { animation: none; background: #7a2b20; border-color: var(--il-alert-hi); }
@@ -178,8 +149,8 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 /* ---------- phones, upright ---------- */
 @media (max-width: 760px) and (orientation: portrait) {
   .sign-out {
-    gap: 10px; grid-template: "head" auto "people" auto "notes" minmax(0, 1fr) "desk" auto "handle" 46px / minmax(0, 1fr);
-    padding: max(10px, env(safe-area-inset-top)) 14px env(safe-area-inset-bottom);
+    gap: 10px; grid-template: "head" auto "people" auto "notes" minmax(0, 1fr) "desk" auto / minmax(0, 1fr);
+    padding: max(10px, env(safe-area-inset-top)) 14px calc(54px + env(safe-area-inset-bottom));
   }
   .so-head { flex-wrap: wrap; gap: 4px 10px; padding-bottom: 8px; }
   .so-head > div { flex: 1 0 100%; }
@@ -191,7 +162,6 @@ body #identity-loop-panel.m9-open:not(#_#_) {
   .so-card input { left: 11px; }
   .so-card b { font-size: 18px; }
   .so-card span { font-size: 13px; }
-  .so-tabs { margin-top: 2px; }
   .so-note { padding: 9px 38px 9px 12px; }
   .so-note[aria-pressed]::after { right: 13px; }
   .so-slots { gap: 6px; }
@@ -199,9 +169,7 @@ body #identity-loop-panel.m9-open:not(#_#_) {
   .so-status { flex: none; min-height: 1.6em; font-size: 15px; line-height: 1.6; }
   .so-desk { gap: 6px; }
   .so-actions .il-btn { flex: 1; }
-  /* The drawer handle and the two buttons share the bottom row. */
-  .so-handle { justify-self: start; width: calc(36% - 5px); }
-  .so-desk .so-actions, .so-places .so-actions { position: absolute; right: 14px; bottom: env(safe-area-inset-bottom); z-index: 1; gap: 8px; width: calc(64% - 28px); padding: 0 0 2px; }
+  .so-desk .so-actions, .so-places .so-actions { position: absolute; right: 14px; bottom: env(safe-area-inset-bottom); z-index: 1; left: 14px; gap: 8px; padding: 0 0 2px; }
   .so-desk .so-actions .il-btn, .so-places .so-actions .il-btn { min-width: 0; padding-inline: 6px; }
   .so-places { grid-area: people / head / desk / head; gap: 14px; padding-top: 2px; }
   .so-ask { font-size: 17px; }
@@ -210,8 +178,6 @@ body #identity-loop-panel.m9-open:not(#_#_) {
   .so-tray { gap: 10px; min-height: 118px; align-content: flex-start; }
   .so-tag { min-width: calc(50% - 5px); }
   .so-ghost { min-width: 132px; }
-  .so-drawer { height: 60%; display: block; padding: 12px 14px; }
-  .so-draft + .so-draft { margin-top: 12px; }
   .so-sheet-card { padding: 20px 20px 18px; }
   .so-reply { padding: 20px; height: min(520px, 100%); }
   .so-reply p { font-size: 17px; }
@@ -235,13 +201,12 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 
 /* ---------- phones, on their side ---------- */
 @media (max-height: 480px) {
-  .sign-out { gap: 6px 14px; grid-template-rows: auto auto minmax(0, 1fr) 44px; padding: 6px max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left)); font-size: 15px; }
+  .sign-out { gap: 6px 14px; grid-template-rows: auto auto minmax(0, 1fr); padding: 6px max(14px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); font-size: 15px; }
   .so-head { gap: 4px 16px; padding-bottom: 4px; }
   .so-head h2 { font-size: 16px; letter-spacing: 0; }
   .so-sub { font-size: 13px; line-height: 1.4; }
   .so-greeting { font-size: 15px; }
   .sign-out h3 { font-size: 14px; }
-  .so-tabs { margin-top: 0; }
   .so-note { padding: 7px 38px 8px 12px; font-size: 15px; line-height: 1.55; }
   .so-cards { gap: 6px; margin-top: 0; }
   .so-card { min-height: 44px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; padding: 2px 6px 2px 34px; }
@@ -256,7 +221,6 @@ body #identity-loop-panel.m9-open:not(#_#_) {
   .so-slot { max-height: 64px; overflow: hidden; }
   .so-status { min-height: 0; overflow-y: auto; font-size: 14px; line-height: 1.5; }
   .so-status em { display: inline; margin-left: .8em; font-size: 13px; }
-  .so-handle { justify-self: start; width: 200px; }
   .so-desk .so-actions { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: env(safe-area-inset-bottom); z-index: 1; padding: 0; }
   .so-places { gap: 8px; padding-top: 0; }
   .so-places .so-status { min-height: 1.5em; }
@@ -267,8 +231,6 @@ body #identity-loop-panel.m9-open:not(#_#_) {
   .so-tray { flex-wrap: nowrap; gap: 8px; min-height: 48px; }
   .so-tag { flex: 1; min-width: 0; min-height: 48px; padding: 4px 8px; }
   .so-places .so-actions { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: env(safe-area-inset-bottom); z-index: 1; }
-  .so-drawer { height: calc(100% - 44px - env(safe-area-inset-bottom)); bottom: calc(43px + env(safe-area-inset-bottom)); grid-template: "a b" auto "d b" 1fr "c c" auto / minmax(0, 1fr) minmax(0, 1.1fr); gap: 10px; padding: 10px 14px; }
-  .so-draft { font-size: 14px; }
   .so-sheet { padding: 8px 14px; }
   .so-sheet-card { width: min(640px, 100%); padding: 14px 22px; }
   .so-sheet-card p { margin-bottom: 2px; font-size: 16px; line-height: 1.6; }

@@ -9,10 +9,10 @@ const press=(target,mobile)=>mobile?target.tap():target.click();
 async function evidenceFor(page,identity,mobile){
   const listed={};
   for(const {id} of CATEGORIES){
-    await press(page.locator(`.so-tab[data-tab="${id}"]`),mobile);
-    const ids=await page.locator('.so-note:not([aria-disabled])').evaluateAll(notes=>notes.map(note=>note.dataset.note));
+    const ids=await page.locator(`.so-kind[data-kind="${id}"] .so-note`).evaluateAll(notes=>notes.map(note=>note.dataset.note));
     listed[id]=ids.map(noteById).filter(note=>note.fits.length&&!pinProblem(note));
-    assert(listed[id].length,'no usable note under '+id);
+    assert(ids.length&&ids.length<=2,'six notes at most, two of a kind');
+    assert.equal(listed[id].length,ids.length,'a note that proves nothing under '+id);
   }
   for(const hand of listed.hand)for(const record of listed.record)for(const person of listed.person)
     if(judgePins({trueId:identity,name:identity,pins:{hand,record,person},round:2}).ok)return {hand,record,person};
@@ -25,7 +25,7 @@ export async function checkCandidates(page){
   assert.equal(await page.locator('.sign-out input:checked').count(),0);
   assert.equal(await page.locator('.sign-out input:not([type=radio])').count(),0,'nothing to type');
   const cards=await page.locator('.so-card').allTextContents();
-  assert.deepEqual([...cards].sort(),CANDIDATES.map(c=>c.name+c.id).sort(),'name and employee id, nothing else');
+  assert.deepEqual([...cards].sort(),CANDIDATES.map(c=>c.name+c.id+SIGN_OUT_TEXT.out).sort(),'name and employee id, and the word that is hidden until he is ruled out');
 }
 
 /** Closes the instructions and, on the last shift, puts the four people back at 02:17. */
@@ -52,7 +52,6 @@ export async function fillSignOut(page,name,{mobile=false}={}){
   assert.equal(await page.locator('.so-oath').count(),0);
   const evidence=await evidenceFor(page,identity,mobile);
   for(const {id} of CATEGORIES){
-    await press(page.locator(`.so-tab[data-tab="${id}"]`),mobile);
     const note=page.locator(`.so-note[data-note="${evidence[id].id}"]`);
     await press(note,mobile);
     assert.equal(await note.getAttribute('aria-pressed'),'true');
@@ -60,6 +59,8 @@ export async function fillSignOut(page,name,{mobile=false}={}){
     const words=await note.evaluate(button=>{const copy=button.cloneNode(true);copy.querySelector('small')?.remove();return copy.textContent.trim();});
     assert(words.length>4&&(await page.locator(`.so-slot[data-slot="${id}"]`).textContent()).includes(words),id+' is not pinned: '+words);
   }
+  // With one of each pinned everybody else has gone dark.
+  assert.deepEqual(await page.locator('.so-card[data-out="false"]').evaluateAll(cards=>cards.map(card=>card.dataset.person)),[identity]);
   await press(page.locator(`.so-card[data-person="${name}"]`),mobile);
   assert(await page.locator(`input[name="m9-name"][value="${name}"]`).isChecked());
   await press(page.locator('.so-sign'),mobile);

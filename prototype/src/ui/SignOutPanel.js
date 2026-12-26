@@ -1,16 +1,16 @@
-// The M9 sign-out at the 316 terminal: tonight's notes on the left, the four
-// people who signed in on the right, the B2 drafts in the drawer underneath.
+// The M9 sign-out at the 316 terminal: six of tonight's notes on the left, two of each
+// kind; the four people who signed in on the right. Whoever a pinned note does not fit
+// goes dark, and the last one left is the name to sign.
 // The rules and every line of text are in story/CaseNotes.js; the save is in
 // core/IdentityManager.js. IdentityLoopPanel opens this inside its own root, so
 // everything that checks for that panel still sees the sign-out as open.
 import {
-  CANDIDATES,CATEGORIES,DRAFTS,PLACES,SIGN_OUT_TEXT as TEXT,addScar,candidate,exhaustedPages,greetingFor,judgePins,judgePlaces,
-  lastWrongName,notesFor,pinProblem,scratchedText,settledIdentities,shiftRound,stalkerScratches,wrongNamePages
+  CANDIDATES,CATEGORIES,PLACES,SIGN_OUT_TEXT as TEXT,addScar,candidate,exhaustedPages,greetingFor,judgePins,judgePlaces,
+  lastWrongName,pinProblem,settledIdentities,shiftRound,shortNotes,stalkerScratches,stillPossible,wrongNamePages
 } from '../story/CaseNotes.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const DRAG_START=8;      // px before a press becomes a drag
-const DRAWER_PULL=24;    // px that open or close the drawer
 const EMPTY_SLOT='＿＿';
 const FOCUSABLE='button:not([disabled]),input:not([disabled]),[tabindex="0"]';
 
@@ -39,7 +39,6 @@ export class SignOutPanel{
     Object.assign(this,{manager,host,random,onPass,onRefused,onDefer});
     this.name=null;
     this.pins={hand:null,record:null,person:null};
-    this.tab='hand';
     this.sheet=null;
     this.placed={};
     this.held=null;
@@ -52,7 +51,7 @@ export class SignOutPanel{
   get placing(){return this.round===4&&!this.session.placed;}
 
   open(){
-    this.notes=notesFor(this.manager);
+    this.notes=shortNotes(this.manager);
     this.root=el('section',{class:'sign-out',role:'dialog','aria-modal':'true','aria-labelledby':'so-title',tabindex:'-1'});
     this.root.addEventListener('keydown',event=>this.key(event));
     this.greeting=el('p',{class:'so-greeting'});
@@ -62,7 +61,7 @@ export class SignOutPanel{
         el('div',{},el('h2',{id:'so-title',class:'il-title',text:TEXT.title}),el('p',{class:'so-sub',text:TEXT.sub})),
         this.greeting,
         this.briefButton=el('button',{type:'button',class:'il-btn so-brief-open',text:'說明',onclick:()=>this.openBrief()})),
-      this.buildNotes(),this.buildPeople(),this.buildDesk(),this.buildPlaces(),...this.buildDrawer());
+      this.buildNotes(),this.buildPeople(),this.buildDesk(),this.buildPlaces());
     this.host.replaceChildren(this.root);
     this.renderGreeting();
     this.renderNotes();
@@ -85,47 +84,23 @@ export class SignOutPanel{
   // -------------------------------------------------------------------------
   // Left: tonight's notes
 
+  // Six notes, all in sight: two under each of the three words the terminal asks for.
   buildNotes(){
-    this.tabs=Object.fromEntries(CATEGORIES.map(({id,label})=>[id,el('button',{
-      type:'button',role:'tab',class:'so-tab',id:'so-tab-'+id,'data-tab':id,'aria-controls':'so-notes-list',text:label,
-      onclick:()=>{soundManager.playClick();this.showTab(id);}
-    })]));
-    const bar=el('div',{class:'so-tabs',role:'tablist','aria-label':TEXT.notesTitle},...Object.values(this.tabs));
-    bar.addEventListener('keydown',event=>{
-      const ids=CATEGORIES.map(c=>c.id),at=ids.indexOf(this.tab);
-      const next=event.code==='ArrowRight'?at+1:event.code==='ArrowLeft'?at-1:event.code==='Home'?0:event.code==='End'?ids.length-1:null;
-      if(next===null)return;
-      event.preventDefault();
-      this.showTab(ids[(next+ids.length)%ids.length]);
-      this.tabs[this.tab].focus();
-    });
-    this.list=el('ul',{class:'so-list',id:'so-notes-list',role:'tabpanel'});
+    this.list=el('ul',{class:'so-list',id:'so-notes-list'});
     return this.notesView=el('section',{class:'so-notes','aria-labelledby':'so-notes-title'},
-      el('h3',{id:'so-notes-title',class:'il-title',text:TEXT.notesTitle}),bar,this.list);
+      el('h3',{id:'so-notes-title',class:'il-title',text:TEXT.notesTitle}),this.list);
   }
 
-  showTab(id){
-    this.tab=id;
-    this.renderNotes();
-    this.list.scrollTop=0;
+  showKind(id){
+    const note=this.list.querySelector(`.so-kind[data-kind="${id}"] .so-note`);
+    note?.scrollIntoView({block:'nearest'});note?.focus();
   }
 
   renderNotes(){
-    for(const [id,tab] of Object.entries(this.tabs)){
-      tab.setAttribute('aria-selected',String(id===this.tab));
-      tab.setAttribute('tabindex',id===this.tab?'0':'-1');
-    }
-    this.list.setAttribute('aria-labelledby','so-tab-'+this.tab);
-    const notes=this.notes.filter(note=>note.cat===this.tab);
-    this.list.replaceChildren(...notes.map(note=>{
-      return el('li',{},el('button',{
-        type:'button',class:'so-note','data-note':note.id,'data-scratched':note.scratched,
-        'aria-disabled':note.scratched?'true':null,'aria-pressed':note.scratched?null:String(this.pins[note.cat]===note),
-        onclick:()=>this.pin(note)
-      },el('small',{text:note.source}),
-        note.scratched?el('span',{},el('s',{text:scratchedText(note.text)}),el('span',{text:TEXT.scratched})):el('span',{text:note.text})));
-    }));
-    if(!notes.length)this.list.append(el('li',{class:'so-none',text:'這一頁沒有字。'}));
+    this.list.replaceChildren(...CATEGORIES.map(({id,label})=>el('li',{class:'so-kind','data-kind':id},el('h4',{text:label}),
+      ...this.notes.filter(note=>note.cat===id).map(note=>el('button',{
+        type:'button',class:'so-note','data-note':note.id,'aria-pressed':String(this.pins[note.cat]===note),onclick:()=>this.pin(note)
+      },el('small',{text:note.source}),el('span',{text:note.text}))))));
   }
 
   pin(note){
@@ -153,7 +128,7 @@ export class SignOutPanel{
     // A new order every time the terminal is opened. Closed names look like the rest.
     const cards=shuffled(CANDIDATES,this.random).map(person=>el('label',{class:'so-card','data-person':person.identity},
       el('input',{type:'radio',name:'m9-name',value:person.identity,onchange:()=>this.choose(person.identity)}),
-      el('b',{text:person.name}),el('span',{text:person.id})));
+      el('b',{text:person.name}),el('span',{text:person.id}),el('em',{text:TEXT.out})));
     return this.peopleView=el('section',{class:'so-people'},
       el('h3',{id:'so-people-title',class:'il-title',text:TEXT.peopleTitle}),
       el('div',{class:'so-cards',role:'radiogroup','aria-labelledby':'so-people-title'},...cards));
@@ -163,6 +138,7 @@ export class SignOutPanel{
     this.name=identity;
     soundManager.playClick();
     this.say();
+    if(!stillPossible(this.pins).includes(candidate(identity).key))this.say('終端',TEXT.notHim);
     this.noticeSameName();
   }
 
@@ -185,9 +161,8 @@ export class SignOutPanel{
 
   pressSlot(id){
     soundManager.playClick();
-    if(this.pins[id]){this.pins[id]=null;this.say();this.renderPins();if(this.tab===id)this.renderNotes();return;}
-    this.showTab(id);
-    this.tabs[id].focus();
+    if(this.pins[id]){this.pins[id]=null;this.say();this.renderPins();this.renderNotes();return;}
+    this.showKind(id);
   }
 
   renderPins(){
@@ -196,8 +171,14 @@ export class SignOutPanel{
       slot.querySelector('span').textContent=note?note.text:EMPTY_SLOT;
       slot.dataset.filled=String(!!note);
       slot.setAttribute('aria-label',note?`${label}，已釘：${note.text}　按一下取下`:`${label}，還沒釘`);
-      this.tabs[id].dataset.pinned=String(!!note);
     }
+    // Whoever is ruled out goes dark; when one is left the terminal says so.
+    const left=stillPossible(this.pins),full=CATEGORIES.every(c=>this.pins[c.id]);
+    for(const card of this.peopleView.querySelectorAll('.so-card')){
+      const out=!left.includes(candidate(card.dataset.person).key);
+      card.dataset.out=String(out);card.dataset.last=String(!out&&left.length===1);
+    }
+    if(full&&left.length===1&&!this.name)this.say('終端',TEXT.onlyOne);
   }
 
   renderGreeting(){this.greeting.textContent=greetingFor(stalkerScratches(this.manager.runSave));}
@@ -386,50 +367,11 @@ export class SignOutPanel{
         el('p',{id:'so-placed',class:'so-inner',text:TEXT.placeRight}),el('div',{class:'so-actions'},go)),go);
       return;
     }
-    addScar(this.manager,'m9:PLACES');
-    this.placed={};this.held=null;
-    this.renderGreeting();
+    // What is right stays where it is.
+    this.placed=Object.fromEntries(PLACES.filter(place=>candidate(this.placed[place.id])?.key===place.who).map(place=>[place.id,place.who]));this.held=null;
     this.renderPlaces();
-    this.say('他',TEXT.placeWrong,true);
+    this.say('他',TEXT.placeWrong+TEXT.placeKept);
     this.focusFirst(this.placeView.querySelector('.so-tray'));
-  }
-
-  // -------------------------------------------------------------------------
-  // Drawer: the four drafts
-
-  buildDrawer(){
-    const line=(draft,text)=>{
-      const [first,...rest]=text.split(draft.key==='丙'?'｜':'　');
-      if(!rest.length)return el('li',{},el('span',{text}));
-      return el('li',{},el('b',{text:first}),el('span',{},...rest.map(part=>el('i',{text:part}))));
-    };
-    const sheets=DRAFTS.map(draft=>el('article',{class:'so-draft','data-draft':draft.key},
-      el('h4',{},el('b',{text:draft.key}),el('span',{text:draft.title})),
-      el('ul',{},...draft.rows.map(text=>line(draft,text))),
-      draft.foot&&el('footer',{text:draft.foot})));
-    this.drawer=el('div',{class:'so-drawer',id:'so-drafts',role:'region','aria-label':TEXT.draftsTitle,tabindex:'0',hidden:true},...sheets);
-    this.handle=el('button',{type:'button',class:'so-handle','aria-expanded':'false','aria-controls':'so-drafts',onclick:()=>{
-      if(!this.skipClick)this.toggleDrawer();
-    }},el('span',{text:TEXT.draftsTitle}));
-    let from=null;
-    this.handle.addEventListener('pointerdown',event=>{from=event.clientY;this.handle.setPointerCapture?.(event.pointerId);});
-    this.handle.addEventListener('pointerup',event=>{
-      const pulled=from===null?0:event.clientY-from;from=null;
-      if(Math.abs(pulled)<DRAWER_PULL)return;
-      this.skipClick=true;setTimeout(()=>{this.skipClick=false;});
-      this.toggleDrawer(pulled<0);
-    });
-    this.handle.addEventListener('pointercancel',()=>{from=null;});
-    return [this.drawer,this.handle];
-  }
-
-  toggleDrawer(open=this.drawer.hidden){
-    if(open===!this.drawer.hidden)return;
-    soundManager.playClick();
-    this.drawer.hidden=!open;
-    this.root.dataset.drawer=open?'open':'';
-    this.handle.setAttribute('aria-expanded',String(open));
-    if(open)this.drawer.focus({preventScroll:true});else this.handle.focus();
   }
 
   // -------------------------------------------------------------------------
@@ -456,7 +398,6 @@ export class SignOutPanel{
 
   openSheet(kind,card,focus,onDismiss=null){
     this.closeSheet();
-    if(!this.drawer.hidden)this.toggleDrawer(false);
     this.sheet={kind,onDismiss,node:el('div',{class:'so-sheet','data-sheet':kind},card)};
     for(const child of this.root.children)child.inert=true;
     this.root.append(this.sheet.node);
@@ -483,7 +424,6 @@ export class SignOutPanel{
       if(['brief','confirm'].includes(this.sheet.kind))this.dismissSheet();
       return true;
     }
-    if(this.drawer&&!this.drawer.hidden){this.toggleDrawer(false);return true;}
     if(this.held){this.held=null;this.renderPlaces();return true;}
     return false;
   }
@@ -500,5 +440,5 @@ export class SignOutPanel{
     (event.shiftKey?last:first).focus();
   }
 
-  focusFirst(view){(view?.querySelector('[role="tab"][tabindex="0"],.so-tag:not([hidden])')||this.root).focus();}
+  focusFirst(view){(view?.querySelector('.so-note,.so-tag:not([hidden])')||this.root).focus();}
 }

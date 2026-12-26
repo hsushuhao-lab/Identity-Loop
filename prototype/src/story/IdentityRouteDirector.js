@@ -838,7 +838,9 @@ export class IdentityRouteDirector {
   memoText(){
     const pages=step=>storyStep('ZHOU',step).beats.flatMap(beat=>beat.play);
     const last=pages('M8').find(item=>item.text?.includes('把泥摳掉'))?.text.match(/「(.+)」/)?.[1]||'';
-    return pages('B2').filter(item=>item.who==='便條').map(item=>item.text.replace(/[「」]/g,'')).join('')+last;
+    // The middle of it was read as the marks left in the pad (M4); it is not said again down in B2.
+    const plain=(step,who)=>pages(step).filter(item=>item.who===who).map(item=>item.text.replace(/^「?……|[「」]/g,'')).join('');
+    return plain('B2','便條')+plain('M4','便條壓痕')+last;
   }
 
   // --- Playing a beat ----------------------------------------------------------

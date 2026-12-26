@@ -297,7 +297,7 @@ function faceMask(head,face){
   const p=face.attributes.position,C=30,R=16,grid=[],group=new THREE.Group();group.name='Stalker_FaceMask';
   const depth=(x,y)=>{let sum=0,w=0,out=0;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(z>-.02)continue;const d=(p.getX(i)-x)**2+(p.getY(i)-y)**2,k=Math.exp(-d/.00006);sum+=k*z;w+=k;if(d<.00012)out=Math.min(out,z);}return Math.min(out,w>1e-6?sum/w:-.05);};
   for(let r=0;r<=R;r++)for(let c=0;c<=C;c++){
-    const u=c/C*2-1,v=r/R,wide=lerp(.0655,.0520,v**1.6),x=u*wide,y=lerp(-.0045+.0105*bell(u,.24)-.004*u*u,-.0905+.024*u*u,v);
+    const u=c/C*2-1,v=r/R,wide=lerp(.0655,.0520,v**1.6),x=u*wide,y=lerp(-.0045+.0105*bell(u,.24)-.004*u*u,-.0905+.013*u*u,v);
     grid.push([x,y,depth(x,Math.max(y,-.082))-.0042+.006*smoothstep(v,.86,1),u,v]);
   }
   for(let turn=0;turn<26;turn++)for(let r=1;r<R;r++)for(let c=1;c<C;c++){const i=r*(C+1)+c,mean=(grid[i-1][2]+grid[i+1][2]+grid[i-C-1][2]+grid[i+C+1][2])/4;grid[i][2]=Math.min(grid[i][2],mean);}

@@ -185,12 +185,15 @@ export const SIGN_OUT_TEXT=Object.freeze({
   title:'夜間值班簽退單　1998-10-12 夜班',
   sub:'04:09 送出核銷。值班欄只留一人。',
   greetings:Object.freeze(['值班醫師，請簽退。','值班醫師，請簽退。名牌有損，以簽名為準。','來賓，請出示佐證。']),
-  brief:Object.freeze(['名字寫下去，再找三條筆記替你作證：手、紀錄、人各一條，合起來只剩你一個。']),
+  brief:Object.freeze(['手、紀錄、人，各釘一條。對不上的人會變暗。','最後剩下誰，就簽誰的名字。']),
   notesTitle:'今晚我記下的',peopleTitle:'當晚簽到的四個人',draftsTitle:'B2 底稿',
   empty:'佐證欄有空格。',
   common:'這一條，四個人都有可能。不算佐證。',
   notHis:'這一條說的不是你簽的這個人。',
   notAlone:'這三項，{那個人 02:17 的位置句}也對得上。',
+  out:'對不上',
+  onlyOne:'只剩一個人對得上。',
+  notHim:'這個人對不上你釘的線索。',
   exhausted:'佐證三次不成立。依 22:30 醫囑處理。',
   confirm:Object.freeze(['我是{姓名}。','手、紀錄、人，各有一項替我作證。','簽下去，這一格不能再改。']),
   sign:'簽名',again:'再看一次',defer:'還不簽',
@@ -199,6 +202,7 @@ export const SIGN_OUT_TEXT=Object.freeze({
   placeAsk:'簽退前，請把當晚簽到的四個人放回 02:17。',
   placeRight:'四個位置我都站過。',
   placeWrong:'「你當過他。你不記得他站哪裡？」',
+  placeKept:'放對的留著。剩下的再放一次。',
   received:'簽名已收。',
   settled:'{姓名}。這一格已經結清。簿子上今晚沒有他。',
   mismatch:'簽名與位置不符。依 22:30 醫囑處理。',
@@ -313,6 +317,26 @@ export function prepareSignOut(manager){
   if(shiftRound(manager)===3)scratchNote(manager,STRUCK_NOTES.scraped[identity]);
   return requiredNotes(identity).sort((a,b)=>order(a.step)-order(b.step)).filter(note=>recordNote(manager,note.id)).length>0;
 }
+
+/** What the terminal asks about: two notes of each kind, out of everything written tonight.
+    Whichever one of each kind is taken, together they leave the player and nobody else; a note
+    that already does so by itself is used only when there is no other way. The rest stays in the journal. */
+export function shortNotes(manager,notes=notesFor(manager)){
+  const self=candidate(manager?.currentIdentity)?.key;
+  const usable=CATEGORIES.map(({id})=>notes.filter(note=>note.cat===id&&!pinProblem(note)&&note.fits.includes(self)));
+  const alone=set=>!CANDIDATES.some(c=>c.key!==self&&set.every(note=>note.fits.includes(c.key)));
+  const pairs=list=>list.length<2?[list]:list.flatMap((a,i)=>list.slice(i+1).map(b=>[a,b]));
+  let best=null,score=-Infinity;
+  for(const hand of pairs(usable[0]))for(const record of pairs(usable[1]))for(const person of pairs(usable[2])){
+    const picks=hand.flatMap(h=>record.flatMap(r=>person.map(p=>[h,r,p])));
+    const holds=picks.filter(alone).length/Math.max(1,picks.length),open=[...hand,...record,...person].filter(note=>note.fits.length>1).length;
+    const value=holds*100+open;
+    if(value>score){score=value;best=[...hand,...record,...person];}
+  }
+  return notes.filter(note=>best?.includes(note));
+}
+/** Who is still possible with these notes pinned: keys of CANDIDATES. */
+export const stillPossible=(pins={})=>CANDIDATES.filter(c=>Object.values(pins).every(note=>!note||note.fits.includes(c.key))).map(c=>c.key);
 
 // ---------------------------------------------------------------------------
 // Rules

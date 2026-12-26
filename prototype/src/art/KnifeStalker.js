@@ -792,7 +792,7 @@ export function buildKnifeStalker(root=new THREE.Group()){
       const arm=rig.arms[0].rotation,elbow=rig.elbows[0].rotation,held=up*(1-down),mix=(a,b)=>lerp(a,b,draw);
       arm.x=lerp(arm.x,mix(1.16,.90),held);arm.y=lerp(arm.y,mix(-.29,-.46),held);arm.z=lerp(arm.z,mix(.62,.30),held);elbow.x=lerp(elbow.x,mix(2.5,2.36),held);
       if(held>.02)free.hand.set('rest','pen',Math.min(1,held*1.3));
-      cover.position.set(.004*draw,-.083*draw,.006*draw);cover.rotation.set(.30*draw,0,-.06*Math.sin(Math.PI*draw));cover.scale.set(1-.10*draw,1-.30*draw,1);cover.children[1].visible=draw<.6;
+      cover.position.set(.004*draw,-.121*draw,.010*draw);cover.rotation.set(.30*draw,0,-.06*Math.sin(Math.PI*draw));cover.scale.set(1-.10*draw,1-.30*draw,1);cover.children[1].visible=draw<.6;
       rig.head.rotation.x=lerp(rig.head.rotation.x,.02,ease(t,.55,1));rig.head.rotation.z*=1-draw;
     },
     /** Height of the knife point above the floor. */

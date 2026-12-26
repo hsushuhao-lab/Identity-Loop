@@ -24,10 +24,10 @@ const him=buildKnifeStalker(),mask=him.root.getObjectByName('Stalker_FaceMask'),
 assert(mask&&mask.parent===him.rig.head);him.root.updateMatrixWorld(true);
 for(let i=0;i<30;i++)him.pose(1/30,{speed:2.4,mode:'chase',near:1.2});him.root.updateMatrixWorld(true);
 const cloth=mask.getObjectByName('Stalker_MaskCloth'),ray=new THREE.Raycaster(),from=new THREE.Vector3(),to=new THREE.Vector3();
-const first=(x,y)=>{from.set(x,y,-.6);to.set(x,y,0);him.rig.head.localToWorld(from);him.rig.head.localToWorld(to);ray.set(from,to.sub(from).normalize());return ray.intersectObjects([cloth,face],false)[0]?.object;};
-let covered=0,bare=0;for(let x=-.045;x<=.0451;x+=.01)for(let y=-.075;y<=-.0149;y+=.01){covered++;if(first(x,y)!==cloth)bare++;}
+const first=(x,y)=>{from.set(x,y,-.6);to.set(x,y,0);him.rig.head.localToWorld(from);him.rig.head.localToWorld(to);ray.set(from,to.sub(from).normalize());return ray.intersectObjects([cloth,face],false)[0]?.object.name;};
+let covered=0,bare=0;for(let x=-.045;x<=.0451;x+=.01)for(let y=-.075;y<=-.0149;y+=.01){covered++;if(first(x,y)!==cloth.name)bare++;}
 assert(bare<=covered*.02,`${bare} of ${covered} places of nose and mouth show through`);
-assert.equal(first(.032,.012),face,'the eyes are over the mask');
-him.pose(1/30,{mode:'stand'});him.unmask(1);him.root.updateMatrixWorld(true);assert.equal(first(0,-.053),face,'the mouth is bare when the mask is down');
+assert.equal(first(.032,.012),face.name,'the eyes are over the mask');
+him.pose(1/30,{mode:'stand'});him.unmask(1);him.root.updateMatrixWorld(true);assert.equal(first(0,-.053),face.name,'the mouth is bare when the mask is down');
 for(const file of [...files('art/'),...files('story/')])if(!/KnifeStalker\.js$/.test(file))assert.equal(/\.unmask\(/.test(read(file)),/PatientizationScene\.js$/.test(file),file);
 console.log(`PASS ${lines} sentences keep his secret; masked in play, bare only in the failure film`);process.exit(0);

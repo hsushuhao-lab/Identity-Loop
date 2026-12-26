@@ -9,7 +9,7 @@ import {IdentityManager,IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.
 import {
   CANDIDATES,CASE_NOTES,CATEGORIES,DRAFTS,MAX_FAILED_PINS,PLACES,POSITION_PHRASES,SIGN_OUT_TEXT,STRUCK_NOTES,WRONG_NAME_LINES,
   addScar,badgeRadical,candidate,exhaustedPages,greetingFor,judgePins,judgePlaces,lastWrongName,noteById,noteText,notesFor,pinProblem,prepareSignOut,
-  recordNote,requiredNotes,scratchNote,scratchedText,settledIdentities,shiftRound,stalkerScratches,wrongNamePages
+  recordNote,requiredNotes,scratchNote,scratchedText,settledIdentities,shiftRound,shortNotes,stillPossible,stalkerScratches,wrongNamePages
 } from '../src/story/CaseNotes.js';
 import {stalkerScratches as encounterScratches} from '../src/story/StalkerEncounters.js';
 
@@ -134,6 +134,27 @@ test('4.4: every route stays solvable in all five cases',t=>{
     }
     for(const set of all)assert(set.every(item=>item.fits.length<4));
     t.diagnostic(`${identity}: ${all.length} ways, without scraped ${counts.scraped}, without struck ${counts.answered}, no conditional ${counts.conditional}, all lost ${counts.everything}`);
+  }
+});
+
+test('the terminal shows six notes, and any three of them leave only the player',()=>{
+  for(const identity of IDENTITIES)for(const lost of [[],[STRUCK_NOTES.scraped[identity]],[STRUCK_NOTES.answered[identity]],CASE_NOTES[identity].filter(item=>item.needsFlag).map(item=>item.id),
+    [STRUCK_NOTES.scraped[identity],STRUCK_NOTES.answered[identity],...CASE_NOTES[identity].filter(item=>item.needsFlag).map(item=>item.id)]]){
+    const {manager}=everyNote(identity);
+    for(const id of lost)scratchNote(manager,id);
+    const shown=shortNotes(manager),of=cat=>shown.filter(item=>item.cat===cat);
+    assert(shown.length<=6&&shown.every(item=>!lost.includes(item.id)),identity);
+    for(const {id} of CATEGORIES)assert(of(id).length>=1&&of(id).length<=2,identity+' '+id);
+    let choices=0;
+    for(const hand of of('hand'))for(const record of of('record'))for(const person of of('person')){
+      choices++;const set={hand,record,person};
+      assert.deepEqual(stillPossible(set),[candidate(identity).key],identity+': '+Object.values(set).map(item=>item.id).join(', '));
+      assert(judgePins({trueId:identity,name:identity,pins:set,round:2}).ok);
+    }
+    assert(choices>=1);
+    // It is still for the player to work out: one note alone rarely says it all.
+    assert(shown.filter(item=>item.fits.length>1).length>=shown.length-2,identity+' gives it away at once');
+    assert.equal(stillPossible({}).length,4);
   }
 });
 
