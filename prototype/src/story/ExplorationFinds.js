@@ -16,7 +16,7 @@ export const FIND_KINDS=Object.freeze({
 
 export const ZONE_SHORT=Object.freeze({
   first_campus_3f:'一院 3F',first_campus_4f:'一院 4F',first_campus_2f:'一院 2F',first_campus_1f:'一院 1F',
-  first_campus_8f:'一院 8F',skybridge:'天橋',second_campus_2f:'二院 2F',second_campus_5f:'二院 5F',
+  first_campus_5f:'一院 5F',first_campus_7f:'一院 7F',first_campus_8f:'一院 8F',skybridge:'天橋',second_campus_2f:'二院 2F',second_campus_5f:'二院 5F',
   second_campus_1f:'二院 1F',phantom_6f:'6F',b2_archive:'B2',b1_dispatch_hub:'B1',ward_service_annex:'4F 檢修廊'
 });
 

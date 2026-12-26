@@ -1,6 +1,6 @@
 import { CORE_ORIGINS, corePoint } from './VerticalCore.js';
 import {DEBUG_SPAWN_POINTS} from './DebugSpawnPoints.js';
-export const FIRST_FLOORS=[1,2,3,4,8];
+export const FIRST_FLOORS=[1,2,3,4,5,7,8];
 export const SECOND_FLOORS=[1,2,5];
 export const WORLD_SPAWNS=Object.fromEntries(Object.entries(DEBUG_SPAWN_POINTS).filter(([,spawn])=>!['hillside_route','ecology_pond'].includes(spawn.zoneId)));
 const add=(id,zoneId,pos,yaw,name)=>{WORLD_SPAWNS[id]={zoneId,pos,yaw,name,milestone:'BASELINE'};};

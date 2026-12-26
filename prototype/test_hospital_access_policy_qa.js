@@ -5,7 +5,7 @@ import {FPSController} from './src/player/FPSController.js';
 global.document={querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))})})};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),r=new WorldRouter(scene,camera,c);
 import {FIRST_FLOORS,SECOND_FLOORS} from './src/world/shared/WorldRoutes.js';
-assert.deepEqual(FIRST_FLOORS,[1,2,3,4,8]);assert.deepEqual(SECOND_FLOORS,[1,2,5]);
+assert.deepEqual(FIRST_FLOORS,[1,2,3,4,5,7,8]);assert.deepEqual(SECOND_FLOORS,[1,2,5]);
 r.loadZone('first_campus_1f');assert(c.checkCollision(1,-8));
 for(const z of [-4,4])assert(!c.checkCollision(17.88,z),'Internal service room closed');
 for(const id of ['second_campus_1f','second_campus_2f']){const z=r.loadZone(id);assert(!z.station);assert(!r.floorDestinations().some(f=>f.floorNum===4));}

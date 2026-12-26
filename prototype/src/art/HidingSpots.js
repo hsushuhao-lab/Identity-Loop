@@ -46,6 +46,16 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'3f_library_locker',kind:'locker',x:-12.55,z:-6.3,yaw:-Math.PI/2,wing:true},
     {id:'3f_reading_cupboard',...cupboard('報紙櫃','wood'),x:-28.3,z:2.95,yaw:Math.PI}
   ],
+  first_campus_5f:[
+    {id:'t5_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
+    {id:'t5_curtain',kind:'curtain',x:-5.4,z:-15.5,yaw:0},
+    {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:-14.2,z:-6.35,yaw:Math.PI/2}
+  ],
+  first_campus_7f:[
+    {id:'r7_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
+    {id:'r7_linen',...cupboard('棉被櫃','wood'),x:-5.4,z:-15.6,yaw:0},
+    {id:'r7_study_cupboard',...cupboard('書櫃','wood'),x:12.9,z:-15.75,yaw:0}
+  ],
   second_campus_5f:[
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},
     {id:'5f_gurney',kind:'gurney',x:78.2,z:9.47,yaw:Math.PI},

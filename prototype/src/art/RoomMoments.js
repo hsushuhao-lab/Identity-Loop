@@ -12,6 +12,7 @@ import {printed} from './LiftLanding.js';
 import * as A from './ActivityKit.js';
 import {GARDEN,flowerRings} from './RoofGarden.js';
 import {chairSeat,cuttings} from './Salon.js';
+import {upperMoments} from './UpperMoments.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -77,6 +78,7 @@ const bedPicture=(c,w,h)=>{
 
 // ---- the rooms, by the id of the wing -----------------------------------------------------------------------
 const ROOMS={
+  ...upperMoments({piece,glow,lit,ramp,swell}),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);

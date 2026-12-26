@@ -21,6 +21,8 @@ export const zoneAssetManifest = Object.freeze({
   ward_service_annex:indoor(['workDesk','storageCabinet']),
   first_campus_2f: withExterior([...clinicalFurniture, 'hospitalBed']),
   first_campus_1f: withExterior(clinicalFurniture),
+  first_campus_5f: indoor(clinicalFurniture),
+  first_campus_7f: indoor([]),
   first_campus_8f: withExterior([]),
   // Skybridge scenery uses procedural distant silhouettes; campusTree is not on the entry path.
   skybridge: { essential: { models: [], surfaces: clinicalSurfaces }, optional: { models: [], surfaces: ['ground', 'asphalt'] } },

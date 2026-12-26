@@ -21,12 +21,14 @@ const lookAt=(eye,target)=>{
 const stands=(x,z)=>!c.checkCollision(x,z)&&c.supportedHeight(x,z)!==null;
 let doors=0,lifts=0,aims=0,taps=0;
 /** Aims at every part of a closed door from wherever one can stand on this side of it. ours: is this the door? */
+// Whoever stands in another room, with a whole wall in between, does not stand in front of the door.
+const walled=(eye,foot)=>c.colliders.some(box=>box?.isBox3&&box.min.y<.2&&box.max.y>3&&Array.from({length:40},(_,i)=>i/40).some(t=>{const x=eye.x+(foot.x-eye.x)*t,z=eye.z+(foot.z-eye.z)*t;return x>box.min.x-.02&&x<box.max.x+.02&&z>box.min.z-.02&&z<box.max.z+.02;}));
 function pressed(name,root,width,depth,sides,ours){
   const good=new Map();
   for(const side of sides){
     let tried=0,hit=0;const straight=[];
     for(const far of [.75,1.3,2.1,2.9])for(const off of [-.3,0,.3]){
-      const eye=root.localToWorld(new V(off*width,0,side*(depth+far)));c.position.y=1.7;if(!stands(eye.x,eye.z))continue;
+      const eye=root.localToWorld(new V(off*width,0,side*(depth+far)));c.position.y=1.7;if(!stands(eye.x,eye.z)||walled(eye,root.localToWorld(new V(off*width,0,side*(depth+.3)))))continue;
       for(const u of [-.36,-.14,.14,.36])for(const y of [.55,1.2,1.75]){
         const target=root.localToWorld(new V(u*width,y,side*depth)),found=lookAt(eye,target);tried++;aims++;
         // Something may stand in the way of a slanting look; nothing may between the player and the door he faces.

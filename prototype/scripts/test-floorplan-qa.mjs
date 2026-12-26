@@ -11,7 +11,8 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),c=new FPSCont
 let passed=0,failed=0,firstWard;const results=[];
 function check(name,fn){try{fn();passed++;results.push({name,pass:true});console.log('PASS',name);}catch(e){failed++;results.push({name,pass:false,error:e.message});console.error('FAIL',name,e.message);}}
 function walk(a,b){c.teleport(...a);const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),n=Math.ceil(from.distanceTo(to)/.04);for(let i=0;i<n;i++)c.moveWithCollision((b[0]-a[0])/n,(b[2]-a[2])/n);assert(Math.hypot(c.position.x-b[0],c.position.z-b[2])<.07,`blocked at ${c.position.toArray()} toward ${b}`);}
-check('First campus permitted floors',()=>assert.deepEqual(FIRST_FLOORS,[1,2,3,4,8]));check('Second campus permitted floors',()=>assert.deepEqual(SECOND_FLOORS,[1,2,5]));
+// Between 5 and 7 there is a button with nothing on it, and no floor in the list.
+check('First campus permitted floors',()=>assert.deepEqual(FIRST_FLOORS,[1,2,3,4,5,7,8]));check('Second campus permitted floors',()=>assert.deepEqual(SECOND_FLOORS,[1,2,5]));
 for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
  const z=r.loadZone(id);scene.updateMatrixWorld(true);
  check(id+' identical core layout',()=>assert.equal(z.verticalCore.layout,id.startsWith('first')?'FIRST_CORE_V1':'SECOND_CORE_V1'));

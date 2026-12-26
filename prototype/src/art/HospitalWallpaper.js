@@ -13,7 +13,7 @@ const stocks={
   bridge:['#bac5bf','#8b9d97','#dde3d9']
 };
 const zoneStock={
-  first_campus_3f:'linen',first_campus_4f:'ward',first_campus_2f:'clinic',first_campus_1f:'gallery',first_campus_8f:'gallery',
+  first_campus_3f:'linen',first_campus_4f:'ward',first_campus_2f:'clinic',first_campus_1f:'gallery',first_campus_8f:'gallery',first_campus_5f:'clinic',first_campus_7f:'linen',
   skybridge:'bridge',second_campus_2f:'bridge',second_campus_1f:'linen',second_campus_std:'ward',second_campus_5f:'ward',
   second_campus_4f_story:'ward',phantom_6f:'clinic',ward_service_annex:'service',b1_dispatch_hub:'service',b2_archive:'service'
 };

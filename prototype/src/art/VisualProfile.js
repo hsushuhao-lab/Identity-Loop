@@ -12,6 +12,8 @@ const zones = {
   ward_service_annex:{lamps:[[0,5],[0,-1],[-4,-4],[4,-4]],intensity:2.0,width:2.0},
   second_campus_2f: { lamps: [[65, 0], [75, 0]], intensity: 3.7, width: 4 },
   second_campus_std: { lamps: [[72, 6], [76, -2], [72, -9], [72, -15], [81, -8], [65, -8], [83, 6]], intensity: 3.8 },
+  first_campus_5f: { lamps: [[0,-4.3],[0,-12],[-6.3,-7],[5.8,-7],[0,1]], intensity: 3.6 },
+  first_campus_7f: { lamps: [[0,-4.3],[0,-12],[-6.3,-7],[5.8,-7],[0,1]], intensity: 3.2, color: 0xffe2b8 },
   hillside_route: { lamps: [], intensity: 0 },
   ecology_pond: { lamps: [], intensity: 0 },
   phantom_6f: { lamps: [[0,-1],[0,-6],[0,-11]], intensity: 4.5, width: 2.4, color: 0x8a5b4b, night: true },
@@ -57,7 +59,7 @@ export function applyZoneLighting({group,scene,zoneGroup,zoneId,storyTime='17:00
   scene.environmentIntensity = outdoors ? .16 : nightShift ? [.058,.039,.024,.016][stage]
     : windowed ? [.067,.054,.047,.043][stage] : [.078,.054,.041,.035][stage];
   // Long corridors recede into grey-green air. The bridge grades its own banks.
-  scene.fog = (depth || zoneId==='second_campus_std') && zoneId!=='skybridge'
+  scene.fog = (depth || ['second_campus_std','first_campus_5f','first_campus_7f'].includes(zoneId)) && zoneId!=='skybridge'
     ? new THREE.FogExp2(stage ? 0x101d1b : 0x21332f, stage ? .045 : .033) : null;
   group.userData.profile = zone.night ? 'NIGHT_NORMAL' : 'ACT1_DUSK_NORMAL';
   group.add(new THREE.HemisphereLight(

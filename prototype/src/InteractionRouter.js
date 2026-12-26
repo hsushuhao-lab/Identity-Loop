@@ -3,6 +3,8 @@ import {inspectCall} from './story/LastCall.js';
 import {callFather,fatherCalled,fatherNamed,findTrace,hasAsked,traceById} from './story/Xiaoman.js';
 import {askName} from './ui/NameCall.js';
 import {playPiano} from './ui/PianoKeys.js';
+import {placeCards} from './ui/BedCards.js';
+import {BED_SIGNS,FIND_BY_ID,UPPER_TEXT,homePages,keepFind,keepHome,keepTogether,pagesOf,seeBed,upperState} from './story/UpperFloors.js';
 import {PIANO_TEXT,duetPages,findHalf,playedDuet,playedFirst} from './story/FourHands.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
@@ -312,6 +314,30 @@ export function installInteractions(runtime,events) {
           if(answer.ok)worldRouter.activeZoneInstance?.showLastCall?.('named');
           uiManager.showDialogue([...answer.pages],()=>{if(answer.ok)fatherCalled(identityManager);identityRouteDirector.renderObjective();done();});
         }:null);
+      return;
+    }
+    if(interactable.type==='upper_find'||interactable.type==='upper_bed'||interactable.type==='upper_cards'){
+      const run=identityLoopMode&&!exploring?identityManager:null;
+      if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||run&&(identityRouteDirector.busy||run.runSave.runEnded))return;
+      const done=()=>{identityRouteDirector?.renderObjective?.();uiManager.onTerminalClose();};
+      if(interactable.type==='upper_bed'){
+        soundManager.playPaperSign?.();if(run)seeBed(run,interactable.bed);
+        uiManager.showSubtitle('內心',BED_SIGNS[interactable.bed].see,5600);return;
+      }
+      controller.enabled=false;controller.resetInput();
+      if(interactable.type==='upper_cards'){
+        const right=await placeCards(run);
+        if(right&&!(run&&upperState(run.runSave).home))uiManager.showDialogue(homePages(run),()=>{if(run)keepHome(run);done();});else done();
+        return;
+      }
+      const item=FIND_BY_ID[interactable.find];soundManager.playPaperSign?.();
+      uiManager.openArchiveDocument({title:item.title,pages:pagesOf(item.id,run),onClose:()=>{
+        if(!run)return;
+        const news=keepFind(run,item.id);
+        if(news==='together'){controller.enabled=false;controller.resetInput();uiManager.showDialogue([...UPPER_TEXT.together],()=>{keepTogether(run);done();});return;}
+        if(news)uiManager.showSubtitle('內心',item.learn,5600);
+        identityRouteDirector.renderObjective();
+      }});
       return;
     }
     if(interactable.type==='piano'){

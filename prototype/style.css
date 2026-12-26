@@ -1696,3 +1696,24 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
 #piano-keys footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .touch-mode #piano-keys .piano-key small, .touch-mode #piano-keys footer small { display: none; }
 @media (max-height: 480px) { #piano-keys section { gap: 6px; padding: 12px 18px; font-size: 15px; } .piano-board { height: 42vh; } .piano-sheet p { padding: 3px 12px; font-size: 16px; } }
+
+/* Four cards, four beds (ui/BedCards.js). */
+#bed-cards { z-index: 400; display: grid; place-items: center; padding: 14px; background: #050c0bd9; }
+#bed-cards section { box-sizing: border-box; display: grid; gap: 10px; width: min(820px, 100%); max-height: 100%; overflow-y: auto; padding: 22px 26px 18px; color: var(--il-parchment); background: var(--il-panel-solid); border: 1px solid var(--il-brass-lo); border-top: 2px solid var(--il-brass); border-radius: var(--il-radius); box-shadow: var(--il-shadow); font: 400 17px/1.7 var(--il-font-body); text-align: left; }
+#bed-cards :is(h2, p) { margin: 0; }
+#bed-cards h2 { font-size: 20px; }
+.bc-rules { padding: 8px 14px; color: #2b2a26; background: linear-gradient(110deg, #dbcba6, #f0e5c9 78%, #d8c69c); border-radius: 2px; font-size: 16px; }
+.bc-ask { color: var(--il-brass-hi); font-weight: 600; }
+.bc-tray { display: flex; gap: 10px; }
+.bc-card { flex: 1; min-height: 48px; cursor: pointer; color: #26332d; background: #e2dcc6; border: 1px solid #8d8468; border-radius: 3px; font: 700 22px/1 var(--il-font-title); }
+.bc-card[data-placed="true"] { opacity: .42; }
+.bc-card[aria-pressed="true"] { opacity: 1; outline: 3px solid var(--il-brass-hi); transform: translateY(-3px); }
+.bc-beds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bc-bed { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 12px; min-height: 76px; padding: 8px 12px; cursor: pointer; color: inherit; text-align: left; background: #0b1b18; border: 1px solid var(--il-brass-lo); border-radius: 3px; font: 400 15px/1.6 var(--il-font-body); }
+.bc-bed[data-seen="false"] span { opacity: .6; font-style: italic; }
+.bc-slot { display: grid; place-items: center; width: 48px; height: 48px; color: #26332d; background: #6d675740; border: 1px dashed #a99a76; font: 700 24px/1 var(--il-font-title); }
+.bc-bed:not([data-card=""]) .bc-slot { background: #e2dcc6; border-style: solid; }
+.bc-status { min-height: 1.7em; color: #e8b49a; }
+#bed-cards footer { display: flex; justify-content: space-between; gap: 12px; }
+#bed-cards :focus-visible { outline: 2px solid var(--il-brass-hi); outline-offset: 2px; }
+@media (max-width: 620px) { #bed-cards section { padding: 14px 14px 12px; font-size: 15px; gap: 7px; } .bc-beds { grid-template-columns: 1fr; } .bc-bed { min-height: 56px; font-size: 14px; } .bc-rules { font-size: 14px; } }

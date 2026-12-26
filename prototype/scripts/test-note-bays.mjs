@@ -87,6 +87,6 @@ for(const id of Object.keys(CORE_ORIGINS)){
     assert(hit?.object===targets[0]||hit?.object.parent===targets[0],key+' occluded by '+hit?.object.name);
   }
 }
-assert.equal(pictures,10);
+assert.equal(pictures,12);
 assert(!Object.keys(WORLD_SPAWNS).some(key=>key.endsWith('_stairs')));
-console.log('PASS 10 paintings in clear view, no gallery or seal notes, one lost item, lifts only');
+console.log('PASS 12 paintings in clear view, no gallery or seal notes, one lost item, lifts only');

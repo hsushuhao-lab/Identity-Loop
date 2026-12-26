@@ -22,6 +22,7 @@ import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { traceLead } from './Xiaoman.js';
 import { pianoLead } from './FourHands.js';
+import { upperLead } from './UpperFloors.js';
 import { recall } from './TheyRemember.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
 import { soundManager } from '../audio/SoundManager.js';
@@ -39,7 +40,7 @@ const copy=value=>JSON.parse(JSON.stringify(value));
 const draftPages=()=>DRAFTS.map(d=>[`${d.key}　${d.title}`,'',...d.rows,...(d.foot?['','頁尾：'+d.foot]:[])].join('\n'));
 
 const ZONE_LABELS=Object.freeze({
-  first_campus_1f:'第一院區 1F',first_campus_2f:'第一院區 2F 急診',first_campus_3f:'第一院區 3F',first_campus_4f:'第一院區 4F',first_campus_8f:'第一院區 8F',
+  first_campus_1f:'第一院區 1F',first_campus_2f:'第一院區 2F 急診',first_campus_3f:'第一院區 3F',first_campus_4f:'第一院區 4F',first_campus_5f:'第一院區 5F',first_campus_7f:'第一院區 7F',first_campus_8f:'第一院區 8F',
   second_campus_1f:'第二院區 1F',second_campus_2f:'第二院區 2F',second_campus_5f:'第二院區 5F',
   skybridge:'空中天橋',b2_archive:'地下二樓',b1_dispatch_hub:'地下一樓'
 });
@@ -1029,7 +1030,7 @@ export class IdentityRouteDirector {
     this.objectiveZone=this.worldRouter.activeZoneId;
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
-    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave);
+    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave),upper=upperLead(this.worldRouter.activeZoneId,this.manager.runSave);
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;
@@ -1060,6 +1061,7 @@ export class IdentityRouteDirector {
       ...(person?[{id:'night-interview',state:'optional',text:person}]:[]),
       ...(trace?[{id:'seventeen',state:'optional',text:trace}]:[]),
       ...(piano?[{id:'four-hands',state:'optional',text:piano}]:[]),
+      ...(upper?[{id:'upper-floors',state:'optional',text:upper}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])].map(item=>({...item,tie:SIDE_TIES[item.id]||''}))
     ]);
   }

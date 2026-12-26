@@ -91,7 +91,7 @@ export function therapyRooms(zone){
 
 // ---- first campus, eighth floor: out from the lift hall ------------------------------------------------------
 let night;
-const sky=()=>night??=Object.assign(printed(2048,1024,c=>{
+export const sky=()=>night??=Object.assign(printed(2048,1024,c=>{
   // y 0 is overhead, 709 the horizon, 1024 forty degrees below it.
   const g=c.createLinearGradient(0,0,0,1024),stop=(k,t)=>g?.addColorStop?.(k,t);stop(0,'#0a131f');stop(.45,'#132334');stop(.66,'#24404e');stop(.70,'#1a2f39');stop(1,'#0a1316');c.fillStyle=g||'#122330';c.fillRect(0,0,2048,1024);
   for(let i=0;i<900;i++){const e=Math.asin(((i*47)%900)/900),y=709-e*451,x=(i*761+i*i*13)%2048,r=(i%43===0?2.2:i%7===0?1.4:.85),wide=Math.min(6,1/Math.max(.16,Math.cos(e)));c.fillStyle=['#dfe8e6','#c9d7e2','#f0dcb4'][i%3];c.globalAlpha=(.28+.6*((i*17)%10)/10)*Math.min(1,(709-y)/90);c.beginPath();c.ellipse(x,y,r*wide,r,0,0,7);c.fill();}

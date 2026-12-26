@@ -5,6 +5,8 @@ const loaders={
   first_campus_2f:()=>import('./zones/FirstCampus2FER.js').then(m=>m.FirstCampus2FER),
   first_campus_3f:()=>import('./zones/FirstCampus3F.js').then(m=>m.FirstCampus3F),
   first_campus_4f:()=>import('./zones/FirstCampus4F.js').then(m=>m.FirstCampus4F),
+  first_campus_5f:()=>import('./zones/FirstCampusUpper.js').then(m=>m.FirstCampusUpper),
+  first_campus_7f:()=>import('./zones/FirstCampusUpper.js').then(m=>m.FirstCampusUpper),
   first_campus_8f:()=>import('./zones/FirstCampus8FBridgeEntry.js').then(m=>m.FirstCampus8FBridgeEntry),
   skybridge:()=>import('./zones/Skybridge.js').then(m=>m.Skybridge),
   second_campus_1f:()=>import('./zones/SecondCampus1F.js').then(m=>m.SecondCampus1F),

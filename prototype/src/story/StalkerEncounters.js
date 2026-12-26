@@ -87,7 +87,7 @@ export const STALKER_SCENES=Object.freeze({
   // Asked for by a route script (StalkerCues.js): from where he stands.
   cue:{mode:'pursuit',sight:'seen',range:[6,16],repeat:true,scripted:true,zones:[]},
   hunt:{mode:'patrol',sight:'unseen',range:[10,22],late:.55,omen:3,repeat:true,
-    zones:['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f']}
+    zones:['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f']}
 });
 
 /** Places the player is put back after the cut, besides the point they entered the floor at. */
@@ -95,6 +95,8 @@ export const STALKER_SAFE_POINTS=Object.freeze({
   first_campus_2f:[{x:-8,z:9}],
   first_campus_3f:[{x:-8,z:9}],
   first_campus_4f:[{x:0,z:7.5}],
+  first_campus_5f:[{x:0,z:7.5}],
+  first_campus_7f:[{x:0,z:7.5}],
   first_campus_8f:[{x:-8,z:9}],
   second_campus_5f:[{x:72,z:7.5}],
   skybridge:[{x:1.6,z:0},{x:58.4,z:0}]

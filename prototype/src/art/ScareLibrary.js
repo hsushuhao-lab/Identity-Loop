@@ -3,12 +3,12 @@
 // can be tested without a GPU. Stagings live in ScareStagings.js.
 
 const HALL_FLOORS = Object.freeze([
-  'first_campus_1f', 'first_campus_2f', 'first_campus_3f', 'first_campus_4f', 'first_campus_8f',
+  'first_campus_1f', 'first_campus_2f', 'first_campus_3f', 'first_campus_4f', 'first_campus_5f', 'first_campus_7f', 'first_campus_8f',
   'second_campus_1f', 'second_campus_2f', 'second_campus_5f', 'phantom_6f', 'b2_archive'
 ]);
 const WARD_FLOORS = Object.freeze(['first_campus_4f', 'second_campus_5f', 'first_campus_2f', 'phantom_6f']);
 const LIFT_FLOORS = Object.freeze([
-  'first_campus_1f', 'first_campus_2f', 'first_campus_3f', 'first_campus_4f', 'first_campus_8f',
+  'first_campus_1f', 'first_campus_2f', 'first_campus_3f', 'first_campus_4f', 'first_campus_5f', 'first_campus_7f', 'first_campus_8f',
   'second_campus_1f', 'second_campus_2f', 'second_campus_5f'
 ]);
 

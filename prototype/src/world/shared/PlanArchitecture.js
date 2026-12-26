@@ -219,16 +219,12 @@ export function nursingStation(zone,{x,z,yaw=0,id,rearEntry=false}) {
   zone.station={id,module:'NursingStation_STANDARD_6x6',position:[x,z],yaw};
 }
 
-/** V5.2 nursing station: all four sides use a solid lower wall and reinforced upper glass.
- * The south inner iron gate enters the station; the north iron access door opens to the ward and faces x06.
- */
-export function nursingStationV5(zone,{x,z=-4.3,id}){
-  const m=zone.gf.materials,halfW=4.6,south=0,north=-8.6,west=x-halfW,east=x+halfW,wardExitX=x+4.0;
-  const referenceStation=(zone.campus==='first'&&zone.floor===4)||(zone.campus==='second'&&zone.floor===5);
-  const lowerH=1.08,glassH=1.72,glassY=lowerH+glassH/2,thickness=.16;
+const LOWER=1.08,GLASS=1.72;
+/** Draws the glass box in the middle of a floor: solid to the hip, reinforced glass above. */
+export function glazing(zone){
+  const m=zone.gf.materials,lowerH=LOWER,glassH=GLASS,glassY=lowerH+glassH/2,thickness=.16;
   const glass=m.glass.clone();glass.side=THREE.DoubleSide;glass.transparent=true;glass.opacity=.24;glass.depthWrite=false;
-
-  const glazedSegment=(axis,at,a,b)=>{
+  return (axis,at,a,b)=>{
     if(b-a<.05)return;
     const alongX=axis==='x',cx=alongX?(a+b)/2:at,cz=alongX?at:(a+b)/2;
     const sx=alongX?b-a:thickness,sz=alongX?thickness:b-a;
@@ -238,6 +234,15 @@ export function nursingStationV5(zone,{x,z=-4.3,id}){
     solid(zone.zoneGroup,m.metal,[cx,lowerH+glassH+.05,cz],[sx+.02,.10,sz+.02]);
     CollisionFactory.addBox(zone.colliders,cx,1.42,cz,sx,2.84,sz);
   };
+}
+
+/** V5.2 nursing station: all four sides use a solid lower wall and reinforced upper glass.
+ * The south inner iron gate enters the station; the north iron access door opens to the ward and faces x06.
+ */
+export function nursingStationV5(zone,{x,z=-4.3,id}){
+  const m=zone.gf.materials,halfW=4.6,south=0,north=-8.6,west=x-halfW,east=x+halfW,wardExitX=x+4.0;
+  const referenceStation=(zone.campus==='first'&&zone.floor===4)||(zone.campus==='second'&&zone.floor===5);
+  const lowerH=LOWER,glassH=GLASS,glazedSegment=glazing(zone);
 
   // South face: leave the 2.4 m inner iron-gate aperture at centre.
   glazedSegment('x',south,west,x-1.2);
