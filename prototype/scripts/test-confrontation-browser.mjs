@@ -41,7 +41,8 @@ try{
   assert.match(await strip().innerText(),/班表寫誰就是誰/);
   const before=await page.evaluate(()=>{const m=window.__storyQA.identityManager;return [m.currentRouteStep,window.__storyQA.identityRouteDirector.beatIndex,m.runSave.notes.length];});
   await page.keyboard.press('c');await table().waitFor();assert.equal(await stage(),'pick');
-  assert(await page.locator('.confront-table button').count()>=9);
+  // A pocketful of things by now, four of them on the table, and the right one is among them.
+  assert.equal(await page.locator('.confront-table button').count(),4);assert.equal(await page.locator('.confront-table button').filter({hasText:'班表第十四頁'}).count(),1);
   const options=await page.locator('dialog.ward-card nav button').count();
   await page.keyboard.press('e');assert.equal(await stage(),'wrong');await page.screenshot({path:out+'/wrong.png',timeout:120000});
   await page.keyboard.press('e');assert.equal(await stage(),'pick');assert.equal(await page.locator('.confront-table button:disabled').count(),1);
