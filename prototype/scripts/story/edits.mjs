@@ -59,7 +59,7 @@ ZHANG:{
     'OUTBOUND_8F':{beat:'ZHANG_OUTBOUND_8F:1',3:[keep('被刮掉了','玻璃上有我','再看玻璃')]},
     'M4 拍 2':{beat:'M4:2',2:[ok()]},
     'M5 拍 1':{beat:'M5:1',2:[ok()]},
-    'M5 拍 2':{beat:'M5:2',2:[ok()],3:[ok()],4:[cardFree(),drop('刀背在我的名牌上','刀從我頭上過去')]},
+    'M5 拍 2':{beat:'M5:2',2:[ok()],3:[ok()],4:[cardFree(),drop('刀背在我的名牌上')]},
     'M3 拍 1':{beat:'M3:1',2:[ok()],3:[ok()],4:[swap('你叫什麼名字','我抄下來')]},
     'WITNESS_RETURN':{beat:'ZHANG_4F_WITNESS_RETURN:1',2:[ok()]},
     'OBSERVATION_RECORD':{beat:'ZHANG_3F_OBSERVATION_RECORD:1',2:[ok()],3:[ok()],4:[noRollcall(),drop('值班醫師。單號')]},

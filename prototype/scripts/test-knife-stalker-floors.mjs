@@ -109,7 +109,9 @@ for(const [sceneId,zoneId,spawn,wardOpen] of FLOORS){
       f.step(8,{move:dt=>c.moveWithCollision(fx*STALKER_TUNING.playerWalk*dt,fz*STALKER_TUNING.playerWalk*dt)});
       assert(Math.hypot(c.position.x-d.entry.x,c.position.z-d.entry.z)>=STALKER_SCENES.bridge.travel,'walked onto the bridge');
     }
-    const result=d.trigger(sceneId,{force:sceneId!=='bridge'});
+    let result=d.trigger(sceneId,{force:sceneId!=='bridge'});
+    // He waits until the player looks along the floor: with a wall in front of them he would stand at their back.
+    for(let turn=1;turn<8&&!result.ok&&sceneId!=='bridge';turn++){c.yaw+=Math.PI/4;result=d.trigger(sceneId,{force:true});}
     assert(result.ok,`no staging: ${result.reason}`);
     const [min]=STALKER_SCENES[sceneId].range;
     assert(result.spawn.distance>=min,'he starts at a distance');
