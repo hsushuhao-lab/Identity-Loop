@@ -6,7 +6,8 @@ D=OUT;dst,OLD=sys.argv[1:3]
 W=pickle.load(open(D+'wang.pkl','rb'));names=W['names'];SC=1.72/W['H'];hipz=-W['joints']['Hips'][1][1]*SC
 G=lambda p:(np.asarray(p,float)@np.array([[1,0,0],[0,0,-1],[0,1,0]],float))*SC # x,z,-y
 R3=lambda p:np.asarray(p,float)@np.array([[1,0,0],[0,0,-1],[0,1,0]],float)
-off=np.array([0,0,.137-hipz]);pos={n:G(p)+off for n,(_,p) in W['joints'].items()};up={n:p for n,(p,_) in W['joints'].items()};unit=lambda v:np.asarray(v)/np.linalg.norm(v)
+off=np.array([0,-min(G(p['co'])[:,1].min() for l in W['parts'].values() for p in l),.137-hipz]); # his soles on the floor
+pos={n:G(p)+off for n,(_,p) in W['joints'].items()};up={n:p for n,(p,_) in W['joints'].items()};unit=lambda v:np.asarray(v)/np.linalg.norm(v)
 def frm(a,b): # the shortest turn taking a to b
     a=unit(a);b=unit(b);v=np.cross(a,b);c=a@b;K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]);return np.eye(3)+K+K@K/(1+c)
 roty=lambda t:np.array([[np.cos(t),0,np.sin(t)],[0,1,0],[-np.sin(t),0,np.cos(t)]]);down=np.array([0,-1,0.]);B={n:np.eye(3) for n in names}
