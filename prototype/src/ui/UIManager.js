@@ -21,6 +21,12 @@ import {witnessesByName} from '../story/NightInterviews.js';
 import {namePlate} from '../story/NightQuestions.js';
 const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
+/** Short pages go on one sheet: a second page is easily missed. */
+export const oneSheet=(pages,most=260)=>pages.some(page=>typeof page!=='string')?pages:pages.reduce((sheets,page)=>{
+  const last=sheets.at(-1);
+  if(last!==undefined&&[...last].length+[...page].length<=most)sheets[sheets.length-1]=last+'\n\n'+page;else sheets.push(page);
+  return sheets;
+},[]);
 const GUARD_VOICE=/警衛|王世榮|趙志成|陳國安/;
 export class UIManager {
   constructor(gameState, onTerminalClose, onElevatorTransitionComplete) {
@@ -741,7 +747,7 @@ export class UIManager {
     const personnel=documentData.pages?.some(page=>page?.kind==='personnel');
     const rosterReady=['LI_3F_EVIDENCE','ZHANG_3F_ARCHIVE','M8','CHEN_M8_DISPATCH','M9'].includes(context?.step);
     const restricted=!!context&&personnel&&!rosterReady;
-    this.archivePages = restricted?['名錄用棉繩綁著，打了死結。封條橫過繩結，上面寫：夜班結束以前，不得拆閱。']:(documentData.pages || ['']);
+    this.archivePages = restricted?['名錄用棉繩綁著，打了死結。封條橫過繩結，上面寫：夜班結束以前，不得拆閱。']:oneSheet(documentData.pages || ['']);
     this.archivePageIndex = 0;
     this.archiveCompletionHandler=restricted?null:(documentData.onComplete||null);
     this.archiveCloseHandler=documentData.onClose||null;
@@ -750,6 +756,7 @@ export class UIManager {
     this.archiveReturnFocus=document.activeElement;
     this.archiveModal.classList.add('active');
     this.renderArchivePage();
+    if(this.archivePages.length===1&&documentData.pages?.length>1&&!restricted){this.archiveCompleted=true;this.archiveCompletionHandler?.();}
     document.getElementById('btn-close-archive')?.focus({preventScroll:true});
     if(!isIdentityRouteMode() && documentData.title==='1998 夜班核心人員名錄'){
       void preloadArtPass2Image('personnelRoster').then(()=>this.renderArchivePage()).catch(error=>{
@@ -829,6 +836,7 @@ export class UIManager {
       this.archivePageEl.textContent=String(page||'');
     }
 
+    this.archiveModal?.classList.toggle?.('one-sheet',this.archivePages.length===1);
     this.archiveIndicatorEl.textContent = `${this.archivePageIndex+1} / ${Math.max(1,this.archivePages.length)}`;
     document.getElementById('btn-archive-prev').disabled=this.archivePageIndex===0;
     const last=this.archivePageIndex>=this.archivePages.length-1;

@@ -103,12 +103,15 @@ try{
     assert.equal(await page.evaluate(()=>document.activeElement.id),'btn-close-archive');
     await page.screenshot({path:out+'/'+label+'-reader.png'});
     assert.match(pages.join(''),/0217/);assert(pages.length>1);
-    for(let i=1;i<pages.length;i++){
+    const sheets=await page.evaluate(()=>window.__storyQA.uiManager.archivePages.length);
+    if(sheets===1)assert.equal(await page.evaluate(()=>window.__archiveRead||0),1,'read when it is opened: it is all there');
+    for(let i=1;i<sheets;i++){
       if(mobile)await page.locator('#btn-archive-next').tap();else await page.keyboard.press('ArrowRight');
-      assert.equal(await page.locator('#archive-page-indicator').innerText(),(i+1)+' / '+pages.length);
-      assert.equal(await page.evaluate(()=>window.__archiveRead||0),Number(i===pages.length-1));
+      assert.equal(await page.locator('#archive-page-indicator').innerText(),(i+1)+' / '+sheets);
+      assert.equal(await page.evaluate(()=>window.__archiveRead||0),Number(i===sheets-1));
     }
-    if(mobile){await page.locator('#btn-archive-prev').tap();await page.locator('#btn-archive-next').tap();}
+    if(sheets===1)assert.equal(await page.locator('.archive-reader-footer').isVisible(),false);
+    else if(mobile){await page.locator('#btn-archive-prev').tap();await page.locator('#btn-archive-next').tap();}
     else {await page.keyboard.press('ArrowLeft');await page.keyboard.press('ArrowRight');}
     assert.equal(await page.evaluate(()=>window.__archiveRead),1);
     if(mobile)await page.locator('#btn-close-archive').tap();else await page.keyboard.press('Escape');

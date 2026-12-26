@@ -42,3 +42,13 @@ for(const role of ['ZHANG','LI','ZHOU','CHEN']){
 }
 assert.deepEqual(problems,[]);
 console.log('PASS the story stays short enough to be read');
+// A paper of a few lines is one sheet, so that nobody misses its second page.
+{
+  const node=()=>({classList:{add(){},remove(){},contains:()=>false,toggle(){}},style:{},dataset:{},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],append(){},setAttribute(){}});
+  globalThis.document??={getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},createElement:node,body:node()};globalThis.window??={addEventListener(){},matchMedia:()=>({matches:false})};
+  const {oneSheet}=await import('../src/ui/UIManager.js');
+  assert.deepEqual(oneSheet(['一','二']),['一\n\n二']);
+  assert.deepEqual(oneSheet(['一'.repeat(200),'二'.repeat(200),'三']),['一'.repeat(200),'二'.repeat(200)+'\n\n三'],'a long one still turns');
+  const dossier=[{kind:'personnel'},{kind:'personnel'}];assert.equal(oneSheet(dossier),dossier);
+  console.log('PASS short papers fit on one sheet');process.exit(0);
+}

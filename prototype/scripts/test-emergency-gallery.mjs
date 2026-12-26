@@ -43,8 +43,8 @@ try{
     await page.keyboard.press('e');
     await page.locator('#archive-modal.active').waitFor({timeout:9000});
     assert.equal(await page.locator('#archive-document-title').innerText(),title);
-    await page.locator('#btn-archive-next').click();
-    assert(await page.locator('#btn-archive-next').isDisabled());
+    // Both halves of the card are on the one sheet.
+    assert.equal(await page.locator('#btn-archive-next').isVisible(),false);assert((await page.locator('#archive-document-page').innerText()).split('\n\n').length>=2);
     await page.locator('#btn-close-archive').click();
     await page.waitForFunction(()=>window.__storyQA.controller.enabled);
     report.read.push(title);

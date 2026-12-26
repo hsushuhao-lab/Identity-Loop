@@ -123,7 +123,7 @@ try{
  await start('ZHANG');await seed('ZHANG_SECOND_CAMPUS_SECURITY');
  await check('Visitor log: three nonempty pages, repeat reading, no photo-album completion',async()=>{
   await e('IDENTITY_SECOND_GUARD_LOGBOOK');const pages=[];
-  for(let i=0;i<3;i++){pages.push(await page.locator('#archive-document-page').innerText());assert(pages[i].length>60);if(i<2)await page.locator('#btn-archive-next').click();}
+  const sheets=await page.evaluate(()=>window.__storyQA.uiManager.archivePages.length);for(let i=0;i<sheets;i++){pages.push(await page.locator('#archive-document-page').innerText());assert(pages[i].length>60);if(i<sheets-1)await page.locator('#btn-archive-next').click();}
   await shot('guard-visitor-log-pages');await page.locator('#btn-close-archive').click();await e('IDENTITY_SECOND_GUARD_LOGBOOK');assert.equal(await page.locator('#archive-document-page').innerText(),pages[0]);await page.locator('#btn-close-archive').click();
   assert.equal(await page.evaluate(()=>window.__storyQA.identityRouteDirector.beatIndex),0);assert.notEqual(await page.evaluate(()=>window.__storyQA.gameState.getFlag('ZHANG_GUARD_ALBUM_REVIEWED')),true);
   await e('SECOND_GUARD_PHOTO_ALBUM');await page.locator('#memory-modal.active').waitFor();await page.waitForFunction(()=>document.getElementById('memory-frame-canvas').dataset.mediaLoaded==='true');

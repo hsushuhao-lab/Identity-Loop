@@ -155,7 +155,7 @@ async function readDocument(device,id,room) {
   while(await page.locator('#btn-archive-next').isEnabled()){
     await use(device,'#btn-archive-next');pages.push(await page.locator('#archive-document-page').innerText());
   }
-  assert(pages.length>=2 && pages.every(p=>p.trim().length>=8),title);
+  assert(pages.join('\n\n').split('\n\n').length>=2 && pages.every(p=>p.trim().length>=8),title);
   await use(device,'#btn-close-archive');
   await page.waitForFunction(mobile=>window.__storyQA.controller.enabled&&(mobile||document.pointerLockElement===window.__storyQA.controller.domElement),device==='mobile');
   result.interactions.push({device,...approach,title,pages});
