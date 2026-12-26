@@ -173,14 +173,14 @@ export async function talkToRoundStaff(id,manager,sound,binding,simulation){
    // The original scene remains reachable even after the investigation.
    const listen=sideCase.outcome==='verify';
    if(listen)playCue(sound,'playGlassTaps',.1,[[.12,.8],[.5,.8],[.88,2.8]]);
-   await Promise.race([card.result,new Promise(resolve=>card.render('四樓病房　／　404 回執',scene.speaker,receipt,'家屬室',portrait(id),
+   await Promise.race([card.result,new Promise(resolve=>card.render('四樓病房　／　404 回執',scene.speaker,receipt,'家屬等候區',portrait(id),
      [[listen?'聽她說完，收好紙條':'把原件還給她','continue']],resolve))]);
    if(!card.d.isConnected)return false;
    simulation.deliverReceipt();
  }
  const [speaker,body]=scene?[scene.speaker,scene.body]:staff[id];
  const title=family?'四樓病房　／　404':'夜班交談';
- const draw=(text,options,pick)=>card.render(title,speaker,text, family?'家屬室':'青嶺醫療中心',portrait(id),options,pick);
+ const draw=(text,options,pick)=>card.render(title,speaker,text, family?'家屬等候區':'青嶺醫療中心',portrait(id),options,pick);
  const next=()=>family&&familyLead(manager.runSave)?'\n\n待辦任務　'+familyLead(manager.runSave):'';
  const done=text=>draw(text+next(),[['回到現場','leave']],card.close);
  let violation=false;

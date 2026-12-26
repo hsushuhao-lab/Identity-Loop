@@ -106,13 +106,14 @@ function pantry(zone){
    c.fillStyle='#efe6cb';c.font='bold 34px sans-serif';c.fillText('配膳核對',22,45,380);
    c.fillStyle='#3a3a30';c.font='25px sans-serif';c.fillText('床號、姓名、飲食別。',22,108,380);c.fillText('三樣都對才能送。',22,146,380);
  }),.62,.44,13.9,1.66,4.925);
- // Seats for whoever is not let in yet.
- put('seat-row-3',s=>K.seatRow(s,3),9.9,2.46);
+ // Next door the trays come back: washed, stacked, and counted once more.
+ put('sink-unit-2',s=>K.sinkUnit(s,1.6),13.2,2.42);put('steel-table-2',s=>K.steelTable(s,1.2,.6),15.0,2.46);put('stock-shelf',s=>K.stockShelf(s,1.5),15.98,3.75,-H);
+ put('food-cart',s=>K.foodCart(s),12.6,4.35,H);put('food-cart',s=>K.foodCart(s),9.6,2.48,H);
 }
 export function buildWardArchive(zone,walls){
  const g=zone.zoneGroup,gf=zone.gf;
- // Families wait outside the ward: this wing opens on the lift hall (familyEntrance) and has
- // no way through to the vestibule behind the gate. The meals come up here as well.
+ // The kitchen's wing: the meals come up here and the trays go back. It opens on the lift hall and has no way
+ // through to the vestibule behind the gate. Families wait in the hall itself, beside the ward gate.
  walls.rect(8.3,2,16.3,10.8);
  walls.line('z',11.55,4.8,10.8);walls.cut('z',11.55,6.22,1.86);
  walls.line('x',4.8,11.55,16.3);
@@ -134,8 +135,15 @@ export function buildWardArchive(zone,walls){
      s.rounded(x,.737,-.234,.966,.48,.12,.038,green,-.09);
    }
  });
- bench.position.set(13.76,0,2.45);
- CollisionFactory.addBox(zone.colliders,13.76,.49,2.45,1.96,.98,.65);
+ // Across from the row against the wall: whoever sits here looks at the ward gate.
+ bench.position.set(4.75,0,5.02);bench.rotation.y=Math.PI;
+ CollisionFactory.addBox(zone.colliders,4.75,.49,5.02,1.96,.98,.65);
+ // A band in the floor shows where one waits; it stops short of the way from the lifts to the gate.
+ const place=addModel(g,'4f-waiting-inlay',s=>{
+   for(const [x,z,w,d] of [[4.95,5.62,4.7,.07],[2.62,4.0,.07,3.2],[7.28,4.0,.07,3.2]])s.box(x,.005,z,w,.006,d,brass);
+   for(const z of [3.2,4.4])s.box(2.80,.005,z,.10,.006,.42,green);
+ });
+ place.name='FamilyWaitingFloor';
  // Brass-edged colour bands turn at the doors, away from the patient corridor.
  const inlay=addModel(g,'4f-wing-inlay',s=>{
    s.box(9.9,.006,6.44,.07,.008,6.03,green);s.box(9.16,.006,5.25,1.42,.008,.09,green);
@@ -145,7 +153,7 @@ export function buildWardArchive(zone,walls){
    }
  });
  inlay.name='WardWingDirections';
- sign(g,'家屬等候區','家屬室・配膳間',1.5,7.86,2.66,5.25,-Math.PI/2);
+ sign(g,'配膳區','配膳間・餐具清洗',1.5,7.86,2.66,5.25,-Math.PI/2);
  const frame=addModel(g,'4b-pantry-lintel',s=>s.box(0,0,0,.22,.93,1.88,green));
  frame.position.set(11.55,2.735,6.22);
  sign(g,'配膳間','送餐時間　請靠右',1.12,11.416,2.62,6.22,-Math.PI/2);
@@ -153,24 +161,24 @@ export function buildWardArchive(zone,walls){
  sign(g,'病房 401–409 ↑','護理站 ←　　復健室 →',1.5,4.4,2.06,.142);
  sign(g,'護理站 ↑　病房 →','右轉走玻璃門　／　復健室直行到底',2.54,2.85,2.58,.142);
  sign(g,'電梯廳・病房','出門右轉是病房大門',1.5,8.43,2.66,5.25,Math.PI/2);
- const familyFrame=addModel(g,'4f-family-lintel',s=>s.box(0,0,0,.22,.93,1.96,green));
+ const familyFrame=addModel(g,'4f-washing-lintel',s=>s.box(0,0,0,.22,.93,1.96,green));
  familyFrame.position.set(11.55,2.735,3.395);
- sign(g,'家屬室','等候・電話',1.64,11.41,2.65,3.4,-Math.PI/2);
+ sign(g,'餐具清洗間','餐盤請分類放',1.64,11.41,2.65,3.4,-Math.PI/2);
  sign(g,'電梯廳 ↑','出門直走',1.45,11.69,2.62,6.22,Math.PI/2);
- sign(g,'家屬室','夜間等候請坐這裡',1.9,13.76,1.84,2.14);
+ sign(g,'家屬等候區','夜間等候請坐這裡',1.7,5.42,2.12,2.115);
  sign(g,'配藥室','領藥請到護理站',1.12,17.105,2.60,1.05,-Math.PI/2); // in the corner of the therapy room, see WingRooms.js
  sign(g,'← 404 病房','405 病房 →',1.96,-4.17,2.50,-15.85);
 
  const root=new Group();root.name='OldWard4B';g.add(root);
  for(const [id,build,x,z,yaw,w,d,h,title,sub] of [
-   ['phone',phone,15.82,3.47,-Math.PI/2,1.42,.66,2.24,'家屬電話','撥 0 轉總機'],
+   ['phone',phone,7.02,2.43,0,1.42,.66,2.24,'家屬電話','撥 0 轉總機'],
    ['lift',elevator,9.91,10.55,Math.PI,2.84,.48,2.47,'貨梯','停用'],
    ['cooler',fridge,21.0,-.40,-Math.PI/2,1.21,1,2.28,'藥品冰箱','停用']
  ]){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;
    prop.name='Ward4B_'+id;
-   if(id==='phone')hospitalPhone(prop,'家屬室').root.position.set(-.29,.926,0);
+   if(id==='phone')hospitalPhone(prop,'家屬等候區').root.position.set(-.29,.926,0);
    if(id==='lift')serviceSeal(prop);
    const sideways=Math.abs(Math.sin(yaw))>.5;
    CollisionFactory.addBox(zone.colliders,x,1,z,sideways?d:w,2,sideways?w:d);

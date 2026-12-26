@@ -37,6 +37,6 @@ const zone={zoneGroup:new THREE.Group(),colliders:[],interactables:[],gf:{materi
 buildWardArchive(zone,{rect(){},line(){},cut(){}});
 assert.deepEqual(zone.interactables.map(o=>o.userData.id),['WING_4F_TRAYS'],'the old ward files are gone; only the meal trolley is left to look at');
 assert.doesNotMatch(labels.join('\n'),/4B|舊四樓/);
-for(const text of ['家屬等候區','家屬室','配膳間','配藥室','電梯廳・病房','停 用'])assert(labels.includes(text),text);
+for(const text of ['家屬等候區','餐具清洗間','家屬電話','配膳間','配藥室','電梯廳・病房','停 用'])assert(labels.includes(text),text);
 assert.doesNotMatch(labels.join('\n'),/2018|撤 稿|剪報|退藥盤|請勿代答/);
 console.log('PASS 2 lost-property records, 11 bare landings, landing fixture clearances and direct interaction rays');

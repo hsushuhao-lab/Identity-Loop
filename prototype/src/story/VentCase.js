@@ -170,7 +170,7 @@ export class VentCase{
 
   async atTheForm(){
     const filed=this.data.outcome!=='pending';
-    if(filed){this.think(this.has('family404')?'木板上只剩下圖釘的洞。':'單子在我口袋裡。家屬室的母親還在等。');return;}
+    if(filed){this.think(this.has('family404')?'木板上只剩下圖釘的洞。':'單子在我口袋裡。家屬等候區的母親還在等。');return;}
     if(!this.has('carbon404')){this.think('404 A 床的出院單。右下角缺了一塊，家屬簽名欄是空的。缺的那一角不在這裡。');return;}
     this.active=true;
     const method=await new Promise(done=>this.uiManager.openStoryChoice({title:'404 A　出院單',paper:true,required:true,

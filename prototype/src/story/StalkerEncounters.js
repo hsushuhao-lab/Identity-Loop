@@ -130,6 +130,15 @@ function defaultNav(zone,floorY,radius){
   return new StalkerNav({colliders:zone.colliders||[],groundAt:makeGroundProbe(zone.walkables||[]),floorY,radius});
 }
 
+/** Doors, lifts and openings of a floor: where somebody can be thought to have gone. */
+function waysOf(zone){
+  const ways=[];
+  for(const door of [...Object.values(zone?.accessDoors||{}),...Object.values(zone?.keyedDoors||{})]){const b=door?.closedBox;if(b?.isBox3&&!b.isEmpty())ways.push({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2});}
+  for(const wing of zone?.wings||[])for(const o of wing.openings||[])if(o.corridor)ways.push({x:o.corridor[0],z:o.corridor[2]});
+  const lift=zone?.verticalCore?.root?.position;if(lift)ways.push({x:lift.x,z:lift.z});
+  return ways;
+}
+
 export class StalkerEncounters{
   constructor({
     controller=null,soundManager=null,uiManager=null,identityManager=null,nightScareDirector=null,
@@ -343,7 +352,7 @@ export class StalkerEncounters{
     this.lineSaid={};this.frozen=0;this.strideLeft=0;this.scrapeIn=.2;this.lookedAt=false;
     this.doorHeld=false;this.wasChased=false;this.glimpseSeen=false;
     if(!this.furnished)this.furnish();
-    this.brain=new StalkerBrain({nav:this.nav,random:this.random,hideSpots:this.spots});
+    this.brain=new StalkerBrain({nav:this.nav,random:this.random,hideSpots:this.spots,ways:waysOf(this.zone)});
     this.brain.position.x=spawn.x;this.brain.position.z=spawn.z;
     this.brain.heading=Math.atan2(spawn.x-p.x,spawn.z-p.z);
     this.spawn=spawn;
@@ -574,6 +583,7 @@ export class StalkerEncounters{
         case 'frenzy':this.beginFrenzy({...this.brain.position,heading:this.brain.heading});return;
         case 'caught':this.cues.hidePrompt();this.beginCut(event.dragged);return;
         case 'gone':
+          if(event.dark)this.blink();
           if(this.zoneId==='skybridge'&&this.wasChased&&this.brain){
             const at={...this.brain.position};this.finish('escaped');this.cues.farewell(at);return;
           }
@@ -687,6 +697,11 @@ export class StalkerEncounters{
 
   // Barring his way
 
+  /** The torch fails for as long as it takes to look at it. When it comes back there is nobody. */
+  blink(){
+    if(!this.isTorchOn()||!this.setTorch||typeof setTimeout!=='function')return;
+    this.setTorch(false);setTimeout(()=>{if(!this.hidden&&!this.isTorchOn())this.setTorch(true);},520);
+  }
   warnOff(where){
     this.audio.sting(where);this.cue('warn');
     this.say(STALKER_PROFILE.speaker,'「讓開。」',2000);

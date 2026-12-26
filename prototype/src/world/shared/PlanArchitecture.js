@@ -156,7 +156,8 @@ export function buildNursingStationClinicalProps(zone,{x,z=-4.3,id}){
     solid(tray,m.metal,[-.044+i*.16,.0375,0],[.10,.006,.006],.001);
   }
 
-  const treatment=cart('treatment_cart','treatment_cart',x+4.08,z+.15);
+  // Past the lit call plate under the glass (z-.33 to z+1.30), never in front of it.
+  const treatment=cart('treatment_cart','treatment_cart',x+4.08,z-2.05);
   const bp=make('bp_device','bp_device',[-.15,cartTop,-.09],treatment);solid(bp,m.metal,[0,.12,0],[.34,.24,.18]);solid(bp,m.glass,[0,.15,.095],[.24,.11,.02]);
   const pulse=make('pulse_oximeter','pulse_oximeter',[.23,cartTop,-.09],treatment);solid(pulse,m.wallDark,[0,.045,0],[.18,.09,.12]);solid(pulse,m.glass,[0,.10,.01],[.12,.025,.08]);
 

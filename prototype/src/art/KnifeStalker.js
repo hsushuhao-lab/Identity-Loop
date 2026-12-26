@@ -84,11 +84,13 @@ export function stalkerStride(speed){return stalkerGait(speed).stride;}
  * player each frame; it moves `position` and returns the events that happened.
  */
 export class StalkerBrain{
-  constructor({nav,random=Math.random,tuning=STALKER_TUNING,hideSpots=[]}={}){
+  constructor({nav,random=Math.random,tuning=STALKER_TUNING,hideSpots=[],ways=[]}={}){
     this.nav=nav;
     this.random=random;
     this.tuning=tuning;
     this.hideSpots=hideSpots;
+    // Doors, lifts and openings: where somebody leaves a floor.
+    this.ways=ways;this.tried=[];this.unwatched=0;this.turned=false;
     this.position={x:0,z:0};
     this.heading=0;
     this.speed=0;
@@ -130,6 +132,7 @@ export class StalkerBrain{
     this.seenFor=0;
     this.chaseTime=0;
     this.holds=0;
+    this.tried=[];this.unwatched=0;this.turned=this.passing=false;this.planned=0;this.hurry=0;this.cornered=0;
     this.windedSent=false;
     this.noticeFor=mode==='pursuit'?this.tuning.closeNotice:this.tuning.noticeTime;
     this.waypoints=[];
@@ -149,6 +152,7 @@ export class StalkerBrain{
     this.state=state;
     this.stateTime=0;
     this.pause=0;
+    this.planned=0;
     if(state!=='search')this.inspecting=null;
     if(state==='chase'){
       this.everChased=true;
@@ -242,15 +246,23 @@ export class StalkerBrain{
     this.path=null;
   }
 
-  planLeave(player){
-    const reach=this.nav.flood(this.position,24,4000);
+  /** Where he goes when he has had enough: out of the player's sight, round a corner or to a door, and not past him.
+      A wall at the end of a hall is no way out. through: he will go past the player if there is nothing else. */
+  planLeave(player,{through=false}={}){
+    const reach=this.nav.flood(this.position,26,4000),here=distance(this.position,player),every=Math.max(1,Math.floor(reach.length/260));
     let best=null,score=-Infinity;
-    for(const cell of reach){
-      const s=distance(cell,player)-cell.distance*.25;
-      if(s>score){score=s;best=cell;}
+    for(let i=0;i<reach.length;i+=every){
+      const cell=reach[i],d=distance(cell,player);
+      if(this.tried.some(old=>distance(old,cell)<2.4))continue;
+      const hidden=!this.nav.lineOfSight(cell,player);
+      // Straight at the player and past him is no way to leave either.
+      const past=((cell.x-this.position.x)*(player.x-this.position.x)+(cell.z-this.position.z)*(player.z-this.position.z))/(Math.max(.1,distance(cell,this.position))*Math.max(.1,here));
+      const s=(hidden?9:0)+.5*Math.min(d,14)-.30*cell.distance+(this.ways.some(way=>distance(way,cell)<1.2)?2.5:0)-(!through&&(past>.55||d<here*.5)?7:0);
+      if(s>score){score=s;best={x:cell.x,z:cell.z,hidden};}
     }
-    this.path=null;
-    this.exit=best?{x:best.x,z:best.z}:{x:this.position.x,z:this.position.z};
+    this.path=null;this.planned=this.stateTime;
+    this.exit=best||{x:this.position.x,z:this.position.z,hidden:false};
+    return !!best;
   }
 
   update(dt,player){
@@ -491,6 +503,12 @@ export class StalkerBrain{
   /** The knife is up and he waits. Out of the way he goes on; otherwise he does not stop any more. */
   warn(dt,p,gap){
     this.speed=0;
+    if(this.turned){ // run after and caught up with: he has turned round, and waits for them to step back
+      this.face(p,dt,9);
+      if(p.hidden||gap>2.6){this.turned=false;this.letPass=3;this.emit('warned');this.enter('leave');return this.events;}
+      if(this.stateTime>=this.tuning.warnFor+.5){this.path=null;this.state='strike';this.stateTime=0;this.emit('frenzy');}
+      return this.events;
+    }
     if(p.hidden||gap>2.3||!this.inWay(p,gap,.2)){this.letPass=3;this.emit('warned');this.enter('leave');return this.events;}
     if(this.stateTime>=this.tuning.warnFor){this.path=null;this.state='strike';this.stateTime=0;this.emit('frenzy');}
     return this.events;
@@ -501,19 +519,37 @@ export class StalkerBrain{
     // Somebody who has come round to bar his way, not one who has been standing there all along.
     if(this.stateTime<=dt*1.5)this.leftFrom={x:p.x,z:p.z};
     this.letPass=Math.max(0,(this.letPass||0)-dt);
-    if(this.mode!=='glimpse'&&this.everChased&&!p.hidden&&gap<1.9&&this.speed>.2&&this.inWay(p,gap)&&distance(p,this.leftFrom||p)>.8&&this.nav.lineOfSight(this.position,p)){
-      this.emit('warn');this.enter('warn');return this.events;
+    const seen=this.nav.lineOfSight(this.position,p);
+    if((this.passing||this.mode!=='glimpse'&&this.everChased)&&!p.hidden&&gap<1.9&&this.speed>.2&&this.inWay(p,gap)&&distance(p,this.leftFrom||p)>.8&&seen){
+      this.turned=false;this.emit('warn');this.enter('warn');return this.events;
     }
-    if(this.mode!=='glimpse'&&!this.letPass&&gap<2.2&&this.sees(p,{allRound:true})){
-      this.notice(p,t.renoticeTime);return this.events;
+    if(!this.letPass&&!p.hidden&&gap<2.2&&this.sees(p,{allRound:true})){
+      if(this.mode!=='glimpse'){this.notice(p,t.renoticeTime);return this.events;}
+      // Only for somebody who came after him; not for one who stands where he goes by.
+      if(gap<1.9&&this.stateTime>.6&&(p.speed||0)>.6&&distance(p,this.leftFrom||p)>.8){this.turned=true;this.emit('warn');this.enter('warn');return this.events;}
     }
     this.route(this.exit||this.position);
-    const arrived=this.walk(dt,t.leave);
-    const unseen=!this.nav.lineOfSight(this.position,p);
-    if((this.stateTime>1.5&&unseen&&gap>6)||(arrived&&this.stateTime>1.5)||this.stateTime>t.leaveLimit){
-      this.emit('gone',{unseen});
+    // Followed, he does not stroll. Somebody who runs still catches up with him.
+    const followed=seen&&gap<9&&(p.speed||0)>.6;this.hurry=THREE.MathUtils.damp(this.hurry||0,followed?1:0,3,dt);
+    const arrived=this.walk(dt,THREE.MathUtils.lerp(t.leave,t.surge,this.hurry));
+    this.unwatched=p.looking&&seen&&gap<26?0:this.unwatched+dt;
+    // Nobody ever sees him end. He is gone when a corner or a door is between them, or while they look elsewhere.
+    if(this.stateTime>1.5&&(!seen&&gap>(this.mode==='glimpse'?3:6)||!seen&&arrived&&gap>2.2||this.unwatched>.5&&gap>5&&(arrived||gap>=26||this.stateTime>t.leaveLimit))){
+      this.emit('gone',{unseen:!seen});
       this.dismiss();
+      return this.events;
     }
+    if(arrived&&seen&&this.stateTime-(this.planned||0)>.5){
+      // Still in sight at the end of his way: another way. One who has been after somebody may come past the player.
+      if(this.exit)this.tried.push({x:this.exit.x,z:this.exit.z});
+      const last=this.tried.length>2;
+      if(last&&this.mode==='glimpse')this.exit={...this.position,hidden:false};
+      else{this.passing=last;if(!this.planLeave(p,{through:last})||this.tried.length>6)this.tried.length=0;}
+      this.planned=this.stateTime;
+    }
+    // Nowhere left to go and still looked at: he turns round and stands there. Then the light fails for a moment.
+    if(arrived&&seen&&this.speed<.05){this.face(p,dt,4);this.cornered=(this.cornered||0)+dt;}else this.cornered=0;
+    if(gap>3&&(this.cornered>2.2&&this.mode==='glimpse'||this.stateTime>t.leaveLimit*2)){this.emit('gone',{dark:true});this.dismiss();}
     return this.events;
   }
 

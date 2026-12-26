@@ -41,9 +41,9 @@ export const EXPLORE_LAYOUT=Object.freeze({
   first_campus_4f:[
     p('X4_LOCKER17','locker',-4,9.62,P,{puzzle:'locker17',mark:'17',label:'十七號置物櫃'}),
     p('X4_SWEATER','bench',6.25,9.62,P,{top:'sweater',find:'log_4f_sweater',label:'看看長椅上的毛衣和便條'}),
-    p('X4_IV','ivstand',7.25,2.38,0),
+    p('X4_IV','ivstand',-7.42,2.48,0),
     p('X4_NOTICE','notice',-7.82,4.25,H,{find:'work_4f_notice',label:'翻看 409 施工告示的背面'}),
-    p('X4_PLATE','cart',4.95,-6.5,H,{top:'folder',find:'log_4f_plate',label:'翻看病歷車上的交班紙'}),
+    p('X4_PLATE','cart',4.95,-1.75,H,{top:'folder',find:'log_4f_plate',label:'翻看病歷車上的交班紙'}),
     p('X4_CHART','desk',-13.62,6,H,{top:'recorder',find:'tape_4f_chart',label:'按下值班室錄音機的播放鍵'}),
     p('X4_BOAT','bedside',-2.62,-19,H),
     p('X4_CRAYON','bedside',-11.62,-13,H),

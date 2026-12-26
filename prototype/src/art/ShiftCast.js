@@ -5,7 +5,7 @@ import {addBedsidePatient} from './BedsidePatient.js';
 const staff={
  first_campus_2f:['triage','沈宜庭','急診護理師',2.54,4.49,0,0x4c9491],
  second_campus_5f:['ward5','陳淑華','第二院區護理師',74.54,-3.32,1.6,0x92b6cb],
- first_campus_4f:['mother','碎花衫的母親','404 家屬',13.14,3.46,1.49,0x773b51]
+ first_campus_4f:['mother','碎花衫的母親','404 家屬',4.55,3.72,2.03,0x773b51]
 };
 function bedside404(zone){
  const [x,,z]=zone.bedAreas.find(b=>b.id==='404A').position;

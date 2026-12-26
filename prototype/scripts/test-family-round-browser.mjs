@@ -74,10 +74,10 @@ try{
  assert.equal(await board.locator('.task-item').count(),1);
  assert.equal(await board.locator('.night-question').count(),1);
  await key('h');assert.doesNotMatch(await board.innerText(),/家屬/);await key('h');
- assert.match(await run(()=>window.__storyQA.uiManager.fieldLeads.find(item=>item.id==='ward-family').way),/第一間是家屬室/);
+ assert.match(await run(()=>window.__storyQA.uiManager.fieldLeads.find(item=>item.id==='ward-family').way),/大門右手邊那排椅子就是家屬等候區/);
  await view([4.28,1.7,6.65],[4.28,1,9.4]);await shot('planter');
  await view([10.7,1.7,5.62],[8.96,1.12,5.48]);await shot('tank');
- await face('staff:mother',[11.96,3.45],1.45);
+ await face('staff:mother',[3.42,4.12],1.45);
  await shot('mother');await key('e');await verifyPortrait('mother');await shot('mother-dialogue');
  await key('1');await close();
  await view([-5.46,1.7,-20.52],[-6.9,.92,-21.02]);
@@ -86,7 +86,7 @@ try{
  await face('404A_PATIENT',[-5.51,-20.69],.92);await shot('404');
  await key('e');await verifyPortrait('bed-404');await shot('404-dialogue');
  await key('1');await close();
- await face('staff:mother',[11.96,3.45],1.45);await key('e');await verifyPortrait('mother');
+ await face('staff:mother',[3.42,4.12],1.45);await key('e');await verifyPortrait('mother');
  await key('1');assert.match(await dialog.innerText(),/409/);await close();
  assert.doesNotMatch(await board.innerText(),/帶給母親/);
  assert.deepEqual(await route(),before);

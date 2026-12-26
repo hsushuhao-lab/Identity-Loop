@@ -26,7 +26,7 @@ export const KNOCKS=Object.freeze(['short','short','long']);
 /** The one thing to do next in the service corridor. */
 export function caseLead(data){
   const has=id=>data.clues.includes(id);
-  if(data.outcome!=='pending')return has('family404')?'這裡沒有事了，從入口回四樓':'回四樓家屬室，把出院單交給母親';
+  if(data.outcome!=='pending')return has('family404')?'這裡沒有事了，從入口回四樓':'回四樓家屬等候區，把出院單交給母親';
   if(has('carbon404'))return '看右邊牆上那張 404 出院單';
   if(!data.power&&!data.damper)return '讓牆上的風扇轉起來：先拉右邊桌上的電源';
   if(!data.power)return '擋板開了，去拉右邊桌上的電源';

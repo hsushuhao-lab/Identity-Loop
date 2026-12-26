@@ -1,15 +1,15 @@
-// The mother in the family room and her son in 404. His paper says he left; he is
+// The mother in the waiting area beside the ward gate and her son in 404. His paper says he left; he is
 // still in the bed. Two people to talk to and nothing to collect. A save can hold any
 // of the visits, in any order.
 const trail=[
  ['bed404','404 A 床・看看她兒子還在不在'],
- ['home404','家屬室・回去告訴等候的母親']
+ ['home404','家屬等候區・回去告訴等候的母親']
 ];
 function nextStop(run){
  const e=run.evidence;
  if(run.runEnded||run.b2Entered||e['archive:verdict']||e['4b:home404'])return;
  const started=e['4b:family']||trail.some(([id])=>e['4b:'+id]);
- return started?trail.find(([id])=>!e['4b:'+id]):['family','家屬室・問問等候的母親'];
+ return started?trail.find(([id])=>!e['4b:'+id]):['family','家屬等候區・問問等候的母親'];
 }
 export function familyLead(run){
  return nextStop(run)?.[1];
@@ -17,9 +17,9 @@ export function familyLead(run){
 export function familyDirection(run){
  const id=nextStop(run)?.[0];
  return {
-   family:'不用進病房。電梯廳東側有一道門，進去是家屬等候區，第一間是家屬室。',
-   bed404:'從家屬等候區回電梯廳，進病房大門，經護理站旁的玻璃門進病房區。走到最北排，左邊是 404，進門左前方是 A 床。',
-   home404:'走出病房大門，回到電梯廳。東側的門進去是家屬等候區，找長椅旁的母親。'
+   family:'不用進病房。出電梯往病房大門走，大門右手邊那排椅子就是家屬等候區。',
+   bed404:'進病房大門，經護理站旁的玻璃門進病房區。走到最北排，左邊是 404，進門左前方是 A 床。',
+   home404:'走出病房大門，左手邊就是家屬等候區，找長椅旁的母親。'
  }[id];
 }
 

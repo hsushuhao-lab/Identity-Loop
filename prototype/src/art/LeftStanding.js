@@ -48,7 +48,8 @@ export function staysClear(env,{x,z,yaw=0,half,tall=1}){
   const lift=zone.verticalCore?.root;if(lift?.isObject3D){lift.updateWorldMatrix(true,false);lift.localToWorld(at.set(0,0,1.7));if(near(box,at.x,at.z)<1)return false;}
   for(const thing of zone.interactables||[]){
     if(thing?.isObject3D){if(!thing.visible)continue;thing.getWorldPosition(at);}else if(thing?.position)at.set(thing.position.x,0,thing.position.z);else continue;
-    if(near(box,at.x,at.z)<.75)return false;
+    // A call panel is as wide as a man is tall, and has to be read from in front.
+    if(near(box,at.x,at.z)<(/^(night_station|ward_call)$/.test(thing.userData?.type)?1.5:.75))return false;
   }
   return wayStaysOpen(env,box,x,z);
 }

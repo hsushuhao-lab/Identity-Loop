@@ -70,7 +70,7 @@ try{
    assert.match(await page.locator('#archive-document-page').innerText(),/紙條沒有動/);await page.locator('#btn-close-archive').click();
    await use('CASE_POWER');assert.match(await board(),/擋板/);await use('CASE_DAMPER');assert.match(await board(),/貼近風扇/);
    await fan();assert.match(await board(),/404 出院單/);
-   await decide('#btn-story-secondary');assert.equal((await file()).outcome,'archive');assert.match(await board(),/家屬室/);
+   await decide('#btn-story-secondary');assert.equal((await file()).outcome,'archive');assert.match(await board(),/家屬等候區/);
    assert.doesNotMatch(await page.locator('body').innerText(),/主線|支線|李承禮|張守恆|MED-/);await shot(identity+'-archive');await back();
    const after=await page.evaluate(()=>({manager:window.__storyQA.identityManager.snapshot(),beat:window.__storyQA.identityRouteDirector.beatIndex}));assert.deepEqual(after,before);
    assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.hospitalSystems.dressing.receipt.visible),true);
