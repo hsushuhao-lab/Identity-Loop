@@ -27,7 +27,7 @@ for(const [floor,id] of Object.entries(zones)){
   if(floor==='14'){
     const batch=z.zoneGroup.getObjectByName('StaticWardBedBatches');
     // Static building-plan checks only. Keep both thresholds and all three work faces clear.
-    for(const [x,depth,w,d] of [[9.65,2,1.15,1.25],[11.55,6.22,1.3,1.1]]){
+    for(const [x,depth,w,d] of [[11.55,3.4,1.3,1.1],[11.55,6.22,1.3,1.1]]){
       const opening=new T.Box3().setFromCenterAndSize(new T.Vector3(x,1,depth),new T.Vector3(w,1.8,d));
       assert(!blockers.some(b=>b.intersectsBox(opening)),'4B threshold obstructed');
     }

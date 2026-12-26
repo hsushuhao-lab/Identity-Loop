@@ -1,8 +1,10 @@
 // WingRooms.js - what the added rooms are and what stands in them. The rooms
 // themselves (walls, doorway, light) come from world/shared/FloorWings.js, the
 // furniture from WingKit.js. Things to read are ordinary archive documents.
-import {addWing} from '../world/shared/FloorWings.js';
+import * as THREE from 'three';
+import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
+import {numberBeds} from './BedNumbers.js';
 import {installLobbyWings} from './LobbyWings.js';
 import {wreath} from './Greenery.js';
 import {installDispensers} from './WaterDispensers.js';
@@ -110,10 +112,12 @@ function radiology(zone){
       w.put('enlarger',K.enlarger,-3.14,-5.3,H);w.put('crates',K.crateStack,-1.85,-4.1,P);w.put('stool',K.stool,-1.6,-7.6,0,loose);
     }});
   addWing(zone,{id:'2f_observation',name:'急診留觀區',rect:[16.22,-10,21.98,-3.72],shared:['south'],
-    openings:[{axis:'x',at:-3.5,center:19.7,width:1.5}],sign:{title:'急診留觀區',width:1.6},dado:0x4d6a70,
+    openings:[{axis:'x',at:-3.5,center:19.7,width:1.5}],sign:{title:'急診留觀區　05–07 床',width:1.9},dado:0x4d6a70,
     lamps:[{x:19.1,z:-6.6,color:0xdbe8e0,power:14,reach:8}],tubes:[[17.8,-6.6],[20.6,-6.6]],point:[19.7,1.7,-5.6],
     furnish(w){
       for(const x of [17.15,19.1,21.05])w.asset('hospitalBed',x,-8.9,0,[.82,1,.95],.95,1.98,.95);
+      // On from 01 to 04 across the corridor.
+      numberBeds(w.group,[[5,17.15,-7.9],[6,19.1,-7.9],[7,21.05,-7.9]]);
       for(const x of [18.12,20.07])w.put('curtain-ward',s=>K.curtain(s,1.15,2.3),x,-8.8,H,loose);
       w.put('monitor-pole',K.monitorPole,17.86,-9.7);w.put('iv-pole',K.ivPole,19.82,-9.7);w.put('monitor-pole',K.monitorPole,20.35,-9.7);
       deskWith(w,17.4,-5.1,P);
@@ -185,8 +189,10 @@ function teachingFloor(zone){
 }
 
 function therapy(zone){
+  // The families' wing opens on the lift hall, outside the ward gate.
+  openPassage(zone,{axis:'z',at:8.15,center:5.25,width:1.3});
   addWing(zone,{id:'4f_therapy',name:'復健室',rect:[12.22,-9.2,21.6,1.78],openings:[{axis:'z',at:12,center:1.0,width:1.3}],
-    sign:{title:'復健室・配膳間',width:1.35},dado:0x4f6b60,
+    sign:{title:'復健室・配藥室',width:1.35},dado:0x4f6b60,
     lamps:[{x:15.6,z:-4.4,color:0xdfe6d6,power:16,reach:9.5},{x:19.4,z:-.4,color:0xffd9a4,power:10,reach:5.5}],
     tubes:[[14.2,-.6,true],[15.6,-5.6],[19.4,-6.4],[19.4,-.5]],point:[14.2,1.7,.9],
     furnish(w){
@@ -205,14 +211,9 @@ function therapy(zone){
       w.put('cabinet-glass-2',s=>K.cabinetGlass(s,5),12.48,-6.0,H);w.put('stool',K.stool,13.5,-6.6,0,loose);
       w.put('mirror',s=>{s.box(0,1.15,0,1.2,1.9,.05,0x76543b);s.box(0,1.15,.03,1.08,1.78,.012,0x8fa9a4);s.box(-.2,1.3,.038,.05,1.5,.003,0xc4d6d0,-.25);s.box(.1,1.1,.038,.02,1.2,.003,0xb3c8c2,-.25);},12.26,-3.7,H,loose);
       w.asset('plant',12.72,-1.6,0,[.72,.72,.72],.62,.62,1);
-      // The pantry
-      w.put('kitchen-range',K.kitchenRange,21.2,-.55,-H);w.put('fridge',K.fridge,20.9,1.36,P);
-      w.put('sink-unit',s=>K.sinkUnit(s),20.0,-2.38);w.put('stock-shelf',s=>K.stockShelf(s,1.5),18.35,-2.42);
-      w.put('food-cart',s=>K.foodCart(s),19.25,-.55,-H,{name:'Wing_FoodCart',data:doc('4F_TRAYS','看看餐車上的名條','餐車上的名條',
-        '每個餐盤前面夾一張名條，床號加姓名。一張一張數，三十二張。',
-        '第三十三個夾子是空的。夾子很乾淨，沒有積灰，看得出來有人一直在擦它。')});
-      w.put('food-cart',s=>K.foodCart(s),19.25,1.4,0);
-      w.paper(notice('配膳核對','床號、姓名、飲食別。\n三樣都對才能送。'),.62,.44,17.31,1.65,-.4,H);
+      // The dispensary. Its drug cooler and mixing bench stand there already (WardArchive.js).
+      w.put('card-catalog',K.cardCatalog,17.98,-2.40);w.put('sink-unit',s=>K.sinkUnit(s),21.3,1.05,-H);
+      w.put('cabinet-glass-2',s=>K.cabinetGlass(s,5),19.95,1.5,P);w.put('stool',K.stool,19.5,-1.62,0,loose);
     }});
 }
 
@@ -464,7 +465,11 @@ function waterRoom(zone){
 }
 
 const floors={
-  first_campus_1f:zone=>{installLobbyWings(zone);groundClinics(zone);},first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:therapy,first_campus_8f:gallery,skybridge:lookout,
+  first_campus_1f:zone=>{
+    installLobbyWings(zone);groundClinics(zone);
+    // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
+    (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:therapy,first_campus_8f:gallery,skybridge:lookout,
   second_campus_1f:zone=>{handoverFloor(zone);secondClinics(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

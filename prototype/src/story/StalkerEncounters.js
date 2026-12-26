@@ -154,7 +154,8 @@ export class StalkerEncounters{
 
   /** He, or what he did, owns the hall. Other directors must stay out. */
   get active(){return this.state!=='idle';}
-  get busy(){return this.active;}
+  // While he only walks off the bridge the player may use hands and pockets again.
+  get busy(){return this.active&&!this.cues.actor?.farewell;}
   get chasing(){return this.state==='live'&&!!this.brain?.hunting;}
   get scratches(){return stalkerScratches(this.identityManager?.runSave);}
   get round(){return this.identityManager?.metaSave?shiftRound(this.identityManager):1;}
@@ -562,6 +563,9 @@ export class StalkerEncounters{
           break;
         case 'caught':this.cues.hidePrompt();this.beginCut(event.dragged);return;
         case 'gone':
+          if(this.zoneId==='skybridge'&&this.wasChased&&this.brain){
+            const at={...this.brain.position};this.finish('escaped');this.cues.farewell(at);return;
+          }
           this.finish(this.scene.mode==='glimpse'?(this.glimpseSeen?'glimpse':'missed'):
             (this.wasChased||this.brain.sawPlayer)?'escaped':'unnoticed');
           return;
@@ -776,6 +780,11 @@ export class StalkerEncounters{
       if(t>=T.cutMove){
         this.moveToSafety();
         this.state='wake';cut.t=0;
+        // On the bridge he is still in sight when the eyes open, walking away.
+        if(this.zoneId==='skybridge'&&this.round<4&&this.brain&&this.nav){
+          const p=c.position,side=p.x<30?1:-1,at=this.nav.nearestWalkable({x:p.x+side*6.5,z:.25},2);
+          if(at){cut.off={...at,side};this.zone.zoneGroup?.add(this.figure.root);this.figure.root.visible=true;}
+        }
       }
       return;
     }
@@ -786,6 +795,12 @@ export class StalkerEncounters{
       if(!cut.woke){c.pitch=view.pitch;c.updateCameraRotation?.();}
     }
     this.setVeil(0,black);
+    if(cut.off){
+      const b=this.brain,off=cut.off;off.x+=off.side*1.5*dt;
+      b.position.x=off.x;b.position.z=off.z;b.heading=off.side>0?-Math.PI/2:Math.PI/2;
+      this.figure.root.position.set(off.x,this.floorY,off.z);this.figure.root.rotation.y=b.heading;
+      this.figure.pose(dt,{speed:1.5,mode:'stand',gaze:0,strike:0,near:Infinity,since:null});
+    }
     if(!cut.woke&&t>=T.wakeHold+T.wakeFade*.45){
       cut.woke=true;
       this.restoreControl();
@@ -796,7 +811,9 @@ export class StalkerEncounters{
       this.setVeil(0,0);
       if(!cut.woke)this.restoreControl();
       this.dropView();
+      const off=cut.off;
       this.finish('caught');
+      if(off)this.cues.farewell({x:off.x,z:off.z});
     }
   }
 

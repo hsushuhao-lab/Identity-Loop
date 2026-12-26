@@ -60,7 +60,7 @@ export function compileRoute(route,parsed,shared){
         base.if=exceptWhen(base.if,item.if);
         for(const r of item.if.find(c=>c[0]==='r')[1]){
           if(!line[r-1].text)bad(`shared.md 7.5 ${item.opener} 第 ${r} 輪沒有台詞`);
-          else out.push({who:item.opener,text:line[r-1].text,if:[['r',[r]]],swapped:true});
+          else out.push({who:item.opener,text:line[r-1].text,if:[['r',[r]],...base.if.filter(c=>c[0]!=='r')],swapped:true});
         }
       }else if(item.roundPage){
         for(const r of item.if.find(c=>c[0]==='r')[1])out.push({who:'內心',text:shared.roundPages[r],if:[['r',[r]]]});

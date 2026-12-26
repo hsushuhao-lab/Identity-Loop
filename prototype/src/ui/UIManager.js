@@ -21,6 +21,7 @@ import {witnessesByName} from '../story/NightInterviews.js';
 import {namePlate} from '../story/NightQuestions.js';
 const guardPortraitUrl=`${import.meta.env?.BASE_URL||'./'}assets/characters/security/night-desk.webp`;
 
+const GUARD_VOICE=/警衛|王世榮|趙志成|陳國安/;
 export class UIManager {
   constructor(gameState, onTerminalClose, onElevatorTransitionComplete) {
     this.gameState = gameState;
@@ -407,6 +408,7 @@ export class UIManager {
   showDialogue(lines, onComplete = null) {
     if(this.journalModal?.classList.contains('active'))this.closeJournal(false);
     // A beat of the route script is played as written: no follow-up questions in the middle of it.
+    clearTimeout(this.subtitleTurn);this.subtitleNext=this.subtitleSaid=null;
     this.dialogueSequence = {lines, index:0, onComplete, scripted:lines[0]?.scripted===true};
     this.onDialogueChange?.(true);
     this.advanceDialogue();
@@ -486,8 +488,24 @@ export class UIManager {
     }
   }
 
+  /** A line beside the story. One guard at a time: what he says stays until it can have been read,
+      and whoever comes in meanwhile waits for his turn. The guard behind your back waits for nobody. */
   showSubtitle(speaker, text, duration = 6500) {
     if (this.dialogueSequence) return;
+    const now=performance.now(),said=this.subtitleSaid,guard=GUARD_VOICE.test(speaker),sudden=speaker==='巡夜警衛';
+    const talking=said&&now<said.until&&this.subtitleEl.classList.contains('visible');
+    if(talking&&!sudden){
+      if(guard&&said.speaker===speaker&&said.text===text)return;
+      const free=guard?(said.guard||said.person?said.until:0):said.guard?said.read:0;
+      if(free>now){
+        this.subtitleNext={speaker,text,duration};
+        clearTimeout(this.subtitleTurn);
+        this.subtitleTurn=setTimeout(()=>this.nextSubtitle(),free-now);
+        return;
+      }
+    }
+    clearTimeout(this.subtitleTurn);this.subtitleNext=null;
+    this.subtitleSaid={speaker,text,guard,person:!/^(內心|值班醫師|現場|操作|門禁|門鎖|觀察)$/.test(speaker),until:now+duration,read:now+Math.min(duration,900+String(text).length*95)};
     this.setSubtitleContent(speaker,text);
     this.subtitleEl.classList.add('visible');
 
@@ -495,6 +513,10 @@ export class UIManager {
     this.subtitleTimer = setTimeout(() => {
       this.subtitleEl.classList.remove('visible');
     }, duration);
+  }
+  nextSubtitle(){
+    const next=this.subtitleNext;this.subtitleNext=this.subtitleSaid=null;
+    if(next)this.showSubtitle(next.speaker,next.text,next.duration);
   }
 
   showInitialDialogue() {

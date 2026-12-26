@@ -32,7 +32,7 @@
 /* Never over a line, a choice, a card, a page, an ending or somebody coming after the player. */
 #item-bar.away,
 body:is(:has(#subtitle-box.visible,#rule-prompt:not([hidden]),#story-act,#vent-knock,.act-presentation.active,.modal-overlay.active,.cutscene-overlay.active,dialog[open],
-  #identity-loop-panel:is(.visible,.m9-open,.ending-open),#quality-settings[open],#shift-menu:not([hidden]),#asset-loading-mask,.identity-ending-playing,#guard-handset:not([hidden]))) #item-bar,
+  #identity-loop-panel:is(.visible,.m9-open,.ending-open),#quality-settings[open],#shift-menu:not([hidden]),#asset-loading-mask,.identity-ending-playing)) #item-bar,
 body:is(.identity-ending-playing,.open-rounds) #item-bar { display:none; }
 
 .touch-mode #item-bar { padding:3px; gap:3px; z-index:120; }

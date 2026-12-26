@@ -13,14 +13,14 @@
 }
 .ask-witness { grid-column:1/-1; min-width:0; text-align:left; margin-top:10px; cursor:auto; flex-basis:100%; }
 .ask-witness > div:first-child { display:flex; flex-wrap:wrap; gap:7px; }
-body .ask-witness button, #guard-handset button {
+body .ask-witness button {
   display:flex; align-items:center; justify-content:flex-start; gap:9px; min-height:44px;
   max-width:100%; margin:0; padding:8px 12px; cursor:pointer; touch-action:manipulation;
   border:1px solid #739990; border-radius:3px; color:#dcf6ed; background:#203c36;
   text-align:left; font:500 15px/1.45 system-ui,sans-serif; letter-spacing:normal;
 }
-.ask-witness kbd, #guard-handset kbd { font:14px monospace; padding:2px 6px; color:#dbf2dd; border:1px solid #81978c; border-radius:3px; }
-body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hover,:focus-visible) { background:#35574e; border-color:#e3cb90; outline:1px solid #e3cb90; }
+.ask-witness kbd { font:14px monospace; padding:2px 6px; color:#dbf2dd; border:1px solid #81978c; border-radius:3px; }
+body .ask-witness button:is(:hover,:focus-visible) { background:#35574e; border-color:#e3cb90; outline:1px solid #e3cb90; }
 .ask-witness [role=status]:not(:empty) {
   color:#fff0c9; border-left:2px solid #cda36c; margin-top:10px; padding:4px 10px;
   font:500 16px/1.65 var(--night-serif,serif); white-space:normal;
@@ -28,21 +28,7 @@ body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hov
 .ward-inquiry:not(:empty) { margin-bottom:16px }
 .story-conversation .bed33-form:has(.ask-witness) { max-height:90dvh; overflow:auto; }
 .ward-card nav button { min-height:44px; touch-action:manipulation; }
-#guard-handset[hidden], #guard-handset [hidden] { display:none; }
-#guard-handset {
-  position:fixed; z-index:135; top:max(62px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
-  width:min(325px,calc(100vw - 32px)); padding:13px 17px; box-sizing:border-box;
-  color:#f5efdf; background:linear-gradient(130deg,#203633fa,#101917fc); border:1px solid #a09577;
-  box-shadow:0 8px 36px #0008; border-radius:4px; font:16px/1.55 system-ui,sans-serif;
-}
-#guard-handset strong { display:flex; align-items:center; gap:9px; font-size:14px; color:#f4d59e; letter-spacing:.14em; }
-#guard-handset strong::before { content:''; width:8px; height:8px; border-radius:50%; background:#ffc16b; box-shadow:0 0 10px #ffc16b; }
-#guard-handset.answered strong::before { background:#9adebc; box-shadow:0 0 10px #9adebc; }
-#guard-handset p { margin:4px 0 11px }
-#guard-handset footer { display:flex; gap:9px; }
-#guard-handset button { justify-content:center; flex:1; }
-#guard-handset button:last-child { background:#2c302e; border-color:#858375; color:#e6dac2; }
-.touch-mode :is(.ask-witness,#guard-handset) kbd { display:none; }
+.touch-mode .ask-witness kbd { display:none; }
 @media(max-width:720px){
   .ward-card:has(.ask-witness) aside { min-height:112px; }
   .ward-card:has(.ask-witness) aside span { bottom:6px; left:14px; font-size:14px; }
@@ -69,22 +55,7 @@ body .ask-witness button:is(:hover,:focus-visible),#guard-handset button:is(:hov
   .touch-mode .ward-card nav kbd { display:none; }
 }
 /* Put calls between the HUD and the controls, even on short screens. */
-.touch-mode #guard-handset {
-  z-index:200; top:max(72px,calc(65px + env(safe-area-inset-top)));
-  left:max(10px,env(safe-area-inset-left)); transform:none;
-  width:min(340px,calc(100vw - 84px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-  max-height:calc(100dvh - 244px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
-  overflow:auto; overscroll-behavior:contain; padding:11px 13px;
-}
-.touch-mode #guard-handset footer { position:sticky; bottom:0; background:#14261f; }
-.touch-mode #guard-handset p { margin:4px 0 8px; font-size:15px; }
 @media(orientation:landscape) {
-  .touch-mode #guard-handset {
-    top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
-    width:min(320px,calc(100vw - 364px)); min-width:220px;
-    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
-  .touch-mode:has(#guard-handset:not([hidden])) :is(#hospital-hud-bar,#touch-fullscreen,#quality-settings,#touch-cancel-move) {visibility:hidden;}
 }
 .touch-mode.touch-objective-open #interaction-prompt { visibility:hidden; }
 .ask-witness [role=status] small { display:block; color:#b2cebe; font:500 14px/1.6 system-ui,sans-serif; }

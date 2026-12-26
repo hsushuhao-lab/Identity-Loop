@@ -23,6 +23,12 @@ export const waterSound=(sound,point,{alone=false}={})=>play(sound,point,3,(ctx,
   const f=hiss(ctx,out,t+.22,1.35*k,alone?.05:.036,900,2.4);f.frequency.exponentialRampToValueAtTime(alone?1000:2300,t+.22+1.35*k);hiss(ctx,out,t+.22,1.3*k,.016,4200,.7);
   for(const [d,h] of [[1.75*k,170],[1.95*k,205],[2.2*k,150]])tone(ctx,out,t+d,.16,.05,h,'sine',h*1.9);
 });
+/** Coins through the slot, the spiral turning, a can falling into the tray. */
+export const vendSound=(sound,point)=>play(sound,point,3,(ctx,out,t)=>{
+  for(const [d,h] of [[0,2350],[.10,1980],[.17,2610],[.42,2200],[.50,1870]])tone(ctx,out,t+d,.11,.022,h);
+  hiss(ctx,out,t+.7,.62,.014,260,1.2,'lowpass');tone(ctx,out,t+.7,.6,.012,96,'triangle');
+  hiss(ctx,out,t+1.34,.07,.11,420,.9,'lowpass');tone(ctx,out,t+1.34,.16,.10,118,'sine',62);tone(ctx,out,t+1.47,.09,.035,610);hiss(ctx,out,t+1.55,.30,.012,1800,2);
+});
 /** Many small hard feet. n: how many of them. */
 export const skitter=(sound,point,n=1)=>play(sound,point,1.5,(ctx,out,t)=>{
   const ticks=Math.min(64,14+n*8);for(let i=0;i<ticks;i++){const at=t+1.15*(i/ticks)+.012*Math.sin(i*7);hiss(ctx,out,at,.013,.022*(1-i/ticks*.6),3600+900*Math.sin(i*3),3,'bandpass',i*.137);}

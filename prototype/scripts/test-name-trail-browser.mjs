@@ -70,14 +70,13 @@ const press=()=>p.keyboard.press('e');
 const admin=()=>aim([-18.37,1.7,7.68],[-20.55,1.54,7.58],'staff:admin');
 // The trainer in 316 with blood on the pane behind her is what makes the guard ring.
 const item=()=>aim([13.48,1.7,3.69],[13.48,1,5.15],'CPR_ANNE');
-async function waitRing(){
- for(let i=0;i<16;i++){
+// Nobody rings the player unasked, however long he looks at it.
+async function noRing(){
+ for(let i=0;i<8;i++){
    await p.waitForTimeout(420);
-   if(await p.evaluate(()=>{window.frame();return !document.getElementById('guard-handset').hidden}))return;
+   assert(await p.evaluate(()=>{window.frame();return !document.getElementById('guard-handset')&&!document.body.innerText.includes('警衛室來電');}),'a guard rings unasked');
  }
- throw Error('No ring');
 }
-const guard=()=>p.locator('#guard-handset');
 const card=()=>p.locator('dialog.ward-card[open]');
 const ready=()=>p.waitForFunction(()=>worldRouter.controller.enabled&&!document.querySelector('dialog[open],.modal-overlay.active'));
 async function enterOffice(interact){
@@ -87,7 +86,7 @@ async function enterOffice(interact){
  await p.evaluate(()=>window.frame());
 }
 const print={id:'rule:glass',category:'route',milestone:'M1',visibleText:'窗上的手印'};
-async function ringAtAnnie(){await item();await waitRing();}
+async function quietAtAnnie(){await item();await noRing();}
 // Verify real hit testing at each button's centre, including options below
 // the first screen of a scrolling conversation.
 async function checkActions(selector){
@@ -113,23 +112,7 @@ async function office(mobile=false){
    await checkActions('#task-guide,#task-fold');
    await shot('small-task');await act('#touch-objective');
  }
- await ringAtAnnie();
- if(mobile){
-    await checkActions('#guard-handset button');
-    await shot('small-ring');
-    await p.setViewportSize({width:568,height:320});
-    await checkActions('#guard-handset button');
-    await shot('small-ring-turned');
-    await p.setViewportSize({width:390,height:844});
-    await shot(path+'-ring');
-    await act('#guard-handset button:last-child');
- }else{
-    await p.keyboard.press('y');
-    await p.locator('#guard-handset.answered').waitFor();
-    assert.match(await guard().innerText(),/安妮的左手/);
-    await shot('answered');await p.keyboard.press('n');
- }
- assert(!await guard().isVisible());
+ await quietAtAnnie();
  await enterOffice(interact);
  await admin();
  await p.evaluate(()=>window.frame());
@@ -165,14 +148,12 @@ async function office(mobile=false){
  assert.match(await p.locator('#journal-modal').innerText(),/底聯還留著/);
  assert.equal((await run()).currentRouteStep,0);
  await shot(path+'-notes');
- console.log('PASS',path,'ring, two questions, archive key and journal');
+ console.log('PASS',path,'no unasked ring, two questions, archive key and journal');
  await p.close();
 }
 async function ignore(){
  await start('LI',false,false,[print]);
- await ringAtAnnie();
- await p.waitForTimeout(9100);await p.evaluate(()=>window.frame());
- assert(!await guard().isVisible());
+ await quietAtAnnie();
  await press();
  await card().waitFor();
  assert.match(await card().innerText(),/安妮的左手/);

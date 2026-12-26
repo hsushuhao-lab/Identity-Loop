@@ -52,15 +52,15 @@ const zone=new FirstCampus1F(new Group(),new GeometryFactory());
 zone.build();
 const actors=addClinicStaff(zone,clinicStaff);
 for(const {clinicId,tick} of actors){
- const {z}=clinicStaff[clinicId];
+ const [x,z,yaw]=clinicStaff[clinicId].at,ahead=[-Math.sin(yaw),-Math.cos(yaw)];
  const actor=zone.interactables.find(o=>o.userData.clinicId===clinicId);
  assert.equal(actor.userData.type,'clinic_staff');
  assert(actor.getObjectByName('WitnessFace_'+clinicId));
  for(let i=0;i<90;i++)tick(.016,null,i>20,false);
  zone.zoneGroup.updateMatrixWorld(true);
  assert(!zone.interactables.some(o=>/^(CLINIC_|1F_PHARM|1F_OPD)/.test(o.userData?.id||'')),'an old slip is still on the counter');
- for(const [id,aim] of [['staff:'+clinicId,new Vector3(23.4,1.42,z+.22)]]){
-   const origin=new Vector3(21.3,1.7,z);
+ for(const [id,aim] of [['staff:'+clinicId,new Vector3(x,1.42,z)]]){
+   const origin=new Vector3(x+ahead[0]*2.1,1.7,z+ahead[1]*2.1);
    const ray=new Raycaster(origin,aim.sub(origin).normalize(),0,2.5);
    const hit=firstWorldSurface({navigationRoot:zone.zoneGroup,interactables:zone.interactables},ray);
    assert.equal(hit?.object?.userData.id,id);

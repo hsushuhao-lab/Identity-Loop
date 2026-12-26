@@ -28,7 +28,7 @@ for(const c of C.CLAIMS){
   assert(!/主線|支線|任務|玩家|選項|李承禮|張守恆|周啟文|陳柏勳/.test(said),c.actor+' names one of the four or talks like a game');
   for(const text of [c.claim,...c.truth,...Object.values(c.wrong),c.close])assert([...text].length<=62,`${c.actor}: too long for one page: ${text}`);
 }
-const rooms=['art/LobbyWings','art/WingRooms','art/BridgeHall','art/DutyRooms','world/shared/HospitalSystems','story/NightEquipment'].filter(f=>existsSync(new URL(`../src/${f}.js`,import.meta.url))).map(f=>readFileSync(new URL(`../src/${f}.js`,import.meta.url),'utf8')).join('\n');
+const rooms=['art/WardArchive','art/LobbyWings','art/WingRooms','art/BridgeHall','art/DutyRooms','world/shared/HospitalSystems','story/NightEquipment'].filter(f=>existsSync(new URL(`../src/${f}.js`,import.meta.url))).map(f=>readFileSync(new URL(`../src/${f}.js`,import.meta.url),'utf8')).join('\n');
 for(const [id,[name]] of Object.entries(C.COPIED_PAPERS)){assert(rooms.includes(`${id.replace(/^WING_/,'')}'`),id+' is not in any room');assert([...name].length<=9,name);}
 pass(C.CLAIMS.length+' sentences with their papers, portraits and answers');
 

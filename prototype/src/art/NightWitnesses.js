@@ -496,8 +496,8 @@ export function witnessInView(zone,actor,camera){
 
 export function addClinicStaff(zone,staff){
  return Object.entries(staff).map(([clinicId,person])=>{
-   // Behind the 1F counter, clear of the monitor and the ledger on its left.
-   const tick=addStaff(zone,[clinicId,person.name,person.job,23.4,person.z+.22,Math.PI/2,person.color],true);
+   // The pharmacist behind the counter, clear of its monitor; the doctor in consulting room 05.
+   const tick=addStaff(zone,[clinicId,person.name,person.job,...person.at,person.color],true);
    const actor=zone.interactables.at(-1);
    Object.assign(actor.userData,{type:'clinic_staff',clinicId});
    return {clinicId,tick};

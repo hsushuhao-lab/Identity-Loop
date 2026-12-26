@@ -4,10 +4,8 @@ import {IDENTITY_ROUTES} from '../src/story/IdentityRoutes.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {portraitFor} from '../src/ui/DialoguePortrait.js';
 import {notesFor,recordNote,requiredNotes} from '../src/story/CaseNotes.js';
-import {GuardCall,guardTopic} from '../src/story/GuardCall.js';
 import {questionRoles,questionsFor,askWitness} from '../src/story/WitnessQuestions.js';
 import {speakerRole} from '../src/ui/AskWitness.js';
-import {SoundManager} from '../src/audio/SoundManager.js';
 
 // Narrative descriptions, system notices and sound effects cannot answer.
 const ambient=new Set(['現場','內心','值班醫師','電話','聲音','系統','316 連線回傳','316 舊資料終端','院內廣播','錄影帶標籤','傳真機','筆尖',
@@ -90,49 +88,3 @@ for(const [actor,one,two] of [['lin','ally:lin','silence:lin'],['bed-504b','prom
  assert.notEqual(answer(one),answer(two));
 }
 console.log('PASS saved follow-ups for',questionRoles.length,'roles, promises and conflicting testimony');
-const sound=new SoundManager();
-let pairs=0;
-sound.playPhoneRingPattern=()=>{pairs++};
-const run={evidence:{}};
-const item={id:'404A_PATIENT'};
-const topic=guardTopic(run,item);
-assert(!guardTopic(run,{id:'DUTY_PHONE'}));
-assert(!guardTopic({evidence:{'4b:bed404':{}}},item));
-for(const gone of [{type:'keepsake',keeper:'admin'},{type:'chalk_page',key:'office'},{type:'ward4b_file',id:'4b:news'}])assert(!guardTopic(run,gone),gone.type);
-assert(!guardTopic({evidence:{},runEnded:true},item));
-assert.notEqual(guardTopic(run,null,{stop:'mark',kind:'shadow'}).text,topic.text);
-for(const mode of ['decline','accept','timeout','leave','desk','modal','walk']){
- let display;
- const g=new GuardCall(sound,c=>{display=c;});
- const update=(t,z='3F',near=topic,active=true)=>g.update(t,z,near,active);
- try{
-   update(0);update(500);
-   assert(!display);
-   update(760);
-   assert.equal(sound.phoneRingOwner,'guard');
-   assert(display&&!display.answered);
-   if(mode==='desk'){
-     sound.startPhoneRing();update(1100);
-     assert.equal(sound.phoneRingOwner,'desk');
-     assert(sound.phoneRingActive);
-   }else if(mode==='leave')update(1100,'4F');
-   else if(mode==='walk')update(3000,'3F',null);
-   else if(mode==='modal')update(1100,'3F',topic,false);
-   else if(mode==='timeout')update(9760);
-   else{
-     g.respond(mode==='accept',1200);
-     if(mode==='accept'){
-       assert(display.answered);
-       assert(!sound.phoneRingActive);
-       update(11200);
-     }
-   }
-   assert(!display);
-   sound.stopPhoneRing();
-   update(60000);update(61000);
-   assert(!display);
- }finally{sound.stopPhoneRing();}
-}
-assert.equal(pairs,8);
-assert.equal(sound.phoneRingTimer,null);
-console.log('PASS guard extension, ignored calls, floor changes, desk priority, cancellation and single ring owner');

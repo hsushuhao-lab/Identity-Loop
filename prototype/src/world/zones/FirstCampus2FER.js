@@ -1,3 +1,4 @@
+import {numberBeds} from '../../art/BedNumbers.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {clearDoorways} from '../shared/FloorWings.js';
 import {installClinicWing} from '../../art/ClinicWing.js';
@@ -230,6 +231,8 @@ export class FirstCampus2FER {
       }
     }
 
+    numberBeds(this.zoneGroup,[0,1,2,3].map(i=>[i+1,10.5+i*2.5,6.45]),{out:-1});
+
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
       x: 14.5,
@@ -237,8 +240,8 @@ export class FirstCampus2FER {
       z: 3.38,
       rotationY: Math.PI,
       code: 'OBS',
-      title: '急診留觀區 (床位 01-04)',
-      subtitle: '01–04 床',
+      title: '急診留觀區　01–04 床',
+      subtitle: '05–07 床在走廊對面',
       header: '青嶺醫療中心 ｜ 急診醫學部'
     });
     asset(this.art,'bench',[10.2,0,2.55]);

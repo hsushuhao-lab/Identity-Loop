@@ -249,7 +249,7 @@ export class SecondCampus2F {
 
     const art = this.art;
     counterFront(art, this.gf.materials, 67, 2.78, 4.2, 1.1);
-    asset(art, 'bench', [70, 0, -3.85]);
+    asset(art, 'bench', [70.72, 0, -3.85]);
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_60_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
     new AccessDoor(this,{id:'BRIDGE_ACCESS',x:60,z:0,yaw:Math.PI/2,width:2.8,title:'天橋感應門',portal:'bridge_from_second',portalFace:1,signDepth:.209});

@@ -23,7 +23,7 @@ export function createFrameLoop(runtime,helpers,linear) {
     nightScareDirector
   } = runtime;
   const {
-    guardLine, canInspect, noticeNightStation
+    canInspect, noticeNightStation
   } = helpers;
 
   // Animation Loop
@@ -166,7 +166,6 @@ export function createFrameLoop(runtime,helpers,linear) {
         zone.porter(delta,quiet,document.getElementById('rounds-scares')?.checked);
       }
     }
-    guardLine?.update(performance.now());
     const floor=worldRouter.activeZoneInstance;
     const line=floor?.lineLamp;
     // A detour can leave a different floor's call pending. Drive only the local handset.

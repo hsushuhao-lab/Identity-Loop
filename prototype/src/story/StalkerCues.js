@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {FAREWELL,farewellFor} from './BridgeFarewell.js';
 import {StalkerBrain} from '../art/KnifeStalker.js';
 import {occupyHall} from '../art/HallEncounter.js';
 import {StalkerProps} from './StalkerProps.js';
@@ -147,9 +148,60 @@ export class StalkerCues{
     return {distance,pan:(dx*-f.z+dz*f.x)/distance};
   }
 
+  /** On the bridge there is no corner to go round. He walks to the door at one end, opens it and
+      goes, and whoever comes after him is answered once (BridgeFarewell.js). */
+  farewell(point,from=this.player){
+    const d=this.d;
+    if(d.zoneId!=='skybridge'||!d.nav||d.round>=4)return false;
+    const start=d.nav.canStand(point.x,point.z)?point:d.nav.nearestWalkable(point,1.5);if(!start)return false;
+    const side=start.x>=from.x?1:-1,door=d.zone.accessDoors?.[side>0?'BRIDGE_SECOND':'BRIDGE_FIRST'],edge=side>0?60:0;
+    const goal=d.nav.nearestWalkable({x:edge-side*1.15,z:0},1.4);if(!goal)return false;
+    const a=this.place(start,{id:'farewell',hold:false,face:side>0?-Math.PI/2:Math.PI/2});if(!a)return false;
+    Object.assign(a,{farewell:true,leaving:true,gaze:false,side,scrapeIn:.6,asked:false,near:Infinity});
+    const go=()=>{if(this.actor===a)this.walkTo(goal,1.5,()=>this.throughDoor(a,door,edge));};
+    a.tick=dt=>{
+      const near=gap(a,this.player),ahead=(this.player.x-a.x)*side;
+      // Someone stands in his way: he waits, and looks.
+      const blocked=!a.out&&near<1&&ahead>.1;
+      a.pace=blocked?0:1.5;a.gaze=blocked;
+      if((a.scrapeIn-=dt)<=0&&a.speed>0){a.scrapeIn=1.6;d.audio.scrape(this.where(),1.3);}
+      if(!a.asked&&!a.out&&near<3.1&&a.t>1&&!d.isPaused()&&Math.abs(a.x-goal.x)>1){a.asked=true;a.path=null;a.speed=0;this.answered(a,go);}
+    };
+    go();return true;
+  }
+  /** He has been caught up with. One question; then he goes on. */
+  answered(a,go){
+    const d=this.d,words=farewellFor(d.round),ui=d.uiManager;
+    if(!words||!ui?.showDialogue||!d.firstTime('bridge:followed')){go();return;}
+    d.save();
+    const end=then=>ui.showDialogue([...then,...(d.round===1?FAREWELL.after:[])],()=>{d.journal?.('STALKER_BRIDGE_'+d.round,words.note);go();});
+    ui.showDialogue(words.open,()=>{
+      if(this.actor!==a)return;
+      if(!ui.openStoryChoice){end(words.options[0].then);return;}
+      d.controller.enabled=false;
+      const pick=option=>()=>{ui.onTerminalClose?.();end(option.then);},[one,two]=words.options;
+      ui.openStoryChoice({title:'天橋',body:words.body,conversation:true,primaryText:one.text,secondaryText:two.text,onPrimary:pick(one),onSecondary:pick(two)});
+    });
+  }
+  throughDoor(a,door,edge){
+    const d=this.d;if(this.actor!==a)return;
+    a.out=true;
+    if(door){
+      door.setClosed(false);
+      // Open for him; the player still has to use the reader.
+      if(!d.zone.colliders.includes(door.closedBox))d.zone.colliders.push(door.closedBox);
+      a.clean.push(()=>door.setClosed(true));
+    }
+    d.soundManager?.playDoorLockClack?.();
+    a.path=[{x:a.x,z:a.z},{x:edge+a.side*1.1,z:0}];a.index=1;a.then=()=>{
+      this.undress();a.gone=a.t;a.tick=()=>{if(a.t-a.gone>.7){this.clear();d.say('內心',FAREWELL.door,4600);}};
+    };
+  }
+
   /** He walks out of sight. Resolves at once; the floor is his until he has gone. */
   leave(){
     const a=this.actor;if(!a||a.leaving)return;
+    if(!a.vanish&&this.d.zoneId==='skybridge'&&this.farewell({x:a.x,z:a.z}))return;
     a.leaving=true;a.hold=false;a.tick=null;a.mode='stand';
     this.undress();
     const d=this.d,brain=new StalkerBrain({nav:d.nav,random:d.random});

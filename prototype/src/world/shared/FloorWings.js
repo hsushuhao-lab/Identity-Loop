@@ -203,6 +203,15 @@ function casing(group,opening,depth,paint){
   return frame;
 }
 
+/** A doorway between two parts of the floor that stand already. */
+export function openPassage(zone,opening,paint=0x55483a){
+  const {axis,center,width}=opening,m=zone.gf.materials,depth=cutOpening(zone,opening),mid=(depth.near+depth.far)/2,deep=depth.far-depth.near+.02;
+  const group=new THREE.Group();group.name='FloorPassage';zone.zoneGroup.add(group);
+  if(axis==='x')zone.gf.buildFloor(group,zone.walkables,center,.001,mid,width,deep,m.floorTile);
+  else zone.gf.buildFloor(group,zone.walkables,mid,.001,center,deep,width,m.floorTile);
+  casing(group,opening,depth,paint);(zone.passages??=[]).push(opening);
+}
+
 const SIDES={north:['x',1,0,2],south:['x',3,0,2],west:['z',0,1,3],east:['z',2,1,3]};
 const gaps=(a,b,holes)=>holes.reduce((runs,[l,r])=>runs.flatMap(([p,q])=>r<=p||l>=q?[[p,q]]:[[p,Math.max(p,l)],[Math.min(q,r),q]].filter(([m,n])=>n-m>.02)),[[a,b]]);
 
@@ -356,7 +365,7 @@ export function addWing(zone,spec){
 /** Some wall pieces are streamed in after the doors were cut. Whatever of them hangs in or
     over a doorway goes: whole pieces up to a door's size, and the stretch across it of anything longer. */
 export function clearDoorways(zone,root){
-  const openings=(zone.wings||[]).flatMap(w=>w.openings);
+  const openings=[...(zone.wings||[]).flatMap(w=>w.openings),...(zone.passages||[])];
   if(!openings.length||!root)return 0;
   root.updateWorldMatrix(true,true);
   let gone=0;
@@ -432,13 +441,14 @@ function drawTogether(wing,cells){
 // nearer, and is dimmed out before it changes places, so nobody sees it go.
 const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.max(z1-eye.z,0,eye.z-z2));
 function shareLamps(zone,eye){
-  for(const wing of zone.wings){
+  // zone.loans: parts of the old floor that are lent a lamp, {rect,bias,borrowed}.
+  for(const list of [zone.wings,zone.loans||[]])for(const wing of list){
     if(!wing.borrowed)continue;
     const near=apart(wing.rect,eye);
     for(const loan of wing.borrowed){
       const owner=zone.wings.find(w=>w.id===loan.from),light=owner?.lights[owner.lights.length-1-loan.nth];if(!light)continue;
       loan.home??={position:light.position.clone(),color:light.color.clone(),power:light.intensity,reach:light.distance};
-      const lead=apart(owner.rect,eye)-near+5,here=lead>0,place=here?loan.here:loan.home,power=place.power*Math.min(1,Math.abs(lead)/3);
+      const lead=apart(owner.rect,eye)-near+(wing.bias??5),here=lead>0,place=here?loan.here:loan.home,power=place.power*Math.min(1,Math.abs(lead)/3);
       if(loan.at!==here){loan.at=here;light.position.copy(place.position);light.color.copy(place.color);light.distance=place.reach;light.updateMatrixWorld();light.intensity=power;loan.power=power;}
       else if(Math.abs(loan.power-power)>.03){light.intensity=power;loan.power=power;}
     }

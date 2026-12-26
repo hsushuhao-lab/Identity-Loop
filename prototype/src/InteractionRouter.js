@@ -1,7 +1,5 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
 import {inspectCall} from './story/LastCall.js';
-import {guardTopic} from './story/GuardCall.js';
-import {guardHandset} from './ui/GuardHandset.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
@@ -54,30 +52,7 @@ export function installInteractions(runtime,events) {
       (!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'));
   }
   const exploration=installExploration(runtime,{canInspect});
-  let guardLine=null;
   if(sightings){
-    const available=()=>!document.hidden&&!isBaseScareBlocked()&&!controller.mouseLookBlocked()&&
-      !identityManager.runSave.runEnded&&!identityRouteDirector.bindingFor()?.auto&&
-      !gameState.getFlag('PHONE_RING_ACTIVE')&&!gameState.getFlag('SECOND_CAMPUS_PHONE_PENDING')&&
-      !goldenOpeningShock.active&&!nightThreatDirector.active&&
-      !uiManager.subtitleEl.classList.contains('visible')&&!document.querySelector('#mainline-pulse.visible');
-    const guard=guardHandset(soundManager,uiManager,available);
-    // The guard's courtesy call: looked at four times a second, dropped by any real ring.
-    let checkAt=0;
-    guardLine={
-      cancel:()=>guard.cancel(),
-      update(now){
-        if(now<checkAt)return;
-        checkAt=now+240;
-        const ok=available(),near=ok&&sightings.nearby();
-        guard.update(now,worldRouter.activeZoneInstance,near&&guardTopic(identityManager.runSave,near.item,near.action),ok);
-      }
-    };
-    gameState.addListener((event,data)=>{
-      if(event==='loop_reset'||event==='flag_changed'&&data.flag==='PHONE_RING_ACTIVE'&&data.val)guard.cancel();
-    });
-    const before=worldRouter.beforeZoneChange;
-    worldRouter.beforeZoneChange=(...args)=>{guard.cancel();before?.(...args);};
     document.getElementById('rule-prompt').addEventListener('click',()=>handleRule());
     controller.onEmptyInteract=()=>handleRule();
   }
@@ -87,7 +62,6 @@ export function installInteractions(runtime,events) {
     const action=sightings.action();
     if(!action||(target&&(controller.currentInteractable!==target||stop!==action.stop)))return;
     controller.cancelAutoMove();controller.resetInput();
-    guardLine?.cancel();
     if(action.stop==='mark'){
       sightings.listen(torchSwitch.checked);
     }else{
@@ -184,7 +158,6 @@ export function installInteractions(runtime,events) {
 
   controller.onInteract = async (interactable) => {
     if(runtime.stalkerEncounters?.handleInteract(interactable))return;
-    guardLine?.cancel();
     runtime.ownHands?.use(interactable,worldRouter.activeZoneInstance);
     if(sightings&&interactable===controller.currentInteractable&&sightings.action()?.stop==='annie'){
       return handleRule(interactable,'annie');
@@ -1223,5 +1196,5 @@ export function installInteractions(runtime,events) {
     }
   }
 
-  return {guardLine, canInspect, completeFirstCampus4FWardReport, completeSecondCampus5FWardReport, noticeNightStation, legacy};
+  return {canInspect, completeFirstCampus4FWardReport, completeSecondCampus5FWardReport, noticeNightStation, legacy};
 }

@@ -31,8 +31,9 @@ check('his speeds are tuned against the player\'s real walk and sprint',()=>{
 });
 
 const FLOORS=[
-  // The ward has been badged open by the time this scene can run; the lift lobby alone is too small for it.
   ['ward_4f','first_campus_4f','m3_4f_ward_gate',true],
+  // With the ward still locked there are the lift lobby and the families' wing.
+  ['ward_4f','first_campus_4f','first_4f_lift'],
   ['er_2f','first_campus_2f','first_2f_lift'],
   ['bridge','skybridge','bridge_from_first'],
   ['ward_5f','second_campus_5f','second_5f_lift'],
@@ -147,13 +148,6 @@ check('first_campus_4f: the lobby hiding places are reachable and hiding works a
   d.handleInteract(spot.data);
   assert(!d.hidden);
   assert(!c.checkCollision(c.position.x,c.position.z),'steps out onto free floor');
-});
-
-check('first_campus_4f: with the ward still locked the lift lobby is too small, so no chase is staged there',()=>{
-  const f=open('ward_4f','first_campus_4f','first_4f_lift');
-  f.step(1.5);
-  assert.equal(f.director.trigger('ward_4f',{force:true}).reason,'no place to stand');
-  assert.equal(f.director.state,'idle');
 });
 
 quiet(`\n${passed} passed, ${failed} failed`);

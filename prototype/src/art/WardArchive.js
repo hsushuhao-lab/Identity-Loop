@@ -1,8 +1,9 @@
 import {hospitalPhone} from './HospitalPhone.js';
-import {Group} from 'three';
+import {Box3,Group,PointLight} from 'three';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {addModel} from './NightFurnishings.js';
 import {printed,face} from './LiftLanding.js';
+import * as K from './WingKit.js';
 
 const ink=0x27332f,green=0x456862,ivory=0xc6c4ad,brass=0xa58b56,red=0x883b32;
 function sign(parent,title,sub,w,x,y,z,yaw=0){
@@ -83,11 +84,36 @@ function serviceSeal(prop){
  });
  face(prop,seal,.42,.336,-.014,1.13,.201).rotation.z=-.066;
 }
+/** Beside the goods lift, where the meal trolleys come up. */
+function pantry(zone){
+ const root=new Group();root.name='WardPantry';zone.zoneGroup.add(root);
+ const put=(kind,build,x,z,yaw=0,{name,data}={})=>{
+   const model=addModel(root,'wing-'+kind,build);model.name=name||'Pantry_'+kind;model.position.set(x,0,z);model.rotation.y=yaw;model.updateWorldMatrix(true,false);
+   const box=new Box3().setFromObject(model);box.min.y=Math.max(0,box.min.y);zone.colliders.push(box);
+   if(data){model.userData={interactable:true,...data,footprint:box};zone.interactables.push(model);}
+   return model;
+ };
+ const H=Math.PI/2;
+ put('kitchen-range',K.kitchenRange,15.79,7.25,-H);put('fridge',K.fridge,12.35,10.27,Math.PI);
+ put('sink-unit',s=>K.sinkUnit(s),13.75,10.38,Math.PI);put('stock-shelf',s=>K.stockShelf(s,1.5),15.3,10.42,Math.PI);
+ put('pantry-table',s=>K.steelTable(s,1.8,.7),13.9,5.32);
+ put('food-cart',s=>K.foodCart(s),13.85,7.65,-H,{name:'Wing_FoodCart',data:{id:'WING_4F_TRAYS',type:'archive_document',label:'看看餐車上的名條',documentTitle:'餐車上的名條',pages:[
+   '每個餐盤前面夾一張名條，床號加姓名。一張一張數，三十二張。',
+   '第三十三個夾子是空的。夾子很乾淨，沒有積灰，看得出來有人一直在擦它。']}});
+ put('food-cart',s=>K.foodCart(s),12.05,8.85,H);
+ face(root,printed(420,300,c=>{
+   c.fillStyle='#e4dcc3';c.fillRect(0,0,420,300);c.fillStyle='#284640';c.fillRect(0,0,420,64);
+   c.fillStyle='#efe6cb';c.font='bold 34px sans-serif';c.fillText('配膳核對',22,45,380);
+   c.fillStyle='#3a3a30';c.font='25px sans-serif';c.fillText('床號、姓名、飲食別。',22,108,380);c.fillText('三樣都對才能送。',22,146,380);
+ }),.62,.44,13.9,1.66,4.925);
+ // Seats for whoever is not let in yet.
+ put('seat-row-3',s=>K.seatRow(s,3),9.9,2.46);
+}
 export function buildWardArchive(zone,walls){
  const g=zone.zoneGroup,gf=zone.gf;
- // An uninterrupted north-south aisle leads back to the ward. Keep the
- // family area on the public side of the dispensary partition.
- walls.rect(8.3,2,16.3,10.8);walls.cut('x',2,9.65,1.98);
+ // Families wait outside the ward: this wing opens on the lift hall (familyEntrance) and has
+ // no way through to the vestibule behind the gate. The meals come up here as well.
+ walls.rect(8.3,2,16.3,10.8);
  walls.line('z',11.55,4.8,10.8);walls.cut('z',11.55,6.22,1.86);
  walls.line('x',4.8,11.55,16.3);
  walls.line('z',11.55,2,2.43);
@@ -98,6 +124,9 @@ export function buildWardArchive(zone,walls){
  gf.buildCeilingLight(g,14,3.15,7.5,.52,5);
  gf.buildCeilingLight(g,13.7,3.15,3.4,.67,4.5,0xffddaf);
  gf.buildCeilingLight(g,9.92,3.15,9,.36,4);
+ for(const [x,z,color,power,reach] of [[9.95,6.3,0xe3ead9,11,7],[13.5,3.6,0xffd9a8,9,5.5],[13.7,7.4,0xe8ecd8,12,7]]){
+   const lamp=new PointLight(color,power,reach,2);lamp.position.set(x,2.65,z);lamp.name='FamilyWingLamp';g.add(lamp);
+ }
  const bench=addModel(g,'4f-family-bench',s=>{
    for(const x of [-.72,.72])s.box(x,.22,0,.075,.44,.49,ink);
    for(const x of [-.49,.49]){
@@ -109,36 +138,34 @@ export function buildWardArchive(zone,walls){
  CollisionFactory.addBox(zone.colliders,13.76,.49,2.45,1.96,.98,.65);
  // Brass-edged colour bands turn at the doors, away from the patient corridor.
  const inlay=addModel(g,'4f-wing-inlay',s=>{
-   s.box(9.9,.006,5.72,.07,.008,7.42,green);
+   s.box(9.9,.006,6.44,.07,.008,6.03,green);s.box(9.16,.006,5.25,1.42,.008,.09,green);
    for(const [z,color] of [[3.46,brass],[6.22,green]]){
      s.box(10.98,.006,z,2.08,.008,.09,color);
      for(const side of [-1,1])s.box(11.91,.006,z+side*.09,.26,.008,.05,color,0,-side*.68);
    }
  });
  inlay.name='WardWingDirections';
- const lintel=addModel(g,'4b-lintel',s=>s.box(0,0,0,2,.73,.22,green));
- lintel.position.set(9.65,2.835,2);
- sign(g,'四樓病房・家屬區','← 家屬室　↑ 停用貨梯',1.67,9.65,2.69,1.86,Math.PI);
- const frame=addModel(g,'4b-dispensary-lintel',s=>s.box(0,0,0,.22,.93,1.88,green));
+ sign(g,'家屬等候區','家屬室・配膳間',1.5,7.86,2.66,5.25,-Math.PI/2);
+ const frame=addModel(g,'4b-pantry-lintel',s=>s.box(0,0,0,.22,.93,1.88,green));
  frame.position.set(11.55,2.735,6.22);
- sign(g,'配藥室','停用',1.12,11.416,2.62,6.22,-Math.PI/2);
- sign(g,'← 家屬區　　電梯 →','家屬室・配藥室　／　值班室',1.62,7.02,2.18,1.86,Math.PI);
- sign(g,'病房 401–409 ↑','護理站 ←　　家屬區 →',1.5,4.4,2.06,.142);
- sign(g,'護理站 ↑　病房 →','右轉走玻璃門　／　家屬區直行到底右轉',2.54,2.85,2.58,.142);
- sign(g,'← 病房・護理站','出門左轉　直走到底可回電梯廳',1.9,9.65,2.73,2.14);
+ sign(g,'配膳間','送餐時間　請靠右',1.12,11.416,2.62,6.22,-Math.PI/2);
+ sign(g,'電梯廳 →','值班室　／　家屬等候區',1.62,7.02,2.18,1.86,Math.PI);
+ sign(g,'病房 401–409 ↑','護理站 ←　　復健室 →',1.5,4.4,2.06,.142);
+ sign(g,'護理站 ↑　病房 →','右轉走玻璃門　／　復健室直行到底',2.54,2.85,2.58,.142);
+ sign(g,'電梯廳・病房','出門右轉是病房大門',1.5,8.43,2.66,5.25,Math.PI/2);
  const familyFrame=addModel(g,'4f-family-lintel',s=>s.box(0,0,0,.22,.93,1.96,green));
  familyFrame.position.set(11.55,2.735,3.395);
  sign(g,'家屬室','等候・電話',1.64,11.41,2.65,3.4,-Math.PI/2);
- sign(g,'電梯廳 →','右轉後經護理站前廳',1.45,11.69,2.62,6.22,Math.PI/2);
+ sign(g,'電梯廳 ↑','出門直走',1.45,11.69,2.62,6.22,Math.PI/2);
  sign(g,'家屬室','夜間等候請坐這裡',1.9,13.76,1.84,2.14);
- sign(g,'配藥室','領藥請到護理站',1.78,14.23,1.78,4.93);
+ sign(g,'配藥室','領藥請到護理站',1.12,17.105,2.60,1.05,-Math.PI/2); // in the corner of the therapy room, see WingRooms.js
  sign(g,'← 404 病房','405 病房 →',1.96,-4.17,2.50,-15.85);
 
  const root=new Group();root.name='OldWard4B';g.add(root);
  for(const [id,build,x,z,yaw,w,d,h,title,sub] of [
    ['phone',phone,15.82,3.47,-Math.PI/2,1.42,.66,2.24,'家屬電話','撥 0 轉總機'],
    ['lift',elevator,9.91,10.55,Math.PI,2.84,.48,2.47,'貨梯','停用'],
-   ['cooler',fridge,15.66,7.33,-Math.PI/2,1.21,1,2.28,'藥品冰箱','停用']
+   ['cooler',fridge,21.0,-.40,-Math.PI/2,1.21,1,2.28,'藥品冰箱','停用']
  ]){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;
@@ -166,7 +193,8 @@ export function buildWardArchive(zone,walls){
      for(let j=0;j<3;j++)s.box(x,1.012+j*.096,0,.451,.096,.296,j%2?0xa6895d:ivory,0,i*.023);
    }
  });
- shelf.position.set(14,0,10.33);shelf.rotation.y=Math.PI;
- CollisionFactory.addBox(zone.colliders,14,.48,10.33,2.44,.96,.66);
+ shelf.position.set(19.86,0,-2.33);
+ CollisionFactory.addBox(zone.colliders,19.86,.48,-2.33,2.44,.96,.66);
+ pantry(zone);
  g.updateMatrixWorld(true);
 }

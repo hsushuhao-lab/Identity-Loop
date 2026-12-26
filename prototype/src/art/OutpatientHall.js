@@ -1,3 +1,4 @@
+import {heightScale} from './ClinicKit.js';
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {face,printed} from './LiftLanding.js';
@@ -108,7 +109,7 @@ function informationDesk(zone,art){
   });
   map.position.set(.59,1.15,-.302);
   map.userData={type:'archive_document',interactable:true,id:'1F_INFO_MAP',label:'查看櫃檯上的門診指南',
-    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是內科。\n\n急診在二樓，病房在四樓，電梯在警衛台旁邊。']};
+    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是健康檢查處。門診診間 02 到 05 從候診區北側的門進去。\n\n急診在二樓，病房在四樓，電梯在警衛台旁邊。']};
   zone.interactables.push(map);
 }
 
@@ -179,8 +180,8 @@ function serviceRoom(zone,art,z){
       type(c,title,384,84,68);type(c,small,384,134,29,gold);
     }),2.9,.604,x,y,0,-Math.PI/2);
   };
-  sign(17.78,3.19,pharmacy?'門 診 藥 局':'門 診 診 間',pharmacy?'夜 間 領 藥':'夜 間 複 診');
-  if(!pharmacy)sign(25.78,2.76,'０１　內 科','看診中　請輕聲');
+  sign(17.78,3.19,pharmacy?'門 診 藥 局':'健 康 檢 查 處',pharmacy?'夜 間 領 藥':'身高體重　視力　抽血');
+  if(!pharmacy)sign(25.78,2.76,'體 檢 報 到','量完再抽血');
   if(pharmacy){
     sign(21.963,.63,'領 藥　０１','核對藥袋姓名、數量');
     face(room,printed(640,144,c=>{
@@ -305,9 +306,45 @@ function serviceRoom(zone,art,z){
   record.name='opd-docket';record.position.set(22.18,surface,-.58);
 }
 
+/** What makes it the place for check-ups: scale, eye chart, and a table where blood is drawn. */
+function checkUp(zone,art){
+  const place=(name,build,x,z,yaw,data)=>{
+    const o=addModel(art,'checkup-'+name,build);o.name='CheckUp_'+name;o.position.set(x,0,z);o.rotation.y=yaw;o.updateWorldMatrix(true,false);
+    if(data){o.userData={interactable:true,type:'room_fixture',...data};zone.interactables.push(o);}
+    return o;
+  };
+  const solid=o=>{const b=new THREE.Box3().setFromObject(o);b.min.y=0;zone.colliders.push(b);};
+  solid(place('scale',heightScale,25.47,3.9,-Math.PI/2,{id:'CHECKUP_SCALE',act:'scale',label:'站上身高體重計'}));
+  solid(place('blood',s=>{
+    // Table with a padded arm rest, tubes in their rack, tourniquet, sharps box.
+    for(const x of [-.46,.46])for(const z of [-.19,.19])s.cylinder(x,.36,z,.016,.016,.72,steel);
+    s.rounded(0,.74,0,1.06,.045,.50,.014,ivory);s.box(0,.30,0,.92,.02,.38,steel);
+    s.rounded(-.20,.80,.06,.40,.085,.20,.036,0x44606a);s.rounded(-.20,.85,.06,.34,.03,.13,.014,0x587781);
+    s.box(.24,.79,-.10,.30,.05,.12,0x8f9a94);
+    for(let i=0;i<7;i++){const x=.12+i*.04;s.cylinder(x,.835,-.10,.0085,.0085,.10,i<3?0x6a1f1c:0xb9c2b4);s.cylinder(x,.893,-.10,.0105,.0105,.022,[0x8d2f2b,0x6a4a7a,0x3f6f8a][i%3]);}
+    s.rounded(.40,.83,.13,.13,.15,.13,.012,0xb08a2e);s.box(.40,.907,.13,.07,.006,.05,ink);
+    s.ring(.10,.77,.14,.05,.009,0x9a6a3a,Math.PI/2);s.rounded(.22,.775,.13,.11,.02,.08,.006,ivory);
+  },18.56,2.15,Math.PI/2));
+  // The chart, and the line to stand on.
+  const chart=face(art,printed(320,640,c=>{
+    c.fillStyle='#ece6d2';c.fillRect(0,0,320,640);c.strokeStyle='#23453f';c.lineWidth=6;c.strokeRect(8,8,304,624);
+    type(c,'視 力 表',160,46,30,pine);
+    // The C with its gap to one side.
+    [58,46,38,31,25,20,16].reduce((y,size,row)=>{
+      const n=Math.min(5,2+row),gap=264/n;c.strokeStyle='#1d2220';
+      for(let i=0;i<n;i++){const x=28+gap*(i+.5),turn=((i*3+row*5)%4)*Math.PI/2;c.lineWidth=size/5;c.beginPath();c.arc(x,y+size/2,size*.4,turn+.42,turn+Math.PI*2-.42);c.stroke();}
+      return y+size+24;
+    },78);
+    type(c,'0　2　1　7',160,602,22,'#1d2220');
+  }),.52,1.04,20.75,1.72,7.76,Math.PI);
+  chart.name='CheckUp_EyeChart';chart.userData={interactable:true,type:'room_fixture',id:'CHECKUP_EYES',act:'eyes',label:'唸視力表最下面一行'};zone.interactables.push(chart);
+  addModel(art,'checkup-lines',s=>{s.box(20.75,.006,5.62,.62,.006,.06,0xb08a2e);s.box(24.86,.006,3.9,.06,.006,.62,teal);}).name='CheckUp_FloorLines';
+}
+
 export function furnishOutpatients(zone,art){
   informationDesk(zone,art);
   for(const z of [-4,4])serviceRoom(zone,art,z);
+  checkUp(zone,art);
   for(const row of art.children)if(row.name==='First1F_WaitingSeatRow')row.position.z=Math.sign(row.position.z)*waitingRowPitch;
   const directory=addModel(art,'opd-directory',s=>{
     s.box(0,0,0,4.46,1.546,.099,ink);
@@ -323,7 +360,7 @@ export function furnishOutpatients(zone,art){
       type(c,'0'+(i+1),x+119,162,38,'#835733');
       type(c,title,x+119,246,61,pine);
     }
-    type(c,'急診請至二樓　　　門診、藥局請沿候診區兩側直行　→',574,351,39,gold);
+    type(c,'急診請至二樓　　　藥局、健檢請沿候診區兩側直行　→',574,351,39,gold);
   }),4.362,1.454,0,0,.052);
   for(const [i,title] of ['夜 間 急 診','正 門 出 口','掛 號 批 價','候 診 區','領 藥 窗 口'].entries()){
     const stand=art.getObjectByName('Lobby_PublicInformationStand_'+(i+1));

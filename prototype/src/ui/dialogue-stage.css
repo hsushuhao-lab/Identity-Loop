@@ -4,7 +4,7 @@
    speaker's bust rises behind it and the name plate rides the top edge.
 
    Hosts (kept for their ids and tests): #subtitle-box, the conversation form
-   of #story-choice-modal, dialog.ward-card and #guard-handset.
+   of #story-choice-modal, dialog.ward-card.
    DialogueStage.js tags their parts with the .ds-* classes used below.
 
    :not(#_#_#_) only raises specificity above the older per-host rules in
@@ -349,28 +349,6 @@ dialog.ward-card.ds-stage:not(#_#_#_) > article {
 }
 dialog.ward-card.ds-stage:not(#_#_#_) > article button { font-family: var(--il-font-body); border-radius: var(--il-radius); }
 
-/* ---------- host: #guard-handset (non-blocking call) ---------- */
-#guard-handset:not(#_#_#_) {
-  color: var(--il-parchment); background: var(--il-panel); border: 1px solid var(--il-brass-lo); border-top: 2px dashed var(--il-brass);
-  border-radius: var(--il-radius); box-shadow: var(--il-shadow); font: 400 16px/1.6 var(--il-font-body);
-}
-#guard-handset:not(#_#_#_) strong {
-  display: flex; align-items: center; gap: 9px; color: var(--il-parchment);
-  font: 600 17px/1.45 var(--il-font-title); letter-spacing: .12em;
-}
-#guard-handset:not(#_#_#_) strong::before {
-  width: 16px; height: 16px; border-radius: 0; box-shadow: none; background: var(--il-brass-hi);
-  -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E");
-  mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E");
-}
-#guard-handset.answered:not(#_#_#_) strong::before { background: var(--il-ok); }
-#guard-handset:not(#_#_#_) button {
-  color: var(--il-parchment); background: var(--il-enamel-600); border: 1px solid var(--il-brass); border-radius: var(--il-radius);
-  font: 500 15px/1.45 var(--il-font-body);
-}
-#guard-handset:not(#_#_#_) button:last-child { background: var(--il-enamel-800); border-color: var(--il-brass-lo); color: var(--il-parchment-2); }
-#guard-handset:not(#_#_#_) button:is(:hover, :focus-visible) { background: var(--il-enamel-700); border-color: var(--il-brass-hi); outline: none; }
-#guard-handset:not(#_#_#_) kbd { color: var(--il-brass-hi); background: #0a1614; border: 1px solid var(--il-brass-lo); border-radius: var(--il-radius); }
 
 /* ---------- conversation log ---------- */
 #ds-log {

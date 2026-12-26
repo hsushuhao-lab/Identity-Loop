@@ -45,7 +45,7 @@ for(const [prefix,x,z] of [
   ['MEMORY_M7_GUARD_0217',-12.45,2.65],
   ['first_campus_1f_elevator',-6.35,14.3],
   ['FOUND_ITEM_first_campus_1f',-11.25,10.1],
-  ['WATER_1F_LOBBY',-12.7,6.62],['WATER_1F_CLINICS',11.2,-17.7],['CLINIC_VIEWER_03',6.0,-11.1],['CLINIC_XYLOPHONE_05',8.6,-17.24]
+  ['WATER_1F_LOBBY',-12.7,6.62],['DRINKS_first_campus_1f',12.75,5.9],['WATER_1F_CLINICS',11.2,-17.7],['CLINIC_VIEWER_03',6.0,-11.1],['CHECKUP_SCALE',24.4,3.9],['CHECKUP_EYES',20.75,5.62],['CLINIC_XYLOPHONE_05',8.6,-17.24]
 ]){
   const o=zone.interactables.find(item=>item.userData.id.startsWith(prefix));
   assert(o,prefix);
