@@ -101,6 +101,13 @@ const headSections=[
   [.74,.085,.104,.084],[.84,.081,.091,.078],[.92,.065,.069,.065],
   [.975,.041,.038,.041],[1,.011,.011,.010]
 ];
+// Portraits laid over the head of somebody lying down, as parts of the picture: the middle of the face,
+// the chin, how far up one head's height goes, half the width at the chin and at the cheekbones.
+const FRONTAL={
+  'bed-404':{x:264/512,chin:370/512,rise:376/512,narrow:60/512,wide:119/512},
+  // 劉志遠, as he looks everywhere else. His hair ends below the edge of the picture.
+  monitor:{x:.536,chin:.746,rise:.861,narrow:.125,wide:.236,crown:.05}
+};
 function fittedHead(bandSide,frontal){
   const points=[],uv=[],colors=[],index=[];
   const columns=40,rows=44;
@@ -127,9 +134,11 @@ function fittedHead(bandSide,frontal){
         // Project the portrait across the cheekbones. Beyond the temples
         // use only hair and skin from the edge, never a second set of eyes.
         const across=cosine>0?sine:Math.sign(sine);
-        const hair=cosine<0&&t>.34;
-        const span=THREE.MathUtils.lerp(60,119,smooth(t,0,.38));
-        uv.push((264-across*span)/512,hair?.91:1-(370-376*t)/512);
+        // Behind the ears the picture has nothing but the room: hair, and under it the skin of the jaw.
+        const hair=cosine<0&&t>(frontal.crown?.13:.34),nape=frontal.crown&&cosine<0?.58:1;
+        const {x:middle,chin,rise,narrow,wide,crown}=frontal,down=chin-rise*t;
+        const span=THREE.MathUtils.lerp(narrow,wide,smooth(t,0,.38))*(crown?1-.55*smooth(t,.70,1):1)*nape;
+        uv.push(middle-across*span,hair?.91:1-(crown?Math.max(crown,down):down));
       }else uv.push(u,t);
       colors.push(shade,shade,shade);
       if(row<rows&&c<columns){const i=row*(columns+1)+c,k=i+columns+1;index.push(i,k,i+1,i+1,k,k+1);}
@@ -149,8 +158,8 @@ function fittedHead(bandSide,frontal){
 }
 
 export function fitPatientHead(patient,face,hair,bandSide){
-  const frontal=patient.name==='Ward404A';
-  const file=frontal?'witnesses/bed-404':bandSide<0?'patients/bay-01':'patients/ward-504b';
+  const own=patient.userData.portrait||(patient.name==='Ward404A'?'bed-404':''),frontal=FRONTAL[own];
+  const file=frontal?'witnesses/'+own:bandSide<0?'patients/bay-01':'patients/ward-504b';
   const url=`${import.meta.env?.BASE_URL||'./'}assets/characters/${file}.webp`;
   let released=false;
   face.geometry.addEventListener('dispose',()=>{released=true;});

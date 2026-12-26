@@ -63,7 +63,7 @@ export class TouchControls {
         this.points.delete(e.pointerId);
         if(type==='pointerup'&&target===canvas&&!point.dragged&&!point.multi&&performance.now()-point.started<400&&
            Math.hypot(e.clientX-point.startX,e.clientY-point.startY)<=8&&!this.navigationBlocked()&&controller.enabled){
-          if(!controller.handleTap?.(e))this.notify('請點看得見的地面或物件。門擋在前面時，先點門把或感應器。');
+          if(!controller.handleTap?.(e))this.notify('請點看得見的地面或物件。門擋在前面時，直接點門。');
           this.refresh();
         }
       });

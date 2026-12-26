@@ -165,7 +165,7 @@ export class StageSession {
   }
 }
 
-const OBJECT_VOICE = /門禁|門鎖|門牌|HIS|系統|電梯|顯示器|告示|標籤|筆記|札記|紀錄|終端|覆核台|封存層|文史館|打卡機|寄物|紙條|複寫紙|接回單|吊牌|作業簿|玻璃|胸件|筆尖|現場|觀察|操作|載入|^交班|病房$|^清晨$|^\d{3}[A-Z]?$|^提示$|^背後$|^耳後$/;
+const OBJECT_VOICE = /門禁|門鎖|門牌|HIS|系統|電梯|顯示器|告示|標籤|筆記|札記|紀錄|終端|覆核台|封存層|文史館|打卡機|寄物|紙條|複寫紙|接回單|吊牌|作業簿|玻璃|胸件|筆尖|現場|觀察|操作|載入|^交班|病房$|^清晨$|^\d{3}[A-Z]?$|^提示$|^聲音$|^背後$|^身後$|^耳後$/;
 // npc: full box and plate. self: the doctor, from the right. inner: thoughts.
 // ambient: the building. phone: handset, intercom, public address, tape.
 export function voiceOf(speaker, { photo = false } = {}) {

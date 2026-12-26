@@ -369,6 +369,16 @@
       "sha256": "e5c4bfe926a1830cd4804fcb6d728949db975e57f2d3806ec4ea0bcb2810d864"
     },
     {
+      "file": "characters/masked.webp",
+      "bytes": 11370,
+      "sha256": "c91d2cd773b972c1d9360364716959c77fcd8f5b67e61cac8c88ee29740e42b0"
+    },
+    {
+      "file": "characters/witnesses/outpatient.webp",
+      "bytes": 20396,
+      "sha256": "222972963cb9f3bd20655a520068fab2cb950ac644ccc17d0b2af7272648d192"
+    },
+    {
       "file": "artpass2/night-prints.webp",
       "bytes": 127800,
       "sha256": "282266e4e19dc790a28df57f2cdcc7fce481b57d8a868ce0766a28ffc7e040d9"

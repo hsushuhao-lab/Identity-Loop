@@ -32,7 +32,7 @@ try{
       await new Promise(resolve=>requestAnimationFrame(resolve));
       window.drawExhibit();
       c.updateRaycast();
-      return c.currentInteractable?.id??null;
+      return c.currentInteractable?.doorId??c.currentInteractable?.id??null;
     },{eye,target});
     await page.screenshot({path:out+'/'+name+'.png'});
     console.log(name,result);
@@ -51,7 +51,7 @@ try{
   }
   await load('identity=ZHOU','gallery8');
   await view('photo',[-8,1.7,0],[-11.74,1.62,0],'IDENTITY_HISTORY_GROUP_PHOTO');
-  await view('gate',[-4,1.7,0],[0,1.5,0],'BRIDGE_ACCESS_back');
+  await view('gate',[-4,1.7,0],[0,1.5,0],'BRIDGE_ACCESS');
   await view('cabinet',[-2,1.7,.29],[-2,.956,1.49],'HERITAGE_CAMERA_8F');
   await read('院史攝影室・器材借用卡');
   await page.evaluate(()=>{const q=window.__storyQA;q.gameState.setGameTime('21:17');q.worldRouter.activeZoneInstance.update();});

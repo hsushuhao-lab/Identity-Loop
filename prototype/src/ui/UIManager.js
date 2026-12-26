@@ -14,7 +14,7 @@ import { renderDutyLogStatus } from './DutyLogStatus.js';
 import {mountQuestions,speakerRole} from './AskWitness.js';
 import { nightGuardOnDuty } from '../story/NightGuardPresence.js';
 
-import {setPortrait} from './DialoguePortrait.js';
+import {SELF,setPortrait} from './DialoguePortrait.js';
 import {dialogueStage} from './DialogueStage.js';
 import {rosterPage} from './RosterPage.js';
 import {witnessesByName} from '../story/NightInterviews.js';
@@ -475,7 +475,8 @@ export class UIManager {
     const showGuard=speaker==='王世榮'||(speaker==='警衛'&&nightGuardOnDuty(context?.step));
     const witness=witnessesByName.get(speaker);
     const photoSpeaker=secondGuard?'趙志成':showGuard?'王世榮':speaker==='警衛'?'趙志成':speaker;
-    setPortrait(portrait,photoSpeaker,sequence?7:undefined);
+    // Somebody without a picture gets the plain outline, never the player's own.
+    setPortrait(portrait,photoSpeaker);
     const action=this.subtitleEl.querySelector('.subtitle-action');
     action.hidden=!sequence;
     this.subtitleEl.classList?.toggle?.('dialogue-clickable',Boolean(sequence));
@@ -1119,7 +1120,7 @@ export class UIManager {
     help.querySelector('p').textContent=hint||'';
     if(primary)primary.textContent=primaryText;
     if(secondary)secondary.textContent=secondaryText;
-    setPortrait(document.getElementById('choice-portrait'),conversation?title:'',conversation?7:undefined);
+    setPortrait(document.getElementById('choice-portrait'),conversation?title:'',conversation?SELF:undefined);
     if(this.shiftManager){
       mountQuestions(this.storyChoiceModal.querySelector('.bed33-form-body'),this.shiftManager,conversation&&!required?speakerRole(title):null);
       this.storyChoiceModal.querySelector('.bed33-form').scrollTop=0;

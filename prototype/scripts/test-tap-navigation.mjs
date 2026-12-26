@@ -110,6 +110,14 @@ test('interactive and irreversible targets are approached but require explicit i
   assert(f.c.handleTap(f.pointEvent([0,1,2])));f.tick(250);assert(f.c.position.z>3.2&&f.c.position.z<3.8);assert.equal(f.c.autoMoveTarget,null);assert.equal(f.calls,0);assert.equal(f.c.currentInteractable,item.userData);
   f.c.interact();assert.equal(f.calls,1);
 });
+test('a tap on a door or a lift walks up to it and opens it, once',()=>{
+  const f=fixture(),leaf=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.3,.1),new THREE.MeshBasicMaterial());leaf.position.set(0,1.2,2);leaf.userData={interactable:true,doorLeaf:true,id:'WARD_leaf_1',type:'access_door'};f.root.add(leaf);f.c.interactables.push(leaf);
+  assert(f.c.handleTap(f.pointEvent([.2,1.3,2])));f.tick(5);assert.equal(f.calls,0,'not from across the hall');
+  f.tick(250);assert.equal(f.calls,1);assert(f.c.position.z>3.6&&f.c.position.z<4.4);assert.equal(f.c.autoMoveTarget,null);f.tick(120);assert.equal(f.calls,1);
+  // Close enough already: at once. Called off on the way: not at all.
+  assert(f.c.handleTap(f.pointEvent([-.2,1.3,2])));f.tick(2);assert.equal(f.calls,2);
+  f.c.teleport(0,1.7,8,0);assert(f.c.handleTap(f.pointEvent([0,1.3,2])));f.tick(5);f.c.keys.forward=true;f.tick(1);f.c.keys.forward=false;f.tick(200);assert.equal(f.calls,2);
+});
 test('removed targets, disabled controls, blockers, manual keys and resets cancel movement',()=>{
   for(const cancel of [f=>{f.c.enabled=false;},f=>{f.c.tapNavigationBlocked=()=>true;},f=>{f.c.keys.forward=true;},f=>f.c.resetInput()]){
     const f=fixture();assert(f.c.handleTap(f.pointEvent([0,0,2])));cancel(f);f.tick(1);assert.equal(f.c.autoMoveTarget,null);

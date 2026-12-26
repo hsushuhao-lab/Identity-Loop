@@ -45,6 +45,7 @@ if(getMaterials()!==getMaterials()||materialForSurface('wall',3,2)!==materialFor
 for(const file of (await readdir(new URL('textures/opening/',assets))).sort()) await record('textures/opening/'+file);
 await record('artpass2/night-enamels.webp');
 await record('characters/xiaoman.webp');
+for(const file of ['masked','witnesses/outpatient'])await record('characters/'+file+'.webp');
 for(const file of ['night-prints','heritage-portraits','enamel-boards','reservoir-dusk','reservoir-east','guard-rest-reservoir','night-wear-atlas','administration-reservoir'])await record('artpass2/'+file+'.webp');
 for(const file of ['night-guard','night-desk'])await record('characters/security/'+file+'.webp');
 for(const file of ['bay-01','ward-504b'])await record('characters/patients/'+file+'.webp');

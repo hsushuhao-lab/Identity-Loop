@@ -512,7 +512,7 @@ export class FirstCampus2FER {
     const add=(material,position,size)=>solid(this.art,material,position,size);
     wallTrim(this.zoneGroup,m);
     this.janeDoePatient=new THREE.Group();
-    this.janeDoePatient.name='ER_UnknownMale_ObservationPatient';
+    this.janeDoePatient.name='ER_UnknownMale_ObservationPatient';this.janeDoePatient.userData.portrait='monitor';
     this.janeDoePatient.position.set(10.5,.83,7.5);
     this.janeDoePatient.visible=false;
     this.zoneGroup.add(this.janeDoePatient);

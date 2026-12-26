@@ -3,7 +3,8 @@ import { travel } from '../../art/DoorTravel.js';
 import { solid } from '../../art/ArtDetails.js';
 import { SignAnchor } from './SignAnchor.js';
 
-/** A pocket-sliding, normally closed staff door. Geometry and collision share the aperture. */
+/** A pocket-sliding, normally closed staff door. Geometry and collision share the aperture.
+    The whole door is pressed, not the reader beside it: nobody has to find the small light first. */
 export class AccessDoor {
   constructor(zone, {id, x, z, yaw=0, width=2.4, title='感應門禁', material, portal=null, readers=true, readerSide=1, readerInset=0, portalFace=0, signDepth=.119, signSide=portalFace||1, signY=2.69}) {
     this.zone=zone; this.id=id; this.portal=portal; this.width=width; this.readerSide=readerSide;this.usesReader=readers;
@@ -18,8 +19,8 @@ export class AccessDoor {
     this.leaves=[-1,1].map(side=>{
       const leaf=solid(this.root,material||m.metal,[side*width/4,1.175,0],[width/2,2.35,.10]);
       if(!readers)solid(leaf,m.stainless,[-side*.14,-.12,-.07],[.035,.34,.05]);
-      leaf.userData={interactable:!portal&&!readers,id:`${id}_leaf_${side}`,type:'access_door',doorId:id,label:`開啟${title}`};
-      if(!portal&&!readers) zone.interactables.push(leaf);
+      leaf.userData={interactable:true,doorLeaf:true,id:`${id}_leaf_${side}`,type:'access_door',doorId:id,label:`開啟${title}`};
+      zone.interactables.push(leaf);
       return leaf;
     });
     this.readers=[];
@@ -61,14 +62,13 @@ export class AccessDoor {
   }
   setClosed(closed) {
     this.closed=closed;
-    for(const leaf of this.leaves)leaf.tapDoorHandles=closed?this.readers.filter(panel=>panel.userData.interactable):null;
     const was=this.leaves.map(leaf=>leaf.position.x);
     this.leaves.forEach((leaf,i)=>{leaf.position.x=(i===0?-1:1)*(closed?this.width/4:this.width*.75);});
     const i=this.zone.colliders.indexOf(this.closedBox);
     if(closed&&i<0)this.zone.colliders.push(this.closedBox);
     if(!closed&&i>=0)this.zone.colliders.splice(i,1);
-    const label=closed?(this.usesReader?'使用門邊讀卡機開門':'用鑰匙開門'):'關門';
-    for(const panel of this.readers)panel.userData.label=label;
+    const label=closed?(this.usesReader?'刷卡開門':'用鑰匙開門'):'關門';
+    for(const part of [...this.leaves,...this.readers])part.userData.label=label;
     if(this.readerSensor)this.readerSensor.userData.label=label;
     travel(this.zone,this.leaves.map((leaf,k)=>[leaf.position,'x',was[k]]),!closed);
     this.root.updateWorldMatrix(true,true);
