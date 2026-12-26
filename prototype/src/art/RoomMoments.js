@@ -1,0 +1,274 @@
+// RoomMoments.js - every room answers something. One press sets off a few seconds of one small
+// thing: a tray that slides out by itself, footprints that light up with nobody on the mat, a
+// shadow behind the glass of the isolation room. One line is said, nothing is asked back, the
+// player can walk on at any time, and afterwards everything lies as it did.
+//
+// None of this is a fright: it works with the frights switched off. With reduced motion the
+// thing is simply seen in its state, and later is back. The clock is the frame's; there are no
+// timers, so a floor that is left takes its moments with it.
+import * as THREE from 'three';
+import {addModel} from './NightFurnishings.js';
+import {printed} from './LiftLanding.js';
+import * as A from './ActivityKit.js';
+import * as S from '../audio/RoomSounds.js';
+
+const H=Math.PI/2,P=Math.PI;
+const clamp=v=>Math.min(1,Math.max(0,v)),ramp=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u);};
+/** Up between a and b, down again between c and d. */
+const swell=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
+
+export class RoomMoments{
+  constructor(zone){this.zone=zone;this.list=new Map();this.calm=false;}
+  /** object: what is looked at and pressed. play(t,n) puts everything where it is t seconds after the
+      press, n counts the presses; it must be at rest at t 0 and at t long. hold: the second that shows it best. */
+  add(object,{id,label,long=4,hold=long*.5,when=0,say,sound,play,label2}){
+    const data={interactable:true,type:'room_fixture',act:'moment',id:'MOMENT_'+id,label};
+    object.userData={...(object.userData.footprint?{footprint:object.userData.footprint}:{}),...data};
+    this.zone.interactables.push(object);
+    const moment={id:data.id,object,long,hold,when,say:[say].flat(),sound,play,label,label2,n:0,t:-1};
+    this.list.set(data.id,moment);play(0,0);return moment;
+  }
+  use(id,{sound,ui}={}){
+    const m=this.list.get(id);if(!m||m.t>=0)return '';
+    m.n++;m.t=0;m.ui=ui;m.text=m.say[(m.n-1)%m.say.length];m.told=false;
+    const point=m.object.getWorldPosition(new THREE.Vector3());point.y=Math.max(point.y,1);m.sound?.(sound,point,m.n);
+    if(m.when<=0||this.calm)this.tell(m);
+    this.show(m);return m.text;
+  }
+  tell(m){if(m.told)return;m.told=true;m.ui?.showSubtitle?.('內心',m.text,Math.max(3600,1400+m.text.length*110));m.ui=null;}
+  show(m){m.play(this.calm&&m.t<m.long?m.hold:m.t,m.n);}
+  update(dt,{calm=false}={}){
+    this.calm=calm;
+    for(const m of this.list.values()){
+      if(m.t<0)continue;
+      m.t+=dt;if(m.t>=m.when)this.tell(m);
+      if(m.t>=m.long){m.play(m.long,m.n);m.t=-1;if(m.label2)m.object.userData.label=m.n%2?m.label2:m.label;}
+      else this.show(m);
+    }
+  }
+  get busy(){return [...this.list.values()].some(m=>m.t>=0);}
+}
+
+// ---- pieces ----------------------------------------------------------------------------------------------
+/** A thing that will move; never merged with the furniture round it and in nobody's way. */
+function piece(root,kind,build,x,y,z,yaw=0){
+  const model=addModel(root,'moment-'+kind,build);model.name='Moment_'+kind;model.position.set(x,y,z);model.rotation.y=yaw;model.userData.moves=true;model.castShadow=false;return model;
+}
+const sheets=new Map();
+/** A printed light: a screen, a shadow, a lamp that is on. Hidden until it is wanted. */
+function glow(root,key,w,h,draw,wide,tall,x,y,z,yaw=0,pitch=0){
+  if(!sheets.has(key)){const map=printed(w,h,draw);map.userData.sharedAsset=true;sheets.set(key,map);}
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(wide,tall),new THREE.MeshBasicMaterial({map:sheets.get(key),transparent:true,depthWrite:false}));
+  mesh.position.set(x,y,z);mesh.rotation.set(pitch,yaw,0,'YXZ');mesh.name='Moment_'+key;mesh.raycast=()=>{};mesh.visible=false;mesh.renderOrder=3;root.add(mesh);return mesh;
+}
+const lit=(mesh,level)=>{mesh.visible=level>.01;mesh.material.opacity=clamp(level);};
+const grey=(c,w,h,n,a)=>{for(let i=0;i<n;i++){const v=60+(i*37)%150;c.fillStyle=`rgba(${v},${v+8},${v+4},${a})`;c.fillRect((i*53)%w,(i*29)%h,3+i%7,1+i%2);}};
+const near=(zone,name,x,z)=>{let best=null,least=1.2;zone.zoneGroup.traverse(o=>{if(o.name!==name)return;const p=o.getWorldPosition(new THREE.Vector3()),d=Math.hypot(p.x-x,p.z-z);if(d<least){least=d;best=o;}});return best;};
+const corridorPicture=(c,w,h,plate)=>{
+  c.fillStyle='#1b2a28';c.fillRect(0,0,w,h);c.fillStyle='#2f4440';c.beginPath();c.moveTo(0,0);c.lineTo(w*.38,h*.34);c.lineTo(w*.38,h*.70);c.lineTo(0,h);c.fill();c.beginPath();c.moveTo(w,0);c.lineTo(w*.62,h*.34);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();
+  c.fillStyle='#55685f';c.beginPath();c.moveTo(0,h);c.lineTo(w*.38,h*.70);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();c.fillStyle='#8a9a86';c.fillRect(w*.42,h*.38,w*.16,h*.32);c.fillStyle='#0e1716';c.fillRect(w*.44,h*.41,w*.12,h*.29);
+  c.fillStyle='#f3d58a';c.fillRect(w*.44,h*.695,w*.12,h*.012);c.fillStyle='#e6dfc4';c.fillRect(w*.455,h*.355,w*.09,h*.05);c.fillStyle='#22332e';c.font=`bold ${Math.round(h*.045)}px sans-serif`;c.textAlign='center';c.fillText(plate,w*.5,h*.395);c.textAlign='left';
+};
+const bedPicture=(c,w,h)=>{
+  c.fillStyle='#c6cbb6';c.fillRect(0,0,w,h);c.fillStyle='#98a08d';c.fillRect(0,h*.62,w,h*.38);c.fillStyle='#4a5148';c.fillRect(w*.16,h*.30,w*.03,h*.46);c.fillRect(w*.80,h*.40,w*.03,h*.36);c.fillStyle='#e6e4d2';c.fillRect(w*.19,h*.50,w*.61,h*.12);c.fillStyle='#d3d2be';c.beginPath();c.ellipse(w*.28,h*.48,w*.08,h*.05,0,0,7);c.fill();c.fillStyle='#7a8073';c.fillRect(w*.19,h*.62,w*.61,h*.03);
+};
+
+// ---- the rooms, by the id of the wing -----------------------------------------------------------------------
+const ROOMS={
+  '1f_shop'(w,m){
+    const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.40,.235,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.30,.17,.004,0x0f1413);s.of('metal');s.box(.17,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.155,13.54,-H);
+    const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.29,.16,15.930,1.155,13.52,-H);
+    m.add(door,{id:'SHOP_OVEN',label:'按一下微波爐',long:4.6,hold:2,when:3.0,say:['微波爐叮了一聲。盤子上貼著 409，沒有寫是誰的。','又熱了一次。這盤飯，今晚沒有人來拿。'],sound:(s,p)=>{S.motorSound(s,p,2.8);S.bellSound(s,p,1320,1.4);},play:t=>lit(light,swell(t,.05,.2,3.9,4.5))});
+  },
+  '1f_kitchen'(w,m){
+    for(const [i,x] of [21.35,22.05,22.75,24.35].entries()){const tray=piece(w.group,'tray-named',A.mealTray,x,.872,12.35);tray.userData.moves=i<0;}
+    const tray=piece(w.group,'tray-blank',s=>A.mealTray(s,false),25.35,.872,12.35),button=piece(w.group,'line-button',s=>{s.of('metal');s.box(0,0,0,.20,.13,.05,0x59645d);s.of('paint');s.cylinder(-.045,0,.03,.028,.028,.02,0x4c6b45,H);s.cylinder(.045,0,.03,.028,.028,.02,0x8d2f2b,H);s.of();},21.6,.79,12.70);
+    m.add(button,{id:'KITCHEN_LINE',label:'按一下輸送台的鈕',long:9,hold:4,when:1.6,say:['三十二份都有名條。第三十三份自己滑出來，夾子是空的。','又是那一份。沒有名字，飯還是熱的。'],sound:(s,p)=>{S.clickSound(s,p);S.slideSound(s,p,2.6);},play:t=>{tray.position.x=25.35-1.8*(ramp(t,.4,3)-ramp(t,6.6,8.8));}});
+  },
+  '1f_prayer'(w,m){
+    const bowl=piece(w.group,'bowl',s=>{s.of('cloth');s.cylinder(0,.018,0,.085,.095,.036,0x66352c,0,0,18);s.of('metal');s.lathe(0,.036,0,[[.03,0],[.075,.02],[.092,.07],[.088,.10],[.082,.10],[.084,.068],[.06,.022],[0,.012]],0x9c8450,undefined,22);s.of('wood');s.box(.15,.02,.03,.17,.018,.018,0x4a3528,0,.4);s.of();},1.3,.982,10.32,H);
+    const flame=glow(w.group,'flame',64,96,c=>{const g=c.createRadialGradient(32,60,3,32,56,40);g?.addColorStop?.(0,'rgba(255,236,176,1)');g?.addColorStop?.(.35,'rgba(255,176,78,.75)');g?.addColorStop?.(1,'rgba(255,140,40,0)');c.fillStyle=g||'rgba(255,176,78,.5)';c.fillRect(0,0,64,96);},.20,.30,3.7,.80,9.22);
+    m.add(bowl,{id:'PRAYER_BOWL',label:'輕輕敲一下磬',long:5.2,hold:2,when:1.2,say:['聲音很長。沒有名字的那盞燈，晃了一下。','我站到聲音停。那盞燈還亮著。'],sound:(s,p)=>S.bellSound(s,p,523,4.6),play:t=>{lit(flame,swell(t,.9,1.6,3.4,5)*(.75+.25*Math.sin(t*9)));flame.position.x=3.7+.015*Math.sin(t*7)*swell(t,.9,1.6,3.4,5);}});
+  },
+  '1f_musalla'(w,m){
+    const rack=w.group.getObjectByName('Wing_ShoeRack'),pair=piece(w.group,'shoes',A.shoes,-1.2,0,16.95,P);
+    m.add(rack,{id:'MUSALLA_SHOES',label:'把鞋脫下來，放上架',label2:'把鞋穿回去',long:2.2,hold:2.2,say:['我把鞋放上架。地毯比走廊暖，也安靜。','我把鞋穿好，把架子扶正。'],sound:(s,p)=>S.knockSound(s,p,[.9,1.0],120),
+      play:(t,n)=>{const on=n%2===1,u=n?ramp(t,.1,1.4):0,k=on?u:1-u;pair.visible=n>0&&(on||t<2.1);pair.position.set(-1.2-.18*k,.004+.378*k+.16*Math.sin(P*k),16.95-.51*k);}});
+    const basin=w.group.getObjectByName('Wing_FootBasin'),water=piece(w.group,'water',s=>{s.of('lamp');s.cylinder(0,-.24,0,.010,.007,.48,0x8fb0b2,0,0,8);s.of();},.28,.70,17.8);
+    m.add(basin,{id:'MUSALLA_WATER',label:'開水，把手洗乾淨',long:3.2,hold:1.4,say:['水是溫的。我把手洗乾淨，把水關緊。'],sound:(s,p)=>S.waterSound(s,p,{alone:true}),play:t=>{const k=swell(t,.05,.3,2.6,3);water.visible=k>.02;water.scale.set(k,Math.max(.02,ramp(t,.05,.3)),k);}});
+  },
+  '1f_records'(w,m){
+    const shelf=near(w.zone,'RecordsShelf',-20.35,-3.3);if(!shelf)return;const home=shelf.position.z;
+    m.add(shelf,{id:'RECORDS_SHELF',label:'轉一下密集櫃的手輪',long:6.5,hold:3,when:1.7,say:['櫃子自己滑開一掌寬，停在 0217 那一格。那一格是空的。','同一格。灰塵上有個四方的印子，病歷被抽走了。'],sound:(s,p)=>S.slideSound(s,p,1.6),play:t=>{shelf.position.z=home-.17*(ramp(t,.1,1.7)-ramp(t,4.8,6.4));}});
+  },
+  '2f_radiology'(w,m){
+    const desk=w.group.getObjectByName('Wing_control-desk');if(!desk||desk.userData.interactable)return;
+    const red=glow(w.group,'xray-on',160,64,c=>{c.fillStyle='#5a0f0a';c.fillRect(0,0,160,64);c.fillStyle='#ff5a3c';c.fillRect(6,6,148,52);c.fillStyle='#2a0705';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText('曝光中',80,43);},.42,.17,-6.80,2.42,-7.65,H);
+    m.add(desk,{id:'XRAY_BUTTON',label:'按一下曝光鈕',long:4,hold:1.5,when:2.2,say:['紅燈亮了三秒。檯上沒有人，底片匣裡多了一張。','又亮了三秒。機器記的編號是 0217。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,2.6);},play:t=>lit(red,swell(t,.2,.3,3.1,3.3))});
+  },
+  '3f_library'(w,m){
+    const drawer=piece(w.group,'card-drawer',s=>{s.of('wood');s.box(0,0,0,.21,.15,.018,0x8a6d4b);s.box(0,-.055,-.17,.18,.012,.32,0x76543b);for(const e of [-1,1])s.box(e*.09,-.01,-.17,.010,.10,.32,0x76543b);s.of('metal');s.box(0,-.03,.014,.04,.016,.022,0x9c8450);s.of('plain');s.box(0,.028,.010,.09,.035,.004,0xc4bda6);for(let i=0;i<9;i++)s.box(0,.012,-.05-i*.028,.16,.10,.004,i===6?0x7d3b31:0xc4bda6);s.of();},-12.71,.80,-.89,-H);
+    const home=drawer.position.x;
+    m.add(drawer,{id:'LIBRARY_DRAWER',label:'拉一下目錄櫃的抽屜',long:5.5,hold:2.5,when:1.2,say:['抽屜自己滑出來，停在「不詳」。後面一張卡都沒有。','還是「不詳」。那張紅卡的邊角被翻得很舊。'],sound:(s,p)=>S.slideSound(s,p,.9),play:t=>{drawer.position.x=home-.30*(ramp(t,.1,1)-ramp(t,4.2,5.4));}});
+  },
+  '3f_reading'(w,m){
+    const stand=w.group.getObjectByName('Wing_BookStand'),book=new THREE.Group();book.name='Moment_BookPlace';book.position.set(-26.35,1.055,-2.45);book.rotation.set(.32,-H,0,'YXZ');w.group.add(book);
+    piece(book,'book-back',s=>{s.of('cloth');s.box(.15,.006,0,.30,.012,.40,0x5a2f2a);s.of('plain');s.box(.145,.026,0,.28,.028,.375,0xd8ccaa);for(let i=0;i<11;i++)s.box(.15,.0405,-.13+i*.026,.20-.05*(i%4===3),.0008,.005,0x59503f);s.box(.225,.0405,.165,.05,.0008,.012,0x59503f);s.of();},-.0,0,0);
+    const cover=piece(book,'book-cover',s=>{s.of('cloth');s.box(.15,0,0,.30,.012,.40,0x5a2f2a);s.box(0,0,0,.03,.014,.40,0x4a2622);s.of('plain');s.box(.145,-.012,0,.28,.014,.375,0xd8ccaa);s.of();},0,.048,0);
+    const leaves=[0,1,2,3].map(i=>piece(book,'book-leaf',s=>{s.of('plain');s.box(.142,0,0,.272,.0015,.37,0xe0d6b8);for(let k=0;k<11;k++)for(const e of [-1,1])s.box(.145,e*.0012,-.13+k*.026,.20-.05*(k%3===2),.0006,.005,0x6b614c);s.of();},0,.044+i*.0006,0));
+    m.add(stand,{id:'READING_BOOK',label:'碰一下架上的大書',long:13,hold:6,when:2.3,say:['書自己翻開，停在第 217 頁。借閱卡最後一格沒有名字。','同一頁。有人在空格旁邊寫：「問過了嗎？」'],sound:(s,p)=>S.pagesSound(s,p),
+      play:t=>{const shut=1-ramp(t,11,12.8);cover.rotation.z=P*.985*ramp(t,.1,.8)*shut;leaves.forEach((leaf,i)=>{leaf.rotation.z=P*(.975-.012*i)*ramp(t,.55+i*.32,1.15+i*.32)*shut;leaf.position.y=.044+.0008*i;});}});
+    const reader=w.group.getObjectByName('Wing_FilmReader'),film=glow(w.group,'film-strip',512,384,c=>{bedPicture(c,512,384);c.fillStyle='rgba(20,30,28,.28)';c.fillRect(0,0,512,384);c.fillStyle='#22302c';c.fillRect(0,0,512,46);c.fillStyle='#d9d6c0';c.font='bold 30px sans-serif';c.fillText('十月十二日　四樓',20,34);c.strokeStyle='#7a3a2c';c.lineWidth=5;c.strokeRect(392,128,84,54);},.50,.40,-26.90,1.12,3.080,P);
+    m.add(reader,{id:'READING_FILM',label:'搖一下縮微膠卷',long:7,hold:4,when:2.4,say:['膠卷自己往前跑，停在十月十二日。照片裡的床沒有號碼。','床頭的號碼框是空的。拍照的人也看見了，沒有寫。'],sound:(s,p)=>{S.motorSound(s,p,2.2);S.clickSound(s,p);},play:t=>{lit(film,swell(t,.1,.3,6.3,6.9)*(t<2.2?.55+.35*Math.sin(t*40):1));film.position.y=1.12+(t<2.2&&t>0?.012*Math.sin(t*31):0);}});
+  },
+  '3f_classroom'(w,m){
+    const lamp=w.group.getObjectByName('Wing_projector'),slide=glow(w.group,'slide',640,464,c=>{bedPicture(c,640,464);c.fillStyle='#2a332e';c.font='bold 54px sans-serif';c.fillText('409-A',40,86);c.font='28px sans-serif';c.fillText('病人：',40,130);c.fillStyle='rgba(255,240,196,.22)';c.fillRect(0,0,640,464);},1.98,1.43,23.700,1.75,7.1,-H);
+    m.add(lamp,{id:'CLASS_SLIDE',label:'打開投影機',long:8,hold:3,when:1.0,say:['投影片是一張空床，床頭寫 409-A。病人那一行沒有字。','下一張還是它。整盤投影片都是這張床。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3.5);},play:t=>lit(slide,swell(t,.2,.7,7,7.8)*(t<1?.6+.4*Math.sin(t*46):.92))});
+  },
+  '4f_therapy'(w,m){
+    const ball=piece(w.group,'gym-ball',s=>{s.of('rubber');s.oval(0,0,0,.27,.27,.27,0x3f6473);s.ring(0,0,0,.269,.004,0x2c4a57);s.ring(0,0,0,.269,.004,0x2c4a57,0,H);s.of();},18.5,.27,-6.75);
+    m.add(ball,{id:'THERAPY_BALL',label:'推一下復健球',long:6.4,hold:3.2,when:3.4,say:['球滾到牆邊，停了一會兒，又自己滾回我腳邊。','又滾回來。推它的力氣，跟我用的一樣。'],sound:(s,p)=>S.ballSound(s,p,[0,2.3,2.5]),play:t=>{const u=ramp(t,.05,2.4)-ramp(t,3.3,6.2);ball.position.x=18.5-4.4*u;ball.rotation.z=4.4*u/.27;}});
+  },
+  '4f_pt'(w,m){
+    const button=piece(w.group,'mat-button',s=>{s.of('metal');s.box(0,0,0,.24,.10,.16,0x59645d);s.of('paint');s.cylinder(0,.056,.02,.045,.045,.03,0x4c6b45);s.of();},24.19,.97,-4.89,0);
+    const foot=c=>{c.fillStyle='#bfe8c4';c.beginPath();c.ellipse(40,94,21,31,0,0,7);c.fill();c.beginPath();c.ellipse(43,42,27,31,0,0,7);c.fill();c.fillRect(27,40,26,56);for(let i=0;i<5;i++){c.beginPath();c.arc(17+i*12,14-(i===2?4:0)-(i===1||i===3?2:0)+(i===0?-3:0)+i*1.2,i===0?9:6.5,0,7);c.fill();}};
+    const steps=Array.from({length:7},(_,i)=>{const mesh=glow(w.group,'bare-foot',80,136,foot,.12,.27,24.55+(i%2?.13:-.13),.021,1.0-i*.80,0,-H);mesh.scale.x=i%2?1:-1;return mesh;});
+    m.add(button,{id:'GAIT_MAT',label:'打開步態踏墊',long:7.4,hold:4.2,when:3.6,say:['沒有人踩，踏墊自己亮了。光腳，七步，走到門口就停。','同樣七步。右腳比較輕，像是拖著東西。'],sound:(s,p)=>S.knockSound(s,p,[.6,1.1,1.6,2.1,2.6,3.1,3.6],70),play:t=>steps.forEach((mesh,i)=>lit(mesh,swell(t,.55+i*.5,.7+i*.5,5.2+i*.12,6.4+i*.12)*(i%2?.75:1)))});
+  },
+  '4f_ot'(w,m){
+    const tray=w.group.getObjectByName('Wing_SandTray');
+    const figures=['0','2','1','7'].map((n,i)=>glow(w.group,'sand-'+n,96,144,c=>{c.lineCap='round';c.font='bold 124px serif';c.textAlign='center';c.fillStyle='rgba(74,58,34,.55)';c.fillText(n,50,116);c.fillStyle='rgba(58,44,24,.85)';c.fillText(n,48,113);c.textAlign='left';},.20,.30,14.2,.8335,-11.2+.36-i*.24,H,-H));
+    m.add(tray,{id:'OT_SAND',label:'把練字的沙盤抹平',long:8,hold:4.4,when:3.0,say:['沙上自己凹出四個數字：0217。沒有人教他寫名字。','我抹平，它又寫了一次。寫到最後一筆，停很久。'],sound:(s,p)=>S.slideSound(s,p,.5),play:t=>figures.forEach((mesh,i)=>lit(mesh,swell(t,.9+i*.6,1.5+i*.6,6.2,7.8)))});
+  },
+  '8f_history'(w,m){
+    const machine=w.group.getObjectByName('Wing_exhibit-typewriter');if(!machine)return;const x=machine.position.x,z=machine.position.z,y=machine.position.y;
+    const keys=[0,1,2].map(i=>piece(w.group,'type-key',s=>{s.of('metal');s.cylinder(0,0,0,.0155,.0155,.018,0xd9d8c9,0,0,12);s.of();},x-.12+i*.08,y+.166,z+.105)),roll=piece(w.group,'type-roll',s=>{s.of('rubber');s.cylinder(0,0,0,.039,.039,.42,0x1d2422,0,H,16);s.of('metal');for(const e of [-1,1])s.cylinder(e*.235,0,0,.03,.03,.03,0xa9b1ab,0,H,12);s.of();},x,y+.2,z-.1);
+    m.add(machine,{id:'HISTORY_TYPEWRITER',label:'看著那台打字機',long:4.6,hold:2.2,when:2.0,say:['鍵自己壓下去三次。紙上打著「不詳男」，後面空了一格。','又打了三個字。那一格還是空的，它在等。'],sound:(s,p)=>S.typeSound(s,p,[.3,.9,1.5]),play:t=>{keys.forEach((key,i)=>{key.position.y=y+.166-.014*swell(t,.25+i*.6,.32+i*.6,.36+i*.6,.5+i*.6);});roll.position.x=x-.018*(ramp(t,.35,.45)+ramp(t,.95,1.05)+ramp(t,1.55,1.65))+.054*ramp(t,3.8,4.4);}});
+  },
+  '8f_auditorium'(w,m){
+    const piano=w.group.getObjectByName('Wing_piano');if(!piano)return;
+    const keys=[-.35,-.1,.05,.2].map(k=>piece(w.group,'piano-key',s=>{s.of('plain');s.box(0,0,0,.046,.016,.15,0xd8ccaa);s.of();},-12.62-.37,.762,-6.6+k,-H));
+    m.add(piano,{id:'HALL_PIANO',label:'按一下琴鍵',long:4.4,hold:1.6,when:2.3,say:['我按了一個音，它自己往下接了三個。第四個沒有來。','同一段。少的那個音，像在等人補上。'],sound:(s,p)=>S.keysSound(s,p),play:t=>keys.forEach((key,i)=>{const at=[0,.9,1.5,2.1][i];key.position.y=.762-.010*swell(t,at+.01,at+.06,at+.35,at+.5);})});
+  },
+  '8f_garden'(w,m){
+    const valve=w.group.getObjectByName('Wing_WaterValve'),heads=[[-23.4,10.2],[-21.4,5.9],[-25.9,8.0]];
+    const fans=heads.map(([x,z])=>piece(w.group,'spray',s=>{s.of('lamp');for(let i=0;i<22;i++){const a=i*.2856,r=.95+.25*((i*7)%5)/5,p=[];for(let k=0;k<=5;k++){const u=k/5;p.push([Math.cos(a)*r*u,.02+1.05*u*(1.25-u)*1.6-.02*u,Math.sin(a)*r*u]);}s.tube(p,.0035,0x7f9aa0,5);}s.of();},x,.27,z));
+    const wet=glow(w.group,'dry-shape',512,512,c=>{
+      const g=c.createRadialGradient(256,256,60,256,256,254);g?.addColorStop?.(0,'rgba(8,14,16,.74)');g?.addColorStop?.(.72,'rgba(8,14,16,.66)');g?.addColorStop?.(1,'rgba(8,14,16,0)');c.fillStyle=g||'rgba(8,14,16,.6)';c.fillRect(0,0,512,512);
+      // Somebody lay there: head, trunk, arms, legs stay dry.
+      c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,1)';c.strokeStyle='rgba(0,0,0,1)';c.lineCap='round';c.beginPath();c.ellipse(256,120,27,33,0,0,7);c.fill();c.beginPath();c.ellipse(256,218,50,74,0,0,7);c.fill();c.lineWidth=27;for(const e of [-1,1]){c.beginPath();c.moveTo(256+e*40,172);c.lineTo(256+e*66,250);c.lineTo(256+e*56,312);c.stroke();c.lineWidth=33;c.beginPath();c.moveTo(256+e*22,276);c.lineTo(256+e*28,408);c.stroke();c.lineWidth=27;}c.globalCompositeOperation='source-over';
+    },2.7,2.7,-19.2,.030,6.75,-H,-H);
+    m.add(valve,{id:'GARDEN_VALVE',label:'轉一下花園的水閥',long:16,hold:7,when:4.4,say:['水停了。石板上有一塊沒有濕，是一個人躺著的形狀。','同一個地方，又乾了一塊。我繞過去，沒有踩。'],sound:(s,p)=>S.spraySound(s,p,3.6),
+      play:t=>{const k=swell(t,.3,1,3.5,4.2);fans.forEach((fan,i)=>{fan.visible=k>.02;fan.scale.set(.4+.6*k,Math.max(.02,k),.4+.6*k);fan.rotation.y=t*1.5+i*2;});lit(wet,swell(t,1.2,4,12,15.8));}});
+  },
+  'bridge_lookout'(w,m){
+    const table=w.group.getObjectByName('Wing_lookout-table');if(!table)return;
+    const lamps=Array.from({length:6},(_,i)=>{const k=-.5+i*.2,mesh=piece(w.group,'map-lamp-'+(i===5?'red':'warm'),s=>{s.of('lamp');s.oval(0,0,0,.020,.016,.020,i===5?0xd8452a:0xf0c668);s.of();},32.7-k,1.018-.04,6.72-.20);mesh.visible=false;return mesh;});
+    m.add(table,{id:'LOOKOUT_LAMPS',label:'按亮說明台上的燈',long:7,hold:4,when:3.2,say:['燈從一樓亮到八樓。最後那顆沒有標名字，一直閃。','沒有名字的那顆，在四樓最邊邊。'],sound:(s,p)=>S.knockSound(s,p,[.3,.8,1.3,1.8,2.3,2.8],620),play:t=>lamps.forEach((lamp,i)=>{lamp.visible=t>.3+i*.5&&t<6.4&&(i<5||Math.sin(t*7)>-.2);})});
+  },
+  's1_shuttle'(w,m){
+    const bell=piece(w.group,'counter-bell',s=>{s.of('metal');s.cylinder(0,.012,0,.06,.065,.024,0x2b3230);s.lathe(0,.024,0,[[.055,0],[.05,.03],[.025,.05],[0,.055]],0xb69961,undefined,18);s.cylinder(0,.085,0,.008,.008,.02,0x9c8450);s.of();},58.95,1.06,-4.42),ticket=piece(w.group,'ticket',s=>{s.of('plain');s.box(0,0,.06,.09,.002,.13,0xd8ccaa);s.box(0,.0012,.04,.06,.001,.008,0x4b4a40);s.box(0,.0012,.07,.05,.001,.006,0x4b4a40);s.box(0,.0012,.10,.06,.001,.012,0x8d3b30);s.of();},58.3,1.075,-4.44);
+    m.add(bell,{id:'SHUTTLE_BELL',label:'按一下票口的鈴',long:7,hold:3,when:1.8,say:['票自己吐出來：094，乘客一名。姓名那一格沒有印。','又一張 094。背面有人寫：車上沒有人問他。'],sound:(s,p)=>{S.bellSound(s,p,1480,1.6);S.typeSound(s,p,[.9,1.05,1.2]);},play:t=>{const k=ramp(t,.9,1.5)-ramp(t,5.8,6.8);ticket.visible=k>.02;ticket.position.z=-4.50+.17*k;}});
+  },
+  's1_laundry'(w,m){
+    const washer=near(w.zone,'Wing_washer',82.5,-7.25);if(!washer)return;
+    const drum=piece(w.group,'drum',s=>{s.of('rubber');s.cylinder(0,0,0,.275,.275,.012,0x141a19,H,0,28);s.of('metal');for(let i=0;i<14;i++){const a=i*.4488;s.oval(Math.cos(a)*.24,Math.sin(a)*.24,.007,.009,.009,.003,0x4a5451);}s.of('cloth');s.rounded(-.04,-.12,.012,.34,.17,.02,.05,0xd2d1c5);s.rounded(.10,-.04,.014,.16,.24,.02,.04,0xc6c5b8,0);s.box(-.03,-.10,.024,.012,.15,.004,0x8c9088,.3);for(let i=0;i<3;i++)s.oval(-.01+i*.006,-.05-i*.045,.026,.008,.008,.004,0x59625c);s.box(.09,-.02,.026,.07,.05,.004,0xb0b3a4,.1);s.of();},82.5,.86,-6.768);
+    m.add(washer,{id:'LAUNDRY_DRUM',label:'敲一下洗衣機的圓窗',long:5.4,hold:2.4,when:3.0,say:['滾筒自己轉了兩圈才停。裡面是一件白袍，沒有名牌。','那件白袍翻過來了。口袋裡有四下敲擊的聲音。'],sound:(s,p)=>S.motorSound(s,p,3.4),play:t=>{drum.rotation.z=P*4*ramp(t,.2,3.4);}});
+  },
+  's1_court'(w,m){
+    const ball=piece(w.group,'court-ball',A.basketball,66.3,.13,15.0),score=glow(w.group,'score',512,208,c=>{c.fillStyle='#120b08';c.fillRect(0,0,512,208);c.fillStyle='#ff7a4c';c.font='bold 170px monospace';c.textAlign='center';c.fillText('02',126,164);c.fillText('17',386,164);c.fillRect(248,66,16,16);c.fillRect(248,120,16,16);c.textAlign='left';},2.3,.93,70.9,3.7,10.345);
+    m.add(ball,{id:'COURT_BALL',label:'把球推出去',long:9.4,hold:7.4,when:5.6,say:['球滾進暗的那頭，停一下，又滾回來。記分板亮了：02、17。','又滾回來了。那一頭沒有人，記分板還是 02、17。'],sound:(s,p)=>S.ballSound(s,p,[0,.5,.85,1.1,1.3,5.3]),play:t=>{const u=ramp(t,.05,3)-ramp(t,3.8,6.6);ball.position.x=66.3+10.6*u;ball.position.y=.13+(t<1.5?Math.abs(Math.sin(t*P/.5))*.26*Math.max(0,1-t/1.5):0);ball.rotation.z=-10.6*u/.12;lit(score,swell(t,5.3,5.5,8.4,9.2));}});
+  },
+  's2_lab'(w,m){
+    const rotor=piece(w.group,'rotor',s=>{s.of('metal');s.cylinder(0,0,0,.115,.115,.016,0x8d958e,0,0,24);s.cylinder(0,.02,0,.02,.02,.03,0x59625c);for(let i=0;i<4;i++){const a=i*H;s.of('rubber');s.cylinder(Math.cos(a)*.078,.030,Math.sin(a)*.078,.013,.013,.055,i?0x5e2a24:0xc6c3b2,0,0,10);s.of('plain');s.cylinder(Math.cos(a)*.078,.062,Math.sin(a)*.078,.014,.014,.012,i?0x33454d:0xd8a83c,0,0,10);}s.of();},84.82,1.100,-.17);
+    m.add(rotor,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
+  },
+  's5_dayroom'(w,m){
+    const set=w.group.getObjectByName('Wing_television');
+    if(set){
+      const snow=glow(w.group,'tv-snow',160,124,c=>{c.fillStyle='#26302d';c.fillRect(0,0,160,124);grey(c,160,124,900,.55);},.425,.325,90.42,.895,-8.688),scene=glow(w.group,'tv-ward',320,248,c=>{corridorPicture(c,320,248,'409');for(let y=0;y<248;y+=4){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(0,y,320,1.4);}},.425,.325,90.42,.895,-8.686);
+      m.add(set,{id:'DAYROOM_TV',label:'打開電視',long:7.6,hold:4,when:2.0,say:['雜訊裡跳出四樓走廊。最裡面那扇門，門縫有光。','畫面沒有變。只有門縫的光，被什麼擋住了一下。'],sound:(s,p)=>S.staticSound(s,p,6.4),play:(t,n)=>{lit(snow,swell(t,.05,.15,6.9,7.4));lit(scene,swell(t,1.5,1.9,6.3,6.8)*(.86+.08*Math.sin(t*23)));}});
+    }
+    isolation(w,m);
+  },
+  '6f_mirror'(w,m){
+    const here=near(w.zone,'Wing_chair-'+0x526b67,5.43,-4.75),there=near(w.zone,'Wing_chair-'+0x526b67,9.63,-4.75);if(!here||!there)return;
+    const a=here.position.x,b=there.position.x;
+    m.add(here,{id:'MIRROR_CHAIR',label:'把椅子拉開一點',long:6.4,hold:3.4,when:2.5,say:['我拉開椅子。玻璃那邊的椅子，慢了一拍才動。','這次那邊的椅子先動。'],sound:(s,p,n)=>{S.slideSound(s,p,.5);S.knockSound(s,{x:b,y:.6,z:-4.75},n%2?[1.9]:[.05],150);},
+      play:(t,n)=>{const early=n%2===0,mine=early?ramp(t,1.3,1.8):ramp(t,.05,.5),other=early?ramp(t,.05,.5):ramp(t,1.8,2.3),back=ramp(t,5,6.2);here.position.x=a-.20*(mine-back*(mine>0?1:0));there.position.x=b+.20*(other-back*(other>0?1:0));}});
+  },
+  'b1_mortuary'(w,m){
+    const drawer=piece(w.group,'cold-drawer',s=>{s.of('metal');s.rounded(0,0,0,.80,.74,.05,.02,0xa9b1ab);s.box(0,0,.028,.70,.64,.008,0x98a19b);s.box(.28,0,.055,.05,.20,.05,0x2b3230);s.box(-.08,.20,.036,.26,.12,.008,0x9c8450);s.box(0,-.20,-.52,.70,.03,1.0,0x98a19b);for(const e of [-1,1])s.box(e*.34,-.16,-.52,.02,.08,1.0,0xa9b1ab);s.of('cloth');s.rounded(0,-.15,-.52,.64,.07,.96,.03,0xb0b3a4,0,(a,b,c)=>.80+.24*clamp(Math.hypot(a*3.4,(c+.02)*2.0)-.35));s.rounded(0,-.10,-.90,.40,.06,.20,.03,0xc4c3b6);s.of();},16.815,.58,-10.07,-H);
+    const home=drawer.position.x;drawer.position.x=home;
+    m.add(drawer,{id:'MORTUARY_DRAWER',label:'碰一下沒有名牌的那一格',long:8,hold:4,when:2.2,say:['抽屜滑開。裡面沒有人，墊子上有壓痕，還沒有彈回來。','又滑開一次。墊子是溫的。'],sound:(s,p)=>S.slideSound(s,p,1.8),play:t=>{drawer.position.x=home-.92*(ramp(t,.1,2)-ramp(t,5.6,7.8));}});
+  },
+  'b1_garage'(w,m){
+    const van=w.group.getObjectByName('Wing_Ambulance');if(!van||van.userData.interactable)return;
+    const lamps=[-.38,.38].map(k=>{const mesh=piece(w.group,'beacon',s=>{s.of('lamp');s.rounded(0,0,0,.47,.13,.23,.045,0xff4a2a);s.of();},-14.9+.52,2.20,-11.75-k,H);mesh.visible=false;return mesh;});
+    m.add(van,{id:'GARAGE_VAN',label:'拉一下救護車的門把',long:5,hold:1.2,when:1.4,say:['門鎖著。車頂的燈轉了幾圈，目的地還停在 409。','鑰匙不在車上。里程表比出車單多了一趟。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3.6);},play:t=>lamps.forEach((lamp,i)=>{lamp.visible=t>.3&&t<4.5&&(Math.floor(t/.55)%2===i);})});
+  },
+  'b2_boiler'(w,m){
+    const x=-10.7,z=-4.6+1.35,dial=piece(w.group,'dial',s=>{s.of('metal');s.cylinder(0,0,0,.150,.150,.02,0x9c8450,H,0,28);s.of('plain');s.cylinder(0,0,.0115,.128,.128,.002,0xc4bda6,H,0,28);for(let i=0;i<11;i++){const a=-2.2+i*.44;s.box(Math.sin(a)*.104,Math.cos(a)*.104,.0135,.005,i%2?.014:.026,.001,i>8?0x7d3b31:0x2b3230,-a);}s.of();},x,1.5,z+.105),needle=piece(w.group,'needle',s=>{s.of('metal');s.box(0,.045,0,.008,.11,.003,0x1b201e);s.cylinder(0,0,0,.013,.013,.008,0x9c8450,H);s.of();},x,1.5,z+.122);
+    m.add(dial,{id:'BOILER_DIAL',label:'敲一下壓力錶',long:5.6,hold:2.2,when:2.2,say:['指針爬到紅線，又掉回零。這座鍋爐三年沒點過火了。','又爬上去一次。管子裡有人敲了兩下。'],sound:(s,p,n)=>{S.knockSound(s,p,n%2?[0]:[0,3.6,4.0],310);S.motorSound(s,p,2.4);},play:t=>{const up=ramp(t,.4,2.2)-ramp(t,3.2,4.6);needle.rotation.z=2.2-4.25*up+(up>.02?.05*Math.sin(t*38):0);}});
+  },
+  'annex_water'(w,m){
+    const pole=piece(w.group,'level-pole',s=>{s.of('metal');s.box(0,.04,0,.26,.08,.22,0x2b3230);s.box(0,1.0,-.03,.12,1.9,.03,0x59645d);for(const y of [.35,1.75])s.cylinder(0,y,.02,.03,.03,.06,0x9c8450);for(let i=0;i<13;i++)s.box(.045,.42+i*.10,-.012,i%3?.02:.035,.006,.004,0xd2d1c5);for(const x of [-.028,.028])s.cylinder(x,1.05,.02,.004,.004,1.36,0x7b978f);s.of();},11.5,0,-6.1,-H),float=piece(w.group,'float',s=>{s.of('paint');s.oval(0,0,0,.024,.034,.024,0xb5432e);s.of();},11.48,1.35,-6.1,-H);
+    w.solid(11.5,-6.1,.24,.28,1.9);
+    m.add(pole,{id:'WATER_LEVEL',label:'敲一下水位管',long:6.4,hold:2.4,when:2.0,say:['浮球自己沉到底，又慢慢浮上來。像底下有人放了手。','又沉了一次。水面沒有動。'],sound:(s,p)=>{S.knockSound(s,p,[0],420);S.waterSound(s,p,{alone:true});},play:t=>{float.position.y=1.35-.88*(ramp(t,.3,1.9)-ramp(t,3,6.2))+.008*Math.sin(t*5)*(t>0&&t<6.4?1:0);}});
+  }
+};
+
+/** Beside the sealed door of the second campus's fifth floor. The strongest of them: somebody is
+    in there, he knocks four times, and what he has on his wrist is a number and not a name. */
+function isolation(w,m){
+  const x=85.72,y=1.58,z=-9.2;
+  const pane=piece(w.group,'isolation-frame',s=>{
+    s.of('metal');for(const e of [-1,1]){s.box(e*.87,0,.03,.09,1.24,.08,0x8d968d);s.box(0,e*.60,.03,1.82,.09,.08,0x8d968d);}s.box(0,-.66,.07,1.90,.04,.16,0x98a19b);
+    s.of('rubber');s.box(0,0,.004,1.66,1.12,.012,0x2a3a38);s.of('plain');for(let i=0;i<22;i++)s.box(-.80+i*.076,0,.0105,.0035,1.10,.001,0x33443f);for(let i=0;i<15;i++)s.box(0,-.53+i*.076,.0105,1.64,.0035,.001,0x33443f);s.of();
+  },x,y,z);
+  const at=(key,px,py,draw,wide,tall,dx=0,dy=0,lift=0)=>glow(w.group,key,px,py,draw,wide,tall,x+dx,y+dy,z+.013+lift);
+  const light=at('isolation-light',256,176,c=>{const g=c.createRadialGradient(150,60,8,140,80,190);g?.addColorStop?.(0,'#dfe8c8');g?.addColorStop?.(.5,'#8fa38a');g?.addColorStop?.(1,'#33453f');c.fillStyle=g||'#9aac90';c.fillRect(0,0,256,176);c.strokeStyle='rgba(30,44,40,.22)';c.lineWidth=1;for(let i=0;i<=22;i++){c.beginPath();c.moveTo(i*11.6,0);c.lineTo(i*11.6,176);c.stroke();}for(let i=0;i<=15;i++){c.beginPath();c.moveTo(0,i*11.8);c.lineTo(256,i*11.8);c.stroke();}},1.66,1.12);
+  const soft=(c,draw,blur)=>{for(let i=0;i<blur;i++){c.save();c.globalAlpha=.16;const k=1+i*.018;c.translate(128,170);c.scale(k,k);c.translate(-128,-170);draw();c.restore();}c.globalAlpha=.75;draw();c.globalAlpha=1;};
+  // Head bent, the shoulders of a gown that ties at the back; one arm hangs, the other is lifted.
+  const body=at('isolation-shadow',256,340,c=>soft(c,()=>{c.fillStyle='#0a1211';c.beginPath();c.ellipse(130,62,31,39,.05,0,7);c.fill();c.fillRect(116,92,28,26);c.beginPath();c.moveTo(62,150);c.quadraticCurveTo(80,112,130,108);c.quadraticCurveTo(182,112,198,152);c.lineTo(208,340);c.lineTo(54,340);c.closePath();c.fill();c.lineWidth=26;c.lineCap='round';c.strokeStyle='#0a1211';c.beginPath();c.moveTo(72,152);c.lineTo(52,248);c.lineTo(58,330);c.stroke();},9),.70,.93,-.10,-.09,.002);
+  const fist=at('isolation-hand',128,256,c=>{c.strokeStyle='#070d0c';c.fillStyle='#070d0c';c.lineCap='round';for(const [k,a] of [[1.3,.2],[1.12,.35],[1,.95]]){c.globalAlpha=a;c.lineWidth=25*k;c.beginPath();c.moveTo(16,250);c.lineTo(58,150);c.lineTo(68,84);c.stroke();c.beginPath();c.ellipse(70,56,25*k,29*k,.1,0,7);c.fill();for(let i=0;i<4;i++){c.beginPath();c.arc(50+i*13,34,8.5*k,0,7);c.fill();}}c.globalAlpha=1;},.26,.52,.20,-.03,.004);
+  // The band, seen from outside: the number is the wrong way round.
+  const band=at('isolation-band',192,72,c=>{c.translate(192,0);c.scale(-1,1);c.fillStyle='#dfe4d2';c.fillRect(0,8,192,56);c.strokeStyle='#5a6a62';c.lineWidth=3;c.strokeRect(2,10,188,52);c.fillStyle='#1c2a28';c.font='bold 40px monospace';c.textAlign='center';c.fillText('0217',96,51);},.19,.072,.185,-.035,.006);
+  const marks=[0,1,2,3].map(i=>at('isolation-mark',64,64,c=>{const g=c.createRadialGradient(32,32,2,32,32,30);g?.addColorStop?.(0,'rgba(230,238,222,.85)');g?.addColorStop?.(.4,'rgba(214,226,208,.35)');g?.addColorStop?.(1,'rgba(214,226,208,0)');c.fillStyle=g||'rgba(230,238,222,.4)';c.fillRect(0,0,64,64);},.16,.16,.21+.03*(i%2),.19-.012*i,.007));
+  const beats=[2.7,3.3,3.9,4.5];
+  m.add(pane,{id:'ISOLATION_GLASS',label:'敲一敲隔離室的玻璃',long:9.6,hold:5.6,when:5.0,
+    say:['裡面有人敲了四下，停住。手圈的字是反的：0217。','影子又敲四下，嘴在動。我讀得出來：問我叫什麼。','四下。這次他把手掌貼在玻璃上，等我開口。'],
+    sound:(s,p)=>{S.knockSound(s,p,[0,.35],240);S.knockSound(s,{x,y,z:z-.4},beats,165);},
+    play:t=>{
+      const on=swell(t,.7,1.1,8.2,9.4)*(t<1.4?.7+.3*Math.sin(t*37):1),come=ramp(t,1.2,2.5),go=ramp(t,7,8.6);
+      lit(light,on);lit(body,on*come*(1-go)*.95);const size=.62+.38*come-.25*go;body.scale.setScalar(Math.max(.2,size));body.position.y=y-.09-.10*(1-size);
+      let hit=0;for(const at of beats)hit=Math.max(hit,swell(t,at-.14,at,at+.02,at+.22));
+      const arm=swell(t,2.2,2.6,7,7.8);lit(fist,on*arm);fist.scale.setScalar(1+.10*hit);fist.position.x=x+.20-.02*(1-hit);
+      lit(band,on*swell(t,4.9,5.6,6.9,7.6));marks.forEach((mark,i)=>lit(mark,on*swell(t,beats[i]-.01,beats[i]+.05,6.4,8)));
+    }});
+}
+
+// ---- places that are not wings ------------------------------------------------------------------------------
+const PLACES={
+  // The lift the meals come up in, beside the ward's pantry.
+  first_campus_4f(zone,m){
+    const root=new THREE.Group();root.name='RoomMoments_Lift';zone.zoneGroup.add(root);
+    const panel=piece(root,'lift-panel',s=>{s.of('metal');s.box(0,0,0,.22,.52,.05,0x59645d);s.of('rubber');s.cylinder(0,-.16,.03,.034,.034,.02,0x1b201e,H);s.of('plain');for(let i=0;i<4;i++)s.box(0,-.05+i*.08,.027,.10,.06,.002,0x1b2422);s.of();},8.45,1.34,9.55,H);
+    const lamps=['1','2','3','4'].map((n,i)=>glow(root,'lift-'+n,64,40,c=>{c.fillStyle='#20120a';c.fillRect(0,0,64,40);c.fillStyle='#ffb45e';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(n,32,32);c.textAlign='left';},.10,.06,8.4795,1.29+i*.08,9.55,H));
+    m.add(panel,{id:'PANTRY_LIFT',label:'按一下送餐貨梯',long:7,hold:4.6,when:4.0,say:['燈從 1 走到 4，停住。門沒有開，裡面有碗在碰。','又上來一次。門縫飄出飯的味道。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3.8);S.bellSound(s,p,990,1.2);},play:t=>lamps.forEach((lamp,i)=>lit(lamp,i<3?swell(t,.3+i*1.1,.4+i*1.1,1.3+i*1.1,1.4+i*1.1):swell(t,3.6,3.7,6.2,6.8)))});
+  },
+  // The fan of the smoking room, on its cord.
+  second_campus_2f(zone,m){
+    const root=new THREE.Group();root.name='RoomMoments_Fan';zone.zoneGroup.add(root);const z=-4.28;
+    const blades=piece(root,'fan',s=>{s.of('plain');s.cylinder(0,0,-.004,.150,.150,.004,0x2a2618,H,0,28);for(let i=0;i<4;i++){const a=i*H+.3;s.box(Math.cos(a)*.075,Math.sin(a)*.075,.004,.135,.058,.006,0x6c5a38,a,0,0);}s.of('metal');s.cylinder(0,0,.010,.024,.024,.016,0x98a19b,H);s.of();},71.2,2.55,z+.126),pull=piece(root,'fan-pull',s=>{s.of('plain');s.rounded(0,0,0,.08,.12,.045,.012,0xd8ccaa);s.box(0,-.045,.026,.04,.012,.002,0x59503f);s.of();},70.95,1.45,z+.045);
+    m.add(pull,{id:'SMOKING_FAN',label:'拉一下抽風扇',long:7,hold:3.4,when:1.6,say:['風扇轉起來。煙往上走，菸還在燒，沒有人回來拿。','扇葉轉了幾圈又停。椅子上有一塊還是暖的。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,5.6);},play:t=>{pull.position.y=1.45-.04*swell(t,.02,.12,.2,.4);blades.rotation.z=-P*20*ramp(t,.2,6.8);}});
+  }
+};
+
+/** Call once, after the rooms of the floor stand. */
+export function installMoments(zone,zoneId){
+  const moments=zone.moments=new RoomMoments(zone);
+  for(const wing of zone.wings||[])ROOMS[wing.id]?.(wing,moments);
+  PLACES[zoneId]?.(zone,moments);
+  return moments;
+}

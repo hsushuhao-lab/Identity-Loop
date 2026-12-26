@@ -228,6 +228,7 @@ const kept=new Map();
 /** Called every frame by the frame loop; makes what is missing for the floor one is on. */
 export function tendRooms(zone,zoneId,dt,{seed,controller,sound,...state}){
   if(!zone?.zoneGroup)return null;
+  zone.moments?.update(dt,state);
   if(!kept.has(seed)){kept.clear();kept.set(seed,new Set());}
   zone.life??=new RoomLife(zone,zoneId,{seed,sound,seen:kept.get(seed),stands:(x,z)=>!controller.checkCollision(x,z)&&controller.supportedHeight(x,z)!==null});
   const yaw=controller.yaw||0,given={eye:controller.position,look:{x:-Math.sin(yaw),z:-Math.cos(yaw)},...state};

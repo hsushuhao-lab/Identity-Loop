@@ -82,13 +82,13 @@ function shop(zone){
       wing.put('shop-goods',goods,11.2,10.5,Math.PI/2,{name:'ShopShelf'});wing.put('shop-goods',goods,12.95,10.5,Math.PI/2,{name:'ShopShelf'});
       wing.put('shop-fridge',fridge,10.1,14.25,Math.PI);wing.put('shop-fridge',fridge,11.68,14.25,Math.PI);
       wing.put('shop-till',till,16.1,13.05,-Math.PI/2);
-      wing.put('shop-table',table,16.55,9.95);wing.put('shop-table',table,13.55,12.6);
+      wing.put('shop-table',table,13.55,12.6);
       const ledger=wing.put('shop-ledger',s=>{s.box(0,.015,0,.32,.03,.42,red);s.box(.0,.034,0,.29,.012,.39,ivory);for(let i=0;i<9;i++)s.box(0,.042,-.15+i*.037,.24,.002,.006,0x6d6250);s.cylinder(.2,.02,.05,.008,.008,.2,blue);},
         15.98,13.32,-Math.PI/2,{y:1.012,solid:false,name:'ShopLedger',data:{id:'1F_SHOP_TAB',type:'archive_document',label:'翻看櫃檯上的賒帳簿',documentTitle:'福利社　／　夜班賒帳簿',
           pages:['每一行都是科別、品項和金額，姓名寫得很潦草。\n\n十月十二日那一行寫得特別整齊：「第一線　黑咖啡　一杯」。姓名欄是空的。','旁邊有老闆娘用紅筆補的字：\n\n「他說等下班再來結。」\n\n往後翻，這一筆每個月都重抄一次，一直沒有劃掉。']}});
       ledger.castShadow=false;
       wing.paper(printed(768,300,c=>{paint(c,768,300,'#5a2c1f');say(c,'福　利　社',384,104,84,'#f4dda6','center','serif');say(c,'熱食・飲料・日用品　　夜間自助投幣',384,174,34,'#e7cf9a');say(c,'賒帳請寫姓名',384,250,46,'#ffe9b4');}),2.3,.9,17.66,2.25,13.3,-Math.PI/2,{glow:true});
-      wing.paper(printed(512,640,c=>{paint(c,512,640,'#e9dfc3');say(c,'今日餐點',256,86,64,'#6b2c1e','center','serif');[['滷肉飯','35'],['陽春麵','30'],['茶葉蛋','8'],['豆漿','15'],['黑咖啡','25'],['病人流質餐','免費']].forEach(([a,b],i)=>{say(c,a,54,176+i*76,42,'#2d3833','left');say(c,b,460,176+i*76,42,'#94442f','right');});}),.95,1.18,17.66,1.75,10.6,-Math.PI/2);
+      wing.paper(printed(512,640,c=>{paint(c,512,640,'#e9dfc3');say(c,'今日餐點',256,86,64,'#6b2c1e','center','serif');[['滷肉飯','35'],['陽春麵','30'],['茶葉蛋','8'],['豆漿','15'],['黑咖啡','25'],['病人流質餐','免費']].forEach(([a,b],i)=>{say(c,a,54,176+i*76,42,'#2d3833','left');say(c,b,460,176+i*76,42,'#94442f','right');});}),.95,1.18,13.55,1.75,14.56,Math.PI);
       wing.put('shop-stack',s=>{carton(s,0,0,-.23,.44,.24,.40,1);carton(s,.02,0,.22,.42,.26,.38,2);carton(s,-.01,.242,-.2,.40,.22,.38,4,.08);carton(s,.03,.262,.2,.36,.2,.34,5);carton(s,0,.464,-.18,.30,.16,.3,3,-.2);},9.5,8.75,0,{name:'ShopBoxes'});
       wing.put('shop-water',s=>{s.of('metal');s.rounded(0,.52,0,.42,1.04,.4,.02,steel);for(const x of [-.17,.17])for(const z of [-.15,.15])s.cylinder(x,.0,z,.02,.02,.03,iron);s.box(0,.80,.202,.32,.24,.006,0x7d8883);s.of('plain');s.box(0,.875,.206,.24,.05,.002,0x3a5752);s.of();s.cylinder(-.11,.96,.203,.03,.03,.01,ivory,Math.PI/2);for(const x of [-.08,.08])s.cylinder(x,.7,.25,.014,.014,.09,x<0?red:blue);s.box(0,.55,.26,.3,.03,.12,ink);},13.05,14.33,Math.PI,{name:'ShopHotWater'});
     }

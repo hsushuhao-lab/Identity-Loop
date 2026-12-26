@@ -13,7 +13,7 @@ const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js');
 const {installHidingSpots}=await import('../src/art/HidingSpots.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js');
 
-const WANT={first_campus_1f:4,first_campus_2f:3,first_campus_3f:2,first_campus_4f:1,first_campus_8f:2,skybridge:1,second_campus_1f:3,second_campus_2f:1,
+const WANT={first_campus_1f:6,first_campus_2f:3,first_campus_3f:3,first_campus_4f:3,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
   second_campus_5f:1,phantom_6f:1,b1_dispatch_hub:2,b2_archive:1,ward_service_annex:1};
 const HIDING=['first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const only=process.argv[2]?.split(',');
@@ -145,7 +145,7 @@ for(const zoneId of Object.keys(WANT)){
       assert.deepEqual(bad,[]);
     });
     check(`${label}: walls, floor and ceiling have no hole to the outside`,()=>{
-      const ray=new THREE.Raycaster(),room=new B(new V(x1,0,z1),new V(x2,3.3,z2)),near=[];
+      const ray=new THREE.Raycaster(),room=new B(new V(x1,0,z1),new V(x2,(wing.height||3.2)+.1,z2)),near=[];
       zone.zoneGroup.traverse(o=>{if(o.isMesh&&!/ExteriorCampus|Hillside/.test(chain(o,zone.zoneGroup))&&new B().setFromObject(o).expandByScalar(.6).intersectsBox(room))near.push(o);});
       const spots=walk.list.filter(([x,z])=>x>x1+.3&&x<x2-.3&&z>z1+.3&&z<z2-.3),every=Math.max(1,Math.floor(spots.length/12));
       for(const spot of spots.filter((_,i)=>i%every===0))for(let a=0;a<36;a++)for(const pitch of [-.45,0,.28,.8]){

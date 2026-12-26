@@ -143,16 +143,16 @@ export function dressLanding(zone,id){
       for(const y of [-.613,.613])s.box(0,y,.038,1.036,.026,.029,brass);
     });
     directory.position.set(compact?2.86:3.37,1.72,3.852);directory.rotation.y=Math.PI;
-    const floors=second?[[5,'病房・日光室'],[2,'監控室・檢驗科'],[1,'候車室・洗衣房']]:
-      [[8,'院史展廳・天橋'],[4,'病房・復健室'],[3,'316・圖書室'],[2,'急診・放射科'],[1,'掛號・福利社']];
+    const floors=second?[[5,'病房・日光室'],[2,'監控室・檢驗科'],[1,'候車室・洗衣房','運動場・內科門診']]:
+      [[8,'院史展廳・天橋','空中花園・舊禮堂'],[4,'病房・復健室','物理治療・職能復健'],[3,'316・圖書室','閱覽區・晨會教室'],[2,'急診・放射科','門診 203–208'],[1,'掛號・福利社','中央廚房・祈禱室']];
     face(directory,printed(400,492,c=>{
       c.fillStyle=second?'#422d26':'#17332f';c.fillRect(0,0,400,492);
       c.font='bold 36px serif';c.fillStyle='#dfce9e';c.fillText('青 嶺　樓 層 索 引',36,61);
-      floors.forEach(([floor,title],i)=>{
+      floors.forEach(([floor,title,more],i)=>{
         const y=93+i*(second?116:75),here=id.includes('_'+floor+'f');
         c.fillStyle=here?'#cab88a':'#98896b';c.fillRect(13,y,374,here?67:1);
         c.fillStyle=here?'#26332b':'#d4cbae';c.font='bold 38px serif';c.fillText(floor+'F',32,y+47);
-        c.font='30px sans-serif';c.fillText(title,119,y+45);
+        c.font='29px sans-serif';c.fillText(title,111,y+(more?33:45),272);if(more){c.font='22px sans-serif';c.fillText(more,112,y+60,268);}
       });
     }),.954,1.175,0,0,.038);
     if(!compact){

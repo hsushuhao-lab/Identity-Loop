@@ -10,7 +10,7 @@ const places={
  first_campus_2f:[['drinks',-15.48,5.4,1],['flowers',-18,2.63],['flowers',-12.81,-1.58],['flowers',-23.35,2.62],['flowers',-11.16,1.85],['flowers',20.7,2.58],['snake',-15.42,10.9],['fern',-.62,5.0,3]],
  first_campus_3f:[['basket',-14.4,10.95,2],['flowers',-4.43,1.78],['flowers',9.98,-1.60],['flowers',-16.56,9.62],['peace',-.55,10.9],['ivy',-2.7,10.98]],
  first_campus_4f:[['tank',8.88,7.75,1],['flowers',12.03,2.58],['flowers',15.48,5.39],['garden',4.28,9.38,2],['fern',-6.92,-14.79],['money',-5.05,9.42],['snake',3.4,.31,0]],
- first_campus_8f:[['basket',-13.4,10.75,2],['basket',-11.96,10.75,2],['garden',-15.49,7.36,1],['flowers',-1,5],['flowers',-9.3,-2.62],['dracaena',-15.42,8.85],['peace',-15.42,4.6,1]],
+ first_campus_8f:[['basket',-13.4,10.75,2],['basket',-11.96,10.75,2],['flowers',-1,5],['flowers',-9.3,-2.62],['dracaena',-15.42,9.4],['peace',-15.42,4.6,1]],
  second_campus_1f:[['drinks',79.35,5.58,3],['basket',78.97,3.36,3],['garden',65.36,5.78,1],['flowers',66.91,-6.66],['flowers',77.6,9.62]],
  second_campus_2f:[['drinks',64.62,9.06,1],['tank',64.63,6.41,1,1.53],['flowers',67.32,5.34],['drinks',79.42,.02,3],['flowers',61.95,-3.95],['money',76.75,10.6,1]],
  second_campus_5f:[['tank',65.08,6.13,1],['flowers',78.2,3.69],['flowers',65.12,-14.98],['dracaena',78.8,9.42],['fern',75.4,.31,0]],

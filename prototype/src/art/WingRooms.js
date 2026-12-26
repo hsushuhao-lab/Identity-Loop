@@ -10,6 +10,8 @@ import {wreath} from './Greenery.js';
 import {installDispensers} from './WaterDispensers.js';
 import {zoneParts} from './RoomLife.js';
 export {tendRooms} from './RoomLife.js';
+import {installMoments} from './RoomMoments.js';
+import {court,kitchen,musalla,readingRoom,roofGarden,therapyRooms} from './ActivityRooms.js';
 import {groundClinics,secondClinics,upperClinics} from './ClinicRooms.js';
 
 const H=Math.PI/2,P=Math.PI,{words,printed}=K;
@@ -161,8 +163,9 @@ function teachingFloor(zone){
         '頁邊有人用鉛筆畫了一個問號，又寫：「這一頁舊了。新的寫在報修單上。」\n\n書是印的，問號是手寫的。')});
       w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-14.3,3.1,P);w.put('plant-tall-money-1',K.plantTall('money',1),-12.65,2.8);
       w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-12.245,1.65,-4.35,-H);
-      w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-21.575,1.7,-2.4,H);
+      w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-20.0,1.7,3.255,P);
     }});
+  readingRoom(zone);
   addWing(zone,{id:'3f_classroom',name:'晨會教室',rect:[16.2,2.02,23.82,9.3],openings:[{axis:'x',at:1.8,center:17.2,width:1.3}],
     sign:{title:'晨會教室',width:1.35},floor:'floor',dado:0x4f6b60,
     lamps:[{x:20.2,z:5.6,color:0xe6e2c8,power:15,reach:8.5}],tubes:[[18.6,5.6],[21.8,5.6]],point:[17.4,1.7,5.95],
@@ -206,7 +209,7 @@ function therapy(zone){
         '牌子上寫：「借用人自己簽名。」\n\n未歸還那一欄釘過一張借用聯。紙撕走了，釘子還在。')});
       w.put('parallel-bars',K.parallelBars,15.4,-4.55);
       w.put('mat-table',K.matTable,15.35,-8.35);w.put('mat-table',K.matTable,17.55,-8.35);
-      w.put('wall-bars',K.wallBars,19.9,-9.12);w.put('exercise-balls',K.balls,19.6,-8.3);
+      w.put('exercise-balls',K.balls,19.22,-8.55);
       w.put('step-trainer',K.stepTrainer,19.5,-5.1);w.put('weight-rack',K.weightRack,21.32,-7.3,-H);
       w.put('cabinet-glass-2',s=>K.cabinetGlass(s,5),12.48,-6.0,H);w.put('stool',K.stool,13.5,-6.6,0,loose);
       w.put('mirror',s=>{s.box(0,1.15,0,1.2,1.9,.05,0x76543b);s.box(0,1.15,.03,1.08,1.78,.012,0x8fa9a4);s.box(-.2,1.3,.038,.05,1.5,.003,0xc4d6d0,-.25);s.box(.1,1.1,.038,.02,1.2,.003,0xb3c8c2,-.25);},12.26,-3.7,H,loose);
@@ -357,12 +360,12 @@ function dayRoom(zone){
       w.put('television',K.television,90.5,-8.9);w.put('bench-3',row(3),90.5,-6.75,P);w.put('plant-tall-dracaena-1',K.plantTall('dracaena',1),88.8,-8.7);
       w.asset('plant',84.72,-1.0,0,[.72,.72,.72],.62,.62,1);w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),87.6,1.58,P);
       // Isolation ante-room: one more door nobody opens.
-      w.put('sink-unit',s=>K.sinkUnit(s),85.0,-8.92);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,84.5,-8.0);
+      w.put('sink-unit',s=>K.sinkUnit(s),84.52,-8.45,H);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,87.95,-8.9);
       w.put('sealed-door',s=>{
         s.box(0,1.1,0,1.3,2.2,.07,0x8d968d);s.box(0,1.1,.04,1.2,2.1,.01,0x9aa79c);s.box(0,1.62,.05,.42,.5,.012,0x101a19);s.box(.48,1.05,.07,.04,.22,.05,0xb9c2bc);
         for(const r of [-.5,.5])s.box(0,.95,.06,1.5,.1,.012,0xa98a45,r);
       },87.2,-9.15);
-      w.paper(notice('隔離室　停用','內無病人。','#7a2f24'),.5,.36,86.25,1.72,-9.175,0);
+      w.paper(notice('隔離室　停用','內無病人。','#7a2f24'),.44,.31,87.2,1.16,-9.088,0);
     }});
 }
 
@@ -466,14 +469,14 @@ function waterRoom(zone){
 
 const floors={
   first_campus_1f:zone=>{
-    installLobbyWings(zone);groundClinics(zone);
+    installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:therapy,first_campus_8f:gallery,skybridge:lookout,
-  second_campus_1f:zone=>{handoverFloor(zone);secondClinics(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_8f:zone=>{gallery(zone);roofGarden(zone);},skybridge:lookout,
+  second_campus_1f:zone=>{handoverFloor(zone);secondClinics(zone);court(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };
 
 /** Adds the new rooms of one floor. Call once, after the floor and its fixed
  * furniture stand and before the walls are papered. */
-export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);zoneParts(zone);}
+export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);installMoments(zone,zoneId);zoneParts(zone);}
