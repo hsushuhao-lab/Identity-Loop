@@ -33,6 +33,11 @@ test('reading and story choices keep their last backdrop frame and resume live r
     assert.equal(q.render(52000), true, 'and it goes on when the paper is put away');
     assert.deepEqual(q.samples, [40]);
     assert.equal(draws, 4);
+    // The sign-out, the microphone, the keys: a whole sheet over the scene.
+    for (const sheet of ['#identity-loop-panel.m9-open', '#name-call', '#piano-keys']) {
+      globalThis.document = { hidden: false, querySelector: rule => rule.includes(sheet) ? {} : null };
+      assert.equal(q.render(52100), false, sheet + ' rests the scene behind it');
+    }
   } finally {
     delete globalThis.document;
   }

@@ -27,12 +27,20 @@ async function perform(page,film,{act,kind,page:at},mobile){
 /** Resolves with {pages,shots,acts} once the film is over, or when until(state) says so. */
 export async function readFilm(page,film,{mobile=false,until=()=>false,onShot=async()=>{}}={}){
   await page.waitForFunction(film=>(document.querySelector(film)?.dataset.state||'loading')!=='loading',film,{timeout:90000});
+  // The page itself writes down what it shows: a page that turns by itself must not be missed by a slow machine.
+  await page.evaluate(film=>{
+    const root=document.querySelector(film);if(!root)return;
+    const shown=window.__filmPages=[Number(root.dataset.page)];
+    new MutationObserver(()=>{const at=Number(root.dataset.page);if(shown.at(-1)!==at)shown.push(at);}).observe(root,{attributes:true,attributeFilter:['data-page']});
+  },film);
   const read={pages:[],shots:[],acts:[]};
   for(let still=0;still<400;){
     // The last page may lead to a reload.
     const state=await filmState(page,film).catch(()=>null);
+    const shown=await page.evaluate(()=>window.__filmPages||null).catch(()=>null),before=read.pages.length;
+    if(shown)read.pages=shown;
     if(!state||state.held||state.state!=='playing')return read;
-    if(read.pages.at(-1)===state.page)still++;else{read.pages.push(state.page);still=0;}
+    if(read.pages.length===before)still++;else still=0;
     if(state.shot&&read.shots.at(-1)!==state.shot){read.shots.push(state.shot);await page.waitForTimeout(700);await onShot(state.shot,state);}
     if(until(state))return read;
     if(state.act){await perform(page,film,state,mobile);read.acts.push(state.act);continue;}
