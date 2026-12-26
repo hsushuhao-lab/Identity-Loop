@@ -1,6 +1,7 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {fetchArt} from './OpeningArtPack.js';
+import {inMetres} from './ModelUnits.js';
 
 // Only these zone accents are streamed. Doors, lights, hit targets and the
 // original actor remain usable even if the high-detail transfer fails.
@@ -19,7 +20,14 @@ async function readModel(key) {
 }
 
 async function load(key) {
-  const asset = await new GLTFLoader().parseAsync(await readModel(key), '');
+  const loader = new GLTFLoader(), bytes = await readModel(key);
+  // The people come packed; the decoder is the one the trees outside use, and is only fetched for them.
+  if (key.startsWith('person-')) {
+    const {MeshoptDecoder} = await import('three/addons/libs/meshopt_decoder.module.js');
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  }
+  const asset = await loader.parseAsync(bytes, '');
+  inMetres(asset.scene);
   asset.scene.traverse(node => {
     if (!node.isMesh) return;
     node.geometry.userData.sharedAsset = true;

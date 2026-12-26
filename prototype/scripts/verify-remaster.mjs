@@ -17,9 +17,14 @@ for(const key of ['room316','station4','guardDesk','guard','emergency2','gallery
   assert.equal(issues.numErrors+issues.numWarnings,0,
     file+' '+JSON.stringify(issues.messages.filter(m=>m.severity<2).slice(0,4)));
   const gltf=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
-  assert.equal(gltf.buffers.length,1);
-  assert(!gltf.buffers[0].uri && !gltf.extensionsRequired?.length,file+' must be standalone');
-  assert(gltf.images.length && gltf.images.every(i=>i.bufferView!=null && ['image/jpeg','image/png'].includes(i.mimeType)));
+  // The people are packed (scripts/blender-people/slim.py): three published extensions, all read by three.js. Everything
+  // else is plain glTF. Neither asks for a second file.
+  const packed=key.startsWith('person-');
+  assert.deepEqual(gltf.extensionsRequired||[],packed?['EXT_meshopt_compression','EXT_texture_webp','KHR_mesh_quantization']:[],file+' must be standalone');
+  assert(gltf.buffers.every(b=>!b.uri),file+' must be standalone');
+  assert.equal(gltf.buffers.filter(b=>!b.extensions?.EXT_meshopt_compression?.fallback).length,1);assert.equal(gltf.buffers.length,packed?2:1);
+  if(packed){assert(bytes.length<650000,file+' is '+bytes.length+' bytes');assert(gltf.meshes.every(m=>m.extras.span>0),file+' does not say its unit');}
+  assert(gltf.images.length && gltf.images.every(i=>i.bufferView!=null && ['image/jpeg','image/png',...(packed?['image/webp']:[])].includes(i.mimeType)));
   assert(gltf.materials.some(m=>m.pbrMetallicRoughness?.baseColorTexture),file+' should have a textured PBR surface');
   if(key==='guard'){
     assert(gltf.skins.some(s=>s.joints.length>1));

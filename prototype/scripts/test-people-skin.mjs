@@ -4,14 +4,17 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {inMetres} from '../src/art/ModelUnits.js';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};globalThis.ProgressEvent=class{};
 const say=console.log;console.log=console.info=console.warn=()=>{};
 const {buildKnifeStalker}=await import('../src/art/KnifeStalker.js'),{addStaff,HOLDS,layInHand}=await import('../src/art/NightWitnesses.js'),{wearer,bonesOf}=await import('../src/art/PeopleSkin.js'),{buildEquipmentAttendant}=await import('../src/art/EquipmentAttendant.js');
 async function model(key){
   const b=readFileSync(new URL(`../public/assets/remaster/${key}.glb`,import.meta.url)),end=20+b.readUInt32LE(12),g=JSON.parse(b.subarray(20,end));
-  assert(b.length<1.35e6,key+' is '+b.length+' bytes');g.materials=g.materials.map(({name})=>({name}));delete g.images;delete g.textures;g.buffers[0].uri='data:application/octet-stream;base64,'+b.subarray(end+8).toString('base64');
-  const {scene}=await new GLTFLoader().parseAsync(JSON.stringify(g),'');return scene;
+  assert(b.length<650000,key+' is '+b.length+' bytes');g.materials=g.materials.map(({name})=>({name}));delete g.images;delete g.textures;g.buffers[0].uri='data:application/octet-stream;base64,'+b.subarray(end+8).toString('base64');
+  g.extensionsRequired=g.extensionsRequired.filter(name=>!/webp/.test(name));const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+  const {scene}=await loader.parseAsync(JSON.stringify(g),'');return inMetres(scene);
 }
 const v=new THREE.Vector3(),w=new THREE.Vector3(),DT=1/40;
 const wearOn=(root,rig,scene,options)=>{const {rest}=bonesOf(scene);scene.rotation.y=Math.PI;scene.scale.set(1/root.scale.x,1/root.scale.y,1/root.scale.z);scene.position.z=(rest.Hips.p.z+rest.LegL.p.z)/root.scale.z;root.add(scene);return wearer(scene,rig,root,options);};

@@ -18,3 +18,5 @@ def materials(picture):
         if k=='eyes':p|={'baseColorTexture':picture(Image.fromarray((np.asarray(op(A+'textures/eyes_darkbrown.png',256,'RGBA'))*[.80,.77,.72,1]).astype('u1'),'RGBA'),64,True),'roughnessFactor':.30};m|={'alphaMode':'MASK','alphaCutoff':.5}
     return M
 write(W,dst,tuple('Person_'+k.capitalize() for k in W['parts']),materials)
+from slim import slim
+b=open(dst,'rb').read();open(dst,'wb').write(slim(b))

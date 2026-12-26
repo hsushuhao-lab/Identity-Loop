@@ -480,123 +480,123 @@
     },
     {
       "file": "remaster/person-lin.glb",
-      "bytes": 1021332,
-      "sha256": "738925dfb52bdff43c5bc8d5ddd4c0227534ea61f53fed29717ac61c88f151cd"
+      "bytes": 425924,
+      "sha256": "35ac035f2d4477d924a3d0598c9f93caf82c2139cafaadcd5788b66cd7c33435"
     },
     {
       "file": "remaster/person-watch.glb",
-      "bytes": 1003572,
-      "sha256": "089ee930867f3908e16127574bb7eb5027d3409d1550c2a9303dd55cfb40cdac"
+      "bytes": 446192,
+      "sha256": "f5a885c980996ef543be2cdd56104f418f40ed8b91a45b821dd71f9ae16e0cab"
     },
     {
       "file": "remaster/person-resident.glb",
-      "bytes": 966652,
-      "sha256": "7e8bb4cf1b5e3eb1dd25f54e30826eb665ee8a3bbf0e6f041d695c25d11987e9"
+      "bytes": 417280,
+      "sha256": "c88fdd7c06424e856a622bc2e7df6e661a56589473283546e971211f47327992"
     },
     {
       "file": "remaster/person-office.glb",
-      "bytes": 1024512,
-      "sha256": "131a4da6d69696b316d3f2c9ce5c17c04fed6a9093464c9133bc7992f0f0f13f"
+      "bytes": 508704,
+      "sha256": "a02e0e60dba3c417607b99f6acc1b0bae338de44623e6f423bb7ed1b29e354b8"
     },
     {
       "file": "remaster/person-bridge.glb",
-      "bytes": 821580,
-      "sha256": "bb6e499e1c94d927832114f23108c9db81a2d66f0295335fd4ab612256be9e32"
+      "bytes": 346560,
+      "sha256": "98bd1dbb3703621e0e30687d55b4968b8c3aef9c8583d2bb4e011f462aec58ac"
     },
     {
       "file": "remaster/person-stalker.glb",
-      "bytes": 1097032,
-      "sha256": "a4c568f8660aadfc6e125df8bedd238fa9571777af083d4085be6d3b517e561f"
+      "bytes": 500460,
+      "sha256": "3b091b7bf3594f5201c247a3791b34965aa7f3e37fbc9af3351b93bb3409872f"
     },
     {
       "file": "remaster/person-triage.glb",
-      "bytes": 919220,
-      "sha256": "d3b0fdefaa3bea07bfff1ee171d274671bef9282e7d6000d568d38dd4f181f81"
+      "bytes": 397124,
+      "sha256": "af30a02d3ab5ec0b8171a5d556738958e864ed5f3073da592e23149b95133e2d"
     },
     {
       "file": "remaster/person-ward5.glb",
-      "bytes": 1029144,
-      "sha256": "6394d364890c9ef9e2b56717da063b34e84f2da3f814839b652b349b70ee028d"
+      "bytes": 426148,
+      "sha256": "884492f3cc595e5419ec3cd050bb1c1af0ec0bbfe3abca7546ccb1210b864ccc"
     },
     {
       "file": "remaster/person-mother.glb",
-      "bytes": 1055396,
-      "sha256": "f794ef27f34580a618efa63515d25bb2474a0d9de91ded56dc496c9307a2bc17"
+      "bytes": 484164,
+      "sha256": "851ebfacc0a013ebfd8f5ee4f63bbcb4e8a7082bdfe976945bbf22099ce54b4d"
     },
     {
       "file": "remaster/person-outpatient.glb",
-      "bytes": 1012464,
-      "sha256": "ef2781bf040da888fca7280350b8ca2651ec35ed68f7a3bfa39017a0e79947de"
+      "bytes": 483088,
+      "sha256": "ed9597737978e629e87a7fa3c7c2356aae453a87f19365e736dcb521bfe6d154"
     },
     {
       "file": "remaster/person-pharmacist.glb",
-      "bytes": 1082652,
-      "sha256": "38d478da0e867e7485b3a415c7351885402d7ae93643c4a588a8fe23c96660b2"
+      "bytes": 497596,
+      "sha256": "da97257528c478addd9837c8775e518f6b133ec3423cd8c4ec000cc30018711a"
     },
     {
       "file": "remaster/person-salon.glb",
-      "bytes": 1290480,
-      "sha256": "71c2b49fbaf9bd35bb294c9cd6f9ef78eea049956818102e5aa10bd9f9ad9ae8"
+      "bytes": 516656,
+      "sha256": "2aa8ce5ba984efc7e552c2a261597c120c9f9c918ab4eee0594b13f13c64fb67"
     },
     {
       "file": "remaster/person-volunteer.glb",
-      "bytes": 976880,
-      "sha256": "c0490c8828e8c93d988e090356e846fe9eedc113498c72438ae01d4571483dcc"
+      "bytes": 457664,
+      "sha256": "aaffdbdca19cdc3bd500252ceb7e87b0a206348ef29f7e8f51d427d2785a6308"
     },
     {
       "file": "remaster/person-admin.glb",
-      "bytes": 857048,
-      "sha256": "1ad80615e048bd4d6d304ed3235ebcafd4757c8fc79f6e838bb2b0ed91215e23"
+      "bytes": 370484,
+      "sha256": "0303cd0da82e28dab6fd3561e1d8b41ddd9bab3dddb350753d55d914d6759fd6"
     },
     {
       "file": "remaster/person-log.glb",
-      "bytes": 918444,
-      "sha256": "d3686a118140ca07276e6119d14eebdc20c9b17fbe6e8ad69f8c91b20cf5198d"
+      "bytes": 423096,
+      "sha256": "b3a7c5a67de3fd1544f26621aa8a441ce4442a57cbfdef140bb26ad7e4fd52f7"
     },
     {
       "file": "remaster/person-rounds.glb",
-      "bytes": 1024376,
-      "sha256": "9d5fb903be16a799bdf1e9c5a4ac03dfe937c1537cf0140ba1747f2a19ba3d96"
+      "bytes": 444328,
+      "sha256": "23dd8e37147449242730a92c4095e293512df872e2c884685a62abc546107e53"
     },
     {
       "file": "remaster/person-technician.glb",
-      "bytes": 920224,
-      "sha256": "bf022b93faba232d3c687e0c3a21be234c032ed1e700cf64aa63e23648af4118"
+      "bytes": 380816,
+      "sha256": "f514c49148eb5ee5189078457ffa575d1ca08f895e531f8836e4d615c7b8caa8"
     },
     {
       "file": "remaster/person-clerk.glb",
-      "bytes": 1192756,
-      "sha256": "ad2b36ffc05ab1cdd0d1e90b13dae8a16ff0abb5d28a379bfbb0ddf75b137bb3"
+      "bytes": 477272,
+      "sha256": "4f80090320206dd7c427ee4d22f38073a4e02acad507e6b7700f259440aae912"
     },
     {
       "file": "remaster/person-cleaner.glb",
-      "bytes": 954668,
-      "sha256": "61826fb51be1c74f889abf42be1f054f7aadf50ef243c0164e8add69f6fa61b4"
+      "bytes": 403276,
+      "sha256": "d37dfe0f488bbb550d7e3bf36593188a8a28eeb16aeb8bae4a4cc0161fdca5c0"
     },
     {
       "file": "remaster/person-history.glb",
-      "bytes": 922620,
-      "sha256": "4236e8d25518e13d94b6e363322c3af058cdc2a578ed65ada9b7c20308352625"
+      "bytes": 453868,
+      "sha256": "82339cbbaf6b9bfb691c9eda1ab194b78925c1bf4b51a9180ee178354c220a20"
     },
     {
       "file": "remaster/person-monitor.glb",
-      "bytes": 1083968,
-      "sha256": "2e4e96f67ae380f4b21aa251f537d7e8453ee1f106b2a510334233bb2de7b65d"
+      "bytes": 502708,
+      "sha256": "a8793095ae924318cc73061ac8fef10067d5a1b7e009a5c815624b01d0f76058"
     },
     {
       "file": "remaster/person-second.glb",
-      "bytes": 1027604,
-      "sha256": "edf6952b1881110fca05de8d3b604f902407d15db9a14176d93da63edb15c018"
+      "bytes": 464032,
+      "sha256": "488e5ad8b8f4ad60514d31fadbf7f884a0b73aa5c45f1d08d209140d4d241656"
     },
     {
       "file": "remaster/person-er.glb",
-      "bytes": 947732,
-      "sha256": "f4053444928f262189ae308251dcba41b6c06338bf50eacdbffa3f2c798c36f9"
+      "bytes": 405380,
+      "sha256": "fe4dbc31278e3a12843d31917b4961b8dd644b49af2eec1a9ffef88d6a894269"
     },
     {
       "file": "remaster/person-patient.glb",
-      "bytes": 1030404,
-      "sha256": "d66263d3628bddd6614a39786bf26b0b25927d77ec3b1f661be1eb4b43f31204"
+      "bytes": 489896,
+      "sha256": "b5bc4bb07a0e7964688904a108efd4292d2666c57672dfeaa23d13f548d18f22"
     }
   ]
 }

@@ -43,3 +43,5 @@ BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh li
 | `person_build.py`、`person_paint.py`、`person_export.py` | 組裝、上色（皺褶取自一件真的穿過的襯衫）、匯出 |
 
 加一個人：在 `people.py` 加一筆（414 px 頭像上的座標），再寫一份或沿用一份制服。遊戲裡由 `src/art/PeopleSkin.js` 讓模型跟著原有的關節動作走，關節名稱要留著。新人物要列進 `NightWitnesses.js` 的 `MODELLED`。
+
+`slim.py`：匯出的最後一步。貼圖轉 WebP，網格用 EXT_meshopt_compression 打包（解碼器是 three.js 內附、遊戲本來就用來讀樹的那一個）。座標照匯出時的 1/8192 公尺格點存，逐一比對沒有誤差；`src/art/ModelUnits.js` 讀進遊戲時換回公尺。一個人約 0.35–0.52 MB。
