@@ -6,7 +6,9 @@
 import {Box3,Group,Vector3} from 'three';
 import {disposeZoneArt} from './ArtResources.js';
 
-const BODY=.35,STEP=.25,AROUND=3.5;
+// WAY: what is left beside it at least, less the half of whoever walks there. Ninety centimetres in all: one
+// goes past without turning sideways, and without noticing.
+const BODY=.35,WAY=.67,STEP=.25,AROUND=3.5;
 const boxOf=(x,z,yaw,[wide,long],tall)=>{
   const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw)),hx=c*wide+s*long,hz=s*wide+c*long;
   return new Box3(new Vector3(x-hx,0,z-hz),new Vector3(x+hx,tall,z+hz));
@@ -19,7 +21,7 @@ function wayStaysOpen({controller},box,x,z){
   for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
     const px=x+i*STEP,pz=z+j*STEP;if(controller.checkCollision?.(px,pz))continue;
     if(controller.supportedHeight){const y=controller.supportedHeight(px,pz);if(!Number.isFinite(y)||Math.abs(y-floor)>.09)continue;}
-    free.set(key(i,j),near(box,px,pz)<BODY+.05);
+    free.set(key(i,j),near(box,px,pz)<WAY);
   }
   const parts=taken=>{ // what hangs together, with or without the thing in the middle
     const seen=new Map(),sizes=[];

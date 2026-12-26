@@ -345,6 +345,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  // The sofa already blocks the seat. Only the shins protrude into the aisle.
  const body=pose.apparition?null:pose.pushing&&!zone?new T.Box3():pose.seated?CollisionFactory.addBox(zone.colliders,x,.38,z+.43,.48,.76,.36):
    CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
+ if(body)body.person=true;
  if(pose.pushing)Object.assign(pose,{root,body});
  const home=root.position.clone();
  const stroll=patrol(zone,id,home,body,yaw);

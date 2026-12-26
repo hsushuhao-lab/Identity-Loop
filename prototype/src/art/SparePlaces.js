@@ -56,8 +56,8 @@ const FLOORS={
     ['ug-ironBed',s=>K.ironBed(s),-7.45,.95,0],['ug-ironBed',s=>K.ironBed(s),-7.45,-.15,0],
     ['ug-seatRow',s=>K.seatRow(s),.75,-3.25,P],['ug-crates',K.crateStack,-2.9,1.0,.2],['ug-records-3',records(3),4.6,1.45,P],['ug-linen',K.linenCart,.4,-6.4,.12]]},
   b2_archive:{lamps:[[-.3,-6.9,.78,9,7.5],[.4,-1.4,.70,7,6.5]],things:[
-    ['ug-stockShelf',s=>K.stockShelf(s),1.9,-5.35,0],['ug-stockShelf',s=>K.stockShelf(s),1.9,-4.86,P],['ug-cardCatalog',s=>K.cardCatalog(s),-1.9,-3.2,0],
-    ['ug-records-1',records(1),-3.7,-2.0,H],['ug-records-5',records(5),1.7,-1.35,0],['ug-ladder',ladder,-1.6,-9.0,.5],['ug-crates',K.crateStack,3.75,-7.4,.2],['ug-trolley',K.trolley,-3.4,-11.3,.5]]},
+    ['ug-stockShelf',s=>K.stockShelf(s),1.9,-5.35,0],['ug-stockShelf',s=>K.stockShelf(s),1.9,-4.86,P],['ug-cardCatalog',s=>K.cardCatalog(s),-3.95,-5.6,H],
+    ['ug-records-1',records(1),-3.7,-2.0,H],['ug-records-5',records(5),4.0,-2.95,-H],['ug-ladder',ladder,-1.6,-9.0,.5],['ug-crates',K.crateStack,4.05,-5.55,.1],['ug-trolley',K.trolley,-3.4,-11.3,.5]]},
   ward_service_annex:{lamps:[[0,4.75,.74,9,7.5]],things:[
     ['ug-toolBench',s=>K.toolBench(s),-5.38,5.0,H],['ug-ironBed',s=>K.ironBed(s),1.75,4.35,.0],['ug-ironBed',s=>K.ironBed(s),1.75,5.45,.0],['ug-crates',K.crateStack,-.35,6.85,.3],['ug-records-2',records(2),4.7,2.75,P],['ug-ladder',ladder,4.45,5.9,-.6],['ug-trolley',K.trolley,-3.2,5.6,.3],
     ['ug-pipeRun',s=>K.pipeRun(s),-2.4,7.62,0,{solid:false}],['ug-pipeRun',s=>K.pipeRun(s),2.6,7.62,0,{solid:false}]]},
@@ -73,13 +73,14 @@ export const spareArea=id=>FLOORS[id].area||[-99,-99,99,99];
 let halo;
 export function furnishSparePlaces(zone,zoneId){
   const plan=FLOORS[zoneId];if(!plan)return null;
-  const root=new THREE.Group();root.name='SparePlaces';zone.zoneGroup.add(root);const spots=[];
+  const root=new THREE.Group(),before=zone.colliders.length;root.name='SparePlaces';zone.zoneGroup.add(root);const spots=[];
   for(const [key,draw,x,z,yaw,{solid=true,y=0}={}] of plan.things){
     const m=addModel(root,key,draw);m.position.set(x,y,z);m.rotation.y=yaw;m.name='SparePlace_'+key.slice(3);m.raycast=()=>{};
     if(!solid)continue;
     m.geometry.computeBoundingBox();const {min,max}=m.geometry.boundingBox,c=Math.abs(cos(yaw)),q=Math.abs(sin(yaw)),w=(max.x-min.x)/2,d=(max.z-min.z)/2,mx=(max.x+min.x)/2,mz=(max.z+min.z)/2,px=x+mx*cos(yaw)+mz*sin(yaw),pz=z-mx*sin(yaw)+mz*cos(yaw),hx=w*c+d*q,hz=w*q+d*c,loose=key.includes('records')?.72:1;
     zone.colliders.push(new THREE.Box3(new THREE.Vector3(px-hx*loose,0,pz-hz*loose*(loose<1?.62:1)),new THREE.Vector3(px+hx*loose,Math.max(.4,max.y),pz+hz*loose*(loose<1?.62:1))));
   }
+  root.userData.colliders=zone.colliders.slice(before);
   for(const [x,z,drop,power,reach] of plan.lamps){
     const m=addModel(root,'ug-pendant-'+drop,pendant(drop,true));m.position.set(x,3.18,z);m.name='SparePlace_Pendant';m.raycast=()=>{};
     const lamp=new THREE.PointLight(0xffd199,power,reach,2);lamp.position.set(x,3.18-drop-.24,z);lamp.name='SparePlace_Lamp';root.add(lamp);spots.push([x,3.18-drop-.17,z]);

@@ -14,12 +14,14 @@ for(const id of sparePlaces){
   const zone=router.loadZone(id),root=zone.zoneGroup.getObjectByName('SparePlaces');zone.zoneGroup.updateMatrixWorld(true);c.position.y=1.7;for(const d of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])d.setClosed?.(false);
   assert(root,id);const box=new THREE.Box3();for(const w of zone.walkables)box.expandByObject(w);
   // Where one can stand, and where one can stand with somebody beside one: a chase needs the second.
-  const free=new Set(),wide=new Set(),parts=[];for(let i=Math.ceil(box.min.x/s);i*s<box.max.x;i++)for(let j=Math.ceil(box.min.z/s);j*s<box.max.z;j++)if(!c.checkCollision(i*s,j*s)&&c.supportedHeight(i*s,j*s)!==null)free.add(i+','+j);
+  const look=colliders=>{c.colliders=colliders;const free=new Set();for(let i=Math.ceil(box.min.x/s);i*s<box.max.x;i++)for(let j=Math.ceil(box.min.z/s);j*s<box.max.z;j++)if(!c.checkCollision(i*s,j*s)&&c.supportedHeight(i*s,j*s)!==null)free.add(i+','+j);return free;};
+  // As it would be without them: a corner behind the old shelves nobody got to then is not their doing.
+  const without=look(zone.colliders.filter(b=>!root.userData.colliders.includes(b))),free=look(zone.colliders),wide=new Set();assert(root.userData.colliders.length>0);
   const [ax,az,bx,bz]=spareArea(id),here=set=>[...set].filter(k=>{const [i,j]=k.split(',').map(Number);return i*s>ax&&i*s<bx&&j*s>az&&j*s<bz;});
   for(const k of free){const [i,j]=k.split(',').map(Number);if([[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>free.has((i+a)+','+(j+b))))wide.add(k);}
   const spread=set=>{let best=new Set();const seen=new Set();for(const k of set){if(seen.has(k))continue;const part=new Set([k]),queue=[k];seen.add(k);while(queue.length){const [i,j]=queue.pop().split(',').map(Number);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const m=(i+a)+','+(j+b);if(set.has(m)&&!seen.has(m)){seen.add(m);part.add(m);queue.push(m);}}}if(part.size>best.size)best=part;}return best;};
-  const main=spread(free),run=spread(wide),near=(set,x,z,r)=>{for(const k of set){const [i,j]=k.split(',').map(Number);if(Math.hypot(i*s-x,j*s-z)<=r)return true;}return false;};
-  const off=here(free).filter(k=>!main.has(k)).length,tight=here(wide).filter(k=>!run.has(k)).length;assert(here(free).length>900);assert(off<here(free).length*.015,`${id}: ${off} places are cut off`);assert(tight<here(wide).length*.015,`${id}: ${tight} places can only be reached through a passage too narrow to run through`);
+  const main=spread(free),run=spread(wide),once=spread(without),near=(set,x,z,r)=>{for(const k of set){const [i,j]=k.split(',').map(Number);if(Math.hypot(i*s-x,j*s-z)<=r)return true;}return false;};
+  const off=here(free).filter(k=>!main.has(k)&&once.has(k)).length,tight=here(wide).filter(k=>!run.has(k)&&once.has(k)).length;assert(here(free).length>900);assert(off<here(free).length*.015,`${id}: ${off} places are cut off`);assert(tight<here(wide).length*.015,`${id}: ${tight} places can only be reached through a passage too narrow to run through`);
   for(const o of zone.interactables){if(!o?.isObject3D||!(o.userData.id||o.userData.type))continue;o.getWorldPosition(v);if(!Number.isFinite(v.x+v.z))continue;assert(near(main,v.x,v.z,1.75),`${id}: nobody can get to ${o.userData.id||o.userData.type}`);used++;}
   for(const room of zone.roomAreas||[])if(room.door&&ax<-90)assert(near(run,room.door[0],room.door[2],.45),`${id} ${room.id}: the doorway is blocked`);
   // It hangs from a ceiling or stands on the floor or on a table.

@@ -35,7 +35,9 @@ for(const zoneId of FLOORS){
   }
   if(!here)continue;floors.push(zoneId);
   // Nobody is shut in or out by any of it.
-  const after=reach(home),taken=zone.leftStanding.map(q=>q.box.clone().expandByScalar(.62));
+  // (Something may have stopped just where this walk began: then it begins beside it.)
+  const from=[home,...cells.sort((a,b)=>Math.hypot(a[0]-home[0],a[1]-home[1])-Math.hypot(b[0]-home[0],b[1]-home[1]))].find(([x,z])=>!c.checkCollision(x,z));
+  const after=reach(from),taken=zone.leftStanding.map(q=>q.box.clone().expandByScalar(.62));
   const lost=[...before].filter(k=>!after.has(k)).map(k=>k.split(',').map(n=>n*.2)).filter(([x,z])=>!taken.some(b=>x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z));
   assert(lost.length*.04<.5,`${zoneId}: ${(lost.length*.04).toFixed(1)} m² can no longer be reached, at ${lost.slice(0,4).map(p=>p.map(v=>v.toFixed(1)))}`);
   for(const q of zone.leftStanding)for(const thing of zone.interactables){if(!thing?.isObject3D)continue;const p=thing.getWorldPosition(new THREE.Vector3());assert(!q.box.containsPoint(p),`${zoneId}: ${thing.userData?.id} is inside the ${q.kind}`);}

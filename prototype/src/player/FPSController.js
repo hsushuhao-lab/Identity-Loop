@@ -16,6 +16,11 @@ export const SPRINT_FOV_KICK = 4;
 const UI_SURFACE = 'button,a,input,select,textarea,summary,label,details,dialog,[role="button"],.modal-overlay,.cutscene-overlay,#identity-loop-panel,#touch-controls';
 const MOVE_CODES = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 
+/** A chair, a stool, a bin, a drip stand; and people, who step aside when somebody means to get past. */
+const givesWay=box=>box.person===true||box.max.y<1.3&&box.min.y<.4&&box.max.x-box.min.x<.66&&box.max.z-box.min.z<.66;
+/** How far one leans on it before it does. */
+const LEAN=.8;
+
 export class FPSController {
   constructor(camera, domElement, colliders, interactables, walkables = []) {
     this.camera = camera;
@@ -38,7 +43,10 @@ export class FPSController {
     this.keys = { forward: false, backward: false, left: false, right: false, shift: false };
     this.velocity = new THREE.Vector3();
     this.direction = new THREE.Vector3();
-    this.playerRadius = 0.35;
+    // Shoulders. Below the hip one is narrower: past a desk, a bed or a chair one turns a little sideways.
+    this.playerRadius = 0.30;
+    this.hipRadius = 0.23;
+    this.leaning = 0;this.squeezing = false;
     this.eyeHeight = 1.7;
 
     // Comfort-tuned camera angles & scaling.
@@ -73,9 +81,6 @@ export class FPSController {
     this._toTarget = new THREE.Vector3();
     this._rayOrigin = new THREE.Vector3();
     this._rayDown = new THREE.Vector3(0, -1, 0);
-    this._boxMin = new THREE.Vector3();
-    this._boxMax = new THREE.Vector3();
-    this._playerBox = new THREE.Box3();
     this._centerNdc = new THREE.Vector2(0, 0);
     this._anchorDir = new THREE.Vector3();
     this._anchorRay = new THREE.Ray();
@@ -727,51 +732,123 @@ export class FPSController {
     return height;
   }
 
+  /** One step. A corner is walked round, a wall is walked along, and neither stops anybody dead. */
   moveWithCollision(deltaX, deltaZ) {
     const guardTapTravel=this.autoMoveOrigin==='touch';
-    const strideLimit=guardTapTravel ? .04 : .10;
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / strideLimit));
-    const stepX=deltaX/steps,stepZ=deltaZ/steps;
-    // A planned tap follows the tested diagonal. An X-only step before Z
-    // can touch a nearby counter even where the direct path clears its corner.
-    const motions=guardTapTravel?[[stepX,stepZ]]:[[stepX,0],[0,stepZ]];
+    const strideLimit=guardTapTravel ? .04 : .08;
+    const steps = Math.max(1, Math.ceil(Math.hypot(deltaX, deltaZ) / strideLimit));
+    const stepX=deltaX/steps,stepZ=deltaZ/steps,wanted=Math.hypot(stepX,stepZ);
+    if(!wanted)return;
     for (let i = 0; i < steps; i++) {
-      for (const [dx,dz] of motions) {
-        const x=this.position.x+dx,z=this.position.z+dz;
-        const ground = this.supportedHeight(x, z);
-        const blocker=this.collisionAt(x,z);
-        const boundary=guardTapTravel&&tapBoundaryAt(this,x,z);
-        if (ground !== null && !blocker&&!boundary) {
-          this.position.set(x,ground+this.eyeHeight,z);
-        } else {
-          if(dx)this.velocity.x=0;
-          if(dz)this.velocity.z=0;
-          if(guardTapTravel&&this.autoMoveFocus&&!this.tabletopPath&&ground!==null&&!boundary){
-            const path=tabletopApproach(this,blocker);
-            if(path?.length){
-              this.tabletopPath=path;
-              this.autoMoveTarget=path.shift();
-              this.autoMoveStopDistance=.055;
-              return;
-            }
-            if(path)this.faceTapTarget();
-          }
-          if (this.autoMoveTarget) this.cancelAutoMove();
-          if(guardTapTravel)return;
+      const {x,z}=this.position,touched=this.squeezing&&(this.collisionAt(x,z)||this.collisionAt(x+stepX,z+stepZ));
+      if(!touched)this.squeezing=false;
+      const pace=touched?.5:1,dx=stepX*pace,dz=stepZ*pace,held=this.blockedAt(x,z),blocker=this.blockedAt(x+dx,z+dz);
+      // Something has come to stand where the player is: out of it is always possible.
+      if(held&&this.leadsOut(held,dx,dz)&&(!blocker||blocker===held)&&this.standAt(x+dx,z+dz))continue;
+      if(guardTapTravel&&tapBoundaryAt(this,x+dx,z+dz)){this.cancelAutoMove();return;}
+      if(!blocker&&this.standAt(x+dx,z+dz)){this.leaning=Math.max(0,this.leaning-wanted*.5);continue;}
+      if(guardTapTravel&&blocker&&this.autoMoveFocus&&!this.tabletopPath&&this.supportedHeight(x+dx,z+dz)!==null){
+        const path=tabletopApproach(this,blocker);
+        if(path?.length){
+          this.tabletopPath=path;
+          this.autoMoveTarget=path.shift();
+          this.autoMoveStopDistance=.055;
+          return;
         }
+        if(path)this.faceTapTarget();
+        if(path){this.cancelAutoMove();return;}
+      }
+      const [nx,nz]=blocker?this.slideAlong(blocker,x+dx,z+dz,dx,dz):this.axisStep(dx,dz);
+      const gone=(this.position.x-x)*dx+(this.position.z-z)*dz,share=gone/(wanted*wanted*pace*pace||1);
+      if(share<.3&&blocker&&this.roundTheEnd(blocker,dx,dz,nx,nz))continue;
+      if(blocker&&givesWay(blocker)){
+        // It can be gone round. If not, lean on it: people and light things give way, but not for nothing.
+        this.leaning+=wanted*(1-Math.max(0,share));
+        if(this.leaning>LEAN){this.leaning=0;this.squeezing=true;}
+        continue;
+      }
+      if(share<.05){
+        // Up against it: what is left of the speed is what runs along the wall.
+        this.stopInto(nx,nz);
+        if(this.autoMoveTarget)this.cancelAutoMove();
+        if(guardTapTravel)return;
       }
     }
   }
 
-  collisionAt(x, z) {
-    const r = this.playerRadius;
+  /** Puts the player there if there is ground to stand on. */
+  standAt(x,z){
+    const ground=this.supportedHeight(x,z);
+    if(ground===null)return false;
+    this.position.set(x,ground+this.eyeHeight,z);return true;
+  }
+  /** Where the floor ends, or in a corner: whichever half of the step is possible. */
+  axisStep(dx,dz){
+    let nx=0,nz=0;
+    for(const [a,b] of [[dx,0],[0,dz]]){
+      if(!a&&!b)continue;
+      if(this.blockedAt(this.position.x+a,this.position.z+b)||!this.standAt(this.position.x+a,this.position.z+b)){if(a)nx=-Math.sign(a);else nz=-Math.sign(b);}
+    }
+    return [nx,nz];
+  }
+  /** Out of the thing by the shortest way: along a wall that is sliding, at a corner it is going round. */
+  slideAlong(blocker,x,z,dx,dz){
+    let nx=0,nz=0;
+    for(let n=0;n<4&&blocker;n++){
+      const cx=Math.max(blocker.min.x,Math.min(blocker.max.x,x)),cz=Math.max(blocker.min.z,Math.min(blocker.max.z,z)),d=Math.hypot(x-cx,z-cz);
+      if(d<1e-5)return this.axisStep(dx,dz);
+      nx=(x-cx)/d;nz=(z-cz)/d;const out=this.reachOf(blocker)-d+1e-4;x+=nx*out;z+=nz*out;
+      blocker=this.blockedAt(x,z);
+    }
+    if(blocker||Math.hypot(x-this.position.x,z-this.position.z)>Math.hypot(dx,dz)*1.5||!this.standAt(x,z))return this.axisStep(dx,dz);
+    return [nx,nz];
+  }
+  /** Head-on against the last hand's breadth of a desk, a bed or a door post: step aside and past it. */
+  roundTheEnd(box,dx,dz,nx,nz){
+    if(!nx&&!nz){nx=-dx;nz=-dz;}
+    const along=Math.abs(nx)>Math.abs(nz)?'z':'x',here=this.position[along],r=this.reachOf(box)+.01,wanted=Math.hypot(dx,dz);
+    const ends=[box.max[along]+r-here,box.min[along]-r-here].sort((a,b)=>Math.abs(a)-Math.abs(b));
+    for(const need of ends){
+      if(Math.abs(need)>.34)return false;
+      const lateral=along==='z'?dz:dx;if(lateral&&Math.sign(lateral)!==Math.sign(need)&&Math.abs(lateral)>wanted*.35)continue;
+      // Only if it leads somewhere.
+      const ax=along==='x'?need:0,az=along==='z'?need:0,fx=dx/wanted*.32,fz=dz/wanted*.32,{x,z}=this.position;
+      if(this.blockedAt(x+ax,z+az)||this.blockedAt(x+ax+fx,z+az+fz)||this.supportedHeight(x+ax+fx,z+az+fz)===null)continue;
+      const part=Math.min(1,wanted*.8/Math.abs(need));
+      if(!this.blockedAt(x+ax*part,z+az*part)&&this.standAt(x+ax*part,z+az*part))return true;
+    }
+    return false;
+  }
+  /** Speed into the wall is lost, speed along it is kept. velocity is as the player looks: x right, z ahead. */
+  stopInto(nx,nz){
+    if(!nx&&!nz){this.velocity.x=this.velocity.z=0;return;}
+    const c=Math.cos(this.yaw),q=Math.sin(this.yaw),right=[c,-q],ahead=[-q,-c],vx=right[0]*this.velocity.x+ahead[0]*this.velocity.z,vz=right[1]*this.velocity.x+ahead[1]*this.velocity.z;
+    const into=vx*nx+vz*nz;if(into>=0)return;
+    const wx=vx-nx*into,wz=vz-nz*into;this.velocity.x=wx*right[0]+wz*right[1];this.velocity.z=wx*ahead[0]+wz*ahead[1];
+  }
+
+  /** How near one comes to it: with the shoulders, or below them with the hip. */
+  reachOf(box){return box.max.y<this.position.y-this.eyeHeight+1.25?this.hipRadius:this.playerRadius;}
+  /** The first thing that touches somebody standing there. */
+  collisionAt(x, z, passable = false) {
     const bottomY = this.position.y - this.eyeHeight + 0.15;
     const topY = this.position.y + 0.25;
-    this._boxMin.set(x - r, bottomY, z - r);
-    this._boxMax.set(x + r, topY, z + r);
-    this._playerBox.set(this._boxMin, this._boxMax);
-
-    return this.colliders.find(box=>this._playerBox.intersectsBox(box));
+    const far=this.playerRadius;
+    for(const box of this.colliders){
+      const {min,max}=box;
+      if(max.x<=x-far||min.x>=x+far||max.z<=z-far||min.z>=z+far||max.y<bottomY||min.y>topY)continue;
+      const r=this.reachOf(box),a=x<min.x?min.x-x:x>max.x?x-max.x:0,b=z<min.z?min.z-z:z>max.z?z-max.z:0;
+      if(a*a+b*b>=r*r||passable&&givesWay(box))continue;
+      return box;
+    }
+    return undefined;
+  }
+  /** What stops one just now. */
+  blockedAt(x,z){return this.collisionAt(x,z,this.squeezing);}
+  leadsOut(box,dx,dz){
+    const {x,z}=this.position,cx=Math.max(box.min.x,Math.min(box.max.x,x)),cz=Math.max(box.min.z,Math.min(box.max.z,z));let ox=x-cx,oz=z-cz;
+    if(!ox&&!oz){const sides=[[x-box.min.x,-1,0],[box.max.x-x,1,0],[z-box.min.z,0,-1],[box.max.z-z,0,1]].sort((a,b)=>a[0]-b[0])[0];ox=sides[1];oz=sides[2];}
+    return ox*dx+oz*dz>0;
   }
 
   checkCollision(x,z){return Boolean(this.collisionAt(x,z));}

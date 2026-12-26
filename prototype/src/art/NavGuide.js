@@ -127,8 +127,9 @@ export class NavGuide{
     if(!zone)return;
     const doors=[...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{}),zone.dutyDoor,zone.wardDoor,zone.innerWardDoor,zone.glassBypassDoor,zone.acuteGateDoor];
     for(const door of doors)if(door?.closedBox)this.doorBoxes.add(door.closedBox);
-    // Planned for the player's own shoulders, so no arrow leads into a door jamb.
-    this.nav=new StalkerNav({colliders:[],groundAt:makeGroundProbe(zone.walkables||[]),radius:this.controller.playerRadius||undefined});
+    // Planned for the player's own shoulders, so no arrow leads into a door jamb; and through the middle of a
+    // passage, round the chairs rather than between them, as long as that is not much farther.
+    this.nav=new StalkerNav({colliders:[],groundAt:makeGroundProbe(zone.walkables||[]),radius:this.controller.playerRadius||undefined,berth:[[.42,2.6],[.62,.7]]});
   }
 
   // Recomputed a few times a second; the markers themselves do not move between runs.
@@ -149,7 +150,7 @@ export class NavGuide{
     this.nav.floorY=floorY;
     this.nav.colliders=(zone.colliders||[]).filter(box=>!this.doorBoxes.has(box));
     this.nav.refresh();
-    const path=this.nav.findPath({x:here.x,z:here.z},{x:goal.x,z:goal.z},{maxNodes:9000});
+    const path=this.nav.findPath({x:here.x,z:here.z},{x:goal.x,z:goal.z},{maxNodes:14000});
     let points=path?.points?.length>1?path.points:null;
     // No walkable start (standing in a doorway, on a lift sill): point straight at it.
     if(!points)points=[{x:here.x,z:here.z},{x:goal.x,z:goal.z}];

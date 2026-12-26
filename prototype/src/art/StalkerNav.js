@@ -55,7 +55,9 @@ class MinHeap{
 }
 
 export class StalkerNav{
-  constructor({colliders=[],groundAt=()=>0,cell=.25,radius=.28,floorY=0,bodyMin=.15,bodyMax=1.8}={}){
+  /** berth: distances to keep from things where there is room to, as [[metres, how much longer a way may be for it]]. */
+  constructor({colliders=[],groundAt=()=>0,cell=.25,radius=.28,floorY=0,bodyMin=.15,bodyMax=1.8,berth=null}={}){
+    this.berth=berth?.length?[...berth].sort((a,b)=>a[0]-b[0]):null;this.tightness=new Map();
     this.colliders=colliders;
     this.groundAt=groundAt;
     this.cell=cell;
@@ -100,6 +102,7 @@ export class StalkerNav{
   }
 
   forget(sig){
+    if(this.berth)this.tightness.clear();
     if(sig==='empty'||!this.cache.size)return;
     const [x0,,z0,x1,,z1]=sig.split(',').map(Number);
     const pad=this.radius+this.cell;
@@ -135,6 +138,17 @@ export class StalkerNav{
     if(value===undefined){
       value=this.canStand(ix*this.cell,iz*this.cell);
       this.cache.set(key,value);
+    }
+    return value;
+  }
+
+  /** What it costs to pass here on top of the distance: 0 in the open. */
+  tight(ix,iz){
+    if(!this.berth)return 0;
+    const key=this.key(ix,iz);let value=this.tightness.get(key);
+    if(value===undefined){
+      value=0;for(const [metres,cost] of this.berth)if(this.blockedAt(ix*this.cell,iz*this.cell,metres)){value=cost;break;}
+      this.tightness.set(key,value);
     }
     return value;
   }
@@ -222,7 +236,7 @@ export class StalkerNav{
       if(node.ix===gx&&node.iz===gz){reached=node;break;}
       this.neighbours(node.ix,node.iz,buffer);
       for(let i=0;i<buffer.length;i+=3){
-        const ix=buffer[i],iz=buffer[i+1],g=node.g+buffer[i+2],key=this.key(ix,iz);
+        const ix=buffer[i],iz=buffer[i+1],g=node.g+buffer[i+2]*(1+this.tight(ix,iz)),key=this.key(ix,iz);
         const known=nodes.get(key);
         if(known){
           if(known.closed||known.g<=g)continue;
@@ -249,12 +263,21 @@ export class StalkerNav{
     while(anchor<cells.length-1){
       let next=anchor+1;
       for(let probe=Math.min(cells.length-1,anchor+24);probe>anchor+1;probe--){
-        if(this.segmentClear(cells[anchor],cells[probe])){next=probe;break;}
+        if(this.segmentClear(cells[anchor],cells[probe])&&this.asRoomy(cells,anchor,probe)){next=probe;break;}
       }
       out.push(cells[next]);
       anchor=next;
     }
     return out;
+  }
+
+  /** A short cut may not lead nearer to things than the way it cuts off. */
+  asRoomy(cells,from,to){
+    if(!this.berth)return true;
+    let worst=0;for(let i=from;i<=to;i++)worst=Math.max(worst,this.tight(this.index(cells[i].x),this.index(cells[i].z)));
+    const a=cells[from],b=cells[to],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(this.cell*.5)));
+    for(let i=0;i<=n;i++)if(this.tight(this.index(a.x+(b.x-a.x)*i/n),this.index(a.z+(b.z-a.z)*i/n))>worst)return false;
+    return true;
   }
 
   /** Walking distances from a point, out to maxDistance metres. */

@@ -99,7 +99,8 @@ export function furnishWards(zone){
     // The two beds nearer the door: a locker and a curtain behind the head, where no door is.
     for(const bed of beds.filter(q=>Math.abs(q.position[2]-a.position[2])>1||!near)){
       const [bx,,bz]=bed.position,left=bx<cx,wall=left?x1+.10:x2-.10,back=bz-1.02;if(door.side===(left?'west':'east')&&Math.abs(back-.3-dz)<1.15)continue;
-      model('curtain-'+(w>4.5?1:0)+(left?'l':'r')+n%5,bedCurtain(w>4.5?1.55:1.38,left?1:-1,n%5),wall,back-.05);n++;put(wall+(left?.23:-.23),back-.32,0);
+      model('curtain-'+(w>4.5?1:0)+(left?'l':'r')+n%5,bedCurtain(w>4.5?1.55:1.38,left?1:-1,n%5),wall,back-.05);n++;
+      if(!near&&bed.position[2]-a.position[2]<1)put(wall+(left?.23:-.23),back-.32,0); // in the corner behind the head, where nobody passes
     }
     if(!near){ // the long rooms have a corner for whoever stays the night
       const free=(x,z)=>!taken(x,z),seat=(x,yaw)=>{if(free(x,z1+.60)){model('family-chair',K.chair,x,z1+.60,yaw);solid(x,z1+.60,.46,.46,.9);}};
