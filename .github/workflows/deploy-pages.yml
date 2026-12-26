@@ -108,6 +108,7 @@ jobs:
           node scripts/test-guard-voices.mjs
           node scripts/test-masked-man.mjs
           node scripts/test-bar-his-way.mjs
+          node scripts/test-left-standing.mjs
           node scripts/test-story-length.mjs
           node scripts/test-room-moments.mjs
           node scripts/test-duty-rooms.mjs

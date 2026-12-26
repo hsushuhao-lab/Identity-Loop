@@ -2,7 +2,7 @@ import {vibrateShift} from './ShiftFeedback.js';
 import {findBehindFloorSpot,guardFits,pathClear} from './HallClearance.js';
 import {hallOccupied,hallReady,occupyHall} from './HallEncounter.js';
 import {ScareScheduler,prefersReducedMotion} from './ScareLibrary.js';
-import {liftInReach,stageScare} from './ScareStagings.js';
+import {liftInReach,putBack,stageScare} from './ScareStagings.js';
 import {prepareVisitor} from './GlassVisitor.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
@@ -382,7 +382,7 @@ export class NightScareDirector {
   stagingEnv(zone, zoneId, camera) {
     const state = this.state?.() || {};
     return {
-      zone, zoneId, camera,
+      zone, zoneId, camera, left: this.left ??= new Map(),
       controller: this.controller,
       audio: this.audio,
       random: this.random,
@@ -491,6 +491,8 @@ export class NightScareDirector {
     if (zone !== this.previousZone) {
       this.previousZone = zone;
       this.armOnZoneEnter(zoneId);
+      // The stretcher that stopped here before is where it was.
+      if (zone?.zoneGroup) try { putBack(this.stagingEnv(zone, zoneId, camera)); } catch (error) { console.warn('[scare] nothing put back', error); }
     }
 
     if (!this.isEnabled()) {

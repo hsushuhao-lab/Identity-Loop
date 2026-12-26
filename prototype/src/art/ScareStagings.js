@@ -4,6 +4,7 @@ import { disposeZoneArt } from './ArtResources.js';
 import { findBehindFloorSpot, obstacles, pathClear } from './HallClearance.js';
 import { lightDipLevel, lightDipPlan } from './ScareLibrary.js';
 import { CEILING_TIMES, CeilingHands } from './CeilingHands.js';
+import { leaveStanding, movesOn, standAgain, staysClear } from './LeftStanding.js';
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
 
 // Every staging here is built from primitives and painted canvases, owns no
@@ -420,6 +421,17 @@ class Staging {
     this.maxLife = Math.max(this.maxLife, this.t + 1);
     return this.pt < after + 60;
   }
+  // A thing does not go again: it is handed over to the floor and stays where it stopped.
+  stay(kind, object, size, after = 1.6) {
+    this.thing = [kind, object, size];
+    if (this.pt < after) return true;
+    this.maxLife = Math.max(this.maxLife, this.t + 1);
+    return !this.handOver();
+  }
+  handOver() {
+    if (!this.thing || !this.thing[1].visible || !leaveStanding(this.env, ...this.thing)) return false;
+    this.thing = null; return true;
+  }
   cue(kind, point) { try { this.env.audio?.playScareCue?.(kind, point); } catch {} }
   // Anything that would otherwise pop into plain view arrives inside one
   // short failure of the lights: a single slow dim under reduced motion.
@@ -449,6 +461,8 @@ class Staging {
     this.done = true;
     this.env.lamp(1);
     this.restore?.();
+    // Cut short, by a page or a switch: what has been seen stays all the same.
+    if (this.root.parent && this.root.visible) { this.atRest?.(); this.handOver(); }
     this.root.removeFromParent();
     disposeZoneArt(this.root);
   }
@@ -667,8 +681,21 @@ class GlassDouble extends Staging {
 }
 
 // 屏風後面，躺著的剪影坐起來、站直、把手按在布上。
+function buildScreen() {
+  const root = new THREE.Group(), steel = lambert(0x8d9692), cloths = [];
+  for (let i = -1; i <= 1; i++) {
+    const panel = new THREE.Group(); panel.position.set(i * .62, 0, Math.abs(i) * .1); panel.rotation.y = -i * .32; root.add(panel);
+    for (const x of [-.3, .3]) mesh(panel, new THREE.CylinderGeometry(.012, .012, 1.78, 6), steel, x, .89, 0);
+    for (const y of [.22, 1.76]) mesh(panel, new THREE.BoxGeometry(.6, .022, .022), steel, 0, y, 0);
+    for (const x of [-.3, .3]) mesh(panel, new THREE.SphereGeometry(.028, 6, 5), lambert(0x1c1e1d), x, .028, 0);
+    const cloth = mesh(panel, new THREE.PlaneGeometry(.57, 1.5), new THREE.MeshLambertMaterial({ color: 0x7d9086, emissive: 0x2c3a30, emissiveIntensity: .9, side: THREE.DoubleSide }), 0, 1, 0);
+    cloths.push(cloth);
+  }
+  return { root, cloths };
+}
 class ScreenRiser extends Staging {
   static stage(env) {
+    if (!movesOn(env, 'screen')) return null;
     const eye = env.controller.position, f = horizontalForward(env).clone();
     const right = new THREE.Vector3(-f.z, 0, f.x);
     for (const d of [5.2, 4.4, 6.1]) {
@@ -676,11 +703,13 @@ class ScreenRiser extends Staging {
       const px = eye.x + f.x * d, pz = eye.z + f.z * d;
       for (const side of env.random() < .5 ? [1, -1] : [-1, 1]) {
         const room = freeRun(env, px, pz, right.x * side, right.z * side, 2.4, .1);
-        const off = Math.min(room - .15, 1.5);
-        if (off < .7) continue;
-        const spot = new THREE.Vector3(px + right.x * side * off, groundY(env), pz + right.z * side * off);
-        if (!standable(env, spot.x, spot.z) || !sightClear(env, spot)) continue;
-        return new ScreenRiser(env, spot);
+        // Its end against the wall, and a way past on the other side.
+        for (const off of [room - .68, room - .9]) {
+          if (off < .15) continue;
+          const spot = new THREE.Vector3(px + right.x * side * off, groundY(env), pz + right.z * side * off);
+          if (!standable(env, spot.x, spot.z) || !sightClear(env, spot)) continue;
+          if (staysClear(env, { x: spot.x, z: spot.z, yaw: Math.atan2(eye.x - spot.x, eye.z - spot.z), ...SCREEN })) return new ScreenRiser(env, spot);
+        }
       }
     }
     return null;
@@ -691,16 +720,7 @@ class ScreenRiser extends Staging {
     this.root.position.copy(spot);
     const eye = env.controller.position;
     this.root.rotation.y = Math.atan2(eye.x - spot.x, eye.z - spot.z);
-    const steel = lambert(0x8d9692);
-    this.cloths = [];
-    for (let i = -1; i <= 1; i++) {
-      const panel = new THREE.Group(); panel.position.set(i * .62, 0, Math.abs(i) * .1); panel.rotation.y = -i * .32; this.root.add(panel);
-      for (const x of [-.3, .3]) mesh(panel, new THREE.CylinderGeometry(.012, .012, 1.78, 6), steel, x, .89, 0);
-      for (const y of [.22, 1.76]) mesh(panel, new THREE.BoxGeometry(.6, .022, .022), steel, 0, y, 0);
-      for (const x of [-.3, .3]) mesh(panel, new THREE.SphereGeometry(.028, 6, 5), lambert(0x1c1e1d), x, .028, 0);
-      const cloth = mesh(panel, new THREE.PlaneGeometry(.57, 1.5), new THREE.MeshLambertMaterial({ color: 0x7d9086, emissive: 0x2c3a30, emissiveIntensity: .9, side: THREE.DoubleSide }), 0, 1, 0);
-      this.cloths.push(cloth);
-    }
+    this.screen = buildScreen(); this.cloths = this.screen.cloths; this.root.add(this.screen.root); this.thing = ['screen', this.screen.root, SCREEN];
     // The shadow is cast on the cloth itself, so it has no body to walk into.
     this.shadow = plane(this.root, paint(128, 256, drawStander), .54, 1.46, { opacity: .0, y: .48, z: .008, fallback: 0x050606 });
     this.shadow.scale.y = .3;
@@ -711,11 +731,11 @@ class ScreenRiser extends Staging {
   glow(level) { for (const cloth of this.cloths) cloth.material.emissiveIntensity = level; }
   step(dt) {
     const look = gaze(this.env, this.anchor);
-    if (look.dist < 1.15) { this.cue('curtain', this.anchor); return false; }
+    if (look.dist < 1.15 && this.phase !== 'aftermath') { this.cue('curtain', this.anchor); this.to('aftermath'); }
     if (this.phase === 'precursor') {
       this.shadow.material.opacity = .78 * smooth(this.pt, .2, 1.2);
       if (look.dist < 6.4 && look.dot > .7 && this.pt > 1.2) { this.to('payoff'); this.cue('curtain', this.anchor); }
-      else if (this.pt > 16 && unseen(look)) return false;
+      else if (this.pt > 16 && unseen(look)) this.to('aftermath');
       return true;
     }
     if (this.phase === 'payoff') {
@@ -734,9 +754,9 @@ class ScreenRiser extends Staging {
     // The lamp behind the cloth goes out. Nothing is there if you walk round.
     const off = smooth(this.pt, 0, .5);
     this.glow(.9 * (1 - off));
-    this.shadow.material.opacity = .78 * (1 - off);
-    this.hand.material.opacity = .9 * (1 - off);
-    return this.leave(look, 3.5, 10);
+    this.shadow.material.opacity = Math.min(this.shadow.material.opacity, .78 * (1 - off));
+    this.hand.material.opacity = Math.min(this.hand.material.opacity, .9 * (1 - off));
+    return this.stay('screen', this.screen.root, SCREEN, 1.6);
   }
 }
 
@@ -860,8 +880,10 @@ function buildGurney() {
 }
 
 // 蓋著白布的推床自己滑過路口，或者朝你滑來。
+const GURNEY = Object.freeze({ half: [.42, 1.02], tall: .95 }), CHAIR = Object.freeze({ half: [.36, .46], tall: .95 }), SCREEN = Object.freeze({ half: [.98, .26], tall: 1.8 });
 class GurneyPass extends Staging {
   static stage(env) {
+    if (!movesOn(env, 'gurney')) return null;
     const eye = env.controller.position, f = horizontalForward(env).clone();
     const right = new THREE.Vector3(-f.z, 0, f.x);
     const run = freeRun(env, eye.x, eye.z, f.x, f.z, 14, .25);
@@ -875,15 +897,24 @@ class GurneyPass extends Staging {
       const sign = env.random() < .5 ? 1 : -1;
       const a = sign > 0 ? left : rightRun, b = sign > 0 ? rightRun : left;
       const from = new THREE.Vector3(cx - right.x * sign * (a - .5), y, cz - right.z * sign * (a - .5));
-      const to = new THREE.Vector3(cx + right.x * sign * (b - .5), y, cz + right.z * sign * (b - .5));
-      return new GurneyPass(env, from, to, true);
+      const yaw = Math.atan2(right.x * sign, right.z * sign);
+      for (const short of [.75, 1.3, 1.9]) {
+        const to = new THREE.Vector3(cx + right.x * sign * (b - short), y, cz + right.z * sign * (b - short));
+        if (b - short > 1.4 && staysClear(env, { x: to.x, z: to.z, yaw, ...GURNEY })) return new GurneyPass(env, from, to, true);
+      }
     }
     if (run < 8) return null;
     const start = Math.min(run - 1.2, 12.5);
-    const from = new THREE.Vector3(eye.x + f.x * start, y, eye.z + f.z * start);
-    const to = new THREE.Vector3(eye.x + f.x * 3.1, y, eye.z + f.z * 3.1);
-    if (!sightClear(env, from)) return null;
-    return new GurneyPass(env, from, to, false);
+    // It keeps to one wall, so that there is a way past it when it has stopped.
+    const nx = eye.x + f.x * 3.1, nz = eye.z + f.z * 3.1, yaw = Math.atan2(-f.x, -f.z);
+    const sides = [1, -1].map(k => k * Math.max(0, freeRun(env, nx, nz, right.x * k, right.z * k, 4, .1) - .2)).sort((p, q) => Math.abs(p) - Math.abs(q));
+    for (const s of [...sides, 0]) {
+      const from = new THREE.Vector3(eye.x + f.x * start + right.x * s, y, eye.z + f.z * start + right.z * s);
+      const to = new THREE.Vector3(nx + right.x * s, y, nz + right.z * s);
+      if (!standable(env, to.x, to.z) || !standable(env, from.x, from.z) || freeRun(env, to.x, to.z, f.x, f.z, start - 3.1) < start - 3.31 || !sightClear(env, from)) continue;
+      if (staysClear(env, { x: to.x, z: to.z, yaw, ...GURNEY })) return new GurneyPass(env, from, to, false);
+    }
+    return null;
   }
   constructor(env, from, to, crossing) {
     super(env, 'gurney_pass');
@@ -901,14 +932,18 @@ class GurneyPass extends Staging {
     this.speed = PLAYER_WALK_SPEED * (crossing ? .8 : .6);
     this.gone = 0;
     this.cue('wheelSqueak', from);
+    this.thing = ['gurney', this.gurney.root, GURNEY];
     this.maxLife = 30;
     // A crossing comes out from behind the corner; a head-on one needs cover.
     if (!crossing) this.arriveInDip();
   }
+  // Its place has been looked at beforehand; the way there has not.
+  atRest() { if (this.phase !== 'aftermath') this.gurney.root.position.copy(this.dest); }
   step(dt) {
     const p = this.gurney.root.position;
     const look = gaze(this.env, p);
-    if (look.dist < 1.25) return false;
+    // Walked into on its way: it stops there.
+    if (look.dist < 1.25 && this.phase !== 'aftermath') { if (!this.gurney.root.visible) return false; this.to('aftermath'); }
     if (this.phase === 'precursor') {
       if (this.pt > (this.crossing ? .9 : 1.6)) {
         this.to('payoff');
@@ -932,7 +967,7 @@ class GurneyPass extends Staging {
       if (left <= .02 || blocked) {
         this.to('aftermath');
         if (!this.crossing) {
-          this.gurney.arm.visible = true;
+          this.gurney.arm.visible = this.gurney.root.userData.arm = true;
           this.env.audio?.playJumpScareSting?.('slam', p);
           this.env.shock('gurney', .5);
           this.env.controller?.triggerCameraJolt?.(.028);
@@ -940,11 +975,11 @@ class GurneyPass extends Staging {
       }
       return true;
     }
-    if (this.crossing) return false;
+    if (this.crossing) return this.stay('gurney', this.gurney.root, GURNEY, .4);
     // The brake catches and an arm slips out from under the sheet.
     const fall = smooth(this.pt, 0, .28);
     this.gurney.arm.rotation.z = (Math.PI / 2 - .12) * (1 - fall) + .1 * Math.exp(-this.pt * 2) * Math.sin(this.pt * 9);
-    return this.leave(look, 3, 11);
+    return this.stay('gurney', this.gurney.root, GURNEY, 1.6);
   }
 }
 
@@ -1205,6 +1240,7 @@ function buildWheelchair() {
 // 空輪椅背對著你。你一看它，它就慢慢轉過來，再往前滑半步。
 class WheelchairTurn extends Staging {
   static stage(env) {
+    if (!movesOn(env, 'chair')) return null;
     const eye = env.controller.position, f = horizontalForward(env).clone();
     const right = new THREE.Vector3(-f.z, 0, f.x);
     for (const d of [5.4, 4.6, 6.3]) {
@@ -1214,6 +1250,7 @@ class WheelchairTurn extends Staging {
       const off = Math.min(.9, Math.max(0, freeRun(env, px, pz, right.x * side, right.z * side, 1.6, .1) - .5));
       const spot = new THREE.Vector3(px + right.x * side * off, groundY(env), pz + right.z * side * off);
       if (!standable(env, spot.x, spot.z) || !sightClear(env, spot)) continue;
+      if (![0, .5].every(k => staysClear(env, { x: spot.x - f.x * k, z: spot.z - f.z * k, yaw: 0, ...CHAIR }))) continue;
       return new WheelchairTurn(env, spot, f);
     }
     return null;
@@ -1224,6 +1261,7 @@ class WheelchairTurn extends Staging {
     this.root.add(this.chair.root);
     this.chair.root.position.copy(spot);
     // Local +Z is the way the seat faces.
+    this.thing = ['chair', this.chair.root, CHAIR];
     this.yaw0 = Math.atan2(away.x, away.z) + (env.random() - .5) * .5;
     this.chair.root.rotation.y = this.yaw0;
     this.maxLife = 34;
@@ -1232,7 +1270,7 @@ class WheelchairTurn extends Staging {
   step(dt) {
     const p = this.chair.root.position;
     const look = gaze(this.env, p);
-    if (look.dist < 1.1) return false;
+    if (look.dist < 1.1 && this.phase !== 'aftermath') this.to('aftermath');
     if (this.phase === 'precursor') {
       if (look.dist < 5 && look.dot > .72 && this.pt > .8) {
         this.to('payoff');
@@ -1242,7 +1280,7 @@ class WheelchairTurn extends Staging {
         this.turn = Math.atan2(Math.sin(this.yaw1 - this.yaw0), Math.cos(this.yaw1 - this.yaw0));
         this.start = p.clone();
         this.cue('wheelSqueak', p);
-      } else if (this.pt > 16 && unseen(look)) return false;
+      } else if (this.pt > 16 && unseen(look)) this.to('aftermath');
       return true;
     }
     if (this.phase === 'payoff') {
@@ -1255,7 +1293,7 @@ class WheelchairTurn extends Staging {
       if (this.pt > 2.25) { this.to('aftermath'); this.env.audio?.playDoorLockClack?.(); }
       return true;
     }
-    return this.leave(look, 2.5, 11);
+    return this.stay('chair', this.chair.root, CHAIR, 1.4);
   }
 }
 
@@ -1355,6 +1393,9 @@ export function stageScare(id, env) {
     return null;
   }
 }
+
+/** What had been left on this floor stands there again. Called once when a floor is entered. */
+export const putBack = env => standAgain(env, { gurney: ({ arm }) => { const g = buildGurney(); g.root.userData.arm = g.arm.visible = !!arm; g.arm.rotation.z = 0; return g.root; }, chair: () => buildWheelchair().root, screen: () => { const s = buildScreen(); for (const c of s.cloths) c.material.emissiveIntensity = 0; return s.root; } });
 
 // One of every material and geometry family, for shader warm-up off screen.
 export function buildScareKit() {

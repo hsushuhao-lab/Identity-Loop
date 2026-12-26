@@ -283,7 +283,8 @@ function playThrough(id, hall, { seconds = 70 } = {}) {
     track();
     // Anything solid the staging shows must stand on the floor and keep its distance.
     for (const actor of [staging.figure?.root, staging.gurney?.root, staging.chair?.root]) {
-      if (!actor || !actor.visible) continue;
+      // Handed over to the floor it is furniture itself.
+      if (!actor || !actor.visible || hall.zone.leftStanding?.some(t => t.object === actor)) continue;
       const p = actor.getWorldPosition(new THREE.Vector3());
       lowestActor = Math.min(lowestActor, p.y);
       assert.ok(Math.abs(p.y) < 1e-6, id + ' actor stands on the floor, y=' + p.y);
@@ -309,6 +310,23 @@ test('every staging runs precursor, payoff and aftermath in a hall, keeps its di
     assert.deepEqual(run.phases, ['precursor', 'payoff', 'aftermath'], id + ' phases: ' + run.phases.join('>'));
     assert.ok(run.endedAfter < 69, id + ' ends by itself once the player has moved on (' + run.endedAfter.toFixed(1) + 's)');
     assert.ok(run.closest > 0.8, id + ' never puts a body on top of the player (closest ' + run.closest.toFixed(2) + ' m)');
+    assert.equal(hall.log.lamps.at(-1), 1, id + ' hands the lights back at full level');
+    assert.ok(hall.log.cues.length > 0, id + ' is heard as well as seen');
+    assert.equal(scareNodes(hall.zoneGroup).length, 0, id + ' leaves no node of its own in the zone');
+    const thing = { gurney_pass: 'gurney', wheelchair_turn: 'chair', screen_riser: 'screen' }[id];
+    if (thing) {
+      // A thing does not vanish. It stands where it stopped, as solid as the rest of the furniture.
+      const [left, ...more] = hall.zone.leftStanding; assert.equal(left.kind, thing); assert.equal(more.length, 0);
+      assert.ok(left.object.visible && left.object.parent.name === 'LeftStanding');
+      assert.equal(hall.zone.colliders.length, collidersBefore + 1); assert.ok(hall.zone.colliders.includes(left.box));
+      const p = left.object.getWorldPosition(new THREE.Vector3()); assert.ok(left.box.containsPoint(new THREE.Vector3(p.x, .5, p.z)));
+      assert.ok(!left.box.clone().expandByScalar(.3).containsPoint(new THREE.Vector3(hall.controller.position.x, .5, hall.controller.position.z)), 'the player is not caught in it');
+      let gone = 0; left.object.traverse(o => { if (o.geometry) o.geometry.addEventListener('dispose', () => gone++); });
+      // There is still a way along the hall on foot.
+      const open = z => { for (let x = -3; x <= 3; x += .1) if (!hall.controller.checkCollision(x, z)) return true; return false; };
+      for (let z = left.box.min.z - .5; z <= left.box.max.z + .5; z += .1) assert.ok(open(z), id + ' closes the hall at ' + z.toFixed(1));
+      assert.equal(gone, 0); continue;
+    }
     // Nothing left behind: scene graph, colliders, GPU resources, lamp level.
     assert.equal(scareNodes(hall.zoneGroup).length, 0, id + ' leaves no node in the zone');
     assert.equal(hall.zoneGroup.children.length, before, id + ' restores the zone group');
