@@ -16,7 +16,8 @@ const {storyStep,holds,isPage,plainContext}=await import('../src/story/StoryScri
 const {getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js');
 const {ROUTE_STEPS}=await import('../src/story/IdentityRoutes.js');
 const {PLACES,LEFT_BY_SCRIPT}=await import('../src/story/StoryBindings.js');
-const {CASE_NOTES,judgePins,noteById,notesFor,shiftRound,stalkerScratches}=await import('../src/story/CaseNotes.js');
+const {ODD_POINTS,GAPS}=await import('../src/story/OddPoints.js');
+const {CASE_NOTES,candidate,offeredNotes,judgePins,noteById,notesFor,shiftRound,stalkerScratches}=await import('../src/story/CaseNotes.js');
 const {IDENTITY_PROFILES}=await import('../src/core/IdentityManager.js');
 const {anonymousNarrative,maskIdentity}=await import('../src/story/IdentityPrivacy.js');
 const {soundOf}=await import('../src/story/StorySounds.js');
@@ -217,8 +218,9 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
       assert.equal(anonymousNarrative(text),text,`${where} ${at}: the mask changes a line of the script: ${text}`);
     }
     // What was written down is enough, whatever was chosen and whatever he took.
-    const notes=notesFor(run.manager),of=cat=>notes.filter(n=>n.cat===cat&&!n.scratched);
-    const solved=of('hand').some(hand=>of('record').some(record=>of('person').some(person=>judgePins({trueId:identity,name:identity,pins:{hand,record,person}}).ok)));
+    const notes=notesFor(run.manager),offered=offeredNotes(run.manager),of=cat=>offered.filter(n=>n.cat===cat);
+    const why=Object.fromEntries(GAPS.map(g=>[g,ODD_POINTS[identity].gaps[g].items[0]]));
+    const solved=of('hand').some(hand=>of('record').some(record=>of('person').some(person=>judgePins({trueId:identity,name:candidate(identity).name,why,pins:{hand,record,person}}).ok)));
     assert(solved,where+': no three notes prove the name');
     const struck=notes.filter(n=>n.scratched).length;
     assert.equal(struck,ends===0?(side===1?1:0):ends===2?1:0,where+': notes taken away');

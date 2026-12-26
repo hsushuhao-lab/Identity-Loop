@@ -315,8 +315,8 @@ for(const [identity,route] of Object.entries(expected))for(const step of route.s
 const identityPanelSource=readFileSync(new URL('./src/ui/IdentityLoopPanel.js',import.meta.url),'utf8');
 assert.match(identityPanelSource,/new SignOutPanel\(/);
 const signOutSource=readFileSync(new URL('./src/ui/SignOutPanel.js',import.meta.url),'utf8');
-assert.match(signOutSource,/type:'radio',name:'m9-name'/);
-assert.doesNotMatch(identityPanelSource+signOutSource,/type[:=]\s*'text'/,'a name is chosen, never typed');
+assert.doesNotMatch(signOutSource,/type:'radio'/,'no list of four names to pick from');assert.match(signOutSource,/NAME_TYPE\[i\]/);
+assert.doesNotMatch(identityPanelSource+signOutSource,/type[:=]\s*'text'/,'a name is set in type, no keyboard needed');
 assert.match(SIGN_OUT_TEXT.brief.join(''),/手、紀錄、人/);
 assert.equal(SIGN_OUT_TEXT.sign,'簽名');
 assert.deepEqual(CANDIDATES.map(c=>c.name+c.id).sort(),Object.values(IDENTITY_PROFILES).map(p=>p.name+p.employeeId).sort());

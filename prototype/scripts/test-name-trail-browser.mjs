@@ -198,6 +198,7 @@ async function terminal(mismatch=false){
  assert.match(way[0],/值班簿攤在今晚那一頁/);
  // The notes of the night, in the order they were written, under the tab they belong to.
  await reachBoard(p,{mobile:mismatch});
+ const hands=p.locator('.m9-open .so-slot[data-slot="hand"]');await(mismatch?hands.tap():hands.click());
  const first=p.locator('.m9-open .so-note').first();
  assert.equal(await first.locator('small').innerText(),'316');
  assert.match(await first.innerText(),/紅色，洗不掉/);

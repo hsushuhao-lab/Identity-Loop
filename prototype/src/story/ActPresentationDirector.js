@@ -275,11 +275,11 @@ export class ActPresentationDirector {
   }
 
   /** Between two questions of a shift: what was found out, and what it makes the player ask. */
-  playNight({found,ask}){
+  playNight({found,ask,lacking=''}){
     if(!found||!ask||this.qaMode&&!new URLSearchParams(location.search).has('nightCard'))return Promise.resolve(false);
     return this.run([{
-      theme:'horror',kind:'night',kicker:'青嶺醫療中心　／　夜班',subtitle:'查到了：'+found,title:ask,
-      duration:Math.min(9000,3200+(found.length+ask.length)*75)
+      theme:'horror',kind:'night',kicker:'青嶺醫療中心　／　夜班',subtitle:['查到了：'+found,lacking].filter(Boolean).join('\n'),title:ask,
+      duration:Math.min(9000,3200+(found.length+ask.length+lacking.length)*75)
     }]);
   }
 

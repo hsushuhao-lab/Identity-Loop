@@ -1424,6 +1424,17 @@ body:has(#quality-settings[open],#subtitle-box.dialogue-clickable.visible) #rule
   text-wrap: balance;
 }
 .night-question small { display: block; color: #b7a77b; font-size: 11.5px; letter-spacing: 0.12em; }
+.night-lacking { padding-bottom: 7px; margin-bottom: 3px; border-bottom: 1px dashed rgba(196, 174, 120, 0.3); color: #c9bf9e; font-size: 12.5px; line-height: 1.55; }
+.night-lacking small { margin-right: 0.7em; color: #b7a77b; font-size: 11.5px; letter-spacing: 0.08em; }
+.night-lacking small:empty { display: none; }
+.case-status { padding: 12px 4px 10px; border-bottom: 1px solid #b6a98a; }
+.case-status h3 { margin: 0 0 8px; color: #7a2e26; font: 600 16px/1.6 "Noto Serif TC","PMingLiU",serif; }
+.case-status dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 16px; line-height: 1.65; }
+.case-status dt { color: #2d3530; font-weight: 600; white-space: nowrap; }
+.case-status dt::before { content: "○ "; color: #7a2e26; }
+.case-status dt.answered::before { content: "● "; color: #3f6b4c; }
+.case-status dd { margin: 0; color: #55564b; }
+.case-status dd span { display: block; }
 .question-log { padding: 14px 4px 12px; border-bottom: 3px double #b6a98a; }
 .question-log h3 { margin: 0 0 10px; color: #7a2e26; font: 600 16px/1.6 "Noto Serif TC","PMingLiU",serif; }
 .question-log ol { margin: 0; padding-left: 1.5em; }
@@ -1631,8 +1642,8 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
 
 /* 小滿 against the glass (src/art/GlassVisitor.js): over the picture, never over the controls. */
 #xiaoman-visitor { position:fixed; inset:0; z-index:24000; pointer-events:none; overflow:hidden; }
-#xiaoman-visitor[hidden], #xiaoman-visitor.at-glass .written, #xiaoman-visitor.wrote .face { display:none; }
-#xiaoman-visitor .face, #xiaoman-visitor .written { position:absolute; inset:0; }
+#xiaoman-visitor[hidden] { display:none; }
+#xiaoman-visitor .face { position:absolute; inset:0; }
 #xiaoman-visitor .face { background:#0b1413; }
 #xiaoman-visitor img { width:100%; height:100%; object-fit:cover; object-position:49% 44%; transform-origin:49% 44%; animation:visitor-rush 3.4s cubic-bezier(.2,.9,.3,1) both; }
 #xiaoman-visitor .face::after { content:''; position:absolute; inset:0; background:radial-gradient(closest-side at 46% 74%,#cfe0d633,#cfe0d600 70%),linear-gradient(transparent 54%,#0a0f0dd9); }
@@ -1640,13 +1651,23 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
 #xiaoman-visitor p span { display:block; }
 #xiaoman-visitor small { display:block; font:500 15px/1.9 system-ui,sans-serif; letter-spacing:.38em; color:#edd2a9; }
 /* Her breath is still on the glass, and in it what a small finger has written. */
-#xiaoman-visitor .written { background:radial-gradient(ellipse 52% 58% at 50% 45%,#c9d8d6e0,#b7c9c8a6 55%,#8fa4a400 100%),linear-gradient(transparent 62%,#0a0f0dd9); animation:visitor-breath 2.6s ease-out both; }
-#xiaoman-visitor .written canvas { position:absolute; left:50%; top:43%; width:min(58vh,72vw); height:min(58vh,72vw); transform:translate(-50%,-50%) rotate(-4deg); opacity:.84; }
 #xiaoman-visitor.leaving { opacity:0; transition:opacity .5s ease-in; }
-#xiaoman-visitor.still img, #xiaoman-visitor.still .written { animation:none; }
+#xiaoman-visitor.still img, #xiaoman-visitor.gentle img { animation:none; }
 @keyframes visitor-breath { 0% { opacity:0; } 14% { opacity:1; } 100% { opacity:.92; } }
 @keyframes visitor-rush { 0% { transform:scale(1.7) rotate(3deg); } 5% { transform:scale(1.03) rotate(0); } 8% { transform:scale(1.1); } 12% { transform:scale(1.02); } 100% { transform:scale(1.12); } }
-@media (prefers-reduced-motion:reduce) { #xiaoman-visitor img, #xiaoman-visitor .written { animation:none; } }
+@media (prefers-reduced-motion:reduce) { #xiaoman-visitor img { animation:none; } }
 
 /* A paper that fits on one sheet has nothing to turn. */
 #archive-modal.one-sheet .archive-reader-footer { display:none; }
+
+/* The microphone at window 02: a name set in type and called (ui/NameCall.js). */
+#name-call { z-index: 400; display: grid; place-items: center; padding: 16px; background: #050c0bd9; }
+.name-call { --so-paper: linear-gradient(110deg, #dbcba6, #f0e5c9 78%, #d8c69c); --so-ink: #2b2d25; box-sizing: border-box; display: grid; gap: 12px; width: min(620px, 100%); max-height: 100%; overflow-y: auto; padding: 24px 28px 20px; color: var(--il-parchment); background: var(--il-panel-solid); border: 1px solid var(--il-brass-lo); border-top: 2px solid var(--il-brass); border-radius: var(--il-radius); box-shadow: var(--il-shadow); font: 400 17px/1.7 var(--il-font-body); text-align: left; }
+.name-call h2, .name-call p { margin: 0; }
+.name-call h2 { font-size: 20px; }
+.name-call .so-type { justify-content: center; margin: 4px 0; }
+.name-call .so-type .so-box { width: 62px; height: 62px; padding: 0; font: 700 34px/1 var(--il-font-title); }
+.name-call .so-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 10px; }
+.name-call .so-tile { height: 54px; font: 700 27px/1 var(--il-font-title); }
+.name-call button:focus-visible { outline: 2px solid var(--il-brass-hi); outline-offset: 2px; }
+.name-call .so-actions { margin-top: 6px; }

@@ -48,7 +48,7 @@ import './ui/rounds.css';
 import {withLoadDeadline} from './art/LoadDeadline.js';
 import {CATEGORIES,SIGN_OUT_TEXT,notesFor,scratchedText,shiftRound} from './story/CaseNotes.js';
 import {nightEntries} from './story/NightPromises.js';
-import {XIAOMAN,handSeen,handsOnGlass,nextPiece,sheCame,writtenPieces} from './story/Xiaoman.js';
+import {XIAOMAN,handSeen,handsOnGlass,sheCame,whatIsKnown} from './story/Xiaoman.js';
 import './ui/ward-dialogue.css';
 import './ui/night-dialogue.css';
 import './ui/theme.css';
@@ -66,7 +66,8 @@ import { LoopManager } from './core/LoopManager.js';
 import { CinematicDirector } from './story/CinematicDirector.js';
 import { ActPresentationDirector } from './story/ActPresentationDirector.js';
 import { nightOf, questionLog } from './story/NightQuestions.js';
-import { renderQuestionLog } from './ui/QuestionLog.js';
+import { renderCaseStatus, renderQuestionLog } from './ui/QuestionLog.js';
+import { STATUS_TEXT, caseStatus, lackingLine } from './story/CaseStatus.js';
 import { ItemBar } from './ui/ItemBar.js';
 import { closingDue } from './story/IdentityLoopEndings.js';
 import { endingContext, openingCard } from './story/EndingScript.js';
@@ -378,7 +379,9 @@ if(identityLoopMode&&!exploring){
   uiManager.updateTime();
   // Tonight's question stays on the panel; the notebook opens on all of them, in order.
   uiManager.nightQuestion=()=>nightOf(identityManager.currentIdentity,identityRouteDirector.step)?.ask||'';
+  uiManager.nightLacking=()=>{const line=lackingLine(identityManager);return line&&{head:STATUS_TEXT.lacking,line,ready:line===STATUS_TEXT.ready};};
   uiManager.renderQuestionLog=container=>{
+    renderCaseStatus(container,caseStatus(identityManager),STATUS_TEXT.title,anonymousNarrative);
     const told=truthsByNight(identityManager);
     return renderQuestionLog(container,questionLog(identityManager).map((row,i)=>({...row,said:told[i]})),anonymousNarrative);
   };
@@ -390,7 +393,7 @@ uiManager.openFieldNotes = () => {
       document.querySelector('.modal-overlay.active, .cutscene-overlay.active, #identity-loop-panel.visible, #asset-loading-mask, #quality-settings[open]')) return false;
   controller.resetInput();
   controller.enabled = false;
-  const rawEntries = nightEntries(identityManager.runSave.evidence);
+  const rawEntries = nightEntries(identityManager.runSave.evidence).filter(item=>!String(item?.id||'').startsWith('x17:'));
   const structuredEntries = rawEntries.map(item => {
     const id = String(item?.id || '');
     const text = anonymousNarrative(item.visibleText || item.summary || item.label || '舊版筆記字跡不清');
@@ -416,7 +419,7 @@ uiManager.openFieldNotes = () => {
     text:note.source+'　'+(note.scratched?scratchedText(note.text)+SIGN_OUT_TEXT.scratched:note.text),
     group:'note-'+note.cat,groupLabel:'今晚我記下的・'+tab[note.cat]
   })));
-  structuredEntries.unshift(...writtenPieces(identityManager).map(piece=>({text:XIAOMAN.glass+'　「'+piece+'」',group:'note-person',groupLabel:'今晚我記下的・'+XIAOMAN.name})));
+  structuredEntries.unshift(...whatIsKnown(identityManager.runSave).reverse().map(text=>({text,group:'note-person',groupLabel:'今晚我記下的・'+XIAOMAN.name})));
   structuredEntries.unshift(...(uiManager.fieldLeads||[]).map(item=>({
     text:item.main?item.text:[item.text,item.tie,item.way].filter(Boolean).join('　'),
     group:item.main?'main':'todo',groupLabel:item.main?'下一站':'順路可以看看'
@@ -584,11 +587,10 @@ const nightScareDirector = new NightScareDirector({
   isEnabled: () => !!document.getElementById('rounds-scares')?.checked && !identityManager.runSave.runEnded,
   guardLine:()=>patrolLine(identityManager.runSave.evidence,worldRouter.activeZoneId,nightScareDirector.scareCount),
   state:()=>({torch:!!torchSwitch?.checked,evidence:Object.keys(identityManager.runSave.evidence||{}).length}),
-  xiaoman:{hands:()=>handsOnGlass(identityManager.runSave),piece:()=>nextPiece(identityManager),came:()=>sheCame(identityManager),
+  xiaoman:{hands:()=>handsOnGlass(identityManager.runSave),came:()=>{sheCame(identityManager);setTimeout(()=>uiManager.showSubtitle('內心',XIAOMAN.after,6200),4200);},
     seen:hands=>{handSeen(identityManager);uiManager.showSubtitle('內心',XIAOMAN.hands[hands-1],4200);}},
   blocked: () => isBaseScareBlocked() || !!goldenOpeningShock?.active || !!nightThreatDirector?.active
 });
-identityLoopPanel.onWrongPins=()=>nightScareDirector.visitAtTerminal();
 goldenOpeningShock = new GoldenOpeningShock({
   identityManager,
   soundManager,
@@ -653,7 +655,7 @@ const actPresentationDirector=new ActPresentationDirector({
 const itemBar=identityLoopMode&&!exploring?new ItemBar({manager:identityManager,game:gameState,controller,ui:uiManager,mask:anonymousNarrative,
   canOpen:()=>!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector.busy&&!stalkerEncounters?.busy&&!controller.mouseLookBlocked()&&!identityManager.runSave.runEnded,
   away:()=>!!stalkerEncounters?.busy}):null;
-if(identityRouteDirector)identityRouteDirector.onNight=turn=>actPresentationDirector.playNight(turn);
+if(identityRouteDirector)identityRouteDirector.onNight=turn=>actPresentationDirector.playNight({...turn,lacking:STATUS_TEXT.lacking+'：'+lackingLine(identityManager)});
 
 const finalSuccessDirector=new FinalSuccessDirector({
   soundManager

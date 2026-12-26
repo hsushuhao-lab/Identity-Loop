@@ -1,3 +1,5 @@
+import {XIAOMAN} from './Xiaoman.js';
+
 // Independent of route gates. A player who went straight to the lobby can solve it there.
 const tapes={
   first_campus_4f:['四樓家屬留言','「爸，我考了九十二分。剩下八分你回來再罵我。」她吸了一下鼻子。「我在樓下寫功課，紅書包放在旁邊。你下班別走後門喔。」',
@@ -15,7 +17,7 @@ const memory={
   CHEN:'簽名欄只有「值班醫師」，字往右上斜。是我的字。我今晚沒有簽過這一張。'
 };
 export function callState(e){
-  return e['call:answer']?'answer':e['call:echo']?'echo':'';
+  return e['x17:named']?'named':e['call:answer']?'answer':e['call:echo']?'echo':'';
 }
 
 export function callLead(zone,e){
@@ -37,7 +39,8 @@ export function callWitness(e){
   if(e['call:bag'])return {speaker:'封存錄音',text:'警衛問：「十七號有人接了嗎？」「接走了。值班醫師簽的。」錄音底下，候診椅上有人在翻書包。'};
 }
 
-export function inspectCall(id,manager,ui,sound,refresh){
+/** callName(done): the microphone when somebody has asked for a name (story/Xiaoman.js), else nothing. */
+export function inspectCall(id,manager,ui,sound,refresh,callName=null){
   const e=manager.runSave.evidence;
   const store=(key,visibleText)=>{
     if(!e[key])manager.recordEvidence({id:key,category:'route',milestone:manager.currentRouteStep,visibleText});
@@ -69,9 +72,14 @@ export function inspectCall(id,manager,ui,sound,refresh){
       {speaker:'內心',text:e['call:echo']?'拉鍊裡傳來我的廣播聲。我按的不是她爸的暗號。':'從這裡能看見批價台。02 窗口的麥克風還亮著。'}],done);
     return;
   }
-  if(callState(e)){
-    say('過號廣播',(e['call:answer']||e['call:echo']).visibleText);return;
+  const heard=e['call:answer']||e['call:echo'];
+  if(e['x17:named']){say('過號廣播',e['x17:named'].visibleText);return;}
+  if(callName){
+    ui.openStoryChoice({title:XIAOMAN.mic.title,body:XIAOMAN.mic.body,conversation:true,primaryText:XIAOMAN.mic.name,secondaryText:heard?XIAOMAN.mic.back:XIAOMAN.mic.tone,
+      onPrimary:()=>callName(done),onSecondary:()=>heard?done():key()});
+    return;
   }
+  if(heard){say('過號廣播',heard.visibleText);return;}
   const known=e['call:bag']||e['call:first_campus_4f:tail']||e['call:second_campus_5f'];
   function key(first){
     const press=tone=>{

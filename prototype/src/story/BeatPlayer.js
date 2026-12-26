@@ -112,7 +112,6 @@ export class BeatPlayer{
     if(option.scar&&!choice.freeIn?.includes(round)){
       this.addScar({reason:choice.flag});
       // Where every answer costs, none of them was the wrong one.
-      if(choice.options.some(o=>!o.scar))this.hooks.wrong?.(choice.flag);
     }
     const result=await this.play(option.then||[]);
     return result.done?null:result;

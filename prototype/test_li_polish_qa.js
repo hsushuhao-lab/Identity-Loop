@@ -64,13 +64,13 @@ const flicker=await dips({});
 assert.equal(flicker.length,2);assert(flicker[1][0]-flicker[0][0]>1000/3,'slower than three flashes a second');
 for(const comfort of [{scares:false},{calm:true}]){const once=await dips(comfort);assert.equal(once.length,1);assert(once[0][1]>=1,'and never dark');}
 
-// M9 has one name selection and a roster the player can consult before committing.
+// M9: the player sets a name, picks three notes and explains one thing; roll and drafts can be looked up.
 const signOut=readFileSync('./src/ui/SignOutPanel.js','utf8');
-assert.match(signOut,/type:'radio',name:'m9-name'/);
+assert.doesNotMatch(signOut,/type:'radio'|stillPossible|data-out/,'nobody is offered, and nobody goes dark');
 assert.doesNotMatch(panel+signOut,/m9-employee|selected\.employee/);
 assert.match(panel,/onPass:identity=>this\.commit\(identity\)/);
-assert.match(signOut,/shortNotes\(this\.manager\)/,'six notes, not the whole night');
-assert.doesNotMatch(signOut,/draftsTitle|DRAFTS/,'the drafts stay in B2');
+assert.match(signOut,/offeredNotes\(this\.manager\)/,'four of a kind, not the whole night');
+assert.match(signOut,/openPapers\(\)/,'the roll and the drafts of B2 can be read again');
 assert.doesNotMatch(panel+signOut,/STAFF ID NOT RECOGNIZED — RETRY|normalize\('NFKC'\)/);
 assert.match(signOut,/sign\(\)\{\s*if\(this\.done\)return;/,'one signature per shift');
 assert.match(sound,/playTerminalKey\(\)/);

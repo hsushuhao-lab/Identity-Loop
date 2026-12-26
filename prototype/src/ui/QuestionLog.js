@@ -1,6 +1,19 @@
 // The first page of the notebook: what was asked tonight, what was found out, and
 // what is still open, in the order it happened. The rows come from
 // story/NightQuestions.js; nothing is counted and nothing missing is listed.
+/** What 04:09 will ask for, above the questions: name, notes, and what does not add up. */
+export function renderCaseStatus(container,status,title,mask=text=>text){
+  if(!status)return;
+  const box=document.createElement('section'),head=document.createElement('h3'),list=document.createElement('dl');
+  box.className='case-status';head.textContent=title;
+  for(const {label,lines,done} of status.rows){
+    const name=document.createElement('dt'),text=document.createElement('dd');
+    name.textContent=label;name.className=text.className=done?'answered':'open';
+    for(const line of lines){const row=document.createElement('span');row.textContent=mask(line);text.append(row);}
+    list.append(name,text);
+  }
+  box.append(head,list);container.append(box);
+}
 export function renderQuestionLog(container,rows,mask=text=>text){
   if(!rows.length)return;
   const box=document.createElement('section');

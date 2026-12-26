@@ -1,89 +1,74 @@
-// What 小滿 is for: she counts the player's own wrong answers, and gives a true piece of the name for
-// three of them. What counts, what does not, that it lasts, and that it is read where it is needed.
+// What 小滿 is for: she looks for her father the way the player looks for a name. Seven things she left, one
+// question, one name called over the loudspeaker. No mistake brings her nearer and nothing of hers says who
+// the player is.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const log=console.log;console.log=console.info=()=>{};
-const X=await import('../src/story/Xiaoman.js'),{BeatPlayer}=await import('../src/story/BeatPlayer.js'),C=await import('../src/story/Confrontation.js');
-const {IdentityManager}=await import('../src/core/IdentityManager.js'),{CANDIDATES,badgeRadical,addScar}=await import('../src/story/CaseNotes.js'),{questionsFor,askWitness}=await import('../src/story/WitnessQuestions.js');
-const {IDENTITY_ROUTES}=await import('../src/story/IdentityRoutes.js'),{getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js');
-const {STROKES}=await import('../src/art/FingerWriting.js');
+const X=await import('../src/story/Xiaoman.js'),{IdentityManager}=await import('../src/core/IdentityManager.js'),{CANDIDATES,NAME_TYPE,addScar}=await import('../src/story/CaseNotes.js');
+const {questionsFor,askWitness}=await import('../src/story/WitnessQuestions.js'),{callState}=await import('../src/story/LastCall.js'),{caseStatus}=await import('../src/story/CaseStatus.js');
 const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8'),pass=text=>log('PASS '+text);
 let json=null;const store={getItem:()=>json,setItem:(_,v)=>{json=v;}},ROLES=['ZHANG','LI','ZHOU','CHEN'],shift=role=>{json=null;return IdentityManager.createForTest(role,store);};
+const {TRACES,XIAOMAN,FATHER}=X,len=text=>[...text].length;
 
-// 1. The pieces: what each character is made of. Hers are in this name and in no other.
-const MADE={張:'弓長',守:'宀寸',恆:'忄亙',李:'木子',承:'手',禮:'礻豊曲豆',周:'冂土口',啟:'戶口攵',文:'文',陳:'阝東木日',柏:'木白',勳:'熏力'};
+// 1. Mistakes are nobody's way to her.
+assert.equal(X.wrongAnswer,undefined);
+for(const file of ['story/IdentityRouteDirector.js','story/Confrontation.js','story/BeatPlayer.js','ui/SignOutPanel.js','ui/IdentityLoopPanel.js'])assert.doesNotMatch(read(file),/wrongAnswer|onWrongPins|hooks\.wrong/,file);
+{const m=shift('LI');for(let n=0;n<9;n++)addScar(m,'caught');assert.deepEqual(X.handsOnGlass(m.runSave),{hands:0,fresh:false,due:false,gentle:false});}
+pass('no wrong answer, scratch or chase counts for anything with her');
+
+// 2. Seven things, one to a floor, and together they are enough to know his name.
+{
+  assert.equal(TRACES.length,7);assert.equal(new Set(TRACES.map(t=>t.zone)).size,7);assert.equal(new Set(TRACES.map(t=>t.id)).size,7);
+  const all=[...TRACES.flatMap(t=>[t.title,t.label,t.lead,t.learn,...t.pages]),...XIAOMAN.ask,...XIAOMAN.hands,XIAOMAN.after,...Object.values(XIAOMAN.hints),...Object.values(XIAOMAN.whose),...XIAOMAN.heard.map(l=>l.text)];
+  for(const text of all){assert(!CANDIDATES.some(c=>text.includes(c.name)||text.includes(c.id)),'names a doctor: '+text);assert.doesNotMatch(text,/任務|選項|玩家|累積|次數|通關|結局/,text);assert(!text.includes(FATHER),'gives his name away: '+text);}
+  for(const t of TRACES){assert(t.pages.length>=2);for(const page of t.pages)assert(len(page)<=130,t.id+' '+len(page));assert(len(t.learn)<=48,t.learn);}
+  const known=TRACES.map(t=>t.learn+t.pages.join('')).join('');
+  assert(known.includes('劉小滿')&&known.includes('也姓劉')&&known.includes('工務')&&known.includes('遠')&&known.includes('不詳男'));
+  // The man himself says his name on every route, whatever happens there.
+  for(const role of ROLES)assert.match(read(`story/script/${role}.js`),/"who":"劉志遠"/,role);
+  for(const [i,ch] of [...FATHER].entries())assert(NAME_TYPE[i].includes(ch));
+}
+pass('seven things on seven floors, none names a doctor or her father');
+
+// 3. One hand, two hands, then she asks, once; it lasts over a reload.
 for(const role of ROLES){
-  const own=CANDIDATES.find(p=>p.identity===role),parts=name=>[...name].flatMap(ch=>{assert(MADE[ch],ch);return [...MADE[ch],ch];});
-  assert.equal(X.PIECES[role].length,2);assert.equal(new Set(X.PIECES[role]).size,2);
-  for(const piece of X.PIECES[role]){
-    assert(parts(own.name).includes(piece),`${piece} is not in ${own.name}`);
-    for(const other of CANDIDATES)if(other!==own)assert(!parts(other.name).includes(piece),`${piece} is in ${other.name} too`);
-    assert(!['弓','木','冂','阝'].includes(piece),piece+' is on the badge of the man with the knife, where it leads astray');
-  }
-  for(const piece of X.PIECES[role]){const strokes=STROKES[piece];assert(strokes?.length>=2,piece+' cannot be written');for(const s of strokes)for(const at of s)assert(at.every(v=>v>=0&&v<=100));}
-  assert(!X.PIECES[role].includes(badgeRadical(shift(role))?.radical));
+  let m=shift(role);const state=()=>X.handsOnGlass(m.runSave),before=JSON.stringify(caseStatus(m));
+  assert(X.findTrace(m,'photo'));assert.equal(X.findTrace(m,'photo'),false,'found once');assert.equal(X.findTrace(m,'nothing'),false);
+  assert.deepEqual([state().hands,state().fresh,state().due],[1,true,false]);X.handSeen(m);assert.equal(state().fresh,false);
+  X.findTrace(m,'bridge');m=new IdentityManager(store);assert.deepEqual([state().hands,state().fresh,state().due],[2,true,false],'after a reload');
+  assert.equal(X.traceLead('first_campus_1f',m.runSave),TRACES[0].lead);
+  X.findTrace(m,'game');assert(state().due);X.sheCame(m);assert.deepEqual([state().hands,state().fresh,state().due],[2,false,false],'her hands stay until he has been called');
+  for(const id of ['ticket','paging','plate','height'])X.findTrace(m,id);assert.equal(state().due,false,'she asks once');
+  assert.match(X.traceLead('first_campus_1f',m.runSave),/麥克風/);assert.equal(X.traceLead('skybridge',m.runSave),'');
+  assert.deepEqual(X.whatIsKnown(m.runSave).length,8);
+  // Called by any other name nobody stands up; it costs nothing and she says a little more.
+  const scars=m.runSave.stalker?.scratches||0;
+  for(const name of ['林婉真','不詳男',CANDIDATES[0].name]){const answer=X.callFather(m,name);assert.equal(answer.ok,false);assert.equal(answer.pages.length,3);assert(answer.pages[0].text.includes(name));assert(!X.fatherNamed(m.runSave));}
+  assert.equal(m.runSave.stalker?.scratches||0,scars);assert.deepEqual(X.heardBy(m.runSave,'x'),[]);
+  const right=X.callFather(m,FATHER);assert(right.ok&&X.fatherNamed(m.runSave));for(const page of right.pages)assert(len(page.text)<=62,page.text);
+  assert.deepEqual(state(),{hands:0,fresh:false,due:false,gentle:true});assert.equal(callState(m.runSave.evidence),'named');assert.equal(X.traceLead('first_campus_1f',m.runSave),'');
+  // None of it moves the shift, and none of it is a note for 04:09.
+  assert.equal(JSON.stringify(caseStatus(m)),before);
+  const own=CANDIDATES.find(c=>c.identity===role).name;assert.equal(X.heardBy(m.runSave,own)[0].text,`「${own}。」`);
+  m.startNewRun({restart:true});assert.deepEqual(X.tracesFound(m.runSave),[]);
 }
-pass('every piece is in the right name and in no other');
+{
+  const m=shift('LI');for(const [ids,hint] of [[[],'height'],[['height'],'photo'],[['height','photo'],'plate'],[['height','photo','plate'],'last']]){for(const id of ids)X.findTrace(m,id);assert.equal(X.callFather(m,'王守文').pages[2].text,XIAOMAN.hints[hint]);}
+  m.runSave.xiaoman={wrong:'x',visits:-4};assert.deepEqual(X.handsOnGlass(m.runSave).hands,2);m.runSave.runEnded=true;assert.equal(X.findTrace(m,'bridge'),false);
+  // The save of an older version counted mistakes; it means nothing now.
+  const old=shift('CHEN');old.runSave.xiaoman={wrong:3,told:2,visits:0};assert.deepEqual(X.handsOnGlass(old.runSave),{hands:0,fresh:false,due:false,gentle:false});
+}
+pass('two hands, one question, one name; kept with the shift, and never a price');
 
-// 2. What counts: only what the player chose.
-{
-  let wrong=0,scars=0;const hooks={context:()=>({round:1,identity:'LI'}),alive:()=>true,flag(){},scar(){scars++;},wrong(){wrong++;}};
-  const player=Object.assign(Object.create(BeatPlayer.prototype),{hooks,context:()=>({round:1}),alive:()=>true,play:async()=>({done:true}),ask:async()=>player.answer});
-  const choice={flag:'F',title:'',body:'',options:[{text:'a',value:'A',scar:1},{text:'b',value:'B'}]};
-  player.answer=1;await player.choose(choice);assert.deepEqual([wrong,scars],[0,0]);
-  player.answer=0;await player.choose(choice);assert.deepEqual([wrong,scars],[1,1]);
-  await player.choose({...choice,freeIn:[1]});assert.deepEqual([wrong,scars],[1,1],'where it costs nothing it is not a mistake');
-  await player.choose({...choice,options:choice.options.map(o=>({...o,scar:1}))});assert.deepEqual([wrong,scars],[1,2],'where every answer costs, none was the wrong one');scars=1;
-  player.addScar({reason:'script'});assert.deepEqual([wrong,scars],[1,2],'a scratch the story gives is nobody\'s answer');
-  assert.match(read('story/IdentityRouteDirector.js'),/wrong:\(\)=>wrongAnswer\(manager\)/);
-  const m=shift('LI');addScar(m,'caught');assert.equal(X.handsOnGlass(m.runSave).hands,0,'being caught does not count');
-  // Every night has enough of them for her to come, and none forces her.
-  for(const role of ROLES){
-    let can=0;for(const step of IDENTITY_ROUTES[role])for(const beat of getIdentityRouteScene(step,role,{round:1})){const walk=list=>{for(const item of list||[])if(item.choice){const o=item.choice.options;if(o.some(x=>x.scar)&&o.some(x=>!x.scar)&&!item.choice.freeIn?.includes(1))can++;for(const x of o)walk(x.then);}};walk(beat.play);}
-    assert(can>=2,role+' has '+can);
-  }
-}
-{
-  const {sit,play}=await import('./story/play.mjs'),run=sit({identity:'ZHANG',pick:({options})=>/先建「不詳男」，讓他|按建檔/.test(options[0])?1:0}),{manager,gameState,director}=run;let tried=0;
-  await play(run,()=>{
-    if(director.busy||tried)return false;
-    const claim=C.CLAIMS.find(c=>C.openClaim(manager,c.actor,gameState));if(!claim)return false;
-    const before=manager.runSave.xiaoman?.wrong||0,keys=[...(claim.keys.ZHANG||[]),...claim.keys.all],bad=C.proofsFor(manager,gameState).find(p=>!keys.includes(p.id)),good=C.proofsFor(manager,gameState).find(p=>keys.includes(p.id));
-    if(!bad||before>1)return false;tried=1;
-    assert.equal(C.present(manager,claim.actor,bad.id,gameState).right,false);assert.equal(manager.runSave.xiaoman.wrong,before+1,'the wrong thing on the table');
-    assert.equal(C.present(manager,claim.actor,good.id,gameState).right,true);assert.equal(manager.runSave.xiaoman.wrong,before+1,'the right one costs nothing');return false;
-  });
-  assert(tried,'nothing could be shown to anybody');
-}
+// 4. She is the one who says the player's name back, after it is signed and never before.
 {
   const panel=read('ui/SignOutPanel.js'),sign=panel.slice(panel.indexOf('  sign(){'),panel.indexOf('  // The shift is over and saved.'));
-  assert(sign.indexOf("answer.code==='OK'")<sign.indexOf('wrongAnswer(this.manager)'),'only after a refusal');assert(sign.indexOf('wrongAnswer(this.manager)')<sign.indexOf('answer.exhausted'));
-  assert(!panel.slice(panel.indexOf('  trySign(){'),panel.indexOf('  sign(){')).includes('wrongAnswer'),'an empty slot is not an answer');assert.match(panel,/await this\.onWrongPins\(\)\)this\.renderGlass\(\)/);
-}
-pass('choices that scratch, a wrong thing on the table and a refused sign-out count; nothing else does');
-
-// 3. Three and she comes; it lasts over a reload and ends with the shift.
-for(const role of ROLES){
-  let m=shift(role);const state=()=>X.handsOnGlass(m.runSave);assert.deepEqual(state(),{hands:0,fresh:false,due:false,gentle:false});assert.deepEqual(X.writtenPieces(m),[]);
-  X.wrongAnswer(m);assert.deepEqual([state().hands,state().fresh,state().due],[1,true,false]);X.handSeen(m);assert.equal(state().fresh,false);
-  X.wrongAnswer(m);m=new IdentityManager(store);assert.deepEqual([state().hands,state().fresh,state().due],[2,true,false],'after a reload');
-  X.wrongAnswer(m);X.wrongAnswer(m);assert(state().due);assert.equal(m.runSave.xiaoman.wrong,3,'she comes once for three, not twice for six');
-  const said=[];for(let n=0;n<3;n++){said.push(X.sheCame(m));assert.deepEqual([state().hands,state().due],[0,false]);}
-  assert.deepEqual(said,[...X.PIECES[role],X.PIECES[role][1]]);assert.deepEqual(X.writtenPieces(m),X.PIECES[role]);
-  m.recordEvidence({id:'call:answer',category:'witness',milestone:m.currentRouteStep,visibleText:'x'});assert(state().gentle,'whoever fetched her from the hall is not frightened');
-  m.startNewRun({restart:true});assert.deepEqual(X.writtenPieces(m),[]);
-}
-m9:{const m=shift('LI');m.runSave.xiaoman={wrong:'x',visits:-4};assert.deepEqual(X.handsOnGlass(m.runSave).hands,0);assert.deepEqual(X.writtenPieces(m),[]);m.runSave.runEnded=true;X.wrongAnswer(m);assert.equal(m.runSave.xiaoman.wrong,'x');}
-pass('three wrong answers, one visit, one piece; kept with the shift');
-
-// 4. Who she is: said once each by people who are there anyway, and only when there is something to ask about.
-{
+  assert(sign.indexOf("this.judge().code!=='OK'")<sign.indexOf('heardBy(this.manager.runSave,this.name)'));assert.equal(panel.split('heardBy(').length,2);assert.doesNotMatch(panel,/writtenPieces|XIAOMAN/);
   const m=shift('LI'),of=actor=>questionsFor(m.runSave,actor).find(q=>q.id.endsWith(':hands'));
   for(const actor of ['lin','cleaner'])assert(!of(actor));
-  X.wrongAnswer(m);for(const actor of ['lin','cleaner']){const q=of(actor);assert.equal(q.label,'玻璃上的小手印是誰的？');assert([...q.reply].length<=62,q.reply);assert.equal(askWitness(m,actor,q),q.reply);}
+  X.findTrace(m,'photo');for(const actor of ['lin','cleaner']){const q=of(actor);assert.equal(q.label,'玻璃上的小手印是誰的？');assert(len(q.reply)<=62,q.reply);assert.equal(askWitness(m,actor,q),q.reply);}
   for(const actor of ['er','watch','history'])assert(!of(actor));
   const clerk=questionsFor(m.runSave,'clerk')[0];askWitness(m,'clerk',clerk);assert.match(questionsFor(m.runSave,'clerk')[0].reply,/等她爸爸，工務組的。小滿以前住過院/);
-  assert.deepEqual(X.XIAOMAN.ask.join(''),'「大哥哥，陪我玩嗎？這次換你猜，你叫什麼名字。」');
-  const text=[...X.XIAOMAN.ask,X.XIAOMAN.piece,...X.XIAOMAN.hands,...Object.values(X.XIAOMAN.whose)].join('');assert(!/任務|選項|玩家|累積|次數/.test(text));assert([...text].length<230,'only a few sentences: '+[...text].length);
+  assert.equal(XIAOMAN.ask.join(''),'「大哥哥，陪我玩嗎？這次換你猜。我爸爸叫什麼名字。」');
 }
-pass('two people can say whose hands they are, and she says why she asks');log('XIAOMAN GAME PASS');process.exit(0);
+pass('two people can say whose hands they are, and she answers when the name is signed');log('XIAOMAN GAME PASS');process.exit(0);

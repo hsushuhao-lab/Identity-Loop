@@ -10,6 +10,8 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {CASE_NOTES,CANDIDATES,NOTE_FLAGS,DRAFTS,SIGN_OUT_TEXT,POSITION_PHRASES,WRONG_NAME_LINES,PLACES,CATEGORIES} from '../src/story/CaseNotes.js';
 import {IDENTITY_ROUTES} from '../src/story/IdentityRoutes.js';
+import {ODD_POINTS} from '../src/story/OddPoints.js';
+import {STATUS_TEXT} from '../src/story/CaseStatus.js';
 
 const file=process.argv[2]||fileURLToPath(new URL('../../docs/narrative-v3/shared.md',import.meta.url));
 const doc=readFileSync(file,'utf8');
@@ -117,7 +119,7 @@ for(const [identity,notes] of Object.entries(CASE_NOTES))for(const note of notes
 
 // Everything else is wording: it must still be somewhere in the document.
 const strings=value=>typeof value==='string'?[value]:Array.isArray(value)?value.flatMap(strings):value&&typeof value==='object'?Object.values(value).flatMap(strings):[];
-for(const text of strings([SIGN_OUT_TEXT,POSITION_PHRASES,WRONG_NAME_LINES,PLACES.map(p=>p.label),CANDIDATES.map(c=>[c.name,c.id])]))
+for(const text of strings([STATUS_TEXT,Object.values(ODD_POINTS).map(o=>[o.ask,o.facts.map(f=>f.text),Object.values(o.gaps)]),SIGN_OUT_TEXT,POSITION_PHRASES,WRONG_NAME_LINES,PLACES.map(p=>p.label),CANDIDATES.map(c=>[c.name,c.id])]))
   if(text&&!doc.includes(text)&&!rules.includes(text))problems.push(`文件裡找不到這句：${text}`);
 
 const counts=Object.entries(tables).map(([identity,rows])=>`${identity} ${rows.length}`).join('、');

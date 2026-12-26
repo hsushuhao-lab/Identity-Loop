@@ -190,7 +190,7 @@ export class IdentityManager{
     let runSave={...freshRun(),...parsed.runSave,evidence:{...(parsed.runSave?.evidence||{})}};
     // Saves from the first release have none of these and get the empty ones above.
     runSave.notes=runSave.notes.filter(note=>isRecord(note)&&typeof note.id==='string');
-    runSave.signOut={failedPins:Math.max(0,Math.min(3,Math.floor(Number(runSave.signOut.failedPins)||0))),placed:runSave.signOut.placed===true};
+    runSave.signOut={failedPins:Math.max(0,Math.min(4,Math.floor(Number(runSave.signOut.failedPins)||0))),placed:runSave.signOut.placed===true};
     // Legacy milestone order cannot prove completion in the new routes.
     if(parsed.version!==2){
       runSave=runSave.runEnded?{...runSave,currentRouteStep:IDENTITY_ROUTES[runSave.currentIdentity]?.length||0,completedStoryModules:[]}:{...freshRun(),currentIdentity:validIdentity(runSave.currentIdentity)?runSave.currentIdentity:null};

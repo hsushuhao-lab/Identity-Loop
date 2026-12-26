@@ -1,5 +1,7 @@
 import { WORLD_SPAWNS } from './world/shared/WorldRoutes.js';
 import {inspectCall} from './story/LastCall.js';
+import {callFather,fatherNamed,findTrace,hasAsked,traceById} from './story/Xiaoman.js';
+import {askName} from './ui/NameCall.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
 import { prepareZoneWithRetry } from './art/ZoneReadiness.js';
@@ -298,7 +300,27 @@ export function installInteractions(runtime,events) {
       }
       if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||identityManager.runSave.runEnded)return;
       controller.enabled=false;
-      inspectCall(interactable.id,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective());
+      inspectCall(interactable.id,identityManager,uiManager,soundManager,()=>identityRouteDirector.renderObjective(),
+        hasAsked(identityManager.runSave)&&!fatherNamed(identityManager.runSave)?async done=>{
+          const name=await askName();if(!name){done();return;}
+          const answer=callFather(identityManager,name);
+          soundManager.playCallSignal('long','short');identityRouteDirector.renderObjective();
+          uiManager.showDialogue([...answer.pages],done);
+        }:null);
+      return;
+    }
+    if(interactable.type==='x17_trace'){
+      const trace=traceById(interactable.traceId);
+      if(!trace||exploring)return;
+      const run=identityLoopMode&&identityManager;
+      if(run&&(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||identityRouteDirector.busy||run.runSave.runEnded))return;
+      controller.enabled=false;
+      soundManager.playPaperSign?.();
+      uiManager.openArchiveDocument({title:trace.title,pages:[...trace.pages],onClose:()=>{
+        if(!run)return;
+        if(findTrace(run,trace.id))uiManager.showSubtitle('內心',trace.learn,5200);
+        identityRouteDirector.renderObjective();
+      }});
       return;
     }
     if(runtime.rounds?.interact(interactable))return;

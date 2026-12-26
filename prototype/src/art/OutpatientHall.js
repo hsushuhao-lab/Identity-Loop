@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {face,printed} from './LiftLanding.js';
 import {monitor} from './ArtDetails.js';
+import {FATHER} from '../story/Xiaoman.js';
 
 const oak=0x714933,edge=0x9f774b,steel=0xa8aba0,ink=0x273735,teal=0x30675f,ivory=0xddd2b6;
 const pine='#143d38',paper='#e1d9b9',gold='#cbaa69';
@@ -59,9 +60,9 @@ function makeBoard(parent){
       const x=171+i*341;
       if(i){c.fillStyle='#786c50';c.fillRect(x-171,89,2,169);}
       type(c,['０１ 掛號','０２ 批價','０３ 住院'][i],x,128,34,gold);
-      const current=state==='answer'?'已回應':state==='echo'?'409':'017';
+      const current=state==='named'?FATHER:state==='answer'?'已回應':state==='echo'?'409':'017',words=state==='named'||state==='answer';
       c.shadowColor='#ff6733';c.shadowBlur=13;
-      type(c,['016',current,'008'][i],x,234,current==='已回應'&&i===1?69:101,i===1&&state==='answer'?'#c4f1bf':'#ff824d');
+      type(c,['016',current,'008'][i],x,234,words&&i===1?69:101,i===1&&words?'#c4f1bf':'#ff824d');
       c.shadowBlur=0;
     }
     for(let y=146;y<253;y+=4){c.fillStyle='#10181350';c.fillRect(0,y,1024,1);}

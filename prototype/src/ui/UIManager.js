@@ -1680,6 +1680,13 @@ export class UIManager {
       head.textContent='今晚要查清楚';line.textContent=question;
       ask.append(head,line);
       listEl.append(ask);
+      // And what 04:09 will ask for that is not there yet.
+      const lacking=this.nightLacking?.();
+      if(lacking){
+        const row=document.createElement('div'),what=document.createElement('small'),text=document.createElement('span');
+        row.className='night-lacking';what.textContent=lacking.ready?'':lacking.head;text.textContent=lacking.line;
+        row.append(what,text);listEl.append(row);
+      }
     }
     for (const item of shift?items.filter(entry=>entry.id==='identity-route-objective').slice(0,1):items) {
       const row = document.createElement('div');

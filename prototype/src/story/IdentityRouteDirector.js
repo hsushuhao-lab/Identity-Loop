@@ -20,7 +20,7 @@ import {interviewLead} from './NightInterviews.js';
 import { callLead, callState } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
-import { wrongAnswer } from './Xiaoman.js';
+import { traceLead } from './Xiaoman.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { TapeAudio } from '../audio/TapeAudio.js';
@@ -878,7 +878,6 @@ export class IdentityRouteDirector {
         if(this.round===1&&id.endsWith('ROLLCALL_ANSWERED')){manager.metaSave.answeredForMeRound=['A','YES','true'].includes(value)?null:1;manager.save?.();}
       },
       scar:reason=>{const story=this.storyStore();story.stepScars=(Number(story.stepScars)||0)+1;addScar(manager,reason);},
-      wrong:()=>wrongAnswer(manager),
       note:item=>{if(recordNote(manager,item.note,item.vars||null))this.uiManager.onNote?.(item.note);},
       strike:kind=>scratchNote(manager,STRUCK_NOTES[kind][manager.currentIdentity]),
       goal:goal=>{this.goalOverride=goal;},
@@ -1022,7 +1021,7 @@ export class IdentityRouteDirector {
     this.objectiveZone=this.worldRouter.activeZoneId;
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
-    const lead=callLead(this.worldRouter.activeZoneId,evidence);
+    const lead=traceLead(this.worldRouter.activeZoneId,this.manager.runSave)||callLead(this.worldRouter.activeZoneId,evidence);
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;

@@ -1,19 +1,23 @@
-// The M9 sign-out at the 316 terminal: six of tonight's notes on the left, two of each
-// kind; the four people who signed in on the right. Whoever a pinned note does not fit
-// goes dark, and the last one left is the name to sign.
-// The rules and every line of text are in story/CaseNotes.js; the save is in
-// core/IdentityManager.js. IdentityLoopPanel opens this inside its own root, so
+// The M9 sign-out at the 316 terminal. On the left the slip with three parts: the player's
+// name, put together from movable type; one note of each kind that together can only be the
+// player; and the one thing tonight that does not add up, explained in a sentence with three
+// gaps. On the right, whatever fits the field in hand. Nothing here says who is ruled out:
+// the terminal answers a wrong slip with what does not fit, and the clock walks a minute.
+// The rules and every line of text are in story/CaseNotes.js and story/OddPoints.js; the save
+// is in core/IdentityManager.js. IdentityLoopPanel opens this inside its own root, so
 // everything that checks for that panel still sees the sign-out as open.
 import {
-  CANDIDATES,CATEGORIES,PLACES,SIGN_OUT_TEXT as TEXT,addScar,candidate,exhaustedPages,greetingFor,judgePins,judgePlaces,
-  lastWrongName,pinProblem,settledIdentities,shiftRound,shortNotes,stalkerScratches,stillPossible,wrongNamePages
+  CANDIDATES,CATEGORIES,DRAFTS,MAX_FAILED_PINS,NAME_TYPE,PLACES,SIGN_OUT_TEXT as TEXT,addScar,candidate,clockAt,exhaustedPages,greetingFor,
+  judgePins,judgePlaces,offeredNotes,settledIdentities,shiftRound,stalkerScratches,wrongNamePages
 } from '../story/CaseNotes.js';
-import { XIAOMAN,writtenPieces,wrongAnswer } from '../story/Xiaoman.js';
+import { GAPS,ODD_POINTS,asTerminal } from '../story/OddPoints.js';
+import { heardBy } from '../story/Xiaoman.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const DRAG_START=8;      // px before a press becomes a drag
 const EMPTY_SLOT='＿＿';
 const FOCUSABLE='button:not([disabled]),input:not([disabled]),[tabindex="0"]';
+const NAME_BOXES=['n0','n1','n2'];
 
 function el(tag,props={},...children){
   const node=document.createElement(tag);
@@ -34,219 +38,246 @@ function shuffled(items,random){
 }
 
 export class SignOutPanel{
-  // onPass(identity): name and evidence hold; the caller commits and plays the ending.
+  // onPass(identity): the slip holds; the caller commits and plays the ending.
   // onRefused(result): the wrong ending is already saved and its pages were read.
-  constructor({manager,host,random=Math.random,onPass=()=>{},onRefused=()=>{},onDefer=()=>{},onWrongPins=()=>{}}){
-    Object.assign(this,{manager,host,random,onPass,onRefused,onDefer,onWrongPins});
-    this.name=null;
-    this.pins={hand:null,record:null,person:null};
+  constructor({manager,host,random=Math.random,onPass=()=>{},onRefused=()=>{},onDefer=()=>{}}){
+    Object.assign(this,{manager,host,random,onPass,onRefused,onDefer});
+    // What was filled in before stepping back from the terminal is still there tonight.
+    const run=manager.runSave,kept=manager.signOutDraft?.run===run?manager.signOutDraft:null;
+    this.draft=manager.signOutDraft=kept||{run,type:{},pins:{hand:null,record:null,person:null},why:{},held:false,briefed:false};
     this.sheet=null;
     this.placed={};
     this.held=null;
-    this.briefed=false;
-    this.saidSame=false;
+    this.field=null;
   }
 
   get round(){return shiftRound(this.manager);}
   get session(){return this.manager.runSave.signOut||={failedPins:0,placed:false};}
   get placing(){return this.round===4&&!this.session.placed;}
+  get odd(){return ODD_POINTS[this.manager.currentIdentity];}
+  get pins(){return this.draft.pins;}
+  get name(){return NAME_BOXES.every(box=>this.draft.type[box])?NAME_BOXES.map(box=>this.draft.type[box]).join(''):'';}
 
   open(){
-    this.notes=shortNotes(this.manager);
+    this.notes=offeredNotes(this.manager);
+    for(const cat of CATEGORIES)this.pins[cat.id]=this.notes.find(note=>note.id===this.pins[cat.id]?.id)||null;
+    // A new order every time the terminal is opened.
+    this.trays=Object.fromEntries([...NAME_BOXES.map((box,i)=>[box,shuffled(NAME_TYPE[i],this.random)]),...GAPS.map(gap=>[gap,shuffled(this.odd.gaps[gap].items,this.random)])]);
     this.root=el('section',{class:'sign-out',role:'dialog','aria-modal':'true','aria-labelledby':'so-title',tabindex:'-1'});
     this.root.addEventListener('keydown',event=>this.key(event));
     this.greeting=el('p',{class:'so-greeting'});
+    this.clock=el('b',{class:'so-clock'});
     this.status=el('p',{class:'so-status',role:'status','aria-live':'polite'});
     this.root.append(
       el('header',{class:'so-head'},
         el('div',{},el('h2',{id:'so-title',class:'il-title',text:TEXT.title}),el('p',{class:'so-sub',text:TEXT.sub})),
-        this.greeting,this.glass=el('p',{class:'so-glass',hidden:true}),
-        this.briefButton=el('button',{type:'button',class:'il-btn so-brief-open',text:'說明',onclick:()=>this.openBrief()})),
-      this.buildNotes(),this.buildPeople(),this.buildDesk(),this.buildPlaces());
+        this.greeting,this.clock,
+        this.briefButton=el('button',{type:'button',class:'il-btn so-brief-open',text:'說明',onclick:()=>this.openBrief()}),
+        this.paperButton=el('button',{type:'button',class:'il-btn so-papers-open',text:TEXT.papers,onclick:()=>this.openPapers()})),
+      this.buildSlip(),this.buildPick(),this.buildPlaces());
     this.host.replaceChildren(this.root);
-    this.renderGreeting();this.renderGlass();
-    this.renderNotes();
-    this.renderPins();
+    this.renderGreeting();
+    this.renderSlip();
+    this.select(this.nextEmpty()||'n0',{focus:false});
     this.showStep();
   }
 
-  // Round 4 puts the four people back first. The board follows.
+  // Round 4 puts the four people back first. The slip follows.
   showStep(){
     this.root.dataset.step=this.placing?'places':'board';
-    this.desk.append(this.status);
     if(this.placing){
       this.placeView.append(this.status);
       this.renderPlaces();
       this.focusFirst(this.placeView);
-    }else if(!this.briefed)this.openBrief();
-    else this.focusFirst(this.notesView);
-  }
-
-  // -------------------------------------------------------------------------
-  // Left: tonight's notes
-
-  // Six notes, all in sight: two under each of the three words the terminal asks for.
-  buildNotes(){
-    this.list=el('ul',{class:'so-list',id:'so-notes-list'});
-    return this.notesView=el('section',{class:'so-notes','aria-labelledby':'so-notes-title'},
-      el('h3',{id:'so-notes-title',class:'il-title',text:TEXT.notesTitle}),this.list);
-  }
-
-  showKind(id){
-    const note=this.list.querySelector(`.so-kind[data-kind="${id}"] .so-note`);
-    note?.scrollIntoView({block:'nearest'});note?.focus();
-  }
-
-  renderNotes(){
-    this.list.replaceChildren(...CATEGORIES.map(({id,label})=>el('li',{class:'so-kind','data-kind':id},el('h4',{text:label}),
-      ...this.notes.filter(note=>note.cat===id).map(note=>el('button',{
-        type:'button',class:'so-note','data-note':note.id,'aria-pressed':String(this.pins[note.cat]===note),onclick:()=>this.pin(note)
-      },el('small',{text:note.source}),el('span',{text:note.text}))))));
-  }
-
-  pin(note){
-    if(note.scratched)return;
-    soundManager.playClick();
-    if(this.pins[note.cat]===note)this.pins[note.cat]=null;
-    else if(pinProblem(note)==='COMMON'){
-      this.pins[note.cat]=null;
-      this.say('終端',TEXT.common);
-      this.flash([note.cat]);
-    }else{
-      this.pins[note.cat]=note;
-      this.say();
+      return;
     }
-    this.renderPins();
-    const pinned=new Set(Object.values(this.pins).map(item=>item?.id));
-    for(const button of this.list.querySelectorAll('.so-note'))button.setAttribute('aria-pressed',String(pinned.has(button.dataset.note)));
-    this.noticeSameName();
+    this.sayHere.append(this.status);
+    if(!this.draft.briefed)this.openBrief();
+    else this.focusField();
   }
 
   // -------------------------------------------------------------------------
-  // Right: the four people, the three slots, the signature
+  // The slip
 
-  buildPeople(){
-    // A new order every time the terminal is opened. Closed names look like the rest.
-    const cards=shuffled(CANDIDATES,this.random).map(person=>el('label',{class:'so-card','data-person':person.identity},
-      el('input',{type:'radio',name:'m9-name',value:person.identity,onchange:()=>this.choose(person.identity)}),
-      el('b',{text:person.name}),el('span',{text:person.id}),el('em',{text:TEXT.out})));
-    return this.peopleView=el('section',{class:'so-people'},
-      el('h3',{id:'so-people-title',class:'il-title',text:TEXT.peopleTitle}),
-      el('div',{class:'so-cards',role:'radiogroup','aria-labelledby':'so-people-title'},...cards));
-  }
-
-  choose(identity){
-    this.name=identity;
-    soundManager.playClick();
-    this.say();
-    if(!stillPossible(this.pins).includes(candidate(identity).key))this.say('終端',TEXT.notHim);
-    this.noticeSameName();
-  }
-
-  // Second shift: he has something to say about the name signed last time.
-  noticeSameName(){
-    if(this.saidSame||this.round!==2||!this.name||this.name!==lastWrongName(this.manager)||!CATEGORIES.every(c=>this.pins[c.id]))return;
-    this.saidSame=true;
-    this.say('他',TEXT.sameAsLast);
-  }
-
-  buildDesk(){
-    this.slots=Object.fromEntries(CATEGORIES.map(({id,label})=>[id,el('button',{type:'button',class:'so-slot','data-slot':id,onclick:()=>this.pressSlot(id)},
-      el('b',{text:label+'：'}),el('span'))]));
-    return this.desk=el('section',{class:'so-desk'},
-      el('div',{class:'so-slots'},...Object.values(this.slots)),
-      el('div',{class:'so-actions'},
+  buildSlip(){
+    const box=(id,label)=>el('button',{type:'button',class:'so-box','data-box':id,'aria-label':label,onclick:()=>this.pressField(id)});
+    this.boxes={};
+    NAME_BOXES.forEach((id,i)=>{this.boxes[id]=box(id,TEXT.nameBoxes[i]);});
+    for(const gap of GAPS)this.boxes[gap]=box(gap,this.odd.gaps[gap].label);
+    this.slots=Object.fromEntries(CATEGORIES.map(({id,label})=>[id,el('button',{type:'button',class:'so-slot','data-slot':id,onclick:()=>this.pressField(id)},
+      el('b',{text:label}),el('span'))]));
+    const part=(id,...children)=>el('section',{class:'so-part','data-part':id},el('h3',{class:'il-title',text:TEXT.parts[id]}),...children);
+    const [because,take,stop]=TEXT.because;
+    this.parts={
+      name:part('name',el('div',{class:'so-type'},...NAME_BOXES.map(id=>this.boxes[id]))),
+      proof:part('proof',el('div',{class:'so-slots'},...Object.values(this.slots))),
+      why:part('why',...this.odd.facts.map(fact=>el('p',{class:'so-fact',text:asTerminal(fact.text)})),el('p',{class:'so-ask',text:this.odd.ask}),
+        el('p',{class:'so-because'},el('span',{text:because}),this.boxes.who,el('span',{text:take}),this.boxes.what,this.boxes.did,el('span',{text:stop})))
+    };
+    return this.slip=el('div',{class:'so-slip'},el('div',{class:'so-parts'},...Object.values(this.parts)),
+      el('div',{class:'so-foot'},this.sayHere=el('div',{class:'so-say'}),el('div',{class:'so-actions'},
         el('button',{type:'button',class:'il-btn so-defer',text:TEXT.defer,onclick:()=>this.defer()}),
-        this.signButton=el('button',{type:'button',class:'il-btn il-btn-danger so-sign',text:TEXT.sign,onclick:()=>this.trySign()})));
+        this.signButton=el('button',{type:'button',class:'il-btn il-btn-danger so-sign',text:TEXT.sign,onclick:()=>this.trySign()}))));
   }
 
-  pressSlot(id){
+  get fields(){return [...NAME_BOXES,...CATEGORIES.map(cat=>cat.id),...GAPS];}
+  valueOf(field){
+    return NAME_BOXES.includes(field)?this.draft.type[field]:GAPS.includes(field)?this.draft.why[field]:this.pins[field]?.text;
+  }
+  /** The next field with nothing in it, looking on from here first. */
+  nextEmpty(from=null){
+    const list=this.fields,at=from?list.indexOf(from)+1:0;
+    return [...list.slice(at),...list.slice(0,at)].find(field=>!this.valueOf(field)&&!(this.draft.held&&!GAPS.includes(field)))||null;
+  }
+  nodeOf(field){return this.boxes[field]||this.slots[field];}
+
+  pressField(field){
     soundManager.playClick();
-    if(this.pins[id]){this.pins[id]=null;this.say();this.renderPins();this.renderNotes();return;}
-    this.showKind(id);
+    if(this.draft.held&&!GAPS.includes(field))return;
+    this.select(field,{focus:true,reveal:true});
   }
 
-  renderPins(){
+  renderSlip(){
+    for(const [id,box] of Object.entries(this.boxes)){
+      const value=this.valueOf(id);
+      box.textContent=value||(NAME_BOXES.includes(id)?'':EMPTY_SLOT);
+      box.dataset.filled=String(!!value);
+      const label=NAME_BOXES.includes(id)?TEXT.nameBoxes[NAME_BOXES.indexOf(id)]:this.odd.gaps[id].label;
+      box.setAttribute('aria-label',`${label}：${value||'還空著'}`);
+    }
     for(const {id,label} of CATEGORIES){
       const note=this.pins[id],slot=this.slots[id];
       slot.querySelector('span').textContent=note?note.text:EMPTY_SLOT;
       slot.dataset.filled=String(!!note);
-      slot.setAttribute('aria-label',note?`${label}，已釘：${note.text}　按一下取下`:`${label}，還沒釘`);
+      slot.setAttribute('aria-label',note?`${label}：${note.text}`:`${label}，還空著`);
     }
-    // Whoever is ruled out goes dark; when one is left the terminal says so.
-    const left=stillPossible(this.pins),full=CATEGORIES.every(c=>this.pins[c.id]);
-    for(const card of this.peopleView.querySelectorAll('.so-card')){
-      const out=!left.includes(candidate(card.dataset.person).key);
-      card.dataset.out=String(out);card.dataset.last=String(!out&&left.length===1);
+    // Name and notes that were found right are stamped and stay as they are.
+    for(const id of ['name','proof'])this.parts[id].dataset.held=String(this.draft.held);
+    for(const field of [...NAME_BOXES,...CATEGORIES.map(cat=>cat.id)])this.nodeOf(field).setAttribute('aria-disabled',String(this.draft.held));
+    this.clock.textContent=clockAt(this.session.failedPins);
+  }
+
+  // -------------------------------------------------------------------------
+  // What fits the field in hand
+
+  buildPick(){
+    this.options=el('div',{class:'so-options'});
+    this.pickTitle=el('h3',{id:'so-pick-title',class:'il-title'});
+    return this.pick=el('section',{class:'so-pick','aria-labelledby':'so-pick-title'},this.pickTitle,this.options);
+  }
+
+  select(field,{focus=true,reveal=false}={}){
+    this.field=field;
+    for(const id of this.fields)this.nodeOf(id).setAttribute('aria-pressed',String(id===field));
+    const cat=CATEGORIES.find(item=>item.id===field),value=this.valueOf(field);
+    this.pick.dataset.kind=cat?'note':NAME_BOXES.includes(field)?'type':'words';
+    if(cat){
+      this.pickTitle.textContent=`${TEXT.notesTitle}・${cat.label}`;
+      this.options.replaceChildren(...this.notes.filter(note=>note.cat===field).map(note=>el('button',{
+        type:'button',class:'so-note','data-note':note.id,'aria-pressed':String(this.pins[field]===note),onclick:()=>this.put(note)
+      },el('small',{text:note.source}),el('span',{text:note.text}))));
+    }else{
+      const name=NAME_BOXES.indexOf(field);
+      this.pickTitle.textContent=name>=0?TEXT.nameBoxes[name]:this.odd.gaps[field].label;
+      this.options.replaceChildren(...this.trays[field].map(text=>el('button',{
+        type:'button',class:'so-tile','data-tile':text,'aria-pressed':String(value===text),text,onclick:()=>this.put(text)
+      })));
     }
-    if(full&&left.length===1&&!this.name)this.say('終端',TEXT.onlyOne);
+    this.options.scrollTop=0;
+    if(reveal)this.nodeOf(field).scrollIntoView({block:'nearest'});
+    if(focus)this.options.querySelector('[aria-pressed="true"],button')?.focus();
+  }
+  focusField(){(this.options.querySelector('[aria-pressed="true"],button')||this.root).focus();}
+
+  put(value){
+    const field=this.field;
+    soundManager.playClick();
+    if(NAME_BOXES.includes(field))this.draft.type[field]=value;
+    else if(GAPS.includes(field))this.draft.why[field]=value;
+    else this.pins[field]=value;
+    this.say();
+    this.renderSlip();
+    // On to the next gap of the slip; when none is left, the pen.
+    const next=this.nextEmpty(field);
+    this.select(next||field,{reveal:!!next});
+    if(!next)this.signButton.focus();
   }
 
   renderGreeting(){this.greeting.textContent=greetingFor(stalkerScratches(this.manager.runSave));}
-
-  /** What the child has written on the glass tonight: pieces of the right name. */
-  renderGlass(){
-    const pieces=writtenPieces(this.manager);this.glass.hidden=!pieces.length;
-    this.glass.replaceChildren(el('span',{text:XIAOMAN.glass}),...pieces.map(text=>el('b',{text})));
-  }
 
   say(who=null,text='',scarred=false){
     this.status.dataset.who=who||'';
     this.status.replaceChildren(...(who?[el('b',{text:who}),el('span',{text})]:[]),...(scarred?[el('em',{text:'名牌多了一道刮痕'})]:[]));
   }
 
-  flash(slots){
-    for(const id of slots){
-      const slot=this.slots[id];
-      slot.classList.remove('so-flash');
-      void slot.offsetWidth;
-      slot.classList.add('so-flash');
+  flash(fields){
+    for(const id of fields){
+      const node=this.nodeOf(id)||this.parts[id]?.querySelector('.so-type,.so-because');
+      if(!node)continue;
+      node.classList.remove('so-flash');
+      void node.offsetWidth;
+      node.classList.add('so-flash');
     }
   }
 
   judge(){
-    return judgePins({trueId:this.manager.currentIdentity,name:this.name,pins:this.pins,round:this.round,
+    return judgePins({trueId:this.manager.currentIdentity,name:this.name,pins:this.pins,why:this.draft.why,round:this.round,
       settled:settledIdentities(this.manager),failedPins:this.session.failedPins});
   }
 
   trySign(){
+    if(this.done)return;
     soundManager.playClick();
     const answer=this.judge();
-    if(['EMPTY','NO_NAME','COMMON'].includes(answer.code)){
+    if(answer.code==='OK'){this.say('終端',TEXT.proved);this.openConfirm();return;}
+    if(answer.code==='EMPTY'){
       this.say('終端',answer.line);
-      this.flash(answer.slots);
+      this.flash(this.fields.filter(field=>!this.valueOf(field)));
+      this.select(this.nextEmpty(),{focus:false,reveal:true});
       return;
     }
-    this.openConfirm();
+    const counted=answer.failedPins>this.session.failedPins;
+    this.session.failedPins=answer.failedPins;
+    if(answer.held&&!this.draft.held)this.draft.held=true;
+    if(answer.scar)addScar(this.manager,'m9:'+answer.code);else this.manager.save();
+    this.renderGreeting();
+    this.renderSlip();
+    if(answer.exhausted){
+      const wrong=answer.signed!==this.manager.currentIdentity;
+      this.finish(wrong?this.manager.commitM9(answer.signed):this.manager.failM9Evidence(),
+        wrong?wrongNamePages(answer.signed):exhaustedPages(answer.line));
+      return;
+    }
+    const last=counted&&answer.failedPins===MAX_FAILED_PINS-1;
+    this.say('終端',[answer.held?TEXT.held:'',answer.line,answer.hint,last?TEXT.lastChance:''].filter(Boolean).join(''),answer.scar);
+    const fields=answer.gaps||answer.slots;
+    this.flash(answer.slots);
+    this.select(this.fields.find(field=>fields.includes(field)||(fields.includes('name')&&field==='n0')),{focus:false,reveal:true});
+    this.status.scrollTop=0;
   }
 
   sign(){
     if(this.done)return;
-    const answer=this.judge();
     soundManager.playPaperSign?.();
     this.closeSheet();
-    if(answer.code==='OK'){this.done=true;this.onPass(this.manager.currentIdentity);return;}
-    if(answer.code==='WRONG_NAME'){this.finish(this.manager.commitM9(answer.signed),wrongNamePages(answer.signed,answer.settled));return;}
-    this.session.failedPins=answer.failedPins;
-    if(answer.scar)addScar(this.manager,'m9:'+answer.code);else this.manager.save();
-    wrongAnswer(this.manager);
-    this.renderGreeting();
-    if(answer.exhausted){this.finish(this.manager.failM9Evidence(),exhaustedPages(answer.line));return;}
-    this.say('終端',answer.line,answer.scar);
-    this.flash(answer.slots);
-    this.slots[answer.slots[0]].focus();
-    // The third wrong answer tonight: she does not wait until he has left the terminal.
-    setTimeout(async()=>{if(!this.done&&this.root.isConnected&&await this.onWrongPins())this.renderGlass();},1400);
+    if(this.judge().code!=='OK')return;
+    this.done=true;
+    const pass=()=>this.onPass(this.manager.currentIdentity),heard=heardBy(this.manager.runSave,this.name);
+    // Somebody promised to listen when the name is said aloud.
+    if(heard.length)this.readOut(heard,pass);else pass();
   }
 
   // The shift is over and saved. The terminal answers one line per press.
   finish(result,pages){
     this.done=true;
     if(!result.ok)return;
+    this.readOut(pages,()=>this.onRefused(result));
+  }
+  readOut(pages,then){
     const lines=el('div',{class:'so-reply-lines',role:'log','aria-live':'polite'});
     let at=0;
     const next=()=>{
-      if(at>=pages.length){this.onRefused(result);return;}
+      if(at>=pages.length){then();return;}
       const {who,text}=pages[at++];
       lines.append(el('p',{'data-who':who},el('b',{text:who}),el('span',{text})));
       lines.scrollTop=lines.scrollHeight;
@@ -388,10 +419,20 @@ export class SignOutPanel{
   // Sheets and keyboard
 
   openBrief(){
-    this.briefed=true;
+    this.draft.briefed=true;
     const close=el('button',{type:'button',class:'il-btn so-brief-close',text:'收起說明',onclick:()=>this.dismissSheet()});
     this.openSheet('brief',el('div',{class:'so-sheet-card',role:'dialog','aria-modal':'true','aria-label':'說明'},
-      ...TEXT.brief.map(text=>el('p',{text})),el('div',{class:'so-actions'},close)),close,()=>this.focusFirst(this.notesView));
+      ...TEXT.brief.map(text=>el('p',{text})),el('div',{class:'so-actions'},close)),close,()=>this.focusField());
+  }
+
+  // Who signed in tonight, and the four drafts from B2: card numbers on one side, names on the other.
+  openPapers(){
+    const close=el('button',{type:'button',class:'il-btn so-papers-close',text:'放回去',onclick:()=>this.dismissSheet()});
+    this.openSheet('papers',el('div',{class:'so-sheet-card so-papers',role:'dialog','aria-modal':'true','aria-label':TEXT.papers},
+      el('h3',{class:'il-title',text:TEXT.peopleTitle}),el('ul',{class:'so-roll'},...CANDIDATES.map(person=>el('li',{},el('b',{text:person.name}),el('span',{text:person.id})))),
+      el('h3',{class:'il-title',text:TEXT.draftsTitle}),...DRAFTS.map(draft=>el('section',{class:'so-draft'},el('h4',{text:`${draft.key}　${draft.title}`}),
+        el('ul',{},...draft.rows.map(text=>el('li',{text}))),draft.foot&&el('p',{text:draft.foot}))),
+      el('div',{class:'so-actions'},close)),close,()=>this.focusField());
   }
 
   openConfirm(){
@@ -431,7 +472,7 @@ export class SignOutPanel{
   // Escape goes back one layer. false: nothing was open on top of the board.
   back(){
     if(this.sheet){
-      if(['brief','confirm'].includes(this.sheet.kind))this.dismissSheet();
+      if(['brief','papers','confirm'].includes(this.sheet.kind))this.dismissSheet();
       return true;
     }
     if(this.held){this.held=null;this.renderPlaces();return true;}
@@ -450,5 +491,5 @@ export class SignOutPanel{
     (event.shiftKey?last:first).focus();
   }
 
-  focusFirst(view){(view?.querySelector('.so-note,.so-tag:not([hidden])')||this.root).focus();}
+  focusFirst(view){(view?.querySelector('.so-tag:not([hidden])')||this.root).focus();}
 }

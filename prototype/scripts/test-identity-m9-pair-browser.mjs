@@ -55,10 +55,11 @@ async function current(){return page.evaluate(()=>window.__storyQA.identityManag
 try{
  for(const [i,id]of ['LI','ZHANG','ZHOU','CHEN'].entries()){
   const width=i===3?390:1280;const hit=await start(id,width);
-  await check(`${id}: four names start unselected, clue list is readable`,async()=>{
-   assert.equal(await page.locator('.so-note').first().isVisible(),true);
-   // Closed names are not marked, and nothing on a card says who is on duty.
-   assert.equal(await page.locator('.so-card').evaluateAll(cards=>new Set(cards.map(card=>card.className+getComputedStyle(card).opacity)).size),1);
+  await check(`${id}: no name is offered, the slip starts empty and is readable`,async()=>{
+   assert.equal(await page.locator('.so-tile').first().isVisible(),true);
+   // Nothing is filled in, and no character of the type is marked.
+   assert.equal(await page.locator('.so-slip [data-filled="true"]').count(),0);
+   assert.equal(await page.locator('.so-tile').evaluateAll(type=>new Set(type.map(t=>t.className+getComputedStyle(t).opacity+t.getAttribute('aria-pressed'))).size),1);
    await shot(`${id}-M9-clues-${width}`);
    await choose(id);await page.evaluate(()=>window.__m9WorldFrame?.());await shot(`${id}-M9-choice-name-${width}`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

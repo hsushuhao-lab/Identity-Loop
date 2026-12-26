@@ -17,17 +17,17 @@ const {FPSController}=await import('../src/player/FPSController.js');
 // light: a lamp, nothing to read. paper: everything else, and at most six of those a floor.
 const MOST_PAPERS=6;
 const PAPERS={
-  first_campus_1f:{'1F_INFO_MAP':'way','1F_RECORDS_INDEX':'evidence',X1_LOST:'lock',FOUND_ITEM_first_campus_1f:'thread',OPD_NIGHT_DISPENSER:'thread',X1_RADIO:'thread','call:desk':'thread','call:bag':'thread',
+  first_campus_1f:{'1F_INFO_MAP':'way',X17_ticket:'thread','1F_RECORDS_INDEX':'evidence',X1_LOST:'lock',FOUND_ITEM_first_campus_1f:'thread',OPD_NIGHT_DISPENSER:'thread',X1_RADIO:'thread','call:desk':'thread','call:bag':'thread',
     '1F_DOCTOR_ROSTER':'paper','1F_SHOP_TAB':'paper','1F_BLANK_LAMP':'paper','1F_PRAYER_BOOK':'paper',X1_OPERATOR:'paper',X1_REPLY:'paper'},
-  first_campus_2f:{WING_2F_WRISTBAND:'evidence',X2_KEYS:'lock',X2_LAMP:'light','call:first_campus_2f':'thread',
+  first_campus_2f:{WING_2F_WRISTBAND:'evidence',X17_photo:'thread',X2_KEYS:'lock',X2_LAMP:'light','call:first_campus_2f':'thread',
     WING_2F_FILM:'paper',ERA_POSTER_poster_08_er_jane_doe_triage:'paper',X2_NAMELESS:'paper'},
-  first_campus_3f:{WING_3F_BOARD:'evidence',ARCHIVE_PERSONNEL_1998:'story',ARCHIVE_HISTORY_PHOTO_WALL:'story',ARCHIVE_UNINDEXED_HANDOFF:'way',X3_MEMO:'lock',X3_LAMP:'light',
+  first_campus_3f:{WING_3F_BOARD:'evidence',X17_paging:'thread',ARCHIVE_PERSONNEL_1998:'story',ARCHIVE_HISTORY_PHOTO_WALL:'story',ARCHIVE_UNINDEXED_HANDOFF:'way',X3_MEMO:'lock',X3_LAMP:'light',
     '302_CLAIM_SLIP':'paper',ARCHIVE_BUILDING_NOTE:'paper',WING_3F_MANUAL:'paper',ERA_POSTER_poster_06_night_shift_attendance:'paper',X3_ROSTER:'paper',X3_TAPE:'paper'},
-  first_campus_4f:{WING_4F_TRAYS:'evidence',X4_LOCKER17:'lock','call:first_campus_4f':'thread',
+  first_campus_4f:{WING_4F_TRAYS:'evidence',X17_game:'thread',X4_LOCKER17:'lock','call:first_campus_4f':'thread',
     WING_4F_WHEELCHAIR:'paper',ERA_POSTER_poster_01_restraint_sop:'paper',X4_CHART:'paper',X4_NOTICE:'paper',X4_PLATE:'paper',X4_SWEATER:'paper'},
-  first_campus_8f:{WING_8F_PLATES:'evidence',X8_FILM:'lock',X8_LAMP:'light',HERITAGE_CAMERA_8F:'paper',WING_8F_SEATS:'paper',X8_CLUB:'paper',X8_ORAL:'paper'},
-  skybridge:{XB_OPEN:'lock',WING_BRIDGE_SCOPE:'paper',XB_RADIO:'paper'},
-  second_campus_1f:{IDENTITY_SECOND_GUARD_LOGBOOK:'story',SECOND_GUARD_PHOTO_ALBUM:'story',XS1_LAMP:'light',WING_S1_COATS:'paper',WING_S1_TIMETABLE:'paper'},
+  first_campus_8f:{WING_8F_PLATES:'evidence',X17_plate:'thread',X8_FILM:'lock',X8_LAMP:'light',HERITAGE_CAMERA_8F:'paper',WING_8F_SEATS:'paper',X8_CLUB:'paper',X8_ORAL:'paper'},
+  skybridge:{XB_OPEN:'lock',X17_bridge:'thread',WING_BRIDGE_SCOPE:'paper',XB_RADIO:'paper'},
+  second_campus_1f:{IDENTITY_SECOND_GUARD_LOGBOOK:'story',X17_height:'thread',SECOND_GUARD_PHOTO_ALBUM:'story',XS1_LAMP:'light',WING_S1_COATS:'paper',WING_S1_TIMETABLE:'paper'},
   second_campus_2f:{SECOND_2F_CCTV_ARCHIVE_WALL:'way',XS2_LAMP:'light',
     BRIDGE2F_BEDTAG:'paper',BRIDGE2F_LOG:'paper',BRIDGE2F_PAD:'paper',BRIDGE2F_RULE:'paper',WING_S2_SAMPLE:'paper',XS2_CCTV:'paper'},
   second_campus_5f:{WING_S5_CHAIR:'evidence',XS5_DRAWER:'lock','call:second_campus_5f':'thread',SECOND_5F_STORAGE_ANNIE:'paper',XS5_RADIO:'paper'},
@@ -36,7 +36,7 @@ const PAPERS={
   b2_archive:{B2_CARBON_COPY:'story',B2_FINAL_TERMINAL:'story',B2_NAME_STAMP:'story',XB2_SAFE:'lock',XB2_LAMP:'light',WING_B2_SLIPS:'paper'},
   ward_service_annex:{XA_TRIP:'lock',XA_LAMP:'light',WING_ANNEX_LOG:'paper',XA_ROUND:'paper'}
 };
-const READABLE=new Set(['archive_document','era_poster','explore_prop','last_call','chalk_page','keepsake','ward4b_file','flask_record','rain_boots']);
+const READABLE=new Set(['archive_document','x17_trace','era_poster','explore_prop','last_call','chalk_page','keepsake','ward4b_file','flask_record','rain_boots']);
 // What every paper has to touch: one of the facts of that night.
 const LINE=/0217|017|409|33|三十三|不詳|姓名|名字|全名|誰問|簽|0?94|已閱|排煙|報修|班表|名牌|第八|八個|手圈|三十二|32 ?床|值班醫師|沒有打勾|輪椅|六樓|四樓|人數|身分|第三十六|三十五格|夜班合照|約束|過橋|十月十二日|四點零九|兩聲|掛了/;
 
@@ -82,6 +82,7 @@ const SIGNS=[
   ['the numbers of the observation beds, on the plates and on the floor',/^((0[1-9]|1\d|2[0-4])(留觀床|重症床)(0[1-9]|1\d|2[0-4]))+$/],
   ['the badges of the two who are up in the open ward',/^青嶺醫療中心(阿坤工務|老蔡推床員)$/],
   ['the salon: whose turn it was that afternoon, one of them only 「醫師」, and her badge',/^14:30洗＋剪507阿嬤15:10剪洗衣房16:05剪「醫師」16:40剃頭＿＿＿$|^青嶺醫療中心寶珠姨理髮部$/],
+  ['what number seventeen left on the walls (Xiaoman.js)',/^(過號未領017|十分鐘|四歲五歲六歲七歲劉小滿)$/],
   ['0217 written in the sand, a figure at a time, and the date on the microfilm',/^(00|22|11|77|十月十二日四樓)$/],
   ['what comes out of it',/^飲水機$/],
   ['which desk does what',/掛號|批價|領藥|門診藥局|門診診間|請先取號|看診中|看診號|自動報到|夜間候位|過號重播|候診|正門|夜間門診|急診檢傷與護理站|急診醫學部|警衛|管制|監控室|總醫師辦公室|行政辦公室|夜間寄物室|寄物卡|家屬等候處|車輛封存區|兩院區地下|臨床技能中心|值勤聯絡|調度室|工務電梯|逃生門|封存|覆核|出院章移交簿|後勤|CHINGLING|急診初診／視檢|到院先報姓名|檢傷櫃台|急診醫師診療研究室|^0\d留觀床$|行政課|值勤名冊|夜班志工|工務專用/],
@@ -120,7 +121,7 @@ for(const file of [...files('src/'),'index.html','style.css']){
 }
 
 // ── every hint points at something that is there ─────────────────────
-const {callLead}=await import('../src/story/LastCall.js');
+const {callLead}=await import('../src/story/LastCall.js'),{TRACES,traceLead}=await import('../src/story/Xiaoman.js');
 const {interviewLead,people}=await import('../src/story/NightInterviews.js');
 const {familyLead,familyDirection}=await import('../src/story/FamilyRound.js');
 const {legendLead}=await import('../src/story/HospitalRules.js');
@@ -130,6 +131,7 @@ const {SIDE_IDS}=await import('../src/story/SideReplies.js');
 const GONE=/病友畫廊|題記|剪報|退藥|貨梯|題字|封條背面|茶水簿|小滿|紅線/;
 for(const zoneId of Object.keys(PAPERS)){
   const run=evidence=>({evidence,completedStoryModules:[]});
+  if(traceLead(zoneId,{evidence:{}})&&!TRACES.some(t=>t.zone===zoneId&&objects[zoneId].has('X17_'+t.id)))fail(zoneId+' sends the player to something of number seventeen that is not there');
   if(callLead(zoneId,{})&&!(objects[zoneId].has('call:'+zoneId)||objects[zoneId].has('call:bag')))fail(zoneId+' sends the player to a recorder that is not there');
   for(const role of ['LI','ZHANG','ZHOU','CHEN'])for(const evidence of [{},{'interview:first_campus_1f':{}},{'interview:sealed':{},'interview:first_campus_1f':{}}]){
     const lead=interviewLead(zoneId,role,evidence);

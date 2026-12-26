@@ -76,18 +76,19 @@ try{
     assert.equal(await page.evaluate(()=>document.activeElement.className),'il-btn so-brief-close');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.so-sheet').count(),0);
-    assert(await page.evaluate(()=>document.activeElement.classList.contains('so-note')));
+    assert(await page.evaluate(()=>document.activeElement.classList.contains('so-tile')));
   }
   await reachBoard(page,{mobile});
-  const shown=await page.locator('.so-note').count();assert(shown>=4&&shown<=6,'notes on the terminal: '+shown);
+  for(const slot of ['hand','record','person']){const at=page.locator(`.so-slot[data-slot="${slot}"]`);await(mobile?at.tap():at.click());const shown=await page.locator('.so-note').count();assert(shown>=3&&shown<=4,'notes on the terminal: '+shown);}
+  if(!mobile)await page.locator('.so-box[data-box="n0"]').click();
   if(mobile){
     await page.locator('.so-defer:visible').tap();
   }else{
-    // The keyboard goes through the notes and the names to 還不簽 and comes round again.
-    const at=()=>page.evaluate(()=>{const e=document.activeElement;return e.name||e.dataset.slot||e.dataset.note&&'note'||e.className.split(' ').at(-1);});
+    // The keyboard goes through the type and the fields of the slip to 還不簽 and comes round again.
+    const at=()=>page.evaluate(()=>{const e=document.activeElement;return e.dataset.slot||e.dataset.box||e.className.split(' ').at(-1);});
     const stops=[];
-    for(let i=0;i<40;i++){await page.keyboard.press('Tab');const stop=await at();if(stops.at(-1)!==stop)stops.push(stop);if(stop==='note'&&stops.length>1){break;}}
-    assert.deepEqual(stops,['note','m9-name','hand','record','person','so-defer','so-sign','so-brief-open','note']);
+    for(let i=0;i<40;i++){await page.keyboard.press('Tab');const stop=await at();if(stops.at(-1)!==stop)stops.push(stop);if(stop==='so-tile'&&stops.length>1){break;}}
+    assert.deepEqual(stops,['so-tile','so-brief-open','so-papers-open','n0','n1','n2','hand','record','person','who','what','did','so-defer','so-sign','so-tile']);
     await page.locator('.so-defer:visible').focus();
     await page.keyboard.press('Enter');
   }

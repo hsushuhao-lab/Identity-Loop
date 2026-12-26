@@ -776,8 +776,8 @@ test('IdentityLoopPanel renders 4-night ledger for good/bad ends, allows Esc def
   p.openM9({ onCommit() {}, onDefer() {} });
   assert.doesNotMatch(choices.textContent, /\[object Object\]/);
   assert.match(choices.textContent, /夜間值班簽退單/);
-  assert.equal(choices.querySelectorAll('.so-card').length, 4);
-  assert(choices.querySelectorAll('.so-note').length > 0, 'an older shift still has notes to pin');
+  assert.equal(choices.querySelectorAll('.so-box').length, 6, 'three characters of a name, three gaps of a sentence');
+  assert(p.signOut.notes.length > 0, 'an older shift still has notes to put on the slip');
   assert(choices.querySelector('.so-brief-close'), 'the instructions open first');
   doc.dispatchEvent({ type: 'keydown', code: 'Escape', defaultPrevented: false, target: doc.body });
   assert.equal(choices.querySelector('.so-brief-close'), null);
