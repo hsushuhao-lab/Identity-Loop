@@ -9,7 +9,12 @@ const files=await readdir('dist/assets'),js=await readFile('dist/assets/'+files.
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={method:'M9 chapter-arrival fixture, real E/touch and form controls, keyboard/native-CDP-touch walk through unchanged floor collision to archive and back. Main renderer clock stepped explicitly, no teleport during the excursion. Not continuous four-Seed story/ending acceptance or physical FPS.',runs:[],errors:[]};
 let page,cdp,mobile,touchPoint;
-async function ready(){await page.waitForFunction(()=>window.__storyQA?.identityRouteDirector&&!window.__storyQA.identityRouteDirector.busy,null,{timeout:120000});}
+// CHEN's shift opens with words of its own. On a slow machine they are up before the first look: read them.
+async function ready(){
+ await page.waitForFunction(()=>{const q=window.__storyQA,d=q?.identityRouteDirector;return d&&(!d.busy||q.uiManager.dialogueSequence);},null,{timeout:120000});
+ await dialogue();
+ await page.waitForFunction(()=>!window.__storyQA.identityRouteDirector.busy,null,{timeout:30000});
+}
 async function interact(){if(mobile)await page.locator('#touch-interact').tap();else await page.keyboard.press('KeyE');}
 async function dialogue(){for(let i=0;i<20;i++){if(!await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence))return;if(mobile)await page.locator('#touch-continue').tap();else await page.keyboard.press('KeyE');}throw Error('Dialogue did not finish');}
 async function motion(active){

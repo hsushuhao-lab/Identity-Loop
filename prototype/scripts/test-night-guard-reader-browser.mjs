@@ -37,7 +37,7 @@ async function verifyPromptView(page,model,label) {
   assert(metrics.prompt.width>0&&metrics.prompt.left>=0&&metrics.prompt.right<=metrics.viewport[0],label);
   assert.equal(metrics.overlap,false,label+' prompt covers subject');
   assert.deepEqual(metrics.obstructed,[],label+' prompt overlaps HUD');
-  await page.screenshot({path:out+'/'+label+'.png'});
+  await page.screenshot({path:out+'/'+label+'.png',timeout:60000});
   return metrics;
 }
 try{
@@ -91,7 +91,7 @@ try{
     assert.equal((await page.locator('#subtitle-speaker').innerText()).replace(/\s/g,''),'一樓警衛・王世榮');
     // Capture the fully opaque dialogue, after its brief entrance transition.
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#subtitle-box')).opacity==='1');
-    await page.screenshot({path:out+'/'+label+'-conversation.png'});
+    await page.screenshot({path:out+'/'+label+'-conversation.png',timeout:60000});
     while(await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence))await next();
     assert.equal(await page.locator('#subtitle-box.visible').count(),0);
     const {pages,documentTitle:title}=HALL_PAPERS.BRIDGE2F_LOG;
@@ -101,7 +101,7 @@ try{
     },{title,pages});
     await page.locator('#archive-modal.active').waitFor();
     assert.equal(await page.evaluate(()=>document.activeElement.id),'btn-close-archive');
-    await page.screenshot({path:out+'/'+label+'-reader.png'});
+    await page.screenshot({path:out+'/'+label+'-reader.png',timeout:60000});
     assert.match(pages.join(''),/0217/);assert(pages.length>1);
     const sheets=await page.evaluate(()=>window.__storyQA.uiManager.archivePages.length);
     if(sheets===1)assert.equal(await page.evaluate(()=>window.__archiveRead||0),1,'read when it is opened: it is all there');
