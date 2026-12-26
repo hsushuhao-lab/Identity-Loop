@@ -14,7 +14,7 @@ for(const zoneId of STALKER_SCENES.first_sight.zones){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),zone=router.loadZone(zoneId);
   for(const door of Object.values(zone.accessDoors||{}))if(!door.portal)door.setClosed(false);
   zone.setWardGateClosed?.(false);zone.setInnerWardGateClosed?.(false);scene.updateMatrixWorld(true);const home=c.position.clone(),home2={x:home.x,z:home.z};
-  for(const [name,pace] of Object.entries(PLAYERS))for(let seed=1;seed<=4;seed++){
+  for(const [name,pace] of Object.entries(PLAYERS))for(let seed=1;seed<=8;seed++){
     const run={currentRouteStep:4,runEnded:false,evidence:{},stalker:{glimpsed:false,seen:{},scratches:0,escapes:0}};let torch=true;
     c.enabled=true;
     const d=new StalkerEncounters({controller:c,identityManager:{runSave:run,save(){}},audio:new Proxy({},{get:()=>()=>true}),doc:null,random:seeded(seed*31+7),isTorchOn:()=>torch,setTorch:on=>{torch=on;},routeProgress:()=>({index:4,length:16})});
@@ -46,5 +46,5 @@ for(const zoneId of STALKER_SCENES.first_sight.zones){
   }
 }
 console.log=say;console.log(JSON.stringify(total));bad.forEach(b=>console.log('FAIL',b));
-assert.deepEqual(bad,[]);assert(only||total.runs>=36,total.runs+' meetings');assert(only||total.dark<=total.runs*.3,'the torch fails too often');
+assert.deepEqual(bad,[]);assert(only||total.runs>=100,total.runs+' meetings');assert(only||total.dark<=total.runs*.3,'the torch fails too often');
 console.log(`PASS ${total.runs} first meetings: ${total.corner} round a corner or through a door, ${total.dark} in the dark, ${total.turned} times he was reached and turned round`);process.exit(0);

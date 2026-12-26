@@ -697,10 +697,12 @@ export class StalkerEncounters{
 
   // Barring his way
 
-  /** The torch fails for as long as it takes to look at it. When it comes back there is nobody. */
+  /** The lamps and the torch fail for as long as it takes to look at them. When they come back there is nobody. */
   blink(){
-    if(!this.isTorchOn()||!this.setTorch||typeof setTimeout!=='function')return;
-    this.setTorch(false);setTimeout(()=>{if(!this.hidden&&!this.isTorchOn())this.setTorch(true);},520);
+    if(typeof setTimeout!=='function')return;
+    const hall=this.nightScareDirector,torch=!!this.isTorchOn()&&!!this.setTorch;
+    if(hall)hall.lampLevel=.04;if(torch)this.setTorch(false);
+    setTimeout(()=>{if(hall)hall.lampLevel=1;if(torch&&!this.hidden&&!this.isTorchOn())this.setTorch(true);},520).unref?.();
   }
   warnOff(where){
     this.audio.sting(where);this.cue('warn');

@@ -549,7 +549,8 @@ export class StalkerBrain{
     }
     // Nowhere left to go and still looked at: he turns round and stands there. Then the light fails for a moment.
     if(arrived&&seen&&this.speed<.05){this.face(p,dt,4);this.cornered=(this.cornered||0)+dt;}else this.cornered=0;
-    if(gap>3&&(this.cornered>2.2&&this.mode==='glimpse'||this.stateTime>t.leaveLimit*2)){this.emit('gone',{dark:true});this.dismiss();}
+    if(this.mode==='glimpse'&&this.cornered>1.4&&gap<=1.9&&!p.hidden&&!this.letPass){this.turned=true;this.emit('warn');this.enter('warn');return this.events;}
+    if(this.cornered>(gap>3?2.2:3.6)&&gap>1.9&&this.mode==='glimpse'||gap>3&&this.stateTime>t.leaveLimit*2){this.emit('gone',{dark:true});this.dismiss();}
     return this.events;
   }
 
