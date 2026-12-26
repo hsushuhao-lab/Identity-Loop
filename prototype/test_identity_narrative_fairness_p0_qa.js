@@ -35,12 +35,11 @@ const floor3=readFileSync(new URL('./src/world/zones/FirstCampus3F.js',import.me
 assert.match(floor3,/ARCHIVE_PERSONNEL_1998/,'3F must retain the independent 1998 personnel archive');
 assert.match(floor3,/getCorePersonnelProfiles\(\)/,'3F personnel archive must render canonical full profiles');
 
-// At the sign-out the player reads every note of the night, may leave, and gets no
-// hint: the cards carry a name and an employee ID, the drafts never pair a second
-// name with a rank.
+// At the sign-out the player reads six notes of the night and may leave. The cards carry a
+// name, an employee ID and the word that shows once a pinned note rules them out.
 const panel=readFileSync(new URL('./src/ui/SignOutPanel.js',import.meta.url),'utf8');
-assert.match(panel,/this\.notes=notesFor\(this\.manager\)/);
-assert.match(panel,/el\('b',\{text:person\.name\}\),el\('span',\{text:person\.id\}\)\)/);
+assert.match(panel,/this\.notes=shortNotes\(this\.manager\)/);
+assert.match(panel,/el\('b',\{text:person\.name\}\),el\('span',\{text:person\.id\}\),el\('em',\{text:TEXT\.out\}\)\)/);
 assert.doesNotMatch(panel,/\.role\b|\.clue\b|\.fits\b/);
 assert.equal(SIGN_OUT_TEXT.defer,'還不簽');
 for(const draft of DRAFTS)assert.doesNotMatch(draft.rows.join('')+draft.foot+draft.title,/總醫師|第二線|二線|支援/);

@@ -107,6 +107,8 @@ for(const file of [...files('src/'),'index.html','style.css']){
   let text=readFileSync(new URL(file,root),'utf8');
   // The one place that may still know the word: the filter that keeps an old save's retired notes out of sight.
   if(file==='src/story/NightPromises.js')text=text.replace('/小滿|車票|','/車票|');
+  // 小滿 herself is back at the glass (GlassVisitor.js); her drawings, keepsakes and side story are not.
+  if(/GlassVisitor\.js$|ScareLibrary\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
   for(const phrase of REMOVED){
     if(text.includes(phrase))fail(`${file}: 「${phrase}」 is back`);
   }

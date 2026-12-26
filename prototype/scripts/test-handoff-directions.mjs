@@ -86,8 +86,10 @@ for(const identity of Object.keys(IDENTITY_ROUTES))for(const step of IDENTITY_RO
 }
 // 6. The things that belong together start the same beat.
 {
-  const chest=await openAt('LI','M4',{beat:2});
-  assert(chest.director.matchesBinding({id:'SECOND_CHEST_PATIENT'}));assert(chest.director.matchesBinding({id:'SECOND_CHEST_TRANSFER'}));
+  // The nurse comes to the bed by herself: the bed is pressed once, not twice.
+  assert.equal(getIdentityRouteScene('M4','LI')[2].bind.auto,true);
+  const chest=await openAt('LI','M4',{beat:1});
+  assert(chest.director.matchesBinding({id:'SECOND_CHEST_PATIENT'}));
   const m2=await openAt('ZHANG','M2');
   assert(m2.director.matchesBinding({id:'408C_PATIENT'}));assert(m2.director.matchesBinding({id:'408C_BED_PLAQUE'}));
   await m2.director.completeBeat();

@@ -17,6 +17,7 @@ for(const ids of [Object.keys(clinicStaff),Object.keys(clinicStaff).reverse()]){
  assert(!has(clerk(),'found'));
  for(const id of ids){
    assert(!has(clinicConversation(id,evidence),'found'));
+   assert(clinicConversation(id,evidence).opening.includes(clinicStaff[id].ask)&&!has(clinicConversation(id,evidence),'ask'),'the second half is easily missed');
    showBottle(id,m);
    assert(!evidence['clinic:'+id]);
  }

@@ -106,8 +106,7 @@ export function talkToClinic(id,manager,sound){
    if(choice==='leave'){card.close(choice);return;}
    if(choice==='found'){playCue(sound,'playPaperSign');showBottle(id,manager);}
    const p=clinicConversation(id,manager.runSave.evidence);
-   const body=choice==='ask'?p.ask:p.opening;
-   const choices=p.options.filter(([,value])=>choice!==value);
+   const body=p.opening,choices=p.options;
    card.render('夜間門診　／　'+p.job,p.name,body,manager.runSave.evidence['clinic:'+id]?'已核對　／　017':'候診紀錄　／　017',portrait(id),choices,draw);
  }
  draw();

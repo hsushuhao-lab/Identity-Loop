@@ -13,12 +13,13 @@ export const clinicStaff={
 const both=e=>e['clinic:pharmacist']&&e['clinic:outpatient'];
 export function clinicConversation(id,e){
  const staff=clinicStaff[id];
- const options=e['clinic:'+id]?[]:[['問最後一次看見孩子的時間','ask']];
+ // What they saw of the child is said at once, not behind a second question.
+ const options=[];
  if(e['found:first_campus_1f']&&!e['clinic:'+id])options.push(['拿出保溫瓶，核對時間','found']);
  options.push(['結束交談','leave']);
  const next=both(e)?'兩個時間都對過了。去批價櫃台 02 窗口找方秀蘭改領回單。':
    id==='pharmacist'?'門診醫師羅明遠也看過她，在門診診間那一排，05 號。':'藥師何素芬也看過她，在候診區走到底的藥局。';
- return {...staff,options,opening:e['clinic:'+id]?staff.found+'\n'+next:staff.opening};
+ return {...staff,options,opening:e['clinic:'+id]?staff.found+'\n'+next:staff.opening+'\n'+staff.ask};
 }
 export function showBottle(id,manager){
  const key='clinic:'+id,e=manager.runSave.evidence;
