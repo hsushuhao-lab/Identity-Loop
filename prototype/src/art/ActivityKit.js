@@ -124,7 +124,7 @@ export const ballCart=s=>{
 };
 export const basketball=s=>{s.of('rubber');s.oval(0,0,0,.12,.12,.12,0x8f4c28);s.ring(0,0,0,.1195,.0025,0x1b1512);s.ring(0,0,0,.1195,.0025,0x1b1512,Q);s.ring(0,0,.055,.105,.0025,0x1b1512);s.ring(0,0,-.055,.105,.0025,0x1b1512);s.of();};
 /** High windows of a hall, night behind them: only the bars and the ledge are real. */
-export const highBars=(s,w=2.6,h=1.1)=>{s.of('metal');for(let i=0;i<=8;i++)s.box(-w/2+i*w/8,0,.03,.022,h,.022,iron);for(const y of [-h/2,0,h/2])s.box(0,y,.02,w+.08,.05,.05,0x59655f);for(const x of [-w/2-.02,w/2+.02])s.box(x,0,.02,.05,h+.06,.05,0x59655f);s.of();};
+export const highBars=(s,w=2.6,h=1.1)=>{s.of('metal');for(let i=0;i<=4;i++)s.box(-w/2+i*w/4,0,.012,.026,h,.022,iron);for(const y of [-h/2,h/2])s.box(0,y,.012,w+.08,.05,.04,0x59655f);s.box(0,0,.012,w,.022,.022,0x59655f);for(const x of [-w/2-.02,w/2+.02])s.box(x,0,.02,.05,h+.06,.05,0x59655f);s.of();};
 
 // ---- the roof garden --------------------------------------------------------------------------------------
 /** A small tree in a square box: real branches, four hundred leaves. */

@@ -163,7 +163,7 @@ function teachingFloor(zone){
         '頁邊有人用鉛筆畫了一個問號，又寫：「這一頁舊了。新的寫在報修單上。」\n\n書是印的，問號是手寫的。')});
       w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-14.3,3.1,P);w.put('plant-tall-money-1',K.plantTall('money',1),-12.65,2.8);
       w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-12.245,1.65,-4.35,-H);
-      w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-20.0,1.7,3.255,P);
+      w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-12.245,1.72,1.25,-H);
     }});
   readingRoom(zone);
   addWing(zone,{id:'3f_classroom',name:'晨會教室',rect:[16.2,2.02,23.82,9.3],openings:[{axis:'x',at:1.8,center:17.2,width:1.3}],

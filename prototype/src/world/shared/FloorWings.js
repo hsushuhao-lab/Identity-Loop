@@ -461,6 +461,9 @@ function nightSky(group,map,[x1,z1,x2,z2]){
   quad([X1,top,Z1],[X2,top,Z1],[X2,top,Z2],[X1,top,Z2],[.002,.504,.998,.998]);
   // Beside and behind the building only what stands higher than its roof may be seen.
   [[[X1,Z2],[X1,Z1],low],[[X2,Z2],[X1,Z2],low],[[X2,Z1],[X2,Z2],3.6],[[X1,Z1],[X2,Z1],3.6]].forEach(([[ax,az],[bx,bz],y],i)=>{const v=.002+.494*(y-low)/(top-low);quad([ax,y,az],[bx,y,bz],[bx,top,bz],[ax,top,az],[i/4+.002,v,i/4+.248,.496]);});
+  // Past the corners of the building the horizon goes on down.
+  const deep=.002+.494*(3.6-low)/(top-low),east=(z2+.4-Z1)/(Z2-Z1),north=(x1-.4-X1)/(X2-X1);
+  quad([X2,low,z2+.4],[X2,low,Z2],[X2,3.6,Z2],[X2,3.6,z2+.4],[.502+.246*east,.002,.748,deep]);quad([X1,low,Z1],[x1-.4,low,Z1],[x1-.4,3.6,Z1],[X1,3.6,Z1],[.752,.002,.752+.246*north,deep]);
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map}));mesh.name='WingSky';group.add(mesh);
 }

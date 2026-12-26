@@ -76,8 +76,8 @@ const bedPicture=(c,w,h)=>{
 // ---- the rooms, by the id of the wing -----------------------------------------------------------------------
 const ROOMS={
   '1f_shop'(w,m){
-    const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.40,.235,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.30,.17,.004,0x0f1413);s.of('metal');s.box(.17,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.155,13.54,-H);
-    const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.29,.16,15.930,1.155,13.52,-H);
+    const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
+    const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
     m.add(door,{id:'SHOP_OVEN',label:'按一下微波爐',long:4.6,hold:2,when:3.0,say:['微波爐叮了一聲。盤子上貼著 409，沒有寫是誰的。','又熱了一次。這盤飯，今晚沒有人來拿。'],sound:(s,p)=>{S.motorSound(s,p,2.8);S.bellSound(s,p,1320,1.4);},play:t=>lit(light,swell(t,.05,.2,3.9,4.5))});
   },
   '1f_kitchen'(w,m){

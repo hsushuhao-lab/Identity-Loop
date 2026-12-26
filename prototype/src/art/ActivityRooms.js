@@ -31,7 +31,7 @@ export function kitchen(zone){
       w.put('steel-table',s=>K.steelTable(s,2.2,.8),23.4,14.25);w.put('rice-cookers',A.riceCookers,26.1,8.85);
       w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),27.88,14.9,-H);w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),27.88,13.15,-H);w.put('stock-shelf',s=>K.stockShelf(s,1.5),27.92,11.1,-H);
       w.put('fridge',K.fridge,18.95,16.2,P);w.put('fridge',K.fridge,18.34,14.6,H);
-      w.put('food-cart',s=>K.foodCart(s),21.5,8.86,0);w.put('food-cart',s=>K.foodCart(s),22.5,8.86,0);w.put('stock-shelf-2',s=>K.stockShelf(s,2.0,8),24.35,8.76);
+      w.put('food-cart',s=>K.foodCart(s),21.85,8.86,0);w.put('food-cart',s=>K.foodCart(s),22.78,8.86,0);w.put('stock-shelf-2',s=>K.stockShelf(s,2.0,8),24.35,8.76);
       w.put('goods-lift',A.goodsLift,19.55,8.52,0,{name:'Wing_GoodsLift'});
       w.paper(board('送餐貨梯','往四樓配膳間'),.62,.30,20.86,1.72,8.46,0);
       w.paper(board('配膳三核對','床號、姓名、飲食別。'),.72,.34,18.0,1.66,12.4,H);
@@ -136,7 +136,7 @@ export function court(zone){
       w.put('hoop',A.hoop,63.35,15.9,H);w.put('hoop',A.hoop,78.45,15.9,-H);w.put('bleachers',s=>A.bleachers(s,7),70.9,20.95,P);w.put('ball-cart',A.ballCart,66.9,19.05,P);
       w.put('row-court',row(4,0x3f5a4c),72.4,10.62);w.put('row-court',row(4,0x3f5a4c),75.4,10.62);w.put('mat-table',K.matTable,78.4,20.9,0);w.put('exercise-balls',K.balls,76.4,21.1,P);
       w.put('luggage',K.luggage,64.2,21.2,P);w.put('plant-tall-ivy-1',K.plantTall('ivy',1),62.7,10.8);
-      for(const [i,x] of [65.2,70.9,76.6].entries()){w.paper(nightPane(i+2),2.6,1.1,x,3.95,21.78,P,{glow:true,name:'Wing_Night'});w.put('hall-bars',A.highBars,x,21.76,P,{y:3.95,solid:false});}
+      for(const [i,x] of [65.2,70.9,76.6].entries()){w.paper(nightPane(i+2),2.6,1.1,x,3.95,21.78,P,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('sash-hall',A.highBars,x,21.76,P,{y:3.95,solid:false});}
       w.put('score-frame',s=>{s.of('wood');s.box(0,0,0,2.5,1.05,.08,0x2c3f38);s.of('metal');for(const y of [-.53,.53])s.box(0,y,.01,2.56,.05,.12,0x59655f);for(const x of [-1.26,1.26])s.box(x,0,.01,.05,1.1,.12,0x59655f);s.of();},70.9,10.29,0,{y:3.7,solid:false,name:'Wing_ScoreFrame'});
     }});
 }
