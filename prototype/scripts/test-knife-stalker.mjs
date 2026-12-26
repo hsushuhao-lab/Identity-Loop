@@ -773,6 +773,15 @@ later('roll call: nobody answers, he turns away; the result says so and no scrat
   assert.equal(s.scare.held.size,0);
 });
 
+later('on the bridge, a long hall, he comes whichever way the player looks, never from behind, and is looked at',async()=>{
+  for(let i=0;i<8;i++){
+    const s=cued({at:[7,0]}),p=s.controller.position;s.controller.yaw=i*Math.PI/4;s.run(.3);
+    const turned=()=>{const him=standing(s.zone)[0]?.position;return him?((him.x-p.x)*-Math.sin(s.controller.yaw)+(him.z-p.z)*-Math.cos(s.controller.yaw))/Math.hypot(him.x-p.x,him.z-p.z):null;};
+    let first=null;const result=await during(s,s.director.cues.play('bridge'),{move:()=>{first??=turned();}});
+    assert(result.shown,'he does not come when they look '+i*45+' degrees round');assert(first>-.15,'at their back: '+first);assert(turned()>.8,'they see him: '+turned());
+  }
+});
+
 later('mark: he does it to their face, the count is left to the caller, and he goes by himself',async()=>{
   const s=cued();
   // He is first seen in front of the player, never at their back; then he runs at them, once, and misses.

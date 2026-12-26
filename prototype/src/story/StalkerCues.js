@@ -388,9 +388,13 @@ const CUES={
     if(calm)return null;
     if(round>=4)return CUES.seated.call(this,{place:'bridge'},{round,calm});
     const d=this.d,p=this.player,f=d.forward();let spot=null;
-    for(const far of [13,11,9,7,5.5]){
-      const at=d.nav?.nearestWalkable({x:p.x+f.x*far,z:p.z+f.z*far*.3},1.2);
-      if(at&&gap(at,p)>4.5&&((at.x-p.x)*f.x+(at.z-p.z)*f.z)/gap(at,p)>.6&&d.nav.lineOfSight(at,p)){spot=at;break;}
+    // Straight ahead. Whoever stands at the window is turned by the head to the end he was walking to, never round to his back.
+    for(const [x,z,least] of [[f.x,f.z*.3,.6],[-1,0,-.1],[1,0,-.1]]){
+      for(const far of [13,11,9,7,5.5]){
+        const at=d.nav?.nearestWalkable({x:p.x+x*far,z:p.z+z*far},1.2);
+        if(at&&gap(at,p)>4.5&&((at.x-p.x)*f.x+(at.z-p.z)*f.z)/gap(at,p)>least&&d.nav.lineOfSight(at,p)){spot=at;break;}
+      }
+      if(spot)break;
     }
     if(!spot)return null;
     d.blink(); // put down while it is dark

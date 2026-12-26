@@ -82,7 +82,7 @@ async function shot(name){
     const q=window.__storyQA;
     // Endings own their renderer while active; do not overwrite their view.
     // Behind an open question or paper the game itself holds the last frame.
-    const held=[...q?.qualitySettings?.staticModals||[]].some(modal=>modal.classList.contains('active'));
+    const held=[...q?.qualitySettings?.staticModals||[]].some(modal=>modal.classList.contains('active'))||!!document.querySelector('#identity-loop-panel.m9-open,#name-call,#piano-keys');
     if(q?.qualitySettings&&!held&&!q.identityManager.runSave.runEnded){
       return {requested:true,rendered:window.__identityQAForceRender?.()===true};
     }
