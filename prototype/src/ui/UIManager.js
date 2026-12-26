@@ -1626,7 +1626,7 @@ export class UIManager {
   }
 
   updateTime() {
-    if (this.timeEl) this.timeEl.textContent = `${isIdentityRouteMode()&&this.gameState.nextEntry?'下一筆　'+this.gameState.nextEntry:this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?(this.currentShift?.().revealed?'夜班人員｜身分待核':'夜班醫師　值勤中'):'第一線值班：值班醫師｜姓名待核'}`;
+    if (this.timeEl) this.timeEl.textContent = `${isIdentityRouteMode()&&this.gameState.nextEntry?'下一筆　'+this.gameState.nextEntry:this.gameState.getDisplayTime?.()||this.gameState.gameTime} ｜ ${isIdentityRouteMode()?(this.standing?.()||(this.currentShift?.().revealed?'夜班人員｜身分待核':'夜班醫師　值勤中')):'第一線值班：值班醫師｜姓名待核'}`;
   }
 
   renderTaskBoard(header, items) {

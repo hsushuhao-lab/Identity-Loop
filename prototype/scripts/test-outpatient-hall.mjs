@@ -70,8 +70,8 @@ for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_P
 }
 // Optional exploration props: each needs a free standing spot in front of it and
 // must be the first thing a ray from that spot meets.
-for(const o of zone.interactables.filter(item=>item.userData.type==='explore_prop')){
-  const {id,entry}=o.userData;
+for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace'].includes(item.userData.type))){
+  const {id}=o.userData,entry=o.userData.entry||{x:o.position.x,z:o.position.z,yaw:o.rotation.y};
   const x=entry.x+Math.sin(entry.yaw)*.95,z=entry.z+Math.cos(entry.yaw)*.95;
   clear(id+' viewing area',x,z);
   const eye=new THREE.Vector3(x,1.7,z),box=new THREE.Box3().setFromObject(o),aim=new THREE.Vector3();

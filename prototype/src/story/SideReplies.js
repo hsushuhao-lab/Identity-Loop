@@ -10,6 +10,7 @@ import { testimony } from './NightInterviews.js';
 import { reviewDossier } from './WardTape.js';
 import { backupVoice } from './WardWitnesses.js';
 import { storyStep } from './StoryScript.js';
+import { ORDER_TEXT, answerOrder, closeLate, dueOrder } from './BedOrders.js';
 import { bridgeReply, callsAnswered, lastLine, lineReport, offerLastLine, offerRainPhrase, offerSwitchboard, rainPhrase } from './NightPromises.js';
 
 export const SIDE_IDS=Object.freeze({
@@ -31,6 +32,12 @@ export function guardRemarks(run){
     .filter(item=>item.text&&!heard.includes(item.id));
 }
 
+// Every floor with a computer has one the order can wait on; the first that the route does not need.
+export const COMPUTERS=Object.freeze({
+  first_campus_2f:['ER_NURSE_COMPUTERS','ER_DOCTOR_CHARTING'],first_campus_3f:['316_LEGACY_TERMINAL','E_HANDOFF'],
+  first_campus_4f:['IDENTITY_4F_NURSE_STATION','4F_DUTY_COMPUTER'],second_campus_2f:['SECOND_2F_CCTV_DESK'],second_campus_5f:['IDENTITY_SECOND_5F_NURSE_STATION']
+});
+
 /** Who is on the intercom when the player sits down at the review desk. */
 export function basementVoices(run){
   const e=run.evidence||{};
@@ -45,7 +52,7 @@ export const sideCaseReady=run=>!run.runEnded&&!run.evidence?.['archive:verdict'
  * where: {run, step, zone, past(id), current(id)}. past: the route has finished with
  * that thing at least once tonight. current: it still needs it in this chapter.
  */
-export function sideOffers({run,step,zone,past,current}){
+export function sideOffers({run,step,zone,past,current,order=null,present=()=>true}){
   if(!run||run.runEnded)return [];
   const e=run.evidence||{},offers=[];
   const add=(id,kind,label,lead)=>{if(!current(id))offers.push({id,kind,label,lead});};
@@ -56,6 +63,8 @@ export function sideOffers({run,step,zone,past,current}){
   if(zone==='first_campus_1f'&&nightGuardOnDuty(step)&&past(SIDE_IDS.guard)&&
      (guardRemarks(run).length||step==='M7'&&!lastLine(e)))
     add(SIDE_IDS.guard,'guard','和王世榮說話','王世榮還有話要說');
+  const screen=order&&(COMPUTERS[zone]||[]).find(id=>!current(id)&&present(id));
+  if(screen)add(screen,'order',ORDER_TEXT.label,ORDER_TEXT.lead);
   if(zone==='b2_archive'&&past(SIDE_IDS.desk)&&sideCaseReady(run))
     add(SIDE_IDS.desk,'desk','把今晚找到的原件送出去','覆核台還收件：把今晚找到的原件送出去');
   return offers;
@@ -64,9 +73,23 @@ export function sideOffers({run,step,zone,past,current}){
 const said=(ui,lines)=>new Promise(done=>ui.showDialogue(lines,done));
 const asked=offer=>new Promise(done=>{if(!offer(done))done();});
 
+/** The order for the empty bed: read, signed or left. */
+export async function playOrder(manager,ui,sound){
+  const item=dueOrder(manager);if(!item)return;
+  sound?.playComputerBeep?.();
+  const signed=await new Promise(done=>{
+    const pick=value=>()=>{ui.closeStoryChoice?.(false);done(value);};
+    ui.openStoryChoice({title:ORDER_TEXT.title,paper:item.time,body:item.body,required:true,primaryText:ORDER_TEXT.sign,secondaryText:item.id==='o4'?ORDER_TEXT.refuseLast:ORDER_TEXT.refuse,
+      onPrimary:pick(true),onSecondary:pick(false)});
+  });
+  if(signed)sound?.playPaperSign?.();else sound?.playDoorLockClack?.();
+  await said(ui,answerOrder(manager,item.id,signed)||[]);
+}
+
 /** Plays one offer to its end. review is WardDialogue.reviewArchive. */
 export async function playSide(kind,{manager,ui,sound,review}){
   const run=manager.runSave;
+  if(kind==='order')return playOrder(manager,ui,sound);
   if(kind==='rain')return asked(done=>offerRainPhrase(manager,ui,done));
   if(kind==='switchboard')return asked(done=>offerSwitchboard(manager,ui,done));
   if(kind==='guard'){
@@ -115,7 +138,7 @@ export class SideThreads {
   get where(){
     const d=this.director,run=d.manager.runSave,ahead=d.beats?.slice(d.beatIndex)||[];
     return {
-      run,step:d.step,zone:d.worldRouter.activeZoneId,
+      run,step:d.step,zone:d.worldRouter.activeZoneId,order:dueOrder(d.manager),present:id=>!!this.find(id),
       current:id=>ahead.some(beat=>uses(beat,id)),
       past:id=>(d.beats||[]).slice(0,d.beatIndex).some(beat=>uses(beat,id))||
         (run.completedStoryModules||[]).some(step=>storyStep(d.manager.currentIdentity,step)?.beats.some(beat=>uses(beat,id)))
@@ -154,10 +177,13 @@ export class SideThreads {
     return offers.map(({kind,lead})=>({id:'side-'+kind,state:'optional',text:lead}));
   }
 
+  /** Is this the computer the order waits on? */
+  holdsOrder(data){return !!data?.id&&this.offers().some(item=>item.kind==='order'&&item.id===data.id);}
+
   /** True when a press belonged to a side thread. */
   answer(data){
     const d=this.director;
-    if(!Object.values(SIDE_IDS).includes(data?.id)||this.quiet||d.uiManager.dialogueSequence)return false;
+    if(!data?.id||!Object.values(SIDE_IDS).includes(data.id)&&!Object.values(COMPUTERS).flat().includes(data.id)||this.quiet||d.uiManager.dialogueSequence)return false;
     const where=this.where;
     if(where.current(data.id))return false;
     const offer=sideOffers(where).find(item=>item.id===data.id);
@@ -186,6 +212,7 @@ export class SideThreads {
   /** The reply on the bridge: heard while walking, never in the way of the middle. */
   tick(){
     const d=this.director;
+    if(this.quiet===false&&closeLate(d.manager)){d.uiManager.showSubtitle('終端',ORDER_TEXT.late,5200);d.renderObjective();}
     if(d.worldRouter.activeZoneId!=='skybridge'||d.busy||d.hunting||!d.controller.enabled||d.uiManager.dialogueSequence)return;
     const {x}=d.controller.position;
     if(x>56.5||x<44)return;

@@ -21,6 +21,7 @@ import { callLead, callState } from './LastCall.js';
 import { nightSignal } from '../art/NightSignals.js';
 import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { traceLead } from './Xiaoman.js';
+import { recall } from './TheyRemember.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
 import { soundManager } from '../audio/SoundManager.js';
 import { TapeAudio } from '../audio/TapeAudio.js';
@@ -880,6 +881,12 @@ export class IdentityRouteDirector {
       scar:reason=>{const story=this.storyStore();story.stepScars=(Number(story.stepScars)||0)+1;addScar(manager,reason);},
       note:item=>{if(recordNote(manager,item.note,item.vars||null))this.uiManager.onNote?.(item.note);},
       strike:kind=>scratchNote(manager,STRUCK_NOTES[kind][manager.currentIdentity]),
+      // One of them in a chapter says what they remember of tonight, before what the script has for them.
+      remembers:page=>{
+        const role=this.roleOf?.(page.speaker);
+        if(!role||this.storyStore().recalled===this.step)return '';
+        const line=recall(manager,role);if(line)this.storyStore().recalled=this.step;return line;
+      },
       goal:goal=>{this.goalOverride=goal;},
       cue:(id,item)=>this.cue(id,item),
       act:item=>this.playAct(item),
@@ -1021,7 +1028,7 @@ export class IdentityRouteDirector {
     this.objectiveZone=this.worldRouter.activeZoneId;
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
-    const lead=traceLead(this.worldRouter.activeZoneId,this.manager.runSave)||callLead(this.worldRouter.activeZoneId,evidence);
+    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave);
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;
@@ -1050,6 +1057,7 @@ export class IdentityRouteDirector {
       ...(family?[{id:'ward-family',state:'optional',text:family,way:familyDirection(this.manager.runSave)}]:[]),
       ...(legend?[{id:'night-rule',state:'optional',text:legend}]:[]),
       ...(person?[{id:'night-interview',state:'optional',text:person}]:[]),
+      ...(trace?[{id:'seventeen',state:'optional',text:trace}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])].map(item=>({...item,tie:SIDE_TIES[item.id]||''}))
     ]);
   }

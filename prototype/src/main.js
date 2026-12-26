@@ -68,6 +68,9 @@ import { ActPresentationDirector } from './story/ActPresentationDirector.js';
 import { nightOf, questionLog } from './story/NightQuestions.js';
 import { renderCaseStatus, renderQuestionLog } from './ui/QuestionLog.js';
 import { STATUS_TEXT, caseStatus, lackingLine } from './story/CaseStatus.js';
+import { headerText } from './story/BedOrders.js';
+import { NightPhone } from './ui/NightPhone.js';
+import { speakerRole } from './ui/AskWitness.js';
 import { ItemBar } from './ui/ItemBar.js';
 import { closingDue } from './story/IdentityLoopEndings.js';
 import { endingContext, openingCard } from './story/EndingScript.js';
@@ -379,6 +382,7 @@ if(identityLoopMode&&!exploring){
   uiManager.updateTime();
   // Tonight's question stays on the panel; the notebook opens on all of them, in order.
   uiManager.nightQuestion=()=>nightOf(identityManager.currentIdentity,identityRouteDirector.step)?.ask||'';
+  uiManager.standing=()=>headerText(identityManager.runSave);
   uiManager.nightLacking=()=>{const line=lackingLine(identityManager);return line&&{head:STATUS_TEXT.lacking,line,ready:line===STATUS_TEXT.ready};};
   uiManager.renderQuestionLog=container=>{
     renderCaseStatus(container,caseStatus(identityManager),STATUS_TEXT.title,anonymousNarrative);
@@ -645,6 +649,9 @@ stalkerEncounters = installStalkerEncounters({
   onFrenzy: () => identityRouteDirector.triggerPatientization('STALKER_FRENZY')
 }, { worldRouter, hospitalExcursion, scaresSwitch: document.getElementById('rounds-scares') });
 
+if(identityRouteDirector)identityRouteDirector.roleOf=speakerRole;
+const nightPhone=identityLoopMode&&!exploring&&identityRouteDirector?new NightPhone({manager:identityManager,director:identityRouteDirector,ui:uiManager,controller,sound:soundManager,worldRouter,
+  stalker:()=>stalkerEncounters,scares:()=>nightScareDirector}):null;
 const actPresentationDirector=new ActPresentationDirector({
   gameState,
   persistentMemory,
@@ -702,7 +709,7 @@ const runtime = {
   nightEquipment, touchControls, identityLoopPanel, identityRouteDirector, warningLamp, sightings,
   hospitalCasePanel, hospitalExcursion, echoSurvey,
   wallRecording, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector, nightScareDirector,
-  stalkerEncounters,
+  stalkerEncounters, nightPhone,
   actPresentationDirector, finalSuccessDirector, b2FireRecapDirector, itemBar,
   loopManager, restartFreshExperience,
   get rounds(){return rounds;},

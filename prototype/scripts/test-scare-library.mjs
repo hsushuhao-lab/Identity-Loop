@@ -373,18 +373,18 @@ test('小滿 comes to the glass, asks once, and leaves nothing behind; without h
     assert.match(picture.src, /assets\/characters\/xiaoman\.webp$/); assert.equal(panel.hidden, true);
     picture.complete = true; picture.naturalWidth = 1280; assert.equal(prepareVisitor(), true);
     const text = node => (node.textContent || '') + node.children.map(text).join('');
-    const { VISIT } = await import('../src/art/GlassVisitor.js'), [face, written] = panel.children;
-    assert.equal(text(face), '小滿「大哥哥，陪我玩嗎？這次換你猜，你叫什麼名字。」'); assert.equal(text(written), '小滿「你名字裡有這個。」');
+    const { VISIT } = await import('../src/art/GlassVisitor.js'), [face] = panel.children;
+    assert.equal(panel.children.length, 1); assert.equal(text(face), '小滿「大哥哥，陪我玩嗎？這次換你猜。我爸爸叫什麼名字。」');
     for (const reduced of [false, true]) for (const gentle of [false, true]) {
-      Object.assign(hall.env, { reduced, gentle, piece: '豆' }); const run = stageScare('xiaoman_glass', hall.env), phases = [run.phase], seen = { 'at-glass': 0, wrote: 0 }; let t = 0;
-      for (; run.update(1 / 30); t += 1 / 30) { if (phases.at(-1) !== run.phase) phases.push(run.phase); if (!panel.hidden) seen[panel.className.split(' ')[0]] += 1 / 30; assert.equal(written.children[0].ariaLabel, '豆'); assert(t < 9); }
-      run.dispose(); assert.deepEqual(phases, ['precursor', 'payoff', 'aftermath']); assert.equal(panel.hidden, true);
-      // Long enough to be read, and no longer; whoever fetched her from the hall never sees her face.
-      if (gentle) assert.equal(seen['at-glass'], 0); else assert(Math.abs(seen['at-glass'] - VISIT.stay) < .1, seen['at-glass']);
-      assert(seen.wrote > 2 && seen.wrote < 3.4, seen.wrote);
+      Object.assign(hall.env, { reduced, gentle }); const before = { shocks: hall.log.shocks.length, jolts: hall.controller.jolts }, run = stageScare('xiaoman_glass', hall.env), phases = [run.phase]; let seen = 0, t = 0;
+      for (; run.update(1 / 30); t += 1 / 30) { if (phases.at(-1) !== run.phase) phases.push(run.phase); if (!panel.hidden && panel.className.includes('at-glass')) seen += 1 / 30; assert(t < 9); }
+      assert.equal(panel.className.includes('gentle'), gentle); run.dispose(); assert.deepEqual(phases, ['precursor', 'payoff', 'aftermath']); assert.equal(panel.hidden, true);
+      // Long enough for the question to be read; whoever fetched her from the hall is asked without a start.
+      assert(seen >= VISIT.stay - .1 && seen < VISIT.stay + VISIT.fade + .2, seen);
+      assert.equal(hall.log.shocks.length - before.shocks, gentle ? 0 : 1); assert.equal(hall.controller.jolts - before.jolts, gentle ? 0 : 1);
       assert.equal(hall.log.lamps.at(-1), 1); assert.equal(scareNodes(hall.zoneGroup).length, 0);
     }
-    assert(VISIT.taps + VISIT.stay + VISIT.write + VISIT.fade < 7.5);
+    assert(VISIT.taps + VISIT.stay + VISIT.fade < 6);
     assert.equal(body.children.length, 1, 'one panel, used again');
   } finally { globalThis.document = kept; }
 });

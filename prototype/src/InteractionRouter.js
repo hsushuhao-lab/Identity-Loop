@@ -162,6 +162,8 @@ export function installInteractions(runtime,events) {
   controller.onInteract = async (interactable) => {
     if(runtime.stalkerEncounters?.handleInteract(interactable))return;
     runtime.ownHands?.use(interactable,worldRouter.activeZoneInstance);
+    // An order for the empty bed waits on this computer (story/BedOrders.js).
+    if(identityLoopMode&&!exploring&&controller.enabled&&identityRouteDirector.side.holdsOrder(interactable)&&identityRouteDirector.side.answer(interactable))return;
     if(sightings&&interactable===controller.currentInteractable&&sightings.action()?.stop==='annie'){
       return handleRule(interactable,'annie');
     }

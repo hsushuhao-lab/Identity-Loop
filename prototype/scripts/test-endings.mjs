@@ -76,7 +76,7 @@ await check('wrong signature: two sentences for each name, never the right one, 
   }
   assert.equal(seen.size,4);
   assert(words(wrongNamePages('LI',true)).some(line=>line.includes('這一格已經結清')));
-  assert(words(exhaustedPages()).some(line=>line.includes('佐證三次不成立')));
+  assert(words(exhaustedPages()).some(line=>line.includes('佐證不成立')));
 });
 
 await check('the patient: page by page, all in Chinese, the black two seconds, and the evening again with a knife in the hand',()=>{

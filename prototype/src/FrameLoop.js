@@ -190,7 +190,7 @@ export function createFrameLoop(runtime,helpers,linear) {
       if(front>=0 && p.distanceToSquared(s)<14.44) noticeNightStation(station);
     }
     if(identityLoopMode){
-      if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!document.querySelector('dialog.ward-card[open]')){identityRouteDirector.update();}
+      if(!hospitalExcursion.active&&!hospitalExcursion.transitioning&&!document.querySelector('dialog.ward-card[open]')){identityRouteDirector.update();runtime.nightPhone?.update(delta);}
       goldenOpeningShock.update(delta,worldRouter.activeZoneInstance,worldRouter.activeZoneId,camera);
       const pressure=nightPressure(gameState.gameTime);
       shiftLight=THREE.MathUtils.damp(shiftLight,pressure.light,1.2,delta);

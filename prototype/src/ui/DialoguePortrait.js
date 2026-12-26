@@ -13,6 +13,8 @@ const speakers=[
   // Whoever comes after the player with a knife. A coat and a mask are all anybody can describe.
   [/^他$|戴口罩的|^穿白袍的人$/,'masked'],
   // Voices without a body, and people seen from behind only.
+  // Behind the glass she is a voice; her face is kept for the one time she comes (art/GlassVisitor.js).
+  [/^小滿$/,null],
   [/^聲音$|^門裡$|^坐著的人$|^沙啞男聲$|未知|呼叫盤|^護理站的分機$|^(409|316)(・分機| 電話)$|^電話$/,null],
   [/玩家的嗓子$|^下午的聲音$/,SELF],
   [/林佩文|科秘書/,'witnesses/admin'],

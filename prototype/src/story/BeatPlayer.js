@@ -48,6 +48,9 @@ export class BeatPlayer{
         if(item.scarLine&&!this.scarred)continue;
         const shown=page(item,this.context()),starts=waiting;waiting=[];
         if(item.who==='他'||!this.call)this.call=shown.text;
+        // Whoever speaks first remembers something of tonight, once.
+        const memory=this.hooks.remembers?.(shown);
+        if(memory)lines.push({speaker:shown.speaker,text:memory,scripted:true});
         lines.push({...shown,scripted:true,onShow:()=>{for(const fn of starts)fn();this.hooks.sound?.(shown);}});
         continue;
       }

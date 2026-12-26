@@ -18,6 +18,7 @@
 //   });
 import {journalFinds} from './ExplorationFinds.js';
 import {nightOf} from './NightQuestions.js';
+import {BAND,bandText} from './BedOrders.js';
 import {stalkerScratches} from './CaseNotes.js';
 
 const items=new Map();
@@ -79,6 +80,8 @@ registerItem({id:'badge',name:'空名牌',icon:'badge',from:'別在胸前。上�
     return '塑膠套刮花了，裡面的名字一筆都讀不出來。'+(n?`\n上面有${['','一','兩','三','四','五','六','七','八','九'][Math.min(9,n)]}道新的刮痕，都朝同一個方向。`:'');
   },
   has:manager=>!manager.runSave.runEnded,nights:['M9','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK']});
+registerItem({id:'band',name:BAND.name,icon:'slip',from:BAND.from,
+  text:manager=>bandText(manager.runSave),has:manager=>!!bandText(manager.runSave)});
 registerItem({id:'ward-key',name:'病房備用鑰匙',icon:'key',from:'林婉真借我的，四樓護理站。',
   text:'只開四樓的病房。領到自己的鑰匙就要還。',
   has:(m,game)=>!!game?.getFlag('ZHANG_4F_SPARE_KEY_BORROWED'),usableAt:data=>/^room_40[1-8]$/.test(data.doorId||''),nights:['M2']});

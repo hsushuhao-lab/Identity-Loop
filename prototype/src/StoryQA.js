@@ -25,6 +25,7 @@ export function installStoryQA(runtime) {
   window.__storyQA={
     gameState,persistentMemory,legendState,worldRouter,uiManager,loopManager,dutyEvents,GamePhase,floorStateManager,controller,cinematicDirector,actPresentationDirector,soundManager,b2FireRecapDirector,get itemBar(){return runtime.itemBar;},floorShaders:runtime.floorShaders,get stalkerEncounters(){return runtime.stalkerEncounters;},identityManager,identityLoopPanel,identityRouteDirector,hospitalSimulation,touchControls,qualitySettings,
     hospitalCasePanel,hospitalExcursion,nightEquipment,echoSurvey,wallRecording,sightings,nightScareDirector,goldenOpeningShock,nightThreatDirector,
+    get nightPhone(){return runtime.nightPhone;},
     get identityGoodEndingDirector(){return runtime.identityGoodEndingDirector;},
     get closingDirector(){return runtime.closingDirector;},
     get patientization(){return uiManager.patientization||null;},

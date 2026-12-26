@@ -193,6 +193,7 @@ jobs:
           node scripts/test-never-at-their-back.mjs
           node scripts/test-front-page.mjs
           node scripts/test-seventeen.mjs
+          node scripts/test-institution.mjs
           node scripts/test-first-sight.mjs
           node scripts/test-ground-colour.mjs
           node scripts/test-greenery.mjs

@@ -332,7 +332,7 @@ Session = { trueId, round, scars, failedPins:0, lastWrongName[trueId] }
           rest = h.fits ∩ r.fits ∩ p.fits − {trueId}
           if rest 為空          → 通過，接該身分的好結局
           else                  → 取 rest 的第一個人 x：「這三項，{x 的位置句}也對得上。」scars+1；failedPins+1
-      if failedPins == 3        → 終端「佐證三次不成立。依 22:30 醫囑處理。」接簽錯演出；lastWrongName 不更新
+      （V3.5 起改為四次，終端「04:09。佐證不成立，依 22:30 醫囑處理。」；規則以 shared.md 1.2 為準）接簽錯演出；lastWrongName 不更新
 ```
 
 位置句：Z「躺在 409-A 的那個人」／L「站在配電盤前的那個人」／W「櫃台前要鑰匙的那個人」／C「後走廊口夾著白袍的那個人」。rest 有兩人時取順序 Z、L、W、C 中排前面的。

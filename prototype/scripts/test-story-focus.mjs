@@ -176,7 +176,7 @@ pass('36 questions: one per stretch, one plain answer each, never the name of th
   assert.equal(nightTurn('LI','M1','M2'),null,'no card while the question stays the same');
   // The card: one line of answer, one line of question. The next beat waits behind it.
   const act=readFileSync(new URL('../src/story/ActPresentationDirector.js',import.meta.url),'utf8');
-  assert.match(act,/subtitle:'查到了：'\+found,title:ask/);
+  assert.match(act,/subtitle:\['查到了：'\+found,lacking\]\.filter\(Boolean\)\.join\('\\n'\),title:ask/);
   const held=await openAt('ZHANG','ZHANG_4F_WITNESS_RETURN',{beat:0}),order=[];
   let turnPage;held.director.onNight=turn=>{order.push(turn.ask);return new Promise(done=>{turnPage=done;});};
   held.director.step='ZHANG_4F_WITNESS_RETURN';

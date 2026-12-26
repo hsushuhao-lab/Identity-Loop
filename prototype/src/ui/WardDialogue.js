@@ -9,6 +9,7 @@ import {dialogueStage} from './DialogueStage.js';
 import {annieStory,noteRule} from '../story/HospitalRules.js';
 import {rules,reviewDossier,fileReview} from '../story/WardTape.js';
 import {conversation,clinicConversation,showBottle} from '../story/WardWitnesses.js';
+import {recall} from '../story/TheyRemember.js';
 
 // A suspended audio device must never interrupt a choice or leave an empty dialog.
 function playCue(sound,method,...args){
@@ -86,7 +87,7 @@ export function talkToWitness(zone,manager,sound){
  const follow=topic?[[topic,'case']]:[];
  // A statement already on file becomes one short direction, not another interview.
  const lead=!topic&&interviewLead(zone,manager.currentIdentity,manager.runSave.evidence);
- const opening=lead?'「這一頁我只能認出這麼多。」　'+lead:p.opening;
+ const opening=[recall(manager,p.id),lead?'「這一頁我只能認出這麼多。」　'+lead:p.opening].filter(Boolean).join('\n');
  card.d.dataset.witness=p.id;card.tab.hidden=true;
  const draw=(body,state,choices)=>card.render('夜班訪談　／　'+p.job,p.name,body,state,portrait(p.id),choices,pick);
  function pick(v){
@@ -178,7 +179,7 @@ export async function talkToRoundStaff(id,manager,sound,binding,simulation){
    if(!card.d.isConnected)return false;
    simulation.deliverReceipt();
  }
- const [speaker,body]=scene?[scene.speaker,scene.body]:staff[id];
+ const [speaker,plain]=scene?[scene.speaker,scene.body]:staff[id],body=[recall(manager,id),plain].filter(Boolean).join('\n');
  const title=family?'四樓病房　／　404':'夜班交談';
  const draw=(text,options,pick)=>card.render(title,speaker,text, family?'家屬等候區':'青嶺醫療中心',portrait(id),options,pick);
  const next=()=>family&&familyLead(manager.runSave)?'\n\n待辦任務　'+familyLead(manager.runSave):'';

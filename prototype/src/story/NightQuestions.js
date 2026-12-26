@@ -127,6 +127,8 @@ export const SIDE_TIES=Object.freeze({
   'night-rule':'手環是空的，不是只有 409 那一條。',
   'night-interview':'多一個人作證，409 裡有人就不是我一個人在說。',
   'night-last-call':'大廳有個孩子等爸爸等了一整晚。沒有人叫對名字。',
+  'seventeen':'她在找爸爸。廣播叫了一整晚，沒有叫過他的名字。',
+  'side-order':'那張床是空的，每一張單卻都要我簽。',
   'side-rain':'那位醫師替許阿伯坐上輪椅，她就在隔壁床。',
   'side-switchboard':'有人想確認，這一次會有人回她。',
   'side-guard':'409 的鑰匙歸他管，誰來要過他都記得。',

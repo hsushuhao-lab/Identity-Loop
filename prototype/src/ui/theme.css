@@ -179,3 +179,12 @@ button.travel-target:not(#_#_) { border-color: var(--il-brass-hi); box-shadow: 0
 #roll-call:is(:hover, :focus-visible) { border-color: var(--il-alert-hi); outline: none; }
 #roll-call kbd { display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; color: var(--il-alert-hi); background: #140907; border: 1px solid var(--il-alert); border-radius: var(--il-radius); font: 600 14px/1 ui-monospace, Menlo, monospace; letter-spacing: 0; }
 .touch-mode #roll-call kbd { display: none; }
+/* The phone in the pocket (NightPhone.js): it can be left to ring. */
+#guard-call { position: fixed; z-index: 134; right: max(20px, env(safe-area-inset-right)); bottom: max(15vh, calc(env(safe-area-inset-bottom) + 92px)); display: grid; grid-template-columns: auto auto; gap: 1px 12px; align-items: center; padding: 10px 18px 11px 14px; cursor: pointer; text-align: left; color: var(--il-parchment); background: var(--il-panel-solid); border: 1px solid var(--il-brass); border-left: 4px solid var(--il-ok); border-radius: var(--il-radius); box-shadow: var(--il-shadow); font: 600 18px/1.45 var(--il-font-body); }
+#guard-call[hidden] { display: none; }
+#guard-call small { color: var(--il-parchment-2); font: 400 14px/1.5 var(--il-font-body); }
+#guard-call kbd { grid-row: 1 / 3; display: grid; place-items: center; min-width: 2em; height: 2em; color: var(--il-brass-hi); background: #0b1816; border: 1px solid var(--il-brass-lo); border-radius: 3px; font: 600 16px/1 var(--il-font-body); }
+#guard-call:is(:hover, :focus-visible) { border-color: var(--il-brass-hi); outline: none; }
+.touch-mode #guard-call { left: 50%; right: auto; bottom: auto; top: max(22vh, calc(env(safe-area-inset-top) + 150px)); transform: translateX(-50%); }
+.touch-mode #guard-call kbd { display: none; }
+@media (prefers-reduced-motion: no-preference) { #guard-call { animation: guard-ring 2.6s ease-in-out infinite; } @keyframes guard-ring { 0%, 22%, 100% { translate: 0 0; } 4%, 12% { translate: -2px 0; } 8%, 16% { translate: 2px 0; } } }

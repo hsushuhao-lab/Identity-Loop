@@ -12,6 +12,7 @@ import {
 } from '../story/CaseNotes.js';
 import { GAPS,ODD_POINTS,asTerminal } from '../story/OddPoints.js';
 import { heardBy } from '../story/Xiaoman.js';
+import { ORDER_TEXT,orderAnswers,standing } from '../story/BedOrders.js';
 import { soundManager } from '../audio/SoundManager.js';
 
 const DRAG_START=8;      // px before a press becomes a drag
@@ -203,7 +204,7 @@ export class SignOutPanel{
     if(!next)this.signButton.focus();
   }
 
-  renderGreeting(){this.greeting.textContent=greetingFor(stalkerScratches(this.manager.runSave));}
+  renderGreeting(){const run=this.manager.runSave;this.greeting.textContent=standing(run)>=3?ORDER_TEXT.patient:greetingFor(stalkerScratches(run));}
 
   say(who=null,text='',scarred=false){
     this.status.dataset.who=who||'';
@@ -262,8 +263,9 @@ export class SignOutPanel{
     this.closeSheet();
     if(this.judge().code!=='OK')return;
     this.done=true;
-    const pass=()=>this.onPass(this.manager.currentIdentity),heard=heardBy(this.manager.runSave,this.name);
-    // Somebody promised to listen when the name is said aloud.
+    const pass=()=>this.onPass(this.manager.currentIdentity),run=this.manager.runSave;
+    const heard=[...(Object.keys(orderAnswers(run)).length?[{who:'終端',text:ORDER_TEXT.cleared.replace('{姓名}',this.name)}]:[]),...heardBy(run,this.name)];
+    // The orders for the empty bed fall with it, and somebody promised to listen when it is said aloud.
     if(heard.length)this.readOut(heard,pass);else pass();
   }
 
