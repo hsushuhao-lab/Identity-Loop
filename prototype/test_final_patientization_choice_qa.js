@@ -20,7 +20,8 @@ assert(ui.includes("import('../story/FinalPatientizationDirector.js')"),'the fil
 assert(ui.includes('skippable:read'),'skippable only once it has been read through');
 assert(main.includes("persistentMemory.recordOverride('FINAL')"),'final Patientization must still record the override');
 assert(main.includes("playLegendOverride({kind:'signed',signed}"),'the name on the slip comes along');
-assert(main.includes("reason==='M7_HISTORICAL_PROCEDURE_PATIENTIZATION'?'panel':'record'"),'the two failures inside a shift open differently');
+assert(main.includes("({M7_HISTORICAL_PROCEDURE_PATIENTIZATION:'panel',STALKER_FRENZY:'badge'})[result.reason]||'record'"),'the three failures inside a shift open differently');
+assert.equal(new Set(['record','panel','badge'].map(kind=>told(kind).split('\n')[0])).size,3);
 assert(main.includes("setFlag('FINAL_ESCAPE_RETRY',true)"),'escape retry state missing');
 assert(main.includes("409-A 臨時病歷已暫時改回「身分待核」"),'escape route must reopen the 316 verification window');
 assert(!main.includes("loopManager.triggerLegendOverride('FINAL'"),'final failure must no longer immediately soft-reset to 17:00');
