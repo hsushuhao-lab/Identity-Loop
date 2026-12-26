@@ -61,7 +61,12 @@ async function night({id,phrase,line,last,evidence}){
     }
     throw Error('no place to stand for '+target);
   },target);
-  const tasks=()=>page.locator('#task-list,.task-list').first().innerText().catch(()=>'');
+  // The panel holds the one step that is next; what else is waiting stands in the notebook.
+  const tasks=async()=>{
+    await page.keyboard.press('Tab');const book=page.locator('#journal-modal.active');await book.waitFor();
+    const text=await book.innerText();await page.keyboard.press('Escape');await book.waitFor({state:'detached'}).catch(()=>{});
+    await page.waitForFunction(()=>window.__storyQA.controller.enabled);return text;
+  };
   const read=async()=>{
     for(let n=0;n<40&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++){await page.keyboard.press('KeyE');await page.waitForTimeout(60);}
   };

@@ -148,9 +148,9 @@ const ROOMS={
     m.add(machine,{id:'HISTORY_TYPEWRITER',label:'看著那台打字機',long:4.6,hold:2.2,when:2.0,say:['鍵自己壓下去三次。紙上打著「不詳男」，後面空了一格。','又打了三個字。那一格還是空的，它在等。'],sound:(s,p)=>S.typeSound(s,p,[.3,.9,1.5]),play:t=>{keys.forEach((key,i)=>{key.position.y=y+.166-.014*swell(t,.25+i*.6,.32+i*.6,.36+i*.6,.5+i*.6);});roll.position.x=x-.018*(ramp(t,.35,.45)+ramp(t,.95,1.05)+ramp(t,1.55,1.65))+.054*ramp(t,3.8,4.4);}});
   },
   '8f_auditorium'(w,m){
-    const piano=w.group.getObjectByName('Wing_piano');if(!piano)return;
-    const keys=[-.35,-.1,.05,.2].map(k=>piece(w.group,'piano-key',s=>{s.of('plain');s.box(0,0,0,.046,.016,.15,0xd8ccaa);s.of();},-12.62-.37,.762,-6.6+k,-H));
-    m.add(piano,{id:'HALL_PIANO',label:'按一下琴鍵',long:4.4,hold:1.6,when:2.3,say:['我按了一個音，它自己往下接了三個。第四個沒有來。','同一段。少的那個音，像在等人補上。'],sound:(s,p)=>S.keysSound(s,p),play:t=>keys.forEach((key,i)=>{const at=[0,.9,1.5,2.1][i];key.position.y=.762-.010*swell(t,at+.01,at+.06,at+.35,at+.5);})});
+    const desk=w.group.getObjectByName('Wing_lectern');if(!desk)return;
+    const lamp=glow(desk,'lectern-lamp',48,48,c=>{const g=c.createRadialGradient(24,24,2,24,24,23);g?.addColorStop?.(0,'#ff9a78');g?.addColorStop?.(.3,'#e0452c');g?.addColorStop?.(1,'rgba(160,30,20,0)');c.fillStyle=g||'#e0452c';c.fillRect(0,0,48,48);},.15,.15,.22,1.40,-.125);
+    m.add(desk,{id:'HALL_MICROPHONE',label:'試一下麥克風',long:6.8,hold:2.4,when:2.0,say:['喇叭嗡了一聲，念出七個名字。念到第八個，只剩雜音。','又念了一次，還是停在第七個。台下第八張椅子是空的。'],sound:(s,p)=>S.staticSound(s,p,3.4),play:t=>lit(lamp,(.7+.3*Math.sin(t*9))*swell(t,.1,.3,5.6,6.6))});
   },
   '2f_critical'(w,m){
     // The bed is empty and nothing is plugged into anybody. It counts all the same.
