@@ -15,7 +15,7 @@ const {showWings}=await import('../src/world/shared/FloorWings.js');
 
 const WANT={first_campus_1f:6,first_campus_2f:3,first_campus_3f:3,first_campus_4f:3,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
   second_campus_5f:1,phantom_6f:1,b1_dispatch_hub:2,b2_archive:1,ward_service_annex:1};
-const HIDING=['first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
+const HIDING=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const only=process.argv[2]?.split(',');
 let passed=0,failed=0;
 const check=(name,fn)=>{try{fn();passed++;quiet('PASS',name);}catch(error){failed++;complain('FAIL',name,'\n   ',error.message);}};
@@ -183,6 +183,10 @@ for(const zoneId of Object.keys(WANT)){
   if(HIDING.includes(zoneId))check(`${zoneId}: a new room has a place to hide`,()=>{
     const there=zone.hidingSpots.filter(s=>wings.some(({rect:[a,b,c,d]})=>s.position.x>a&&s.position.x<c&&s.position.z>b&&s.position.z<d));
     assert(there.length>=1);for(const spot of there)assert(walk.has(spot.front.x,spot.front.z),spot.id);
+    // The rooms where people do something are the large ones: each has a place of its own. The prayer room has none, on purpose.
+    const inside=wing=>there.filter(s=>s.position.x>wing.rect[0]&&s.position.x<wing.rect[2]&&s.position.z>wing.rect[1]&&s.position.z<wing.rect[3]);
+    for(const [id,least] of Object.entries({'1f_kitchen':1,'3f_reading':1,'4f_pt':2,'4f_ot':1,'8f_garden':1,'s1_court':2})){const wing=wings.find(w=>w.id===id);if(wing)assert.equal(inside(wing).length,least,id);}
+    const quietRoom=wings.find(w=>w.id==='1f_musalla');if(quietRoom)assert.equal(inside(quietRoom).length,0,'nobody hides in the prayer room');
   });
 }
 quiet(`${passed} passed, ${failed} failed`);

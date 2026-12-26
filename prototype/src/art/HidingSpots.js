@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {disposeZoneArt} from './ArtResources.js';
 
 // Places to hide from the knife stalker: a steel locker, the underside of a
@@ -12,6 +13,11 @@ export const HIDE_KINDS=Object.freeze({
   curtain:{width:1.3,depth:.8,height:2.12,eye:1.5,inset:-.06,label:'躲到隔簾後面',inside:'隔簾後面'}
 });
 
+// A cupboard is a cupboard: where one stands in a room that would not have a steel locker it is painted,
+// and named, after what is kept in it.
+const PAINT={steel:[0x66756c,.58,.35],enamel:[0x7f8f88,.52,.25],wood:[0x5b4232,.74,.02],green:[0x44584a,.66,.12],court:[0x4f6470,.56,.3]};
+const cupboard=(what,paint)=>({kind:'locker',wing:true,paint,label:'躲進'+what,inside:what+'裡'});
+
 // yaw: the side the player enters from faces (sin yaw, cos yaw).
 export const HIDING_SPOTS=Object.freeze({
   first_campus_4f:[
@@ -19,7 +25,10 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'4f_gurney',kind:'gurney',x:-5,z:9.47,yaw:Math.PI},
     {id:'4f_curtain',kind:'curtain',x:7.45,z:3.9,yaw:-Math.PI/2},
     {id:'4f_locker_east',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
-    {id:'4f_therapy_curtain',kind:'curtain',x:13.2,z:-8.75,yaw:0,wing:true}
+    {id:'4f_therapy_curtain',kind:'curtain',x:13.2,z:-8.75,yaw:0,wing:true},
+    {id:'4f_pt_curtain',kind:'curtain',x:30.97,z:-5.45,yaw:-Math.PI/2,wing:true},
+    {id:'4f_pt_locker',...cupboard('更衣櫃','enamel'),x:22.15,z:-.7,yaw:Math.PI/2},
+    {id:'4f_ot_cupboard',...cupboard('材料櫃','wood'),x:16.6,z:-9.75,yaw:Math.PI}
   ],
   first_campus_2f:[
     {id:'2f_gurney',kind:'gurney',x:-3,z:2.9,yaw:Math.PI},
@@ -34,7 +43,8 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'3f_gurney',kind:'gurney',x:11.55,z:1.9,yaw:Math.PI},
     {id:'3f_curtain',kind:'curtain',x:-11.38,z:2.1,yaw:Math.PI/2},
     {id:'3f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
-    {id:'3f_library_locker',kind:'locker',x:-12.55,z:-6.3,yaw:-Math.PI/2,wing:true}
+    {id:'3f_library_locker',kind:'locker',x:-12.55,z:-6.3,yaw:-Math.PI/2,wing:true},
+    {id:'3f_reading_cupboard',...cupboard('報紙櫃','wood'),x:-28.3,z:2.95,yaw:Math.PI}
   ],
   second_campus_5f:[
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},
@@ -42,10 +52,16 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'5f_dayroom_curtain',kind:'curtain',x:87.2,z:-6.02,yaw:Math.PI,wing:true}
   ],
   // Floors whose only hiding places are in the added rooms.
-  first_campus_8f:[{id:'8f_hall_curtain',kind:'curtain',x:-13.25,z:-11.35,yaw:0,wing:true}],
+  first_campus_1f:[{id:'1f_kitchen_locker',...cupboard('員工鐵櫃','enamel'),x:26.17,z:16.27,yaw:Math.PI}],
+  first_campus_8f:[
+    {id:'8f_hall_curtain',kind:'curtain',x:-13.25,z:-11.35,yaw:0,wing:true},
+    {id:'8f_garden_shed',...cupboard('園藝工具櫃','green'),x:-22.3,z:12.67,yaw:Math.PI}
+  ],
   second_campus_1f:[
     {id:'s1_shuttle_locker',kind:'locker',x:64.85,z:-4.87,yaw:0,wing:true},
-    {id:'s1_laundry_gurney',kind:'gurney',x:86.79,z:.1,yaw:-Math.PI/2,wing:true}
+    {id:'s1_laundry_gurney',kind:'gurney',x:86.79,z:.1,yaw:-Math.PI/2,wing:true},
+    {id:'s1_court_locker',...cupboard('器材櫃','court'),x:77.9,z:10.57,yaw:0},
+    {id:'s1_court_locker_west',...cupboard('球具櫃','court'),x:62.53,z:18.9,yaw:Math.PI/2}
   ],
   second_campus_2f:[{id:'s2_lab_locker',kind:'locker',x:80.6,z:-2.4,yaw:Math.PI/2,wing:true}]
 });
@@ -88,8 +104,8 @@ const solid=(group,material,size,position)=>{
   mesh.position.set(...position);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
 };
 
-function buildLocker(group,kind){
-  const paint=new THREE.MeshStandardMaterial({name:'Hide/LockerPaint',color:0x66756c,roughness:.58,metalness:.35});
+function buildLocker(group,kind,{paint:tone='steel'}={}){
+  const [color,roughness,metalness]=PAINT[tone],paint=new THREE.MeshStandardMaterial({name:'Hide/LockerPaint',color,roughness,metalness});
   const dark=new THREE.MeshStandardMaterial({name:'Hide/LockerDark',color:0x1c2320,roughness:.8,metalness:.2});
   const {width:w,depth:d,height:h}=kind;
   solid(group,paint,[w,h,.02],[0,h/2,-d/2+.01]);
@@ -175,6 +191,20 @@ function buildCurtain(group,kind){
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.03,5),rail);base.position.set(w/2-.2,.02,-d/2+.16);group.add(base);
 }
 
+/** One mesh for every material: a hiding place is never taken apart, and a floor may have eight. */
+function oneMeshEach(group){
+  group.updateMatrixWorld(true);
+  const back=group.matrixWorld.clone().invert(),kinds=new Map();
+  group.traverse(mesh=>{if(mesh.isMesh)(kinds.get(mesh.material)||kinds.set(mesh.material,[]).get(mesh.material)).push(mesh);});
+  group.clear();
+  for(const [material,meshes] of kinds){
+    const parts=meshes.map(mesh=>{const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();return g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(back,mesh.matrixWorld));});
+    const one=new THREE.Mesh(mergeGeometries(parts),material);
+    one.name=material.name;one.castShadow=meshes.some(mesh=>mesh.castShadow);one.receiveShadow=meshes.some(mesh=>mesh.receiveShadow);group.add(one);
+    parts.forEach(g=>g.dispose());meshes.forEach(mesh=>mesh.geometry.dispose());
+  }
+}
+
 const builders={locker:buildLocker,gurney:buildGurney,curtain:buildCurtain};
 
 /**
@@ -196,8 +226,8 @@ export function installHidingSpots(zone,zoneId,{groundAt,canStand,keepClear=[],l
     const kind=HIDE_KINDS[spot.kind];
     const group=new THREE.Group();group.name='HidingSpot_'+spot.id;
     group.position.set(spot.x,0,spot.z);group.rotation.y=spot.yaw;
-    builders[spot.kind](group,kind);
-    const data={interactable:true,id:'HIDE_'+spot.id,type:'hiding_spot',label:kind.label,spotId:spot.id};
+    builders[spot.kind](group,kind,spot);oneMeshEach(group);
+    const data={interactable:true,id:'HIDE_'+spot.id,type:'hiding_spot',label:spot.label??kind.label,spotId:spot.id};
     group.userData=data;
     group.traverse(child=>{if(child.isMesh)child.userData=data;});
     root.add(group);
@@ -207,7 +237,7 @@ export function installHidingSpots(zone,zoneId,{groundAt,canStand,keepClear=[],l
     zone.interactables.push(group);
     const {fx,fz}=axis(spot.yaw);
     if(!spot.wing)old++;
-    installed.push({id:spot.id,wing:!!spot.wing,kind:spot.kind,yaw:spot.yaw,eye:kind.eye,inside:kind.inside,group,collider,data,
+    installed.push({id:spot.id,wing:!!spot.wing,kind:spot.kind,yaw:spot.yaw,eye:kind.eye,inside:spot.inside??kind.inside,group,collider,data,
       position:{x:spot.x+fx*kind.inset,z:spot.z+fz*kind.inset},
       front:spotFront(spot)});
   }
