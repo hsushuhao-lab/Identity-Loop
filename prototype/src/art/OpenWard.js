@@ -12,6 +12,7 @@ import {numberBeds} from './BedNumbers.js';
 import {addStaff} from './NightWitnesses.js';
 import {WARD_VOICES} from '../story/WardVoices.js';
 import * as K from './WingKit.js';
+import {printed} from './LiftLanding.js';
 
 const {enamel,pale,cream,bone,oak,steel,chrome,iron,red,linen,rubber,white}=K.C;
 const P=Math.PI,H=P/2,B=THREE.Box3,V=THREE.Vector3;
@@ -158,6 +159,42 @@ const locker=k=>s=>{ // a bedside locker with what people bring along
   else{s.rounded(-.06,.86,-.04,.20,.13,.10,.02,0x2f3835);s.cylinder(-.09,.86,.015,.03,.03,.008,0x8a8f86,H);s.lathe(.10,.79,.05,[[0,0],[.045,0],[.05,.02],[.045,.10],[.04,.10],[.04,.02],[0,.02]],0x47646a,undefined,16);}
   s.of();
 };
+/** A ventilator on wheels: a screen, a panel of knobs, and a bellows under glass that goes up and down. */
+const ventilator=s=>{
+  s.of('metal');for(const x of [-.15,.15])for(const z of [-.14,.14])s.cylinder(x,.035,z,.035,.035,.025,rubber,0,H);s.box(0,.09,0,.38,.03,.36,steel);s.cylinder(0,.42,-.04,.026,.026,.64,chrome);
+  s.of('paint');s.rounded(0,.92,0,.36,.34,.30,.02,0xb7bdb0);s.rounded(0,1.23,.02,.34,.25,.10,.015,0x47544f,-.14);s.of('lamp');s.box(0,1.232,.079,.27,.17,.006,0x1f5a4e,0,0,-.14);
+  for(let i=0;i<3;i++)s.box(-.02,1.275-i*.05,.086+i*.007,.21,.010,.003,[0x9fe6b4,0xe9d36a,0x86c9e0][i],0,0,-.14);
+  s.of('rubber');for(let i=0;i<4;i++)s.cylinder(-.12+i*.08,.86,.158,.017,.017,.02,0x2b3230,H);s.of('metal');s.cylinder(.12,.80,.165,.020,.020,.06,chrome,H);s.cylinder(-.12,.80,.165,.020,.020,.06,chrome,H);
+  s.cylinder(0,1.115,-.11,.075,.075,.03,iron);s.of();
+};
+const bellows=s=>{s.of('rubber');for(let i=0;i<6;i++)s.cylinder(0,.012+i*.026,0,i%2?.050:.062,i%2?.062:.050,.026,0x2f3a37,0,0,12);s.of();};
+/** Mask, strap and the two ribbed hoses that go over to the machine. side: where it stands. */
+const breathing=side=>s=>{
+  s.of('plain');s.oval(0,.250,-.592,.034,.024,.042,0xa9c4bd);s.of('cloth');for(const x of [-1,1])s.tube([[x*.03,.245,-.60],[x*.075,.19,-.62],[x*.080,.13,-.66]],.006,0x55685f,4);
+  s.of('rubber');for(const o of [0,.030]){const p=[[0,.268,-.590],[side*.10,.335+o,-.52],[side*.30,.30+o,-.50],[side*.50,.235+o,-.62],[side*.66,.18+o,-.70]];s.tube(p,.0145,0x9db7b4,14);for(let i=1;i<9;i++){const t=i/9*4,k=Math.min(3,Math.floor(t)),f=t-k;s.oval(p[k][0]+(p[k+1][0]-p[k][0])*f,p[k][1]+(p[k+1][1]-p[k][1])*f,p[k][2]+(p[k+1][2]-p[k][2])*f,.018,.018,.007,0x7d9793);}}s.of();
+};
+/** Three pumps on one pole, each with its bag. */
+const pumps=s=>{
+  K.ivPole(s);for(let i=0;i<3;i++){s.of('paint');s.rounded(.02,.86+i*.19,.07,.17,.15,.12,.012,0xa9b0a4);s.of('lamp');s.box(-.01,.895+i*.19,.132,.08,.035,.004,[0x9fe6b4,0xe9d36a,0x9fe6b4][i]);s.of('rubber');s.box(.06,.85+i*.19,.132,.030,.05,.005,0x2b3230);}
+  s.of('plain');for(const x of [-.10,.0,.11])s.rounded(x,1.62-.04*Math.abs(x*9),.0,.085,.17,.03,.012,x?0xc3cabb:0xc9b27a);s.of('rubber');for(const x of [-.10,.0,.11])s.tube([[x,1.52,.01],[x*.6,1.3,.10],[.02,1.24,.10]],.004,0xb7beb0,5);s.of();
+};
+/** The red trolley: five drawers, a seal on them, the defibrillator on top. */
+const crashCart=s=>{
+  s.of('metal');for(const x of [-.26,.26])for(const z of [-.17,.17])s.cylinder(x,.05,z,.05,.05,.03,rubber,0,H);s.of('paint');s.rounded(0,.52,0,.64,.82,.44,.015,0x8a2f28);
+  for(let i=0;i<5;i++){s.rounded(0,.20+i*.155,.222,.58,.135,.014,.006,i>2?0x9b3a31:0x93352d);s.of('metal');s.box(0,.225+i*.155,.236,.20,.014,.02,chrome);s.of('paint');}
+  s.box(0,.945,0,.68,.03,.48,0xb9bfb3);s.rounded(-.10,1.08,.0,.34,.22,.28,.02,0x3b4743);s.of('lamp');s.box(-.13,1.10,.142,.17,.11,.005,0x1f5a4e);s.box(-.13,1.10,.146,.14,.007,.002,0x9fe6b4);
+  s.of('rubber');for(const x of [.12,.22]){s.rounded(x,.985,.05,.07,.05,.13,.012,0xb0472f);s.tube([[x,.985,-.02],[x+.02,1.02,-.12],[x-.12,1.02,-.14]],.007,0x1c2220,7);}s.of('metal');s.cylinder(.33,.62,0,.05,.05,.55,0x3f6a5a);s.of();
+};
+/** A monitor on an arm over the bed's head; its picture is a sheet of its own. */
+const overBed=s=>{s.of('metal');s.box(0,0,-.10,.07,.12,.03,iron);s.box(0,0,-.055,.035,.035,.10,steel);s.of('paint');s.rounded(0,0,.02,.46,.33,.06,.014,0x2f3a37);s.of('lamp');s.box(.19,-.135,.053,.012,.012,.004,0x9fe6b4);s.of('rubber');s.tube([[.12,-.17,.0],[.16,-.42,.02],[.10,-.62,.10]],.006,0x1c2220,6);s.of();};
+let traces;
+const trace=()=>traces??=Object.assign(printed(512,256,c=>{
+  c.fillStyle='#07130f';c.fillRect(0,0,512,256);
+  for(let k=0;k<4;k++){const x=(k%2)*256,y=Math.floor(k/2)*128,flat=k===2;c.fillStyle='#07130f';c.fillRect(x,y,256,128);c.lineWidth=2.4;
+    c.strokeStyle='#8fe3a6';c.beginPath();for(let i=0;i<=180;i++){const t=(i*(1+.12*k))%46,q=flat?.4*Math.sin(i*.6):t<3?-5*t:t<6?26*(t-3)-15:t<9?63-26*(t-6):t<20?0:t<28?-8*Math.sin((t-20)*.39):0;c.lineTo(x+10+i,y+44-q*(flat?1:.42));}c.stroke();
+    c.strokeStyle='#e4cf68';c.beginPath();for(let i=0;i<=180;i++)c.lineTo(x+10+i,y+82-(flat?0:9*Math.max(0,Math.sin(i*.17+k))));c.stroke();c.strokeStyle='#84c6dd';c.beginPath();for(let i=0;i<=180;i++)c.lineTo(x+10+i,y+108-(flat?0:5*Math.sin(i*.07+k)));c.stroke();
+    c.font='bold 34px monospace';c.fillStyle='#8fe3a6';c.fillText(flat?'--':['82','64','','97'][k],x+198,y+46);c.font='bold 25px monospace';c.fillStyle='#e4cf68';c.fillText(flat?'--':['96','91','','94'][k],x+200,y+84);c.fillStyle='#84c6dd';c.fillText(flat?'--':['14','14','','22'][k],x+200,y+114);}
+}),{userData:{sharedAsset:true}});
 const wardCurtain=(w,tone)=>s=>K.curtain(s,w,1.75,tone);
 
 // ---- the plan --------------------------------------------------------------------------------------
@@ -169,7 +206,8 @@ export const BEDS=Object.freeze([
   [9,'bed',12.0,4.10,0,'back',2,null,{arm:-1,lifts:true,old:true}],[10,'bed',13.49,4.10,0,'knees',0,'bed10',{arm:1}],[11,'bed',16.12,4.10,0,'side',3,null,{long:true}],[12,'bed',17.61,4.10,0,'thrown'],[13,'bed',19.10,4.10,0,'back',4,null,{old:true}],
   [14,'trolley',12.60,2.33,-H,'side',1],[15,'trolley',16.70,2.33,-H,'back',4,null,{arm:1}],[16,'trolley',18.90,2.33,H,'thrown'],
   [17,'trolley',10.20,-2.74,-H,'back',0,'bed17',{arm:-1}],[18,'trolley',14.90,-2.74,H,'thrown'],
-  [19,'bed',17.02,-8.86,0,'side',2],[20,'bed',18.42,-8.86,0,'back',1,null,{arm:1}],[21,'bed',19.82,-8.86,0,'thrown'],[22,'bed',21.22,-8.86,0,'knees',3,null,{long:true}]
+  // The four in the critical room: two on the machine, one that is empty, one who can still speak.
+  [19,'bed',17.02,-8.86,0,'back',2,null,{old:true,breathes:1}],[20,'bed',18.42,-8.86,0,'back',1,null,{arm:1,breathes:1}],[21,'bed',19.82,-8.86,0,'thrown'],[22,'bed',21.22,-8.86,0,'back',3,'bed22',{long:true,breathes:-1}]
 ].map(b=>Object.freeze(b)));
 
 /** What stands still is joined into one mesh; what moves or answers stays on its own. The ward is the
@@ -203,9 +241,11 @@ function furnishBeds(zone,root,beds,name){
     const body=new THREE.Group();body.name='WardPatient_'+String(number).padStart(2,'0');body.position.set(x,top,z);body.rotation.y=yaw;root.add(body);
     const chest=put(`torso-${number%3}-${look}`,torso(gown,skin),pose==='side'?.02*flip:0,.02,0,0,body);if(pose==='side')chest.rotation.z=-flip*.55;chest.scale.x=narrow;
     const face=put(`head-${look}-${more.old?1:0}-${more.long?1:0}`,head(skin,hair,more.old,more.long),(pose==='side'?.03*flip:0),.145,-.66,0,body);
-    const rest=pose==='side'?-flip*1.12:(number%2?-1:1)*(voice?.16:.34);face.rotation.set(-.10,0,rest,'ZYX');
+    const rest=more.breathes?0:pose==='side'?-flip*1.12:(number%2?-1:1)*(voice?.16:.34);face.rotation.set(-.10,0,rest,'ZYX');
     let limb=null;
     if(more.arm){limb=put(`arm-${more.arm}-${number%3}-${look}-${more.band||0}`,arm(gown,skin,more.arm,more.band),more.arm*.21*narrow,.10,-.40,0,body);limb.rotation.set(.0,-more.arm*.10,0);}
+    if(more.breathes)still.push(put(`breath-${more.breathes}`,breathing(more.breathes),0,0,0,0,body));
+    if(more.breathes)over.userData.breathes=more.breathes;
     const life=voice||more.turns||more.lifts;
     if(life)ward.life.push({number,body,face,rest,limb,over,flip,voice,turns:more.turns,lifts:more.lifts,near:0,t:number*1.7});
     if(more.turns)over.geometry=over.geometry.clone();
@@ -224,10 +264,23 @@ const block=(zone,x,z,w,d,h=1)=>zone.colliders.push(new B(new V(x-w/2,0,z-d/2),n
 
 /** The row at the back of the added room; called while that room is furnished (WingRooms.js). */
 export function wardNorth(zone,group){
-  const f=furnishBeds(zone,group,BEDS.filter(b=>b[0]>=19),'OpenWard_North');
-  for(const [x,tone] of [[17.72,pale],[20.52,0x7d8f92]])f.put('curtain-n-'+tone,wardCurtain(.95,tone),x,0,-8.95,H);
-  f.put('monitor',K.monitorPole,19.12,0,-9.60,0);f.put('iv',K.ivPole,17.66,0,-9.72,0);f.put('iv',K.ivPole,21.72,0,-9.72,0);
+  const f=furnishBeds(zone,group,BEDS.filter(b=>b[0]>=19),'OpenWard_North'),{ward}=f;
+  // 重症區: a machine beside each of the three, pumps, a screen over every bed, and the red trolley.
+  const bags=[];for(const [x,z] of [[17.74,-9.50],[19.14,-9.50],[20.50,-9.50]]){f.put('ventilator',ventilator,x,0,z,0);const b=addModel(group,'ward-bellows',bellows);b.position.set(x,1.13,z-.11);b.name='Critical_Bellows';bags.push(b);}
+  for(const [x,z] of [[16.42,-9.62],[17.74,-9.86],[21.82,-9.62]])f.put('pumps',pumps,x,0,z,x>21?-.5:.3);
+  f.put('crash-cart',crashCart,21.70,0,-5.45,-H);block(zone,21.70,-5.45,.5,.72,1.2);
+  const at=[],uv=[],index=[];
+  for(const [i,x] of [17.02,18.42,19.82,21.22].entries()){
+    f.put('over-bed',overBed,x,1.95,-9.80,0);
+    const o=at.length/3,u=(i%2)/2,v=1-Math.floor(i/2)/2;at.push(x-.205,1.825,-9.746,x+.205,1.825,-9.746,x+.205,2.075,-9.746,x-.205,2.075,-9.746);uv.push(u,v-.5,u+.5,v-.5,u+.5,v,u,v);index.push(o,o+1,o+2,o,o+2,o+3);
+  }
+  // One more on a pole, at the foot of the empty bed (RoomMoments.js).
+  const spare=addModel(group,'ward-monitor',K.monitorPole);spare.position.set(20.52,0,-7.62);spare.name='Critical_EmptyMonitor';block(zone,20.52,-7.62,.34,.34,1.5);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(at,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();
+  const screens=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:trace()}));screens.name='Critical_Screens';screens.raycast=()=>{};group.add(screens);
   f.done();rail(group,5.6,19.1,-9.95,0);
+  // The machines breathe, all three at once: fourteen times a minute.
+  let t=0;(ward.machines??=[]).push(dt=>{t+=dt;const k=(t/4.28)%1,full=step(0,.32,k)*(1-step(.40,.86,k));for(const b of bags)b.scale.y=.55+.45*full;});
 }
 
 /** Everything between the glass doors and the hillside exit, except the added room. */
@@ -275,7 +328,7 @@ export function furnishOpenWard(zone,glass){
 function tend(zone,ward,{loose,blip}){
   let time=0;const world=new V();
   ward.tick=(dt,eye,speaking='')=>{
-    time+=dt;
+    time+=dt;for(const run of ward.machines||[])run(dt);
     for(const one of ward.life){
       if(one.tick){one.tick(dt,eye,speaking===WARD_VOICES[one.voice].speaker);continue;}
       const far=!eye||Math.hypot(eye.x-one.body.position.x,eye.z-one.body.position.z)>9;if(far)continue;

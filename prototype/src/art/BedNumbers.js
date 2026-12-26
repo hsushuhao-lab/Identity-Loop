@@ -7,6 +7,8 @@ import {addModel} from './NightFurnishings.js';
 import {printed} from './LiftLanding.js';
 
 export const MOST_BEDS=24;
+/** Beds 19 to 22 stand in the room for the gravely ill; their plates are red. */
+export const critical=n=>n>=19&&n<=22;
 const COLS=6,ROWS=8,CELL=170;
 let faces;
 function material(){
@@ -15,9 +17,9 @@ function material(){
     c.textAlign='center';c.textBaseline='middle';
     for(let i=0;i<MOST_BEDS;i++){
       const n=String(i+1).padStart(2,'0'),x=(i%COLS)*CELL,y=Math.floor(i/COLS)*CELL;
-      c.fillStyle='#17403b';c.fillRect(x,y,CELL,CELL);c.strokeStyle='#d8c48f';c.lineWidth=5;c.strokeRect(x+9,y+9,CELL-18,CELL-18);
-      c.fillStyle='#f3ebcf';c.font='bold 105px sans-serif';c.fillText(n,x+CELL/2,y+73,142);c.font='bold 27px sans-serif';c.fillStyle='#d8c48f';c.fillText('留觀床',x+CELL/2,y+141,126);
-      const fy=y+ROWS/2*CELL;c.fillStyle='#a89a63';c.fillRect(x,fy,CELL,CELL);c.fillStyle='#22332e';c.font='bold 117px sans-serif';c.fillText(n,x+CELL/2,fy+90,146);
+      c.fillStyle=critical(i+1)?'#6a2620':'#17403b';c.fillRect(x,y,CELL,CELL);c.strokeStyle='#d8c48f';c.lineWidth=5;c.strokeRect(x+9,y+9,CELL-18,CELL-18);
+      c.fillStyle='#f3ebcf';c.font='bold 105px sans-serif';c.fillText(n,x+CELL/2,y+73,142);c.font='bold 27px sans-serif';c.fillStyle='#d8c48f';c.fillText(critical(i+1)?'重症床':'留觀床',x+CELL/2,y+141,126);
+      const fy=y+ROWS/2*CELL;c.fillStyle=critical(i+1)?'#a35a4c':'#a89a63';c.fillRect(x,fy,CELL,CELL);c.fillStyle='#22332e';c.font='bold 117px sans-serif';c.fillText(n,x+CELL/2,fy+90,146);
       c.fillStyle='rgba(60,54,36,.28)';for(let k=0;k<26;k++)c.fillRect(x+(k*67+i*31)%(CELL-12),fy+(k*41+i*17)%(CELL-8),4+k%7,2+k%3);
     }
   });

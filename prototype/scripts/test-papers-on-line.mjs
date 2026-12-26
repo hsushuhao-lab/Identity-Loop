@@ -77,9 +77,9 @@ for(const zoneId of Object.keys(PAPERS)){
 // ── printed on walls, doors, boards and things ───────────────────────
 const SIGNS=[
   ['room names, numbers and directions',/^(\d{3}|[A-Z]{0,3}\d?[A-Z-]*\d*)?(病房|護理站|儲藏室|感應|天橋感應門|第[一二]院區感應門|急診留觀區|留觀區感應玻璃門|急診山側感應門|山側封閉門|2F急診$)|[↑↓←→↖↗↘↙◀▶]|電梯|樓層|門診區|往第[一二]院區|第[一二]院區|院區平面圖|跨院天橋|8F院史展|查哨點|大廳西側|急診夜間出入口|醫師值班室|房間|撥0轉總機/],
-  ['the name of a room',/^(健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|醫學圖書室|晨會教室|復健室・配藥室|配膳間.*|家屬等候區.*|院史展示廳|舊禮堂|觀景平台|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
+  ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|醫學圖書室|晨會教室|復健室・配藥室|配膳間.*|家屬等候區.*|院史展示廳|舊禮堂|觀景平台|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
   ['the numbered consulting rooms: every plate, and the last number each lamp called',/^門診(診間)?\d{2,3}–\d{2,3}$|^02內科03外科04骨科05小兒科203耳鼻喉科204皮膚科205牙科206泌尿科207婦產科208身心科[0-9]+$/],
-  ['the numbers of the observation beds, on the plates and on the floor',/^((0[1-9]|1\d|2[0-4])留觀床(0[1-9]|1\d|2[0-4]))+$/],
+  ['the numbers of the observation beds, on the plates and on the floor',/^((0[1-9]|1\d|2[0-4])(留觀床|重症床)(0[1-9]|1\d|2[0-4]))+$/],
   ['the badges of the two who are up in the open ward',/^青嶺醫療中心(阿坤工務|老蔡推床員)$/],
   ['the salon: whose turn it was that afternoon, one of them only 「醫師」, and her badge',/^14:30洗＋剪507阿嬤15:10剪洗衣房16:05剪「醫師」16:40剃頭＿＿＿$|^青嶺醫療中心寶珠姨理髮部$/],
   ['0217 written in the sand, a figure at a time, and the date on the microfilm',/^(00|22|11|77|十月十二日四樓)$/],
@@ -87,7 +87,7 @@ const SIGNS=[
   ['which desk does what',/掛號|批價|領藥|門診藥局|門診診間|請先取號|看診中|看診號|自動報到|夜間候位|過號重播|候診|正門|夜間門診|急診檢傷與護理站|急診醫學部|警衛|管制|監控室|總醫師辦公室|行政辦公室|夜間寄物室|寄物卡|家屬等候處|車輛封存區|兩院區地下|臨床技能中心|值勤聯絡|調度室|工務電梯|逃生門|封存|覆核|出院章移交簿|後勤|CHINGLING|急診初診／視檢|到院先報姓名|檢傷櫃台|急診醫師診療研究室|^0\d留觀床$|行政課|值勤名冊|夜班志工|工務專用/],
   ['who may pass, who signs, who was asked',/姓名|名牌|名條|全名|名字|簽名|本人|手圈|不詳|核對|身分|登記|留觀不過夜|去處|無病人|三十二床|備鑰|鑰匙/],
   ['that night, on paper',/^曇花四樓409認養人：$|0217|0409|409-A|409整修|環境消毒|1998|094|第三版|夜班合照|不詳男|評鑑|五樓一聲|說明會|座位|阿福伯|不列入|今日值班|值勤補登|2117|21:17|值班提醒|三樓醫療行政|每週一重設|每日往返|天橋落成|空白|輪椅|晨會|胸悶|陳怡君|出院單|風道驗收|風扇|聽診器|祝守恆|EMERGENCY/],
-  ['machines and labels on things',/^(院內資訊系統.*|123456789.*|CH0\d.*|席位.*|錄影.*|HR84.*|L|安|017.*|青嶺(病房感應卡|文史|值班感應卡|504|316).*|B-PANEL.*|夜間交班確認|1998夜班名冊.*|一般垃圾.*|青嶺茶房.*|失物暫存.*|遠距視力表.*|輪班|訪客簿.*|(院內留影)+|曝光中.*|鍋爐停用.*|今日餐點.*|福利社熱食.*|博愛座.*|入院須知.*|夜間窗口.*|急救第一步.*|今日演練.*|四樓護理站床頭呼叫盤.*|夜間急診.*|巡查山側.*|推床注意.*|IDENTITYARCHIVE.*|6)$/],
+  ['machines and labels on things',/^(829614649114------979422|院內資訊系統.*|123456789.*|CH0\d.*|席位.*|錄影.*|HR84.*|L|安|017.*|青嶺(病房感應卡|文史|值班感應卡|504|316).*|B-PANEL.*|夜間交班確認|1998夜班名冊.*|一般垃圾.*|青嶺茶房.*|失物暫存.*|遠距視力表.*|輪班|訪客簿.*|(院內留影)+|曝光中.*|鍋爐停用.*|今日餐點.*|福利社熱食.*|博愛座.*|入院須知.*|夜間窗口.*|急救第一步.*|今日演練.*|四樓護理站床頭呼叫盤.*|夜間急診.*|巡查山側.*|推床注意.*|IDENTITYARCHIVE.*|6)$/],
   ['the album pages of the story',/FRAMES/],
   ['a word for the dead at a small altar',/^(無名之靈|一路好走|夜巡平安)$/],
   ['a cabinet or hook says what is in it',/^(值班茶水|陪病茶水|辦公室茶櫃|行政留件|科秘書舊卷|院史索引|器材保養|護理站清潔布巾|儲藏室清點|展廊寄存|西端伸縮縫|東端風雨尺|山側值勤雨具|訪客簿留存|訪客寄傘處|連通口備毯|夜班外套|回放機檢修掛板|值班室衣鉤|值班室交接冊|工務線盤|交車單留存|舊案索引|檢修前室工具板|工務擦拭布|急救演練講義|急診備用毯)$/]
@@ -111,7 +111,7 @@ for(const file of [...files('src/'),'index.html','style.css']){
   // The one place that may still know the word: the filter that keeps an old save's retired notes out of sight.
   if(file==='src/story/NightPromises.js')text=text.replace('/小滿|車票|','/車票|');
   // 小滿 herself is back at the glass (GlassVisitor.js); her drawings, keepsakes and side story are not.
-  if(/GlassVisitor\.js$|ScareLibrary\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
+  if(/Glass(Visitor|Invitation)\.js$|ScareLibrary\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
   for(const phrase of REMOVED){
     if(text.includes(phrase))fail(`${file}: 「${phrase}」 is back`);
   }

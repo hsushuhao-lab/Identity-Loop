@@ -16,7 +16,7 @@ import {nightOf} from './NightQuestions.js';
 /** Papers in the rooms that can be copied down by reading them. */
 export const COPIED_PAPERS=Object.freeze({
   '1F_RECORDS_INDEX':['不詳者索引卡','一樓病歷室','1998-ER-0217。姓名：不詳。後面只蓋了「已安置」，具名的格子是空的。'],
-  'WING_2F_WRISTBAND':['沒用過的手圈','二樓急診留觀區','姓名：不詳男。編號：0217。盒蓋印著「先問名字，再上手圈」。「再問一次」那一格沒有人打勾。'],
+  'WING_2F_WRISTBAND':['沒用過的手圈','二樓急診重症區','姓名：不詳男。編號：0217。盒蓋印著「先問名字，再上手圈」。「再問一次」那一格沒有人打勾。'],
   'WING_3F_BOARD':['晨會黑板','三樓晨會教室','姓名那一格被抹掉了。底下一行字很重：「誰問過本人？」沒有人回答。'],
   'HOSPITAL_CALL_LOG':['409 呼叫紀錄','四樓護理站','十月十二日，409 從 01:38 按到 02:16。簽收的格子一整排都是空的。'],
   'WING_4F_TRAYS':['第三十三個夾子','四樓配膳間','三十二張名條。第三十三個夾子是空的，沒有積灰，有人一直在擦它。'],

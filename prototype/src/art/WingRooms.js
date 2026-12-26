@@ -114,13 +114,13 @@ function radiology(zone){
       w.put('dark-sink',K.darkSink,-.6,-6.5,-H);w.put('film-line',K.filmLine,-1.85,-9.42,0,loose);
       w.put('enlarger',K.enlarger,-3.14,-5.3,H);w.put('crates',K.crateStack,-1.85,-4.1,P);w.put('stool',K.stool,-1.6,-7.6,0,loose);
     }});
-  addWing(zone,{id:'2f_observation',name:'急診留觀區',rect:[16.22,-10,21.98,-3.72],shared:['south'],
-    openings:[{axis:'x',at:-3.5,center:19.1,width:4.8,height:2.5}],sign:{title:'急診留觀區　19–22 床',width:2.1},dado:0x4d6a70,
+  addWing(zone,{id:'2f_critical',name:'重症區',rect:[16.22,-10,21.98,-3.72],shared:['south'],
+    openings:[{axis:'x',at:-3.5,center:19.1,width:2.8,height:2.5}],sign:{title:'重症區　19–22 床',width:1.95},dado:0x5b4a4a,
     lamps:[{x:19.1,z:-6.6,color:0xdbe8e0,power:14,reach:8}],tubes:[[17.8,-6.6],[20.6,-6.6]],point:[19.7,1.7,-5.6],
     furnish(w){
-      wardNorth(zone,w.group);
+      wardNorth(zone,w.group);w.put('corner-post',s=>{s.of('paint');s.box(0,1.6,0,.16,3.2,.24,0x7f8a80);s.of();},21.93,-3.745);
       deskWith(w,17.4,-5.1,P);
-      w.put('trolley',K.trolley,21.62,-6.8,-H);w.put('cabinet-glass',s=>K.cabinetGlass(s),21.68,-5.35,-H);
+      
       w.put('instrument-table',s=>K.steelTable(s,.95,.5,.86),21.7,-4.27,-H);
       w.put('wristbands',s=>{
         s.box(0,.045,0,.3,.09,.2,0x8d3b30);s.box(0,.093,0,.26,.006,.16,0x1d2422);
@@ -129,7 +129,7 @@ function radiology(zone){
       },21.68,-4.25,-H+.2,{y:.86,solid:false,name:'Wing_Wristbands',data:doc('2F_WRISTBAND','翻看護理桌上的手圈盒','手圈盒',
         '一盒空白手圈，還有半盒沒用完。盒蓋上印著：「先問名字，再上手圈。」',
         '最上面那條已經寫好了，沒有戴過，扣子還是平的。\n\n姓名：不詳男\n編號：0217\n\n「再問一次」那一格，沒有人打勾。')});
-      w.paper(notice('留觀不過夜','滿六小時請醫師處置。\n去處要寫清楚。'),.62,.44,21.955,1.65,-4.1,-H);
+      w.paper(notice('重症區','一次一人，先洗手。\n探視前請核對床號、姓名。','#7a2f24'),.62,.44,21.955,1.65,-4.1,-H);
     }});
 }
 

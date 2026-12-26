@@ -120,7 +120,7 @@ for(const zoneId of Object.keys(WANT)){
           if(d>1.9||d<.2)return false;
           return [centre,new V(centre.x,box.max.y-.03,centre.z)].some(aim=>{
             const eye=new V(x,1.7,z),way=aim.clone().sub(eye),far=way.length();ray.set(eye,way.normalize());ray.far=far+.3;
-            const hit=ray.intersectObject(zone.zoneGroup,true).find(h=>h.object.name!=='WingPane'&&![h.object.material].flat().every(m=>m.visible===false||m.opacity<.3));
+            const hit=ray.intersectObject(zone.zoneGroup,true).find(h=>h.object===thing||h.object.name!=='WingPane'&&![h.object.material].flat().every(m=>m.visible===false||m.opacity<.3));
             for(let node=hit?.object;node;node=node.parent)if(node===thing||node.userData?.id===thing.userData.id)return true;
             return false;
           });

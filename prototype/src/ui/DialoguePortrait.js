@@ -5,7 +5,7 @@ const base=(import.meta.env?.BASE_URL||'./')+'assets/characters/';
 // deliberately the same for all four runs until the player commits a name.
 const speakers=[
   // People lying in the open ward: it is dark and they stay under the blanket.
-  [/^留觀 \d\d 床$/,null],
+  [/^(留觀|重症) \d\d 床$/,null],
   [/林佩文|科秘書/,'witnesses/admin'],
   [/志工|楊阿姨/,'witnesses/volunteer'],
   [/李承禮/,'witnesses/office'],
