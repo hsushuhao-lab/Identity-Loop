@@ -1374,7 +1374,8 @@ class WheelchairTurn extends Staging {
       const off = Math.min(.9, Math.max(0, freeRun(env, px, pz, right.x * side, right.z * side, 1.6, .1) - .5));
       const spot = new THREE.Vector3(px + right.x * side * off, groundY(env), pz + right.z * side * off);
       if (!standable(env, spot.x, spot.z) || !sightClear(env, spot)) continue;
-      if (![0, .5].every(k => staysClear(env, { x: spot.x - f.x * k, z: spot.z - f.z * k, yaw: 0, ...CHAIR }))) continue;
+      // Whichever way it will have turned by then: cornerwise it takes the most room.
+      if (![0, .5].every(k => staysClear(env, { x: spot.x - f.x * k, z: spot.z - f.z * k, yaw: Math.PI / 4, ...CHAIR }))) continue;
       return new WheelchairTurn(env, spot, f);
     }
     return null;

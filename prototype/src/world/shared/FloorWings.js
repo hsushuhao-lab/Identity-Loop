@@ -12,6 +12,8 @@
 //     sign:{title:'放射科',code:'',subtitle:''},   // plaque over the first opening, corridor side
 //     parapet:['south',['north',3,9]], sky:map,   // open air: a wall to lean on, the whole side or from there to there,
 //                                                 // and a printed night all round
+//     horizon:[x1,z1,x2,z2],                      // how far that night has to reach, if other open places lie under it:
+//     under:'8f_garden',                          // no ceiling, and the night belongs to that room
 //     mass:[[x1,z1,x2,z2],...],                   // what of the building stands beyond a parapet: no night in front of it
 //     beside:[['z',at,from,to],...],              // outer faces of the rooms next to an open place, which are not drawn from
 //                                                 // there themselves; axis as for openings
@@ -21,7 +23,8 @@
 //     borrow:['1f_records',...],                  // instead of new lights: take these rooms' lamps, one for
 //                                                 // each of lamps, while the player is nearer to this room
 //     cells:[[x1,z1,x2,z2],...],                  // furniture is drawn together, one mesh for each part of the room
-//     shift:[dx,dz],                              // the whole room, drawn above where it was planned, stands here
+//     turn:2, shift:[dx,dz],                      // the whole room, drawn above where it was planned, is turned by that many
+//                                                 // quarter turns about its own middle and then moved; through is given as it stands
 //     through:[x1,z1,x2,z2],                      // walls of glass: drawn from anywhere in this part of the floor;
 //                                                 // or a list of such parts
 //     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
@@ -132,6 +135,8 @@ function cutSurface(mesh,box,axis){
 }
 
 const EDGE=.004;
+/** Turned about the upright by whole quarters only: 1 along the axes as it was, 2 crosswise, 0 not at all square. */
+const square=q=>{const w=Math.abs(q.w),y=Math.abs(q.y);if(Math.abs(q.x)>1e-3||Math.abs(q.z)>1e-3)return 0;return w>.9999||y>.9999?1:Math.abs(w-y)<1e-3?2:0;};
 function pieces(box,cut,u){
   // left of the opening, right of it, and the masonry over the door
   const list=[],left=box.clone(),right=box.clone(),over=box.clone();
@@ -175,7 +180,7 @@ export function cutOpening(zone,opening){
     }
     mesh.matrixWorld.decompose(spot,turn,scale);
     const wall=mesh.userData.wallpaper===true,size=mesh.geometry.parameters;
-    const plain=mesh.geometry.type==='BoxGeometry'&&size&&Math.abs(turn.w)>.9999&&!Array.isArray(mesh.material);
+    const plain=mesh.geometry.type==='BoxGeometry'&&size&&square(turn)&&!Array.isArray(mesh.material);
     const longWall=box.max[u]-box.min[u]>cut.max[u]-cut.min[u]&&!/^Wing_/.test(names);
     if(!(wall||structure.test(names)||longWall&&!mesh.userData.interactable)){
       (zone.wingConflicts??=[]).push(names||mesh.geometry.type+' '+box.min.toArray().map(v=>v.toFixed(2)));
@@ -185,9 +190,9 @@ export function cutOpening(zone,opening){
     if(box.max[w]-box.min[w]>.9&&box.max[u]-box.min[u]<.5){(zone.wingConflicts??=[]).push('corner '+box.min.toArray().map(v=>v.toFixed(2)));continue;}
     if(wall){near=Math.min(near,box.min[w]);far=Math.max(far,box.max[w]);}
     if(!plain){cutSurface(mesh,cut,opening.axis);continue;}
-    const inverse=mesh.parent.matrixWorld.clone().invert();
+    const inverse=mesh.parent.matrixWorld.clone().invert(),crosswise=square(mesh.parent.getWorldQuaternion(turn))===2;
     for(const part of pieces(box,cut,u)){
-      const extent=part.getSize(new V()),piece=new THREE.Mesh(new THREE.BoxGeometry(extent.x,extent.y,extent.z),mesh.material);
+      const extent=part.getSize(new V()),piece=new THREE.Mesh(crosswise?new THREE.BoxGeometry(extent.z,extent.y,extent.x):new THREE.BoxGeometry(extent.x,extent.y,extent.z),mesh.material);
       part.getCenter(piece.position).applyMatrix4(inverse);
       piece.name=mesh.name;piece.userData={...mesh.userData};
       piece.castShadow=mesh.castShadow;piece.receiveShadow=mesh.receiveShadow;
@@ -238,19 +243,33 @@ export function openPassage(zone,opening,paint=0x55483a){
 const SIDES={north:['x',1,0,2],south:['x',3,0,2],west:['z',0,1,3],east:['z',2,1,3]};
 const gaps=(a,b,holes)=>holes.reduce((runs,[l,r])=>runs.flatMap(([p,q])=>r<=p||l>=q?[[p,q]]:[[p,Math.max(p,l)],[Math.min(q,r),q]].filter(([m,n])=>n-m>.02)),[[a,b]]);
 
+/** Where a room stands that was drawn somewhere else: turned about its own middle, then moved. at(x,z) of what was drawn. */
+export function standing({rect:[x1,z1,x2,z2],turn=0,shift:[sx,sz]=[0,0]}){
+  const n=((turn%4)+4)%4,cx=(x1+x2)/2,cz=(z1+z2)/2,spin=(x,z)=>n===1?[z,-x]:n===2?[-x,-z]:n===3?[-z,x]:[x,z];
+  const at=(x,z)=>{const [a,b]=spin(x-cx,z-cz);return [a+cx+sx,b+cz+sz];};
+  return {
+    n,at,still:!n&&!sx&&!sz,
+    point:p=>{const [x,z]=at(p[0],p[2]);return [x,p[1],z];},
+    rect:([a,b,c,d])=>{const [p,q]=at(a,b),[r,t]=at(c,d);return [Math.min(p,r),Math.min(q,t),Math.max(p,r),Math.max(q,t)];},
+    opening(o){const along=o.axis==='x',[x,z]=at(along?o.center:o.at,along?o.at:o.center),now=n%2?!along:along;return {...o,axis:now?'x':'z',at:now?z:x,center:now?x:z};},
+    // Whether across a wall that runs along this axis one still counts the same way.
+    across:axis=>{const [a,b]=axis==='x'?spin(0,1):spin(1,0);return a+b;}
+  };
+}
+
 export function addWing(zone,spec){
   const {id,name=id,rect,height=3.2,openings=[],shared=[],glazed=[],parapet=[],sky=null,sign,floor='floorTile',ceiling='ceiling',dado=0x506a5f,casing:paint=0x55483a,lamps=[],tubes=[],furnish}=spec;
-  const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2,[sx,sz]=spec.shift||[0,0];
+  const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2,place=standing(spec);
   // The doorways are cut where the room will stand; the room itself is built where it was drawn and moved at the end.
   const free=new Set(spec.free||[]),sideOf=o=>o.axis==='x'?(cz>o.at?'north':'south'):cx>o.at?'west':'east';
-  const depths=openings.map(o=>{if(free.has(sideOf(o)))return {near:o.at,far:o.at};const along=o.axis==='x',d=cutOpening(zone,{...o,at:o.at+(along?sz:sx),center:o.center+(along?sx:sz)}),back=along?sz:sx;return {near:d.near-back,far:d.far-back};});
+  const depths=openings.map(o=>{if(free.has(sideOf(o)))return {near:o.at,far:o.at};const real=place.opening(o),d=cutOpening(zone,real),sign=place.across(o.axis),back=v=>o.at+sign*(v-real.at);return {near:Math.min(back(d.near),back(d.far)),far:Math.max(back(d.near),back(d.far))};});
   const firstBox=zone.colliders.length;
   const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
-  const wing={id,name,rect,height,open:!!sky,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[],beside:spec.beside||[]};
+  const wing={id,name,rect,height,open:!!sky||!!spec.under,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[],beside:spec.beside||[],under:spec.under||null};
   const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
   gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
   for(const [axis,at,a,b] of spec.beside||[]){const mid=(a+b)/2,long=b-a;gf.buildWall(group,[],axis==='x'?mid:at,height/2,axis==='x'?at:mid,axis==='x'?long:.03,height,axis==='x'?.03:long);}
-  if(sky)nightSky(group,sky,rect,parapet,spec.mass||[]);else gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
+  if(sky)nightSky(group,sky,rect,[...parapet,...free],spec.mass||[],spec.horizon||rect,place.n);else if(!spec.under)gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
 
   const holes={north:[],south:[],west:[],east:[]},cuts={north:[],south:[],west:[],east:[]};
   for(const [nth,opening] of openings.entries()){
@@ -398,24 +417,30 @@ export function addWing(zone,spec){
     frame.position.set(mid[0],0,mid[1]);if(!alongX)frame.rotation.y=Math.PI/2;frame.name='WingCasing';
   };
   furnish?.(wing);
-  if(sx||sz)move(wing,sx,sz,zone.colliders.slice(firstBox));
-  wing.through=spec.through||null;wing.outside=!!spec.sky;wing.mass=(spec.mass||[]).map(([a,b,c,d])=>spec.shift?[a+spec.shift[0],b+spec.shift[1],c+spec.shift[0],d+spec.shift[1]]:[a,b,c,d]);
+  if(!place.still)move(wing,place,zone.colliders.slice(firstBox));
+  wing.through=spec.through||null;wing.outside=wing.open;wing.mass=(spec.mass||[]).map(place.rect);
   (zone.wings??=[]).push(wing);
   const first=wing.openings[0];
   if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...wing.rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
   wing.parent=spec.parent||null;
-  if(spec.cells){const cells=spec.cells.map(([a,b,c,d])=>[a+sx,b+sz,c+sx,d+sz]);wing.compact=()=>{wing.compact=null;drawTogether(wing,cells);};}
+  if(spec.cells){const cells=spec.cells.map(place.rect);wing.compact=()=>{wing.compact=null;drawTogether(wing,cells);};}
   return wing;
 }
 
 /** The finished room to where it stands. What is added to its group later may still be given in the drawn places. */
-function move(wing,dx,dz,boxes){
-  const by=new V(dx,0,dz),step=p=>[p[0]+dx,p[1],p[2]+dz];
-  wing.group.position.add(by);wing.group.updateMatrixWorld(true);for(const box of boxes)box.translate(by);
-  wing.drawn=wing.rect;wing.rect=[wing.rect[0]+dx,wing.rect[1]+dz,wing.rect[2]+dx,wing.rect[3]+dz];wing.point=step(wing.point);wing.shift=[dx,dz];
-  for(const room of wing.clinics||[]){room.x+=dx;room.z+=dz;}
-  for(const o of wing.openings){const along=o.axis==='x';o.at+=along?dz:dx;o.center+=along?dx:dz;o.outer+=along?dz:dx;o.corridor=step(o.corridor);o.door=step(o.door);}
-  for(const light of wing.lights)light.position.add(by);for(const loan of wing.borrowed||[])loan.here.position.add(by);
+function move(wing,place,boxes){
+  const [ox,oz]=place.at(0,0),spot=v=>{const [x,z]=place.at(v.x,v.z);v.x=x;v.z=z;};
+  wing.group.rotation.y=place.n*Math.PI/2;wing.group.position.set(ox,0,oz);wing.group.updateMatrixWorld(true);
+  for(const box of boxes){const [a,b,c,d]=place.rect([box.min.x,box.min.z,box.max.x,box.max.z]);box.min.x=a;box.min.z=b;box.max.x=c;box.max.z=d;}
+  wing.drawn=wing.rect;wing.rect=place.rect(wing.rect);wing.point=place.point(wing.point);wing.place=place;
+  for(const room of wing.clinics||[]){spot(room);room.yaw=(room.yaw||0)+place.n*Math.PI/2;}
+  for(const o of wing.openings){
+    const real=place.opening(o),sign=place.across(o.axis);
+    o.outer=real.at+sign*(o.outer-o.at);o.inside*=sign;o.corridor=place.point(o.corridor);o.door=place.point(o.door);
+    o.axis=real.axis;o.at=real.at;o.center=real.center;o.side=o.axis==='x'?(o.inside>0?'north':'south'):o.inside>0?'west':'east';
+  }
+  wing.beside=wing.beside.map(([axis,at,a,b])=>{const o=place.opening({axis,at,center:(a+b)/2});return [o.axis,o.at,o.center-(b-a)/2,o.center+(b-a)/2];});
+  for(const light of wing.lights)spot(light.position);for(const loan of wing.borrowed||[])spot(loan.here.position);
 }
 
 /** Some wall pieces are streamed in after the doors were cut. Whatever of them hangs in or
@@ -500,10 +525,11 @@ const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.m
 // The night over a room without a ceiling: a dome, seen from close to its middle. The map runs
 // once round from west to west, and from 40 degrees below the horizon to straight overhead.
 // What would stand inside the building, below its roof, is left out.
-function nightSky(group,map,[x1,z1,x2,z2],parapet,mass){
-  const R=Math.max(17,Math.hypot(x2-x1,z2-z1)/2+8),cx=(x1+x2)/2,cz=(z1+z2)/2,cy=1.6,low=-40,turns=44,rows=32,position=[],uv=[],far=1e3;
+// The compass of the map is that of the building, however often the room was turned.
+function nightSky(group,map,[x1,z1,x2,z2],air,mass,[h1,h2,h3,h4],turned){
+  const R=Math.max(17,Math.hypot(h3-h1,h4-h2)/2+8),cx=(h1+h3)/2,cz=(h2+h4)/2,cy=1.6,low=-40,turns=44,rows=32,position=[],uv=[],far=1e3;
   // Where the building stands, from the floor to the eaves, there is no night: it would hang in the rooms.
-  const shut=side=>!parapet.some(p=>p===side||p[0]===side),west=shut('west')?-far:x1-.3,east=shut('east')?far:x2+.3,north=shut('north')?-far:z1-.3,south=shut('south')?far:z2+.3;
+  const shut=side=>!air.some(p=>p===side||p[0]===side),west=shut('west')?-far:x1-.3,east=shut('east')?far:x2+.3,north=shut('north')?-far:z1-.3,south=shut('south')?far:z2+.3;
   const rooms=mass.map(([a,b,c,d])=>[a,b,c,d]);
   if(shut('north'))rooms.push([west,-far,east,z1+.1]);if(shut('south'))rooms.push([west,z2-.1,east,far]);
   if(shut('west'))rooms.push([-far,north,x1+.1,south]);if(shut('east'))rooms.push([x2-.1,north,far,south]);
@@ -524,7 +550,7 @@ function nightSky(group,map,[x1,z1,x2,z2],parapet,mass){
   };
   for(let j=0;j<rows;j++)for(let i=0;i<turns;i++)for(const corners of [[[i,j],[i,j+1],[i+1,j+1]],[[i,j],[i+1,j+1],[i+1,j]]]){
     let pieces=[corners.map(c=>point(...c))];for(const faces of solids)pieces=pieces.flatMap(piece=>without(piece,faces));
-    for(const piece of pieces)for(let n=2;n<piece.length;n++)for(const p of [piece[0],piece[n-1],piece[n]]){position.push(p[0],p[1],p[2]);uv.push(p[3],p[4]);}
+    for(const piece of pieces)for(let n=2;n<piece.length;n++)for(const p of [piece[0],piece[n-1],piece[n]]){position.push(p[0],p[1],p[2]);uv.push(p[3]+turned/4,p[4]);}
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map}));mesh.name='WingSky';group.add(mesh);
@@ -566,7 +592,9 @@ export function showWings(zone,eye){
     const wing=zone.wings[i],[x1,z1,x2,z2]=wing.rect;
     const parts=wing.through?wing.through[0]?.length?wing.through:[wing.through]:[];
     let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4||parts.some(([a,b,c,d])=>eye.x>a&&eye.x<c&&eye.z>b&&eye.z<d);
+    // Where the floor simply goes on there is no doorway to look through; such a room says itself from where it is seen.
     for(const o of seen?[]:wing.openings){
+      if(o.free&&wing.through)continue;
       const along=o.axis==='x',far=((along?eye.z:eye.x)-o.outer)*-o.inside,aside=Math.abs((along?eye.x:eye.z)-o.center)-o.width/2;
       if(far>-.5&&aside<.6+Math.max(0,far)*4.6){seen=true;break;}
     }

@@ -31,6 +31,7 @@ for(const id of FLOORS){
     }
     assert.deepEqual(gaps,[],`${id} ${wing.name}: nothing is drawn in these directions`);
     // The night stays outside: none of it hangs in a room.
+    if(wing.under){assert.ok(zone.wings.find(w=>w.id===wing.under)?.group.getObjectByName('WingSky'),`${wing.name}: whose night`);continue;}
     const sky=wing.group.getObjectByName('WingSky');assert.ok(sky,`${wing.name} has a night`);
     const at=sky.geometry.attributes.position,inside=[],mid=new THREE.Vector3(),v=new THREE.Vector3();
     for(let i=0;i<at.count;i+=3){mid.set(0,0,0);for(let k=0;k<3;k++)mid.add(v.fromBufferAttribute(at,i+k));mid.divideScalar(3).applyMatrix4(sky.matrixWorld);

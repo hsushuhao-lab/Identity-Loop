@@ -1,5 +1,5 @@
-// AdminHall.js - the third floor round its glass classroom: the wall of the chief residents, the way to 316, the
-// corner before the library. The rooms themselves are in WingRooms.js and ActivityRooms.js.
+// AdminHall.js - the third floor before and beside its classroom: the wall of the chief residents along the passage to
+// the library, the way to 316. The rooms themselves are in WingRooms.js, ActivityRooms.js and TeachingRooms.js.
 import * as K from './WingKit.js';
 import {stand,hang,framed} from './CorridorKit.js';
 import {FLOOR_CORNERS,SKELETON} from '../world/shared/FloorSkeleton.js';
@@ -27,7 +27,7 @@ export function adminHall(zone){
   framed(zone,'night-prints',{x:STONE,z:-3.7,yaw:H,w:.80,h:.80,cell:[2,2,1],name:'Admin_Pine'});
   // Before the classroom, what is taught with in it.
   foyerPieces(zone,'first_campus_3f');
-  // North side, past 302; and the west wall of the foyer.
-  framed(zone,'patrol-ridge',{x:-13.55,z:NORTH,w:1.7,h:.85,name:'Admin_Ridge'});stand(zone,'seat-n',bench,-9.4,-7.45,P);
+  // At the back of the classroom, left of 302; and the west wall of the foyer.
+  framed(zone,'patrol-ridge',{x:-13.55,z:NORTH,w:1.7,h:.85,name:'Admin_Ridge'});
   framed(zone,'reservoir-dusk',{x:ox-8+.125,y:1.66,z:oz+1.72,yaw:H,w:1.32,h:.44,name:'Admin_Dusk'});
 }

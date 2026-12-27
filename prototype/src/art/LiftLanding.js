@@ -13,7 +13,7 @@ const H=Math.PI/2,SEATS={first_campus_5f:[[-5.05,-5.65,0],[6.84,-5.65,0]],first_
 const BOARDS={first_campus_5f:[-2.72,-5.746,0],first_campus_7f:[-7.746,-1.62,H]};
 const headings={
   first_campus_1f:'掛號大廳　／　警衛台',first_campus_2f:'急診檢傷　／　201・202 門診',
-  first_campus_3f:'316 總醫師辦公室・文史館',first_campus_4f:'護理站　／　401 – 409',
+  first_campus_3f:'↑　晨會教室　　圖書室・316・文史館　→',first_campus_4f:'護理站　／　401 – 409',
   first_campus_5f:'←　手術　　加護病房　　洗腎　→',first_campus_7f:'←　值班室　　交誼廳　　配膳間　→',
   first_campus_8f:'院史展　／　跨院天橋',second_campus_1f:'夜間出入口　／　警衛台',
   second_campus_5f:'護理站　／　五樓病房',second_campus_2f:'連通道　／　監控室 202',phantom_6f:'臨床技能中心',
@@ -136,7 +136,7 @@ export function dressLanding(zone,id){
       c.fillStyle='#d8cc9e';c.fillRect(0,0,173,136);
       c.textAlign='center';c.fillStyle='#263630';c.font='bold 79px serif';c.fillText(id.match(/_(\d)f/)?.[1]+'F',86,96);
       c.fillStyle='#ede4c6';c.font='bold 59px sans-serif';c.fillText(text,557,89,690);
-      c.font='bold 80px sans-serif';if(id!=='first_campus_5f')c.fillText('↑',948,92);
+      c.font='bold 80px sans-serif';if(!/[←→]/.test(text))c.fillText('↑',948,92);
     }),2.78,.373,0,0,.077);
     face(header,printed(768,104,c=>{
       c.fillStyle=second?'#572f28':'#123b38';c.fillRect(0,0,768,104);

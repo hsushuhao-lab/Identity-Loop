@@ -88,6 +88,7 @@ const SIGNS=[
   ['what comes out of it',/^飲水機$/],
   ['the storeys beside the model of the hospital: one of the eight has nothing on it; the plate of the iron lung',/^8F7F5F4F3F2F1F$|^鐵肺民國四十八年小兒麻痺病房停用後移交院史館$/],
   ['the chief residents on the third floor, the last frame without one; the pictures of the eighth floor',/^總醫師民國八十([四五六]年|七年照片未送)$|^(山谷壁畫原稿一樓磁磚牆依此燒製|吊裝天橋兩院之間，六十公尺|舊禮堂坐滿的那一次)$/],
+  ['the third floor: what hangs behind the door of the library, the charts of the classroom',/^圖書室閱覽到晚上九點。夜裡還書，投進箱子。$|^新書架《急性處置手冊》第四版《病歷書寫》《夜班》（已借出）$|^(脊椎|心臟)$/],
   ['which desk does what',/掛號|批價|領藥|門診藥局|門診診間|請先取號|看診中|看診號|自動報到|夜間候位|過號重播|候診|正門|夜間門診|急診檢傷與護理站|急診醫學部|警衛|管制|監控室|總醫師辦公室|行政辦公室|夜間寄物室|寄物卡|家屬等候處|車輛封存區|兩院區地下|臨床技能中心|值勤聯絡|調度室|工務電梯|逃生門|封存|覆核|出院章移交簿|後勤|CHINGLING|急診初診／視檢|到院先報姓名|檢傷櫃台|急診醫師診療研究室|^0\d留觀床$|行政課|值勤名冊|夜班志工|工務專用/],
   ['who may pass, who signs, who was asked',/姓名|名牌|名條|全名|名字|簽名|本人|手圈|不詳|核對|身分|登記|留觀不過夜|去處|無病人|三十二床|備鑰|鑰匙/],
   ['that night, on paper',/^曇花四樓409認養人：$|0217|0409|409-A|409整修|環境消毒|1998|094|第三版|夜班合照|不詳男|評鑑|五樓一聲|說明會|座位|阿福伯|不列入|今日值班|值勤補登|2117|21:17|值班提醒|三樓醫療行政|每週一重設|每日往返|天橋落成|空白|輪椅|晨會|胸悶|陳怡君|出院單|風道驗收|風扇|聽診器|祝守恆|EMERGENCY/],

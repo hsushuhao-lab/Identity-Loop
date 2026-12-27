@@ -112,10 +112,10 @@ export function verge(which) {
     // The consulting rooms reach out to z -19 between x 4.6 and 12.8: no trunk grows through them.
     for(const [x,z,h] of [[-20,-15.5,-4],[2.4,-21,-3],[18.6,-16.5,-5],[33,-6,-4],[34,5.8,-3],[41,8,-5]])pine(x,z,h,2.3);
   }else if(which==='office'){
-    // West of the corridor windows the floor itself reaches out to z -14.5: nothing grows and no line runs there.
-    line([[1.2,-17,2.6],[8.6,-10.2,2.8],[21,-13,2.3]]);
-    // The archive projects beyond the corridor windows. Keep its pine on the far bank.
-    for(const [x,z,h] of [[2.7,-9.6,3.3],[5.6,-16,1.65],[9.25,-7.9,3.47],[14,-17,2.26],[18.3,-12.5,4]])pine(x,z,h,2.6);
+    // West of the corridor windows the floor reaches out to z -18.6, and the library to -20.6 as far as x 20.6: the line
+    // runs behind it. Two small pines stand in the yard before the windows, the others beyond the building.
+    line([[-9,-24.6,2.6],[8.6,-23.4,2.8],[27,-22,2.3]]);
+    for(const [x,z,h,wide] of [[3.2,-6.1,3.3,1.5],[10.4,-6.0,3.5,1.5],[-5.4,-25.5,1.65,2.6],[14,-26,2.26,2.6],[26.4,-14,4,2.6]])pine(x,z,h,wide);
   }else{
     // The 8F lift lobby projects beyond the gallery windows. Clear its outer wall with both wires.
     line([[-3,which==='gallery'?14.5:9,2.7],[16,8.5,2.85],[34.7,10,2.37],[51,9,2.8],[68,11,2.2]]);

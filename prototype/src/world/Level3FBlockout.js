@@ -4,11 +4,10 @@ import {hospitalKey} from '../art/HospitalKey.js';
 import * as THREE from 'three';
 import {createAnnieArt} from '../art/AnnieArt.js';
 import { getMaterials, materialForSurface } from '../art/MaterialRegistry.js';
-import { applyExteriorTime } from '../art/CampusBackdrop.js';
 import {buildLegacyArchiveTerminal} from '../art/LegacyTerminalArt.js';
 import { fitDutyDoorGlass } from '../art/PatrolGallery.js';
 
-const ROOM_302_AT=-11;
+export const ROOM_302_AT=-11;
 
 export class Level3FBlockout {
   constructor(scene) {
@@ -23,7 +22,6 @@ export class Level3FBlockout {
     this.workstationMesh = null;
 
     this.initMaterials();
-    this.buildEnvironment();
     this.buildElevatorLobby();
     this.buildOffice302();
     this.buildCorridor();
@@ -78,32 +76,6 @@ export class Level3FBlockout {
       new THREE.Vector3(x + halfW, y + halfH, z + halfD)
     ));
     return mesh;
-  }
-
-  buildEnvironment() {
-    // Softer dusk backdrop with a readable gradient instead of a flat orange slab.
-    const skyCanvas = document.createElement('canvas');
-    skyCanvas.width = 1024;
-    skyCanvas.height = 512;
-    const ctx = skyCanvas.getContext('2d');
-    const skyTexture = new THREE.CanvasTexture(skyCanvas);
-    skyTexture.colorSpace = THREE.SRGBColorSpace;
-    const skyGeo = new THREE.PlaneGeometry(60, 20);
-    const skyMat = new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.DoubleSide });
-    const sky = new THREE.Mesh(skyGeo, skyMat);
-    sky.name='Campus story sky';
-    sky.userData.paintStorySky=(palette,phase)=>{
-      const top=`#${palette.zenith.toString(16).padStart(6,'0')}`,bottom=`#${palette.horizon.toString(16).padStart(6,'0')}`;
-      const grad=ctx.createLinearGradient(0,0,0,512);grad.addColorStop(0,top);grad.addColorStop(.7,bottom);grad.addColorStop(1,phase==='DEEP_NIGHT'?'#080d15':bottom);
-      ctx.fillStyle=grad;ctx.fillRect(0,0,1024,512);
-      if(phase!=='DEEP_NIGHT'){ctx.fillStyle=phase==='DAWN'?'rgba(255,226,194,.18)':'rgba(255,230,200,.14)';ctx.beginPath();ctx.arc(820,150,54,0,Math.PI*2);ctx.fill();}
-      ctx.fillStyle=phase==='DEEP_NIGHT'?'rgba(2,5,9,.82)':'rgba(48,59,66,.42)';
-      for(let i=0;i<7;i++)ctx.fillRect(40+i*150,340-(i%3)*18,100,180+(i%2)*28);
-      skyTexture.needsUpdate=true;
-    };
-    sky.position.set(0, 5, -16);
-    this.scene.add(sky);
-    applyExteriorTime(sky);
   }
 
   buildElevatorLobby() {

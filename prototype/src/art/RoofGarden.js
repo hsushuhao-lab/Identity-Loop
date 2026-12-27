@@ -373,8 +373,9 @@ function live(w,seat){
   };
   pose();
   /** The seat goes to and fro as long as nobody is near it. */
+  const swing=new THREE.Vector3();
   w.tick=(dt,{eye,calm=false}={})=>{
-    const [gx,gz]=w.shift||[0,0],alone=!eye||Math.hypot(eye.x-gx-seat.position.x,eye.z-gz-seat.position.z)>2.7;
+    const alone=!eye||(seat.getWorldPosition(swing),Math.hypot(eye.x-swing.x,eye.z-swing.z)>2.7);
     sway=THREE.MathUtils.damp(sway,calm?0:alone?1:0,alone?.5:1.6,dt);if(!calm)time+=dt;pose();
   };
 }

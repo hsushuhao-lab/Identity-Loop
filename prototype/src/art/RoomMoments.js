@@ -67,7 +67,7 @@ function glow(root,key,w,h,draw,wide,tall,x,y,z,yaw=0,pitch=0){
 }
 const lit=(mesh,level)=>{mesh.visible=level>.01;mesh.material.opacity=clamp(level);};
 const grey=(c,w,h,n,a)=>{for(let i=0;i<n;i++){const v=60+(i*37)%150;c.fillStyle=`rgba(${v},${v+8},${v+4},${a})`;c.fillRect((i*53)%w,(i*29)%h,3+i%7,1+i%2);}};
-const near=({zone,shift=[0,0]},name,x,z)=>{let best=null,least=1.2;x+=shift[0];z+=shift[1];zone.zoneGroup.traverse(o=>{if(o.name!==name)return;const p=o.getWorldPosition(new THREE.Vector3()),d=Math.hypot(p.x-x,p.z-z);if(d<least){least=d;best=o;}});return best;};
+const near=({zone,place},name,x,z)=>{let best=null,least=1.2;if(place)[x,z]=place.at(x,z);zone.zoneGroup.traverse(o=>{if(o.name!==name)return;const p=o.getWorldPosition(new THREE.Vector3()),d=Math.hypot(p.x-x,p.z-z);if(d<least){least=d;best=o;}});return best;};
 const corridorPicture=(c,w,h,plate)=>{
   c.fillStyle='#1b2a28';c.fillRect(0,0,w,h);c.fillStyle='#2f4440';c.beginPath();c.moveTo(0,0);c.lineTo(w*.38,h*.34);c.lineTo(w*.38,h*.70);c.lineTo(0,h);c.fill();c.beginPath();c.moveTo(w,0);c.lineTo(w*.62,h*.34);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();
   c.fillStyle='#55685f';c.beginPath();c.moveTo(0,h);c.lineTo(w*.38,h*.70);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();c.fillStyle='#8a9a86';c.fillRect(w*.39,h*.30,w*.22,h*.42);c.fillStyle='#0e1716';c.fillRect(w*.415,h*.40,w*.17,h*.31);

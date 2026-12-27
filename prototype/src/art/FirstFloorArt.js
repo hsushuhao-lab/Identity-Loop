@@ -55,14 +55,12 @@ export function applyFirstFloorArt(level) {
   box(-6.10,.18,-14.15,.32,.36,.30,m.wallDark);
   box(-3.72,1.28,-14.33,.26,.34,.10,m.wall);
 
-  // Wall clock and fire/evacuation notice make the lobby read as a staffed hospital space.
+  // The clock of the classroom, between its two windows.
   const clockFace=new THREE.Mesh(new THREE.CircleGeometry(.30,32),new THREE.MeshStandardMaterial({color:0xf3f0e6,roughness:.9}));
-  clockFace.position.set(-15.87,2.25,-5.4);clockFace.rotation.y=Math.PI/2;root.add(clockFace);
+  clockFace.position.set(-15.87,2.25,-3.43);clockFace.rotation.y=Math.PI/2;root.add(clockFace);
   for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
-    const tick=new THREE.Mesh(new THREE.BoxGeometry(.025,.09,.012),m.wallDark);tick.position.set(-11.75,2.25+Math.cos(a)*.21,.55+Math.sin(a)*.21);tick.rotation.y=Math.PI/2;root.add(tick);
+    const tick=new THREE.Mesh(new THREE.BoxGeometry(.025,.09,.012),m.wallDark);tick.position.set(-15.862,2.25+Math.cos(a)*.21,-3.43+Math.sin(a)*.21);tick.rotation.y=Math.PI/2;root.add(tick);
   }
-  box(-11.78,1.45,-1.05,.045,1.15,1.65,m.floorWood);
-  box(-11.75,1.45,-1.05,.025,1.05,1.55,m.wall);
   // 302 puzzle bulletin is authored by Level3FBlockout so art overlays cannot cover the interactive case.
   // Low filing units sit inside the existing desk footprint.
   asset('storageCabinet',6.75,0,6.2,[.8,.39,1.8],Math.PI);

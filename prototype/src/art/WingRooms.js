@@ -17,6 +17,7 @@ import {installMoments} from './RoomMoments.js';
 import {salon} from './Salon.js';
 import {court,kitchen,musalla,readingRoom,roofGarden,therapyRooms} from './ActivityRooms.js';
 import {groundClinics,upperClinics} from './ClinicRooms.js';
+import {classroomBack,libraryDoor} from './TeachingRooms.js';
 import {fifthFloor} from './FifthFloor.js';
 import {seventhFloor} from './SeventhFloor.js';
 
@@ -157,8 +158,11 @@ function radiology(zone){
 }
 
 function teachingFloor(zone){
-  addWing(zone,{id:'3f_library',name:'醫學圖書室',shift:[-4,0],rect:[-21.6,-7.4,-12.22,3.28],openings:[{axis:'z',at:-12,center:-2.6,width:1.25}],
-    sign:{title:'醫學圖書室',width:1.35},floor:'floor',dado:0x5a4636,
+  // Both rooms of the library stand north of the corridor, where the ward has its last rooms; drawn, they lie west of the
+  // hall. The door is at the end of the passage beside the classroom, and what lies behind it is the library already.
+  libraryDoor(zone);
+  addWing(zone,{id:'3f_library',name:'醫學圖書室',turn:2,shift:[20.81,-13],rect:[-21.6,-7.4,-12.22,3.28],openings:[{axis:'z',at:-12,center:-5.0,width:3.0,height:2.7}],
+    through:[-3.6,-14.6,-.8,1.6],floor:'floor',dado:0x5a4636,
     lamps:[{x:-14.3,z:1.0,y:2.1,color:0xffd29a,power:13,reach:7.5},{x:-18.2,z:-2.8,color:0xd9dcc4,power:13,reach:9}],
     tubes:[[-18.4,-2.8],[-14.2,-4.0]],point:[-14.2,1.7,-2.7],
     furnish(w){
@@ -182,16 +186,17 @@ function teachingFloor(zone){
         '院內印的緊急操作手冊，書背已經脫線。攤開的那一頁印著三個數字，用粗框框住。',
         '頁邊有人用鉛筆畫了一個問號，又寫：「這一頁舊了。新的寫在報修單上。」\n\n書是印的，問號是手寫的。')});
       w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-14.3,3.1,P);w.put('plant-tall-money-1',K.plantTall('money',1),-12.65,2.8);
-      w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-12.245,1.65,-4.35,-H);
+      w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-12.245,1.65,-2.72,-H);
       w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-12.245,1.72,1.25,-H);
     }});
   readingRoom(zone);
-  // The glass box in the middle of the floor. Its blackboard hangs on the one wall of stone.
-  addWing(zone,{id:'3f_classroom',name:'晨會教室',shift:[-27.3,-8.46],rect:[14.78,1.44,23.82,9.88],shared:['north','south','west','east'],through:[-16.2,-14.8,0.2,11.7],
+  // The whole west side of the floor, from the glass front to the last wall. Its blackboard hangs on the wall of stone.
+  addWing(zone,{id:'3f_classroom',name:'晨會教室',shift:[-27.3,-8.46],rect:[11.41,-5.93,23.79,9.88],shared:['north','south','west','east'],through:[-16.2,1.2,0.2,11.7],
     openings:[{axis:'x',at:9.96,center:19.3,width:2.4}],sign:{title:'晨會教室',width:1.7},floor:'floor',dado:0x4f6b60,
-    lamps:[{x:20.2,z:5.6,color:0xe6e2c8,power:15,reach:8.5}],tubes:[[18.6,5.6],[21.8,5.6]],point:[19.3,1.7,8.8],
+    lamps:[{x:17.6,z:2.2,color:0xe6e2c8,power:26,reach:14}],tubes:[[14.6,5.6],[18.6,5.6],[21.8,5.6],[14.6,-2.4],[20.0,-2.4]],point:[19.3,1.7,8.8],
+    cells:[[11.3,1.6,23.9,10],[11.3,-6,23.9,1.6]],
     furnish(w){
-      for(const x of [16.4,17.5,18.6])for(const z of [2.55,3.45,4.35,6.3,7.2])w.put('tablet-chair',K.tabletChair,x,z,H,{pad:-.03});
+      for(const x of [13.1,14.2,15.3,16.4,17.5,18.6])for(const z of [2.55,3.45,4.35,6.3,7.2])w.put('tablet-chair',K.tabletChair,x,z,H,{pad:-.03});
       w.put('projector',K.projector,21.75,5.95,H);w.put('lectern',K.lectern,22.75,3.25,-H);
       w.put('screen',s=>{
         s.box(0,2.72,0,2.5,.09,.09,0x2c3532);s.box(0,1.75,0,2.3,1.85,.012,0xe4e0cc);s.box(0,.81,0,2.36,.035,.03,0x2c3532);s.box(0,1.75,.008,2.0,1.45,.004,0xcfd6c2);
@@ -207,6 +212,7 @@ function teachingFloor(zone){
         '下面有另一行，字比較重：「誰問過本人？」\n\n底下沒有人回答。')});
       w.put('board-frame',s=>{for(const y of [-.53,.53])s.box(0,1.62+y,0,2.35,.05,.05,0x76543b);for(const x of [-1.15,1.15])s.box(x,1.62,0,.05,1.1,.05,0x76543b);s.box(0,1.07,.05,2.3,.025,.1,0x76543b);for(let i=0;i<4;i++)s.box(-.6+i*.35,1.09,.05,.08,.016,.016,i%2?0xe3c58a:0xd9d8c9);},23.74,4.05,-H,loose);
       w.put('coat-stand',K.coatStand,15.25,9.4,0,{pad:-.05});w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),23.35,9.4);
+      classroomBack(w);
     }});
 }
 

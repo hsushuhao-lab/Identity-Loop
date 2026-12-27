@@ -2,6 +2,7 @@
 // therapy rooms, the covered court, the garden on the roof, the Muslim prayer room and the
 // reading end of the library. Furniture from ActivityKit.js and WingKit.js; what answers when it
 // is tried stands in RoomMoments.js.
+import * as THREE from 'three';
 import {addWing} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import * as A from './ActivityKit.js';
@@ -103,7 +104,16 @@ export const sky=()=>night??=Object.assign(printed(2048,1024,c=>{
   for(const [y,h,tone,k] of [[668,30,'#162c35',1],[692,20,'#0f2027',2],[722,12,'#0a1619',3]]){c.fillStyle=tone;c.beginPath();c.moveTo(0,1024);for(let x=0;x<=2048;x+=8){const a=x/2048*Math.PI*2;c.lineTo(x,y-h*(.5*Math.sin(a*3+k)+.35*Math.sin(a*7+k*2)+.18*Math.sin(a*17+k)+.07*Math.sin(a*61)));}c.lineTo(2048,1024);c.fill();}
   for(let i=0;i<260;i++){const x=(i*127+i*i*3)%2048,dense=.5+.5*Math.sin(x/2048*Math.PI*4+1);if((i*7)%10/10>dense)continue;c.fillStyle=i%6?'#e3a95a':'#d6e2d8';c.globalAlpha=.35+.06*(i%9);c.fillRect(x,714+(i*29)%44,2.2,1.8);}
   for(let i=0;i<34;i++){c.fillStyle='#f0c070';c.globalAlpha=.7;c.fillRect(900+i*21,742+18*Math.sin(i*.35),2.6,2.4);}c.globalAlpha=1;
-}),{userData:{sharedAsset:true}});
+  otherHouse(c);
+}),{userData:{sharedAsset:true},wrapS:THREE.RepeatWrapping});
+/** East, a quarter of the way round: the second campus, five storeys on the hillside, nearly all of it dark. */
+function otherHouse(c){
+  const x=424,w=176,storey=26,ground=735,top=ground-storey*5;
+  c.fillStyle='#0b161a';c.beginPath();c.moveTo(x-60,ground+16);c.lineTo(x-20,ground-4);c.lineTo(x+w+30,ground-4);c.lineTo(x+w+90,ground+22);c.fill();
+  c.fillStyle='#101d22';c.fillRect(x,top,w,storey*5+6);c.fillStyle='#16262c';c.fillRect(x+118,top-storey*.8,40,storey*.8);c.fillStyle='#1f3239';c.fillRect(x-3,top-3,w+6,4);
+  for(let r=0;r<5;r++)for(let i=0;i<13;i++){const lit=i===6?'#5f8574':r===0&&(i===3||i===4)?'#e0b061':r===3&&i===10?'#9a8a58':null;c.fillStyle=lit||(((i*7+r*5)%9)<2?'#1d3037':'#0a1316');c.fillRect(x+8+i*12.8,top+7+r*storey,7.4,12);}
+  c.fillStyle='#d2472f';c.beginPath();c.arc(x+138,top-storey*.8-5,2.2,0,7);c.fill();
+}
 export function roofGarden(zone){
   addWing(zone,{id:'8f_garden',name:'空中花園',shift:[-3,-9.3],mass:[[-16.05,12.4,6,22.85]],rect:GARDEN.rect,openings:[{axis:'z',at:-16,center:6.6,width:1.7}],parapet:['west','south'],sky:sky(),
     sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,6.6],cells:[[-28.6,3.5,-22.3,13.2],[-22.3,3.5,-16,13.2]],lamps:GARDEN.lamps,furnish:w=>furnishGarden(w,sky())});
@@ -133,7 +143,7 @@ export function court(zone){
 
 // ---- first campus, third floor: the far end of the library --------------------------------------------------------
 export function readingRoom(zone){
-  addWing(zone,{id:'3f_reading',name:'圖書室閱覽區',parent:'3f_library',shift:[-4,0],rect:[-33.4,-7.4,-21.82,3.28],shared:['east'],openings:[{axis:'z',at:-21.72,center:-2.55,width:3.0,height:2.7}],
+  addWing(zone,{id:'3f_reading',name:'圖書室閱覽區',parent:'3f_library',turn:2,shift:[42.21,-13],rect:[-33.4,-7.4,-21.82,3.28],shared:['east'],openings:[{axis:'z',at:-21.72,center:-2.55,width:3.0,height:2.7}],
     sign:{title:'閱覽區',width:1.35},floor:'floor',dado:0x5a4636,point:[-26.6,1.7,-1.2],
     lamps:[{x:-28.6,z:-2.2,color:0xffd9a6,power:20,reach:10}],tubes:[[-23.4,-2.6],[-28.9,-4.75],[-28.9,.35]],furnish:shelvesAndTables});
 }

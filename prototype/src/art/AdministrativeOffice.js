@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {face,printed} from './LiftLanding.js';
+import {ROOM_302_AT} from '../world/Level3FBlockout.js';
 
 const wood=0x684631,trim=0xc39557,steel=0x3b514c,paper=0xe9d4a5;
 function ledgerShelf(s){
@@ -80,7 +81,8 @@ export function furnishAdministration(zone){
   screen.name='AdminDesk_RosterTerminal';
 
   // Keep the numbered deposit drawer clear of the desk lamp and paperwork.
-  bulletin(room,-9.4,1.89,-7.354,'夜間寄物室　／　逾期未領');
+  // Drawn where 302 was planned, like the room itself (Level3FBlockout.js), and moved with it.
+  bulletin(room,-9.4,1.89,-7.354+ROOM_302_AT,'夜間寄物室　／　逾期未領');
   addModel(room,'deposit-worktop',s=>{
     light(s,-9.98,.82,-6.51);
     for(let i=0;i<4;i++){
@@ -93,6 +95,6 @@ export function furnishAdministration(zone){
       s.box(-8.72,y,-5.84,.58,.146,.014,wood);
       s.box(-8.895,y,-5.82,.11,.019,.028,trim);
     }
-  });
-  deskLight(room,-9.98,.82,-6.51);
+  }).position.z=ROOM_302_AT;
+  deskLight(room,-9.98,.82,-6.51+ROOM_302_AT);
 }
