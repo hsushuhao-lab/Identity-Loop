@@ -602,6 +602,11 @@
       "file": "remaster/person-xiaoman.glb",
       "bytes": 264368,
       "sha256": "2a5feb14c0ac81760046f0904eef3e93bb32654a1902f325f9f7f6e81e6c9019"
+    },
+    {
+      "file": "remaster/person-xiaoman-body.glb",
+      "bytes": 461540,
+      "sha256": "2ee956ef2498b9db7c79f5063351e3f298d8e777d0f9dcec3a96309cdb08a70a"
     }
   ]
 }

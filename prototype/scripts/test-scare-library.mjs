@@ -11,6 +11,7 @@ import {
 } from '../src/art/ScareLibrary.js';
 import { prepareAnnie, STAGED_SCARE_IDS, liftInReach, stageScare } from '../src/art/ScareStagings.js';
 import { NightScareDirector } from '../src/art/NightScareDirector.js';
+import { realPeople } from './real-models.mjs';
 
 function seededRandom(seed) {
   let state = seed >>> 0;
@@ -25,6 +26,9 @@ function seededRandom(seed) {
 
 const ALL_CAPS = new Set(['guard', 'torch', 'lift']);
 const FLOOR = 'first_campus_4f';
+// 小滿 stands there herself in three of them, and none of the three takes place without her model.
+for (const id of ['corridor_lunge', 'false_turn', 'torch_face']) assert.equal(stageScare(id, buildHall().env), null, id + ' waits for her model');
+await realPeople();
 
 test('catalogue offers at least eight distinct staged scares, each with data the scheduler can read', () => {
   assert.deepEqual([...SCARE_PHASES], ['precursor', 'payoff', 'aftermath']);
@@ -230,7 +234,7 @@ function scareNodes(zoneGroup) {
 }
 
 function focusOf(staging) {
-  const actor = staging.figure?.root || staging.gurney?.root || staging.chair?.root || staging.annie;
+  const actor = staging.figure?.root || staging.gurney?.root || staging.chair?.root || staging.annie || staging.stool;
   if (actor) return actor.getWorldPosition(new THREE.Vector3());
   return staging.anchor ? staging.anchor.clone() : staging.root.getWorldPosition(new THREE.Vector3());
 }
@@ -253,7 +257,7 @@ function playThrough(id, hall, { seconds = 70 } = {}) {
 
   const dt = 1 / 30;
   const phases = ['precursor'];
-  let closest = Infinity, lowestActor = Infinity, alive = true, turnedAway = 0, t = 0;
+  let closest = Infinity, lowestActor = Infinity, alive = true, turnedAway = 0, t = 0, held = 0;
   const behindYaw = { x: 0, z: 10 };
   for (; t < seconds && alive; t += dt) {
     const focus = focusOf(staging);
@@ -284,10 +288,16 @@ function playThrough(id, hall, { seconds = 70 } = {}) {
     if (phases.at(-1) !== staging.phase) phases.push(staging.phase);
     track();
     // Anything solid the staging shows must stand on the floor and keep its distance.
-    for (const actor of [staging.figure?.root, staging.gurney?.root, staging.chair?.root, staging.annie]) {
+    for (const actor of [staging.figure?.root, staging.gurney?.root, staging.chair?.root, staging.annie, staging.stool]) {
       // Handed over to the floor it is furniture itself.
       if (!actor || !actor.visible || hall.zone.leftStanding?.some(t => t.object === actor)) continue;
       const p = actor.getWorldPosition(new THREE.Vector3());
+      if (staging.figure?.way === 'held' && actor === staging.figure.root) {
+        // In the player's arms: at the height of the eyes, before them, and for no longer than a breath.
+        held += dt; const eye = env.camera.position, f = env.camera.getWorldDirection(new THREE.Vector3());
+        assert.ok(Math.abs(p.y + staging.figure.eyeHeight - eye.y) < .08, 'her eyes are level with yours'); assert.ok(Math.hypot(p.x - eye.x, p.z - eye.z) < .55 && (p.x - eye.x) * f.x + (p.z - eye.z) * f.z > .3, 'before your face');
+        assert.ok(held < 1.6, 'she is held for ' + held.toFixed(2) + ' s'); continue;
+      }
       lowestActor = Math.min(lowestActor, p.y);
       assert.ok(Math.abs(p.y) < 1e-6, id + ' actor stands on the floor, y=' + p.y);
       assert.ok(!controller.checkCollision(p.x, p.z), id + ' actor is not inside a wall at ' + p.x.toFixed(2) + ',' + p.z.toFixed(2));
@@ -297,7 +307,7 @@ function playThrough(id, hall, { seconds = 70 } = {}) {
   const endedAfter = t;
   staging.dispose();
   staging.dispose();
-  return { staging, phases, closest, lowestActor, endedAfter, turnedAway, resources, log };
+  return { staging, phases, closest, lowestActor, endedAfter, turnedAway, resources, log, held };
 }
 
 test('Annie stands behind the player without a sound, is only found by looking round, and never moves while she is seen', async () => {
@@ -332,7 +342,7 @@ test('every staging runs precursor, payoff and aftermath in a hall, keeps its di
     assert.equal(hall.log.lamps.at(-1), 1, id + ' hands the lights back at full level');
     assert.ok(hall.log.cues.length > 0, id + ' is heard as well as seen');
     assert.equal(scareNodes(hall.zoneGroup).length, 0, id + ' leaves no node of its own in the zone');
-    const thing = { gurney_pass: 'gurney', wheelchair_turn: 'chair', screen_riser: 'screen', annie_behind: 'annie' }[id];
+    const thing = { gurney_pass: 'gurney', wheelchair_turn: 'chair', screen_riser: 'screen', annie_behind: 'annie', torch_face: 'stool' }[id];
     if (thing) {
       // A thing does not vanish. It stands where it stopped, as solid as the rest of the furniture.
       const [left, ...more] = hall.zone.leftStanding; assert.equal(left.kind, thing); assert.equal(more.length, 0);
@@ -348,11 +358,15 @@ test('every staging runs precursor, payoff and aftermath in a hall, keeps its di
     }
     // Nothing left behind: scene graph, colliders, GPU resources, lamp level.
     assert.equal(scareNodes(hall.zoneGroup).length, 0, id + ' leaves no node in the zone');
-    assert.equal(hall.zoneGroup.children.length, before, id + ' restores the zone group');
+    // 小滿 leaves the prints of wet feet, and nothing else: one mesh, flat on the floor, that nobody walks into or picks up.
+    const wet = hall.zoneGroup.children.filter(o => o.name === 'WetPrints'), child = !!run.staging.figure;
+    assert.equal(wet.length, child ? 1 : 0, id + ' prints'); if (child) { const b = new THREE.Box3().setFromObject(wet[0]); assert.ok(b.min.y > 0 && b.max.y < .012 && wet[0].geometry.drawRange.count >= 12); assert.equal(hall.zone.wetPrints, wet[0]); }
+    assert.equal(hall.zoneGroup.children.length, before + wet.length, id + ' restores the zone group');
     assert.equal(hall.zone.colliders.length, collidersBefore, id + ' adds no collider');
     assert.equal(hall.zone.interactables.length, 0, id + ' adds nothing to the E ray');
-    const total = run.resources.geometries.size + run.resources.materials.size;
-    assert.ok(total > 0);
+    // Her shape is read once and shared by every one of her: it stays for the next time.
+    const total = [...run.resources.geometries].filter(g => !g.userData.sharedAsset).length + run.resources.materials.size;
+    assert.ok(total > 0); if (child) assert.ok(run.resources.geometries.size > 9 && [...run.resources.geometries].every(g => g.userData.sharedAsset));
     assert.equal(run.resources.disposed, total, id + ' disposes every geometry and material exactly once');
     assert.equal(hall.log.lamps.at(-1), 1, id + ' hands the lights back at full level');
     assert.ok(hall.log.cues.length > 0, id + ' is heard as well as seen');
@@ -411,7 +425,7 @@ test('light-failing stagings flash slower than three times a second, and not at 
     lamps.forEach((level, i) => { const dark = level < 0.5; if (dark && !wasDark) starts.push(i * dt); wasDark = dark; });
     return starts;
   };
-  for (const id of ['corridor_lunge', 'shadow_rush', 'phone_blackout', 'false_turn']) {
+  for (const id of ['corridor_lunge', 'shadow_rush', 'phone_blackout', 'false_turn', 'torch_face']) {
     for (const reduced of [false, true]) {
       const hall = buildHall({ reduced, seed: 21 });
       const run = playThrough(id, hall);
@@ -431,7 +445,7 @@ test('light-failing stagings flash slower than three times a second, and not at 
 });
 
 test('props never pop into plain view: they arrive inside one dip of the lights', () => {
-  for (const id of ['wheelchair_turn', 'shadow_rush', 'glass_double', 'screen_riser', 'corridor_lunge', 'phone_blackout']) {
+  for (const id of ['wheelchair_turn', 'shadow_rush', 'glass_double', 'screen_riser', 'corridor_lunge', 'phone_blackout', 'torch_face']) {
     for (const reduced of [false, true]) {
       const hall = buildHall({ reduced, seed: 31 });
       const staging = stageScare(id, hall.env);
@@ -459,7 +473,10 @@ test('props never pop into plain view: they arrive inside one dip of the lights'
 
 test('no door comes out of a wall any more; the shadow stands far off, is seen, and is in front of the face in less than a second', () => {
   assert.equal(stageScare('door_face', buildHall().env), null);assert(!SCARE_CATALOG.some(entry => entry.id === 'door_face'));
-  const hall = buildHall({ seed: 12 }), staging = stageScare('shadow_rush', hall.env), eye = hall.controller.position, d = p => Math.hypot(p.x - eye.x, p.z - eye.z);
+  // Her face looks out of it; for whoever has called her father for her it is nobody's, as it was painted.
+  for (const gentle of [false, true]) {
+  const hall = buildHall({ seed: 12 }); hall.env.gentle = gentle;
+  const staging = stageScare('shadow_rush', hall.env), eye = hall.controller.position, d = p => Math.hypot(p.x - eye.x, p.z - eye.z); assert.equal(!!staging.head, !gentle);
   assert.ok(staging);const first = d(staging.at);assert.ok(first > 4.7, 'it starts at ' + first.toFixed(1) + ' m');
   let t = 0, went = null, struck = null, last = first, shown = 0;
   while (staging.update(1 / 60) && t < 20) {
@@ -470,8 +487,9 @@ test('no door comes out of a wall any more; the shadow stands far off, is seen, 
     if (staging.struck) struck ??= t;
     if (staging.face.visible) { shown += 1 / 60; const f = staging.face.position; assert.ok(Math.hypot(f.x - eye.x, f.y - hall.camera.position.y, f.z - eye.z) < 1.15, 'in front of the eyes'); }
   }
-  assert.ok(went > .5, 'there is a moment to see it');assert.ok(struck - went < .7, 'the rush takes ' + (struck - went).toFixed(2) + ' s');assert.ok(last < 1.2 && shown > .4 && shown < .9, shown.toFixed(2) + ' s');
+  assert.ok(went > .5, 'there is a moment to see it');assert.ok(struck - went < .7, 'the rush takes ' + (struck - went).toFixed(2) + ' s');assert.ok(last < 1.2 && shown > .4 && shown < (gentle ? .9 : 1), shown.toFixed(2) + ' s');
   assert.ok(hall.log.shocks.some(([, k]) => k >= .95));
+  }
   // Turned round while it looks at you: it is there too, because it is held before the eyes and not left in the hall.
   const again = buildHall({ seed: 12 }), two = stageScare('shadow_rush', again.env);for (let i = 0; i < 1200 && !two.struck; i++) two.update(1 / 60);
   again.lookAt(0, 10);two.update(1 / 60);const f = two.face.position, look = again.camera.getWorldDirection(new THREE.Vector3());assert.ok((f.x - again.camera.position.x) * look.x + (f.z - again.camera.position.z) * look.z > .8);two.dispose();

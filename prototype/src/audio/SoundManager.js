@@ -1329,6 +1329,8 @@ const SCARE_CUES = Object.freeze({
   lightDip: [['osc', 0, 'sawtooth', 118, 96, .05, .22, 900], ['osc', 0, 'square', 2400, 1300, .018, .03], ['noise', 0, .12, 'highpass', 3200, .7, .03]],
   // someone far down the hall: a held low tone under the room
   hum: [['osc', 0, 'sine', 58, 55, .07, 1.9], ['osc', .2, 'sine', 87, 83, .03, 1.6], ['noise', 0, 1.6, 'bandpass', 240, 1.4, .018]],
+  // small bare feet on a wet floor, running, very near together
+  bareFeet: [0, .085, .165, .24, .31, .375].flatMap((t, i) => [['noise', t, .045, 'bandpass', 1050 + 130 * (i % 2), 1.3, .055 + .012 * i], ['osc', t, 'sine', 168 - 8 * (i % 2), 74, .050 + .010 * i, .055]]),
   // skin and bone against wired glass
   glassThump: [['osc', 0, 'sine', 132, 46, .26, .2], ['osc', 0, 'triangle', 780, 410, .05, .09], ['noise', 0, .08, 'bandpass', 1900, 2.2, .1], ['osc', .13, 'sine', 118, 44, .12, .16]],
   // curtain hooks dragged along a rail

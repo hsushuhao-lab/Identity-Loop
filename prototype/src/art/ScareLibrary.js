@@ -27,7 +27,7 @@ export const SCARE_PHASES = Object.freeze(['precursor', 'payoff', 'aftermath']);
 export const SCARE_CATALOG = Object.freeze([
   { id: 'behind_guard', label: '背後的巡夜警衛', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: ['guard'], cooldown: [57, 90] },
   { id: 'shoulder_tap_guard', label: '拍肩後回頭', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['guard'], cooldown: [62, 96] },
-  { id: 'corridor_lunge', label: '走廊盡頭的人影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [50, 77] },
+  { id: 'corridor_lunge', label: '走廊盡頭的小孩', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [50, 77] },
   { id: 'shadow_rush', label: '衝到面前的黑影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [46, 72] },
   { id: 'screen_riser', label: '屏風後站起的剪影', tier: 2, floors: WARD_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [34, 50] },
   { id: 'ceiling_eyes', label: '天花板縫隙裡的眼睛', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [30, 46] },
@@ -37,7 +37,7 @@ export const SCARE_CATALOG = Object.freeze([
   { id: 'phone_blackout', label: '聽筒裡自己的聲音', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 2, needs: [], flash: true, cooldown: [40, 60] },
   { id: 'false_turn', label: '回頭沒有人', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: [], cooldown: [54, 83] },
   { id: 'wheelchair_turn', label: '自己轉過來的輪椅', tier: 1, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [21, 34] },
-  { id: 'torch_face', label: '手電筒照到的近臉', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['torch'], cooldown: [58, 89] },
+  { id: 'torch_face', label: '站在椅子上的小孩', tier: 3, floors: HALL_FLOORS, minCount: 1, minEvidence: 0, needs: ['torch'], flash: true, cooldown: [58, 89] },
   { id: 'annie_behind', label: '站在身後的安妮', tier: 3, floors: ANNIE_FLOORS, minCount: 1, minEvidence: 0, needs: [], cooldown: [58, 92] }
 ].map(entry => Object.freeze(entry)));
 

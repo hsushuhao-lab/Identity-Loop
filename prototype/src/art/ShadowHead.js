@@ -74,12 +74,14 @@ export class ShadowHead{
     this.root.visible=this.out>0&&this.gone<1;
   }
   /** Both eyes on a place in the world. */
-  watch(target){
-    this.root.updateWorldMatrix(true,true);
-    for(const eye of this.eyes){
-      eye.parent.worldToLocal(at.copy(target)).sub(eye.position).multiply(scale.copy(this.root.scale)); // in true proportions, however flat she is held
-      eye.rotation.set(clamp(-Math.atan2(at.y,Math.hypot(at.x,at.z)),-.5,.5),clamp(Math.atan2(at.x,at.z),-.6,.6),0,'YXZ');
-    }
+  watch(target){this.root.updateWorldMatrix(true,true);turnEyes(this.eyes,target);}
+}
+/** Turns eyes to a place in the world; in true proportions, however flat or however large the head is held. */
+export function turnEyes(eyes,target){
+  for(const eye of eyes){
+    const e=eye.parent.matrixWorld.elements;scale.set(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));
+    eye.parent.worldToLocal(at.copy(target)).sub(eye.position).multiply(scale);
+    eye.rotation.set(clamp(-Math.atan2(at.y,Math.hypot(at.x,at.z)),-.5,.5),clamp(Math.atan2(at.x,at.z),-.6,.6),0,'YXZ');
   }
 }
 /** Her, if she has been brought in; otherwise nothing, and the painted face is there instead. */

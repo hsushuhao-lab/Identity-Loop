@@ -6,6 +6,7 @@ import {HallSchedule} from './HallEncounter.js';
 import {prepareHall} from './HallClearance.js';
 import {buildScareKit} from './ScareStagings.js';
 import {prepareHead,takeHead} from './ShadowHead.js';
+import {prepareChild,takeChild} from './ChildFigure.js';
 
 // At most one patrol apparition can occupy the hall. Keep its fitted face,
 // the porter and the tapping hand across incidents and floors.
@@ -61,6 +62,14 @@ export class ScareCast {
     void prepareHead().then(()=>this.idle(()=>{
       const head=this.shadowHead??=takeHead();if(!head)return;
       head.show(1);const jobs=[];this.prepareActor(head.root,jobs);
+      const step=()=>{jobs.shift()?.();if(jobs.length)this.idle(step);else this.fetchChild();};step();
+    }));
+  }
+  // And after it the rest of her, for the frights in which she stands there herself.
+  fetchChild(){
+    void prepareChild().then(()=>this.idle(()=>{
+      const child=this.child??=takeChild();if(!child)return;
+      const jobs=[];this.prepareActor(child.root,jobs);
       const step=()=>{jobs.shift()?.();if(jobs.length)this.idle(step);};step();
     }));
   }

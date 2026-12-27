@@ -61,4 +61,25 @@ BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-child.sh
 
 加上 `child_build.py <圖檔>` 會多算一張正面照。遊戲裡由 `src/art/ShadowHead.js` 打光：光算在她自己的著色器裡，不加樓層的燈；三公尺外全黑，最後幾步臉才從黑裡出來，眼睛一直對著玩家，不眨。檔案還沒到時用原來畫的那張臉。`scripts/test-shadow-head.mjs` 核對。
 
+## 她整個人
+
+`person-xiaoman-body.glb`（遊戲裡是 `src/art/ChildFigure.js`）：同一個小孩，一百一十八公分，五種站著不動的樣子：站著、走到一半、伸手要抱、被抱著、遠遠揮手。遊戲裡沒有人看過她動，燈暗的時候才換。頭用上面那一顆。
+
+只做看得到的部分：脖子、前臂和手、小腿和腳。病人服底下沒有身體，只有一個用圓棒搭的布偶架讓布披著，也不寫進檔案；做檢查圖時一律穿著衣服。
+
+```sh
+cd scripts/blender-people   # 環境變數同上，先跑過 make-child.sh
+for way in still step reach held wave; do "$PYTHON" child_gown.py $way & done; wait
+"$PYTHON" child_dress.py ../../public/assets/remaster/person-xiaoman-body.glb
+cd ../.. && node scripts/verify-art-assets.mjs --write
+```
+
+| 檔案 | 做什麼 |
+|---|---|
+| `child_pose.py` | 五種站法：每個關節轉到哪裡，手臂用「朝哪個方向」來寫；布偶架 |
+| `child_gown.py` | 裁病人服，讓布在布偶架走到定位時自己垂下來（Blender 的布料模擬，一種站法約一分半鐘） |
+| `child_dress.py` | 布料的印花、皮膚、手圈、紗布、下襬的水漬；每一點看得見多少空間；減面；寫成 glTF |
+
+`scripts/test-child-figure.mjs` 核對：身高、腳踩在地上、頭接在脖子上、衣服底下沒有東西、只在暗的時候移動。
+
 `slim.py`：匯出的最後一步。貼圖轉 WebP，網格用 EXT_meshopt_compression 打包（解碼器是 three.js 內附、遊戲本來就用來讀樹的那一個）。座標照匯出時的 1/8192 公尺格點存，逐一比對沒有誤差；`src/art/ModelUnits.js` 讀進遊戲時換回公尺。一個人約 0.35–0.52 MB。

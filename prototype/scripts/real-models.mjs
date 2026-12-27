@@ -21,3 +21,20 @@ export async function realModels(names=['officeChair','workDesk','storageCabinet
   try{const {preloadAssetNames,isAssetReady}=await import('../src/art/AssetRegistry.js');await preloadAssetNames(names);const missing=names.filter(name=>!isAssetReady(name));if(missing.length)throw Error('not read: '+missing);}
   finally{GLTFLoader.prototype.loadAsync=load;}
 }
+
+/** People that are fetched long after the floor (art/RemasterAsset.js), from public/ and without their pictures: `await realPeople()`
+    before the first fright in which 小滿 stands there herself (art/ChildFigure.js). */
+export async function realPeople(names=['person-xiaoman','person-xiaoman-body']){
+  globalThis.ProgressEvent??=class{constructor(type,data){Object.assign(this,data,{type});}};
+  const read=name=>{
+    const file=readFileSync(new URL(`../public/assets/remaster/${name}.glb`,import.meta.url)),end=20+file.readUInt32LE(12),json=JSON.parse(file.subarray(20,end));
+    json.materials=json.materials.map(({name,doubleSided})=>({name,doubleSided}));delete json.images;delete json.textures;delete json.samplers;
+    for(const key of ['extensionsUsed','extensionsRequired'])json[key]=json[key]?.filter(name=>!/texture/i.test(name));
+    json.buffers[0].uri='data:application/octet-stream;base64,'+file.subarray(end+8).toString('base64');return JSON.stringify(json);
+  };
+  const net=globalThis.fetch,frame=globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame??=fn=>setTimeout(fn,0);
+  globalThis.fetch=(what,options)=>{const url=what.url??String(what),name=names.find(name=>url.endsWith('/'+name+'.glb'));return name?Promise.resolve(new Response(read(name))):net(what,options);};
+  try{const {preloadRemaster,fetchedRemaster}=await import('../src/art/RemasterAsset.js');await preloadRemaster(names);const missing=names.filter(name=>!fetchedRemaster(name));if(missing.length)throw Error('not read: '+missing);}
+  finally{globalThis.fetch=net;if(!frame)delete globalThis.requestAnimationFrame;}
+}

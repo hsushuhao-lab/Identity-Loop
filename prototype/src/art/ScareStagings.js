@@ -8,6 +8,9 @@ import { leaveStanding, movesOn, standAgain, staysClear } from './LeftStanding.j
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
 import { drawShadow, drawShadowFace, drawShadowMantle } from './ShadowFigure.js';
 import { outOf, takeHead, TALL } from './ShadowHead.js';
+import { childReady, dryPrints, leavePrints, prepareChild, prints, takeChild, walk } from './ChildFigure.js';
+import { addModel } from './NightFurnishings.js';
+import { homeChair } from './CareHomeKit.js';
 import { createAnnieArt, preloadAnnieArt } from './AnnieArt.js';
 import { isAnnieAssetReady } from './AnnieAsset.js';
 
@@ -35,36 +38,6 @@ function paint(w, h, draw) {
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
   } catch { return null; }
-}
-
-function drawFace(c, w, h) {
-  c.clearRect(0, 0, w, h);
-  const skin = c.createRadialGradient(w / 2, h * .44, w * .06, w / 2, h * .5, w * .6);
-  skin.addColorStop(0, '#cfcdbb'); skin.addColorStop(.68, '#8d917e'); skin.addColorStop(1, '#353a33');
-  c.fillStyle = skin;
-  c.beginPath(); c.ellipse(w / 2, h / 2, w * .41, h * .47, 0, 0, Math.PI * 2); c.fill();
-  for (const side of [-1, 1]) {
-    const x = w / 2 + side * w * .17, y = h * .41;
-    const socket = c.createRadialGradient(x, y, 1, x, y, w * .16);
-    socket.addColorStop(0, '#000'); socket.addColorStop(.58, '#0c0908'); socket.addColorStop(1, 'rgba(44,32,30,0)');
-    c.fillStyle = socket;
-    c.beginPath(); c.ellipse(x, y, w * .16, h * .11, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#ebe8d6';
-    c.beginPath(); c.arc(x - side * 2, y + 2, w * .013, 0, Math.PI * 2); c.fill();
-  }
-  c.fillStyle = 'rgba(28,26,22,.5)'; c.fillRect(w / 2 - 3, h * .49, 6, h * .1);
-  const mouth = c.createRadialGradient(w / 2, h * .75, 1, w / 2, h * .75, w * .21);
-  mouth.addColorStop(0, '#000'); mouth.addColorStop(.7, '#160706'); mouth.addColorStop(1, 'rgba(62,22,20,0)');
-  c.fillStyle = mouth;
-  c.beginPath(); c.ellipse(w / 2, h * .75, w * .13, h * .125, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(5,5,5,.92)'; c.lineCap = 'round';
-  for (let i = 0; i < 24; i++) {
-    c.lineWidth = 1 + i % 4;
-    const x = w * (.1 + .8 * ((i * 37) % 24) / 24);
-    c.beginPath(); c.moveTo(x, 0);
-    c.bezierCurveTo(x + ((i % 5) - 2) * 6, h * .2, x + ((i % 3) - 1) * 10, h * .34, x + ((i % 7) - 3) * 5, h * (.28 + .42 * ((i * 13) % 10) / 10));
-    c.stroke();
-  }
 }
 
 // Painted once, for every time it comes.
@@ -204,40 +177,14 @@ function plane(parent, map, width, height, { color = 0xffffff, opacity = 1, x = 
   return m;
 }
 
-// A barefoot patient in a ward gown. Local +Z faces forward.
-export function buildPatientFigure() {
-  const root = new THREE.Group();
-  const gown = lambert(0x7f8b86, { emissive: 0x0b0e0d });
-  const skin = lambert(0xa7a493, { emissive: 0x0d0d0b });
-  const hair = lambert(0x0a0b0b);
-  for (const x of [-.085, .085]) mesh(root, new THREE.CylinderGeometry(.05, .045, .62, 7), skin, x, .31, 0);
-  mesh(root, new THREE.CylinderGeometry(.18, .28, .94, 10), gown, 0, 1.02, 0);
-  const shoulders = mesh(root, new THREE.SphereGeometry(.235, 10, 6), gown, 0, 1.44, 0);
-  shoulders.scale.set(1, .42, .62);
-  const arms = [];
-  for (const side of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(side * .245, 1.43, 0); root.add(pivot);
-    mesh(pivot, new THREE.CylinderGeometry(.045, .036, .64, 7), skin, 0, -.32, 0);
-    mesh(pivot, new THREE.SphereGeometry(.05, 7, 5), skin, 0, -.67, 0).scale.set(.8, 1.3, .5);
-    pivot.rotation.z = side * .05;
-    arms.push(pivot);
-  }
-  mesh(root, new THREE.CylinderGeometry(.045, .05, .1, 7), skin, 0, 1.53, 0);
-  const head = new THREE.Group(); head.position.set(0, 1.645, 0); root.add(head);
-  mesh(head, new THREE.SphereGeometry(.105, 12, 9), skin).scale.set(1, 1.18, 1.04);
-  const cap = mesh(head, new THREE.SphereGeometry(.114, 12, 8, 0, Math.PI * 2, 0, Math.PI * .56), hair, 0, .012, -.012);
-  cap.scale.set(1.02, 1.2, 1.08);
-  mesh(head, new THREE.BoxGeometry(.22, .34, .05), hair, 0, -.13, -.085);
-  const face = plane(head, paint(128, 160, drawFace), .2, .25, { color: 0xb9b9ac, z: .104, fallback: 0x6f7366 });
-  // A pale figure has to read at the dark end of a hall. glow(0) is the
-  // close-up look; glow(1) lifts gown and skin just clear of the shadows.
-  const glow = level => {
-    const k = clamp01(level);
-    gown.emissive.setRGB(.043 + .15 * k, .055 + .18 * k, .051 + .17 * k);
-    skin.emissive.setRGB(.051 + .13 * k, .051 + .13 * k, .043 + .11 * k);
-  };
-  return { root, head, arms, face, glow };
+// 小滿, standing somewhere on this floor with her eyes on the player. She is only ever set down in the dark.
+function setDown(env, child, x, z, way, glow = 0) {
+  const eye = env.controller.position, y = groundY(env);
+  child.stand(way); child.root.position.set(x, y, z); child.root.rotation.set(0, Math.atan2(eye.x - x, eye.z - z), 0);
+  child.glow(glow); child.watch(env.camera?.position || eye);
 }
+/** Without her model she does not come at all: it is on its way, and the bag holds other things. */
+function childComes() { if (childReady()) return true; void prepareChild(); return false; }
 
 function horizontalForward(env, out = _fwd) {
   const { camera, controller } = env;
@@ -485,73 +432,116 @@ class Staging {
   }
 }
 
-// 走廊盡頭的人影：每暗一次就近一段。
+// 走廊盡頭的小滿：每暗一次就近一段，暗的時候聽得見光腳跑。最後她伸手要抱；再暗一次，她已經在你懷裡。
+// 替她叫過爸爸的人，她只在遠處揮揮手。
+const NEAR = 1.34, ARMS = .47;
 class CorridorLunge extends Staging {
   static stage(env) {
+    if (!childComes()) return null;
     const eye = env.controller.position, f = horizontalForward(env).clone();
     const run = freeRun(env, eye.x, eye.z, f.x, f.z, 13, .25);
     if (run < 8.5) return null;
-    const far = new THREE.Vector3(eye.x + f.x * (run - .5), groundY(env), eye.z + f.z * (run - .5));
+    // As far as the hall goes; but a wave has to be seen for what it is.
+    const away = Math.min(run - .5, env.gentle ? 7 : Infinity), far = new THREE.Vector3(eye.x + f.x * away, groundY(env), eye.z + f.z * away);
     if (!sightClear(env, far)) return null;
-    return new CorridorLunge(env, f, run - .5);
+    return new CorridorLunge(env, f, away);
   }
   constructor(env, dir, distance) {
     super(env, 'corridor_lunge');
     this.origin = env.controller.position.clone(); this.origin.y = groundY(env);
-    this.dir = dir; this.far = distance;
-    this.figure = buildPatientFigure();
-    this.root.add(this.figure.root);
-    this.figure.head.rotation.z = .32;
-    this.place(distance);
-    this.reduced = env.reduced;
-    this.stops = this.reduced ? [Math.max(3.2, distance * .3)] : [distance * .62, distance * .36, Math.max(2.5, distance * .17)];
-    this.plan = lightDipPlan(this.stops.length, { gap: .66, hold: .26, reduced: this.reduced });
+    this.dir = dir; this.far = distance; this.reduced = env.reduced; this.gentle = !!env.gentle;
+    this.figure = takeChild(); this.root.add(this.figure.root);
+    const at = d => ({ x: this.origin.x + dir.x * d, z: this.origin.z + dir.z * d });
+    // Where she goes, and how she stands there. For whoever asked for calm: once, and not as near.
+    this.stops = this.gentle ? [] : this.reduced ? [[Math.max(2.2, distance * .3), 'reach']]
+      : [[distance * .62, 'step'], [distance * .34, 'still'], [NEAR, 'reach'], [0, 'held']];
+    this.plan = lightDipPlan(this.stops.length || 1, { gap: .66, hold: .26, reduced: this.reduced });
     this.moved = 0;
+    const last = this.stops.filter(([, way]) => way !== 'held').at(-1);
+    this.trail = prints(last ? walk(at(distance), at(last[0])) : walk(at(distance), at(distance)).slice(-2), groundY(env) + .006);
+    this.trail.show(0); leavePrints(env.zone, this.trail);
+    this.place(distance, this.gentle ? 'wave' : 'still');
     this.cue('hum', this.figure.root.position);
     this.arriveInDip();
   }
-  place(distance) {
-    const p = this.figure.root.position;
-    // Never closer than arm's length to wherever the player has walked.
-    const eye = this.env.controller.position;
-    const along = (eye.x - this.origin.x) * this.dir.x + (eye.z - this.origin.z) * this.dir.z;
-    const d = Math.max(distance, along + 2.2);
-    p.set(this.origin.x + this.dir.x * d, this.origin.y, this.origin.z + this.dir.z * d);
-    this.figure.glow((d - along - 3) / 8);
-    this.figure.root.rotation.y = Math.atan2(-this.dir.x, -this.dir.z);
+  /** How far along the hall the player has walked by now. */
+  get along() { const eye = this.env.controller.position; return (eye.x - this.origin.x) * this.dir.x + (eye.z - this.origin.z) * this.dir.z; }
+  place(distance, way) {
+    // Never closer than arm's length to wherever the player has walked, and will have walked before the light goes again.
+    const along = this.along, d = Math.max(distance, along + NEAR + Math.min(1.2, Math.max(0, this.pace || 0) * .5));
+    setDown(this.env, this.figure, this.origin.x + this.dir.x * d, this.origin.z + this.dir.z * d, way, (d - along - 1.2) / 7);
+    this.nearest = d;
+    // As much of the way as she has come is wet.
+    if (this.stops.length) this.trail.show(d <= this.stops.at(this.reduced ? -1 : -2)[0] + .3 ? 1e4 : Math.round((this.far - d) / .40));
   }
-  step() {
-    const look = gaze(this.env, this.figure.root.position);
-    if (look.dist < 1.5 && this.phase !== 'aftermath') { this.figure.root.visible = false; this.to('aftermath'); }
+  // Lifted: as near as somebody is whom one carries, and she stays there whichever way one turns.
+  carry() {
+    const { env, figure } = this, eye = env.camera?.position || env.controller.position, f = horizontalForward(env);
+    if (figure.way !== 'held') figure.stand('held');
+    figure.root.position.set(eye.x + f.x * ARMS, eye.y - .035 - figure.eyeHeight, eye.z + f.z * ARMS);
+    figure.root.rotation.set(0, Math.atan2(-f.x, -f.z), 0); figure.glow(.12); figure.watch(eye);
+  }
+  step(dt = 1 / 60) {
+    const { env, figure } = this, look = gaze(env, figure.root.position), along = this.along;
+    if (this.was !== undefined && dt > 0) this.pace = (this.pace || 0) * .8 + (along - this.was) / dt * .2;
+    this.was = along;
+    if (figure.way !== 'held') figure.watch(env.camera?.position || env.controller.position);
+    // Somebody walks up to her: then the light fails sooner. It is still the dark that takes her away, never the light.
+    if (this.phase === 'payoff' && look.dist < 1.15 && figure.way !== 'held' && this.moved) {
+      const next = this.plan[this.moved]?.[0];
+      if (next === undefined) this.pt = Math.max(this.pt, this.plan.at(-1)[1] + .9); else if (this.pt > this.plan[this.moved - 1][1] + .12) this.pt = Math.max(this.pt, next);
+    }
     if (this.phase === 'precursor') {
       // Give the player a beat to notice someone standing where the hall ends.
-      if (this.pt > 3.4 || (this.pt > 1.5 && look.dot > .8)) { this.to('payoff'); this.cue('lightDip'); }
+      const noticed = this.pt > 1.5 && look.dot > .8;
+      if (this.gentle ? noticed && (this.seen = (this.seen || 0) + dt) > .9 || this.pt > 9 : this.pt > 3.4 || noticed) {
+        this.to('payoff'); this.cue('lightDip'); if (!this.gentle) this.cue('bareFeet', figure.root.position);
+      }
+      return true;
+    }
+    if (this.phase === 'payoff' && this.gentle) {
+      // One slow failure of the lights, and nobody stands there any more. Two wet prints do.
+      env.lamp(lightDipLevel(this.plan, this.pt, { dark: .3, reduced: this.reduced }));
+      if (this.pt >= (this.plan[0][0] + this.plan[0][1]) / 2) { figure.root.visible = false; this.trail.show(1e4); }
+      if (this.pt >= this.plan[0][1]) { env.lamp(1); this.to('aftermath'); this.settled = true; this.cue('settle'); }
       return true;
     }
     if (this.phase === 'payoff') {
-      this.env.lamp(lightDipLevel(this.plan, this.pt, { dark: .1, reduced: this.reduced }));
+      env.lamp(lightDipLevel(this.plan, this.pt, { dark: .1, reduced: this.reduced }));
       while (this.moved < this.plan.length && this.pt >= (this.plan[this.moved][0] + this.plan[this.moved][1]) / 2) {
-        this.place(this.stops[this.moved]);
+        const [distance, way] = this.stops[this.moved];
         this.moved += 1;
-        if (this.moved < this.plan.length) this.cue('lightDip');
+        if (way === 'held') {
+          // Not into a wall, and not where one can no longer see her face.
+          const eye = env.controller.position, f = horizontalForward(env);
+          if (freeRun(env, eye.x, eye.z, f.x, f.z, .4, .1) < .3) { figure.root.visible = false; this.to('aftermath'); return true; }
+          this.carry(); this.lifted = this.pt;
+        } else this.place(distance, way);
+        if (this.moved < this.plan.length) { this.cue('lightDip'); if (this.stops[this.moved][1] !== 'held') this.cue('bareFeet', figure.root.position); }
       }
-      const end = this.plan.at(-1)[1] + .08;
-      if (this.pt >= end && !this.struck) {
+      // With her arms up in front of you, the light just back.
+      const up = this.stops.findIndex(([, way]) => way === 'reach');
+      if (this.moved > up && this.pt >= this.plan[up][1] + .06 && !this.struck) {
         this.struck = true;
-        this.figure.arms[0].rotation.x = -1.2; this.figure.arms[1].rotation.x = -1.05;
-        this.env.audio?.playJumpScareSting?.('flash', this.figure.root.position);
-        this.env.shock('figure', this.reduced ? .5 : .95);
-        this.env.controller?.triggerCameraJolt?.(.05);
+        env.audio?.playJumpScareSting?.('flash', figure.root.position);
+        env.shock('figure', this.reduced ? .5 : .85);
+        env.controller?.triggerCameraJolt?.(.04);
       }
-      if (this.pt >= end + .62) { this.to('aftermath'); this.cue('lightDip'); }
+      if (this.lifted !== undefined) {
+        this.carry();
+        if (!this.there && this.pt >= this.plan.at(-1)[1]) { this.there = true; this.cue('nearFace', figure.root.position); env.audio?.playThreatApproach?.('breath', figure.root.position); env.shock('face', 1); }
+      }
+      if (this.pt >= this.plan.at(-1)[1] + (this.lifted === undefined ? .9 : .74)) { this.to('aftermath'); this.cue('lightDip'); }
       return true;
     }
-    // One last slow dip takes the figure away.
+    // One last slow dip takes her away. The way she came stays wet.
+    if (this.settled) return this.pt < 1.3;
     const out = this.reduced ? 1.1 : .5;
-    this.env.lamp(1 - .86 * Math.sin(Math.PI * clamp01(this.pt / out)) * (this.reduced ? .5 : 1));
-    if (this.pt > out / 2) this.figure.root.visible = false;
-    if (this.pt > out && !this.settled) { this.settled = true; this.env.lamp(1); this.cue('settle'); }
-    return this.pt < out + 1.3;
+    if (figure.way === 'held' && figure.root.visible) this.carry();
+    env.lamp(1 - .86 * Math.sin(Math.PI * clamp01(this.pt / out)) * (this.reduced ? .5 : 1));
+    if (this.pt > out / 2) figure.root.visible = false;
+    if (this.pt > out) { this.settled = true; this.pt = 0; env.lamp(1); this.cue('settle'); }
+    return true;
   }
 }
 
@@ -581,7 +571,8 @@ class ShadowRush extends Staging {
     const [still, runs, near, mantle] = shadowMaps();
     this.runs = runs;
     // Her head, if it has been fetched by now; the painted face if not. It is not exchanged half way.
-    this.head = takeHead();
+    // Whoever has called her father for her does not meet her in it: then it is nobody.
+    this.head = env.gentle ? null : takeHead();
     if (this.head) this.root.add(this.head.root);
     this.body = plane(this.root, still, 1.24, 1.86, { fallback: 0x050606, opacity: .97, y: .93 });
     // Two of itself that have not caught up.
@@ -1278,6 +1269,7 @@ class PhoneBlackout extends Staging {
 // 腳步聲停在身後。回頭沒有人；再轉回來，它站在你剛才面對的地方。
 class FalseTurn extends Staging {
   static stage(env) {
+    if (!childComes()) return null;
     const behind = findBehindFloorSpot(env.controller, env.camera, [2.2, 2.6, 1.9], env.zone);
     if (!behind) return null;
     const eye = env.controller.position, f = horizontalForward(env);
@@ -1286,10 +1278,9 @@ class FalseTurn extends Staging {
   }
   constructor(env, behind) {
     super(env, 'false_turn');
-    this.behind = behind;
-    this.figure = buildPatientFigure();
+    this.behind = behind; this.gentle = !!env.gentle;
+    this.figure = takeChild();
     this.figure.root.visible = false;
-    this.figure.head.rotation.z = -.38;
     this.root.add(this.figure.root);
     env.audio?.playBehindFootstepHalt?.(behind);
     this.maxLife = 26;
@@ -1300,45 +1291,50 @@ class FalseTurn extends Staging {
     for (const d of [2.05, 2.4, 1.75]) {
       const x = eye.x - f.x * d, z = eye.z - f.z * d;
       if (freeRun(env, eye.x, eye.z, -f.x, -f.z, d + .3) < d) continue;
-      this.figure.root.position.set(x, groundY(env), z);
-      this.figure.root.rotation.y = Math.atan2(eye.x - x, eye.z - z);
+      setDown(env, this.figure, x, z, this.gentle ? 'wave' : 'still', .08);
+      // She has been following for a while: the last few steps of it.
+      const back = freeRun(env, x, z, -f.x, -f.z, 3.2, .4);
+      leavePrints(env.zone, prints(walk({ x: x - f.x * back, z: z - f.z * back }, { x, z }), groundY(env) + .006));
       return true;
     }
     return false;
   }
   step(dt) {
+    const { env, figure } = this, eye = env.camera?.position || env.controller.position;
     if (this.phase === 'precursor') {
-      if (!this.breathed && this.pt > .8) { this.breathed = true; this.env.audio?.playThreatApproach?.('breath', this.behind); }
+      if (!this.breathed && this.pt > .8) { this.breathed = true; env.audio?.playThreatApproach?.('breath', this.behind); }
       if (!this.planted) {
-        const look = gaze(this.env, this.behind);
+        const look = gaze(env, this.behind);
         if (look.dot > .62) {
           // Nobody there. Hold the empty hall for a moment before moving in.
           this.emptyFor = (this.emptyFor || 0) + dt;
-          if (this.emptyFor > .55) { if (!this.plant()) return false; this.planted = true; this.figure.root.visible = true; this.pt = 0; }
+          if (this.emptyFor > .55) { if (!this.plant()) return false; this.planted = true; figure.root.visible = true; this.pt = 0; this.cue('bareFeet', figure.root.position); }
         } else if (this.pt > 8) return false;
         return true;
       }
-      const look = gaze(this.env, this.figure.root.position);
+      figure.watch(eye);
+      const look = gaze(env, figure.root.position);
       if (look.dist < 1.05 || look.dist > 7) return false;
       if (look.dot > .6) {
         this.to('payoff');
-        this.figure.arms[0].rotation.x = -1.25;
-        this.env.audio?.playJumpScareSting?.('flash', this.figure.root.position);
-        this.env.shock('figure', this.env.reduced ? .5 : 1);
-        this.env.controller?.triggerCameraJolt?.(.055);
+        if (!this.gentle) {
+          env.audio?.playJumpScareSting?.('flash', figure.root.position);
+          env.shock('figure', env.reduced ? .5 : 1);
+          env.controller?.triggerCameraJolt?.(.055);
+        }
       } else if (this.pt > 9) return false;
       return true;
     }
+    figure.watch(eye);
     if (this.phase === 'payoff') {
-      this.figure.head.rotation.z = -.38 - .2 * smooth(this.pt, 0, .5);
-      if (this.pt > .7) { this.to('aftermath'); this.cue('lightDip'); }
+      if (this.pt > (this.gentle ? 1.6 : .85)) { this.to('aftermath'); this.cue('lightDip'); }
       return true;
     }
-    // One dip, and the hall is empty again.
-    const out = this.env.reduced ? 1 : .46;
-    this.env.lamp(1 - (this.env.reduced ? .4 : .88) * Math.sin(Math.PI * clamp01(this.pt / out)));
-    if (this.pt > out / 2) this.figure.root.visible = false;
-    if (this.pt > out && !this.settled) { this.settled = true; this.env.lamp(1); this.cue('settle'); }
+    // One dip, and the hall is empty again. The wet feet behind you are not.
+    const out = env.reduced ? 1 : .46;
+    env.lamp(1 - (env.reduced ? .4 : .88) * Math.sin(Math.PI * clamp01(this.pt / out)));
+    if (this.pt > out / 2) figure.root.visible = false;
+    if (this.pt > out && !this.settled) { this.settled = true; env.lamp(1); this.cue('settle'); }
     return this.pt < out + 1.2;
   }
 }
@@ -1425,64 +1421,83 @@ class WheelchairTurn extends Staging {
   }
 }
 
-// 手電筒掃過去，光裡是一張貼得很近的臉。
+// 手電筒照到牆邊：小滿站在椅子上，臉跟你一樣高。她張開手倒過來。燈再亮，只剩椅子，座位上有兩個濕腳印。
+const STOOL = Object.freeze({ half: [.23, .24], tall: .93 }), SEAT = .497;
+function buildStool(feet = false) {
+  const root = new THREE.Group();
+  addModel(root, 'ScareStool', homeChair(0x5f6a4c)).raycast = noHit;
+  if (feet) { const wet = prints([{ x: .055, z: .03, yaw: -.1, left: true }, { x: -.055, z: .04, yaw: .12, left: false }], SEAT + .003); wet.name = 'WetSeat'; root.add(wet); }
+  return root;
+}
 class TorchFace extends Staging {
   static stage(env) {
-    if (!env.torchOn) return null;
+    // She does this to nobody who has called her father for her.
+    if (!env.torchOn || env.gentle || !childComes() || !movesOn(env, 'stool')) return null;
     const eye = env.controller.position, f = horizontalForward(env).clone();
-    // Just outside the beam; a narrow hall pushes it further round to the front.
+    // By the wall, just outside the beam; a narrow hall pushes it further round to the front.
     const sides = env.random() < .5 ? [1, -1] : [-1, 1];
-    for (const angle of [1.22, .98]) for (const side of sides) {
-      const dir = f.clone().applyAxisAngle(UP, side * angle);
-      if (freeRun(env, eye.x, eye.z, dir.x, dir.z, 1.9, .15) < 1.55) continue;
-      return new TorchFace(env, new THREE.Vector3(eye.x + dir.x * 1.5, groundY(env), eye.z + dir.z * 1.5));
+    for (const angle of [1.22, 1.45, .98]) for (const side of sides) {
+      const dir = f.clone().applyAxisAngle(UP, side * angle), run = Math.min(freeRun(env, eye.x, eye.z, dir.x, dir.z, 2.3, .05), 2.15);
+      if (run < 1.3) continue;
+      const spot = new THREE.Vector3(eye.x + dir.x * run, groundY(env), eye.z + dir.z * run), yaw = Math.atan2(-dir.x, -dir.z);
+      if (staysClear(env, { x: spot.x, z: spot.z, yaw, ...STOOL })) return new TorchFace(env, spot, yaw);
     }
     return null;
   }
-  constructor(env, spot) {
+  constructor(env, spot, yaw) {
     super(env, 'torch_face');
-    this.figure = buildPatientFigure();
-    this.root.add(this.figure.root);
-    this.figure.root.position.copy(spot);
-    this.figure.root.visible = false;
-    this.figure.face.material.color.setScalar(1);
-    this.spot = spot.clone();
+    this.spot = spot.clone(); this.yaw = yaw;
+    this.stool = buildStool(true); this.stool.position.copy(spot); this.stool.rotation.y = yaw; this.root.add(this.stool);
+    this.child = takeChild(); this.root.add(this.child.root); this.anchor = this.spot;
+    this.child.stand('still'); this.child.root.position.set(spot.x, spot.y + SEAT, spot.z); this.child.root.rotation.set(0, yaw, 0, 'YXZ');
+    this.child.watch(env.camera?.position || env.controller.position);
+    this.thing = ['stool', this.stool, STOOL];
     env.audio?.playThreatApproach?.('breath', spot);
-    this.maxLife = 14;
+    this.maxLife = 30;
+    this.arriveInDip();
   }
-  step(dt) {
-    const eye = this.env.controller.position;
-    const p = this.figure.root.position;
-    const look = gaze(this.env, p);
-    this.figure.root.rotation.y = Math.atan2(eye.x - p.x, eye.z - p.z);
+  // She does not go without being seen going: the light fails, and the chair is empty.
+  leaveInDip() { this.to('aftermath'); this.cue('lightDip'); }
+  step() {
+    const { env, child } = this, eye = env.camera?.position || env.controller.position, look = gaze(env, this.spot);
+    if (child.root.visible) child.watch(eye);
     if (this.phase === 'precursor') {
-      if (look.dist > 3.2 || look.dist < .8) return false;
+      if (look.dist > 3.6 || look.dist < .8 || this.pt > 7) { this.leaveInDip(); return true; }
       if (look.dot > .8 && this.pt > .35) {
-        if (!this.env.torchOn) return false;
         this.to('payoff');
-        this.figure.root.visible = true;
-        this.from = p.clone();
-        this.lunge = new THREE.Vector3(eye.x - p.x, 0, eye.z - p.z).normalize();
-        this.reach = Math.max(0, look.dist - .85);
-        this.env.audio?.playJumpScareSting?.('flash', p);
-        this.cue('nearFace', p);
-        this.env.shock('face', this.env.reduced ? .5 : 1);
-        this.env.controller?.triggerCameraJolt?.(.06);
-      } else if (this.pt > 6.5) return false;
+        // Whoever has put out the torch in the meantime sees her all the same.
+        this.lunge = new THREE.Vector3(eye.x - this.spot.x, 0, eye.z - this.spot.z).normalize();
+        this.reach = Math.max(0, Math.min(.30, look.dist - 1.30));
+        child.root.rotation.y = Math.atan2(this.lunge.x, this.lunge.z);
+        env.audio?.playJumpScareSting?.('flash', this.spot);
+        this.cue('nearFace', this.spot);
+        env.shock('face', env.reduced ? .5 : 1);
+        env.controller?.triggerCameraJolt?.(env.reduced ? .02 : .06);
+      }
       return true;
     }
     if (this.phase === 'payoff') {
-      // It closes the last step itself, and stops an arm's length short.
-      const k = smooth(this.pt, .04, .24);
-      p.copy(this.from).addScaledVector(this.lunge, k * this.reach);
-      this.figure.head.rotation.z = .3 * k;
-      this.figure.face.scale.y = 1 + .22 * k;
-      // A player still walking forward must not pass through it.
-      if (this.pt > .58 || look.dist < .6) { this.to('aftermath'); this.figure.root.visible = false; this.cue('settle'); }
+      // Arms out, and over she goes, towards you. For whoever asked for calm she only stands there.
+      if (!env.reduced) {
+        if (this.pt > .13 && child.way !== 'held') child.stand('held');
+        const k = smooth(this.pt, .13, .40);
+        child.root.rotation.x = .36 * k; child.nod(.34 * k);
+        child.root.position.set(this.spot.x + this.lunge.x * this.reach * k, this.spot.y + SEAT + .02 * k, this.spot.z + this.lunge.z * this.reach * k);
+        child.watch(eye);
+      }
+      if (this.pt > .78 || look.dist < .7) this.leaveInDip();
       return true;
     }
-    return this.pt < 1.6;
+    if (!this.settled) {
+      const out = env.reduced ? 1 : .42;
+      env.lamp(1 - (env.reduced ? .4 : .9) * Math.sin(Math.PI * clamp01(this.pt / out)));
+      if (this.pt > out / 2) child.root.visible = false;
+      if (this.pt > out) { this.settled = true; this.pt = 0; env.lamp(1); this.cue('settle'); }
+      return true;
+    }
+    return this.stay('stool', this.stool, STOOL, 1.2);
   }
+  atRest() { this.child.root.visible = false; }
 }
 
 // 安妮站在你身後。沒有聲音，沒有動作；你回頭才看見她。之後她就留在那裡，下一次又換一個地方。
@@ -1590,13 +1605,12 @@ export function stageScare(id, env) {
 }
 
 /** What had been left on this floor stands there again. Called once when a floor is entered. */
-export const putBack = env => standAgain(env, { annie: () => buildAnnie(env.zone), gurney: ({ arm }) => { const g = buildGurney(); g.root.userData.arm = g.arm.visible = !!arm; g.arm.rotation.z = 0; return g.root; }, chair: () => buildWheelchair().root, screen: () => { const s = buildScreen(); for (const c of s.cloths) c.material.emissiveIntensity = 0; return s.root; } });
+export const putBack = env => standAgain(env, { annie: () => buildAnnie(env.zone), stool: () => buildStool(), gurney: ({ arm }) => { const g = buildGurney(); g.root.userData.arm = g.arm.visible = !!arm; g.arm.rotation.z = 0; return g.root; }, chair: () => buildWheelchair().root, screen: () => { const s = buildScreen(); for (const c of s.cloths) c.material.emissiveIntensity = 0; return s.root; } });
 
 // One of every material and geometry family, for shader warm-up off screen.
 export function buildScareKit() {
   const kit = new THREE.Group(); kit.name = 'ScareKit';
-  const figure = buildPatientFigure();
-  kit.add(figure.root, buildGurney().root, buildWheelchair().root, new CeilingEyes().root);
+  kit.add(buildStool(true), buildGurney().root, buildWheelchair().root, new CeilingEyes().root);
   plane(kit, paint(8, 8, c => c.fillRect(0, 0, 8, 8)), .1, .1);
   plane(kit, null, .1, .1);
   const [still, runs, near, mantle] = shadowMaps();

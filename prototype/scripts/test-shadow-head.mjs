@@ -30,7 +30,7 @@ assert(file.length<500000,HEAD+' is '+file.length+' bytes');assert.equal(gltf.im
 assert(gltf.materials.find(m=>m.name==='Child_Hair').alphaMode==='MASK');
 gltf.materials=gltf.materials.map(({name})=>({name}));delete gltf.images;delete gltf.textures;gltf.buffers[0].uri='data:application/octet-stream;base64,'+file.subarray(end+8).toString('base64');gltf.extensionsRequired=gltf.extensionsRequired.filter(n=>!/webp/.test(n));
 const net=globalThis.fetch,asked=[];let broken=true;
-globalThis.fetch=(what,o)=>{const url=what.url??String(what);if(url.startsWith('data:'))return net(what,o);asked.push(url);return broken?Promise.resolve(new Response('',{status:503})):Promise.resolve(new Response(JSON.stringify(gltf)));};
+globalThis.fetch=(what,o)=>{const url=what.url??String(what);if(url.startsWith('data:'))return net(what,o);asked.push(url);return broken||!url.endsWith(HEAD+'.glb')?Promise.resolve(new Response('',{status:503})):Promise.resolve(new Response(JSON.stringify(gltf)));};
 globalThis.requestAnimationFrame=f=>setTimeout(f,0);const warn=console.warn;console.warn=()=>{};
 // A line that breaks: nothing is thrown, she does not come, and she is asked for again the next time.
 await prepareHead();assert.equal(takeHead(),null);{const s=play(hall());assert.equal(s.head,null);assert(s.struck);s.dispose();}
