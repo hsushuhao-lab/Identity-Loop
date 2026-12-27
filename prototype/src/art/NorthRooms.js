@@ -88,7 +88,7 @@ const cardTable=s=>{
 /** Behind 201: whoever has the second half of the night sleeps here in his socks. */
 export function guardDormitory(zone){
   addWing(zone,{id:'s2_dorm',name:'警衛寢室',rect:[60.2,-19.4,69.8,-12.2],shared:['west','east','south'],openings:[{axis:'x',at:-12.1,center:63.9,width:1.3}],
-    sign:{title:'警衛寢室',width:1.35},dado:0x57604c,point:[63.9,1.7,-13.3],tubes:[[64.6,-14.6,true]],
+    sign:{title:'警衛寢室',width:1.35},dado:0x57604c,point:[64.1,1.7,-16.7],tubes:[[64.6,-14.6,true]],
     lamps:[{x:64.2,z:-15.8,y:2.6,color:0xf0dcb0,power:12,reach:8.5},{x:66.9,z:-14.9,y:.85,color:0xff9f52,power:5.5,reach:4.6}],borrow:['bridge_centre','bridge_counter'],
     furnish(w){
       w.put('bunk-1',bunk('slept','made',1),60.72,-18.36);w.put('bunk-2',bunk('made','bare',2),63.00,-18.36);w.put('bunk-3',bunk('made','slept',3),65.28,-18.36);
@@ -172,7 +172,7 @@ const plate=(title,sub)=>words(360,200,c=>{c.fillStyle='#1f3f49';c.fillRect(0,0,
 /** Behind 202: every camera of both houses, a month to a rack. One place is empty tonight. */
 export function tapeStore(zone){
   addWing(zone,{id:'s2_tapes',name:'錄影帶庫',rect:[70.2,-19.4,79.8,-12.2],shared:['west','east','south'],openings:[{axis:'x',at:-12.1,center:76.5,width:1.3}],
-    sign:{title:'錄影帶庫',width:1.35},dado:0x4d5f66,point:[76.5,1.7,-13.4],tubes:[[73.7,-14.9],[77.6,-15.6,true]],
+    sign:{title:'錄影帶庫',width:1.35},dado:0x4d5f66,point:[76.5,1.7,-14.9],tubes:[[73.7,-14.9],[77.6,-15.6,true]],
     lamps:[{x:73.7,z:-16.2,y:2.7,color:0xcfdcd8,power:13,reach:8},{x:77.9,z:-15.8,y:2.6,color:0xd6e0d2,power:12,reach:7.5}],borrow:['s2_lab','s2_lab'],
     furnish(w){
       w.put('tape-wall-1',tapeRack(2.4,false,2,0xa58d6a),70.37,-18.14,H);w.put('tape-wall-2',tapeRack(2.4,false,31,0xa58d6a),70.37,-15.68,H);
@@ -252,7 +252,7 @@ const scaleTable=s=>{
 const apronHooks=s=>{s.of('wood');s.box(0,1.72,.014,1.5,.10,.028,C.walnut);for(let i=0;i<4;i++){const x=-.54+i*.36;s.of('metal');s.tube([[x,1.74,.03],[x,1.735,.08],[x,1.775,.095]],.007,C.brass,5);if(i===2)continue;s.of('rubber');s.drape(x,1.70,.075,.30,.72+.04*i,2,.014,[0x3b4a48,0x3b4a48,0,0x51605a][i],1.25);}s.of('cloth');s.drape(.18,1.71,.075,.12,1.26,1,.02,C.white);s.of();};
 /** Behind the laboratory. The front half is worked in; behind the glass it is four degrees. */
 export function coldStore(zone){
-  addWing(zone,{id:'s2_cold',name:'檢體冷藏室',parent:'s2_lab',rect:[80.2,-19.4,92.69,-4.62],shared:['west','south'],openings:[{axis:'x',at:-4.5,center:86.4,width:1.5}],
+  addWing(zone,{id:'s2_cold',name:'檢體冷藏室',parent:'s2_lab',rect:[80.2,-19.4,92.69,-4.6],shared:['west','south'],openings:[{axis:'x',at:-4.5,center:86.4,width:1.5}],
     sign:{title:'檢體冷藏室',width:1.6},dado:0x55707a,point:[86.4,1.7,-6.2],tubes:[[83.6,-7.4],[89.4,-7.4],[82.9,-13.6],[89.9,-13.6],[86.4,-17.6]],tubeColor:0xdcebee,
     lamps:[{x:86.4,z:-7.3,y:2.7,color:0xd3e6ea,power:18,reach:9.5}],
     furnish(w){

@@ -122,7 +122,7 @@ const coatRail=s=>{
   s.of('plain');s.box(0,.003,.16,.62,.004,.42,0xb3ad98,0,.08);for(let i=0;i<7;i++)s.box(-.18+i*.06,.0055,.16,.040,.001,.30,0x8d8a7c,0,.08);s.of();
 };
 /** From its hook downwards. The hem is dark: wet as far as the knee. */
-export const wetCoat=s=>{coatHung(s,0,-.02,0,0xd2d1c5,0,1.02);s.of('cloth');for(const e of [-1,1])s.drape(0,-.72,e*.062,.48,-1.05,2.4,.024,0x5d655f,1.06);s.of();};
+export const wetCoat=s=>{coatHung(s,0,-.02,0,0xd2d1c5,0,.76);s.of('cloth');for(const e of [-1,1])s.drape(0,-.755,e*.054,.495,-1.06,2.4,.026,0x827c69,1.05);s.of();};
 /** Where the drawing of the room begins, once it is turned. */
 const TURNED=[90.5,0,-63.5];
 function lived(zone,parent){

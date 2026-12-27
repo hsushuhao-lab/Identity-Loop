@@ -150,7 +150,7 @@ export class SecondCampus2F {
         this.identityCctvPhone=cctvPhoneHit;
       }
       this.gf.buildCeilingLight(this.zoneGroup,middle,3.15,-8.3,.75,7,index===0?0xffdab2:0xc1dadc);
-      this.roomAreas.push({id:code,label,point:[x,1.7,-7.5],door:[x,1.7,-4.5],corridor:[x,1.7,0]});
+      this.roomAreas.push({id:code,label,point:[[65,74.4][index],1.7,-8.8],door:[x,1.7,-4.5],corridor:[x,1.7,0]});
     }
     {
       const P=Math.PI,H=P/2;
