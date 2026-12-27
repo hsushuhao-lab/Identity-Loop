@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {SHARED} from '../src/story/script/endings.js';
 import {
   PATIENT_KINDS,QUOTED,badgeSeenLine,b2Lines,caughtLine,chaseLines,closingPages,closingStaging,endingContext,endingStaging,endingTitle,
-  exhaustedPages,goodEndingPages,holds,knocksFor,openingCard,patientPages,patientStaging,parseLine,readSection,sectionPages,soundsLike,
+  goodEndingPages,holds,knocksFor,openingCard,patientPages,patientStaging,parseLine,readSection,sectionPages,soundsLike,
   stalkerShared,stalkerSlips,stalkerVoice,wrongNamePages
 } from '../src/story/EndingScript.js';
 import {GOOD_ENDINGS,closingDue} from '../src/story/IdentityLoopEndings.js';
@@ -76,7 +76,6 @@ await check('wrong signature: two sentences for each name, never the right one, 
   }
   assert.equal(seen.size,4);
   assert(words(wrongNamePages('LI',true)).some(line=>line.includes('這一格已經結清')));
-  assert(words(exhaustedPages()).some(line=>line.includes('佐證不成立')));
 });
 
 await check('the patient: page by page, all in Chinese, the black two seconds, and the evening again with a knife in the hand',()=>{

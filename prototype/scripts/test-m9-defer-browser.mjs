@@ -72,23 +72,23 @@ try{
   report.openAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,current:q.controller.currentInteractable?.userData??q.controller.currentInteractable,dialogue:!!q.uiManager.dialogueSequence};});
   await interact();await dialogue();report.afterOpenAttempt=await page.evaluate(()=>{const q=window.__storyQA;return {step:q.identityRouteDirector.step,busy:q.identityRouteDirector.busy,enabled:q.controller.enabled,dialogue:!!q.uiManager.dialogueSequence};});await page.locator('.sign-out').waitFor({timeout:5000});assert.equal(await page.evaluate(()=>window.__storyQA.controller.enabled),false);
   if(!mobile){
-    // The instructions have the focus first; Escape puts them away and keeps the terminal open.
-    assert.equal(await page.evaluate(()=>document.activeElement.className),'il-btn so-brief-close');
-    await page.keyboard.press('Escape');
+    // Nothing has to be closed first: the first answer has the focus. Escape puts an open paper away and keeps the terminal.
     assert.equal(await page.locator('.so-sheet').count(),0);
-    assert(await page.evaluate(()=>document.activeElement.classList.contains('so-tile')));
+    assert(await page.evaluate(()=>document.activeElement.classList.contains('so-choice')));
+    await page.locator('.so-papers-open').click();assert.equal(await page.evaluate(()=>document.activeElement.className),'il-btn so-papers-close');
+    await page.keyboard.press('Escape');assert.equal(await page.locator('.so-sheet').count(),0);assert.equal(await page.locator('.sign-out').count(),1);
+    assert(await page.evaluate(()=>document.activeElement.classList.contains('so-choice')));
   }
-  await reachBoard(page,{mobile});
-  for(const slot of ['hand','record','person']){const at=page.locator(`.so-slot[data-slot="${slot}"]`);await(mobile?at.tap():at.click());const shown=await page.locator('.so-note').count();assert(shown>=3&&shown<=4,'notes on the terminal: '+shown);}
-  if(!mobile)await page.locator('.so-box[data-box="n0"]').click();
+  await reachBoard(page);
+  assert.equal(await page.locator('.so-note').count(),3,'three notes lie there by themselves');
   if(mobile){
     await page.locator('.so-defer:visible').tap();
   }else{
-    // The keyboard goes through the type and the fields of the slip to 還不簽 and comes round again.
-    const at=()=>page.evaluate(()=>{const e=document.activeElement;return e.dataset.slot||e.dataset.box||e.className.split(' ').at(-1);});
+    // The keyboard goes through the four places to 還不簽 and comes round again.
+    const at=()=>page.evaluate(()=>{const e=document.activeElement;return e.dataset.value||e.className.split(' ').at(-1);});
     const stops=[];
-    for(let i=0;i<40;i++){await page.keyboard.press('Tab');const stop=await at();if(stops.at(-1)!==stop)stops.push(stop);if(stop==='so-tile'&&stops.length>1){break;}}
-    assert.deepEqual(stops,['so-tile','so-brief-open','so-papers-open','n0','n1','n2','hand','record','person','who','what','did','so-defer','so-sign','so-tile']);
+    for(let i=0;i<40;i++){await page.keyboard.press('Tab');const stop=await at();if(stops.at(-1)!==stop)stops.push(stop);if(stop===stops[0]&&stops.length>1){break;}}
+    assert.deepEqual([...new Set(stops)].sort(),['409a','panel','counter','corridor','so-defer','so-papers-open'].sort());
     await page.locator('.so-defer:visible').focus();
     await page.keyboard.press('Enter');
   }

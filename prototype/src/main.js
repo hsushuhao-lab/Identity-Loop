@@ -516,7 +516,8 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
     return;
   }
   if(result.type==='WRONG_MEMORY_BAD_END'){
-    triggerFinalPatientizationFailure(()=>{identityLoopPanel.newRun();return new Promise(()=>{});},result.selectedIdentity);
+    // What a wrong name does is seen to the end. Then the paper lies there again: the night is not lost.
+    triggerFinalPatientizationFailure(()=>{if(!identityLoopPanel.signAgain())identityLoopPanel.newRun();return new Promise(()=>{});},result.selectedIdentity);
     return;
   }
   const identity=identityManager.currentIdentity;

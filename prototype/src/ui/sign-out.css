@@ -1,7 +1,6 @@
-/* The M9 sign-out (SignOutPanel.js). Tokens, buttons and titles come from
-   theme.css. Paper is used only for what is paper in the room: the type on the
-   desk and what is set with it. The slip is on the left, and whatever fits the
-   field in hand on the right; each scrolls by itself.
+/* The M9 sign-out (SignOutPanel.js): one question at a time, large answers under it, and tonight's three
+   notes beside it. Tokens, buttons and titles come from theme.css. Paper is used only for what is paper in
+   the room: the notes, and the type NameCall.js sets a name with.
 
    :not(#_#_) only lifts the frame above the older identity-loop-panel rules. */
 body #identity-loop-panel.m9-open:not(#_#_) {
@@ -13,21 +12,19 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .m9-open .identity-loop-choices:not(#_#_) { display: block; height: 100%; margin: 0; padding: 0; }
 
 .sign-out {
-  --so-gap: 26px; --so-paper: linear-gradient(110deg, #dbcba6, #f0e5c9 78%, #d8c69c); --so-ink: #2b2d25;
-  position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; outline: none;
-  display: grid; gap: 12px var(--so-gap); grid-template: "head head" auto "slip pick" minmax(0, 1fr) / minmax(0, 1.12fr) minmax(0, 1fr);
-  padding: max(16px, env(safe-area-inset-top)) max(28px, calc(50vw - 640px), env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(28px, calc(50vw - 640px), env(safe-area-inset-left));
-  font: 400 16px/1.65 var(--il-font-body); -webkit-tap-highlight-color: transparent;
+  --so-paper: linear-gradient(110deg, #dbcba6, #f0e5c9 78%, #d8c69c); --so-ink: #2b2d25;
+  position: absolute; inset: 0; box-sizing: border-box; overflow-y: auto; outline: none; scrollbar-color: var(--il-brass-lo) transparent;
+  display: grid; gap: 22px 40px; grid-template: "head head" auto "ask proof" minmax(min-content, 1fr) / minmax(0, 1.35fr) minmax(0, 1fr);
+  padding: max(18px, env(safe-area-inset-top)) max(28px, calc(50vw - 600px), env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(28px, calc(50vw - 600px), env(safe-area-inset-left));
+  font: 400 17px/1.7 var(--il-font-body); -webkit-tap-highlight-color: transparent;
 }
 .sign-out [hidden] { display: none !important; }
-.sign-out :where(h2, h3, h4, p, ul, li) { margin: 0; padding: 0; }
+.sign-out :where(h2, h3, h4, p, ul, li, dl, dt, dd) { margin: 0; padding: 0; }
 .sign-out :where(ul) { list-style: none; }
 .sign-out button { font-family: var(--il-font-body); }
-.sign-out button:focus-visible { outline: 2px solid var(--il-brass-hi); outline-offset: 2px; }
+.sign-out button:focus-visible { outline: 2px solid var(--il-brass-hi); outline-offset: 3px; }
 .sign-out .il-btn { justify-content: center; }
-.sign-out h3 { font-size: 17px; line-height: 1.5; }
-.so-actions { display: flex; justify-content: flex-end; gap: 12px; }
-.sign-out[data-step="board"] .so-places, .sign-out[data-step="places"] :is(.so-slip, .so-pick, .so-brief-open, .so-papers-open) { display: none; }
+.so-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 
 /* ---------- head ---------- */
 .so-head { grid-area: head; display: flex; align-items: center; gap: 8px 20px; padding-bottom: 12px; border-bottom: 1px solid var(--il-brass-lo); }
@@ -36,92 +33,55 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .so-greeting { flex: 1; padding-left: 14px; border-left: 3px solid var(--il-ok); color: var(--il-ok); font-size: 16px; letter-spacing: .04em; }
 .so-clock { padding: 4px 12px; color: #ffcf9d; background: #1a0f0b; border: 1px solid #6b3a26; border-radius: 2px; font: 600 22px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; letter-spacing: .06em; }
 
-/* ---------- the slip ---------- */
-.so-slip { grid-area: slip; display: flex; flex-direction: column; min-height: 0; }
-.so-parts { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--il-brass-lo) transparent; padding: 2px 10px 6px 2px; }
-.so-part { position: relative; }
-.so-part + .so-part { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #c2a46c4d; }
-.so-part h3 { margin-bottom: 8px; color: var(--il-brass-hi); }
-/* Found right: stamped, and no longer to be changed. */
-.so-part[data-held="true"]::after {
-  content: "已核"; position: absolute; right: 6px; top: 2px; padding: 0 10px; color: #e0684f; border: 2px solid #c8503a; border-radius: 3px; font: 700 17px/1.5 var(--il-font-title); letter-spacing: .2em; transform: rotate(-7deg); opacity: .92;
-}
-.so-part + .so-part[data-held="true"]::after { top: 14px; }
-.so-box, .so-tile { cursor: pointer; color: var(--so-ink); background: var(--so-paper); border: 1px solid #8d7a50; border-radius: 2px; box-shadow: 0 3px 8px #02070680; }
-.so-box { box-sizing: border-box; min-height: 44px; padding: 4px 14px; font-size: 17px; line-height: 1.5; text-align: center; }
-.so-box[data-filled="false"] { color: var(--il-parchment-2); background: #0b1816; border: 1px dashed var(--il-brass-lo); box-shadow: none; }
-.so-type { display: flex; gap: 10px; }
-.sign-out .so-type .so-box { width: 66px; height: 66px; padding: 0; font: 700 36px/1 var(--il-font-title); }
-.so-because { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 17px; }
+/* ---------- the question ---------- */
+.so-question { grid-area: ask; align-self: center; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sign-out .so-ask { color: var(--il-parchment); font: 700 32px/1.4 var(--il-font-title); letter-spacing: .04em; }
+.so-facts { display: grid; gap: 4px; }
+.so-facts:empty { display: none; }
 .so-fact { position: relative; padding-left: 18px; color: var(--il-parchment); }
-.so-fact::before { content: ""; position: absolute; left: 3px; top: .68em; width: 6px; height: 6px; background: var(--il-brass); transform: rotate(45deg); }
-.so-ask { margin-top: 4px; color: var(--il-ok); font-size: 17px; }
-.so-slots { display: grid; gap: 8px; }
-.so-slot {
-  display: flex; align-items: baseline; box-sizing: border-box; min-height: 46px; padding: 9px 14px; cursor: pointer; text-align: left;
-  color: var(--il-parchment-2); background: #0b1816; border: 1px dashed var(--il-brass-lo); border-radius: var(--il-radius); font-size: 16px; line-height: 1.6;
+.so-fact::before { content: ""; position: absolute; left: 3px; top: .72em; width: 6px; height: 6px; background: var(--il-brass); transform: rotate(45deg); }
+.so-question .so-options { display: grid; gap: 12px; padding: 0; overflow: visible; }
+.so-question .so-options:empty { display: none; }
+.so-choice {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; box-sizing: border-box; min-height: 62px; padding: 12px 22px; cursor: pointer; text-align: left;
+  color: var(--il-parchment); background: var(--il-enamel-700); border: 1px solid var(--il-brass); border-radius: var(--il-radius); font-size: 20px; line-height: 1.5;
 }
-.so-slot b { flex: none; min-width: 3.2em; color: var(--il-brass-hi); font-weight: 600; }
-.so-slot span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.so-slot[data-filled="true"] { color: var(--il-parchment); background: var(--il-enamel-700); border-style: solid; border-color: var(--il-brass); }
-:is(.so-slot, .so-box)[aria-pressed="true"] { border-style: solid; border-color: var(--il-brass-hi); box-shadow: 0 0 0 2px var(--il-brass-hi); }
-:is(.so-slot, .so-box)[aria-disabled="true"] { cursor: default; box-shadow: none; }
-.so-foot { padding-top: 10px; border-top: 1px solid var(--il-brass-lo); }
-.so-status { min-height: 1.7em; margin-bottom: 8px; color: var(--il-parchment); font-size: 17px; }
+.so-choice:hover { background: var(--il-enamel-600); border-color: var(--il-brass-hi); }
+.so-choice small { flex: none; color: var(--il-parchment-3); font-size: 14px; letter-spacing: .08em; }
+/* Wrong, or settled on another night: crossed out, still to be read. */
+.so-choice:disabled { cursor: default; color: var(--il-parchment-3); background: none; border-style: dashed; border-color: var(--il-brass-lo); }
+.so-choice:disabled span { text-decoration: line-through; text-decoration-color: var(--il-alert-hi); text-decoration-thickness: 2px; }
+.so-status { min-height: 1.7em; color: var(--il-parchment); font-size: 18px; }
 .so-status b, .so-reply b { flex: none; margin-right: .8em; color: var(--il-parchment-3); font-size: 14px; font-weight: 500; letter-spacing: .1em; }
 .so-status[data-who="終端"] span, .so-reply [data-who="終端"] span { color: var(--il-ok); }
 .so-status[data-who="他"] span, .so-reply [data-who="他"] span { color: var(--il-alert-hi); }
-.so-status em { display: block; color: var(--il-alert-hi); font-size: 14px; font-style: normal; letter-spacing: .06em; }
+.so-insist { margin-right: auto; opacity: .8; }
 .so-sign, .so-confirm { min-width: 148px; font-weight: 700; letter-spacing: .3em; text-indent: .3em; }
-.so-flash { animation: so-flash 1.1s ease-out; }
-@keyframes so-flash { 0%, 40% { background: #7a2b20; border-color: var(--il-alert-hi); } 20%, 60% { background: #35150f; } }
 
-/* ---------- what fits the field in hand ---------- */
-.so-pick { grid-area: pick; display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; background: #0b18168c; border: 1px solid #c2a46c33; border-radius: var(--il-radius); }
-.so-pick h3 { margin-bottom: 10px; }
+/* What is settled. The name is not asked for: it is printed here once the place is right. */
+.so-slip { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: baseline; padding: 14px 20px; color: var(--so-ink); background: var(--so-paper); border-radius: 2px; box-shadow: 0 3px 10px #02070680; }
+.so-slip dt { color: #6a5a38; font-size: 14px; letter-spacing: .12em; }
+.so-slip dd { font-size: 17px; line-height: 1.6; }
+.so-slip dd[data-field="姓名"] { font: 700 32px/1.25 var(--il-font-title); letter-spacing: .18em; animation: so-print .9s steps(5) both; }
+@keyframes so-print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* ---------- tonight's notes ---------- */
+.so-proof { grid-area: proof; align-self: center; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sign-out .so-proof h3 { color: var(--il-brass-hi); font-size: 17px; }
+.so-note { padding: 13px 18px 14px; color: var(--so-ink); background: var(--so-paper); border-radius: 2px; box-shadow: 0 3px 8px #02070680; line-height: 1.65; }
+.so-note small { display: block; color: #7a6538; font-size: 14px; letter-spacing: .06em; }
+.so-papers-open { align-self: flex-start; font-size: 15px; }
+.so-flash { animation: so-flash 1.6s ease-out; }
+@keyframes so-flash { 0%, 45% { box-shadow: 0 0 0 4px var(--il-alert-hi); } 20%, 70% { box-shadow: 0 0 0 1px var(--il-alert-hi); } }
+
+/* ---------- movable type: a name called over the loudspeaker (NameCall.js) ---------- */
+.so-box, .so-tile { cursor: pointer; color: #2b2d25; background: linear-gradient(110deg, #dbcba6, #f0e5c9 78%, #d8c69c); border: 1px solid #8d7a50; border-radius: 2px; box-shadow: 0 3px 8px #02070680; }
+.so-box { box-sizing: border-box; min-height: 44px; padding: 4px 14px; font-size: 17px; line-height: 1.5; text-align: center; }
+.so-box[data-filled="false"] { color: var(--il-parchment-2); background: #0b1816; border: 1px dashed var(--il-brass-lo); box-shadow: none; }
+.so-box[aria-pressed="true"] { border-style: solid; border-color: var(--il-brass-hi); box-shadow: 0 0 0 2px var(--il-brass-hi); }
+.so-type { display: flex; gap: 10px; }
 .so-options { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--il-brass-lo) transparent; padding: 3px; }
-.so-pick[data-kind="type"] .so-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 12px; }
-.sign-out .so-pick[data-kind="type"] .so-tile { height: 64px; font: 700 32px/1 var(--il-font-title); }
-.so-pick[data-kind="words"] .so-options { display: grid; gap: 10px; }
-.so-pick[data-kind="words"] .so-tile { min-height: 50px; padding: 8px 16px; font-size: 18px; text-align: left; }
 .so-tile[aria-pressed="true"] { box-shadow: 0 0 0 3px #7a2f23, 0 0 0 5px var(--il-brass-hi); }
-.so-note {
-  position: relative; display: block; box-sizing: border-box; width: 100%; min-height: 44px; padding: 12px 44px 13px 16px; cursor: pointer; text-align: left;
-  color: var(--il-parchment); background: none; border: 0; border-bottom: 1px solid #c2a46c2e; border-left: 3px solid transparent; font-size: 17px; line-height: 1.65;
-}
-.sign-out .so-note:focus-visible { outline-offset: -3px; }
-.so-note small { display: block; color: var(--il-brass); font-size: 14px; letter-spacing: .06em; }
-.so-note:hover { background: #ffffff08; }
-.so-note[aria-pressed="true"] { background: var(--il-enamel-600); border-left-color: var(--il-brass-hi); }
-/* A drawing pin, pushed in only when the note is in use. */
-.so-note[aria-pressed]::after {
-  content: ""; position: absolute; right: 17px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border: 1px solid var(--il-brass-lo); border-radius: 50%;
-}
-.so-note[aria-pressed="true"]::after { background: var(--il-brass-hi); border-color: var(--il-brass-hi); box-shadow: 0 0 0 3px #ecd29a33; }
-
-/* ---------- 02:17, round 4 ---------- */
-.so-places { grid-area: slip / slip / pick / pick; display: flex; flex-direction: column; gap: 22px; min-height: 0; overflow-y: auto; margin: 0 -6px; padding: 6px 6px 0; }
-.so-places .so-status { flex: none; min-height: 3.4em; text-align: center; }
-.so-places .so-actions { order: 2; margin-top: auto; padding-bottom: 4px; }
-.so-ask { color: var(--il-ok); font-size: 19px; }
-.so-spots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.so-spot {
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box; min-height: 150px; padding: 14px 12px 12px;
-  cursor: pointer; touch-action: none; color: var(--il-parchment); background: #0b1816; border: 1px solid var(--il-brass-lo); border-radius: var(--il-radius); font-size: 17px;
-}
-.so-spot b { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-height: 54px; border: 1px dashed var(--il-brass-lo); border-radius: 2px; font: 700 20px/1.3 var(--il-font-title); letter-spacing: .14em; }
-.so-spot[data-filled="true"] b { color: var(--so-ink); background: var(--so-paper); border-style: solid; }
-.so-places[data-holding="true"] .so-spot, .so-spot.so-over { border-color: var(--il-brass-hi); }
-.so-spot.so-over { background: var(--il-enamel-600); }
-.so-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; min-height: 58px; }
-.so-tag {
-  min-width: 132px; min-height: 54px; padding: 8px 18px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; color: var(--so-ink); background: var(--so-paper);
-  border: 1px solid #8d7a50; border-radius: var(--il-radius); box-shadow: 0 3px 8px #02070680; text-align: center;
-}
-.sign-out .so-tag { font: 700 20px/1.8 var(--il-font-title); letter-spacing: .14em; }
-.so-tag[aria-pressed="true"] { box-shadow: 0 0 0 3px #7a2f23, 0 0 0 5px var(--il-brass-hi); }
-.so-lifted { opacity: .35; }
-.so-ghost { position: fixed; z-index: 5; box-sizing: border-box; transform: translate(-50%, -60%) rotate(-3deg); pointer-events: none; cursor: grabbing; }
 
 /* ---------- sheets ---------- */
 .so-sheet { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; box-sizing: border-box; padding: 16px; background: #050c0bd6; }
@@ -148,102 +108,64 @@ body #identity-loop-panel.m9-open:not(#_#_) {
 .so-reply .il-btn { align-self: flex-end; min-width: 120px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .so-flash { animation: none; background: #7a2b20; border-color: var(--il-alert-hi); }
+  .so-flash { animation: none; box-shadow: 0 0 0 4px var(--il-alert-hi); }
+  .so-slip dd[data-field="姓名"] { animation: none; }
 }
 
 /* Shorter desktop windows and tablets. */
 @media (max-height: 760px), (max-width: 1000px) {
-  .sign-out { gap: 10px 18px; }
+  .sign-out { gap: 14px 24px; font-size: 16px; }
   .so-sub { display: none; }
-  .so-part + .so-part { margin-top: 10px; padding-top: 9px; }
-  .so-part + .so-part[data-held="true"]::after { top: 9px; }
-  .so-part h3 { margin-bottom: 5px; }
-  .sign-out .so-type .so-box { width: 54px; height: 54px; font-size: 30px; }
-  .so-slots { gap: 6px; }
-  .so-slot { min-height: 40px; padding: 6px 12px; font-size: 15px; line-height: 1.5; }
-  .so-slot span { -webkit-line-clamp: 1; }
-  .so-status { font-size: 16px; line-height: 1.55; }
-  .so-note { font-size: 16px; padding-block: 9px 10px; }
+  .so-question, .so-proof { gap: 10px; }
+  .sign-out .so-ask { font-size: 26px; }
+  .so-question .so-options { gap: 9px; }
+  .so-choice { min-height: 52px; padding: 8px 18px; font-size: 18px; }
+  .so-status { font-size: 16px; }
+  .so-note { padding: 9px 14px 10px; }
 }
 
-/* ---------- phones, upright: the slip above, what fits below ---------- */
+/* ---------- phones, upright: the question first, the notes under it ---------- */
 @media (max-width: 760px) and (orientation: portrait) {
   .sign-out {
-    gap: 8px; grid-template: "head" auto "slip" minmax(0, 1.35fr) "pick" minmax(0, 1fr) / minmax(0, 1fr);
-    padding: max(10px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom));
+    gap: 14px; align-content: start; grid-template: "head" auto "ask" auto "proof" auto / minmax(0, 1fr);
+    padding: max(10px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   }
   .so-head { flex-wrap: wrap; gap: 6px 10px; padding-bottom: 8px; }
   .so-head > div { flex: 1 1 60%; }
   .so-head h2 { font-size: 15px; letter-spacing: 0; white-space: nowrap; }
-  .so-greeting { order: 3; flex: 1 0 100%; font-size: 14px; padding-left: 10px; }
+  .so-greeting { order: 3; flex: 1 0 100%; padding-left: 10px; font-size: 14px; }
   .so-clock { padding: 2px 8px; font-size: 18px; }
-  .so-head .il-btn { flex: 1 1 60%; min-height: 40px; padding: 4px 8px; font-size: 14px; white-space: nowrap; }
-  .so-head .so-brief-open { flex: 1 1 20%; }
-  .so-parts { padding-right: 4px; }
-  .so-because, .so-ask { font-size: 16px; }
-  .so-fact { font-size: 15px; }
-  .so-status { margin-bottom: 6px; max-height: 6.4em; overflow-y: auto; font-size: 15px; }
-  .so-actions .il-btn { flex: 1; min-width: 0; }
-  .so-pick { padding: 8px 10px; }
-  .so-pick h3 { margin-bottom: 5px; font-size: 15px; }
-  .so-pick[data-kind="type"] .so-options { grid-template-columns: repeat(5, 1fr); gap: 8px; }
-  .sign-out .so-pick[data-kind="type"] .so-tile { height: 52px; font-size: 27px; }
-  .so-pick[data-kind="words"] .so-options { gap: 7px; }
-  .so-pick[data-kind="words"] .so-tile { min-height: 44px; padding: 5px 12px; font-size: 16px; }
-  .so-note { padding: 7px 34px 8px 10px; font-size: 15px; line-height: 1.55; }
-  .so-note[aria-pressed]::after { right: 11px; }
-  .so-places { gap: 14px; padding-top: 2px; }
-  .so-ask { font-size: 16px; }
-  .so-spots { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .so-spot { min-height: 100px; padding: 10px; }
-  .so-tray { gap: 10px; min-height: 118px; align-content: flex-start; }
-  .so-tag { min-width: calc(50% - 5px); }
-  .so-ghost { min-width: 132px; }
+  .sign-out .so-ask { font-size: 25px; }
+  .so-actions .il-btn { flex: 1; min-width: 0; min-height: 48px; }
+  .so-insist { margin: 0; }
   .so-sheet-card { padding: 20px 20px 18px; }
   .so-roll { grid-template-columns: 1fr; }
-  .so-reply { padding: 20px; height: min(520px, 100%); }
+  .so-reply { height: min(520px, 100%); padding: 20px; }
   .so-reply p { font-size: 17px; }
-  .so-oath .so-actions { flex-wrap: wrap; }
-  .so-oath .so-confirm { flex: 1 0 100%; }
 }
 
 /* ---------- phones, on their side ---------- */
 @media (max-height: 480px) {
-  .sign-out { gap: 6px 12px; padding: 6px max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); font-size: 15px; }
+  .sign-out { gap: 8px 18px; padding: 6px max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); font-size: 15px; line-height: 1.55; }
   .so-head { gap: 4px 12px; padding-bottom: 5px; }
   .so-head h2 { font-size: 15px; letter-spacing: 0; white-space: nowrap; }
   .so-greeting { overflow: hidden; font-size: 13px; line-height: 1.4; }
   .so-clock { padding: 0 8px; font-size: 17px; }
-  .so-head .il-btn { min-height: 36px; padding: 2px 10px; font-size: 14px; white-space: nowrap; }
-  .sign-out h3 { font-size: 14px; }
-  .sign-out .so-type .so-box { width: 46px; height: 46px; font-size: 25px; }
-  .so-type { gap: 8px; }
-  .so-slot { padding: 4px 10px; font-size: 14px; }
-  .so-fact, .so-ask, .so-because { font-size: 15px; }
-  .so-foot { display: flex; align-items: center; gap: 10px; padding-top: 5px; }
-  .so-say { flex: 1; min-width: 0; }
-  .so-foot .so-status { min-height: 0; max-height: 4.6em; margin: 0; overflow-y: auto; font-size: 14px; line-height: 1.5; }
-  .so-status em { display: inline; margin-left: .8em; font-size: 13px; }
-  .so-foot .so-actions { gap: 6px; }
-  .so-foot .il-btn { min-width: 0; min-height: 42px; padding: 4px 12px; font-size: 15px; letter-spacing: .1em; text-indent: 0; }
-  .so-pick { padding: 6px 10px; }
-  .so-pick h3 { margin-bottom: 4px; }
-  .so-pick[data-kind="type"] .so-options { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px; }
-  .sign-out .so-pick[data-kind="type"] .so-tile { height: 50px; font-size: 26px; }
-  .so-pick[data-kind="words"] .so-options { gap: 6px; }
-  .so-pick[data-kind="words"] .so-tile { min-height: 44px; padding: 4px 12px; font-size: 16px; }
-  .so-note { padding: 7px 36px 8px 12px; font-size: 15px; line-height: 1.55; }
-  .so-places { gap: 8px; padding-top: 0; }
-  .so-places .so-status { min-height: 1.5em; margin: 0; }
-  .so-spots { gap: 8px; }
-  .so-spot { min-height: 92px; padding: 6px 8px; gap: 4px; font-size: 15px; }
-  .so-spot b { min-height: 44px; font-size: 17px; }
-  .so-tray { flex-wrap: nowrap; gap: 8px; min-height: 48px; }
-  .so-tag { flex: 1; min-width: 0; min-height: 48px; padding: 4px 8px; }
+  .so-question, .so-proof { align-self: start; gap: 7px; }
+  .sign-out .so-ask { font-size: 21px; }
+  .so-question .so-options { gap: 7px; }
+  .so-choice { min-height: 44px; padding: 5px 14px; font-size: 16px; }
+  .so-status { min-height: 0; font-size: 15px; }
+  .so-slip { gap: 2px 12px; padding: 7px 14px; }
+  .so-slip dd { font-size: 15px; }
+  .so-slip dd[data-field="姓名"] { font-size: 23px; }
+  .so-actions .il-btn { min-height: 44px; padding: 4px 14px; font-size: 15px; }
+  .so-note { padding: 6px 12px 7px; font-size: 14px; }
+  .so-note small { font-size: 13px; }
   .so-sheet { padding: 8px 14px; }
   .so-sheet-card { width: min(640px, 100%); padding: 14px 22px; }
   .so-sheet-card p { margin-bottom: 4px; font-size: 16px; line-height: 1.6; }
   .so-sheet-card .so-actions { margin-top: 10px; }
-  .so-reply { height: 100%; padding: 14px 20px; gap: 8px; }
+  .so-reply { gap: 8px; height: 100%; padding: 14px 20px; }
   .so-reply p { margin-bottom: 6px; font-size: 16px; }
 }
