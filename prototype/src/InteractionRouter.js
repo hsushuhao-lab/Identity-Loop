@@ -332,6 +332,7 @@ export function installInteractions(runtime,events) {
       }
       const item=FIND_BY_ID[interactable.find];soundManager.playPaperSign?.();
       uiManager.openArchiveDocument({title:item.title,pages:pagesOf(item.id,run),onClose:()=>{
+        uiManager.onTerminalClose();
         if(!run)return;
         const news=keepFind(run,item.id);
         if(news==='together'){controller.enabled=false;controller.resetInput();uiManager.showDialogue([...UPPER_TEXT.together],()=>{keepTogether(run);done();});return;}
@@ -363,6 +364,7 @@ export function installInteractions(runtime,events) {
       controller.enabled=false;
       soundManager.playPaperSign?.();
       uiManager.openArchiveDocument({title:trace.title,pages:[...trace.pages],onClose:()=>{
+        uiManager.onTerminalClose();
         if(!run)return;
         if(findTrace(run,trace.id))uiManager.showSubtitle('內心',trace.learn,5200);
         identityRouteDirector.renderObjective();

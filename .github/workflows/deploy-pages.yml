@@ -118,6 +118,7 @@ jobs:
           node scripts/test-grounds-outside.mjs
           node scripts/test-one-building.mjs
           node scripts/test-directions.mjs
+          node scripts/test-control-returned.mjs
           node scripts/test-staff-patrols.mjs
           node scripts/test-scare-reuse.mjs
           node scripts/test-glass-invitation.mjs
