@@ -8,6 +8,7 @@ import {basin,couch,doctorDesk,doctorChair,patientStool,viewer} from './ClinicKi
 import {rnd} from './FinishPieces.js';
 import {jugs} from './IcuKit.js';
 import {board} from './UpperParts.js';
+import {face} from './LiftLanding.js';
 
 const H=Math.PI/2,P=Math.PI,{printed}=K,loose={solid:false};
 const {oak,walnut,steel,chrome,iron,rubber,white,cream,bone,red}=K.C;
@@ -53,7 +54,7 @@ const filmRack=(w,seed,gap)=>s=>{
   s.of('paint');for(let j=0;j<4;j++)s.box(0,.10+j*.49,.203,.34,.05,.004,cream);s.of();
 };
 /** The jacket that slides out of the rack by itself (moment). */
-export const filmJacket=s=>{s.of('plain');s.box(0,0,0,.044,.40,.34,0xc9b27a);s.box(0,.03,.171,.036,.20,.002,cream);for(let i=0;i<4;i++)s.box(0,.09-i*.035,.1725,.020,.020,.001,0x2a332e);s.of();};
+export const filmJacket=s=>{s.of('plain');s.box(0,0,0,.044,.40,.34,0xc9b27a);s.of();};
 /** A table with a lit pane in it, for films laid flat; a jacket, a magnifier, the book in which whoever takes one signs. */
 const lightTable=s=>{
   s.of('metal');for(const x of [-.62,.62])for(const z of [-.27,.27])s.box(x,.40,z,.04,.80,.04,iron);s.box(0,.26,0,1.24,.02,.52,steel);
@@ -136,23 +137,33 @@ export function radiology(zone){
 const lampAt=(x,y,z,color,power,reach)=>({position:new THREE.Vector3(x,y,z),color:new THREE.Color(color),power,reach});
 
 // ---- what the rooms answer (RoomMoments.js) ----------------------------------------------------------------------------
-const grain=(c,w,h,n)=>{for(let i=0;i<n;i++){const v=40+(i*37)%120;c.fillStyle=`rgba(${v},${v+10},${v+14},.22)`;c.fillRect((i*53)%w,(i*i*29+i*7)%h,2+i%5,1);}};
+const haze=(c,x,y,r,tone,a)=>{const g=c.createRadialGradient(x,y,1,x,y,r);g?.addColorStop?.(0,`rgba(${tone},${a})`);g?.addColorStop?.(1,`rgba(${tone},0)`);c.fillStyle=g||`rgba(${tone},${a*.4})`;c.fillRect(x-r,y-r,2*r,2*r);};
 /** What it shows with nobody on the couch: the fan of an ultrasound, and in it a bed. turned: he looks this way. */
 const fan=turned=>c=>{
-  c.fillStyle='#04090b';c.fillRect(0,0,320,256);c.save?.();c.beginPath();c.moveTo(160,8);c.arc(160,8,236,Math.PI*.22,Math.PI*.78);c.closePath();c.clip?.();
-  c.fillStyle='#11191b';c.fillRect(0,0,320,256);grain(c,320,256,900);
-  c.strokeStyle='rgba(196,214,214,.75)';c.lineWidth=5;c.beginPath();c.moveTo(66,186);c.lineTo(254,186);c.stroke();
-  c.fillStyle='rgba(206,220,216,.62)';c.beginPath();c.ellipse(96,164,17,14,0,0,7);c.fill();c.beginPath();c.ellipse(158,170,52,13,0,0,7);c.fill();c.beginPath();c.ellipse(222,174,32,8,0,0,7);c.fill();
-  c.fillStyle='rgba(8,12,13,.95)';for(const x of [138,196])c.fillRect(x,152,9,40);
-  if(turned){c.fillStyle='rgba(4,8,9,.95)';for(const x of [90,102]){c.beginPath();c.arc(x,162,2.6,0,7);c.fill();}}
-  c.restore?.();c.fillStyle='#9fb9b6';c.font='bold 20px monospace';c.fillText('409',262,30);
+  c.fillStyle='#04090b';c.fillRect(0,0,320,256);c.save?.();c.beginPath();c.moveTo(160,-6);c.arc(160,-6,250,Math.PI*.20,Math.PI*.80);c.closePath();c.clip?.();
+  c.fillStyle='#1c2729';c.fillRect(0,0,320,256);
+  for(let r=20;r<250;r+=5)for(let i=0;i<26;i++){const t=Math.PI*(.20+.60*((i*.618+r*.137)%1)),v=70+((i*37+r*13)%90);c.strokeStyle=`rgba(${v},${v+12},${v+14},${.16+.14*((i+r)%3)/2})`;c.lineWidth=2.4;c.beginPath();c.arc(160,-6,r,t,t+.05+.05*(i%3));c.stroke();}
+  // Whatever is hard gives a bright line and throws a shadow behind it: the frame of the bed, then the one who lies there.
+  c.translate?.(160,178);c.scale?.(1.28,1.28);c.translate?.(-160,-174);
+  const pale='214,228,224';c.strokeStyle=`rgba(${pale},.85)`;c.lineWidth=4;c.beginPath();c.moveTo(56,190);c.lineTo(264,190);c.moveTo(62,150);c.lineTo(62,204);c.moveTo(258,162);c.lineTo(258,204);c.stroke();
+  c.fillStyle='rgba(3,7,8,.72)';c.fillRect(66,194,188,60);
+  for(const [x,y,r] of [[96,164,21],[128,172,20],[152,170,24],[176,172,22],[202,176,17],[226,177,14],[242,170,11]])for(let k=0;k<3;k++)haze(c,x,y,r+3*k,pale,.42);
+  c.strokeStyle=`rgba(${pale},.8)`;c.lineWidth=2.4;c.beginPath();c.arc(96,163,17,Math.PI*1.02,Math.PI*1.95);c.stroke();c.beginPath();c.moveTo(116,160);c.quadraticCurveTo(152,146,188,164);c.quadraticCurveTo(222,166,246,162);c.stroke();
+  c.fillStyle='rgba(3,7,8,.94)';for(const x of [142,204])c.fillRect(x,150,8,42);
+  if(turned){for(const x of [89,102])haze(c,x,163,6,'2,5,6',1);haze(c,96,174,5,'2,5,6',.9);}else haze(c,86,160,5,'2,5,6',.8);
+  c.restore?.();c.fillStyle='#b9cfca';c.font='bold 20px monospace';c.fillText('409',268,28);
 };
 const nameless=c=>{
   // A hand coming up in the bath, the band round its wrist empty.
-  c.fillStyle='#b9a99a';c.fillRect(0,0,240,300);c.fillStyle='rgba(46,30,26,.72)';c.beginPath();c.ellipse(120,196,44,50,0,0,7);c.fill();
-  for(const [x,y,t,l] of [[78,122,-.42,58],[102,96,-.14,70],[126,90,.05,74],[150,102,.24,64],[176,168,.95,46]]){c.save?.();c.translate?.(x,y);c.rotate?.(t);c.beginPath();c.ellipse(0,0,11,l/2+8,0,0,7);c.fill();c.restore?.();}
-  c.fillRect(88,232,64,68);c.fillStyle='#d8cdb8';c.fillRect(82,252,76,20);c.strokeStyle='rgba(46,30,26,.6)';c.lineWidth=2;c.strokeRect(82,252,76,20);
+  c.fillStyle='#c3b4a2';c.fillRect(0,0,240,300);haze(c,120,150,190,'96,74,60',.42);c.lineCap='round';c.lineJoin='round';
+  for(const [w,a] of [[1.35,.16],[1.16,.24],[1,.50]]){
+    c.strokeStyle=c.fillStyle=`rgba(38,26,24,${a})`;
+    for(const [wide,...p] of [[19,[92,176],[80,128],[74,84]],[21,[111,170],[106,112],[104,58]],[20,[130,170],[134,114],[138,66]],[17,[148,178],[160,132],[170,94]],[21,[152,216],[182,188],[204,160]]]){c.lineWidth=wide*w;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();}
+    c.beginPath();c.moveTo(84,172);c.quadraticCurveTo(120,152,156,176);c.quadraticCurveTo(166,214,148,240);c.lineTo(146,300);c.lineTo(96,300);c.lineTo(94,240);c.quadraticCurveTo(76,212,84,172);c.fill();
+  }
+  c.fillStyle='#e2d8c4';c.fillRect(90,254,62,21);c.strokeStyle='rgba(46,30,26,.7)';c.lineWidth=2;c.strokeRect(90,254,62,21);c.strokeRect(100,259,42,11);
 };
+const number=c=>{c.fillStyle='#e6dcc0';c.fillRect(0,0,40,200);c.fillStyle='#2a332e';c.font='bold 40px monospace';c.textAlign='center';for(const [i,n] of [...'0217'].entries())c.fillText(n,20,44+i*46);};
 export function radiologyMoments({piece,glow,lit,ramp,swell},S){
   return {
     '2f_radiology'(w,m){
@@ -164,7 +175,7 @@ export function radiologyMoments({piece,glow,lit,ramp,swell},S){
       const enlarger=w.group.getObjectByName('Wing_Enlarger'),print=glow(w.group,'dark-print',240,300,nameless,.26,.33,-16.95,.9175,-20.01,0,-H),beam=glow(w.group,'dark-beam',64,128,c=>{const g=c.createLinearGradient(0,0,0,128);g?.addColorStop?.(0,'rgba(255,196,120,.55)');g?.addColorStop?.(1,'rgba(255,196,120,.06)');c.fillStyle=g||'rgba(255,196,120,.3)';c.beginPath();c.moveTo(26,0);c.lineTo(38,0);c.lineTo(62,128);c.lineTo(2,128);c.fill();},.42,.52,-16.95,1.18,-19.98);
       m.add(enlarger,{id:'DARK_PRINT',label:'打開放大機的燈',long:9.5,hold:5.4,when:4.0,say:['相紙上慢慢浮出一隻手。手腕上有手圈，圈裡沒有字。','又洗出同一隻手。這一次，手指是張開的，像在等人握。'],sound:(s,p)=>{S.clickSound(s,p);S.waterSound(s,p,{alone:true});},
         play:t=>{lit(beam,swell(t,.1,.25,1.8,2.0)*.8);lit(print,swell(t,2.0,5.0,7.6,9.2));}});
-      const rack=w.group.getObjectByName('Wing_FilmRack'),x=-18.7-(-.9+.075+20*.046),jacket=piece(w.group,'film-jacket',filmJacket,x,1.30,-14.90,P);
+      const rack=w.group.getObjectByName('Wing_FilmRack'),x=-18.7-(-.9+.075+20*.046),jacket=piece(w.group,'film-jacket',filmJacket,x,1.30,-14.90,P);face(jacket,printed(40,200,number),.040,.20,0,.05,.1715);
       m.add(rack,{id:'FILM_JACKET',label:'找 0217 的片袋',long:7.4,hold:3.2,when:1.9,say:['一個袋子自己滑出半截。袋上寫 0217，裡面是空的。','又滑出來。姓名欄被橡皮擦過，紙都擦薄了。'],sound:(s,p)=>S.slideSound(s,p,1.1),
         play:t=>{const out=ramp(t,.2,1.5)-ramp(t,5.6,7.2);jacket.position.z=-14.90-.20*out;}});
     },

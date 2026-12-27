@@ -28,8 +28,8 @@ const reports={};
 const shots={
   first_campus_2f:[
     ['exam',[3.47,5.49],[3.46,1.44,8.23]],
-    ['office',[11.28,-6.65],[13,1.22,-8.62]],
-    ['treatment',[4.94,-7.91],[3.5,1.18,-9.00]]
+    ['office',[11.28,-7.35],[13,1.22,-9.32]],
+    ['treatment',[4.94,-8.61],[3.5,1.18,-9.70]]
   ],
   first_campus_1f:[
     ['reception',[1.90,-4.90],[2,1.20,-1.41]],
@@ -92,7 +92,7 @@ for(const [zoneId,views] of Object.entries(shots)){
     const examLedge=get('ER_ExamLedge'),ledge=bounds(examLedge);
     assert(ledge.min.z<8.30&&ledge.max.z>=8.30,'exam ledge enters the actual rear wall');
     const office=bounds(get('ER_OfficeChartingDetails'));
-    assert(office.min.x>=12&&office.max.x<=14.02&&office.min.z>=-9.0&&office.max.z<=-8.05,
+    assert(office.min.x>=12&&office.max.x<=14.02&&office.min.z>=-9.7&&office.max.z<=-8.75,
       'the lamp, papers and cabinet stay on the existing work desk');
     // One notice hangs here, about a patient without a name. The rest are gone.
     get('ER_TreatmentWallRail');
