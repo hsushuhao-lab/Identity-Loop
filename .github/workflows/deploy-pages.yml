@@ -47,6 +47,14 @@ jobs:
         working-directory: prototype
         run: |
           node scripts/run-checks.mjs <<'CHECKS'
+          node scripts/test-stalker-fair.mjs first_campus_1f,first_campus_2f,first_campus_3f
+          node scripts/test-stalker-fair.mjs first_campus_4f,first_campus_8f,skybridge
+          node scripts/test-stalker-fair.mjs second_campus_1f,second_campus_2f,second_campus_5f
+          node scripts/test-stalker-fair.mjs first_campus_5f,first_campus_7f
+          node scripts/test-floor-wings.mjs first_campus_5f,first_campus_1f
+          node scripts/test-floor-wings.mjs first_campus_7f,first_campus_2f
+          node scripts/test-floor-wings.mjs first_campus_4f,first_campus_3f,first_campus_8f,skybridge
+          node scripts/test-floor-wings.mjs second_campus_1f,second_campus_2f,second_campus_5f,phantom_6f,b1_dispatch_hub,b2_archive,ward_service_annex
           npm run test:identity
           node test_privacy_3f_fast_qa.js
           node test_3f_archive_qa.js
@@ -178,7 +186,6 @@ jobs:
           node scripts/test-sign-out.mjs
           node scripts/test-endings.mjs
           node scripts/test-way-out.mjs
-          node scripts/test-stalker-fair.mjs
           node scripts/test-vent-case.mjs
           node scripts/test-plain-words.mjs
           node scripts/test-prop-layout.mjs
@@ -188,7 +195,6 @@ jobs:
           node scripts/test-open-air.mjs
           node scripts/test-bridge-passage.mjs
           node scripts/test-electric-door.mjs
-          node scripts/test-floor-wings.mjs
           node scripts/test-clinic-rooms.mjs
           node scripts/test-free-floor.mjs
           node scripts/test-wards.mjs

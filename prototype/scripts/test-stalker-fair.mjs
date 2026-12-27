@@ -15,7 +15,8 @@ const {STALKER_TUNING:T}=await import('../src/art/KnifeStalker.js');
 const {waysOut}=await import('../src/art/NavGuide.js');
 
 const only=process.argv[2]?.split(',');
-const ZONES=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','skybridge','second_campus_1f','second_campus_2f','second_campus_5f'];
+const ZONES=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','skybridge','second_campus_1f','second_campus_2f','second_campus_5f'];
+for(const id of only||[])assert(ZONES.includes(id),id+' is not one of the floors he comes to');
 const BOTS={
   // Never runs, never pushes, looks round for a second and a half before going.
   walker:{react:1.5,pace:WALK,push:null},
@@ -111,7 +112,7 @@ check('nothing he does outpaces a sprint, and over a chase he is slower than a w
   assert(T.noticeTime>=2&&T.closeNotice>=3&&T.chaseLimit<=20&&T.holdFor.every(seconds=>seconds>=1.5));
 });
 for(const [name,{runs,caught,where}] of Object.entries(total))check(`${name}: got away ${runs-caught} times of ${runs}`,()=>{
-  assert(runs>=(only?2:60),'only '+runs+' chases');
+  assert(runs>=(only?only.length*8:60),'only '+runs+' chases');
   // Whoever never pushes can still be cornered at the end of a ward or behind a counter.
   assert(caught<=runs*{pusher:0,frozen:.1,walker:.15}[name],'caught at\n    '+where.join('\n    '));
 });
