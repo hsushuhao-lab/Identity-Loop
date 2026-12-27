@@ -93,9 +93,10 @@ function rosterWall(zone,art){
   const back=printed(1536,672,c=>{
     c.fillStyle='#e4dcc2';c.fillRect(0,0,1536,672);c.fillStyle='#1b3f3a';c.fillRect(0,0,1536,104);
     say(c,'樓 層 導 覽',200,72,56,'#f0dfb1','center','serif');say(c,'第一院區',1370,68,38,gold);
-    [['８Ｆ','院史展示廳　　空中花園　　跨院天橋'],['４Ｆ','病房 401–409　　復健・物理・職能治療'],['３Ｆ','行政辦公室　　文史館　　圖書室'],['２Ｆ','急診　　放射科　　201–208 門診'],['１Ｆ','掛號批價　藥局　健檢　福利社・廚房　祈禱室']].forEach(([f,t],i)=>{
-      const y=124+i*106;c.fillStyle=i===4?'#d4b978':i%2?'#d5ccb0':'#dcd4ba';c.fillRect(24,y,1488,96);
-      say(c,f,128,y+67,58,i===4?'#7a2f22':'#1f4a43');say(c,t,268,y+65,44,'#2d3833','left');
+    // The sixth has a strip of its own and nothing on it, as on the panel of the lift.
+    [['８Ｆ','院史展示廳　　空中花園　　跨院天橋'],['７Ｆ','老人安養中心'],['',''],['５Ｆ','手術室　　加護病房　　洗腎室'],['４Ｆ','病房 401–409　　復健・物理・職能治療'],['３Ｆ','行政辦公室　　文史館　　圖書室'],['２Ｆ','急診　　放射科　　201–208 門診'],['１Ｆ','掛號批價　藥局　健檢　福利社・廚房　祈禱室']].forEach(([f,t],i)=>{
+      const y=113+i*69;c.fillStyle=i===7?'#d4b978':i%2?'#d5ccb0':'#dcd4ba';c.fillRect(24,y,1488,62);if(!f)return;
+      say(c,f,128,y+47,44,i===7?'#7a2f22':'#1f4a43');say(c,t,268,y+45,36,'#2d3833','left');
     });
   });
   const board=face(group,front,4.2,1.84,0,1.62,.05);

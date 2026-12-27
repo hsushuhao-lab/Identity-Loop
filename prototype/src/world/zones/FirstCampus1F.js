@@ -71,10 +71,11 @@ export class FirstCampus1F {
       scene: this.zoneGroup,
       x: -2.6,
       y: 3.3,
-      z: 6.7,
+      z: 6.1,
       ceilingY: lobbyHeight,
       rotationY: Math.PI / 2,
-      text: '↑ 電梯 ｜ 2F 急診・3F 行政・4F 病房・8F 天橋'
+      width: 3.2,
+      text: '↑ 電梯 ｜ 2F 急診・4F 病房・5F 手術室・7F 安養中心'
     });
 
     // South wall with main entrance (z = -8)
