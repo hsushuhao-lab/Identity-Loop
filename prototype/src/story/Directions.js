@@ -14,7 +14,7 @@ export const DIRECTIONS=Object.freeze({
   '316_PHONE':'桌燈旁、靠桌沿的深綠色電話。',
   GUARD_SIGN_2117:'出電梯廳沿長廊往右走，經過 316，走到底就是查哨點。對準右邊牆上白色的「夜間聯絡」板按 E。',
   '4F_DUTY_PHONE':'進入值班室，電腦右側、靠牆的深綠色電話。',
-  ARCHIVE_HISTORY_PHOTO_WALL:'經過 316 往查哨點走，對面就是文史館。',
+  ARCHIVE_HISTORY_PHOTO_WALL:'經過 316 走到查哨點，右邊牆上，夜間聯絡板再過去那扇門就是文史館。',
   CHEN_5042_LOCKBOX:'從護理站回電梯間，長椅旁的木門是醫師值班室。看桌下。',
   CHEN_WHEELCHAIR:'值班室門外，擋在往電梯的路上。',
   IDENTITY_GUARD_PHONE:'繞到警衛台側面，警衛身後那支電話。',

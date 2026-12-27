@@ -84,8 +84,8 @@ function rack(s,kind){
 }
 
 /** Where the rack stands on the floors that have no wall in front of the lifts. */
-const RACKS={first_campus_3f:[-7.25,-5.43,0],first_campus_5f:[7.58,-3.55,-Math.PI/2],first_campus_7f:[7.58,3.35,-Math.PI/2],first_campus_8f:[7.58,-3.85,-Math.PI/2]};
-const BINS={first_campus_5f:[-7.62,-2.75,Math.PI/2],first_campus_7f:[-6.95,3.55,Math.PI]};
+const RACKS={first_campus_3f:[6.68,-15.45,-Math.PI/2],first_campus_5f:[7.58,-3.55,-Math.PI/2],first_campus_7f:[7.58,3.35,-Math.PI/2],first_campus_8f:[7.58,-3.85,-Math.PI/2]};
+const BINS={first_campus_3f:[-.62,-16.27,0],first_campus_5f:[-7.62,-2.75,Math.PI/2],first_campus_7f:[-6.95,3.55,Math.PI]};
 export function landingFurniture(zone,id,root){
   function place(name,kind,build,x,z,yaw=0){
     const mesh=addModel(root,kind,build);

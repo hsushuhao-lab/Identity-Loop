@@ -123,18 +123,17 @@ const ROOMS={
     m.add(desk,{id:'XRAY_BUTTON',label:'按一下曝光鈕',long:4,hold:1.5,when:2.2,say:['紅燈亮了三秒。檯上沒有人，底片匣裡多了一張。','又亮了三秒。機器記的編號是 0217。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,2.6);},play:t=>lit(red,swell(t,.2,.3,3.1,3.3))});
   },
   '3f_library'(w,m){
-    const drawer=piece(w.group,'card-drawer',s=>{s.of('wood');s.box(0,0,0,.21,.15,.018,0x8a6d4b);s.box(0,-.055,-.17,.18,.012,.32,0x76543b);for(const e of [-1,1])s.box(e*.09,-.01,-.17,.010,.10,.32,0x76543b);s.of('metal');s.box(0,-.03,.014,.04,.016,.022,0x9c8450);s.of('plain');s.box(0,.028,.010,.09,.035,.004,0xc4bda6);for(let i=0;i<9;i++)s.box(0,.012,-.05-i*.028,.16,.10,.004,i===6?0x7d3b31:0xc4bda6);s.of();},-12.71,.80,-.89,-H),catalog=w.group.getObjectByName('Wing_card-catalog');
-    const home=drawer.position.x;
-    m.add(catalog,{id:'LIBRARY_DRAWER',label:'拉一下目錄櫃的抽屜',long:5.5,hold:2.5,when:1.2,say:['抽屜自己滑出來，停在「不詳」。後面一張卡都沒有。','還是「不詳」。那張紅卡的邊角被翻得很舊。'],sound:(s,p)=>S.slideSound(s,p,.9),play:t=>{drawer.position.x=home-.30*(ramp(t,.1,1)-ramp(t,4.2,5.4));}});
+    const catalog=w.group.getObjectByName('Wing_card-catalog'),drawer=piece(catalog,'card-drawer',s=>{s.of('wood');s.box(0,0,0,.21,.15,.018,0x8a6d4b);s.box(0,-.055,-.17,.18,.012,.32,0x76543b);for(const e of [-1,1])s.box(e*.09,-.01,-.17,.010,.10,.32,0x76543b);s.of('metal');s.box(0,-.03,.014,.04,.016,.022,0x9c8450);s.of('plain');s.box(0,.028,.010,.09,.035,.004,0xc4bda6);for(let i=0;i<9;i++)s.box(0,.012,-.05-i*.028,.16,.10,.004,i===6?0x7d3b31:0xc4bda6);s.of();},-.24,.80,.24),home=drawer.position.z;
+    m.add(catalog,{id:'LIBRARY_DRAWER',label:'拉一下目錄櫃的抽屜',long:5.5,hold:2.5,when:1.2,say:['抽屜自己滑出來，停在「不詳」。後面一張卡都沒有。','還是「不詳」。那張紅卡的邊角被翻得很舊。'],sound:(s,p)=>S.slideSound(s,p,.9),play:t=>{drawer.position.z=home+.30*(ramp(t,.1,1)-ramp(t,4.2,5.4));}});
   },
   '3f_reading'(w,m){
-    const stand=w.group.getObjectByName('Wing_BookStand'),book=new THREE.Group();book.name='Moment_BookPlace';book.position.set(-26.35,1.055,-2.45);book.rotation.set(.32,-H,0,'YXZ');w.group.add(book);
+    const stand=w.group.getObjectByName('Wing_BookStand'),book=new THREE.Group();book.name='Moment_BookPlace';book.position.y=1.055;book.rotation.x=.32;stand.add(book);
     piece(book,'book-back',s=>{s.of('cloth');s.box(.15,.006,0,.30,.012,.40,0x5a2f2a);s.of('plain');s.box(.145,.026,0,.28,.028,.375,0xd8ccaa);for(let i=0;i<11;i++)s.box(.15,.0405,-.13+i*.026,.20-.05*(i%4===3),.0008,.005,0x59503f);s.box(.225,.0405,.165,.05,.0008,.012,0x59503f);s.of();},-.0,0,0);
     const cover=piece(book,'book-cover',s=>{s.of('cloth');s.box(.15,0,0,.30,.012,.40,0x5a2f2a);s.box(0,0,0,.03,.014,.40,0x4a2622);s.of('plain');s.box(.145,-.012,0,.28,.014,.375,0xd8ccaa);s.of();},0,.048,0);
     const leaves=[0,1,2,3].map(i=>piece(book,'book-leaf',s=>{s.of('plain');s.box(.142,0,0,.272,.0015,.37,0xe0d6b8);for(let k=0;k<11;k++)for(const e of [-1,1])s.box(.145,e*.0012,-.13+k*.026,.20-.05*(k%3===2),.0006,.005,0x6b614c);s.of();},0,.044+i*.0006,0));
     m.add(stand,{id:'READING_BOOK',label:'碰一下架上的大書',long:13,hold:6,when:2.3,say:['書自己翻開，停在第 217 頁。借閱卡最後一格沒有名字。','同一頁。有人在空格旁邊寫：「問過了嗎？」'],sound:(s,p)=>S.pagesSound(s,p),
       play:t=>{const shut=1-ramp(t,11,12.8);cover.rotation.z=P*.985*ramp(t,.1,.8)*shut;leaves.forEach((leaf,i)=>{leaf.rotation.z=P*(.975-.012*i)*ramp(t,.55+i*.32,1.15+i*.32)*shut;leaf.position.y=.044+.0008*i;});}});
-    const reader=w.group.getObjectByName('Wing_FilmReader'),film=glow(w.group,'film-strip',512,384,c=>{bedPicture(c,512,384);c.fillStyle='rgba(20,30,28,.28)';c.fillRect(0,0,512,384);c.fillStyle='#22302c';c.fillRect(0,0,512,46);c.fillStyle='#d9d6c0';c.font='bold 30px sans-serif';c.fillText('十月十二日　四樓',20,34);c.strokeStyle='#7a3a2c';c.lineWidth=5;c.strokeRect(392,128,84,54);},.50,.40,-26.90,1.12,3.060,P);
+    const reader=w.group.getObjectByName('Wing_FilmReader'),film=glow(reader,'film-strip',512,384,c=>{bedPicture(c,512,384);c.fillStyle='rgba(20,30,28,.28)';c.fillRect(0,0,512,384);c.fillStyle='#22302c';c.fillRect(0,0,512,46);c.fillStyle='#d9d6c0';c.font='bold 30px sans-serif';c.fillText('十月十二日　四樓',20,34);c.strokeStyle='#7a3a2c';c.lineWidth=5;c.strokeRect(392,128,84,54);},.50,.40,0,1.12,-.13);
     m.add(reader,{id:'READING_FILM',label:'搖一下縮微膠卷',long:7,hold:4,when:2.4,say:['膠卷自己往前跑，停在十月十二日。照片裡的床沒有號碼。','床頭的號碼框是空的。拍照的人也看見了，沒有寫。'],sound:(s,p)=>{S.motorSound(s,p,2.2);S.clickSound(s,p);},play:t=>{lit(film,swell(t,.1,.3,6.3,6.9)*(t<2.2?.55+.35*Math.sin(t*40):1));film.position.y=1.12+(t<2.2&&t>0?.012*Math.sin(t*31):0);}});
   },
   '3f_classroom'(w,m){

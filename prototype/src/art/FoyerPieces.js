@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as K from './WingKit.js';
 import {stand,hang} from './CorridorKit.js';
 import {FLOOR_CORNERS} from '../world/shared/FloorSkeleton.js';
+import {wheelchair} from './FinishPieces.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI,{sin,cos}=Math;
@@ -179,5 +180,13 @@ export const foyerMoments=({piece,glow,lit,ramp,swell})=>({
     m.add(body,{id:'SKELETON',label:'看看教學用的骨架',long:7.6,hold:3,when:2.0,say:['頭骨自己轉過來，正對著我。胸前的名牌是空白的。','又轉過來。下巴動了兩下，像在問我叫什麼名字。'],
       sound:(s,p,n)=>{S.slideSound(s,p,1.1);if(n%2===0)S.knockSound(s,p,[2.35,2.95],620);},
       play:(t,n)=>{const k=ramp(t,.3,1.6)-ramp(t,5.6,7.2),talk=n%2===0&&n>0?Math.max(swell(t,2.1,2.3,2.3,2.42),swell(t,2.7,2.9,2.9,3.02)):0;head.rotation.y=aside*(1-k);head.rotation.x=.16*(1-k);chin.rotation.x=.30*talk;}});
+    // In 302: the label of the seventh pigeonhole, the one with nothing in it (SouthRooms.js).
+    const rack=zone.zoneGroup.getObjectByName('South_DepositRack'),tag=piece(rack,'rack-tag',s=>{s.of('cloth');s.tube([[0,0,0],[.004,-.07,0]],.0025,0x7a6a48,2);s.of('plain');s.box(.004,-.125,0,.075,.115,.003,0xd8c9a0);s.box(.004,-.11,.002,.04,.012,.001,0x8d3b30);s.of();},.30,1.20,.222);
+    m.add(rack,{id:'DEPOSIT_RACK',label:'看看架上沒人領的東西',long:5,hold:1.2,when:1.2,say:['每件都綁著號碼牌，日期都是十月十二日。七號格是空的。','七號的牌子還在晃。灰塵上有個四方的印子，剛被拿走。'],
+      sound:(s,p)=>S.knockSound(s,p,[.3,.8,1.3],900),play:t=>{tag.rotation.z=.5*Math.sin(t*6.5)*Math.max(0,1-t/4.6)*Math.min(1,t*4);}});
+    // In the storeroom: the one that was lent out on the twelfth.
+    const chair=piece(zone.zoneGroup,'store-chair',wheelchair,13.65,0,10.85,P);
+    m.add(chair,{id:'STORE_CHAIR',label:'看看那台輪椅',long:6.4,hold:2.6,when:1.8,say:['輪椅自己往前滑了半步，停在我面前。煞車是踩著的。','又滑過來。椅面是凹的，剛剛還有人坐著。'],
+      sound:(s,p)=>S.slideSound(s,p,1.3),play:t=>{chair.position.z=10.85-.42*(ramp(t,.2,1.7)-ramp(t,4.3,6.1));}});
   }
 });

@@ -38,9 +38,10 @@ function nextStop(current,target,zone,p){
    if(here&&roomId&&room?.id!==roomId)return stop(roomId+' 病房門','room_'+roomId);
  }
  if(!here){
-   if(current==='13'&&p.z>2.5&&p.x>1&&p.x<8){
-     const aligned=Math.abs(p.x-2.4)<.46;
-     return {label:'從 316 門口回走廊',object:{getWorldPosition:v=>v.set(2.4,1.55,aligned?1.8:3.25)}};
+   const office=zone.levelInstance?.office316;
+   if(current==='13'&&office&&p.z>2.5&&p.x>office.x1&&p.x<office.x2){
+     const x=office.door,aligned=Math.abs(p.x-x)<.46;
+     return {label:'從 316 門口回走廊',object:{getWorldPosition:v=>v.set(x,1.55,aligned?1.8:3.25)}};
    }
    if(current==='B'||(cross&&['18','22'].includes(current)))return stop(current==='B'?(target.floor[0]==='1'?'往第一院區':'往第二院區'):'進入天橋',gate);
    return {label:'電梯往 '+(cross?(current[0]==='1'?'8F 天橋':'2F 天橋'):floors[target.floor]),object:zone.interactables.find(o=>o.userData?.type==='elevator')};

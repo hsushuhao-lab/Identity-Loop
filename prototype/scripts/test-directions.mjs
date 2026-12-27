@@ -28,7 +28,8 @@ floor('first_campus_3f');{
   assert(right(t,'出電梯廳沿長廊往右走',lift(),N,'GUARD_SIGN_2117').ahead>5);
   assert(t.includes('經過 316')&&office[0]>lift()[0]&&office[0]<sign[0],'316 is on the way to the guard post');
   right(t,'右邊牆上',[sign[0]-3,-.6],E,'GUARD_SIGN_2117');
-  assert(DIRECTIONS.ARCHIVE_HISTORY_PHOTO_WALL.includes('對面就是文史館')&&at('ARCHIVE_HISTORY_PHOTO_WALL')[1]<-2&&sign[1]>0);told++;
+  {const words=DIRECTIONS.ARCHIVE_HISTORY_PHOTO_WALL,box=zone.keyedDoors['3F_ARCHIVE_DOOR'].closedBox,door=[(box.min.x+box.max.x)/2,(box.min.z+box.max.z)/2],s=right(words,'右邊牆上',[sign[0]-3,-.6],E,door);
+    assert(words.startsWith('經過 316')&&words.includes('夜間聯絡板再過去那扇門')&&s.ahead>seen([sign[0]-3,-.6],E,sign).ahead+1.5&&Math.abs(door[1]-sign[1])<.6,'the archive is the next door on the wall of the board');}
   const back=wayTo(id,'first_campus_4f','LI');left(back,'左手邊就是電梯廳',[lift()[0]+8.4,-.6],W,lift());
 }
 floor('first_campus_2f');{
@@ -80,7 +81,7 @@ floor('first_campus_1f');{
   points('↑ 電梯 ｜','↑',[lx,7.8]);points('↑　掛號批價','↑','call:desk');points('←　候 診 區','←','call:bag');points('↖　批 價','↖','call:desk');points('正 門 出 口','→','1F_MAIN_DOOR');points('領 藥 窗 口','→','NightPharmacy');points('藥局、健檢請沿候診區兩側直行　→','→','NightPharmacy');points('失 物 招 領　→','→','FOUND_ITEM_first_campus_1f');
 }
 floor('first_campus_2f');points('←　放射科','←',door('放射科'));points('急診檢傷　↑','↑','ER_MAIN_front');points('↑　門診','↑',door('門診 201–203'));points('取票後請至檢傷窗口　→','→','ER_MAIN_front');
-floor('first_campus_3f');points('316・文史館　↑','↑','ARCHIVE_HISTORY_PHOTO_WALL');points('圖書室　→','→',door('醫學圖書室'));points('↑　行政辦公室','↑','3F_ADMIN_ROSTER_TASK');points('文史館　↑','↑','ARCHIVE_HISTORY_PHOTO_WALL');points('警衛查哨點','←','GUARD_SIGN_2117');points('備鑰請洽東廊盡頭查哨點 ←','←','GUARD_SIGN_2117');points('316・文史館　→','→','DUTY_LOG');points('↑　晨會教室','↑',door('晨會教室'));
+floor('first_campus_3f');points('316・文史館　↑','↑','ARCHIVE_HISTORY_PHOTO_WALL');points('圖書館　→','→',door('圖書館'));points('←　電梯・病友畫廊','←',lift());points('↑　316・行政辦公室','↑','3F_ADMIN_ROSTER_TASK');points('↑　圖書館・晨會教室','↑',door('圖書館'));points('↑　圖書館・晨會教室','↑',door('晨會教室'));points('文史館　↑','↑','ARCHIVE_HISTORY_PHOTO_WALL');points('警衛查哨點','←','GUARD_SIGN_2117');points('備鑰請洽東廊盡頭查哨點 ←','←','GUARD_SIGN_2117');points('316・文史館　→','→','DUTY_LOG');
 floor('first_campus_5f');points('←　手術','←',door('更衣間'));points('洗腎　→','→',door('洗腎報到處'));points('加護病房　　洗腎','↑',door('加護病房'));
 floor('first_campus_7f');points('←　值班室','←',door('照服員值班室'));points('配膳間　→','→',door('七樓配膳間'));points('交誼廳','↑',door('交誼廳'));points('陪宿室・佛堂　↑','↑',door('佛堂'));points('陪宿室・佛堂　↑','↑',door('家屬陪宿室',1));
 floor('first_campus_8f');points('←　院史館','←',door('院史館'));points('空中花園　→','→',door('空中花園'));points('↑　舊禮堂','↑',door('舊禮堂'));

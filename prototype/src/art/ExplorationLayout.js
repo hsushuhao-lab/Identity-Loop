@@ -32,9 +32,9 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X3_MEMO','drawers',-20.75,3.88,0,{top:'papers',find:'work_3f_memo',label:'翻看抽屜櫃上的公文影本'}),
     p('X3_ROSTER','whiteboard',-12,11.32,P,{find:'log_3f_roster',label:'查看釘在白板上的半張班表'}),
     p('X3_GO','drawers',-15.62,4.5,H),
-    p('X3_LAMP','drawers',-3.88,-9.0,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
+    p('X3_LAMP','drawers',-9.95,-8.62,0,{top:'lamp',toggle:'lamp',label:'檯燈'}),
     p('X3_BENCH','bench',-3.5,11.12,P),
-    p('X3_COOLER','cooler',-3.10,-8.7,H),
+    p('X3_COOLER','cooler',-11.05,-4.4,-H),
     p('X3_BOXES','boxes',22.25,-1.43,0),
     p('X3_LOCKER','locker',-15.62,10,H)
   ],

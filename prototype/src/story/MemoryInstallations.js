@@ -10,7 +10,7 @@ const P=(memoryId,x,y,z,rotationY,width=.74)=>Object.freeze({memoryId,x,y,z,rota
 const PLACEMENTS=Object.freeze({
   first_campus_3f:Object.freeze([
     P('M1_ADMIN_DUTY_PHOTO',-21.84,1.55,8.55,Math.PI/2,.72),
-    P('M1_ARCHIVE_6F_ALBUM',23.56,1.60,-2.30,-Math.PI/2,.48)
+    P('M1_ARCHIVE_6F_ALBUM',16.16,1.60,5.55,Math.PI/2,.48)
   ]),
   first_campus_4f:Object.freeze([P('M2_DUTYROOM_ALBUM',-13.84,1.55,8.65,Math.PI/2,.72)]),
   first_campus_2f:Object.freeze([P('M3_ER_PHOTO',15.78,1.55,-7.55,-Math.PI/2,.72)]),

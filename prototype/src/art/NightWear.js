@@ -7,9 +7,9 @@ export {wearDoor316} from './FurniturePatina.js';
 // real-world dimensions, and one of four distinct wear patterns.
 const patches={
   first_campus_3f:[
-    [9.65,1.07,8.30,2,1.64,1.82,0],
+    [10.35,1.0,11.38,2,1.5,1.72,0],
     [8.15,.35,2.70,0,1.66,.55,3],
-    [1.20,.64,6.12,1,.90,1.13,1],
+    [3.72,.64,5.0,1,.90,1.13,1],
     [-2.3,.01,-6.85,'floor',1.9,2.28,2],
     [6.94,.01,7.50,'floor',1.72,1.31,2]
   ],

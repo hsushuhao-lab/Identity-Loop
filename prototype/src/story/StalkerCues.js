@@ -23,10 +23,10 @@ const facing=(from,to)=>Math.atan2(from.x-to.x,from.z-to.z);
 
 /** Places with a chair for him in the fourth round. face: the way he looks. */
 export const SEATS=Object.freeze({
-  '316':{zone:'first_campus_3f',x:3.85,z:3.02,face:Math.PI,chair:true}
+  '316':{zone:'first_campus_3f',x:6.6,z:3.02,face:Math.PI,chair:true}
 });
-export const DOORWAY_316=Object.freeze({zone:'first_campus_3f',x:2.42,z:2.62,face:Math.PI,aside:{x:4.6,z:1.55}});
-const inOffice=p=>p.x>1.6&&p.x<10.2&&p.z>3&&p.z<8.2;
+export const DOORWAY_316=Object.freeze({zone:'first_campus_3f',x:5.02,z:2.62,face:Math.PI,aside:{x:7.2,z:1.5}});
+const inOffice=p=>p.x>4.2&&p.x<10.9&&p.z>3&&p.z<11;
 const FORMS=Object.freeze({
   ZHANG:{form:'0217 轉送單',rows:['1998-ER-0217　不詳男','目的地　409-A'],field:'收件'},
   LI:{form:'04:09　夜間核銷單',rows:['32 床　／　409 封閉','測試合格'],field:'值班欄'},

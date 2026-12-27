@@ -14,7 +14,7 @@ export const DEBUG_SPAWN_POINTS = {
   'm0_316_entrance': {
     zoneId: 'first_campus_3f',
     name: '316 總醫師室門口',
-    pos: [2.1, 1.7, 0.4],
+    pos: [4.7, 1.7, 0.4],
     yaw: Math.PI, // Facing North into 316
     pitch: 0.0,
     milestone: 'M0'

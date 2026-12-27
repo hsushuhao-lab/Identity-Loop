@@ -97,7 +97,7 @@ registerItem({id:'access-card',name:'感應卡',icon:'card',from:'316 的電子�
   has:(m,game)=>!!game?.isTaskComplete?.('KEY_PICKUP')||done(m.runSave,'M1'),
   usableAt:data=>data.type==='access_door'&&!/^(3F_|BRIDGE)/.test(data.doorId||'')});
 registerItem({id:'archive-key',name:'文史館鑰匙',icon:'key',from:'向科秘書林佩文借的，三樓行政辦公室。',
-  text:'文史館在三樓東廊盡頭，查哨點正對面。',
+  text:'文史館在三樓東廊盡頭，查哨點那面牆的最後一扇門。',
   has:manager=>!!manager.runSave.evidence?.['office:archive-key'],usableAt:['3F_ARCHIVE_DOOR'],nights:['ZHANG_3F_ARCHIVE','LI_3F_EVIDENCE'],optional:true});
 registerItem({id:'panel-key',name:'十字鑰匙',icon:'key',from:'一樓警衛台，王世榮給的。這把不用書面。',
   text:'工務寄放的，開配電盤。',

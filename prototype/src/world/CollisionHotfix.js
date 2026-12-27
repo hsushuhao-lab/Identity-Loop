@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {OFFICE_316,SOUTH} from './Level3FBlockout.js';
 
 const EPS = 0.03;
 const near = (a, b) => Math.abs(a - b) <= EPS;
@@ -7,8 +8,8 @@ export const WINDOW_WALL = Object.freeze({ west: -1.12, east: 16.2, x: 7.54, wid
 
 function isLegacy316LintelCollider(box) {
   return (
-    near(box.min.x, 1.8) &&
-    near(box.max.x, 3.0) &&
+    near(box.min.x, OFFICE_316.door - .6) &&
+    near(box.max.x, OFFICE_316.door + .6) &&
     near(box.min.z, 2.3) &&
     near(box.max.z, 2.7) &&
     near(box.min.y, 0.0) &&
@@ -169,15 +170,15 @@ function buildModeledOppositeWall(level) {
 function buildDutyNoticeInside316(level) {
   const group = new THREE.Group();
   group.name = 'MODELING_316_DUTY_RULES_BOARD';
-  // Leave a gap before the cork board and keep the notice above the locker.
-  group.position.set(.03,.19,0);
+  // Between the cupboard and the cork board.
+  group.position.set(2.66,.19,0);
   group.scale.x=.92;
 
   const mount = new THREE.Mesh(
     new THREE.BoxGeometry(2.72, 1.48, 0.05),
     new THREE.MeshStandardMaterial({ color: 0xc9c4b8, roughness: 0.88 })
   );
-  mount.position.set(3.89, 1.78, 8.3 - .025);
+  mount.position.set(3.89, 1.78, SOUTH.back - .025);
   group.add(mount);
 
   const canvas = document.createElement('canvas');
@@ -255,7 +256,7 @@ export function applyAct1CollisionHotfix(level) {
   // collider must not be mistaken for an architectural doorway obstruction.
   const doorwayBlocked = level.colliders.some((box) =>
     box !== level.officeDoorCollider &&
-    intersectsAtPlayerHeight(box, 2.4, 2.48, 0.30)
+    intersectsAtPlayerHeight(box, OFFICE_316.door, 2.48, 0.30)
   );
   const oppositeWallSolid = level.colliders.some((box) =>
     intersectsAtPlayerHeight(box, 2.4, -2.42, 0.30)

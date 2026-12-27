@@ -11,6 +11,7 @@ import {passageDutyRoom} from './DutyRooms.js';
 import {entranceHall} from './SecondRooms.js';
 import {emergencyDuty,drugRoom} from './EmergencyRooms.js';
 import {adminHall} from './AdminHall.js';
+import {southRooms} from './SouthRooms.js';
 import {emergencyHall} from './EmergencyHall.js';
 import {wardNorth} from './OpenWard.js';
 import {installLobbyWings} from './LobbyWings.js';
@@ -24,11 +25,11 @@ import * as G from './DayRoomGarden.js';
 import {homeChair,rug} from './CareHomeKit.js';
 import {clipboard} from './FinishPieces.js';
 import {bridgePassage} from './BridgePassage.js';
-import {court,kitchen,musalla,readingRoom,roofGarden,therapyRooms} from './ActivityRooms.js';
+import {court,kitchen,musalla,roofGarden,therapyRooms} from './ActivityRooms.js';
 import {groundClinics,upperClinics} from './ClinicRooms.js';
 import {wardPantry} from './WardPantry.js';
 import {speechRoom} from './SpeechRoom.js';
-import {classroomBack,libraryDoor} from './TeachingRooms.js';
+import {classroomBack,libraryFront,libraryStacks} from './TeachingRooms.js';
 import {gownHooks} from './UpperKit.js';
 import {fifthFloor} from './FifthFloor.js';
 import {seventhFloor} from './SeventhFloor.js';
@@ -170,45 +171,41 @@ function radiology(zone){
 }
 
 function teachingFloor(zone){
-  // Both rooms of the library stand north of the corridor, where the ward has its last rooms; drawn, they lie west of the
-  // hall. The door is at the end of the passage beside the classroom, and what lies behind it is the library already.
-  libraryDoor(zone);
-  addWing(zone,{id:'3f_library',name:'醫學圖書室',turn:2,shift:[20.81,-13],rect:[-21.6,-7.4,-12.22,3.28],openings:[{axis:'z',at:-12,center:-5.0,width:3.0,height:2.7}],
-    through:[-3.6,-14.6,-.8,1.6],floor:'floor',dado:0x5a4636,
-    lamps:[{x:-14.3,z:1.0,y:2.1,color:0xffd29a,power:13,reach:7.5},{x:-18.2,z:-2.8,color:0xd9dcc4,power:13,reach:9}],
-    tubes:[[-18.4,-2.8],[-14.2,-4.0]],point:[-14.2,1.7,-2.7],
+  // One library in the whole north-west corner: tables and the desk behind the door, the shelves west of them. Two
+  // parts of one hall, no wall between them.
+  const hall=[-21.9,-20.5,-1,-9.1],before=[-10.5,-9.3,-1,2.4];
+  addWing(zone,{id:'3f_library',name:'圖書館',rect:[-12,-20.39,-1.11,-9.21],shared:['north','south','east','west'],free:['west'],through:[hall,before],
+    openings:[{axis:'x',at:-9.1,center:-6,width:1.8},{axis:'z',at:-12,center:-10.75,width:3.08}],sign:{title:'圖書館',width:1.7},floor:'floor',dado:0x5a4636,casing:0x4c3527,
+    lamps:[{x:-6.7,z:-16.2,y:2.3,color:0xffd29a,power:17,reach:9},{x:-6.4,z:-11.2,color:0xd9dcc4,power:12,reach:8}],tubes:[[-9,-11.4],[-3.8,-11.4]],point:[-6.6,1.7,-11.6],
+    cells:[[-12.1,-20.5,-6.6,-9],[-6.6,-20.5,-1,-9]],
     furnish(w){
-      for(const [i,x] of [-20.45,-18.6,-16.75].entries()){
-        w.put('bookcase-28-'+i,s=>K.bookcase(s,2.8,true,i+1),x,-5.75,H);
-        w.put('bookcase-32-'+i,s=>K.bookcase(s,3.2,true,i+5),x,.85,H);
-      }
-      w.put('bookcase-wall',s=>K.bookcase(s,2.1,false,11),-14.6,-7.22);
-      deskWith(w,-15.2,-5.0,0,0x6d3832);
-      w.put('card-catalog',K.cardCatalog,-12.47,-.65,-H);
-      w.put('reading-table',s=>K.table(s,2.3,1.05),-14.3,1.05);
-      for(const [x,z,yaw] of [[-14.85,.32,0],[-13.75,.32,0],[-14.85,1.8,P],[-13.75,1.8,P]])w.put('chair-'+0x6d3832,s=>K.chair(s,0x6d3832),x,z,yaw,loose);
-      for(const x of [-14.95,-13.65])w.put('desk-lamp',K.lampDesk,x,1.05,0,{y:.755,solid:false});
+      libraryFront(w);
+      deskWith(w,-9.4,-11.5,H,0x6d3832);
       w.put('open-manual',s=>{
         for(const d of [-1,1]){
           s.box(d*.115,.018,0,.225,.03,.3,0x8d3b30);s.box(d*.112,.038,0,.21,.014,.28,0xd8ccaa,d*-.05);
           for(let i=0;i<8;i++)s.box(d*.112,.05,-.1+i*.026,.15,.002,.004,0xaea37f,d*-.05);
         }
         s.box(.36,.02,.12,.2,.03,.26,0x2c3f4e,0,.4);s.box(-.36,.02,-.06,.19,.034,.25,0x526b67,0,-.3);s.box(.13,.055,.08,.12,.005,.007,0x4a3a2a,0,.7);
-      },-14.3,1.05,0,{y:.755,solid:false,name:'Wing_OpenManual',data:doc('3F_MANUAL','翻看攤開的那本手冊','攤開的手冊',
+      },-8.9,-13.9,0,{y:.755,solid:false,name:'Wing_OpenManual',data:doc('3F_MANUAL','翻看攤開的那本手冊','攤開的手冊',
         '院內印的緊急操作手冊，書背已經脫線。攤開的那一頁印著三個數字，用粗框框住。',
         '頁邊有人用鉛筆畫了一個問號，又寫：「這一頁舊了。新的寫在報修單上。」\n\n書是印的，問號是手寫的。')});
-      w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-14.3,3.1,P);w.put('plant-tall-money-1',K.plantTall('money',1),-12.65,2.8);
-      w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-12.245,1.65,-2.72,-H);
-      w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-12.245,1.72,1.25,-H);
+      w.paper(notice('借閱請寫全名','職稱不算名字。','#5a2f2a'),.62,.44,-7.72,1.65,-9.225,P);
+      w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-1.125,1.72,-10.9,-H);
     }});
-  readingRoom(zone);
-  // The whole west side of the floor, from the glass front to the last wall. Its blackboard hangs on the wall of stone.
-  addWing(zone,{id:'3f_classroom',name:'晨會教室',shift:[-27.3,-8.46],rect:[11.41,-5.93,23.79,9.88],shared:['north','south','west','east'],through:[-16.2,1.2,0.2,11.7],
-    openings:[{axis:'x',at:9.96,center:19.3,width:2.4}],sign:{title:'晨會教室',width:1.7},floor:'floor',dado:0x4f6b60,
-    lamps:[{x:17.6,z:2.2,color:0xe6e2c8,power:26,reach:14}],tubes:[[14.6,5.6],[18.6,5.6],[21.8,5.6],[14.6,-2.4],[20.0,-2.4]],point:[19.3,1.7,8.8],
-    cells:[[11.3,1.6,23.9,10],[11.3,-6,23.9,1.6]],
+  addWing(zone,{id:'3f_reading',name:'書庫',parent:'3f_library',rect:[-21.89,-20.39,-12,-9.21],shared:['north','south','east','west'],free:['east'],through:[hall,before],
+    openings:[{axis:'z',at:-12,center:-10.75,width:3.08}],floor:'floor',dado:0x5a4636,
+    lamps:[{x:-16.1,z:-15.45,color:0xf3dcb4,power:24,reach:11}],tubes:[[-15,-11],[-19.6,-11],[-15,-15.6],[-19.6,-15.6]],point:[-13.4,1.7,-10.4],
+    cells:[[-22,-20.5,-16.2,-9],[-16.2,-20.5,-11.9,-9]],furnish:libraryStacks});
+  // The classroom, drawn with its blackboard on the right: that wall is the northern one, towards the library, and the
+  // seats have the glass and the lift hall behind them.
+  addWing(zone,{id:'3f_classroom',name:'晨會教室',turn:1,shift:[-33.9,-7.09],rect:[11.41,-1.30,23.79,9.88],shared:['north','south','west','east'],
+    through:[[-16.2,3.3,.2,11.7],[-10.7,-9.2,16,3.6]],
+    openings:[{axis:'x',at:9.99,center:16.9,width:2}],sign:{title:'晨會教室',width:1.7},floor:'floor',dado:0x4f6b60,
+    lamps:[{x:18.2,z:4.2,color:0xe6e2c8,power:26,reach:13}],tubes:[[14.2,1.4],[14.2,7.0],[18.6,1.4],[18.6,7.0],[21.9,4.2]],point:[16.9,1.7,8.4],
+    cells:[[11.3,-1.4,16.4,10],[16.4,-1.4,23.9,10]],
     furnish(w){
-      for(const x of [13.1,14.2,15.3,16.4,17.5,18.6])for(const z of [2.55,3.45,4.35,6.3,7.2])w.put('tablet-chair',K.tabletChair,x,z,H,{pad:-.03});
+      for(const x of [17.6,18.7,19.8])for(const z of [-.2,.7,1.6,2.5,4.3,5.2,6.1,7.0])w.put('tablet-chair',K.tabletChair,x,z,H,{pad:-.03});
       w.put('projector',K.projector,21.75,5.95,H);w.put('lectern',K.lectern,22.75,3.25,-H);
       w.put('screen',s=>{
         s.box(0,2.72,0,2.5,.09,.09,0x2c3532);s.box(0,1.75,0,2.3,1.85,.012,0xe4e0cc);s.box(0,.81,0,2.36,.035,.03,0x2c3532);s.box(0,1.75,.008,2.0,1.45,.004,0xcfd6c2);
@@ -223,7 +220,7 @@ function teachingFloor(zone){
         '黑板上的格式寫得很整齊：床號、主訴、處置。\n\n姓名那一格被手掌抹過，粉筆灰還在上面。',
         '下面有另一行，字比較重：「誰問過本人？」\n\n底下沒有人回答。')});
       w.put('board-frame',s=>{for(const y of [-.53,.53])s.box(0,1.62+y,0,2.35,.05,.05,0x76543b);for(const x of [-1.15,1.15])s.box(x,1.62,0,.05,1.1,.05,0x76543b);s.box(0,1.07,.05,2.3,.025,.1,0x76543b);for(let i=0;i<4;i++)s.box(-.6+i*.35,1.09,.05,.08,.016,.016,i%2?0xe3c58a:0xd9d8c9);},23.74,4.05,-H,loose);
-      w.put('coat-stand',K.coatStand,15.25,9.4,0,{pad:-.05});w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),23.35,9.4);
+      w.put('coat-stand',K.coatStand,15.0,9.5,0,{pad:-.05});w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),23.35,9.4);
       classroomBack(w);
     }});
 }
@@ -490,7 +487,7 @@ const floors={
     installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[15.7,0,23.3,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(18.7,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{wardPantry(zone);therapy(zone);therapyRooms(zone);speechRoom(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);bridgePassage(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);southRooms(zone);},first_campus_4f:zone=>{wardPantry(zone);therapy(zone);therapyRooms(zone);speechRoom(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);bridgePassage(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
   second_campus_1f:zone=>{entranceHall(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{laboratory(zone);passageDutyRoom(zone);},second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

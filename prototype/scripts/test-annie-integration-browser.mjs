@@ -31,7 +31,7 @@ async function documentInteraction(page,mobile){
 try{
  const page=await start();
  for(const fixture of [
-  {zone:'first_campus_3f',names:['Annie_2117_GuardCheckpoint_Seated'],view:'patrol',position:[20.25,1.4,1.25],target:[20.25,1.0,-1.35]},
+  {zone:'first_campus_3f',names:['Annie_2117_GuardCheckpoint_Seated'],view:'patrol',position:[20.1,1.4,-.75],target:[20.1,1.0,1.02]},
   {zone:'first_campus_3f',names:[],cart:true,view:'cart',position:[13.6,1.75,3.1],target:[13.5,1.0,5.15]},
   {zone:'second_campus_5f',names:['Second5F_StorageAnnie'],view:'seated',position:[63,1.25,1.65],target:[61,.95,1]},
   {zone:'skybridge',names:[],bridge:true,view:'bridge',position:[43,1.4,1.3],target:[46,1.0,0]},

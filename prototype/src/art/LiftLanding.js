@@ -9,11 +9,11 @@ import {foyerDepth} from '../world/shared/FloorSkeleton.js';
 
 const oak=0x594233,brass=0xa18452,iron=0x33413c;
 /** Halls without a wall in front of the lifts: where the two benches and the notice board stand instead, [x,z,yaw]. */
-const H=Math.PI/2,SEATS={first_campus_5f:[[-5.05,-5.65,0],[6.84,-5.65,0]],first_campus_7f:[[-5.5,3.52,2*H],[7.7,-3.28,-H]]};
-const BOARDS={first_campus_5f:[-2.72,-5.746,0],first_campus_7f:[-7.746,-1.62,H]};
+const H=Math.PI/2,SEATS={first_campus_3f:[[-2.5,-13.7,H],[4.9,-16.52,0]],first_campus_5f:[[-5.05,-5.65,0],[6.84,-5.65,0]],first_campus_7f:[[-5.5,3.52,2*H],[7.7,-3.28,-H]]};
+const BOARDS={first_campus_3f:[-.35,-16.33,0],first_campus_5f:[-2.72,-5.746,0],first_campus_7f:[-7.746,-1.62,H]};
 const headings={
   first_campus_1f:'掛號大廳　／　警衛台',first_campus_2f:'急診檢傷　／　201–205 門診',
-  first_campus_3f:'↑　晨會教室　　圖書室・316・文史館　→',first_campus_4f:'護理站　／　401 – 409',
+  first_campus_3f:'↑　圖書館・晨會教室　　316・文史館　→',first_campus_4f:'護理站　／　401 – 409',
   first_campus_5f:'←　手術　　加護病房　　洗腎　→',first_campus_7f:'←　值班室　　交誼廳　　配膳間　→',
   first_campus_8f:'←　院史館　　↑　舊禮堂・天橋　　空中花園　→',second_campus_1f:'警衛台　／　運動場',
   second_campus_5f:'護理站　／　五樓病房',second_campus_2f:'連通道　／　監控室 202',phantom_6f:'臨床技能中心',
@@ -149,7 +149,7 @@ export function dressLanding(zone,id){
     });
     directory.position.set(3.37,1.72,3.852);directory.rotation.y=Math.PI;directory.name='LandingDirectory';
     const floors=second?[[5,'病房・日光室'],[2,'監控室・檢驗科'],[1,'候車室・洗衣房','運動場・理髮部']]:
-      [[8,'院史館・跨院天橋','空中花園・舊禮堂'],[7,'老人安養中心','露台花園・佛堂'],[5,'手術室・加護病房','洗腎室'],[4,'病房・復健室','物理治療・職能復健'],[3,'316・圖書室','閱覽區・晨會教室'],[2,'急診・放射科','門診 201–205'],[1,'掛號・福利社','中央廚房・祈禱室']];
+      [[8,'院史館・跨院天橋','空中花園・舊禮堂'],[7,'老人安養中心','露台花園・佛堂'],[5,'手術室・加護病房','洗腎室'],[4,'病房・復健室','物理治療・職能復健'],[3,'316・文史館','圖書館・晨會教室'],[2,'急診・放射科','門診 201–205'],[1,'掛號・福利社','中央廚房・祈禱室']];
     face(directory,printed(400,492,c=>{
       c.fillStyle=second?'#422d26':'#17332f';c.fillRect(0,0,400,492);
       c.font='bold 36px serif';c.fillStyle='#dfce9e';c.fillText('青 嶺　樓 層 索 引',36,61);

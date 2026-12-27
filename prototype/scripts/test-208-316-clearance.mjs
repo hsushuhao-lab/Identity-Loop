@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {Box3,Group,Vector3} from 'three';
 import {applyAct1CollisionHotfix} from '../src/world/CollisionHotfix.js';
+import {CORK_316,LOCKER_316,SOUTH} from '../src/world/Level3FBlockout.js';
 import {GeometryFactory} from '../src/world/shared/GeometryFactory.js';
 
 const pen=new Proxy({measureText:text=>({width:text.length*20})},{get:(own,key)=>own[key]||(()=>({addColorStop(){}}))});
@@ -44,9 +45,9 @@ function check316(){
   const notice=scene.getObjectByName('MODELING_316_DUTY_RULES_BOARD');
   notice.updateMatrixWorld(true);
   const [mount,face]=notice.children.map(bounds);
-  near(mount.max.z,8.5-.4/2,'316 rear wall and backing');
+  near(mount.max.z,SOUTH.back,'316 rear wall and backing');
   assert.ok(mount.min.z-face.max.z>0&&mount.min.z-face.max.z<.002,'paper sits against backing');
-  assert.ok(mount.max.x<4.97-.055/2&&mount.min.x>1.75+1.15/2,'clear cork frame and locker');
+  assert.ok(mount.max.x<CORK_316-1.53-.055/2&&mount.min.x>LOCKER_316[0]+1.15/2,'clear cork frame and locker');
   assert.ok(notice.children[1].material.isMeshStandardMaterial,'notice must respond to the flashlight');
 }
 

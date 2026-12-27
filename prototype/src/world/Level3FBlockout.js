@@ -7,7 +7,21 @@ import { getMaterials, materialForSurface } from '../art/MaterialRegistry.js';
 import {buildLegacyArchiveTerminal} from '../art/LegacyTerminalArt.js';
 import { fitDutyDoorGlass } from '../art/PatrolGallery.js';
 
-export const ROOM_302_AT=-11;
+/** The rooms south of the corridor: from its wall to the line of the lift wall. Each is entered from the corridor. */
+export const SOUTH=Object.freeze({front:2.7,back:11.39});
+/** 302 was drawn looking the other way. What was drawn at x,z stands at DOOR_302-x, or, further in, at DEPOSIT_302-x. */
+export const DOOR_302=Object.freeze([-7.7,-1.01]),DEPOSIT_302=Object.freeze([-7.65,4.015]);
+/** The board with the numbers was drawn beside that door; it hangs in the foyer, on the wall next to the corridor. */
+const BOARD_302=Object.freeze([-4.485,1.35]);
+/** 316, wall to wall, and the middle of its door. */
+export const OFFICE_316=Object.freeze({x1:3.71,x2:11.39,door:5});
+/** The cork board of 316, on its back wall; the rules of the night hang beside it (CollisionHotfix.js). */
+export const CORK_316=9.12;
+/** The cupboard with the keys, in the corner of 316 on the side of its door. */
+export const LOCKER_316=Object.freeze([4.31,10.6]);
+/** The storeroom of the third floor, wall to wall. */
+export const STORE_3F=Object.freeze([11.61,2.7,15.89,11.39]);
+const box3=(x1,y1,z1,x2,y2,z2)=>new THREE.Box3(new THREE.Vector3(x1,y1,z1),new THREE.Vector3(x2,y2,z2));
 
 export class Level3FBlockout {
   constructor(scene) {
@@ -79,39 +93,26 @@ export class Level3FBlockout {
   }
 
   buildElevatorLobby() {
-    // The corridor round the glass classroom, in front of the lift hall, is the plan of every floor: FirstCampus3F.js.
-    this.explorationArea={id:'3F_ELEVATOR_LOBBY',label:'3F 電梯前候梯探索區',bounds:[-16,-14.5,-1,3.5],entry:[-2.2,1.7,0]};
-
-    // Elevator and night records are on the same side from this approach.
-    this.createSignMesh(-1.0,2.65,0,'◀ 電梯・病友畫廊',Math.PI/2);
-    const rodMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.85, roughness: 0.3 });
-    const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), rodMat);
-    rod1.position.set(-1.0, 2.93, -0.85);
-    this.scene.add(rod1);
-    const rod2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), rodMat);
-    rod2.position.set(-1.0, 2.93, 0.85);
-    this.scene.add(rod2);
+    // The walls of the foyer in front of the lift hall: FirstCampus3F.js.
+    this.explorationArea={id:'3F_ELEVATOR_LOBBY',label:'3F 電梯前候梯探索區',bounds:[-10.6,-9.1,-1,3.5],entry:[-2.2,1.7,0]};
   }
 
-  // 302 stands behind the north side of the corridor. It is drawn where it was planned and moved there whole.
+  /** Draws something in a group of its own that is turned and set down elsewhere, with the boxes that belong to it. */
+  drawnAt(name,[x,z],yaw,draw) {
+    const floor=this.scene,group=new THREE.Group(),first=this.colliders.length;
+    group.name=name;group.position.set(x,0,z);group.rotation.y=yaw;floor.add(group);group.updateMatrixWorld(true);
+    this.scene=group;try{draw.call(this);}finally{this.scene=floor;}
+    for(const box of this.colliders.slice(first))box.applyMatrix4(group.matrix);
+  }
+  // 302 lies between the lift hall and 316, its door on the corridor. Its walls are part of the plan (FirstCampus3F.js).
   buildOffice302() {
-    const floor=this.scene,room=new THREE.Group(),first=this.colliders.length,by=new THREE.Vector3(0,0,ROOM_302_AT);
-    room.name='Room302';room.position.copy(by);floor.add(room);
-    this.scene=room;try{this.drawOffice302();}finally{this.scene=floor;}
-    for(const box of this.colliders.slice(first))box.translate(by);
-    const {door,bounds,bulletin}=this.office302;door[2]+=by.z;bulletin[2]+=by.z;bounds[1]+=by.z;bounds[3]+=by.z;
+    this.slab(0,3.6);
+    this.drawnAt('Room302',DOOR_302,Math.PI,this.drawDoor302);
+    this.drawnAt('Room302_Deposit',DEPOSIT_302,Math.PI,this.drawDeposit302);
+    this.drawnAt('Room302_Board',BOARD_302,-Math.PI/2,this.drawBoard302);
+    this.office302={id:'302',code:'3082',door:[1.8,1.2,2.46],bounds:[.11,SOUTH.front,3.49,SOUTH.back],bulletin:[-1.205,1.73,-5]};
   }
-  drawOffice302() {
-    // 302 administration/secretary office: a fully enclosed, believable locked office.
-    const floorGeo=new THREE.PlaneGeometry(4.2,4.0);
-    const floor=new THREE.Mesh(floorGeo,materialForSurface('floor',4.2,4.0));
-    floor.rotation.x=-Math.PI/2;floor.position.set(-9.5,0,-5.5);floor.receiveShadow=true;this.scene.add(floor);this.addWalkable(floor);
-    const ceil=new THREE.Mesh(new THREE.PlaneGeometry(4.2,4.0),materialForSurface('ceiling',4.2,4.0));
-    ceil.rotation.x=Math.PI/2;ceil.position.set(-9.5,3.2,-5.5);this.scene.add(ceil);
-    this.buildWall(-11.6,1.6,-5.5,.25,3.2,4.0);
-    this.buildWall(-7.4,1.6,-5.5,.25,3.2,4.0);
-    this.buildWall(-9.5,1.6,-7.5,4.2,3.2,.25);
-
+  drawDoor302() {
     // Complete jamb/header package around a full-height fire-rated wood door.
     const frameMat=new THREE.MeshStandardMaterial({color:0x4a4338,roughness:.58,metalness:.08});
     const doorMat=new THREE.MeshStandardMaterial({color:0x5a3f2f,roughness:.66});
@@ -168,11 +169,14 @@ export class Level3FBlockout {
     // Small yellow note beside the lock. It gives direction, not the answer.
     const noteCanvas=document.createElement('canvas');noteCanvas.width=420;noteCanvas.height=300;const nctx=noteCanvas.getContext('2d');
     nctx.fillStyle='#f3e58f';nctx.fillRect(0,0,420,300);nctx.fillStyle='#51462d';nctx.font='bold 28px sans-serif';
-    ['每週一重設','請參照對面','夜間告示'].forEach((t,i)=>nctx.fillText(t,28,70+i*72));
+    ['每週一重設','請參照中廳','夜間告示'].forEach((t,i)=>nctx.fillText(t,28,70+i*72));
     const noteTex=new THREE.CanvasTexture(noteCanvas);noteTex.colorSpace=THREE.SRGBColorSpace;
     const note=new THREE.Mesh(new THREE.PlaneGeometry(.32,.23),new THREE.MeshBasicMaterial({map:noteTex}));
     note.position.set(-8.45,1.53,-3.285);this.scene.add(note);
 
+  }
+
+  drawDeposit302() {
     // The numbered claim card stays in the drawer even after the stamped return.
     const desk=new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.78),this.materials.wood);desk.position.set(-9.4,.78,-6.35);this.scene.add(desk);
     for(const x of [-10.15,-8.65]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.72,.08),this.materials.fixture);leg.position.set(x,.38,-6.35);this.scene.add(leg);}
@@ -191,7 +195,10 @@ export class Level3FBlockout {
       pages:['卡片正面只有兩格。\n\n寄放人：值班醫師\n領回人：值班醫師\n\n兩格都沒有寫名字。','背面印著規定：「請本人簽全名。職稱不能代替姓名。」\n\n底下有人用鉛筆寫：「今晚沒有一個人簽全名。」']};
     this.scene.add(slip);this.interactables.push(slip);this.claimSlip302=slip;
 
-    // Real wall-mounted acrylic bulletin case on the solid south-wall segment.
+  }
+
+  drawBoard302() {
+    // Real wall-mounted acrylic bulletin case.
     const caseBack=new THREE.Mesh(new THREE.BoxGeometry(3.55,1.72,.09),new THREE.MeshStandardMaterial({color:0x735b45,roughness:.7}));
     caseBack.position.set(-6.35,1.73,-3.28);this.scene.add(caseBack);
     const canvas=document.createElement('canvas');canvas.width=1400;canvas.height=760;const ctx=canvas.getContext('2d');
@@ -223,8 +230,6 @@ export class Level3FBlockout {
     boardHit.position.set(-6.35,1.73,-3.18);
     boardHit.userData={interactable:true,id:'302_CODE_BOARD',type:'office_302_inspect',label:'[E] 仔細查看'};
     this.scene.add(boardHit);this.interactables.push(boardHit);this.office302Clue=boardHit;
-
-    this.office302={id:'302',code:'3082',door:[-9.5,1.2,-3.47],bounds:[-11.6,-7.5,-7.4,-3.5],bulletin:[-6.35,1.73,-3.18]};
   }
 
   unlock302() {
@@ -272,28 +277,26 @@ export class Level3FBlockout {
     glass.position.set(7.6, 1.8, -2.35);
     this.scene.add(glass);
 
-    // North wall of corridor has opening into Duty Office
-    // Wall segment west of office door (x from 0 to 1.8)
-    this.buildWall(.85, 1.6, 2.5, 1.9, 3.2, 0.4);
-    // Doorway opening from x = 1.8 to 3.0 (width 1.2m, height 2.4m)
-    // Lintel over doorway (y from 2.4 to 3.2)
-    this.buildWall(2.4, 2.8, 2.5, 1.2, 0.8, 0.4);
-    // Office front wall east of doorway (x from 3.0 to 11.0)
-    this.buildWall(7.0, 1.6, 2.5, 8.0, 3.2, 0.4);
-    // Wall east of 316 includes a doorway into the equipment storage room.
-    this.buildWall(11.95,1.6,2.5,1.9,3.2,.4);
-    this.buildWall(15.05,1.6,2.5,1.9,3.2,.4);
-    this.buildWall(13.5,2.8,2.5,1.2,.8,.4);
+    // The wall of the rooms south of it, with the doors of 302, 316 and the storeroom.
+    let from=-.11;
+    for(const [x,half,over] of [[1.8,.61,.72],[OFFICE_316.door,.6,.8],[13.5,.6,.8]]){
+      this.buildWall((from+x-half)/2,1.6,2.5,x-half-from,3.2,.4);this.buildWall(x,3.2-over/2,2.5,half*2,over,.4);from=x+half;
+    }
+    this.buildWall((from+16)/2,1.6,2.5,16-from,3.2,.4);
+  }
+
+  /** Floor and ceiling of a room south of the corridor, from the middle of its wall to the middle of the next. */
+  slab(x1,x2) {
+    const wide=x2-x1,deep=SOUTH.back+.11-2.5,x=(x1+x2)/2,z=2.5+deep/2;
+    for(const [what,y,turn] of [['floor',0,-1],['ceiling',3.2,1]]){
+      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(wide,deep),materialForSurface(what,wide,deep));
+      mesh.rotation.x=turn*Math.PI/2;mesh.position.set(x,y,z);this.scene.add(mesh);
+      if(what==='floor'){mesh.receiveShadow=true;this.addWalkable(mesh);}
+    }
   }
 
   buildStorageRoom() {
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(5,4),materialForSurface('floor',5,4));
-    floor.rotation.x=-Math.PI/2;floor.position.set(13.5,0,4.5);floor.receiveShadow=true;this.scene.add(floor);this.addWalkable(floor);
-    const ceil=new THREE.Mesh(new THREE.PlaneGeometry(5,4),materialForSurface('ceiling',5,4));
-    ceil.rotation.x=Math.PI/2;ceil.position.set(13.5,3.2,4.5);this.scene.add(ceil);
-    this.buildWall(11,1.6,4.5,.25,3.2,4);
-    this.buildWall(16,1.6,4.5,.25,3.2,4);
-    this.buildWall(13.5,1.6,6.5,5,3.2,.25);
+    this.slab(11.5,16);
 
     // Door is deliberately left slightly ajar.
     const door=new THREE.Mesh(new THREE.BoxGeometry(1.15,2.30,.07),new THREE.MeshStandardMaterial({color:0x6e5140,roughness:.7}));
@@ -319,7 +322,7 @@ export class Level3FBlockout {
     anneHit.position.set(13.48,1.0,5.15);anneHit.userData={interactable:true,id:'CPR_ANNE',type:'cpr_anne',label:'查看 CPR 訓練假人「安妮」'};
     this.scene.add(anneHit);this.interactables.push(anneHit);this.anneHit=anneHit;
     this.anneTrainingCart=cart;
-    this.storageRoom={id:'3F_STORAGE',label:'器材儲藏室',anne:true,bounds:[11,2.5,16,6.5]};
+    this.storageRoom={id:'3F_STORAGE',label:'器材儲藏室',anne:true,bounds:[...STORE_3F]};
   }
 
   setAnneStage(stage) {
@@ -338,26 +341,7 @@ export class Level3FBlockout {
   }
 
   buildDutyOffice() {
-    // Duty office floor: x from 1 to 11, z from 2.5 to 8.5
-    const floorGeo = new THREE.PlaneGeometry(10, 6);
-    const floor = new THREE.Mesh(floorGeo, materialForSurface('floor', floorGeo.parameters.width, floorGeo.parameters.height));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(6, 0, 5.5);
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-    this.addWalkable(floor);
-
-    // Ceiling
-    const ceilGeo = new THREE.PlaneGeometry(10, 6);
-    const ceil = new THREE.Mesh(ceilGeo, materialForSurface('ceiling', ceilGeo.parameters.width, ceilGeo.parameters.height));
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(6, 3.2, 5.5);
-    this.scene.add(ceil);
-
-    // Office perimeter walls
-    this.buildWall(6, 1.6, 8.5, 10, 3.2, 0.4); // North back wall
-    this.buildWall(1, 1.6, 5.5, 0.4, 3.2, 6);   // West wall
-    this.buildWall(11, 1.6, 5.5, 0.4, 3.2, 6);  // East wall
+    this.slab(3.6,11.5);this.office316=OFFICE_316;
 
     // Office main desk
     const deskTop = new THREE.Mesh(
@@ -388,17 +372,17 @@ export class Level3FBlockout {
     chair.position.set(6.0, 0.5, 7.3);
     this.scene.add(chair);
 
-    // Bulletin Board on North Wall
+    // Bulletin board on the back wall
     const board = new THREE.Mesh(
       new THREE.BoxGeometry(3.0, 1.2, 0.06),
       new THREE.MeshStandardMaterial({ color: 0xbf9b68, roughness: 0.9 })
     );
-    board.position.set(6.5, 2.0, 8.28);
+    board.position.set(CORK_316, 2.0, 11.37);
     this.scene.add(board);
 
     // Side bookshelf, clear of the duty-rule board.
     const shelfMat=new THREE.MeshStandardMaterial({color:0x4c3526,roughness:.72});
-    const hintShelf=new THREE.Group();hintShelf.position.set(9.65,0,8.08);this.scene.add(hintShelf);
+    const hintShelf=new THREE.Group();hintShelf.position.set(3.93,0,8.3);hintShelf.rotation.y=Math.PI/2;this.scene.add(hintShelf);
     for(const x of [-.72,.72]){const side=new THREE.Mesh(new THREE.BoxGeometry(.10,1.95,.40),shelfMat);side.position.set(x,.98,0);hintShelf.add(side);}
     for(const y of [.08,.52,.96,1.40,1.84]){const sh=new THREE.Mesh(new THREE.BoxGeometry(1.54,.08,.42),shelfMat);sh.position.set(0,y,0);hintShelf.add(sh);}
     // Plain bound volumes. Nothing on this shelf asks to be opened.
@@ -409,7 +393,7 @@ export class Level3FBlockout {
       const book=new THREE.Mesh(volume,spines[(i+row*2)%4]);book.scale.set(wide,tall,1);book.position.set(x+wide/2,y+tall/2,-.02);hintShelf.add(book);
       x+=wide+.008;
     }
-    this.addCollider(new THREE.Box3(new THREE.Vector3(8.88,0,7.82),new THREE.Vector3(10.42,1.95,8.32)));
+    this.addCollider(box3(3.71,0,7.52,4.15,1.95,9.08));
 
     // Desk warm lamp
     const lampBase = new THREE.Mesh(
@@ -439,7 +423,7 @@ export class Level3FBlockout {
 
     // INTERACTABLE 1: Duty-Room Key + Staff Access Card (值班室鑰匙／感應卡)
     const keyGroup=hospitalKey('DutyKey_316','值班',{cardName:'DutyAccessCard'});
-    keyGroup.position.set(2.414,1.062,7.55);
+    keyGroup.position.set(LOCKER_316[0]+.664,1.062,LOCKER_316[1]);
     keyGroup.rotation.y=Math.PI/2;
     keyGroup.visible = false;
     this.scene.add(keyGroup);
@@ -450,7 +434,7 @@ export class Level3FBlockout {
       new THREE.BoxGeometry(0.35, 0.36, 0.35),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    keyHitbox.position.set(2.42,.98,7.55);
+    keyHitbox.position.set(LOCKER_316[0]+.67,.98,LOCKER_316[1]);
     keyHitbox.userData = {
       interactable: false,
       id: 'KEY_PICKUP',
@@ -524,13 +508,13 @@ export class Level3FBlockout {
 
     // Four-digit locked cabinet holding the real duty items.
     const lockerBody=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.65,.48),new THREE.MeshStandardMaterial({color:0x59625d,roughness:.72,metalness:.15}));
-    lockerBody.position.set(1.75,.83,7.55);lockerBody.castShadow=true;this.scene.add(lockerBody);
-    this.addCollider(new THREE.Box3(new THREE.Vector3(1.16,0,7.27),new THREE.Vector3(2.34,1.70,7.83)));
+    lockerBody.position.set(LOCKER_316[0],.83,LOCKER_316[1]);lockerBody.castShadow=true;this.scene.add(lockerBody);
+    this.addCollider(box3(LOCKER_316[0]-.59,0,LOCKER_316[1]-.28,LOCKER_316[0]+.59,1.70,LOCKER_316[1]+.28));
     const lockerDoor=new THREE.Mesh(
       new THREE.BoxGeometry(.045,1.48,.42),
       new THREE.MeshStandardMaterial({color:0x4f5753,roughness:.68,metalness:.22})
     );
-    lockerDoor.position.set(2.355,.84,7.55);
+    lockerDoor.position.set(LOCKER_316[0]+.605,.84,LOCKER_316[1]);
     lockerDoor.name='316_LockerDoor';
     this.scene.add(lockerDoor);
     this.lockerDoor=lockerDoor;
@@ -538,18 +522,18 @@ export class Level3FBlockout {
       new THREE.BoxGeometry(.035,.78,.30),
       new THREE.MeshStandardMaterial({color:0x1d2421,roughness:.95,emissive:0x183a2c})
     );
-    lockerInset.position.set(2.335,1.00,7.55);
+    lockerInset.position.set(LOCKER_316[0]+.585,1.00,LOCKER_316[1]);
     lockerInset.visible=false;
     lockerInset.name='316_LockerOpenInset';
     this.scene.add(lockerInset);
     this.lockerInset=lockerInset;
     const keypad=new THREE.Mesh(new THREE.BoxGeometry(.07,.43,.32),new THREE.MeshStandardMaterial({color:0x242826,roughness:.45}));
-    keypad.position.set(2.36,1.05,7.55);
+    keypad.position.set(LOCKER_316[0]+.61,1.05,LOCKER_316[1]);
     keypad.userData={interactable:true,id:'316_LOCKER',type:'locker_316',label:'輸入四位數密碼打開值班櫃'};
     this.scene.add(keypad);this.interactables.push(keypad);this.lockerMesh=keypad;
     const keypadLed=new THREE.Mesh(new THREE.CircleGeometry(.025,14),new THREE.MeshBasicMaterial({color:0xaa3a32}));
     keypadLed.raycast=()=>{}; // The status lamp sits in front of the keypad target.
-    keypadLed.rotation.y=Math.PI/2;keypadLed.position.set(2.405,1.12,7.55);this.scene.add(keypadLed);this.lockerLed=keypadLed;
+    keypadLed.rotation.y=Math.PI/2;keypadLed.position.set(LOCKER_316[0]+.655,1.12,LOCKER_316[1]);this.scene.add(keypadLed);this.lockerLed=keypadLed;
   }
 
   buildWorkstations() {
@@ -668,55 +652,39 @@ export class Level3FBlockout {
     railSouth.castShadow = false;
     this.scene.add(railSouth);
 
-    // North wall handrail: West of office door (x: 0.15 to 1.6)
-    const railNorthWest = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.10, 0.10), railMat);
-    railNorthWest.position.set(.875, 1.05, 2.31);
-    railNorthWest.castShadow = false;
-    this.scene.add(railNorthWest);
-
-    // North wall handrail is split around the CPR equipment-room doorway.
-    // Door opening: x 12.9–14.1.  Keep an additional 0.15 m termination margin on both sides.
-    const railNorthEastWest = new THREE.Mesh(new THREE.BoxGeometry(9.55, 0.10, 0.10), railMat);
-    railNorthEastWest.name='RailNorthEast_WestOfStorage';
-    railNorthEastWest.position.set(7.975, 1.05, 2.31);
-    railNorthEastWest.castShadow = false;
-    this.scene.add(railNorthEastWest);
-
-    const railNorthEastEast = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.10, 0.10), railMat);
-    railNorthEastEast.name='RailNorthEast_EastOfStorage';
-    railNorthEastEast.position.set(14.875, 1.05, 2.31);
-    railNorthEastEast.castShadow = false;
-    this.scene.add(railNorthEastEast);
+    // Along the wall opposite it stops before each door: 302, 316, the storeroom.
     const railBracket=new THREE.BoxGeometry(.055,.055,.18);
-    for(const x of [3.55,6.3,9.3,12.4,14.5,15.28]){
-      const bracket=new THREE.Mesh(railBracket,railMat);
-      bracket.position.set(x,1.03,2.40);this.scene.add(bracket);
+    for(const [a,b,name] of [[2.62,4.25],[5.75,12.75,'RailNorthEast_WestOfStorage'],[14.25,15.5,'RailNorthEast_EastOfStorage']]){
+      const rail=new THREE.Mesh(new THREE.BoxGeometry(b-a,.10,.10),railMat);
+      if(name)rail.name=name;rail.position.set((a+b)/2,1.05,2.31);rail.castShadow=false;this.scene.add(rail);
+      const n=Math.max(1,Math.round((b-a)/2.4));
+      for(let i=0;i<=n;i++){const bracket=new THREE.Mesh(railBracket,railMat);bracket.position.set(a+.12+i*(b-a-.24)/n,1.03,2.40);this.scene.add(bracket);}
     }
 
     // 316 Office doorway frame & open door leaf
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x7c5d42, roughness: 0.65 });
     // Left jamb
     const jambLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.4, 0.42), frameMat);
-    jambLeft.position.set(1.83, 1.2, 2.5);
+    jambLeft.position.set(OFFICE_316.door-.57, 1.2, 2.5);
     this.scene.add(jambLeft);
     // Right jamb
     const jambRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.4, 0.42), frameMat);
-    jambRight.position.set(2.97, 1.2, 2.5);
+    jambRight.position.set(OFFICE_316.door+.57, 1.2, 2.5);
     this.scene.add(jambRight);
     // Header jamb
     const jambTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.42), frameMat);
-    jambTop.position.set(2.4, 2.37, 2.5);
+    jambTop.position.set(OFFICE_316.door, 2.37, 2.5);
     this.scene.add(jambTop);
     this.doorFrame=[jambLeft,jambRight,jambTop];
 
     // 316 is locked after office hours. The spare key is hidden nearby.
     const doorMat = materialForSurface('doorWood', 1.08, 2.28);
     const door = new THREE.Mesh(new THREE.BoxGeometry(1.08,2.28,.07),doorMat);
-    door.position.set(2.4,1.14,2.46);door.castShadow=true;
+    door.position.set(OFFICE_316.door,1.14,2.46);door.castShadow=true;
     door.userData={interactable:true,id:'316_OFFICE_DOOR',type:'office_316_door',label:'316 總醫師辦公室｜上鎖'};
     this.scene.add(door);this.interactables.push(door);this.officeDoorLeaf=door;this.officeDoorOpen=false;
     fitDutyDoorGlass(door, this.materials);
-    this.officeDoorCollider=new THREE.Box3(new THREE.Vector3(1.86,0,2.40),new THREE.Vector3(2.94,2.35,2.54));
+    this.officeDoorCollider=box3(OFFICE_316.door-.54,0,2.40,OFFICE_316.door+.54,2.35,2.54);
     this.colliders.push(this.officeDoorCollider);
     const handleMat = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: 0.85, roughness: 0.25 });
     const handleBar = new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),handleMat);
@@ -725,7 +693,7 @@ export class Level3FBlockout {
     // 316 Plaque mounted physically on the corridor wall to the left of the doorway
     const plaqueMountMat = new THREE.MeshStandardMaterial({ color: 0x22362b, metalness: 0.3, roughness: 0.6 });
     const plaqueMount = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.34, 0.024), plaqueMountMat);
-    plaqueMount.position.set(1.25, 1.85, 2.29);
+    plaqueMount.position.set(OFFICE_316.door-1.15, 1.85, 2.29);
     this.scene.add(plaqueMount);
 
     // Plaque face with crisp medical office typography
@@ -774,13 +742,13 @@ export class Level3FBlockout {
       new THREE.PlaneGeometry(0.85, 0.31),
       new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })
     );
-    plaque.position.set(1.25, 1.85, 2.274);
+    plaque.position.set(OFFICE_316.door-1.15, 1.85, 2.274);
     plaque.rotation.y = Math.PI;
     this.scene.add(plaque);
 
     // Corridor seating and waiting nook.
     const seatMat = new THREE.MeshStandardMaterial({ color: 0x566e65, roughness: 0.78 });
-    [8.7, 10.0].forEach((x) => {
+    [7.3, 9.6].forEach((x) => {
       const seat = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.12, 0.46), seatMat);
       seat.position.set(x, 0.48, 1.95);
       seat.castShadow = true;
@@ -833,7 +801,7 @@ export class Level3FBlockout {
     // Subtle trim above doorway.
     const trimMat = new THREE.MeshStandardMaterial({ color: 0xb9b1a4, roughness: 0.78 });
     const trim = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.06, 0.06), trimMat);
-    trim.position.set(2.4, 2.42, 2.28);
+    trim.position.set(OFFICE_316.door, 2.42, 2.28);
     this.scene.add(trim);
   }
 
@@ -842,7 +810,7 @@ export class Level3FBlockout {
     this.officeDoorOpen=true;
     const i=this.colliders.indexOf(this.officeDoorCollider);if(i>=0)this.colliders.splice(i,1);
     this.officeDoorLeaf.rotation.y=-Math.PI/2;
-    this.officeDoorLeaf.position.set(1.90,1.14,3.00);
+    this.officeDoorLeaf.position.set(OFFICE_316.door-.5,1.14,3.00);
     this.officeDoorLeaf.userData.label='316 總醫師辦公室｜已開啟';
     return true;
   }
@@ -852,7 +820,7 @@ export class Level3FBlockout {
     if(this.lockerMesh)this.lockerMesh.userData.label=showContents?'值班櫃｜已解鎖':'值班櫃｜鑰匙與感應卡已領取';
     if(this.lockerDoor){
       this.lockerDoor.rotation.z=-1.15;
-      this.lockerDoor.position.set(2.48,.32,7.55);
+      this.lockerDoor.position.set(LOCKER_316[0]+.73,.32,LOCKER_316[1]);
     }
     if(this.lockerInset)this.lockerInset.visible=true;
     if(this.keyMesh){
@@ -861,50 +829,6 @@ export class Level3FBlockout {
       if(this.keyMesh.userData.targetGroup)this.keyMesh.userData.targetGroup.visible=!!showContents;
       if(showContents)this.keyMesh.userData.label='拿取櫃內值班鑰匙與感應卡';
     }
-  }
-
-  createSignMesh(x, y, z, text, rotationY = 0) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#234a36';
-    ctx.fillRect(0, 0, 512, 128);
-    ctx.strokeStyle = '#b6d3c3';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(6, 6, 500, 116);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, 64);
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-
-    const signGroup = new THREE.Group();
-    const signBox = new THREE.Mesh(
-      new THREE.BoxGeometry(2.4, 0.6, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0x2c3b31, roughness: 0.7 })
-    );
-    signGroup.add(signBox);
-
-    const signMat = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
-    const signGeo = new THREE.PlaneGeometry(2.38, 0.58);
-    const signFront = new THREE.Mesh(signGeo, signMat);
-    signFront.position.set(0, 0, 0.022);
-    signGroup.add(signFront);
-
-    const signBack = new THREE.Mesh(signGeo, signMat);
-    signBack.rotation.y = Math.PI;
-    signBack.position.set(0, 0, -0.022);
-    signGroup.add(signBack);
-
-    signGroup.position.set(x, y, z);
-    signGroup.rotation.y = rotationY;
-    this.scene.add(signGroup);
-    return signGroup;
   }
 
   setupLighting() {
@@ -916,8 +840,9 @@ export class Level3FBlockout {
       { x: 6.5, y: 3.15, z: 0 },   // Corridor mid
       { x: 10.5, y: 3.15, z: 0 },  // Corridor east-mid
       { x: 14.0, y: 3.15, z: 0 },  // Corridor east
-      { x: 4.5, y: 3.15, z: 5.5 }, // Office west
-      { x: 8.0, y: 3.15, z: 5.5 }  // Office east
+      { x: 5.7, y: 3.15, z: 4.8 }, // Office west
+      { x: 9.3, y: 3.15, z: 4.8 }, // Office east
+      { x: 7.5, y: 3.15, z: 9.0 }  // Office, the far end
     ];
 
     fixturePositions.forEach(pos => {

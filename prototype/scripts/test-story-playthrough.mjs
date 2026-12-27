@@ -347,7 +347,7 @@ try{
   assert.equal(s.memory.proofs.time,true);
   assert.equal(s.memory.trueNameFragments.frag_surname,'張');
   assert.equal(s.time,'00:33');
-  await shot('m3-316-legacy-terminal-phone',null,null,'DutyTerminal_316_LegacyScreen',[3.4,1.65,5.72],[9.55,1.25,5.5]);
+  await shot('m3-316-legacy-terminal-phone',null,null,'DutyTerminal_316_LegacyScreen',[4.4,1.65,5.2],[9.55,1.25,5.5]);
   assert.match(await page.locator('#subtitle-text').innerText(),/終端機停止後，桌上的院內電話立刻響起/);
   assert.doesNotMatch(await page.locator('#subtitle-text').innerText(),/\\n/,'316 terminal subtitle must use real line breaks');
   await q(()=>window.__storyQA.interact({id:'316_PHONE'}));
