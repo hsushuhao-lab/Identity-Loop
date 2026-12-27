@@ -139,7 +139,7 @@ export function drawFilm(c,w,h,id,{lit=true}={}){
 export function drawJacket(c,w,h,name,{full=null}={}){
   c.fillStyle='#4b3a1f';c.fillRect(w*.035,h*.13,w*.93,h*.05);
   if(full){c.save?.();c.beginPath();c.rect(0,0,w,h*.40);c.clip?.();c.translate?.(w*.15,h*.03);drawFilm(c,w*.70,h*.98,full,{lit:true});c.restore?.();}
-  const g=shade(c,0,h*.2,w,h,'#c6a463','#b28f52','#a5834a');area(c,[[w*.02,h*.17],[w*.36,h*.17],[w*.42,h*.235],[w*.58,h*.235],[w*.64,h*.17],[w*.98,h*.17],[w*.98,h*.99],[w*.02,h*.99]],g);
+  const g=shade(c,0,h*.2,w,h,'#a98f6a','#957a56','#86704e');area(c,[[w*.02,h*.17],[w*.36,h*.17],[w*.42,h*.235],[w*.58,h*.235],[w*.64,h*.17],[w*.98,h*.17],[w*.98,h*.99],[w*.02,h*.99]],g);
   for(let i=0;i<34;i++){c.fillStyle=`rgba(${i%2?'255,236,180':'74,50,20'},.06)`;c.beginPath();c.ellipse(rnd(i)*w,h*.25+rnd(i*3)*h*.7,w*.16,h*.02,rnd(i)*3,0,7);c.fill();}
   c.strokeStyle='rgba(70,46,18,.55)';c.lineWidth=2;c.strokeRect(w*.03,h*.18,w*.94,h*.80);c.beginPath();c.moveTo(w*.03,h*.95);c.lineTo(w*.97,h*.95);c.stroke();
   const rows=name.split('　'),size=min(w*.098,h*.128),tall=size*1.42*rows.length+size*.75,y=h*.605-tall/2;c.fillStyle='#ece3c6';c.fillRect(w*.10,y,w*.80,tall);c.fillStyle='rgba(120,90,40,.18)';c.fillRect(w*.10,y+tall-3,w*.80,3);c.fillStyle='#7c3a2c';c.fillRect(w*.10,y,w*.80,size*.28);
@@ -363,6 +363,6 @@ export function drawPicture(c,w,h){
   line([[-.97,-.330],[.97,-.326]],'#5b4330',.016,6);for(let i=0;i<34;i++)line([[-.95+i*.057,-.326],[-.945+i*.057+.01*sin(i),-.300]],'#6a8a4c',.007,i);
   line([[-.30,-.340],[-.30,-.480],[.34,-.480],[.34,-.340]],'#7a6a54',.013,8);line([[-.24,-.462],[-.24,-.425],[-.205,-.425],[-.19,-.395],[-.125,-.395],[-.11,-.425],[-.075,-.425],[-.075,-.462],[-.24,-.462]],'#a8433a',.010,9);for(const x of [-.205,-.110])crayon(c,round(X(x),Y(-.465),.016*k),'#2c2a28',.010*k,3);
   // round each window a ring, gone over many times
-  for(const [id,[x,y]] of Object.entries(PICTURE.windows)){c.fillStyle='#8f866a';c.beginPath();c.arc(X(x),Y(y),PICTURE.r*k,0,7);c.fill();halo(c,X(x),Y(y),PICTURE.r*k,'rgba(40,34,22,.10)','rgba(40,34,22,.45)');crayon(c,round(X(x),Y(y),(PICTURE.r+.006)*k),id==='6f'?'#6b6f74':'#b07a2c',.012*k,id.charCodeAt(0));}
-  scrawl(c,'整棟樓都會亮',X(-.36),Y(.500),.105*k,'#6d3f8f');
+  for(const [id,[x,y]] of Object.entries(PICTURE.windows)){for(const [part,tone] of [[1,'#6b634c'],[.82,'#7b725a'],[.62,'#8a8167']])disc(c,X(x),Y(y),PICTURE.r*k*part,PICTURE.r*k*part,tone);crayon(c,round(X(x),Y(y),(PICTURE.r+.006)*k),id==='6f'?'#6b6f74':'#b07a2c',.012*k,id.charCodeAt(0));}
+  scrawl(c,'整棟樓都會亮',X(-.17),Y(.468),.105*k,'#6d3f8f');
 }

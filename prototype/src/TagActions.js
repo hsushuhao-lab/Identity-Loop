@@ -22,8 +22,8 @@ export function tagActions(runtime){
   const next=(id,list)=>list[(presses[id]=(presses[id]??-1)+1)%list.length];
   const refresh=()=>{room()?.sync(keeper());identityRouteDirector?.renderObjective?.();if(controller.currentInteractable)controller.onHoverChange?.(controller.currentInteractable);};
   const calm=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  /** Runs what is asked of the room and waits for it; where nothing stands there is nothing to wait for. */
-  const happens=(what,...rest)=>room()?.acts?.[what]?new Promise(done=>room().play(what,...rest,done)):Promise.resolve();
+  /** Runs what is asked of the room and waits for it, though never for ever; where nothing stands there is nothing to wait for. */
+  const happens=(what,...rest)=>room()?.acts?.[what]?Promise.race([new Promise(done=>room().play(what,...rest,done)),pause(12000)]):Promise.resolve();
 
   /** The thumb goes into the wax, the tag into the pocket. Returns what one thinks about it. */
   async function thumb(id){if(!await pressTag(id))return '';const thought=pressThumb(keeper(),id);soundManager.playKeyPickup?.();return thought||'';}

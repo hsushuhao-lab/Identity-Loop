@@ -16,7 +16,7 @@ import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI,V=THREE.Vector3,{sin,cos}=Math;
 const clamp=v=>Math.min(1,Math.max(0,v)),ramp=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u);};
-const steel=0x8f9a95,iron=0x3b4340,brass=0xb18a45,cream=0xd9cfae,ivory=0xd8cfb4,wood=0x8a6a42,oak=0x6f4e30,purple=0x6d3f8f,dark=0x1b201f;
+const steel=0x8f9a95,iron=0x3b4340,brass=0xb18a45,cream=0xd9cfae,ivory=0xd8cfb4,wood=0x8a6a42,oak=0x6f4e30,purple=0x8a55b4,dark=0x1b201f;
 // Drawn once for the game: the same tag hangs on every floor.
 const sheets=new Map();
 const print=(key,w,h,draw)=>{if(!sheets.has(key)){const map=written(w,h,draw);map.userData.sharedAsset=true;map.anisotropy=8;sheets.set(key,map);}return sheets.get(key);};
@@ -24,6 +24,8 @@ const tagMap=(id,done)=>print('tag-'+id+'-'+done,330,570,(c,w,h)=>D.drawTag(c,w,
 // What is only there to be aimed at is never drawn.
 const AIR=new THREE.MeshBasicMaterial({visible:false});AIR.userData.sharedAsset=true;
 const TAG={w:.11,h:.19,string:.07};
+// The painted lower wall ends in a rail five centimetres deep: what hangs across it hangs on a board as thick as that.
+const RAIL=.052,before=place=>({...place,x:place.x+Math.sin(place.yaw)*RAIL,z:place.z+Math.cos(place.yaw)*RAIL});
 
 /** The room a point lies in: it is shown and hidden with the things that stand in it. */
 function roomAt(zone,x,z){
@@ -101,10 +103,10 @@ export function hangTag(zone,{floor,x,y,z,yaw=0,press=[.34,.40,.16],flat=false,s
 /** On the table with the pane. x,z,yaw: the table; top: its board; pane: middle of the lit part, from the middle of the table. */
 function lightTable(zone,{x=-16.35,z=-17.12,yaw=0,top=.866,pane=[-.24,0]}={}){
   const room=tagRoom(zone),g=root(zone,'YellowTag_2F',{x,y:top,z,yaw}),item=stopById('2f'),[u,v]=pane;
-  const strip=(key,draw)=>print(key,1120,330,draw),films=paper(g,strip('films-open',(c,w,h)=>{c.clearRect(0,0,w,h);item.panel.things.forEach(([id],i)=>{c.save?.();c.translate?.(24+i*276+128,h/2+[4,-8,6,-3][i]);c.rotate?.([-.05,.04,-.03,.07][i]);c.translate?.(-122,-150);D.drawFilm(c,244,300,id);c.restore?.();});}),.70,.206,u,.0125,v+.075,{pitch:-H,glow:.62,clear:true});
-  const small=paper(g,strip('film-small',(c,w,h)=>{c.clearRect(0,0,w,h);c.save?.();c.translate?.(w*.42,0);D.drawFilm(c,258,h-4,'small');c.restore?.();}),.70,.206,u,.0125,v+.075,{pitch:-H,glow:.70,clear:true});
+  const strip=(key,draw)=>print(key,1120,330,draw),films=paper(g,strip('films-open',(c,w,h)=>{c.clearRect(0,0,w,h);item.panel.things.forEach(([id],i)=>{c.save?.();c.translate?.(24+i*276+128,h/2+[4,-8,6,-3][i]);c.rotate?.([-.05,.04,-.03,.07][i]);c.translate?.(-122,-150);D.drawFilm(c,244,300,id);c.restore?.();});}),.70,.206,u,.0125,v-.03,{pitch:-H,glow:.62,clear:true});
+  const small=paper(g,strip('film-small',(c,w,h)=>{c.clearRect(0,0,w,h);c.save?.();c.translate?.(w*.42,0);D.drawFilm(c,258,h-4,'small');c.restore?.();}),.70,.206,u,.0125,v-.03,{pitch:-H,glow:.70,clear:true});
   const jackets=full=>strip('jackets-'+full,(c,w,h)=>{c.clearRect(0,0,w,h);item.panel.places.forEach(([id,name],i)=>{c.save?.();c.translate?.(8+i*278,0);D.drawJacket(c,264,h,name,{full:full&&id!=='small'?id:null});c.restore?.();});});
-  thing(g,'jacket-rack',s=>{s.of('metal');s.box(0,.012,.006,.86,.014,.05,iron);for(const e of [-.42,-.14,.14,.42])s.tube([[e,.014,.02],[e,.16,-.045]],.004,steel,2);s.of('cloth');for(let i=0;i<4;i++)s.box(-.315+i*.21,.118,-.022,.196,.20,.010,0xa3803f,0,0,-.26);s.of();},u,0,v-.255,0,false);
+  thing(g,'jacket-rack',s=>{s.of('metal');s.box(0,.012,.006,.86,.014,.05,iron);for(const e of [-.42,-.14,.14,.42])s.tube([[e,.014,.02],[e,.16,-.045]],.004,steel,2);s.of('cloth');for(let i=0;i<4;i++)s.box(-.315+i*.21,.118,-.022,.196,.20,.010,0x86704e,0,0,-.26);s.of();},u,0,v-.255,0,false);
   const standing=paper(g,jackets(false),.84,.246,u,.128,v-.262,{pitch:-.26,clear:true}),{pivot}=room.tag(g,'2f',u-.06,-.035,.342);
   room.offer(g,'TAG_2F',[.94,.78,.74],[u+.005,-.02,.02]);
   room.onChange(s=>{const done=s.solved.includes('2f');films.visible=!done;small.visible=done;standing.material.map=jackets(done);pivot.visible=!s.done.includes('2f');});
@@ -118,7 +120,7 @@ function fourSheets(zone,{x=-8.90,y=.76,z=-13.57,yaw=0,book=[0,-.33],tag=null,ca
   const lying=paper(g,print('sheets-lying',1240,430,(c,w,h)=>{c.clearRect(0,0,w,h);item.panel.start.forEach((id,i)=>{c.save?.();c.translate?.(10+i*308+142,h/2+[3,-5,6,-2][i]);c.rotate?.([-.025,.02,-.012,.03][i]);c.translate?.(-140,-200);D.drawSheet(c,280,400,id);c.restore?.();});}),.94,.326,0,.0045,0,{pitch:-H,clear:true,glow:.05});
   const kept=paper(g,print('sheets-kept',560,430,(c,w,h)=>{c.clearRect(0,0,w,h);[3,2,1].forEach(i=>{c.save?.();c.translate?.(i*6+30,i*5+8);aged(c,280,400,['#d8d0b2','#cfc7a8','#d3cbac','#d6ceb0'][i]);c.strokeStyle='rgba(60,46,22,.4)';c.strokeRect?.(0,0,280,400);c.restore?.();});c.save?.();c.translate?.(30,8);D.drawSheet(c,280,400,'D',{lamp:1});c.restore?.();}),.42,.326,book[0]+.045,.012,book[1]+.17,{pitch:-H,clear:true,glow:.08});
   const note=print('library-card',420,250,(c,w,h)=>{aged(c,w,h,'#e3dabc');c.fillStyle='#284640';c.fillRect(0,0,w,34);pen(c,'手寫資料不收。',w/2,112,50,'#2b2a26',{align:'center',family:'serif'});pen(c,'請送總務組印製。',w/2,186,44,'#7c2a1c',{align:'center',family:'serif'});});
-  thing(g,'tent-card',s=>{s.of('plain');s.box(0,.044,-.018,.172,.102,.002,cream,0,0,-.34);s.box(0,.044,.018,.172,.102,.002,cream,0,0,.34);s.of();},card[0],0,card[1],-.18,false);paper(g,note,.168,.100,card[0]+sin(-.18)*.0195,.044,card[1]+cos(-.18)*.0195,{yaw:-.18,pitch:-.34});
+  thing(g,'tent-card',s=>{s.of('plain');s.box(0,.044,-.018,.172,.102,.002,cream,0,0,.34);s.box(0,.044,.018,.172,.102,.002,cream,0,0,-.34);s.of();},card[0],0,card[1],-.18,false);paper(g,note,.168,.100,card[0]+sin(-.18)*.0195,.044,card[1]+cos(-.18)*.0195,{yaw:-.18,pitch:-.34});
   const at=tag||[-.40,-.03,.19],{pivot}=room.tag(g,'3f',...at);
   room.offer(g,'TAG_3F',[1.02,.46,.46],[0,.06,.02]);
   room.onChange(s=>{const done=s.solved.includes('3f');lying.visible=!done;kept.visible=done;pivot.visible=!s.done.includes('3f');});
@@ -147,10 +149,10 @@ function talkingMachine(zone,{x=25.0,y=.75,z=-16.80,yaw=0}={}){
 
 // ---- 5F: the tool board ------------------------------------------------------------------------------------------------------------
 /** x,y,z: the middle of the board on the wall; the stool stands under it on the floor. */
-function toolBoard(zone,{x=27.20,y=1.38,z=10.67,yaw=P,stool=[.02,.34],floor=0}={}){
-  const room=tagRoom(zone),g=root(zone,'YellowTag_5F',{x,y,z,yaw}),down=floor-y;
+function toolBoard(zone,{x=27.10,y=1.38,z=10.67,yaw=P,stool=[.02,.34],floor=0}={}){
+  const room=tagRoom(zone),g=root(zone,'YellowTag_5F',before({x,y,z,yaw})),down=floor-y;
   const art=done=>print('board-'+done,1200,850,(c,w,h)=>D.drawBoard(c,w,h,{hung:done?stopById('5f').panel.things.map(([id])=>id):[],near:done})),board=paper(g,art(false),1.2,.85,0,0,.021,{glow:.05});
-  thing(g,'board-frame',s=>{s.of('wood');s.box(0,0,.009,1.22,.87,.018,0x3a4d3f);for(const e of [-1,1]){s.rounded(e*.612,0,.018,.030,.90,.034,.006,oak);s.rounded(0,e*.437,.018,1.25,.030,.034,.006,oak);}s.of();},0,0,0,0,false);
+  thing(g,'board-frame',s=>{s.of('wood');s.box(0,0,.009-RAIL/2,1.22,.87,.018+RAIL,0x3a4d3f);for(const e of [-1,1]){s.rounded(e*.612,0,.018,.030,.90,.034,.006,oak);s.rounded(0,e*.437,.018,1.25,.030,.034,.006,oak);}s.of();},0,0,0,0,false);
   const [u,v]=stool,bag=(full)=>s=>{
     s.of('cloth');const canvas=0x6a6242,deep=0x4e4830;
     if(full){s.drape(0,.292,.118,.44,0,5,.010,canvas);s.drape(0,.292,-.118,.44,0,5,.010,deep);s.rounded(0,.135,0,.43,.27,.225,.040,canvas);s.box(0,.272,0,.36,.010,.15,0x24221a);for(const e of [-1,1])s.tube([[-.11,.27,e*.112],[-.10,.40,e*.09],[.10,.40,e*.09],[.11,.27,e*.112]],.011,0x3f3a26,14);s.rounded(.10,.11,.120,.15,.13,.02,.010,deep);
@@ -185,19 +187,20 @@ function roundTable(zone,{x=20.95,z=5.45,top=.758,chair=[20.95,6.87],yaw=0,back=
 }
 
 // ---- 8F: the window that whistles ---------------------------------------------------------------------------------------------------------
-const PANES=[[3.13,-12.03,0],[7.18,-12.03,0],[11.22,-12.03,0],[19.32,-12.03,0],[3.13,-7.97,P],[7.18,-7.97,P],[14.64,-7.97,P],[19.32,-7.97,P]];
+// On the bar in the middle of each window.
+const PANES=[[2.18,-12.135,0],[6.23,-12.135,0],[10.27,-12.135,0],[18.43,-12.135,0],[2.18,-7.865,P],[6.23,-7.865,P],[14.32,-7.865,P],[18.43,-7.865,P]];
 /** tag: where the string is tied to the handrail. windows: the eight handles in the order of their numbers, [x,z,yaw]. */
 function passage(zone,{tag={x:.80,y:1.02,z:-11.97,yaw:0},windows=PANES,y=1.75,below=[8.5,-3,3.5]}={}){
   const room=tagRoom(zone),item=stopById('8f');hangTag(zone,{floor:'8f',...tag,press:[.36,.42,.18]});
   const holder=root(zone,'YellowWindows',{x:(windows[0][0]+windows[3][0])/2,y:0,z:(windows[0][1]+windows[4][1])/2}),frame=holder.matrixWorld.clone().invert();
   // The strips are one drawing for all eight; the loose one is the only one that moves.
   const news=print('newspaper',60,420,(c,w,h)=>{c.fillStyle='#cfc7a8';c.fillRect(0,0,w,h);c.fillStyle='rgba(40,38,30,.72)';for(let r=0;r<64;r++)if(r%11<9)c.fillRect(6+(r*7)%5,8+r*6.4,(w-14)*(.6+.4*sin(r*3.7)**2),2.6);c.fillRect(8,150,w-16,34);c.fillStyle='rgba(120,90,40,.20)';c.fillRect(0,0,6,h);});
-  const cloth=()=>new THREE.PlaneGeometry(.034,.22,1,8).translate(0,-.11,0);
+  const cloth=()=>new THREE.PlaneGeometry(.044,.22,1,8).translate(0,-.11,0);
   const still=new THREE.InstancedMesh(cloth(),Object.assign(plain(news),{side:THREE.DoubleSide}),windows.length);still.name='YellowStrips';still.userData.moves=true;still.raycast=()=>{};holder.add(still);
   const loose=new THREE.Mesh(cloth(),still.material);loose.name='YellowStrip_loose';loose.userData.moves=true;loose.raycast=()=>{};holder.add(loose);const flat=loose.geometry.attributes.position.array.slice();
   const latch=addModel(holder,'yellow-latch',s=>{s.of('metal');s.rounded(0,0,.006,.030,.10,.012,.004,brass);s.cylinder(0,.0,.022,.010,.012,.022,brass,H);s.rounded(.034,0,.034,.086,.018,.012,.005,steel);s.of('cloth');s.ring(.012,-.004,.034,.012,.004,0xbdb491,0,H);s.of();}),latches=new THREE.InstancedMesh(latch.geometry,latch.material,windows.length);latch.removeFromParent();latches.name='YellowLatches';latches.userData.moves=true;latches.raycast=()=>{};holder.add(latches);
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),one=new V(1,1,1),zero=new V(.0001,.0001,.0001),where=windows.map(([x,z,yaw])=>new THREE.Matrix4().compose(new V(x,y,z),q.setFromEuler(e.set(0,yaw,0)),one).premultiply(frame));
-  const strip=new THREE.Matrix4().makeTranslation(.010,-.010,.046);
+  const strip=new THREE.Matrix4().makeTranslation(.066,-.004,.040);
   windows.forEach(([x,z,yaw],i)=>{if(i+1===item.panel.still)return;const box=root(zone,'YellowWindow_'+(i+1),{x,y,z,yaw});room.offer(box,'WINDOW_8F_'+(i+1),[.42,.52,.16],[0,-.08,.07]);});
   let open=0,since=3,wave=-1,echo=-1;const at=new V();
   room.onChange((s,manager)=>{
@@ -234,10 +237,10 @@ const garment=(kind,i)=>s=>{
   else{
     const small=kind==='小病人服',k=small?.62:1,tone={白袍:0xcfd0c4,病人服:0x8fb0ae,手術衣:0x4f7d6c,圍裙:0x9a5b46,小病人服:0x9fb7c9,藍外套:0x2d3f57}[kind],long={白袍:1.05,病人服:.92,手術衣:1.0,圍裙:.78,小病人服:.56,藍外套:.70}[kind],w=.40*k;
     s.tube([[-w*.52,-.060*k,0],[-w*.2,-.018,0],[0,-.008,0],[w*.2,-.018,0],[w*.52,-.060*k,0]],.007,oak,10);s.of('cloth');
-    for(const [z,c] of [[.040,tone],[-.036,tone]])s.drape(0,-.050*k,z,w*1.02,-.05-long,3.4,.018,c,1.16);
+    for(const [z,c] of [[.040,tone],[-.036,tone]])s.drape(0,-.050*k,z,w*.92,-.05-long,3.4,.018,c,1.10);
     for(const e of [-1,1])s.block(e*w*.30,-.062*k,.002,w*.46,.055*k,.088,.022,tone,0,0);s.rounded(0,-.062*k,.030,.13*k,.050,.050,.016,tone);
-    if(kind!=='圍裙')for(const e of [-1,1]){const reach=(['手術衣','病人服','小病人服'].includes(kind)?.34:.56)*k;s.tube([[e*w*.50,-.085*k,.002],[e*w*.60,-.085*k-reach*.5,.012],[e*w*.62,-.085*k-reach,.020]],.046*k,tone,7);
-      if(kind==='藍外套'){s.tube([[e*w*.612,-.085-reach*.62,.014],[e*w*.622,-.085-reach*1.03,.021]],.0485,0x14110e,3);for(let n=0;n<5;n++)s.oval(e*w*.61+.03*sin(n*2),-.085-reach*(.60+.05*n),.050+.01*cos(n),.020,.024,.012,0x1b1612);}}
+    if(kind!=='圍裙')for(const e of [-1,1]){const reach=(['手術衣','病人服','小病人服'].includes(kind)?.34:.56)*k;s.tube([[e*w*.48,-.080*k,.002],[e*w*.62,-.085*k-reach*.5,.016],[e*w*.67,-.085*k-reach,.028]],.050*k,tone,7);if(kind!=='病人服'&&!small)s.box(e*.030,-.085,.070,.030,.115,.008,tone,e*.42);
+      if(kind==='藍外套'){s.tube([[e*w*.634,-.085-reach*.58,.019],[e*w*.672,-.085-reach*1.02,.028]],.0525,0x15110e,3);for(let n=0;n<6;n++)s.oval(e*w*.625+.022*sin(n*2.2),-.085-reach*(.50+.035*n),.056+.006*cos(n*2),.015,.022,.010,0x211a14);}}
     if(kind==='白袍'){s.box(0,-.05-long*.44,.066,.004,long*.72,.003,0x8f9288);s.rounded(.10,-.05-long*.60,.070,.13,.14,.008,.004,0xbfc0b4);s.rounded(-.09,-.27,.066,.085,.090,.006,.003,0xbfc0b4);}
     if(kind==='圍裙'){s.tube([[-.10,-.07,.04],[-.06,.02,.05],[.06,.02,.05],[.10,-.07,.04]],.009,0x7a4334,8);s.rounded(0,-.42,.066,.26,.17,.008,.004,0x7f4837);}
     if(small){const print=[0xd9b84f,0xe8e2c8,0xd8a7a0];s.of('paint');for(let n=0;n<15;n++){const x=-.085+.085*(n%3)+.02*sin(n*2),y=-.13-.082*Math.floor(n/3),c=print[n%3];if(n%3===0){for(let j=0;j<2;j++)s.box(x,y,.069,.026,.009,.002,c,j*1.05+.3);}else if(n%3===1){s.oval(x,y,.068,.012,.012,.002,c);s.oval(x+.006,y+.003,.0695,.010,.010,.002,tone);}else{s.oval(x,y,.068,.010,.009,.002,c);for(const e of [-1,1])s.oval(x+e*.005,y+.014,.068,.003,.009,.002,c);}}}
@@ -258,7 +261,7 @@ function laundryRail(zone,{x=90.30,z=6.80,yaw=-H,from=3.45,solid=true}={}){
     s.cylinder(front[0],.50,front[1],.017,.017,1.0,steel);s.cylinder(front[0],.012,front[1],.11,.12,.024,iron,0,0,20);s.of('paint');s.rounded(front[0],1.06,front[1],.13,.19,.075,.012,0x9a9c8a);s.of();
   },0,0,0,0,false);
   const key=thing(g,'rail-button',s=>{s.of('paint');s.cylinder(0,0,0,.030,.032,.022,0x2f7a4a,H,0,18);s.of('metal');s.ring(0,0,-.006,.036,.005,steel);s.of();},front[0],1.085,front[1]+.045);
-  const lamp=new THREE.Mesh(new THREE.CircleGeometry(.062,20),new THREE.MeshBasicMaterial({color:0xd84a32}));lamp.rotation.x=H;lamp.position.set(0,high+.017,.44);lamp.name='YellowLamp';lamp.userData.moves=true;g.add(lamp);const shine=light(g,.70,0xd84a32,0,high-.10,.45);
+  const lamp=new THREE.Mesh(new THREE.CircleGeometry(.062,20),new THREE.MeshBasicMaterial({color:0xd84a32}));lamp.rotation.x=H;lamp.position.set(0,high+.017,.44);lamp.name='YellowLamp';lamp.userData.moves=true;g.add(lamp);const shine=light(g,.52,0xd84a32,0,high-.04,.47);
   const hung=item.panel.garments.map(([kind],i)=>thing(g,'garment-'+i,garment(kind,i),0,high,0));
   const jacket=hung[n-1],slip=print('collar',200,110,(c,w,h)=>{aged(c,w,h,'#e6dcbd');pen(c,'無名，',w/2,46,40,'#8d2f24',{align:'center',family:'serif'});pen(c,'不洗。',w/2,94,40,'#8d2f24',{align:'center',family:'serif'});}),form=print('consent',260,360,(c,w,h)=>{aged(c,w,h,'#e9e1c6');c.fillStyle='rgba(60,70,64,.8)';c.fillRect(30,26,200,20);c.strokeStyle='rgba(40,40,36,.75)';c.lineWidth=4;for(let row=0;row<5;row++){c.beginPath();for(let u=0;u<=18;u++)c.lineTo(28+u*[11,7,9,10,6][row],90+row*44+4*sin(u*1.9+row));c.stroke();}c.strokeStyle='#8358a8';c.lineWidth=6;c.beginPath();for(let u=0;u<=9;u++)c.lineTo(150+u*8,318+8*sin(u*1.7));c.stroke();});
   const pinned=paper(jacket,slip,.074,.041,.0,-.098,.082,{roll:.06,glow:.10}),consent=paper(jacket,form,.090,.125,.022,-.150,.082,{roll:-.05,glow:.10});
@@ -267,7 +270,7 @@ function laundryRail(zone,{x=90.30,z=6.80,yaw=-H,from=3.45,solid=true}={}){
   room.offer(g,'TAG_S1',[1.40,1.50,.40],[.14,1.05,.44]);
   // gone: metres the chain has run. The garment under the lamp is the one its strip or its slip is read from.
   const rail=room.rail??={gone:from*pitch,speed:0,held:false,goal:null};
-  const draw=()=>{hung.forEach((mesh,i)=>{const [a,b,w]=onChain(rail.gone-i*pitch);mesh.position.set(a,high,b);mesh.rotation.y=w;mesh.rotation.z=.05*rail.speed/item.panel.speed*sin(this_time*6+i);});const at=underLamp(item,rail.gone,pitch),on=at>=0;lamp.material.color.setHex(on?0x57d98c:0xd84a32);shine.material.color.setHex(on?0x57d98c:0xd84a32);lit(shine,.55);};let this_time=0;
+  const draw=()=>{hung.forEach((mesh,i)=>{const [a,b,w]=onChain(rail.gone-i*pitch);mesh.position.set(a,high,b);mesh.rotation.y=w;mesh.rotation.z=.05*rail.speed/item.panel.speed*sin(this_time*6+i);});const at=underLamp(item,rail.gone,pitch),on=at>=0;lamp.material.color.setHex(on?0x57d98c:0xd84a32);shine.material.color.setHex(on?0x57d98c:0xd84a32);lit(shine,.24);};let this_time=0;
   /** down: the chain runs. up(seconds held): it runs on until something hangs before the lamp, if it was only a touch. */
   room.act('rail',{down(sound){rail.held=true;rail.goal=null;rail.since=9;rail.sound=sound;},up(seconds){rail.held=false;if(seconds<.45)rail.goal=(Math.floor(rail.gone/pitch+.02)+1)*pitch;return rail;},under:()=>underLamp(item,rail.gone,pitch),still:()=>!rail.held&&rail.goal===null&&rail.speed===0});
   room.onTick((dt,ctx,t)=>{
@@ -277,7 +280,7 @@ function laundryRail(zone,{x=90.30,z=6.80,yaw=-H,from=3.45,solid=true}={}){
     if(!rail.held&&rail.goal===null){rail.speed=0;S.knockSound(ctx.sound,g.getWorldPosition(new V()).setY(1.9),[0],150);}
     key.position.z=front[1]+(rail.held?.036:.045);draw();
   });
-  room.onChange(s=>{const half=s.half.includes('s1'),done=s.solved.includes('s1');if(half)rail.gone=(n-1)*pitch;pinned.visible=!done;consent.visible=done;pivot.visible=!s.done.includes('s1');draw();});return g;
+  room.onChange(s=>{const half=s.half.includes('s1'),done=s.solved.includes('s1');if(half&&underLamp(item,rail.gone,pitch)!==n-1)rail.gone=(n-1)*pitch;pinned.visible=!done;consent.visible=done;pivot.visible=!s.done.includes('s1');draw();});return g;
 }
 
 // ---- 二院 2F: the tape deck -----------------------------------------------------------------------------------------------------------------------
@@ -295,11 +298,11 @@ function tapeDeck(zone,{x=75.0,z=-19.1,yaw=0,solid=true}={}){
   const tapeMap=torn=>print('cassette-'+torn,480,154,(c,w,h)=>D.drawCassette(c,w,h,{torn}));thing(g,'cassette',s=>{s.of('rubber');s.rounded(0,.013,0,.188,.025,.104,.004,dark);s.of();},.02,.749,.205,.16,false);
   const label=paper(g,tapeMap(false),.180,.058,.02,.7755,.205,{pitch:-H,yaw:.16,glow:.10});
   const still=print('monitor-still',440,320,(c,w,h)=>D.drawFrame(c,w,h,'01:38')),snow=print('monitor-snow',160,120,(c,w,h)=>{for(let y=0;y<h;y+=2)for(let i=0;i<w;i+=2){const v=(Math.imul(i*73+y*151+7,2654435761)>>>24);c.fillStyle=`rgb(${v*.8|0},${v*.9|0},${v*.86|0})`;c.fillRect(i,y,2,2);}});snow.wrapS=snow.wrapT=THREE.RepeatWrapping;
-  const own=snow.clone();own.needsUpdate=true;const screen=new THREE.Mesh(new THREE.PlaneGeometry(.262,.196),new THREE.MeshBasicMaterial({map:own}));screen.position.set(.268,.935,.1595);screen.name='YellowScreen';screen.userData.moves=true;g.add(screen);const shine=light(g,.95,0x9fc4b8,.27,.93,.20);
-  const {pivot}=room.tag(g,'s2',-.24,.805,.236);if(solid){g.updateMatrixWorld(true);zone.colliders.push(new THREE.Box3(new V(-.65,0,-.325),new V(.65,1.1,.325)).applyMatrix4(g.matrixWorld));}
+  const own=snow.clone();own.userData={};own.needsUpdate=true;const screen=new THREE.Mesh(new THREE.PlaneGeometry(.262,.196),new THREE.MeshBasicMaterial({map:own}));screen.position.set(.268,.935,.1595);screen.name='YellowScreen';screen.userData.moves=true;g.add(screen);const shine=light(g,.62,0x9fc4b8,.27,.93,.20);
+  const {pivot}=room.tag(g,'s2',-.24,.752,.334);if(solid){g.updateMatrixWorld(true);zone.colliders.push(new THREE.Box3(new V(-.65,0,-.325),new V(.65,1.1,.325)).applyMatrix4(g.matrixWorld));}
   room.offer(g,'TAG_S2',[1.20,.66,.60],[0,.88,.06]);let held=false,beat=0;
-  room.onChange(s=>{held=s.solved.includes('s2');screen.material.map=held?still:own;label.material.map=label.material.emissiveMap=tapeMap(held);pivot.visible=!s.done.includes('s2');lit(shine,.30);});
-  room.onTick((dt,ctx)=>{if(held)return;beat+=dt;if(beat<(ctx.calm?.6:.07))return;beat=0;own.offset.set(Math.random(),Math.random());lit(shine,.24+.10*Math.random());});return g;
+  room.onChange(s=>{held=s.solved.includes('s2');screen.material.map=held?still:own;label.material.map=label.material.emissiveMap=tapeMap(held);pivot.visible=!s.done.includes('s2');lit(shine,.10);});
+  room.onTick((dt,ctx)=>{if(held)return;beat+=dt;if(beat<(ctx.calm?.6:.07))return;beat=0;own.offset.set(Math.random(),Math.random());lit(shine,.09+.05*Math.random());});return g;
 }
 
 // ---- 二院 5F: the bell of 504, and a red tag -----------------------------------------------------------------------------------------------------------
@@ -340,9 +343,9 @@ export function redTag(zone,{x=66.35,y=1.30,z=.12,yaw=0}={}){
 const WINDOWS=Object.entries(D.PICTURE.windows);
 /** x,y,z,yaw: the middle of the four sheets on the wall, 2 by 1.2 m. */
 export function playPicture(zone,{x=-6.65,y=1.35,z=-8.21,yaw=P}={}){
-  const room=tagRoom(zone),g=root(zone,'PlayPicture',{x,y,z,yaw}),R=D.PICTURE,ids=WINDOWS.map(([id])=>id),hooked=WINDOWS.filter(([id])=>id!=='6f');
+  const room=tagRoom(zone),g=root(zone,'PlayPicture',before({x,y,z,yaw})),R=D.PICTURE,ids=WINDOWS.map(([id])=>id),hooked=WINDOWS.filter(([id])=>id!=='6f');
   const art=paper(g,print('crayon-picture',1800,1080,D.drawPicture),R.w,R.h,0,0,.010,{glow:.07});art.userData.moves=false;
-  thing(g,'picture-hooks',s=>{s.of('wood');s.box(0,0,.003,R.w+.03,R.h+.03,.006,0x6a5a3c);s.of('metal');for(const [,[a,b]] of WINDOWS){s.ring(a,b,.0115,R.r+.001,.0028,brass);s.oval(a,b,.014,.013,.015,.012,0xb9ad8c);s.cylinder(a,b+.013,.012,.006,.006,.012,brass);}for(const [,[a,b]] of hooked)s.tube([[a,b-R.hook+.012,.010],[a,b-R.hook+.008,.026],[a,b-R.hook-.006,.032],[a,b-R.hook-.012,.022]],.0026,brass,7);s.of();},0,0,0,0,false);
+  thing(g,'picture-hooks',s=>{s.of('wood');s.box(0,0,.003-RAIL/2,R.w+.03,R.h+.03,.006+RAIL,0x6a5a3c);s.of('metal');for(const [,[a,b]] of WINDOWS){s.ring(a,b,.0115,R.r+.001,.0028,brass);s.oval(a,b,.014,.013,.015,.012,0xb9ad8c);s.cylinder(a,b+.013,.012,.006,.006,.012,brass);}for(const [,[a,b]] of hooked)s.tube([[a,b-R.hook+.012,.010],[a,b-R.hook+.008,.026],[a,b-R.hook-.006,.032],[a,b-R.hook-.012,.022]],.0026,brass,7);s.of();},0,0,0,0,false);
   // A warm round of light for each window, one drawing for all; the paper behind the hole takes most of it.
   const warm=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:glowMap(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),ids.length*2);warm.name='PlayPicture_glow';warm.userData.moves=true;warm.raycast=()=>{};warm.renderOrder=3;g.add(warm);
   const cards=new THREE.InstancedMesh(new THREE.PlaneGeometry(TAG.w*.80,TAG.h*.80),Object.assign(plain(tagMap('2f','done')),{side:THREE.DoubleSide}),hooked.length);cards.material.emissive.setHex(0xffffff);cards.material.emissiveMap=cards.material.map;cards.material.emissiveIntensity=.09;cards.name='PlayPicture_tags';cards.userData.moves=true;cards.raycast=()=>{};g.add(cards);
@@ -350,7 +353,7 @@ export function playPicture(zone,{x=-6.65,y=1.35,z=-8.21,yaw=P}={}){
   const level=Object.fromEntries(ids.map(id=>[id,0])),up=Object.fromEntries(ids.map(id=>[id,0])),m=new THREE.Matrix4(),tone=new THREE.Color();let show=null,blink=-1;
   const draw=t=>{
     WINDOWS.forEach(([id,[a,b]],i)=>{const k=level[id]*(1+.03*sin(t*7+i*2))+(id==='6f'&&blink>=0?.85*(blink%1<.45?1:.1):0);for(const [n,size,power,z] of [[0,.105,1.3,.0145],[1,.27,.55,.040]]){m.makeScale(k>.01?size:1e-5,k>.01?size:1e-5,1).setPosition(a,b,z);warm.setMatrixAt(i*2+n,m);warm.setColorAt(i*2+n,tone.setRGB(1*k*power,.70*k*power,.30*k*power));}});warm.instanceMatrix.needsUpdate=true;if(warm.instanceColor)warm.instanceColor.needsUpdate=true;
-    hooked.forEach(([id,[a,b]],i)=>{const on=id==='garage'||id!=='1f'&&up[id],turn=.05*sin(i*4.7)+(show?.03*sin(t*5+i):0);m.makeRotationZ(turn).setPosition(a,b-R.hook-.004,.034);cords.setMatrixAt(i,on?m:m.clone().scale(new V(1e-5,1e-5,1e-5)));m.makeRotationZ(turn).multiply(new THREE.Matrix4().makeTranslation(0,-.038-TAG.h*.40,.002+.0006*i));cards.setMatrixAt(i,on?m:m.scale(new V(1e-5,1e-5,1e-5)));});cards.instanceMatrix.needsUpdate=cords.instanceMatrix.needsUpdate=true;
+    hooked.forEach(([id,[a,b]],i)=>{const on=id==='garage'||id!=='1f'&&up[id],turn=.05*sin(i*4.7)+(show?.03*sin(t*5+i):0);m.makeRotationZ(turn).setPosition(a,b-R.hook-.004,.034);cords.setMatrixAt(i,on?m:m.clone().scale(new V(1e-5,1e-5,1e-5)));m.makeRotationZ(turn).setPosition(a,b-R.hook-.004,.034).multiply(new THREE.Matrix4().makeTranslation(0,-.038-TAG.h*.40,.002+.0006*i));cards.setMatrixAt(i,on?m:m.scale(new V(1e-5,1e-5,1e-5)));});cards.instanceMatrix.needsUpdate=cords.instanceMatrix.needsUpdate=true;
   };
   room.offer(g,'PLAY_PICTURE',[R.w,R.h,.08],[0,0,.05]);
   room.onChange(s=>{for(const id of ids){const on=id==='garage'||s.hung.includes(id)||id==='1f'&&s.lit&&!(room.ending&&room.ending.t<END.lamps);if(show?.ids.includes(id))continue;up[id]=on?1:0;level[id]=on?1:0;}draw(room.time);});
@@ -368,16 +371,16 @@ export function playPicture(zone,{x=-6.65,y=1.35,z=-8.21,yaw=P}={}){
 // ---- 1F: both switches ------------------------------------------------------------------------------------------------------------------------------------------
 /** x,z,yaw: the piece of wall; low and high: how high the two hang. */
 export function playSwitches(zone,{x=-7.88,z=-8.21,yaw=P,low=1.00,high=1.60}={}){
-  const room=tagRoom(zone),g=root(zone,'PlaySwitches',{x,y:0,z,yaw});
-  thing(g,'old-switch',s=>{s.of('plain');s.rounded(0,0,.012,.090,.130,.024,.010,0x4a2e1c);s.cylinder(0,0,.026,.030,.033,.012,0x3b2415,H,0,24);s.oval(0,-.006,.042,.010,.016,.016,0x6a4a30);s.of('metal');for(const e of [-1,1])s.cylinder(0,e*.050,.025,.005,.005,.003,brass,H);s.of('paint');s.box(0,.10,.003,.012,.07,.006,0xa29a7c);s.of();},0,high,0,0,false);
-  thing(g,'switch-box',s=>{s.of('plain');s.rounded(0,0,.011,.120,.160,.022,.008,0xe0d7ba);s.box(0,0,.0225,.092,.130,.002,0x23282a);s.of('metal');s.rounded(0,.026,.026,.074,.034,.008,.003,0xc9bd94);for(let i=0;i<4;i++)s.cylinder(-.027+i*.018,.026,.031,.004,.004,.004,brass,H);s.of('paint');s.box(0,.135,.004,.016,.11,.008,0xb7ae8e);s.of();},0,low,0,0,false);
+  const room=tagRoom(zone),g=root(zone,'PlaySwitches',before({x,y:0,z,yaw}));
+  thing(g,'old-switch',s=>{s.of('plain');s.rounded(0,0,.012,.090,.130,.024,.010,0x6b4528);s.cylinder(0,0,.026,.030,.033,.012,0x54341c,H,0,24);s.oval(0,-.006,.042,.010,.016,.016,0x9a7048);s.of('metal');for(const e of [-1,1])s.cylinder(0,e*.050,.025,.005,.005,.003,brass,H);s.of('paint');s.box(0,.10,.003,.012,.07,.006,0xa29a7c);s.of();},0,high,-RAIL,0,false);
+  thing(g,'switch-box',s=>{s.of('wood');s.rounded(-.028,-.045,-RAIL/2+.001,.236,.33,RAIL,.006,oak);s.of('plain');s.rounded(0,0,.011,.120,.160,.022,.008,0xe0d7ba);s.box(0,0,.0225,.092,.130,.002,0x23282a);s.of('metal');s.rounded(0,.026,.026,.074,.034,.008,.003,0xc9bd94);for(let i=0;i<4;i++)s.cylinder(-.027+i*.018,.026,.031,.004,.004,.004,brass,H);s.of();},0,low,0,0,false);
   const WIRE={green:0x3f7d4a,red:0xb23a2c,purple:0x8a55b4,black:0x23262a},loose=thing(g,'loose-wires',s=>{s.of('rubber');Object.values(WIRE).forEach((tone,i)=>s.tube([[-.027+i*.018,-.050,.024],[-.030+i*.020,-.066,.046],[-.022+i*.014,-.092,.058+.004*(i%2)],[-.015+i*.010,-.112,.052]],.0030,tone,10));s.of('plain');s.rounded(.0,-.118,.054,.066,.036,.020,.006,0xe2d8b8);s.of();},0,low,0);
   const wrap=paper(g,print('five-stamps',220,120,(c,w,h)=>{aged(c,w,h,'#e2d8b8');pen(c,'集滿五張',w/2,76,46,'#37352f',{align:'center',family:'cursive'});}),.064,.034,0,low-.118,.0648,{glow:.08});
   const cover=new THREE.Group();g.add(cover);thing(cover,'switch-cover',s=>{s.of('plain');s.rounded(0,-.072,.006,.116,.156,.012,.008,cream);s.of('metal');for(const y of [0,-.144])s.cylinder(0,y,.013,.0055,.0055,.003,steel,H);s.of('rubber');s.box(0,-.072,.0126,.030,.050,.002,0x3a3a30);s.of();});
   const lever=thing(cover,'switch-lever',s=>{s.of('plain');s.rounded(0,0,.010,.020,.034,.018,.005,0xf0e9d2);s.of();},0,-.072,.010);
-  paper(g,print('pencil',760,170,(c,w,h)=>{c.clearRect(0,0,w,h);c.globalAlpha=.86;pen(c,'紫的先接，那是備援。',14,64,56,'#37393b',{family:'cursive',weight:'600'});pen(c,'再來紅、黑、綠。',40,138,56,'#37393b',{family:'cursive',weight:'600'});c.globalAlpha=1;}),.40,.0895,.02,low+.235,.004,{roll:.02,clear:true});
+  paper(g,print('pencil',760,170,(c,w,h)=>{c.clearRect(0,0,w,h);c.globalAlpha=.86;pen(c,'紫的先接，那是備援。',14,64,56,'#37393b',{family:'cursive',weight:'600'});pen(c,'再來紅、黑、綠。',40,138,56,'#37393b',{family:'cursive',weight:'600'});c.globalAlpha=1;}),.40,.0895,.02,low+.225,.004-RAIL,{roll:.02,clear:true});
   const {sheet}=room.tag(g,'1f',-.115,low-.02,.018),print2=paper(g,print('small-thumb',90,110,(c,w,h)=>{c.clearRect(0,0,w,h);D.thumbPrint(c,w/2,h/2,38,'#5a2f7d',1,.25);}),.022,.027,.078,low-.030,.0045,{clear:true});
-  room.offer(g,'TAG_1F',[.40,.46,.16],[-.02,low-.06,.08]);room.offer(g,'PLAY_HIGH_SWITCH',[.30,.30,.12],[0,high,.06]);let down=0;
+  room.offer(g,'TAG_1F',[.40,.46,.16],[-.02,low-.06,.08]);room.offer(g,'PLAY_HIGH_SWITCH',[.30,.30,.10],[0,high,0]);let down=0;
   const pose=s=>{const shut=s.wired;loose.visible=wrap.visible=!shut;cover.position.set(shut?0:.052,low+.072,shut?.022:.028);cover.rotation.set(shut?0:-.10,0,shut?0:2.55);lever.rotation.x=down?.42:-.42;};
   room.onChange(s=>{down=s.lit&&!room.ending?1:room.ending&&room.ending.t<END.click?0:s.lit?1:0;pose(s);sheet.material.map=sheet.material.emissiveMap=tagMap('1f',s.lit&&!(room.ending&&room.ending.t<END.thumb)?'child':'open');print2.visible=s.lit&&!(room.ending&&room.ending.t<END.thumb);});
   return g;
@@ -435,7 +438,7 @@ function playRoom(zone,{picture,switches,lights,book}={}){
 // ---- two small things that answer (RoomMoments.js) ----------------------------------------------------------------------------------------------------------------------
 /** A wind-up clock with two bells on a bedside table: call it among the moments of the room, guardAlarm({piece},S)(w,m,x,y,z,yaw). */
 export const guardAlarm=({piece},sounds)=>(w,m,x,y,z,yaw=0)=>{
-  const clock=piece(w.group,'alarm-clock',s=>{s.of('metal');s.cylinder(0,.080,0,.062,.062,.055,0x4f6a5e,H,0,28);s.ring(0,.080,.028,.060,.005,brass);s.of('plain');s.cylinder(0,.080,.0285,.054,.054,.002,0xe9e0c2,H,0,28);for(let i=0;i<12;i++){const a=i*P/6;s.box(.045*sin(a),.080+.045*cos(a),.0302,.003,i%3?.006:.011,.001,dark,-a);}s.box(-.013,.0735,.0312,.005,.032,.001,dark,2.09);s.of('metal');for(const e of [-1,1]){s.lathe(e*.034,.150,0,[[.027,0],[.024,.014],[.0,.024]],brass,undefined,16);s.cylinder(e*.030,.143,0,.004,.004,.02,steel);s.tube([[e*.030,.026,.012],[e*.044,.002,.018]],.005,steel,2);}s.tube([[-.030,.176,0],[0,.196,0],[.030,.176,0]],.004,steel,8);s.of();},x,y,z,yaw);
+  const clock=piece(w.group,'alarm-clock',s=>{s.of('metal');s.cylinder(0,.080,0,.062,.062,.055,0x4f6a5e,H,0,28);s.ring(0,.080,.028,.060,.005,brass);s.of('plain');s.cylinder(0,.080,.0285,.054,.054,.002,0xe9e0c2,H,0,28);for(let i=0;i<12;i++){const a=i*P/6;s.box(.045*sin(a),.080+.045*cos(a),.0302,.003,i%3?.006:.011,.001,dark,-a);}s.box(.0139,.072,.0312,.005,.032,.001,dark,-2.094);s.of('metal');for(const e of [-1,1]){s.lathe(e*.034,.150,0,[[.027,0],[.024,.014],[.0,.024]],brass,undefined,16);s.cylinder(e*.030,.143,0,.004,.004,.02,steel);s.tube([[e*.030,.026,.012],[e*.044,.002,.018]],.005,steel,2);}s.tube([[-.030,.176,0],[0,.196,0],[.030,.176,0]],.004,steel,8);s.of();},x,y,z,yaw);
   const hand=piece(clock,'alarm-hand',s=>{s.of('plain');s.box(0,.020,0,.0035,.044,.001,0x8d2f24);s.of();},0,.080,.0318),hammer=piece(clock,'alarm-hammer',s=>{s.of('metal');s.cylinder(0,.012,0,.002,.002,.026,steel);s.cylinder(0,.026,0,.006,.006,.012,steel,0,H);s.of();},0,.146,0);
   const box=new THREE.Mesh(new THREE.BoxGeometry(.26,.24,.18),AIR);box.position.y=.10;clock.add(box);
   return m.add(clock,{id:'GUARD_ALARM',label:YELLOW.alarm.label,long:6.4,hold:1,when:1.9,say:[...YELLOW.alarm.say],sound:(s,p)=>{sounds.bellSound(s,p,1960,1.5);sounds.beatSound?.(s,p,[0,.12,.24,.36,.48,.60,.72,.84,.96,1.08]);sounds.clickSound(s,p);},play:t=>{const ring=t>0&&t<1.5?1:0;clock.rotation.z=ring*.05*sin(t*70);hammer.rotation.z=ring*.55*sin(t*70);hand.rotation.z=-P*2/60*2+.05*sin(t*9)*(t>0&&t<6.4?1:0);}});

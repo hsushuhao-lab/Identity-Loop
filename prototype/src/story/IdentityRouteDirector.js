@@ -983,7 +983,7 @@ export class IdentityRouteDirector {
     this.objectiveZone=this.worldRouter.activeZoneId;
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
-    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave),upper=upperLead(this.worldRouter.activeZoneId,this.manager.runSave),yellow=tagLead(this.worldRouter.activeZoneId,this.manager);
+    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave),upper=upperLead(this.worldRouter.activeZoneId,this.manager.runSave),yellow=this.worldRouter.activeZoneInstance?.yellow?tagLead(this.worldRouter.activeZoneId,this.manager):'';
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;

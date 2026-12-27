@@ -1661,6 +1661,8 @@ body:has(.modal-overlay.active, .cutscene-overlay.active, dialog.ward-card[open]
 
 /* A paper that fits on one sheet has nothing to turn. */
 #archive-modal.one-sheet .archive-reader-footer { display:none; }
+/* It is as long as what is written on it, so that no line waits below the edge while there is room. */
+#archive-modal.one-sheet .archive-document-page { flex:0 1 auto; min-height:min(310px,60dvh); }
 
 /* The microphone at window 02: a name set in type and called (ui/NameCall.js). */
 #name-call { z-index: 400; display: grid; place-items: center; padding: 16px; background: #050c0bd9; }
