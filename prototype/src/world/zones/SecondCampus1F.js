@@ -1,5 +1,5 @@
-// SecondCampus1F.js - ground floor of the second campus: lift hall and guard's hall, a corridor behind it with the way out
-// to the hillside at its east end. The rooms round them are in art/ (WingRooms, Salon, ActivityRooms, SecondRooms).
+// SecondCampus1F.js - ground floor of the second campus: lift hall and one wide entrance hall with the guard's desk; in its
+// north wall the doors of the court and of the landing on the hillside. The rooms round them are in art/ (WingRooms, Salon, ActivityRooms, SecondRooms).
 import * as THREE from 'three';
 import { applyAlbumCover } from '../../art/SharedMediaArt.js';
 import { buildHillsidePreview } from '../../art/LandscapeArt.js';
@@ -11,11 +11,11 @@ import { SignAnchor } from '../shared/SignAnchor.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 import {buildDeskCluster,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
-import {PASSAGE} from '../../art/SecondRooms.js';
+import {HALL} from '../../art/SecondRooms.js';
 
-/** The way out lies behind the laundry: the slope before it was drawn in front of the hall, with its path to the west. It
-    is turned over, so that the path leads away from the house. */
-const OUT=82.2,SLOPE=72+OUT;
+/** The slope before the way out was drawn with its path to the west. It is turned over, so that the path leads away from
+    the house. */
+const OUT=HALL.out,SLOPE=72+OUT;
 
 export class SecondCampus1F {
   constructor(scene, geometryFactory) {
@@ -32,15 +32,14 @@ export class SecondCampus1F {
     this.scene.add(this.zoneGroup);
 
     // ==========================================
-    // 1. 1F INTERIOR LOBBY / STAIRWELL VESTIBULE (x: 66 to 78, z: -8 to 2)
+    // 1. ENTRANCE HALL, from the shuttle room to the laundry
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, 72, 0, -3, 12, 10, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, 72, 3.2, -3, 12, 10);
+    this.gf.buildFloor(this.zoneGroup, this.walkables, 77.25, 0, -3, 22.5, 10, this.gf.materials.floorTile);
+    this.gf.buildCeiling(this.zoneGroup, 77.25, 3.2, -2.95, 22.5, 9.9);
 
     // Interior walls
-    for(const x of [68.2,75.8])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,2,4.4,3.2,.4);  // North wall
+    for(const [x,w] of [[68.2,4.4],[81,14.8]])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,2,w,3.2,.4); // towards the lifts and the salon
     this.gf.buildWall(this.zoneGroup, this.colliders, 66.0, 1.6, -3.0, 0.4, 3.2, 10.0); // West wall
-    this.gf.buildWall(this.zoneGroup, this.colliders, 78.0, 1.6, -3.0, 0.4, 3.2, 10.0); // East wall
 
     SignAnchor.buildHangingSign({
       scene: this.zoneGroup,
@@ -49,36 +48,42 @@ export class SecondCampus1F {
       z: -2.0,
       ceilingY: 3.2,
       rotationY: 0,
-      text: '↑　運動場・山側出口　　警衛台　→', reverseText: '↑　電梯・理髮部'
+      text: '↑　運動場　　警衛台・洗衣房　→', reverseText: '↑　電梯・理髮部'
     });
+    // Across the way to the laundry, for whoever comes from the desk and for whoever goes back.
+    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:80.6,y:2.65,z:-3.2,ceilingY:3.2,rotationY:-Math.PI/2,text:'←　山側平台　　↑　洗衣房',reverseText:'←　電梯・理髮部　　↑　候車室'});
 
-    // Behind the hall a corridor runs along the court (SecondRooms.js opens the wall between them). At its east end is
-    // the way out, at its west end a door for the plant.
+    // Towards the court and the laundry a thin wall: those rooms bring their own and are not always drawn. The same goes for
+    // the side of the court that is seen from the landing. Their doors are cut when they are built.
+    this.gf.buildWall(this.zoneGroup,this.colliders,72.11,1.6,HALL.z1-.055,12.22,3.2,.11);
+    this.gf.buildWall(this.zoneGroup,this.colliders,HALL.x2+.055,1.6,-2.91,.11,3.2,10.22);
+    this.gf.buildWall(this.zoneGroup,null,78.275,2.5,-15.1,.11,5,14.1);
+    // The way out, a door of glass in the north wall: one looks over the landing to the hills.
     {
-      const {x1,x2,z1,z2}=PASSAGE,m=this.gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2,mid=(z1+z2-.2)/2;
-      this.gf.buildWall(this.zoneGroup,this.colliders,cx,1.6,z2,x2-x1+.4,3.2,.4);
-      this.gf.buildFloor(this.zoneGroup,this.walkables,cx+.1,0,cz,x2-x1+.2,z2-z1,m.floorTile);this.gf.buildCeiling(this.zoneGroup,cx,3.2,cz,x2-x1,z2-z1);
-      this.gf.buildWall(this.zoneGroup,this.colliders,x1,1.6,cz,.4,3.2,z2-z1);
-      const wide=1.5,side=(z2-.2-z1-wide-.2)/2;for(const e of [-1,1])this.gf.buildWall(this.zoneGroup,this.colliders,x2,1.6,mid+e*(wide/2+.1+side/2),.4,3.2,side);
-      new AccessDoor(this,{id:'SECOND_1F_HILLSIDE',x:x2,z:mid,yaw:Math.PI/2,width:wide,title:'山側封閉門',material:m.metal,readers:true,readerSide:-1,readerInset:.10,signSide:-1});
-      for(const x of [69,75])this.gf.buildCeilingLight(this.zoneGroup,x,3.15,cz,.7,6);
+      const {x2,z1,out}=HALL,m=this.gf.materials,wide=1.8,z=z1-.11,side=wide/2+.1;
+      for(const [a,b] of [[78.22,out-side],[out+side,x2+.33]])this.gf.buildWall(this.zoneGroup,this.colliders,(a+b)/2,1.6,z,b-a,3.2,.22);
+      const door=new AccessDoor(this,{id:'SECOND_1F_HILLSIDE',x:out,z,width:wide,title:'山側平台',material:m.glass,readers:true,readerSide:1,readerInset:.02,signSide:1});
+      for(const leaf of door.leaves){
+        for(const e of [-1,1])solid(leaf,m.metal,[e*(wide/4-.04),0,0],[.08,2.35,.104]);
+        for(const [y,h] of [[1.135,.08],[-.18,.06],[-1.065,.22]])solid(leaf,m.metal,[0,y,0],[wide/2-.10,h,.102]);
+      }
     }
 
     // ==========================================
-    // 2. COVERED OUTDOOR CONCRETE LANDING, north of the laundry
+    // 2. COVERED OUTDOOR CONCRETE LANDING, between the court and the corner of the house
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, OUT, 0, -11.2, 8, 6, this.gf.materials.pathGravel);
-    this.gf.buildCeiling(this.zoneGroup, OUT, 3.2, -11.2, 8, 6, this.gf.materials.wallDark);
-    for(const x of [-3.3,3.5])this.gf.buildWall(this.zoneGroup,this.colliders,OUT+x,1.6,-13.8,.5,3.2,.5,this.gf.materials.metal);
-    this.gf.buildWall(this.zoneGroup,this.colliders,OUT+4.2,.5,-11.2,.2,1,6,this.gf.materials.metal);
+    this.gf.buildFloor(this.zoneGroup, this.walkables, OUT, 0, -11.1, 10.2, 6.2, this.gf.materials.pathGravel);
+    this.gf.buildCeiling(this.zoneGroup, OUT, 3.2, -11.1, 10.2, 6.2, this.gf.materials.wallDark);
+    for(const x of [-4.4,4.6])this.gf.buildWall(this.zoneGroup,this.colliders,OUT+x,1.6,-13.8,.5,3.2,.5,this.gf.materials.metal);
+    this.gf.buildWall(this.zoneGroup,this.colliders,OUT+5,.5,-11.1,.2,1,6.2,this.gf.materials.metal);
     // Steps down to the hillside path
-    for(let s=0;s<3;s++)this.gf.buildFloor(this.zoneGroup,this.walkables,OUT,-s*.15,-14.7-s*.9,6,1,this.gf.materials.pathGravel);
+    for(let s=0;s<3;s++)this.gf.buildFloor(this.zoneGroup,this.walkables,OUT,-s*.15,-14.7-s*.9,8,1,this.gf.materials.pathGravel);
 
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
-      x: 76.6,
-      y: 2.35,
-      z: PASSAGE.z1+.03,
+      x: 85.4,
+      y: 2.2,
+      z: HALL.z1+.02,
       rotationY: 0,
       code: 'EXIT',
       title: '山側環山步道出口',
@@ -86,11 +91,11 @@ export class SecondCampus1F {
       header: '青嶺醫療中心 ｜ 第二院區'
     });
 
-    this.gf.buildCeilingLight(this.zoneGroup, 72, 3.15, -4.0);
+    for(const [x,z] of [[72,-4],[77.6,-4.6],[83.3,-4.6],[77.6,-.4],[84.6,-.4]])this.gf.buildCeilingLight(this.zoneGroup,x,3.15,z);
 
     const art=artRoot(this.zoneGroup,'SecondCampus1F');
-    // Nothing of the slope may lie where the court stands, x 60 to 78.
-    const slope=new THREE.Group();slope.name='SecondCampus1F_Slope';buildHillsidePreview(slope,{clear:[SLOPE-78.8,-24,SLOPE-59,-9]});slope.scale.x=-1;slope.position.x=SLOPE;art.add(slope);
+    // Nothing of the slope may lie where the court stands, x 60 to 78, and nothing behind the hall.
+    const slope=new THREE.Group();slope.name='SecondCampus1F_Slope';buildHillsidePreview(slope,{clear:[SLOPE-80,-28,SLOPE-54,-9]});slope.scale.x=-1;slope.position.x=SLOPE;art.add(slope);
     buildFarShore(this.zoneGroup,[OUT,4,-11],-.9);
     solid(art, this.gf.materials.doorWood, [74, .55, -4.5], [2.6, 1.1, .8]);
     solid(art, this.gf.materials.floorWood, [74, 1.14, -4.5], [2.7, .08, .9]);
@@ -98,7 +103,7 @@ export class SecondCampus1F {
     // Security CCTV multi-view monitor facing inward
     monitor(art, this.gf.materials, 74, 1.18, -4.5, Math.PI).name='Second1F_DeskCCTV';
     buildDeskCluster(art,this.gf.materials,{x:74,z:-5.2,yaw:Math.PI,chairs:1,name:'Second1F_GuardWorkstation'});
-    buildSupplyCabinet(art,this,{x:76.6,z:-6.6,yaw:-Math.PI/2,name:'Second1F_GuardStorage'});
+    buildSupplyCabinet(art,this,{x:75.75,z:-7.54,name:'Second1F_GuardStorage'});
     // Guard logbook and security transceiver.
     // These are real Identy Loop scene props so Zhang's clue is found by looking
     // at the guard desk, not by interacting with a floating route marker.
@@ -182,13 +187,13 @@ export class SecondCampus1F {
     CollisionFactory.addBox(this.colliders, 74, .6, -4.5, 2.7, 1.2, .9);
     SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:74,y:.73,z:-4.02,rotationY:0,code:'SEC-1',title:'1F 警衛駐守台',subtitle:'過橋、進出都要登記',header:'青嶺醫療中心 ｜ 第二院區'});
 
-    // Along the west wall, clear of the shuttle room's door. (It used to stand before the laundry.)
+    // Along the west wall, clear of the shuttle room's door.
     asset(art,'bench',[66.52,0,-.35],[1,1,1],Math.PI/2);
     asset(art,'plant',[67.3,0,1]);
     // A grating to wipe one's feet on, and the lamp over the door outside.
-    solid(art,this.gf.materials.metal,[77.35,.02,-9.15],[.6,.04,1.3]);
-    solid(art,this.gf.materials.metal,[78.26,2.7,-9.15],[.12,.18,.42]);
-    solid(art,this.gf.materials.lightWarm,[78.34,2.68,-9.15],[.045,.11,.34]);
+    solid(art,this.gf.materials.metal,[OUT,.02,-7.25],[1.5,.04,.7]);
+    solid(art,this.gf.materials.metal,[OUT,2.72,-8.10],[.42,.18,.12]);
+    solid(art,this.gf.materials.lightWarm,[OUT,2.70,-8.18],[.34,.11,.045]);
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;
   }

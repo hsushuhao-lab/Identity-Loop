@@ -8,7 +8,7 @@ import {T,carton,clipboard,coatHung,door,linens,mug,papers,seating,sofa} from '.
 const {oak,steel,iron,linen}=T,edge=0x927150,ivory=0xcdc8b6,teal=0x3f625b,red=0x7a3d31;
 const first={pillar:0x5b7d75,seam:0x45645e,rug:0x34473f,hide:0x5b5d49},second={pillar:0x7d5a4d,seam:0x644539,rug:0x573a32,hide:0x6b4536};
 
-function pillar(s,p){
+export function pillar(s,p){
   s.rounded(0,1.6,0,.54,3.2,.54,.05,0xc9c1a8);s.rounded(0,.62,0,.60,1.24,.60,.05,p.pillar);
   for(let i=1;i<5;i++)s.box(0,i*.25,0,.606,.008,.606,p.seam);
   for(const a of [-.15,.15]){s.box(a,.62,0,.007,1.22,.606,p.seam);s.box(0,.62,a,.606,1.22,.007,p.seam);}
@@ -34,7 +34,7 @@ const turned={
   oval([x,y,z,rx,ry,rz,c],cx,cz,t,s){const [a,b]=this.move(x,z,cx,cz,t);s.oval(a,y,b,t?rz:rx,ry,t?rx:rz,c);},
   tube([points,...rest],cx,cz,t,s){s.tube(points.map(([x,y,z])=>{const [a,b]=this.move(x,z,cx,cz,t);return [a,y,b];}),...rest);}
 };
-function planted(s,p){
+export function planted(s,p){
   s.rounded(0,.32,0,2.5,.64,.46,.04,p.pillar);s.box(0,.655,0,2.42,.03,.38,0x3a2d22);s.box(0,.05,0,2.54,.1,.5,iron);
   for(const side of [-1,1]){
     s.of('metal');for(const x of [-.95,0,.95])s.tube([[x,.40,side*.30],[x,.05,side*.32],[x,.012,side*.50],[x,.05,side*.70],[x,.40,side*.72]],.014,iron,9,.25);

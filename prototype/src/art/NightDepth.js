@@ -83,7 +83,7 @@ export const NIGHT_DEPTH = {
     fill: .49, sky: 0xafc1c9, ground: 0x887f73,
     lamps: [
       { at: [72.98, 1.47, -4.78], target: [73.77, 1.17, -4.46], tone: 0xffc183, intensity: 10.5, size: [.42, .28] },
-      { at: [72, 3.05, -9.12], tone: 0xaec9d7, intensity: 4.0, size: [1.30, .55] }
+      { at: [83.3, 3.05, -5.6], tone: 0xaec9d7, intensity: 4.0, size: [1.30, .55] }
     ],
     haze: [{ at: [72, 3.09, -4], color: 0xffdab1, drop: 1.6, width: 1.2, amount: .08 }]
   }

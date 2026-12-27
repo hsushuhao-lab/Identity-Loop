@@ -10,7 +10,7 @@ await realModels();
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js');
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c),step=.15,cell=step*step;
 // m² one can walk to, and m² of free floor out of reach, as they are now. Rooms behind story locks count here.
-const NOW={first_campus_5f:[826,0.5],first_campus_7f:[795,0.1],first_campus_1f:[687,1.2],first_campus_2f:[721,0.1],first_campus_3f:[537,40.9],first_campus_8f:[532,0.0],skybridge:[205,0.0],b2_archive:[223,1.3],second_campus_1f:[520,0.0],phantom_6f:[127,0.8],b1_dispatch_hub:[365,0.4],ward_service_annex:[194,0.3],first_campus_4f:[790,0.0],second_campus_std:[541,0.2],second_campus_4f_story:[421,1.8],second_campus_5f:[518,0.3],second_campus_2f:[368,0.7]};
+const NOW={first_campus_5f:[826,0.5],first_campus_7f:[795,0.1],first_campus_1f:[687,1.2],first_campus_2f:[721,0.1],first_campus_3f:[537,40.9],first_campus_8f:[532,0.0],skybridge:[205,0.0],b2_archive:[223,1.3],second_campus_1f:[603,0.1],phantom_6f:[127,0.8],b1_dispatch_hub:[365,0.4],ward_service_annex:[194,0.3],first_campus_4f:[790,0.0],second_campus_std:[541,0.2],second_campus_4f_story:[421,1.8],second_campus_5f:[518,0.3],second_campus_2f:[368,0.7]};
 const bad=[];let total=0;
 for(const id of Object.keys(router.zones)){
   const zone=router.loadZone(id),box=new THREE.Box3();c.position.y=1.7;zone.zoneGroup.updateMatrixWorld(true);

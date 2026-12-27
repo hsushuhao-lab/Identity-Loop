@@ -15,7 +15,7 @@ const ROOMS={
   second_campus_2f:['s2_lab','s2_duty'],second_campus_5f:['s5_dayroom'],phantom_6f:['6f_mirror'],b1_dispatch_hub:['b1_mortuary','b1_garage'],b2_archive:['b2_boiler'],ward_service_annex:['annex_water']
 };
 // Things that stand outside the added rooms.
-const ELSEWHERE={second_campus_2f:['MOMENT_SMOKING_FAN'],first_campus_1f:['CHECKUP_SCALE','CHECKUP_EYES']};
+const ELSEWHERE={second_campus_2f:['MOMENT_SMOKING_FAN'],first_campus_1f:['CHECKUP_SCALE','CHECKUP_EYES'],second_campus_1f:['MOMENT_HALL_PARCEL']};
 const only=process.argv[2]?.split(','),V=THREE.Vector3,B=THREE.Box3;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,controller);
 const pose=root=>{const list=new Map();root.traverse(o=>{if(/^Life_|^RoomLife/.test(o.name))return;if(!o.visible){list.set(o,[0]);return;}list.set(o,[1,...o.position.toArray(),...[o.rotation.x,o.rotation.y,o.rotation.z].flatMap(a=>[Math.sin(a),Math.cos(a)]),...o.scale.toArray(),o.visible?1:0,o.visible&&o.name.startsWith('Moment_')&&o.material?.transparent?o.material.opacity:1]);});return list;};

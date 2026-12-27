@@ -114,12 +114,12 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('XS5_BENCH','bench',85.62,4.75,-H)
   ],
   second_campus_1f:[
-    p('XS1_PATROL','desk',74,-7.53,0),
+    p('XS1_PATROL','desk',74.2,-7.53,0),
     p('XS1_POLAROID','drawers',66.47,-5.25,H),
     p('XS1_LAMP','drawers',74.5,1.53,P,{top:'lamp',toggle:'lamp',label:'檯燈'}),
     p('XS1_VENDING','vending',79.62,7.85,-H),
     p('XS1_SHOES','bench',65,2.38,0),
-    p('XS1_LOCKER','locker',77.53,-4.15,-H)
+    p('XS1_LOCKER','locker',77.2,-7.55,0)
   ],
   phantom_6f:[
     p('X6_DUMMY','torso',3.58,-13,-H,{find:'scrawl_6f_dummy',label:'查看訓練假人胸口的字'}),
