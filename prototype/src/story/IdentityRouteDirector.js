@@ -956,7 +956,7 @@ export class IdentityRouteDirector {
       return '沿走廊找掛有「316 總醫師辦公室」門牌的木門，對準門把按 E。';
     }
     if(binding.dutyRoomEntry)return '走出護理站，穿過兩道感應門。面對電梯右轉，盡頭的木門就是醫師值班室。';
-    if(binding.archiveDoor)return '從電梯廳回走廊，經過 316 往查哨點走。夜間聯絡板再過去那扇門就是文史館。';
+    if(binding.archiveDoor)return '從電梯廳回走廊，經過 316 往查哨點走。夜間聯絡板再過去那扇就是文史館的門。';
     if(binding.proximityBridge)return '沿天橋往第一院區走，走到中段。';
     if(binding.walk?.away)return '離開查哨板，往窗台走。';
     if(this.step==='ZHANG_OPEN_4F')return '面對 409 封條，稍微低頭。玻璃下方的長方形呼叫盤亮著橘燈，對準燈按 E。也可以用靠窗的白色螢幕。';

@@ -254,7 +254,7 @@ const apronHooks=s=>{s.of('wood');s.box(0,1.72,.014,1.5,.10,.028,C.walnut);for(l
 export function coldStore(zone){
   addWing(zone,{id:'s2_cold',name:'檢體冷藏室',parent:'s2_lab',rect:[80.2,-19.4,92.69,-4.6],shared:['west','south'],openings:[{axis:'x',at:-4.5,center:86.4,width:1.5}],
     sign:{title:'檢體冷藏室',width:1.6},dado:0x55707a,point:[86.4,1.7,-6.2],tubes:[[83.6,-7.4],[89.4,-7.4],[82.9,-13.6],[89.9,-13.6],[86.4,-17.6]],tubeColor:0xdcebee,
-    lamps:[{x:86.4,z:-7.3,y:2.7,color:0xd3e6ea,power:18,reach:9.5}],
+    lamps:[{x:86.4,z:-7.3,y:2.7,color:0xd3e6ea,power:18,reach:9.5}],borrow:['bridge_centre'],
     furnish(w){
       const z=-10.4;
       w.wall(84.9,z,87.9,z,{gap:[86.4,1.5]});w.window(80.2,z,84.9,z,{sill:.92,head:2.35});w.window(87.9,z,92.69,z,{sill:.92,head:2.35});

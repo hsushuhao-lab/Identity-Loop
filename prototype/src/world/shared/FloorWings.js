@@ -364,9 +364,10 @@ export function addWing(zone,spec){
   }
   for(const [x,z,turned] of tubes)gf.buildCeilingLight(group,x,height-.05,z,.7,7,spec.tubeColor||0xe9efe2,!!turned);
   // Lights stay outside the hideable group: changing their number would rebuild every shader.
-  if(spec.borrow)wing.borrowed=lamps.map((lamp,i)=>({from:spec.borrow[i],nth:spec.borrow.slice(0,i).filter(name=>name===spec.borrow[i]).length,
-    home:null,here:{position:new V(lamp.x,lamp.y??height-.55,lamp.z),color:new THREE.Color(lamp.color??0xdfe8d8),power:lamp.power??11,reach:lamp.reach??8.5}}));
-  else for(const lamp of lamps){
+  // '4f_pantry#2' asks for a certain lamp of that room, counted from its last; null keeps the lamp the room's own.
+  if(spec.borrow)wing.borrowed=lamps.flatMap((lamp,i)=>{const [from,nth]=spec.borrow[i]?.split('#')||[];return from?[{from,nth:nth?+nth:spec.borrow.slice(0,i).filter(name=>name===from).length,
+    home:null,here:{position:new V(lamp.x,lamp.y??height-.55,lamp.z),color:new THREE.Color(lamp.color??0xdfe8d8),power:lamp.power??11,reach:lamp.reach??8.5}}]:[];});
+  for(const lamp of lamps.filter((lamp,i)=>!spec.borrow||spec.borrow[i]===null)){
     const light=new THREE.PointLight(lamp.color??0xdfe8d8,lamp.power??11,lamp.reach??8.5,lamp.decay??2);
     light.position.set(lamp.x,lamp.y??height-.55,lamp.z);light.name='WingLamp_'+id;zone.zoneGroup.add(light);wing.lights.push(light);
   }

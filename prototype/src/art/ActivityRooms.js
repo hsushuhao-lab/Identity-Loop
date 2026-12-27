@@ -67,7 +67,7 @@ export function musalla(zone){
 export function therapyRooms(zone){
   addWing(zone,{id:'4f_pt',name:'物理治療室',parent:'4f_therapy',rect:[21.82,-9.2,31.4,1.78],shared:['west'],openings:[{axis:'z',at:21.72,center:-4.6,width:1.55}],
     sign:{title:'物理治療室',width:1.5},dado:0x4a6470,point:[23.2,1.7,-4.6],
-    lamps:[{x:24.8,z:-4.4,color:0xdfe8dc,power:15,reach:8.5},{x:29.0,z:-3.4,color:0xe9dfc2,power:14,reach:8}],tubes:[[24.8,-6.6],[24.8,-1.6],[29,-6.6],[29,-1.6]],
+    lamps:[{x:24.8,z:-4.4,color:0xdfe8dc,power:15,reach:8.5},{x:29.0,z:-3.4,color:0xe9dfc2,power:14,reach:8}],borrow:[null,'4f_pantry#2'],tubes:[[24.8,-6.6],[24.8,-1.6],[29,-6.6],[29,-1.6]],
     furnish(w){
       w.put('gait-mat',s=>A.walkway(s,6),24.55,-1.75,H,{solid:false,name:'Wing_GaitMat_floor'});w.solid(24.2,-4.9,.36,.16,1);
       w.put('traction-bed',A.tractionBed,30.6,-7.75);w.put('traction-bed',A.tractionBed,28.7,-7.75);w.put('curtain-pt',s=>K.curtain(s,1.9,2.4),29.65,-8.05,H,loose);
