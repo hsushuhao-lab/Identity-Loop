@@ -20,6 +20,9 @@ import {zoneParts} from './RoomLife.js';
 export {tendRooms} from './RoomLife.js';
 import {installMoments} from './RoomMoments.js';
 import {salon} from './Salon.js';
+import * as G from './DayRoomGarden.js';
+import {homeChair,rug} from './CareHomeKit.js';
+import {clipboard} from './FinishPieces.js';
 import {court,kitchen,musalla,readingRoom,roofGarden,therapyRooms} from './ActivityRooms.js';
 import {groundClinics,upperClinics} from './ClinicRooms.js';
 import {classroomBack,libraryDoor} from './TeachingRooms.js';
@@ -321,29 +324,61 @@ function laboratory(zone){
 }
 function dayRoom(zone){
   const s5=zone.floor===undefined||zone.floor===5;if(!s5)return;
-  addWing(zone,{id:'s5_dayroom',name:'日光室',rect:[84.22,-9.2,92.8,1.78],openings:[{axis:'z',at:84,center:1.0,width:1.3}],
-    sign:{title:'日光室',width:1.35},dado:0x6a7350,lamps:[{x:88.6,z:-1.6,color:0xf5dcae,power:16,reach:9},{x:86.1,z:-7.4,color:0xcfe3dd,power:8,reach:4.6}],
-    tubes:[[87.2,-1.8],[90.6,-1.8],[86.1,-7.2]],point:[86,1.7,.6],
+  const sage=0x6a7350;
+  addWing(zone,{id:'s5_dayroom',name:'日光室',rect:[84.22,-21.9,92.7,1.78],openings:[{axis:'z',at:84,center:1.0,width:1.3}],
+    sign:{title:'日光室',width:1.35},dado:sage,
+    lamps:[{x:88.6,z:-1.6,color:0xf5dcae,power:16,reach:9},{x:86.1,z:-7.4,color:0xcfe3dd,power:8,reach:4.6},{x:88.6,z:-13.9,color:0xf1d2a0,power:17,reach:9.5},{x:89.8,z:-19.4,color:0xb7d0da,power:11,reach:8},{x:85.5,z:-20.2,y:1.75,color:0xf3c887,power:5,reach:4.6}],
+    tubes:[[87.2,-1.8],[90.6,-1.8],[86.1,-7.2],[88.6,-14.3],[90.5,-7.9]],point:[86,1.7,.6],
+    cells:[[84,-9.2,93,2],[84,-16.2,93,-9.2],[84,-22.2,93,-16.2]],
     furnish(w){
-      w.wall(84.22,-5.5,88.3,-5.5,{gap:[85.7,1.2]});w.wall(88.3,-9.2,88.3,-5.5,{gap:[-7.3,1.2]});
+      w.wall(84.22,-5.5,88.3,-5.5,{gap:[85.7,1.2]});w.wall(88.3,-11.76,88.3,-5.5,{gap:[-7.3,1.2]});
       for(const [x,z] of [[86.7,-2.7],[90.7,-3.6],[90.6,.2]])w.put('day-table',K.dayTable,x,z);
-      for(const [x,z,yaw] of [[85.65,-2.7,H],[87.8,-2.75,-H],[89.6,-3.6,H],[90.7,-2.55,P],[89.5,.2,H]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
+      for(const [x,z,yaw] of [[85.65,-2.7,H],[87.8,-2.75,-H],[91.75,-3.6,-H],[90.7,-2.55,P],[90.6,-.85,0]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
       w.put('armchair-wine',s=>K.armchair(s,0x7a4a3a),90.7,-4.7,0);
       w.paper(sheet(300,'#3a3a30','阿福伯的位子',['請到左邊跟他講話']),.34,.17,90.7,.8,-4.61,0,{pitch:-.12,name:'Wing_ChairNote',data:doc('S5_CHAIR','看看椅背上的紙條','阿福伯的位子',
         '椅墊中間凹下去，坐的人坐了很久。椅背上貼著紙條：「阿福伯的位子。請到左邊跟他講話。」',
         '紙條背面是另一個人的字：「他不是不應，是聽不到。問他叫什麼，要蹲下來問。」\n\n椅子對著門口。他在等他女兒。')});
-      for(const [i,z] of [-7.4,-4.6,-1.8,.55].entries())window_(w,2.1,1.2,92.775,z,-H,7+i,i===2);
-      w.put('planter-24',s=>K.planterBox(s,2.4),92.5,-2.0,-H);
-      w.put('television',K.television,90.5,-8.9);w.put('bench-3',row(3),90.5,-6.75,P);w.put('plant-tall-dracaena-1',K.plantTall('dracaena',1),88.8,-8.7);
+      for(const [i,z] of [-7.4,-4.6,-1.8,.55].entries())window_(w,2.1,1.2,92.675,z,-H,7+i,i===2);
+      w.put('window-box-24',G.windowBox(2.4,2),92.4,-2.0,-H);
+      w.put('television',K.television,91.95,-8.9);w.put('bench-3',row(3),91.7,-6.75,P);
       w.asset('plant',84.72,-1.0,0,[.72,.72,.72],.62,.62,1);w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),87.6,1.58,P);
       // Isolation ante-room: one more door nobody opens.
+      w.wall(84.22,-9.28,88.22,-9.28);
       w.put('sink-unit',s=>K.sinkUnit(s),84.52,-8.45,H);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,87.95,-8.9);
-      w.put('sealed-door',s=>{
-        s.box(0,1.1,0,1.3,2.2,.07,0x8d968d);s.box(0,1.1,.04,1.2,2.1,.01,0x9aa79c);s.box(0,1.62,.05,.42,.5,.012,0x101a19);s.box(.48,1.05,.07,.04,.22,.05,0xb9c2bc);
-        for(const r of [-.5,.5])s.box(0,.95,.06,1.5,.1,.012,0xa98a45,r);
-      },87.2,-9.15);
+      w.put('sealed-door',G.sealedDoor,87.2,-9.15);
       w.paper(notice('隔離室　停用','內無病人。','#7a2f24'),.44,.31,87.2,1.16,-9.088,0);
+      // The room itself: whoever walks round finds it open, and nobody in it.
+      w.wall(84.22,-11.68,88.22,-11.68,{gap:[87.3,1.2]});
+      w.put('sealed-door',G.sealedDoor,87.2,-9.41,P);w.put('blind',G.blind,85.72,-9.36,P,loose);w.put('iron-bed',K.ironBed,85.42,-10.05);w.put('iv-pole',K.ivPole,84.6,-10.95);
+      w.put('round-sheet',s=>clipboard(s,0,0,0),86.05,-9.98,.35,{y:.62,solid:false,name:'Wing_RoundSheet',data:doc('S5_ROUNDS','看看床上的巡房單','隔離室巡房單',
+        '「隔離室，內無病人。」一個小時一格，每一格都打了勾。\n\n只有四點那一格，旁邊多了鉛筆字：「有人敲玻璃。四下。」',
+        '「進去看過，沒有人。枕頭是溫的，床單壓著一圈印子，跟手圈一樣寬。」\n\n最後一欄問：「有沒有問他姓名？」沒有人填。')});
+      winterGarden(w,sage);
     }});
+}
+/** Behind the low wall the day room goes on to the north outer wall. */
+function winterGarden(w,sage){
+  w.wall(91.1,-9.28,92.7,-9.28,{tall:1.02});w.put('divide_over_',G.lowWallTop(1.6),91.9,-9.28,0,loose);
+  w.put('beams_over_',G.beams([['x',-9.28,88.38,92.7,.42,.18],...[-12.9,-15.7,-18.5].map(z=>['x',z,84.22,92.7,.14,.11])]),0,0,0,loose);
+  w.put('wainscot_over_',G.wainscot([['x',-9.2,1,84.22,88.22],['x',-9.2,1,91.1,92.7],['x',-9.36,-1,91.1,92.7],['x',-11.76,-1,84.22,86.63],['x',-11.76,-1,87.97,88.38],['z',88.38,1,-11.76,-7.97],['z',88.38,1,-6.63,-5.42]],sage),0,0,0,loose);
+  for(const [i,x] of [85.95,88.46,90.97].entries())G.tallWindow(w,x,-21.83,0,i*340);
+  for(const [i,z] of [-18.6,-15.8,-13.0,-10.2].entries())G.tallWindow(w,92.63,z,-H,[1230,1260,980,1245][i]);
+  // The long table, a picture of a thousand pieces and four chairs, one of them pushed back in a hurry.
+  w.put('puzzle-table',G.puzzleTable,87.2,-15.6,0,{name:'Wing_PuzzleTable'});
+  for(const [x,z,yaw] of [[86.7,-16.5,0],[87.8,-16.45,0],[87.75,-14.7,P],[86.35,-14.4,P+.5]])w.put('home-chair',homeChair(0x5f6b52),x,z,yaw);
+  // To lie down in the afternoon sun; at night the blankets stay.
+  for(const [i,z] of [-13.1,-14.5,-15.9].entries())w.put('recliner-'+i,G.recliner(0x6d7a70,[0x9a5f55,0x66808f,0xa8925c][i],i===1),91.45,z,H);
+  // Somewhere to read, by the last lamp that is on.
+  w.put('garden-rug',rug(2.5,1.8,0x5f4f45,0xa8895a),86.0,-19.3,0,loose);w.put('bookcase-low-2',s=>K.bookcase(s,1.8,false,47),84.41,-19.9,H);w.put('home-chair-wine',homeChair(0x7a4f4a),86.0,-20.3,0);w.put('home-chair-wine',homeChair(0x7a4f4a),87.15,-19.0,-H-.2);w.put('floor-lamp',G.floorLamp,85.15,-20.75);
+  w.put('low-table',G.lowTable,86.0,-19.3);for(const [i,x] of [87.2,89.72].entries())w.put('climber-'+i,G.climber(i*4+1),x,-21.88);
+  w.put('record-cabinet',G.recordCabinet,92.42,-20.6,-H);
+  w.put('book-trolley',G.bookTrolley,86.12,-12.12,P,{name:'Wing_BookTrolley',data:doc('S5_BOOKS','翻看讀書車上的借書簿','讀書車借書簿',
+    '「借書請寫全名。只寫床號，不算借。」\n\n許阿福，農民曆。底下一行一行都是名字，還書那一欄都有勾。',
+    '最後一行，姓名寫的是「值班醫師」，借走一本空白的簿子。\n\n旁邊有人用鉛筆問：「哪一位？」沒有人回答，也沒有人還。')});
+  w.put('telescope',K.telescope,88.46,-21.1,P,{name:'Wing_DayTelescope'});
+  for(const x of [85.95,90.97])w.put('window-box-18',G.windowBox(1.8,1),x,-21.58);w.put('window-box-18',G.windowBox(1.8,1),92.42,-10.9,-H);
+  w.put('tall-canes',G.tallCanes(2),92.1,-17.5);
+  w.put('hung_over_',G.hungPlant(1,.94),92.1,-14.4,1,{y:1.98,solid:false});
 }
 
 // ---- the floors that are not on the plan ----------------------------------------------------------------
