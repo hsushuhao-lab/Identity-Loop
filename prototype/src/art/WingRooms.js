@@ -6,6 +6,7 @@ import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import {galleryHall} from './GalleryHall.js';
 import {adminHall} from './AdminHall.js';
+import {emergencyHall} from './EmergencyHall.js';
 import {wardNorth} from './OpenWard.js';
 import {installLobbyWings} from './LobbyWings.js';
 import {wreath} from './Greenery.js';
@@ -94,15 +95,33 @@ const deskWith=(w,x,z,yaw,seat=0x526b67)=>{
 };
 
 // ---- first campus -----------------------------------------------------------------------------------
+/** The glass box in the middle of the second floor: whoever has a number waits here until it is called. */
+function waitingRoom(zone){
+  addWing(zone,{id:'2f_waiting',name:'急診候診室',rect:[-12.52,-7.02,-3.48,1.42],shared:['north','south','west','east'],through:[-16.2,-14.8,.2,3.6],
+    openings:[{axis:'x',at:1.5,center:-8,width:2.4}],sign:{title:'急診候診室',width:1.7},dado:0x4d6a70,
+    lamps:[{x:-8,z:-5.2,color:0xcfe4e6,power:13,reach:8},{x:-8,z:-.8,color:0xe6dfc6,power:10,reach:7}],tubes:[[-10.4,-3.0],[-5.6,-3.0]],point:[-8,1.7,.4],
+    furnish(w){
+      for(const z of [-3.9,-2.5,-1.1])for(const [x,n] of [[-10.55,4],[-5.55,3]])w.put('row-er-'+n,s=>K.seatRow(s,n,0x3f625b),x,z,P);
+      w.paper(words(1024,460,c=>{
+        c.fillStyle='#131f1d';c.fillRect(0,0,1024,460);c.fillStyle='#24513a';c.fillRect(0,0,1024,84);c.fillStyle='#eae4cf';c.font='bold 46px sans-serif';c.fillText('急　診　　叫　號',44,60);
+        c.fillStyle='#ff8062';c.font='bold 208px monospace';c.fillText('0216',58,304);c.fillStyle='#b9c4bb';c.font='34px sans-serif';c.fillText('請到檢傷櫃台',600,190);
+        c.fillStyle='#2a3a36';c.fillRect(44,344,936,82);c.fillStyle='#d9b36a';c.font='bold 44px sans-serif';c.fillText('下一位　0217',68,400);c.fillStyle='#c0604c';c.fillText('過　號',780,400);
+      },'#131f1d'),2.0,.90,-7.35,1.95,-6.965,0,{glow:true,name:'Wing_QueueBoard',data:doc('2F_QUEUE','看看牆上的叫號燈','叫號燈',
+        '燈號停在 0216。下一行印著：「下一位　0217　過號」。',
+        '底下貼著檢傷台的字條：「叫了三次，沒有人站起來。推他來的人說，他自己不會答。」')});
+      w.put('queue-frame',s=>{s.of('metal');for(const y of [-.48,.48])s.box(0,y,.012,2.10,.05,.05,0x59655f);for(const x of [-1.03,1.03])s.box(x,0,.012,.05,1.0,.05,0x59655f);s.of();},-7.35,-6.99,0,{y:1.95,solid:false});
+      w.put('bin',K.binSmall,-3.85,1.0);w.put('plant-tall-money-1',K.plantTall('money',1),-12.05,.9);w.put('ticket-stand',s=>{s.of('metal');s.cylinder(0,.52,0,.03,.05,1.04,0x59655f);s.cylinder(0,.02,0,.19,.21,.04,0x2c3532);s.of('plain');s.rounded(0,1.13,0,.26,.24,.17,.02,0x8d3b30);s.box(0,1.11,.089,.12,.03,.01,0x1d2422);s.box(.01,1.06,.11,.075,.09,.004,0xe9e2cc,-.3);s.of();},-10.1,.95,0);
+    }});
+}
 function radiology(zone){
-  addWing(zone,{id:'2f_radiology',name:'放射科',rect:[-11.78,-9.6,-.22,-3.72],shared:['south'],
+  addWing(zone,{id:'2f_radiology',name:'放射科',shift:[-2,-11],rect:[-11.78,-9.6,-.22,-3.62],shared:['south'],
     openings:[{axis:'x',at:-3.5,center:-5.55,width:1.5}],sign:{title:'放射科',subtitle:'X 光室・暗房',width:1.6},dado:0x4d6a70,
     lamps:[{x:-9.2,z:-6.4,color:0xcfe4e6,power:15,reach:8},{x:-1.8,z:-6.9,y:2.3,color:0xff3c22,power:7,reach:4.6}],
     tubes:[[-9.4,-5.2],[-5.2,-6.8,true]],point:[-5.4,1.7,-5],
     furnish(w){
       // Lead window between the operator and the table.
-      w.wall(-6.9,-9.6,-6.9,-8.55);w.window(-6.9,-8.55,-6.9,-6.75);w.wall(-6.9,-6.75,-6.9,-3.72,{gap:[-5.05,1.35]});
-      w.wall(-3.55,-9.6,-3.55,-3.72,{gap:[-8.1,1.2]});
+      w.wall(-6.9,-9.6,-6.9,-8.55);w.window(-6.9,-8.55,-6.9,-6.75);w.wall(-6.9,-6.75,-6.9,-3.62,{gap:[-5.05,1.35]});
+      w.wall(-3.55,-9.6,-3.55,-3.62,{gap:[-8.1,1.2]});
       w.put('xray-table',K.xrayTable,-9.3,-7.1);w.put('xray-tube',K.xrayTube,-9.55,-8.42,0,{solid:false,name:'Wing_over_XrayTube'});w.solid(-9.55,-8.42,.5,.5,3);
       w.put('chest-stand',K.chestStand,-11.42,-5.0,H);w.put('lead-aprons',K.leadApron,-7.75,-9.56,0,loose);
       w.put('trolley',K.trolley,-11.46,-6.75,H);
@@ -468,7 +487,7 @@ const floors={
     installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);galleryHall(zone);},skybridge:lookout,
+  },first_campus_2f:zone=>{waitingRoom(zone);radiology(zone);upperClinics(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);galleryHall(zone);},skybridge:lookout,
   second_campus_1f:zone=>{handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

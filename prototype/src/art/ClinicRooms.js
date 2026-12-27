@@ -138,7 +138,7 @@ export function groundClinics(zone){
 }
 // ---- first campus, second floor: 203–208, on from 201 and 202 --------------------------------------------------
 export function upperClinics(zone){
-  addWing(zone,{id:'2f_clinics',name:'門診西側',rect:[-36.8,-7.3,-24.24,1.0],blind:{south:[-34.4,-30.6,-26.6],west:[-.55]},cells:[[-36.9,-2.18,-24.1,1.1],[-30.48,-7.4,-24.1,-2.18],[-36.9,-7.4,-30.48,-2.18]],point:[-29.4,1.7,-.5],dado:0x3f625b,
+  addWing(zone,{id:'2f_clinics',name:'門診西側',shift:[-4,-2],rect:[-36.8,-7.3,-24.24,1.0],blind:{south:[-34.4,-30.6,-26.6],west:[-.55]},cells:[[-36.9,-2.18,-24.1,1.1],[-30.48,-7.4,-24.1,-2.18],[-36.9,-7.4,-30.48,-2.18]],point:[-29.4,1.7,-.5],dado:0x3f625b,
     openings:[{axis:'z',at:-24,center:-.80,width:1.8}],sign:{title:'門診　203–208',width:1.75},casing:0x4a3b2c,
     lamps:[{x:-29.6,z:-.5,color:0xd8e4d4,power:13,reach:9},{x:-27.3,z:-4.8,color:0xe6dfc6,power:12,reach:6.5},{x:-33.7,z:-4.8,color:0xcfe0dc,power:12,reach:6.5}],
     tubes:[[-27.0,-.5,true],[-33.4,-.5,true],[-27.3,-4.8],[-33.7,-4.8]],

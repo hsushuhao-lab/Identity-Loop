@@ -74,7 +74,7 @@ export const DEBUG_SPAWN_POINTS = {
   'm4_2f_er_arrival': {
     zoneId: 'first_campus_2f',
     name: '2F 急診到勤走廊',
-    pos: [-4.0, 1.7, 0.0],
+    pos: [-2.2, 1.7, 0.0],
     yaw: -Math.PI / 2,
     pitch: 0.0,
     milestone: 'M4'

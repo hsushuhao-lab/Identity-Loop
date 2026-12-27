@@ -109,7 +109,7 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
   check(id+' rejects closing onto player',()=>{d.setClosed(false);assert.equal(d.toggle(new THREE.Vector3(p.x,1.7,p.z)),false);});
   check(id+' open geometry clears centre',()=>assert(!c.checkCollision(p.x,p.z)));
  }
- check('ER main to bed area via controlled entrances',()=>{walk([-4,1.7,0],[14.5,1.7,0]);walk([14.5,1.7,0],[14.5,1.7,1.1]);walk([14.5,1.7,1.1],[14.75,1.7,5.7]);walk([14.75,1.7,5.7],[10.5,1.7,5.75]);});
+ check('ER main to bed area via controlled entrances',()=>{walk([-2.2,1.7,0],[14.5,1.7,0]);walk([14.5,1.7,0],[14.5,1.7,1.1]);walk([14.5,1.7,1.1],[14.75,1.7,5.7]);walk([14.75,1.7,5.7],[10.5,1.7,5.75]);});
  check('ER hillside door is traversable on authorization',()=>walk([20.5,1.7,0],[24,1.7,0]));
 }
 for(const id of ['first_campus_8f','skybridge','second_campus_2f']){

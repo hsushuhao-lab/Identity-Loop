@@ -981,7 +981,7 @@ export class IdentityRouteDirector {
     if(away&&here==='b2_archive')return '背對綠色螢幕，走回另一端的 EXIT 逃生門。對準門把按 E 離開。離開後無法返回。';
     if(away&&here==='b1_dispatch_hub')return '背對鎖櫃往回走，左手邊的牆上是後勤工務電梯。對準電梯門按 E。';
     if(away==='b2_archive')return '留在一樓警衛台後。對同一扇服務門按 E，從這裡進入 B2。';
-    if(away&&here==='first_campus_2f')return '從 208 走向檢傷櫃台，從櫃台旁的出口離開。左轉進候診區，再左轉回電梯。另一端只進不出。';
+    if(away&&here==='first_campus_2f')return '經過檢傷櫃台，出急診感應門後左轉，沿橫走廊走，電梯廳在左手邊。另一端只進不出。';
     if(away==='second_campus_5f'){
       if(here==='first_campus_8f')return '從電梯廳走玻璃展示廳右邊的走廊，天橋入口在右手邊。過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
       if(here==='second_campus_2f')return '從天橋入口沿走廊到 203 值班室，走旁邊的通道到電梯，搭到五樓。';

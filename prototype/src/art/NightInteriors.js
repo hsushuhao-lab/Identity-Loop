@@ -28,7 +28,7 @@ const rooms={
     {x:78.13,z:-15.87,yaw:0,w:1.36,prints:[2]}
   ],
   first_campus_2f:[
-    {x:-8.35,z:-3.28,yaw:0,w:4.9,prints:[1,3],furniture:'chairs'},
+    {x:-10.65,z:-6.97,yaw:0,w:3.3,prints:[1,3],furniture:'chairs'},
     {x:3.65,z:8.27,yaw:pi,w:4.1,sill:.86}
   ],
   first_campus_8f:[

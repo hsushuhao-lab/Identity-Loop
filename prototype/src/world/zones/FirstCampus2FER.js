@@ -1,3 +1,4 @@
+import { FLOOR_CORNERS, SKELETON, corridorPlan, glassBox } from '../shared/FloorSkeleton.js';
 import {furnishOpenWard} from '../../art/OpenWard.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {clearDoorways} from '../shared/FloorWings.js';
@@ -23,6 +24,9 @@ import {addBedsidePatient} from '../../art/BedsidePatient.js';
 import {dressEmergency} from '../../art/ReceptionEmergencyDecor.js';
 import {attachRemaster} from '../../art/RemasterAsset.js';
 
+/** Where the consulting rooms stand now, from where they were planned. */
+const CLINIC_AT=Object.freeze([-4,-2]);
+
 export class FirstCampus2FER {
   constructor(scene, geometryFactory) {
     this.scene = scene;
@@ -40,14 +44,21 @@ export class FirstCampus2FER {
     this.art = artRoot(this.zoneGroup, 'ER');
 
     // ==========================================
-    // 1. ELEVATOR / STAIR CORRIDOR ARRIVAL (x: -12 to -4, z: -3.5 to 3.5)
+    // 1. THE PLAN OF EVERY FLOOR (FloorSkeleton.js): cross corridor, corridor round the glass waiting room.
+    //    The east side of it is wider: the emergency department begins there, behind the gate at x = 0.
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, -8, 0, 0, 8, 7, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, -8, 3.2, 0, 8, 7);
+    const at=FLOOR_CORNERS.first_campus_2f,[ox,oz]=at,tile=this.gf.materials.floorTile;
+    const walls=corridorPlan(this,{at,hollow:true,lobby:[-7,8],east:null,north:[-8.11,8.11]});
+    walls.cut('x',oz,ox+6.4,3.7);walls.cut('z',ox-8,CLINIC_AT[1],2.8);
+    // The waiting room has one wall of stone, for the numbers that are called.
+    walls.line('x',oz+SKELETON.box[1],ox+SKELETON.box[0]-.08,ox+SKELETON.box[2]+.08);
+    walls.line('z',0,oz-16.11,-9.6);
+    walls.build();
+    glassBox(this,{at,gaps:{south:[-1.2,1.2]},solid:['north']});
+    this.gf.buildFloor(this.zoneGroup,this.walkables,-.5,0,-6.5,1,16,tile);this.gf.buildCeiling(this.zoneGroup,-.5,3.2,-6.5,1,16);
+    for(const [x,z] of [[-8,2.5],[-1.8,-4.8],[-8,-10.8],[-14.3,-4.4]])this.gf.buildCeilingLight(this.zoneGroup,x,3.15,z,.7,8);
 
-    installClinicWing(this);
-    for(const x of [-10.8,-5.2])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,3.5,2.4,3.2,.4);  // North wall of arrival lobby
-    this.gf.buildWall(this.zoneGroup, this.colliders, -8, 1.6, -3.5, 8, 3.2, 0.4); // South wall of arrival lobby
+    installClinicWing(this,CLINIC_AT);
 
     // Enclosed Acute Ward Gate Partition at x = 0 (separates outer arrival corridor from inner acute ward)
     // South partition wall (z: -3.5 to -1.0)
@@ -87,16 +98,16 @@ export class FirstCampus2FER {
 
     SignAnchor.buildHangingSign({
       scene: this.zoneGroup,
-      x: -6.0,
-      y: 2.65,
-      z: 0,
+      x: -4.6,
+      y: 2.78,
+      z: 2.5,
       ceilingY: 3.2,
-      rotationY: Math.PI / 2,
-      text: '◀ 2F 急診留觀區 ｜ 處置室・救護車道出入口 ▶'
+      width: 2.5,
+      rotationY: -Math.PI / 2,
+      text: '急診檢傷・放射科　↑',
+      reverseText: '↑　門診　201–208'
     });
-
-    this.gf.buildCeilingLight(this.zoneGroup, -8, 3.15, 0, 0.9, 7.0, 0xffffff);
-    const arrivalPhoto=new THREE.Group();arrivalPhoto.name='ER_ArrivalPhoto';arrivalPhoto.position.set(-10.1,1.75,-3.275);
+    const arrivalPhoto=new THREE.Group();arrivalPhoto.name='ER_ArrivalPhoto';arrivalPhoto.position.set(-4.75,1.75,-6.965);
     const frame=solid(arrivalPhoto,new THREE.MeshStandardMaterial({color:MEDIA_FRAME_COLOR,roughness:.9}),[0,0,0],[.80,1.04,.035]);
     const photoCanvas=document.createElement('canvas');photoCanvas.width=720;photoCanvas.height=960;
     const photoMap=new THREE.CanvasTexture(photoCanvas);photoMap.colorSpace=THREE.SRGBColorSpace;
@@ -105,18 +116,18 @@ export class FirstCampus2FER {
     arrivalPhoto.add(photoFace);this.zoneGroup.add(arrivalPhoto);this.interactables.push(photoFace);
     const paintPhoto=()=>{const ctx=photoCanvas.getContext('2d');ctx.fillStyle='#151b18';ctx.fillRect(0,0,720,960);drawSharedPhoto(ctx,'er',0,0,720,960);photoMap.needsUpdate=true;};
     paintPhoto();void preloadSharedPhoto('er').then(()=>{if(arrivalPhoto.parent)paintPhoto();}).catch(error=>console.warn('[shared-media] ER arrival photo unavailable',error));
-    const arrivalPlant=asset(this.zoneGroup,'plant',[-11.25,0,-2.65],[.62,.62,.62]);arrivalPlant.name='ER_ArrivalPlant';
-    CollisionFactory.addBox(this.colliders,-11.25,.45,-2.65,.58,.9,.58);
+    const arrivalPlant=asset(this.zoneGroup,'plant',[-14.5,0,2.95],[.62,.62,.62]);arrivalPlant.name='ER_ArrivalPlant';
+    CollisionFactory.addBox(this.colliders,-14.5,.45,2.95,.58,.9,.58);
 
 
     // ==========================================
-    // 2. MAIN ER CORRIDOR (x: -4 to 22, z: -3.5 to 3.5)
+    // 2. MAIN ER CORRIDOR (x: 0 to 22, z: -3.5 to 3.5)
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, 9, 0, 0, 26, 7, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, 9, 3.2, 0, 26, 7);
+    this.gf.buildFloor(this.zoneGroup, this.walkables, 11, 0, 0, 22, 7, this.gf.materials.floorTile);
+    this.gf.buildCeiling(this.zoneGroup, 11, 3.2, 0, 22, 7);
 
     // Close the reproduced corridor boundary gaps. North of x 9 the corridor is part of the ward.
-    [[-2,-3.5,4],[-2,3.5,4],[8,-3.5,2],[8,3.5,2],[19,-3.5,6]].forEach(([x,z,width]) => {
+    [[8,-3.5,2],[8,3.5,2],[19,-3.5,6]].forEach(([x,z,width]) => {
       this.gf.buildWall(this.zoneGroup, this.colliders, x, 1.6, z, width, 3.2, .4);
     });
 
@@ -410,7 +421,7 @@ export class FirstCampus2FER {
     this.interactables.push(this.erNoteInteraction);
     this.buildArtDetails();
     dressEmergency(this);
-    installNightStation(this,'er',[-2.2,1.68,-3.26]);
+    installNightStation(this,'er',[-.24,1.68,-6.2],-Math.PI/2);
     this.buildAcuteGate();
     // The one way in from triage: glass doors across the corridor. They stand open; the card shuts them.
     const wardDoor=new AccessDoor(this,{id:'ER_BEDS',x:8,z:0,yaw:Math.PI/2,width:2.4,title:'急診留觀區',material:clearGlass,signSide:-1});
@@ -568,7 +579,7 @@ export class FirstCampus2FER {
       add(m.bedSheet,[x,1.66,-9.151],[.06,.15,.005]);
     }
     // Threshold and floor expansion joint details follow the existing exterior slab.
-    add(m.stainless,[-12,.008,0],[.17,.016,2.8]);
+    add(m.stainless,[CLINIC_AT[0]-12,.008,CLINIC_AT[1]],[.17,.016,2.8]);
     add(m.stainless,[22,.012,0],[.22,.024,2.32]);
     [-3.65,3.65].forEach(z=>add(m.metal,[26,.008,z],[7.8,.016,.09]));
     for(let x=22.2;x<30;x+=.18) {
