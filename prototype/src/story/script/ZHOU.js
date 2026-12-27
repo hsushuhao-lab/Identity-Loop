@@ -378,7 +378,7 @@ export default {
       {"who":"王世榮","text":"「工務從地下打上來，說照片的事已經有人問過。我問是誰，他說穿白袍、戴口罩，看不到臉。」","if":[["r",[1]],["f","ZHOU_ROLLCALL_ANSWERED",["NO"]]]},
       {"who":"內心","text":"相機是空的。","if":[["f","ZHOU_LAST_FRAME",["BOARD"]]]},
       {"choice":{"flag":"ZHOU_LAST_FRAME","title":"值勤簿　／　01:43","body":"整本簿子只有這一行寫著，那天有人來要過 409 的鑰匙。王世榮的手還壓在頁上。牆上的鐘是 02:17。","options":[{"text":"請他把手拿開，拍這一行","value":"LOG","then":[{"who":"王世榮","text":"「你拍這一行，以後查起來，擋人的是我。」"},{"who":"內心","text":"他還是把手拿開，把簿子轉正了。"},{"who":"內心","text":"喀。計數器 36。"},{"who":"王世榮","text":"「有拍清楚嗎。我字不好看。」"}]},{"text":"把簿子轉回去給他","value":"NONE","then":[{"who":"王世榮","text":"「你今天沒舉起來。」"},{"who":"內心","text":"他把那張領用卡推到我這邊，要我收著。"}]}]},"if":[["f","ZHOU_LAST_FRAME",["NONE"]]]},
-      {"who":"王世榮","text":"「面板的十字鑰匙。這支不用書面。」"},
+      {"who":"王世榮","text":"「409 那支還是不行。這支十字的開配電盤，不用書面。先讓地下的門有電。」"},
       {"note":"ZHOU_M7_ENGINEER"},
       {"note":"ZHOU_M7_KEY_REQUEST"},
       {"note":"ZHOU_LAST_FRAME","vars":{"拍攝內容":"值勤簿 01:43 那一行"},"if":[["f","ZHOU_LAST_FRAME",["LOG"]]]},
