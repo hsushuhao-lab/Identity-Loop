@@ -27,7 +27,7 @@ for(const [z,desk,name] of [[-4,'pharmacy','NightPharmacy'],[4,'clinic','Outpati
 }
 check('1F lift portal has no suspended legacy board',()=>{const hits=[];zone.zoneGroup.traverse(o=>{if(o.isMesh&&o.position.x===-9&&o.position.z>7.7&&o.position.z<7.8)hits.push(o);});assert.equal(hits.length,0);});
 zone=router.loadZone('first_campus_2f');
-check('ER exterior frame has no second swinging door leaf',()=>{const frame=zone.zoneGroup.getObjectByName('Doorway_22_0');assert(frame);assert.equal(frame.children.filter(o=>o.geometry?.parameters?.height>2.5&&o.geometry?.parameters?.height<2.6).length,0);});
+check('ER exterior frame has no second swinging door leaf',()=>{const frame=zone.zoneGroup.getObjectByName('Doorway_23.5_0');assert(frame);assert.equal(frame.children.filter(o=>o.geometry?.parameters?.height>2.5&&o.geometry?.parameters?.height<2.6).length,0);});
 for(const id of ['ER_NURSE_ENTRY','ER_NURSE_BEDS'])check(id+' closed transparent card door',()=>{const gate=zone.accessDoors[id];assert(gate?.closed);assert(gate.leaves.every(l=>l.material.transparent&&l.material.opacity<.4));assert.equal(gate.readers.length,2);});
 check('ER staff to bed route is actually connected through glass access',()=>{zone.accessDoors.ER_NURSE_ENTRY.setClosed(false);zone.accessDoors.ER_NURSE_BEDS.setClosed(false);walk([6.4,1.7,2.4],[6.4,1.7,6]);walk([6.4,1.7,6],[9.6,1.7,6]);});
 for(const id of ['first_campus_4f','second_campus_5f']){
