@@ -211,7 +211,7 @@ function woodChair(s){
 
 function records(zone){
   addWing(zone,{
-    id:'1f_records',name:'病歷室',point:[-15.6,1.7,-5.6],rect:[-22.4,-7.7,-14.2,-.7],height:3.2,shared:['east'],dado:0x47605a,
+    id:'1f_records',name:'病歷室',shift:[-2,0],point:[-15.6,1.7,-5.6],rect:[-22.4,-7.7,-14.2,-.7],height:3.2,shared:['east'],dado:0x47605a,
     openings:[{axis:'z',at:-14,center:-6.86,width:1.4}],sign:{title:'病歷室',subtitle:'',width:1.5},
     tubes:[[-16.2,-5.6],[-20.2,-5.6,true],[-20.2,-2.4,true]],lamps:[{x:-17.4,z:-5.4,color:0xe3ead6,power:15,reach:8.5},{x:-16.3,z:-2.35,color:0xffcf8d,power:3.4,reach:3.6,y:1.35}],
     furnish(wing){

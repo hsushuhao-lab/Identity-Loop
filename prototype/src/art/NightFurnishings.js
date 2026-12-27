@@ -7,7 +7,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const arrangements = {
   first_campus_1f: [
     ['queue',17.8,-1.55,-1,'夜間候位'],
-    ['rain',-13.8,-1.15,1,'訪客寄傘處']
+    ['rain',-15.8,-.95,1,'訪客寄傘處']
   ],
   first_campus_2f: [
     ['linen',21.78,4.62,-1,'急診備用毯'],

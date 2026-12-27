@@ -1,3 +1,4 @@
+import { FLOOR_CORNERS, glassBox } from '../shared/FloorSkeleton.js';
 import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {hospitalKey} from '../../art/HospitalKey.js';
@@ -17,6 +18,10 @@ import { SignAnchor } from '../shared/SignAnchor.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
 import { gameState } from '../../core/GameState.js';
 
+/** The guard's desk in the corner between the records room and the front doors, looking over the hall; behind it,
+    on the wall, the panel that is not painted over quite well enough. */
+const GUARD=Object.freeze({x:-11.6,z:-4.85,yaw:.73}),PANEL=Object.freeze({x:-13.0,z:-7.8,yaw:-Math.PI/2});
+
 export class FirstCampus1F {
   constructor(scene, geometryFactory) {
     this.scene = scene;
@@ -34,16 +39,19 @@ export class FirstCampus1F {
     const lobbyHeight = 4.0; // Higher ceiling for public lobby
 
     // ==========================================
-    // 1. GRAND PUBLIC LOBBY FLOOR & CEILING (x: -14 to 18, z: -8 to 8)
+    // 1. GRAND PUBLIC LOBBY FLOOR & CEILING (x: -16 to 18, z: -8 to 8)
+    //    The plan of every floor (FloorSkeleton.js) lies in it: straight ahead of the lifts the glass box, here a
+    //    garden with a tree, a corridor round it, and to the east the waiting hall instead of a wall.
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, 2, 0, 0, 32, 16, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, 2, lobbyHeight, 0, 32, 16);
+    this.gf.buildFloor(this.zoneGroup, this.walkables, 1, 0, 0, 34, 16, this.gf.materials.floorTile);
+    this.gf.buildCeiling(this.zoneGroup, 1, lobbyHeight, 0, 34, 16);
+    glassBox(this,{at:FLOOR_CORNERS.first_campus_1f,gaps:{south:[-1.2,1.2]},lower:.5,glass:2.3});
 
     // Two open 3.2 m bays lead to the outpatient wing.
     this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, -6.8, 0.4, lobbyHeight, 2.4);
     this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, 0.0, 0.4, lobbyHeight, 4.8);
     this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, 6.8, 0.4, lobbyHeight, 2.4);
-    this.gf.buildWall(this.zoneGroup,this.colliders,-11.8,lobbyHeight/2,8,4.4,lobbyHeight,.4);
+    this.gf.buildWall(this.zoneGroup,this.colliders,-12.8,lobbyHeight/2,8,6.4,lobbyHeight,.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,5.8,lobbyHeight/2,8,24.4,lobbyHeight,.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,-8,3.6,8,3.2,.8,.4);  // North wall
 
@@ -57,21 +65,21 @@ export class FirstCampus1F {
     for(const z of [-7.9,0,7.9])this.gf.buildWall(this.zoneGroup,this.colliders,22,2,z,8,4,.25);
 
     // West wall with elevator / stairs core
-    this.gf.buildWall(this.zoneGroup, this.colliders, -14, lobbyHeight / 2, 0, 0.4, lobbyHeight, 16);
+    this.gf.buildWall(this.zoneGroup, this.colliders, -16, lobbyHeight / 2, 0, 0.4, lobbyHeight, 16);
 
     SignAnchor.buildHangingSign({
       scene: this.zoneGroup,
-      x: -11.0,
+      x: -2.6,
       y: 3.3,
-      z: 0,
+      z: 6.7,
       ceilingY: lobbyHeight,
       rotationY: Math.PI / 2,
-      text: '大廳西側電梯 ｜ 2F 急診・3F 行政・4F 病房・8F 天橋'
+      text: '↑ 電梯 ｜ 2F 急診・3F 行政・4F 病房・8F 天橋'
     });
 
     // South wall with main entrance (z = -8)
-    // Left wall segment (x: -14 to -1)
-    this.gf.buildWall(this.zoneGroup, this.colliders, -7.5, lobbyHeight / 2, -8, 13, lobbyHeight, 0.4);
+    // Left wall segment (x: -16 to -1)
+    this.gf.buildWall(this.zoneGroup, this.colliders, -8.5, lobbyHeight / 2, -8, 15, lobbyHeight, 0.4);
     // Right wall segment (x: 3 to 18)
     this.gf.buildWall(this.zoneGroup, this.colliders, 10.5, lobbyHeight / 2, -8, 15, lobbyHeight, 0.4);
 
@@ -155,22 +163,25 @@ export class FirstCampus1F {
 
     // Legacy service door concealed by later wall finish; only becomes meaningful after 3F archive evidence.
     const hiddenDoorMat=new THREE.MeshStandardMaterial({color:0xd8d6cf,roughness:.96});
+    // Drawn on a wall along z, turned and set down behind the guard's desk.
+    const behind=new THREE.Group();behind.name='FirstFloor_BPanel';behind.rotation.y=PANEL.yaw;this.zoneGroup.add(behind);
+    behind.position.set(-13.8,0,4.55).applyAxisAngle(new THREE.Vector3(0,1,0),PANEL.yaw).multiplyScalar(-1).add(new THREE.Vector3(PANEL.x,0,PANEL.z));
     const hiddenPanel=new THREE.Mesh(new THREE.BoxGeometry(1.15,2.15,.008),hiddenDoorMat);hiddenPanel.name='FirstFloor_BPanel_ConcealedDoor';
     hiddenPanel.userData.wallpaper=true;
-    hiddenPanel.position.set(-13.785,1.18,4.55);hiddenPanel.rotation.y=Math.PI/2;this.zoneGroup.add(hiddenPanel);
+    hiddenPanel.position.set(-13.785,1.18,4.55);hiddenPanel.rotation.y=Math.PI/2;behind.add(hiddenPanel);
     const seamMat=new THREE.MeshStandardMaterial({color:0x8f918d,roughness:.95});
     for(const zOff of [-.57,.57]){
       const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,2.16,.018),seamMat);
       seam.name=`FirstFloor_BPanel_Seam_${zOff}`;
-      seam.position.set(-13.77,1.18,4.55+zOff);this.zoneGroup.add(seam);
+      seam.position.set(-13.77,1.18,4.55+zOff);behind.add(seam);
     }
     const topSeam=new THREE.Mesh(new THREE.BoxGeometry(.012,.018,1.16),seamMat);
     topSeam.name='FirstFloor_BPanel_Seam_Top';
-    topSeam.position.set(-13.77,2.25,4.55);this.zoneGroup.add(topSeam);
+    topSeam.position.set(-13.77,2.25,4.55);behind.add(topSeam);
     const oldKeyhole=new THREE.Mesh(new THREE.CircleGeometry(.022,12),new THREE.MeshBasicMaterial({color:0x4a4239}));
-    oldKeyhole.name='FirstFloor_BPanel_OldKeyhole';oldKeyhole.position.set(-13.755,1.05,4.86);oldKeyhole.rotation.y=Math.PI/2;this.zoneGroup.add(oldKeyhole);
+    oldKeyhole.name='FirstFloor_BPanel_OldKeyhole';oldKeyhole.position.set(-13.755,1.05,4.86);oldKeyhole.rotation.y=Math.PI/2;behind.add(oldKeyhole);
     const discoveredFrame=new THREE.Group();
-    discoveredFrame.name='FirstFloor_BPanel_DiscoveredFrame';discoveredFrame.visible=false;this.zoneGroup.add(discoveredFrame);
+    discoveredFrame.name='FirstFloor_BPanel_DiscoveredFrame';discoveredFrame.visible=false;behind.add(discoveredFrame);
     const frameMat=new THREE.MeshStandardMaterial({color:0x75664b,metalness:.32,roughness:.78,emissive:0x201a10,emissiveIntensity:.22});
     const addFramePiece=(name,size,position)=>{
       const piece=new THREE.Mesh(new THREE.BoxGeometry(...size),frameMat);
@@ -184,9 +195,9 @@ export class FirstCampus1F {
     lockPlate.name='FirstFloor_BPanel_LockPlate';lockPlate.position.set(-13.675,1.05,4.86);discoveredFrame.add(lockPlate);
     oldKeyhole.position.x=-13.655;discoveredFrame.add(oldKeyhole);
     const discoveredLed=new THREE.Mesh(new THREE.CircleGeometry(.036,20),new THREE.MeshBasicMaterial({color:0x382646}));
-    discoveredLed.name='FirstFloor_BPanel_PurpleIndicator';discoveredLed.position.set(-13.655,1.05,4.72);discoveredLed.rotation.y=Math.PI/2;discoveredLed.visible=false;this.zoneGroup.add(discoveredLed);
+    discoveredLed.name='FirstFloor_BPanel_PurpleIndicator';discoveredLed.position.set(-13.655,1.05,4.72);discoveredLed.rotation.y=Math.PI/2;discoveredLed.visible=false;behind.add(discoveredLed);
     const discoveredLight=new THREE.PointLight(0x9a69c1,0,2.2,2);
-    discoveredLight.name='FirstFloor_BPanel_DiscoverySpill';discoveredLight.position.set(-13.45,1.48,4.55);this.zoneGroup.add(discoveredLight);
+    discoveredLight.name='FirstFloor_BPanel_DiscoverySpill';discoveredLight.position.set(-13.45,1.48,4.55);behind.add(discoveredLight);
     const hiddenHit=new THREE.Mesh(new THREE.BoxGeometry(.38,2.3,1.35),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     hiddenHit.name='FirstFloor_BPanel_InteractionHitbox';
     hiddenHit.position.set(-13.58,1.18,4.55);
@@ -194,11 +205,12 @@ export class FirstCampus1F {
       interactable:false,
       id:'1F_HIDDEN_SERVICE_DOOR',type:'hidden_service_door_1f',label:'警衛台後面的配電盤'
     };
-    this.zoneGroup.add(hiddenHit);this.interactables.push(hiddenHit);
+    behind.add(hiddenHit);this.interactables.push(hiddenHit);
     this.hiddenServiceHit=hiddenHit;this.hiddenServiceFrame=discoveredFrame;this.hiddenServiceKeyhole=oldKeyhole;this.hiddenServiceLed=discoveredLed;this.hiddenServiceLight=discoveredLight;
-    this.hiddenServiceDoor={id:'1F_HIDDEN_SERVICE_DOOR',position:[-13.78,1.18,4.55],requires:'FIRST_FLOOR_GUARD_KEY',revealedBy:'HOOK_1F_HIDDEN_DOOR'};
+    this.hiddenServiceDoor={id:'1F_HIDDEN_SERVICE_DOOR',position:[PANEL.x,1.18,PANEL.z+.02],requires:'FIRST_FLOOR_GUARD_KEY',revealedBy:'HOOK_1F_HIDDEN_DOOR'};
+    behind.updateMatrixWorld(true);
 
-    const guardPost=new THREE.Group();guardPost.name='FirstCampus1F_OldGuardPost';guardPost.position.set(-10.7,0,3.2);guardPost.rotation.y=2.30;
+    const guardPost=new THREE.Group();guardPost.name='FirstCampus1F_OldGuardPost';guardPost.position.set(GUARD.x,0,GUARD.z);guardPost.rotation.y=GUARD.yaw;
     guardPost.userData={interactable:true,id:'OLD_GUARD_POST',type:'guard_post_inspection',label:'檢查警衛台'};
     this.zoneGroup.add(guardPost);this.guardPostObject=guardPost;this.interactables.push(guardPost);
     solid(guardPost,this.gf.materials.doorWood,[0,.53,0],[2.1,1.06,.78]);
@@ -214,8 +226,8 @@ export class FirstCampus1F {
     if(reflectionTexture)reflectionTexture.colorSpace=THREE.SRGBColorSpace;
     const reflectionFrame=new THREE.Group();
     reflectionFrame.name='IdentityGuardReflectionPhoto_Frame';
-    reflectionFrame.position.set(-11.35,1.92,7.76);
-    reflectionFrame.rotation.y=Math.PI;
+    reflectionFrame.position.set(-15.76,1.92,-4.35);
+    reflectionFrame.rotation.y=Math.PI/2;
     const reflectionBacking=new THREE.Mesh(
       new THREE.BoxGeometry(2.70,1.80,.07),
       new THREE.MeshStandardMaterial({color:0x30271d,roughness:.8})
@@ -239,7 +251,7 @@ export class FirstCampus1F {
     this.zoneGroup.add(reflectionFrame);
     this.interactables.push(reflectionPhoto);
     const photoLamp=new THREE.PointLight(0xffdfad,.22,3.8,2);
-    photoLamp.position.set(-11.35,2.75,6.95);
+    photoLamp.position.set(-14.95,2.75,-4.35);
     this.zoneGroup.add(photoLamp);
     const cctv=monitor(guardPost,this.gf.materials,-.48,1.14,-.18,0);cctv.name='OldGuardPost_CCTVMonitor';
     solid(guardPost,this.gf.materials.metal,[.50,1.20,-.1],[.30,.12,.22]);
@@ -277,9 +289,9 @@ export class FirstCampus1F {
       lampLight.position.set(.134,.255,0);
     });
     storageCabinet(this,guardPost,[-1.25,0,-.16],[.45,.9,.55]);
-    CollisionFactory.addBox(this.colliders,-10.7,.55,3.2,2.3,1.1,1.9);
+    CollisionFactory.addBox(this.colliders,GUARD.x,.55,GUARD.z,2.1,1.1,2.1);
     SignAnchor.buildWallPlaque({scene:guardPost,x:0,y:.72,z:.43,rotationY:0,width:1.2,height:.34,code:'1F',title:'警衛台',subtitle:'借鑰匙請出示書面',header:''});
-    this.guardPost={id:'OLD_GUARD_POST',position:[-10.7,0,3.2],cctv:'OldGuardPost_CCTVMonitor',logbook:'OldGuardPost_NightLogbook',phone:'OldGuardPost_DeskPhone',keys:'OldGuardPost_KeyRing',lamp:'OldGuardPost_TaskLamp',serviceDoor:'1F_HIDDEN_SERVICE_DOOR'};
+    this.guardPost={id:'OLD_GUARD_POST',position:[GUARD.x,0,GUARD.z],cctv:'OldGuardPost_CCTVMonitor',logbook:'OldGuardPost_NightLogbook',phone:'OldGuardPost_DeskPhone',keys:'OldGuardPost_KeyRing',lamp:'OldGuardPost_TaskLamp',serviceDoor:'1F_HIDDEN_SERVICE_DOOR'};
 
     // ==========================================
     // 3. PUBLIC WAITING LOUNGE (x: 8 to 16, z: -5 to 5)
@@ -292,15 +304,15 @@ export class FirstCampus1F {
     this.gf.buildCeilingLight(this.zoneGroup, 2.0, lobbyHeight - 0.05, -3.0, 1.1, 10.0, 0xfff6ea);
     this.gf.buildCeilingLight(this.zoneGroup, 2.0, lobbyHeight - 0.05, 3.0, 1.1, 10.0, 0xfff6ea);
     this.gf.buildCeilingLight(this.zoneGroup, 12.0, lobbyHeight - 0.05, 0.0, 0.9, 9.0, 0xfff6ea);
-    this.gf.buildCeilingLight(this.zoneGroup, -7.0, lobbyHeight - 0.05, 0.0, 0.9, 9.0, 0xfff6ea);
+    this.gf.buildCeilingLight(this.zoneGroup, -8.0, lobbyHeight - 0.05, -5.2, 0.9, 9.0, 0xfff6ea);
+    this.gf.buildCeilingLight(this.zoneGroup, -14.2, lobbyHeight - 0.05, 1.2, 0.8, 8.0, 0xfff6ea);
 
     const art = artRoot(this.zoneGroup, 'Lobby');
     dressFirstReception(this,art);
-    asset(art,'plant',[-10.5,0,6]);
     asset(art,'plant',[17.45,0,7.2]);
-    for(const [x,z,scale] of [[-5.8,-6.8,.65],[6.8,-6.8,.7],[10.2,-6.8,.65],[14.2,-6.8,.7],[-13.2,7.25,.7],[7.8,6.8,.7]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
-    for(const [i,x] of [-5,-2,5,9,13].entries()){
-      const stand=new THREE.Group();stand.name=`Lobby_PublicInformationStand_${i+1}`;stand.position.set(x,0,-6.65);art.add(stand);
+    for(const [x,z,scale] of [[-3.0,-6.9,.65],[13.0,-7.2,.65],[14.2,-6.8,.7],[7.8,6.8,.7]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
+    for(const [i,x] of [-6.6,-2,3.95,9.45,13.6].entries()){
+      const stand=new THREE.Group();stand.name=`Lobby_PublicInformationStand_${i+1}`;const z=i===4?-4.95:-6.65;stand.position.set(x,0,z);art.add(stand);CollisionFactory.addBox(this.colliders,x,.6,z,.76,1.2,.42);
       solid(stand,this.gf.materials.metal,[0,.60,0],[.045,1.20,.045]);
       solid(stand,this.gf.materials.wallBumper,[0,1.02,0],[.80,.52,.055]);
       solid(stand,this.gf.materials.lightWarm,[0,1.02,-.033],[.69,.42,.012]);

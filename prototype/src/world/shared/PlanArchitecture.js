@@ -221,8 +221,8 @@ export function nursingStation(zone,{x,z,yaw=0,id,rearEntry=false}) {
 
 const LOWER=1.08,GLASS=1.72;
 /** Draws the glass box in the middle of a floor: solid to the hip, reinforced glass above. */
-export function glazing(zone){
-  const m=zone.gf.materials,lowerH=LOWER,glassH=GLASS,glassY=lowerH+glassH/2,thickness=.16;
+export function glazing(zone,{lower=LOWER,glass:pane=GLASS}={}){
+  const m=zone.gf.materials,lowerH=lower,glassH=pane,glassY=lowerH+glassH/2,thickness=.16;
   const glass=m.glass.clone();glass.side=THREE.DoubleSide;glass.transparent=true;glass.opacity=.24;glass.depthWrite=false;
   return (axis,at,a,b)=>{
     if(b-a<.05)return;

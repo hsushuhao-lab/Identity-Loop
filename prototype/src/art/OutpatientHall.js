@@ -75,7 +75,7 @@ function register(zone,mesh,part,label){
   zone.interactables.push(mesh);
 }
 
-export const waitingRowPitch=2.25;
+export const waitingRowPitch=1.85;
 
 function informationDesk(zone,art){
   const desk=addModel(art,'opd-information',s=>{

@@ -64,7 +64,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
   first_campus_1f:[
     p('X1_COIN','payphone',-3.5,-7.53,0),
     p('X1_LOST','desk',-2.9,7.53,P,{top:'book',find:'note_1f_lost',label:'翻開失物招領登記簿'}),
-    p('X1_OPERATOR','desk',-13.53,-5.25,H,{top:'recorder',find:'tape_1f_operator',label:'播放總機留言帶'}),
+    p('X1_OPERATOR','desk',-15.53,3.1,H,{top:'recorder',find:'tape_1f_operator',label:'播放總機留言帶'}),
     p('X1_REPLY','wallbox',-15,8.18,0,{find:'work_1f_reply',label:'抽出信箱裡的報修回條'}),
     p('X1_RADIO','drawers',19,7.51,P,{top:'radio',toggle:'radio',label:'櫃上的收音機',
       lines:'收到的是院內廣播。「二樓急診有一位不詳男，沒有家屬。認得他的人，請到檢傷櫃台。」沒有報名字，只報了號碼：0217。'}),

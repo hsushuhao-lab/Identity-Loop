@@ -13,13 +13,16 @@ const say=(c,text,x,y,size,color=paper,align='center',family='sans-serif')=>{
 };
 const block=(zone,x1,z1,x2,z2,h)=>zone.colliders.push(new THREE.Box3(new THREE.Vector3(x1,0,z1),new THREE.Vector3(x2,h,z2)));
 
-export const LOBBY_COLUMNS=[[-4.3,-3.5],[-4.3,3.5],[8.15,-4.5],[8.15,4.75]];
+export const LOBBY_COLUMNS=[[-1.45,-1.7],[-1.45,2.55],[8.15,-4.5],[8.15,4.75]];
 const columnSigns=[
   [['↖','電　梯'],['↑','掛號批價'],['↗','藥　局']],
   [['←','電　梯'],['→','掛號批價'],['↘','正　門']],
   [['←','正　門'],['↑','候診區'],['→','藥　局']],
   [['←','掛號批價'],['→','診　間'],['↙','服務台']]
 ];
+
+/** The tree: the middle of the ground floor, straight ahead of whoever steps out of the lifts. */
+export const TREE=Object.freeze([-8,1.35]);
 
 function columns(zone,art){
   LOBBY_COLUMNS.forEach(([x,z],index)=>{
@@ -63,7 +66,7 @@ function nameWall(art){
 }
 
 function rosterWall(zone,art){
-  const group=new THREE.Group();group.name='LobbyRosterWall';group.position.set(-4.3,0,0);group.rotation.y=Math.PI/2;art.add(group);
+  const group=new THREE.Group();group.name='LobbyRosterWall';group.position.set(6.85,0,-7.62);art.add(group);
   addModel(group,'lobby-roster',s=>{
     for(const x of [-2.15,2.15]){s.box(x,1.32,0,.11,2.64,.16,edge);s.box(x,.04,0,.26,.08,.52,ink);}
     s.box(0,1.62,0,4.3,1.92,.09,0x2c4b45);s.box(0,2.62,0,4.42,.08,.2,edge);s.box(0,.64,0,4.3,.05,.14,edge);
@@ -96,18 +99,21 @@ function rosterWall(zone,art){
     });
   });
   const board=face(group,front,4.2,1.84,0,1.62,.05);
-  face(group,back,4.2,1.84,0,1.62,-.05,Math.PI);
+  // The guide to the floors hangs on the wall by the front doors, where one comes in.
+  const guide=addModel(art,'lobby-guide',s=>{s.box(0,0,0,3.02,1.36,.05,0x2c4b45);for(const y of [-.70,.70])s.box(0,y,.012,3.10,.05,.09,edge);});
+  guide.name='LobbyFloorGuide';guide.position.set(-5.35,2.02,-7.765);face(guide,back,2.92,1.28,0,0,.028);
   board.name='LobbyDoctorRoster';
   board.userData={interactable:true,id:'1F_DOCTOR_ROSTER',type:'archive_document',label:'查看今晚的值班名牌',documentTitle:'一樓大廳　／　門診時刻表',
     pages:['每一格都插著醫師的名牌。只有最下面「今晚　第一線值班醫師」那格是空的。\n\n名牌是抽出來的，不是掉的。插槽兩端的灰塵有手指推過的痕跡。',
       '插槽底板有兩道深淺不同的壓痕，疊在一起。\n\n同一個晚上，這一格換過一次人。']};
   zone.interactables.push(board);
-  block(zone,-4.56,-2.3,-4.04,2.3,2.66);
+  block(zone,4.6,-7.9,9.1,-7.36,2.66);
 }
 
 function waiting(zone,art){
   const seats=s=>seating(s,4,[teal,teal,0x54605a,teal],{pitch:.76,wide:.64});
-  const rows=[[5.5,0,-1.5],[5.5,0,0],[5.5,0,1.5]];
+  // Two blocks with a way between them: these wait for the registration windows, those in the east for the consulting rooms.
+  const rows=[[5.75,0,-1.15],[5.75,0,.35],[5.75,0,1.85]];
   addFurnitureInstances(art,'lobby-seat-row',seats,rows).castShadow=true;
   for(const [x,,z] of rows)block(zone,x-1.58,z-.32,x+1.58,z+.3,.95);
 }
@@ -171,8 +177,15 @@ function planter(zone,art){
     const low=s.mark();for(let i=0;i<7;i++){const a=i*Math.PI/3.5+.3;[peace,fern,snake,peace,fern,peace,fern][i](s,Math.cos(a)*.60,.60,Math.sin(a)*.60,[.44,.34,.46][i%3],i+2,[17,16,.07][i%3]);}
     within(s,low,[1.02,1.02,1.02,1.02]);
   });
-  bed.name='LobbyTree';bed.position.set(-8.6,0,-2.3);
-  block(zone,-9.95,-3.1,-7.25,-1.5,.6);block(zone,-9.4,-3.65,-7.8,-.95,.6);
+  bed.name='LobbyTree';bed.scale.set(1.12,1.18,1.12);bed.position.set(TREE[0],0,TREE[1]);
+  const [x,z]=TREE;block(zone,x-1.5,z-.9,x+1.5,z+.9,.7);block(zone,x-.9,z-1.5,x+.9,z+1.5,.7);
+  // Stone round it instead of the hall's tiles, laid dry, moss in the joints.
+  const yard=addModel(art,'lobby-yard',s=>{
+    s.of('plain');s.box(0,.003,0,8.98,.006,8.38,0x3c4a38);
+    for(let i=0;i<9;i++)for(let j=0;j<8;j++){const w=.94-.03*((i*5+j*3)%4),d=.98-.03*((i*2+j*7)%4),tone=[0x7d7f72,0x74776b,0x858575,0x6c7065][(i*3+j*5)%4];s.box(-3.98+i*.995+.012*((j*3+i)%3),.0085,-3.66+j*1.046,w,.007,d,tone,0,.012*((i+j*2)%3-1));}
+    s.of();
+  });
+  yard.name='LobbyYard_floor';yard.receiveShadow=true;yard.castShadow=false;yard.position.set(-8,0,1.7);
 }
 
 function services(zone,art){
@@ -189,10 +202,10 @@ function services(zone,art){
     s.box(-.09,.80,-.16,.20,.022,.012,0x0f1312);s.of('plain');s.box(-.09,.765,-.172,.08,.075,.002,0xd2d1c5,.05,0,.12);
     s.of('metal');s.box(0,.40,-.1575,.38,.52,.006,0xaaa892);s.cylinder(.15,.42,-.163,.012,.012,.01,steel,Math.PI/2);for(let i=0;i<7;i++)s.box(-.02,.20+i*.022,-.162,.24,.006,.003,0x3b4442);
     s.of('plain');s.box(-.06,.55,-.1615,.17,.09,.002,0xbdb8a4);s.of('rubber');s.tube([[.20,.10,.20],[.21,.03,.24],[.10,.012,.30]],.008,0x1b201e,5);s.of();
-  },[[-3.35,0,5.0],[-2.5,0,5.0]]);
-  kiosks.castShadow=true;block(zone,-3.64,4.72,-2.21,5.26,1.7);
+  },[[-1.75,0,5.45],[-.9,0,5.45]]);
+  kiosks.castShadow=true;block(zone,-2.04,5.17,-.61,5.71,1.7);
   const sign=addModel(art,'lobby-kiosk-sign',s=>{s.box(0,0,0,1.5,.3,.06,ink);for(const x of [-.55,.55])s.box(x,.66,0,.02,1.02,.02,steel);});
-  sign.position.set(-2.92,2.5,5.0);
+  sign.position.set(-1.32,2.5,5.45);
   face(sign,printed(640,120,c=>{c.fillStyle=pine;c.fillRect(0,0,640,120);say(c,'自動報到・繳費',320,80,64);}),1.44,.27,0,0,-.034,Math.PI);
   // Wheelchairs to borrow, folded against a rail under the outpatient directory.
   addFurnitureInstances(art,'lobby-folded-chair',s=>wheelchair(s,0,.22,0x3c4d55),[-10.9,-10.35,-9.8,-9.25,-8.7].map(x=>[x,0,-7.02]));
@@ -251,17 +264,18 @@ function floorLines(art){
   // Coloured lines on the terrazzo: red for the lifts, yellow for the windows, blue for the pharmacy, green for the consulting rooms.
   const lines=addModel(art,'lobby-floor-lines',s=>{
     const run=(c,...p)=>{for(let i=0;i+3<p.length;i+=2){const [x1,z1,x2,z2]=p.slice(i,i+4);s.box((x1+x2)/2,.004,(z1+z2)/2,Math.abs(x2-x1)+.09,.005,Math.abs(z2-z1)+.09,c);}};
-    run(0x9d4032,-7.8,7.7,-7.8,2.2,1,2.2,1,-5.1);
-    run(0xc99d3f,-7.62,7.7,-7.62,2.38,3,2.38,3,3);
-    run(0x3c7288,-7.44,7.7,-7.44,2.02,7.5,2.02,7.5,-5.3,17.6,-5.3);
-    run(0x4f7a52,-7.26,7.7,-7.26,1.84,7.68,1.84,7.68,-5.12,11,-5.12,11,-7.7);
+    // Round the garden they go together, and part in the hall.
+    run(0x9d4032,-7.8,7.7,-7.8,6.72,-2.56,6.72,-2.56,4.20,.1,4.20,.1,1.6,-.55,1.6,-.55,-5.1);
+    run(0xc99d3f,-7.62,7.7,-7.62,6.90,-2.38,6.90,-2.38,4.38,.2,4.38);
+    run(0x3c7288,-7.44,7.7,-7.44,7.08,-2.92,7.08,-2.92,-3.35,8.9,-3.35,8.9,-3.9,17.6,-3.9);
+    run(0x4f7a52,-7.26,7.7,-7.26,7.26,-2.74,7.26,-2.74,-3.17,9.08,-3.17,9.08,-3.72,11,-3.72,11,-7.7);
   });
   lines.name='LobbyGuideLines_floor';lines.receiveShadow=true;lines.castShadow=false;
 }
 
 function ceiling(zone,art){
   const frames=addModel(art,'lobby-ceiling-frames',s=>{
-    s.ring(-8.6,3.9,-2.3,1.5,.05,edge,Math.PI/2);s.ring(-8.6,3.9,-2.3,1.14,.05,edge,Math.PI/2);
+    s.ring(TREE[0],3.9,TREE[1],1.5,.05,edge,Math.PI/2);s.ring(TREE[0],3.9,TREE[1],1.14,.05,edge,Math.PI/2);s.ring(TREE[0],3.9,TREE[1],2.9,.05,edge,Math.PI/2);s.ring(TREE[0],3.9,TREE[1],2.54,.05,edge,Math.PI/2);
     s.box(3,3.93,4.4,9.2,.12,.62,ink);
     for(const x of [-1.2,1.0,3.2,5.4])s.box(x,3.93,-5.0,1.7,.1,.62,ink);
   });
@@ -270,7 +284,8 @@ function ceiling(zone,art){
     const lamp=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color}));lamp.name=name;lamp.position.set(x,y,z);
     lamp.userData.practicalEmitter=true;lamp.userData.baseColor=color;art.add(lamp);
   };
-  glow('LobbyRingLamp',0xffe2b0,new THREE.TorusGeometry(1.32,.07,8,40).rotateX(Math.PI/2),-8.6,3.86,-2.3);
+  glow('LobbyRingLamp',0xffe2b0,new THREE.TorusGeometry(1.32,.07,8,40).rotateX(Math.PI/2),TREE[0],3.86,TREE[1]);
+  glow('LobbyYardLamp',0xcfe0ce,new THREE.TorusGeometry(2.72,.05,8,56).rotateX(Math.PI/2),TREE[0],3.87,TREE[1]);
   glow('LobbyWindowTrough',0xffe6bd,new THREE.BoxGeometry(8.9,.03,.4),3,3.86,4.4);
 }
 

@@ -20,9 +20,10 @@ export function corridorPlan(zone,{at:[ox,oz]=[0,0],lobby=[-7,12],west=[-16.11,.
   if(lobby[1]>8){walls.line('z',ox+lobby[1],oz-.11,oz+2.11);walls.line('x',oz+2,ox+8.11,ox+lobby[1]+.11);}
   return walls;
 }
-/** The glass box. gaps: doorways {south:[from,to],north:[..]} from the corner; solid: sides left to the masonry. */
-export function glassBox(zone,{at:[ox,oz]=[0,0],gaps={},solid=[]}={}){
-  const glazed=glazing(zone),[x1,z1,x2,z2]=SKELETON.box;
+/** The glass box. gaps: doorways {south:[from,to],north:[..]} from the corner; solid: sides left to the masonry;
+    lower, glass: how high the wall and the panes are, where it is not as on the fourth floor. */
+export function glassBox(zone,{at:[ox,oz]=[0,0],gaps={},solid=[],lower,glass}={}){
+  const glazed=glazing(zone,{lower,glass}),[x1,z1,x2,z2]=SKELETON.box;
   for(const [side,axis,at,a,b] of [['south','x',z2,x1,x2],['north','x',z1,x1,x2],['west','z',x1,z1,z2],['east','z',x2,z1,z2]]){
     if(solid.includes(side))continue;const along=axis==='x'?ox:oz,line=(axis==='x'?oz:ox)+at,gap=gaps[side];
     if(gap){glazed(axis,line,along+a,along+gap[0]);glazed(axis,line,along+gap[1],along+b);}else glazed(axis,line,along+a,along+b);

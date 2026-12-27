@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Short collections at the edge of rooms. The gaps at doors, stairs and the
 // middle of the corridor are intentional.
 const corners={
-  first_campus_1f:[[-10.50,-3.27],[13.11,-5.75],[14.25,6.37]],
+  first_campus_1f:[[-14.60,-1.90],[13.11,-5.75],[14.25,6.37]],
   first_campus_2f:[[-5.8,2.72],[5.25,7.45],[16.20,-2.82],[14.9,5.75]],
   first_campus_3f:[[-19.45,9.48],[-13.2,-13.6],[7.94,7.65],[15.77,1.72]],
   first_campus_4f:[[-9.6,6.85],[2.45,-9.75],[6.83,8.05],[1.24,-17.74],[-4.82,-11.58]],

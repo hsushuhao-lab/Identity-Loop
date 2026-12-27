@@ -12,12 +12,12 @@ export const TUNE=Object.freeze({first:Object.freeze([5,3,5,8,6,8,5]),second:Obj
 const signs=notes=>notes.map(n=>n===8?'i':n).join('　');
 export const PIANOS=Object.freeze({lobby:Object.freeze({id:'PIANO_LOBBY',zone:'first_campus_1f'}),hall:Object.freeze({id:'PIANO_HALL',zone:'first_campus_8f'})});
 export const PIANO_TEXT=Object.freeze({
-  lobby:Object.freeze({label:'坐下來彈鋼琴',title:'大廳角落的平台鋼琴',plate:'譜架上的小牌子：「院慶紀念。夜班全體同仁合送。」'}),
+  lobby:Object.freeze({label:'坐下來彈鋼琴',title:'警衛台前的平台鋼琴',plate:'譜架上的小牌子：「院慶紀念。夜班全體同仁合送。」'}),
   hall:Object.freeze({label:'掀開白布，看看鋼琴',again:'彈舞台旁的鋼琴',title:'舞台旁的直立鋼琴',plate:'白布掀開一角。琴蓋是開的，灰塵上有一個指印。'}),
   first:'譜架上夾著半張譜：'+signs(TUNE.first)+'　下面那一行被撕走了。',second:'白布底下壓著另外半張：'+signs(TUNE.second),
   close:'離開鋼琴',hint:'按鍵盤 A 到 K，或直接按琴鍵。',
   answered:'樓上有一架琴，替我接了一個音。八樓。',found:'撕下來的那一行在這裡。拿到一樓大廳那架，可以接著彈。',
-  leads:Object.freeze({first_campus_1f:'大廳角落有一架鋼琴，譜架上夾著半張譜',first_campus_8f:'舊禮堂的舞台旁，白布底下有一架鋼琴',back:'兩半的譜都有了，可以把整首彈完'}),
+  leads:Object.freeze({first_campus_1f:'警衛台前面有一架鋼琴，譜架上夾著半張譜',first_campus_8f:'舊禮堂的舞台旁，白布底下有一架鋼琴',back:'兩半的譜都有了，可以把整首彈完'}),
   duet:Object.freeze([
     Object.freeze({speaker:'內心',text:'最後一個音還沒有停，另一架琴跟了上來。低音那一行，有人在彈。'}),
     Object.freeze({speaker:'樂譜背面',text:'「院慶四手聯彈。高音：＿＿　低音：＿＿」兩個名字都刮掉了，只剩兩種筆跡。'}),
