@@ -115,7 +115,7 @@ function shop(zone){
       wing.put('shop-fridge',fridge,10.1,16.25,Math.PI);wing.put('shop-fridge',fridge,11.68,16.25,Math.PI);
       wing.put('shop-till',till,16.1,13.05,-Math.PI/2);
       // Where one eats: the corner under the window.
-      for(const [x,z] of [[6.55,12.85],[8.25,14.65],[6.35,15.35]])wing.put('shop-table',table,x,z);
+      for(const [x,z] of [[6.55,12.35],[8.80,15.25],[6.35,15.40]])wing.put('shop-table',table,x,z);
       wing.paper(nightPane(5),2.4,1.05,7.0,1.86,16.578,Math.PI,{glow:true,name:'Wing_Night'}).material.transparent=true;wing.put('sash-2.4-1.05',paneFrame(2.4,1.05),7.0,16.576,Math.PI,{y:1.86,solid:false});
       const ledger=wing.put('shop-ledger',s=>{s.box(0,.015,0,.32,.03,.42,red);s.box(.0,.034,0,.29,.012,.39,ivory);for(let i=0;i<9;i++)s.box(0,.042,-.15+i*.037,.24,.002,.006,0x6d6250);s.cylinder(.2,.02,.05,.008,.008,.2,blue);},
         15.98,13.32,-Math.PI/2,{y:1.012,solid:false,name:'ShopLedger',data:{id:'1F_SHOP_TAB',type:'archive_document',label:'翻看櫃檯上的賒帳簿',documentTitle:'福利社　／　夜班賒帳簿',
@@ -123,7 +123,7 @@ function shop(zone){
       ledger.castShadow=false;
       wing.paper(printed(768,300,c=>{paint(c,768,300,'#5a2c1f');say(c,'福　利　社',384,104,84,'#f4dda6','center','serif');say(c,'熱食・飲料・日用品　　夜間自助投幣',384,174,34,'#e7cf9a');say(c,'賒帳請寫姓名',384,250,46,'#ffe9b4');}),2.3,.9,17.66,2.25,13.3,-Math.PI/2,{glow:true});
       wing.paper(printed(512,640,c=>{paint(c,512,640,'#e9dfc3');say(c,'今日餐點',256,86,64,'#6b2c1e','center','serif');[['滷肉飯','35'],['陽春麵','30'],['茶葉蛋','8'],['豆漿','15'],['黑咖啡','25'],['病人流質餐','免費']].forEach(([a,b],i)=>{say(c,a,54,176+i*76,42,'#2d3833','left');say(c,b,460,176+i*76,42,'#94442f','right');});}),.95,1.18,14.55,1.75,16.578,Math.PI);
-      wing.put('shop-stack',s=>{carton(s,0,0,-.23,.44,.24,.40,1);carton(s,.02,0,.22,.42,.26,.38,2);carton(s,-.01,.242,-.2,.40,.22,.38,4,.08);carton(s,.03,.262,.2,.36,.2,.34,5);carton(s,0,.464,-.18,.30,.16,.3,3,-.2);},8.95,16.2,Math.PI/2,{name:'ShopBoxes'});
+      wing.put('shop-stack',s=>{carton(s,0,0,-.23,.44,.24,.40,1);carton(s,.02,0,.22,.42,.26,.38,2);carton(s,-.01,.242,-.2,.40,.22,.38,4,.08);carton(s,.03,.262,.2,.36,.2,.34,5);carton(s,0,.464,-.18,.30,.16,.3,3,-.2);},17.3,16.05,0,{name:'ShopBoxes'});
       wing.put('shop-water',s=>{s.of('metal');s.rounded(0,.52,0,.42,1.04,.4,.02,steel);for(const x of [-.17,.17])for(const z of [-.15,.15])s.cylinder(x,.0,z,.02,.02,.03,iron);s.box(0,.80,.202,.32,.24,.006,0x7d8883);s.of('plain');s.box(0,.875,.206,.24,.05,.002,0x3a5752);s.of();s.cylinder(-.11,.96,.203,.03,.03,.01,ivory,Math.PI/2);for(const x of [-.08,.08])s.cylinder(x,.7,.25,.014,.014,.09,x<0?red:blue);s.box(0,.55,.26,.3,.03,.12,ink);},13.35,16.36,Math.PI,{name:'ShopHotWater'});
     }
   });
@@ -295,7 +295,7 @@ function depot(zone){
     furnish(wing){
       for(const z of [-15.42,-14.54,-12.52,-11.64,-9.15])wing.put('records-shelf',rollingShelf,-20.65,z,0,{name:'DepotShelf'});
       wing.put('depot-rails',s=>{for(const x of [-.8,.8])s.box(x,.006,0,.05,.01,7.7,steel);},-20.65,-11.95,0,{solid:false,name:'DepotRails_floor'});
-      wing.put('depot-rack',boxRack,...DEPOT_RACK,0,{name:'DepotRack'});wing.put('depot-table',sortingTable,-16.52,-12.55,-Math.PI/2,{name:'DepotTable'});wing.put('depot-steps',archiveSteps,-19.05,-13.52,-Math.PI/2+.12,{name:'DepotSteps'});
+      wing.put('depot-rack',boxRack,...DEPOT_RACK,0,{name:'DepotRack'});wing.put('depot-table',sortingTable,-16.52,-12.55,-Math.PI/2,{name:'DepotTable'});wing.put('depot-steps',archiveSteps,-18.80,-15.48,0,{name:'DepotSteps'});
       wing.put('records-chair',woodChair,-17.28,-12.35,Math.PI/2+.2,{name:'RecordsChair'});
     }
   });

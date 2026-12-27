@@ -12,7 +12,7 @@ const scene=new THREE.Scene(),controller=new FPSController(new THREE.Perspective
 const floors={'1f':['first_campus_1f','1f_clinics','1f_clinics_east'],'2f':['first_campus_2f','2f_clinics','2f_dental']};
 let open=0,shut=0;
 for(const [floor,[zoneId,...wingIds]] of Object.entries(floors)){
-  const zone=router.loadZone(zoneId),wings=wingIds.map(id=>zone.wings.find(w=>w.id===id)),of=r=>wings.find(w=>w.clinics.includes(r)),rooms=wings.flatMap(w=>w.clinics);scene.updateMatrixWorld(true);
+  const zone=router.loadZone(zoneId),stands=new Map(zone.wings.flatMap(w=>w.lights).map(l=>[l,[l.position.clone(),l.intensity]])),wings=wingIds.map(id=>zone.wings.find(w=>w.id===id)),of=r=>wings.find(w=>w.clinics.includes(r)),rooms=wings.flatMap(w=>w.clinics);scene.updateMatrixWorld(true);
   for(const door of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])door.setClosed?.(false);
   assert.deepEqual(rooms.map(r=>r.number).sort(),CLINICS.filter(c=>c.floor===floor).map(c=>c.number).sort(),zoneId+': a number without a door, or a door without its number');
   for(const r of rooms)assert.equal(r.name,CLINICS.find(c=>c.floor===floor&&c.number===r.number).name);
@@ -42,7 +42,7 @@ for(const [floor,[zoneId,...wingIds]] of Object.entries(floors)){
   // Lamps on loan: all here when one is here, all at home when one is there, dark in between.
   const at=(x,z)=>showWings(zone,{x,y:1.7,z}),lights=[...new Set(wing.borrowed.map(l=>{const w=zone.wings.find(v=>v.id===l.from);return w.lights[w.lights.length-1-l.nth];}))];
   assert.equal(lights.length,wing.borrowed.length,'one lamp was promised twice');
-  const home=lights.map(l=>[l.position.clone(),l.intensity]),[x1,z1,x2,z2]=wing.rect,inside=l=>l.position.x>x1&&l.position.x<x2&&l.position.z>z1&&l.position.z<z2;
+  const home=lights.map(l=>stands.get(l)),[x1,z1,x2,z2]=wing.rect,inside=l=>l.position.x>x1&&l.position.x<x2&&l.position.z>z1&&l.position.z<z2;
   at((x1+x2)/2,(z1+z2)/2);assert(lights.every(inside));wing.borrowed.forEach((l,i)=>assert.equal(lights[i].intensity,l.here.power));
   for(const [i,l] of wing.borrowed.entries()){const w=zone.wings.find(v=>v.id===l.from);at((w.rect[0]+w.rect[2])/2,(w.rect[1]+w.rect[3])/2);assert(lights[i].position.distanceTo(home[i][0])<1e-6);assert(Math.abs(lights[i].intensity-home[i][1])<1e-6,'the lender got its lamp back dimmed');}
   let last=null;

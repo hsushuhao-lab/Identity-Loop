@@ -180,6 +180,7 @@ export function playRoom(zone){
       w.put('play-pegs',pegs,-4.46,z2-.004,P,loose);
       for(const [i,[x,z]] of [[-11.6,-12.3],[-7.0,-11.8],[-9.2,-10.6]].entries())w.put('play-mobile-'+i,mobile(i),x,z,i*.7,loose);
     }});
+  zone.wings.at(-1).bias=0; // the lamps are at home as soon as one is nearer to the prayer room
 }
 
 // ---- what answers ---------------------------------------------------------------------------------------------
