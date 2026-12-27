@@ -5,6 +5,7 @@ import {porterStops} from '../story/NightPorter.js';
 import {HallSchedule} from './HallEncounter.js';
 import {prepareHall} from './HallClearance.js';
 import {buildScareKit} from './ScareStagings.js';
+import {prepareHead,takeHead} from './ShadowHead.js';
 
 // At most one patrol apparition can occupy the hall. Keep its fitted face,
 // the porter and the tapping hand across incidents and floors.
@@ -53,6 +54,15 @@ export class ScareCast {
       renderer.setRenderTarget(previous);
       shadow.autoUpdate=autoUpdate;shadow.needsUpdate=needsUpdate;
     }
+  }
+
+  // The face of the running shadow is fetched after everything else, once, and stands ready before it is wanted.
+  fetchHead(){
+    void prepareHead().then(()=>this.idle(()=>{
+      const head=this.shadowHead??=takeHead();if(!head)return;
+      head.show(1);const jobs=[];this.prepareActor(head.root,jobs);
+      const step=()=>{jobs.shift()?.();if(jobs.length)this.idle(step);};step();
+    }));
   }
 
   prepareActor(root,jobs){
@@ -150,6 +160,7 @@ export class ScareCast {
       if(scares){
         jobs.push(()=>this.prepareBehind(),()=>this.prepareActor(this.hand,jobs));
         jobs.push(()=>this.prepareActor(this.kit,jobs));
+        jobs.push(()=>this.fetchHead());
         for(const kind of ['step','wheel','knock'])jobs.push(()=>this.audio.prepareSpatialCue(kind));
       }
     }

@@ -7,7 +7,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const arrangements = {
   first_campus_1f: [
     ['queue',17.8,-1.55,-1,'夜間候位'],
-    ['rain',-13.8,-1.15,1,'訪客寄傘處']
+    ['rain',-15.8,-.95,1,'訪客寄傘處']
   ],
   first_campus_2f: [
     ['linen',21.78,4.62,-1,'急診備用毯'],
@@ -16,7 +16,7 @@ const arrangements = {
   first_campus_3f: [
     ['tea',6.25,2.70,0,'辦公室茶櫃'],
     ['files',-21.89,4.43,1,'行政留件'],
-    ['archive',-11.47,-6.65,1,'科秘書舊卷'],
+    ['archive',-11.47,-17.65,1,'科秘書舊卷'],
     ['archive',21.85,1.7,2,'院史索引'],
     ['peg',15.88,4.55,-1,'器材保養']
   ],
@@ -29,7 +29,7 @@ const arrangements = {
     ['coat',-4.9,.13,0,'訪客外套']
   ],
   first_campus_8f: [
-    ['archive',-6.6,-3.3,0,'展廊寄存']
+    ['archive',-12.0,-12.38,0,'展廊寄存']
   ],
   skybridge: [
     ['gauge',6.95,1.80,2,'西端伸縮縫'],

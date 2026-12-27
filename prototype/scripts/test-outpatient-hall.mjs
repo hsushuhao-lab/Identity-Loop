@@ -14,7 +14,7 @@ const clear=(label,x,z,x2=x,z2=z)=>{
 };
 clear('Cashier access behind all three stations',.05,7,5.95,7);
 clear('Pass between the service counters',-1.65,-2.7,5.55,-2.7);
-clear('Information staff side access',-5.55,-2.8,-1.65,-2.8);
+clear('Information staff side access',-2.4,1.2,-.72,1.2);clear('Round the garden to the records room',-2.4,-3.2,-5.2,-3.2);
 clear('Entry to registration',1,-7.1,1,-1.1);
 clear('Access to pharmacy dispensing bench',24,-6.45,24,-3.95);
 clear('Clinic desk to examination bay',23.26,4.82,23.26,5.96);
@@ -39,13 +39,13 @@ const surface=(origin,target)=>{
 };
 const checked=new Set();
 for(const [prefix,x,z] of [
-  ['1F_MAIN_DOOR',1,-6.5],['1F_DOCTOR_ROSTER',-2.3,0],['1F_SHOP_TAB',15.2,13.4],['1F_BLANK_LAMP',3.7,10.1],['1F_PRAYER_BOOK',7.1,9.1],['1F_RECORDS_INDEX',-15.95,-3.6],['call:desk',3,4],
-  ['call:bag',9.9,-1.42],['OPD_NIGHT_DISPENSER',6.72,4.22],['1F_INFO_MAP',1.59,-1.8],['staff:volunteer',1.24,-1.13],
-  ['IDENTITY_GUARD_REFLECTION_PHOTO',-11.54,6.5],['OLD_GUARD_POST',-9.06,2.12],
-  ['MEMORY_M7_GUARD_0217',-12.45,2.65],
+  ['1F_MAIN_DOOR',1,-6.5],['1F_DOCTOR_ROSTER',6.4,-5.9],['1F_SHOP_TAB',15.2,13.4],['1F_BLANK_LAMP',3.7,10.1],['1F_PRAYER_BOOK',7.1,9.1],['1F_RECORDS_INDEX',-17.95,-3.6],['call:desk',3,4],
+  ['call:bag',8.85,-.3],['OPD_NIGHT_DISPENSER',6.72,4.22],['1F_INFO_MAP',1.59,-1.8],['staff:volunteer',1.24,-1.13],
+  ['IDENTITY_GUARD_REFLECTION_PHOTO',-13.9,-3.6],['OLD_GUARD_POST',-10.2,-3.2],
+  ['MEMORY_M7_GUARD_0217',-14.45,-2.35],
   ['first_campus_1f_elevator',-6.35,14.3],['first_campus_1f_elevator_leaf_-1',-8.56,13.8],['first_campus_1f_elevator_leaf_1',-7.44,13.8],
   ['FOUND_ITEM_first_campus_1f',-11.25,10.1],
-  ['WATER_1F_LOBBY',-12.7,6.62],['DRINKS_first_campus_1f',12.75,5.9],['WATER_1F_CLINICS',11.2,-17.7],['CLINIC_VIEWER_03',6.0,-11.1],['MOMENT_SHOP_OVEN',15.2,13.75],['MOMENT_PRAYER_BOWL',2.4,10.3],['MOMENT_RECORDS_SHELF',-20.3,-4.3],['MOMENT_KITCHEN_LINE',21.6,13.45],['MOMENT_MUSALLA_SHOES',-1.2,17.6],['MOMENT_MUSALLA_WATER',-.95,18.25],['CHECKUP_SCALE',24.4,3.9],['CHECKUP_EYES',20.75,5.62],['CLINIC_XYLOPHONE_05',8.6,-17.24]
+  ['WATER_1F_LOBBY',-14.7,6.75],['DRINKS_first_campus_1f',12.75,5.9],['WATER_1F_CLINICS',11.2,-17.7],['CLINIC_VIEWER_03',6.0,-11.1],['MOMENT_SHOP_OVEN',15.2,13.75],['MOMENT_PRAYER_BOWL',2.4,10.3],['MOMENT_RECORDS_SHELF',-22.3,-4.3],['MOMENT_KITCHEN_LINE',21.6,13.45],['MOMENT_MUSALLA_SHOES',-1.2,17.6],['MOMENT_MUSALLA_WATER',-.95,18.25],['CHECKUP_SCALE',24.4,3.9],['CHECKUP_EYES',20.75,5.62],['CLINIC_XYLOPHONE_05',8.6,-17.24]
 ]){
   const o=zone.interactables.find(item=>item.userData.id.startsWith(prefix));
   assert(o,prefix);
@@ -59,7 +59,7 @@ for(const [prefix,x,z] of [
   }else assert.equal(hit?.object?.userData.id,id,id+' obstructed by '+hit?.hit?.object.name);
 }
 // Inactive story hit boxes must be in front of the door/phone, without triggering the story.
-for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_PHONE',-10.26,1.64]]){
+for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-13.0,-6.4],['IDENTITY_GUARD_PHONE',-10.04,-4.41]]){
   clear(id,x,z);
   const target=zone.interactables.find(item=>item.userData.id===id);
   const eye=new THREE.Vector3(x,1.7,z);
@@ -71,8 +71,10 @@ for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_P
 // Optional exploration props: each needs a free standing spot in front of it and
 // must be the first thing a ray from that spot meets.
 for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace','piano'].includes(item.userData.type))){
-  const {id,type}=o.userData,w=o.getWorldPosition(new THREE.Vector3()),entry=o.userData.entry||{x:w.x-(type==='piano'?1.0:0),z:w.z+(type==='piano'?.1:0),yaw:o.rotation.y};
-  const x=entry.x+Math.sin(entry.yaw)*.95,z=entry.z+Math.cos(entry.yaw)*.95;
+  const {id,type}=o.userData,w=o.getWorldPosition(new THREE.Vector3()),entry=o.userData.entry||{x:w.x,z:w.z,yaw:o.rotation.y};
+  // Beside the stool of the piano, whichever way it is turned.
+  const beside=type==='piano'?new THREE.Vector3(1,0,1.05).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())):new THREE.Vector3(Math.sin(entry.yaw)*.95,0,Math.cos(entry.yaw)*.95);
+  const x=entry.x+beside.x,z=entry.z+beside.z;
   clear(id+' viewing area',x,z);
   const eye=new THREE.Vector3(x,1.7,z),box=new THREE.Box3().setFromObject(o),aim=new THREE.Vector3();
   let seen=false;

@@ -9,8 +9,12 @@ import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { Doorway } from '../shared/Doorway.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
+import { FLOOR_CORNERS, SKELETON, corridorPlan, glassBox } from '../shared/FloorSkeleton.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
 import { gameState } from '../../core/GameState.js';
+
+/** The group photograph: the end wall of the long gallery, seen down its whole length. */
+export const PHOTO_AT=Object.freeze([-18.86,1.62,-8.8]);
 
 export class FirstCampus8FBridgeEntry {
   constructor(scene, geometryFactory) {
@@ -27,30 +31,19 @@ export class FirstCampus8FBridgeEntry {
     this.scene.add(this.zoneGroup);
 
     // ==========================================
-    // 1. ELEVATOR ARRIVAL CORE (x: -12 to -4, z: -3.5 to 3.5)
+    // 1. THE PLAN OF EVERY FLOOR (FloorSkeleton.js): cross corridor, corridor round the glass exhibition room.
+    //    The bridge leaves on the east side; the long gallery is the north side, the photograph at its end.
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, -8, 0, 0, 8, 7, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, -8, 3.2, 0, 8, 7);
-
-    this.gf.buildWall(this.zoneGroup, this.colliders, -12, 1.6, 0, 0.4, 3.2, 7);
-    for(const x of [-10.8,-5.2])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,3.5,2.4,3.2,.4);
-    this.gf.buildWall(this.zoneGroup, this.colliders, -8, 1.6, -3.5, 8, 3.2, 0.4);
-
-    // Authorized boundary repair: close the two arrival-core narrowing returns.
-    this.gf.buildWall(this.zoneGroup, this.colliders, -4, 1.6, -2.75, 0.4, 3.2, 1.5);
-    this.gf.buildWall(this.zoneGroup, this.colliders, -4, 1.6, 2.75, 0.4, 3.2, 1.5);
-
-    SignAnchor.buildHangingSign({
-      scene: this.zoneGroup,
-      x: -6.0,
-      y: 2.65,
-      z: 0,
-      ceilingY: 3.2,
-      rotationY: Math.PI / 2,
-      text: '◀ 8F 電梯大廳 ｜ 前往 第二院區空中連通道 ▶'
-    });
-
-    this.gf.buildCeilingLight(this.zoneGroup, -8, 3.15, 0);
+    const at=FLOOR_CORNERS.first_campus_8f,[ox,oz]=at;
+    const walls=corridorPlan(this,{at,hollow:true,west:[-16.11,.11]});
+    walls.cut('z',ox+7,0,3.6);
+    // Behind the exhibition room stands a wall, so that pictures can hang on both its sides.
+    walls.line('x',oz+SKELETON.box[1],ox+SKELETON.box[0]-.08,ox+SKELETON.box[2]+.08);
+    walls.build();
+    glassBox(this,{at,gaps:{south:[-1.2,1.2]},solid:['north']});
+    this.planOrigin=ox;this.vestibulePoint=[ox,1.7,oz+1];
+    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:ox+5.8,y:2.72,z:oz-.9,ceilingY:3.2,width:2.0,height:.44,rotationY:0,text:'跨院天橋　｜　院史長廊',reverseText:'電梯　｜　空中花園'});
+    for(const [x,z] of [[0,1],[0,-12.3],[-6.3,-4],[5.8,-4]])this.gf.buildCeilingLight(this.zoneGroup,ox+x,3.15,oz+z,.7,8);
 
     // ==========================================
     // 2. ENCLOSED BRIDGE VESTIBULE (x: -4 to 0, z: -2.0 to 2.0)
@@ -179,10 +172,10 @@ export class FirstCampus8FBridgeEntry {
     solid(art,this.gf.materials.wall,[20,1.6,0],[.3,3.2,4]).userData.wallpaper=true;
     for(const x of [5,12,18])solid(art,this.gf.materials.lightWarm,[x,3.10,0],[1.2,.04,.35]);
     // Keep the 8F transfer lobby and bridge approach clear of loose seating/furniture.
-    asset(art,'plant',[-10.5,0,-2.7]);
+    asset(art,'plant',[-4.55,0,-11.95]);
 
     // Identy Loop: Zhou's opening clue is a real wall-mounted archival group photo
-    // on the blank 8F elevator-lobby wall. The photographer remains outside the frame.
+    // at the far end of the long gallery. The photographer remains outside the frame.
     const canLoadIdentityImage=typeof document!=='undefined'&&typeof document.createElementNS==='function';
     const historyTexture=canLoadIdentityImage
       ? new THREE.TextureLoader().load(`${import.meta.env?.BASE_URL || './'}assets/identity-v03/history-group.webp`)
@@ -190,7 +183,7 @@ export class FirstCampus8FBridgeEntry {
     if(historyTexture)historyTexture.colorSpace=THREE.SRGBColorSpace;
     const historyFrame=new THREE.Group();
     historyFrame.name='IdentityHistoryGroupPhoto_Frame';
-    historyFrame.position.set(-11.77,1.62,0);
+    historyFrame.position.set(...PHOTO_AT);
     historyFrame.rotation.y=Math.PI/2;
     const historyBacking=new THREE.Mesh(
       new THREE.BoxGeometry(2.62,1.82,.055),
@@ -225,6 +218,8 @@ export class FirstCampus8FBridgeEntry {
         panel.position.set(0,0,0);panel.rotation.y=Math.PI;
         gate.leaves[i].add(panel);
       }
+      // The frame, its lamps and its plate were made for the place the photograph had before.
+      root.getObjectByName('Heritage8').position.add(new THREE.Vector3(PHOTO_AT[0]+11.77,0,PHOTO_AT[2]));
       vitrineBase.visible=false;
       gate.root.getObjectByName('Plaque__天橋感應門').visible=false;
       vitrineGlass.material=new THREE.MeshBasicMaterial({visible:false});

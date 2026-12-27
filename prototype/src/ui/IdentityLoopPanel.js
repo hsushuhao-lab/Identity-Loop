@@ -20,8 +20,8 @@ export function leaveSignOut(controller,manager,uiManager){
 }
 
 export class IdentityLoopPanel{
-  constructor(manager,{debug=false,onNewRun=()=>{}}={}){
-    this.manager=manager;this.debug=debug;this.onNewRun=onNewRun;this.root=document.getElementById('identity-loop-panel');this.onCommit=null;
+  constructor(manager,{debug=false,onNewRun=()=>{},onSignAgain=()=>location.reload()}={}){
+    this.manager=manager;this.debug=debug;this.onNewRun=onNewRun;this.onSignAgain=onSignAgain;this.root=document.getElementById('identity-loop-panel');this.onCommit=null;
     if(this.root)document.addEventListener('keydown',event=>{
       if(event.defaultPrevented||!['Tab','Escape'].includes(event.code))return;
       if(document.querySelector('.modal-overlay.active,.cutscene-overlay.active,.b2-fire-recap.active'))return;
@@ -135,7 +135,14 @@ export class IdentityLoopPanel{
       const replay=document.createElement('button');replay.type='button';replay.className='identity-ending-replay';replay.textContent='重看這個結局';
       replay.addEventListener('click',()=>this.onReplayEnding?.(result));body.append(replay);
     }
+    if(result.type!=='GOOD_END'){
+      // Nothing of the night is lost by a wrong name: back to the terminal.
+      const back=document.createElement('button');back.type='button';back.className='identity-ending-replay';back.textContent=SIGN_OUT_TEXT.signAgain;
+      back.addEventListener('click',()=>this.signAgain());body.append(back);
+    }
     const button=document.createElement('button');button.type='button';button.className='identity-loop-new-run';button.textContent='開始新的夜班';button.addEventListener('click',()=>this.newRun());body.append(button);
   }
+  /** After a wrong signature: the same shift, before the terminal. */
+  signAgain(){if(!this.manager.reopenSignOut())return false;this.onSignAgain();return true;}
   newRun(){this.root?.classList.remove('visible','ending-open','m9-open');this.root?.querySelector('[data-identity-detail]')?.replaceChildren();this.root?.querySelector('[data-identity-choices]')?.replaceChildren();this.manager.startNewRun();this.render();this.onNewRun();}
 }

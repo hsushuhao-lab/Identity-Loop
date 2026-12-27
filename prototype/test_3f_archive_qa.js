@@ -13,7 +13,7 @@ const router=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),nul
 const zone=router.loadZone('first_campus_3f');
 
 assert.equal(zone.explorationArea?.id,'3F_ELEVATOR_LOBBY');
-assert.deepEqual(zone.explorationArea.bounds,[-12,-3.5,-4,3.5]);
+assert.deepEqual(zone.explorationArea.bounds,[-16,-14.5,-1,3.5]);
 assert.equal(zone.secretArchive?.bookshelfCount,4);
 assert.equal(zone.secretArchive?.documentIds.length,3);
 assert(zone.keyedDoors['3F_ARCHIVE_DOOR']?.closed,'Museum keyed door must default closed');
@@ -47,7 +47,7 @@ for(const doc of docs){
 assert.equal(zone.levelInstance?.office302?.code,'3082');
 assert.equal(zone.levelInstance?.office302Keypad?.userData?.type,'office_302_keypad');
 assert.equal(zone.levelInstance?.office302Clue?.userData?.type,'office_302_inspect');
-assert.deepEqual(zone.levelInstance?.office302?.bulletin,[-6.35,1.73,-3.18]);
+assert.deepEqual(zone.levelInstance?.office302?.bulletin,[-6.35,1.73,-14.18]);
 assert.equal(zone.levelInstance.claimSlip302.userData.interactable,false);
 assert.equal(zone.levelInstance.claimSlip302.userData.type,'archive_document');
 assert.equal(zone.levelInstance?.storageRoom?.anne,true);
@@ -85,7 +85,7 @@ assert.deepEqual(zone.coreOffice3F?.door,[-16,1.7,7.5]);
 
 zone.levelInstance.unlock302();
 assert.equal(zone.levelInstance.claimSlip302.userData.interactable,true);
-const doorway302=new THREE.Box3(new THREE.Vector3(-9.82,.10,-4.05),new THREE.Vector3(-9.18,1.8,-3.28));
+const doorway302=new THREE.Box3(new THREE.Vector3(-9.82,.10,-15.05),new THREE.Vector3(-9.18,1.8,-14.28));
 const blockers302=zone.colliders.filter(c=>c.intersectsBox(doorway302));
 console.log('302 doorway blockers',blockers302.map(b=>({min:b.min.toArray(),max:b.max.toArray()})));
 assert.equal(blockers302.length,0,'302 doorway must be physically passable after keypad unlock');

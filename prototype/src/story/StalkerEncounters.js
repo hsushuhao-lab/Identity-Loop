@@ -97,7 +97,7 @@ export const STALKER_SAFE_POINTS=Object.freeze({
   first_campus_4f:[{x:0,z:7.5}],
   first_campus_5f:[{x:0,z:7.5}],
   first_campus_7f:[{x:0,z:7.5}],
-  first_campus_8f:[{x:-8,z:9}],
+  first_campus_8f:[{x:-11,z:11}],
   second_campus_5f:[{x:72,z:7.5}],
   skybridge:[{x:1.6,z:0},{x:58.4,z:0}]
 });

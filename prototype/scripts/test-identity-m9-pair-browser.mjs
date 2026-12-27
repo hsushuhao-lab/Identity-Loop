@@ -55,11 +55,12 @@ async function current(){return page.evaluate(()=>window.__storyQA.identityManag
 try{
  for(const [i,id]of ['LI','ZHANG','ZHOU','CHEN'].entries()){
   const width=i===3?390:1280;const hit=await start(id,width);
-  await check(`${id}: no name is offered, the slip starts empty and is readable`,async()=>{
-   assert.equal(await page.locator('.so-tile').first().isVisible(),true);
-   // Nothing is filled in, and no character of the type is marked.
-   assert.equal(await page.locator('.so-slip [data-filled="true"]').count(),0);
-   assert.equal(await page.locator('.so-tile').evaluateAll(type=>new Set(type.map(t=>t.className+getComputedStyle(t).opacity+t.getAttribute('aria-pressed'))).size),1);
+  await check(`${id}: no name is offered, one question stands there and is readable`,async()=>{
+   assert.equal(await page.locator('.so-choice').first().isVisible(),true);
+   // Nothing is filled in, and no place looks different from the others.
+   assert.equal(await page.locator('.so-slip').isVisible(),false);assert.equal(await page.locator('.so-sign').isVisible(),false);
+   assert.equal(await page.locator('.so-choice').evaluateAll(type=>new Set(type.map(t=>t.className+getComputedStyle(t).opacity+getComputedStyle(t).color+t.disabled)).size),1);
+   assert(await page.locator('.so-choice').evaluateAll(list=>list.every(b=>b.getBoundingClientRect().height>=44)),'large enough for a finger');
    await shot(`${id}-M9-clues-${width}`);
    await choose(id);await page.evaluate(()=>window.__m9WorldFrame?.());await shot(`${id}-M9-choice-name-${width}`);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -103,7 +104,7 @@ try{
  for(const id of ['LI','ZHANG','ZHOU','CHEN']){
   const name=['LI','ZHANG','ZHOU','CHEN'].find(x=>x!==id);
    await start(id);await choose(name);
-   await check(`${id}: wrong name is an irreversible bad ending, including reload`,async()=>{
+   await check(`${id}: wrong name is a bad ending, including reload, and can be taken back at the terminal`,async()=>{
     assert((await confirmSignOut(page)).length>4);await page.waitForFunction(()=>window.__storyQA.identityManager.runSave.runEnded);
     const saved=await current();assert.deepEqual(saved.metaSave.completedGoodEnds,[]);
     assert.equal(saved.runSave.m9CommittedChoice,name);assert.equal(saved.runSave.m9CommittedEmployeeChoice,undefined);
@@ -115,7 +116,12 @@ try{
      await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.__storyQA?.identityManager.runSave.runEnded,{},{timeout:120000});
      assert.equal(await page.evaluate(()=>window.__storyQA.identityManager.committedM9Result.type),'WRONG_MEMORY_BAD_END');
      assert.equal(await page.locator('#identity-loop-panel.m9-open').count(),0);assert.deepEqual(await current(),saved);
-    assert.equal((await page.evaluate(id=>window.__storyQA.identityLoopPanel.commit(id,id),id)).reason,'ALREADY_COMMITTED');return saved.runSave;
+    assert.equal((await page.evaluate(id=>window.__storyQA.identityLoopPanel.commit(id,id),id)).reason,'ALREADY_COMMITTED');
+    // The night is not lost: the same shift, before the terminal, with everything that was found.
+    await page.evaluate(()=>{const p=window.__storyQA.identityLoopPanel,m=window.__storyQA.identityManager;p.showEnding(m.committedM9Result);document.getElementById('patientization-film')?.remove();});
+    await Promise.all([page.waitForEvent('load',{timeout:120000}),page.locator('.identity-ending-replay').evaluate(button=>button.click())]);
+    await page.waitForFunction(()=>window.__storyQA?.identityManager.currentRouteStep==='M9'&&!window.__storyQA.identityManager.runSave.runEnded,{},{timeout:120000});
+    const back=await current();assert.deepEqual(back.runSave.notes,saved.runSave.notes);assert.equal(back.metaSave.lastWrongName[id],name);return saved.runSave;
    });
  }
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.resources,[]);report.verdict='PASS';

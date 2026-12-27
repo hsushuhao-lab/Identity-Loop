@@ -196,12 +196,10 @@ async function terminal(mismatch=false){
    way.push(await p.locator('#subtitle-text').innerText());await press();await p.waitForTimeout(90);
  }
  assert.match(way[0],/值班簿攤在今晚那一頁/);
- // The notes of the night, in the order they were written, under the tab they belong to.
- await reachBoard(p,{mobile:mismatch});
- const hands=p.locator('.m9-open .so-slot[data-slot="hand"]');await(mismatch?hands.tap():hands.click());
- const first=p.locator('.m9-open .so-note').first();
- assert.equal(await first.locator('small').innerText(),'316');
- assert.match(await first.innerText(),/紅色，洗不掉/);
+ // Three notes of the night lie beside the question, put there by themselves; one is about the minute that is asked for.
+ await reachBoard(p);
+ const beside=await p.locator('.m9-open .so-note').allInnerTexts();
+ assert.equal(beside.length,3);assert(beside.some(text=>/鞋尖踩上去|02:16:58/.test(text)),beside.join('\n'));
  if(mismatch){
    await fillSignOut(p,'ZHANG',{mobile:true});
    await shot('mobile-seal');
@@ -219,7 +217,13 @@ async function terminal(mismatch=false){
    }});
    assertRead(read,16);
    assert(![...said].join('').includes('李承禮'));
-   console.log('PASS touch exclusion and wrong-memory explanation at 316');
+   // And then the paper lies there again. Nothing of the night is lost.
+   await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).runSave.runEnded===false,IDENTITY_STORAGE_KEY,{timeout:60000});
+   await p.locator('#shift-continue').tap();
+   await p.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
+   assert.equal(await p.evaluate(()=>worldRouter.activeZoneId),'first_campus_3f','the player stands on the floor of the terminal');assert.match(await p.locator('#task-panel').textContent(),/316/);
+   const again=await run();assert.deepEqual(again.notes,result.notes);assert.equal(again.m9CommittedChoice,null);
+   console.log('PASS touch exclusion and wrong-memory explanation at 316, and the way back to the terminal');
    await p.close();
    return;
  }

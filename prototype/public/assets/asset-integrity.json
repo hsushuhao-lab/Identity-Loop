@@ -597,6 +597,11 @@
       "file": "remaster/person-patient.glb",
       "bytes": 489896,
       "sha256": "b5bc4bb07a0e7964688904a108efd4292d2666c57672dfeaa23d13f548d18f22"
+    },
+    {
+      "file": "remaster/person-xiaoman.glb",
+      "bytes": 264368,
+      "sha256": "2a5feb14c0ac81760046f0904eef3e93bb32654a1902f325f9f7f6e81e6c9019"
     }
   ]
 }

@@ -6,7 +6,8 @@ import { lightDipLevel, lightDipPlan } from './ScareLibrary.js';
 import { CEILING_TIMES, CeilingEyes, TILE } from './CeilingEyes.js';
 import { leaveStanding, movesOn, standAgain, staysClear } from './LeftStanding.js';
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
-import { drawShadow, drawShadowFace } from './ShadowFigure.js';
+import { drawShadow, drawShadowFace, drawShadowMantle } from './ShadowFigure.js';
+import { outOf, takeHead, TALL } from './ShadowHead.js';
 import { createAnnieArt, preloadAnnieArt } from './AnnieArt.js';
 import { isAnnieAssetReady } from './AnnieAsset.js';
 
@@ -71,7 +72,7 @@ let shadows = null;
 function shadowMaps() {
   if (shadows) return shadows;
   const own = map => { if (map) map.userData = { sharedAsset: true }; return map; };
-  shadows = [own(paint(256, 384, c => drawShadow(c, 256, 384))), [0, 1, 2, 3].map(step => own(paint(256, 384, c => drawShadow(c, 256, 384, step)))), own(paint(512, 512, drawShadowFace))];
+  shadows = [own(paint(256, 384, c => drawShadow(c, 256, 384))), [0, 1, 2, 3].map(step => own(paint(256, 384, c => drawShadow(c, 256, 384, step)))), own(paint(512, 512, drawShadowFace)), own(paint(512, 512, drawShadowMantle))];
   return shadows;
 }
 
@@ -577,13 +578,16 @@ class ShadowRush extends Staging {
   constructor(env, spot) {
     super(env, 'shadow_rush');
     this.spot = spot.clone();
-    const [still, runs, near] = shadowMaps();
+    const [still, runs, near, mantle] = shadowMaps();
     this.runs = runs;
+    // Her head, if it has been fetched by now; the painted face if not. It is not exchanged half way.
+    this.head = takeHead();
+    if (this.head) this.root.add(this.head.root);
     this.body = plane(this.root, still, 1.24, 1.86, { fallback: 0x050606, opacity: .97, y: .93 });
     // Two of itself that have not caught up.
     this.trail = [0, 1].map(() => { const p = plane(this.root, runs[0], 1.24, 1.86, { fallback: 0x050606, opacity: 0, y: .93 }); p.visible = false; return p; });
-    this.face = plane(this.root, near, 1.95, 1.95, { fallback: 0x050606, opacity: 0 });
-    this.face.visible = false; this.face.renderOrder = 6; this.face.material.depthTest = false; this.face.material.fog = false; this.face.material.color.setScalar(1.4);
+    this.face = plane(this.root, this.head ? mantle : near, this.head ? 2.3 : 1.95, this.head ? 2.3 : 1.95, { fallback: 0x050606, opacity: 0 });
+    this.face.visible = false; this.face.renderOrder = 6; this.face.material.depthTest = false; this.face.material.fog = false; this.face.material.color.setScalar(this.head ? 1 : 1.4);
     this.motes = Array.from({ length: 14 }, (_, i) => { const p = plane(this.root, runs[i % 4], .34, .5, { fallback: 0x050606, opacity: 0 }); p.visible = false; p.renderOrder = 7; return p; });
     this.at = spot.clone(); this.anchor = this.at; this.past = [];
     this.stand(this.body, this.at);
@@ -604,6 +608,30 @@ class ShadowRush extends Staging {
     const right = _to.set(-_fwd.z, 0, _fwd.x).normalize();
     card.position.set(from.x + _fwd.x * ahead + right.x * side, from.y + _fwd.y * ahead + up, from.z + _fwd.z * ahead + right.z * side);
     if (camera?.quaternion) card.quaternion.copy(camera.quaternion); else card.rotation.y = Math.atan2(-_fwd.x, -_fwd.z);
+  }
+  // On the running shape: where its head is drawn, a hand's breadth in front of it.
+  carry(frame, distance) {
+    if (!this.head) return;
+    const { root } = this.head, out = outOf(distance) * .8;
+    this.head.show(out, { torch: this.env.torchOn, away: distance, gain: .85 });
+    if (!root.visible) return;
+    const eye = this.eyes(), a = frame * Math.PI / 2, s = this.body.scale.y, tall = 1.86 * s, foot = this.body.position.y - tall / 2;
+    const dx = eye.x - this.at.x, dz = eye.z - this.at.z, whole = Math.hypot(dx, dz) || 1, aside = 9 * Math.sin(a) / 256 * 1.24 * s;
+    root.position.set(this.at.x + dx / whole * .13 + dz / whole * aside, foot + tall * (1 - (62 + 7 * Math.abs(Math.cos(a))) / 384) - .02, this.at.z + dz / whole * .13 - dx / whole * aside);
+    root.rotation.set(-Math.atan2(eye.y - root.position.y, whole), Math.atan2(dx, dz), .10 * Math.sin(a) - .12, 'YXZ');
+    root.scale.setScalar(s); this.head.watch(eye);
+  }
+  eyes() { const { camera, controller } = this.env; return camera?.position || controller.position; }
+  // Before the player's own eyes: as large as the picture is, whatever its shape, but for a very wide view. k: 0 as she arrives, 1 as she goes.
+  confront(k, out, gone = 0) {
+    if (!this.head) return;
+    const { root } = this.head, { camera, reduced, torchOn } = this.env, ahead = .72;
+    const half = Math.tan(THREE.MathUtils.degToRad(Math.min(82, camera?.fov || 68)) / 2) * ahead, room = 2 * Math.min(half, half * (camera?.aspect || 1.6) * 1.12);
+    const size = room * (reduced ? .72 : .94 + .12 * k) / TALL;
+    this.hold(root, ahead, this.shift || 0, this.lifted || 0);
+    root.rotateZ(-.17); root.translateY(.024 * size); root.scale.set(size, size, size * .5);
+    this.head.close = true;
+    this.head.show(out, { gone, torch: torchOn, away: ahead }); this.head.watch(this.eyes());
   }
   strike(look) {
     const { env } = this;
@@ -648,32 +676,42 @@ class ShadowRush extends Staging {
       if (this.runs[frame]) { this.body.material.map = this.runs[frame]; }
       this.body.scale.setScalar(1 + .10 * e); this.stand(this.body, this.at);
       this.trail.forEach((p, i) => { const at = this.past[2 + i * 3]; p.visible = !!at; if (at) { p.material.opacity = .40 - .16 * i; this.stand(p, at); } });
+      this.carry(frame, whole - go);
       env.lamp(1 - .62 * e);
       if (k >= 1) this.strike(look);
       return true;
     }
     if (this.phase === 'payoff') {
-      const hold = env.reduced ? .5 : .46, k = clamp01(this.pt / hold);
+      // A face one knows is given a moment longer than one that is only a fright.
+      const hold = this.head ? .62 : env.reduced ? .5 : .46, k = clamp01(this.pt / hold);
       this.face.visible = true;
-      const shake = env.reduced ? 0 : .016 * (1 - k);
+      const shake = env.reduced ? 0 : (this.head ? .007 : .016) * (1 - k);
+      this.shift = shake * Math.sin(this.pt * 83); this.lifted = shake * Math.cos(this.pt * 97);
+      this.confront(k, env.reduced ? .8 * smooth(this.pt, .15, .42) : .8 + .2 * smooth(this.pt, 0, .12));
       this.hold(this.face, 1.06 - .16 * (env.reduced ? 0 : k), shake * Math.sin(this.pt * 83), shake * Math.cos(this.pt * 97) - .03);
       this.face.scale.setScalar(.94 + .22 * k);
-      this.face.material.opacity = Math.min(1, this.pt / (env.reduced ? .3 : .03)) * (env.reduced ? .8 : 1);
-      env.lamp(env.reduced ? .8 : .38);
+      this.face.material.opacity = Math.min(1, this.pt / (env.reduced ? this.head ? .15 : .3 : .03)) * (env.reduced ? .8 : 1);
+      // The hall stays dark; with her, the lamp in the hand comes back, and stands on her face.
+      env.lamp(env.reduced ? .8 : this.head ? .38 + .30 * smooth(this.pt, .01, .09) : .38);
       if (this.pt >= hold) { this.to('aftermath'); this.cue('settle'); }
       return true;
     }
     // It goes to pieces on you, and past you on both sides.
     const out = .55, k = clamp01(this.pt / out);
-    this.face.material.opacity = (env.reduced ? .8 : 1) * (1 - smooth(this.pt, 0, .16));
-    if (this.pt > .18) this.face.visible = false;
+    // Her head goes first, and the black it looked out of after it: it is never seen by itself.
+    const last = this.head ? .30 : .18;
+    this.face.material.opacity = (env.reduced ? .8 : 1) * (1 - (this.head ? smooth(this.pt, .12, last) : smooth(this.pt, 0, .16)));
+    if (this.pt > last) this.face.visible = false;
+    this.shift = this.lifted = 0;
+    if (env.reduced) this.confront(1, .8 * (1 - smooth(this.pt, 0, .15))); else this.confront(1 + k, 1 - .6 * smooth(this.pt, 0, .18), smooth(this.pt, 0, .18));
     if (!env.reduced) this.motes.forEach((p, i) => {
       const side = i % 2 ? 1 : -1, r = (i * .618) % 1, q = clamp01(k * 1.25 - r * .25);
       p.visible = q > 0 && q < 1; if (!p.visible) return;
       this.hold(p, .98 - .08 * q, side * (.14 + 1.15 * q * (.6 + r)), (r - .5) * .9);
       p.rotateZ(side * (1.1 + 2 * q)); p.scale.set(.5 + 1.4 * q, 1 + 1.6 * q, 1); p.material.opacity = .85 * (1 - q);
     });
-    env.lamp(env.reduced ? 1 : .38 + .62 * smooth(this.pt, .1, out));
+    const low = this.head ? .68 : .38;
+    env.lamp(env.reduced ? 1 : low + (1 - low) * smooth(this.pt, .1, out));
     if (this.pt > out && !this.settled) { this.settled = true; env.lamp(1); for (const p of this.motes) p.visible = false; }
     return this.pt < out + 1.1;
   }
@@ -1561,7 +1599,7 @@ export function buildScareKit() {
   kit.add(figure.root, buildGurney().root, buildWheelchair().root, new CeilingEyes().root);
   plane(kit, paint(8, 8, c => c.fillRect(0, 0, 8, 8)), .1, .1);
   plane(kit, null, .1, .1);
-  const [still, runs, near] = shadowMaps();
-  for (const map of [still, ...runs, near]) plane(kit, map, .1, .1);
+  const [still, runs, near, mantle] = shadowMaps();
+  for (const map of [still, ...runs, near, mantle]) plane(kit, map, .1, .1);
   return kit;
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // All distances are world metres. Trunks start at the same level as the
 // courtyard. A moving observer can see between boughs and behind the cables.
-function verge(which) {
+export function verge(which) {
   const vertices=[],colors=[],uvs=[];
   const v=(...xyz)=>new THREE.Vector3(...xyz);
   let seed=199810;
@@ -107,17 +107,20 @@ function verge(which) {
     }
   }
   if(which==='ground'){
-    line([[-16,-16,-6.4],[5,-14,-6.7],[24,-16,-6.1],[35,7,-6.8]]);
+    // The second floor reaches out to z -20.6 west of x 0.
+    line([[2.2,-16.5,-6.7],[24,-16,-6.1],[35,7,-6.8]]);
     // The consulting rooms reach out to z -19 between x 4.6 and 12.8: no trunk grows through them.
-    for(const [x,z,h] of [[-4,-14,-4],[1.1,-19,-3],[18.6,-16.5,-5],[33,-6,-4],[34,5.8,-3],[41,8,-5]])pine(x,z,h,2.3);
+    for(const [x,z,h] of [[-20,-15.5,-4],[2.4,-21,-3],[18.6,-16.5,-5],[33,-6,-4],[34,5.8,-3],[41,8,-5]])pine(x,z,h,2.3);
   }else if(which==='office'){
-    line([[-7,-10,2.6],[7.2,-9.6,2.8],[21,-13,2.3]]);
+    // West of the corridor windows the floor itself reaches out to z -14.5: nothing grows and no line runs there.
+    line([[1.2,-17,2.6],[8.6,-10.2,2.8],[21,-13,2.3]]);
     // The archive projects beyond the corridor windows. Keep its pine on the far bank.
-    for(const [x,z,h] of [[-2,-8,3.3],[.6,-14,1.65],[9.25,-7.9,3.47],[14,-17,2.26],[18.3,-12.5,4]])pine(x,z,h,2.6);
+    for(const [x,z,h] of [[2.7,-9.6,3.3],[5.6,-16,1.65],[9.25,-7.9,3.47],[14,-17,2.26],[18.3,-12.5,4]])pine(x,z,h,2.6);
   }else{
     // The 8F lift lobby projects beyond the gallery windows. Clear its outer wall with both wires.
     line([[-3,which==='gallery'?14.5:9,2.7],[16,8.5,2.85],[34.7,10,2.37],[51,9,2.8],[68,11,2.2]]);
-    line([[-8,-10,2.1],[8,-9,2.7],[26,-12,2.5],[40.8,-10,2.36],[53.7,-8.9,2.9]]);
+    // On the eighth floor the gallery stands where the first of these poles would be.
+    line([...(which==='gallery'?[]:[[-8,-10,2.1]]),[8,-9,2.7],[26,-12,2.5],[40.8,-10,2.36],[53.7,-8.9,2.9]]);
     for(const [x,z,h] of [[which==='gallery'?4.9:2.8,8,3.9],[10,15,1.9],[17.6,-8,3.6],[5.6,-11,2.42],[13,6.7,3.4],
       [23,9,4],[29,-7.9,3.4],[36,13,2.5],[43.7,-9,3.8],[47,7.6,2.6],[56,13,3.6],[51,-15,1.7]]){
       if(which==='bridge'||x<23)pine(x,z,h,2.9);
@@ -159,6 +162,7 @@ function branchTexture(){
 }
 
 export function windowDepth(root,which){
+  root.userData.grounds=which;
   // Reuse the geometry on return trips. Defer foliage work past the opening.
   if(typeof requestAnimationFrame!=='function')return;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{

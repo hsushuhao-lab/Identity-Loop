@@ -13,7 +13,7 @@ const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js');
 const {installHidingSpots}=await import('../src/art/HidingSpots.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js');
 
-const WANT={first_campus_1f:6,first_campus_2f:3,first_campus_3f:3,first_campus_4f:3,first_campus_5f:10,first_campus_7f:10,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
+const WANT={first_campus_1f:6,first_campus_2f:4,first_campus_3f:3,first_campus_4f:3,first_campus_5f:10,first_campus_7f:10,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
   second_campus_5f:1,phantom_6f:1,b1_dispatch_hub:2,b2_archive:1,ward_service_annex:1};
 const HIDING=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const only=process.argv[2]?.split(',');
@@ -146,8 +146,9 @@ for(const zoneId of Object.keys(WANT)){
       assert.deepEqual(bad,[]);
     });
     check(`${label}: walls, floor and ceiling have no hole to the outside`,()=>{
-      const ray=new THREE.Raycaster(),room=new B(new V(x1,0,z1),new V(x2,(wing.height||3.2)+.1,z2)),near=[];
-      zone.zoneGroup.traverse(o=>{if(o.isMesh&&!/ExteriorCampus|Hillside/.test(chain(o,zone.zoneGroup))&&new B().setFromObject(o).expandByScalar(.6).intersectsBox(room))near.push(o);});
+      const ray=new THREE.Raycaster(),[a1,b1,a2,b2]=wing.through||wing.rect,room=new B(new V(a1,0,b1),new V(a2,(wing.height||3.2)+.1,b2)),near=[]; // over walls of glass one sees the corridor
+      const beyond=[room,...(wing.mass||[]).map(([a,b,c,d])=>new B(new V(a,0,b),new V(c,3.3,d)))]; // and over a parapet the building behind it
+      zone.zoneGroup.traverse(o=>{if(!o.isMesh||/ExteriorCampus|Hillside/.test(chain(o,zone.zoneGroup)))return;const box=new B().setFromObject(o).expandByScalar(.6);if(beyond.some(part=>box.intersectsBox(part)))near.push(o);});
       const spots=walk.list.filter(([x,z])=>x>x1+.3&&x<x2-.3&&z>z1+.3&&z<z2-.3),every=Math.max(1,Math.floor(spots.length/12));
       for(const spot of spots.filter((_,i)=>i%every===0))for(let a=0;a<36;a++)for(const pitch of [-.45,0,.28,.8]){
         const way=new V(Math.sin(a*Math.PI/18)*Math.cos(pitch),Math.sin(pitch),Math.cos(a*Math.PI/18)*Math.cos(pitch));
@@ -165,8 +166,8 @@ for(const zoneId of Object.keys(WANT)){
       const o=wing.openings[0];
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});assert(wing.group.visible);
       showWings(zone,{x:o.corridor[0],y:1.7,z:o.corridor[2]});assert(wing.group.visible);
-      // Behind it; a room with doors at both ends is hidden from beside it.
-      const away=o.outer+o.inside*300,ends=wing.openings.some(q=>q.axis===o.axis&&q.inside!==o.inside),aside=300;showWings(zone,(o.axis==='x')!==ends?{x:ends?(x1+x2)/2:o.center,y:1.7,z:ends?aside:away}:{x:ends?aside:away,y:1.7,z:ends?(z1+z2)/2:o.center});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible));
+      const away=o.outer+o.inside*300,both=wing.openings.some(q=>q.axis===o.axis&&q.inside!==o.inside); // doors on two sides: look from beside them
+      showWings(zone,o.axis==='x'?both?{x:o.center+300,y:1.7,z:wing.point[2]}:{x:o.center,y:1.7,z:away}:both?{x:wing.point[0],y:1.7,z:o.center+300}:{x:away,y:1.7,z:o.center});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible));
       let draws=0,triangles=0;wing.group.traverse(m=>{if(m.isMesh){draws++;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
       assert(draws<=75&&triangles<60000,`${draws} draws, ${Math.round(triangles)} triangles`);
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});

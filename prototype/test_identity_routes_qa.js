@@ -91,7 +91,7 @@ for(const identity of Object.keys(expected)){
 console.log('PASS M1 regression: starts outside locked 316; physical entry starts handoff, which completes only after log/HIS/key-card');
 
 const guardSource=readFileSync(new URL('./src/world/zones/FirstCampus1F.js',import.meta.url),'utf8');
-assert.match(guardSource,/reflectionFrame\.position\.set\(-11\.35,1\.92,7\.76\)/);
+assert.match(guardSource,/reflectionFrame\.position\.set\(-15\.76,1\.92,-4\.35\)/,'on the wall beside the guard, not on his desk');
 assert.match(guardSource,/new THREE\.PlaneGeometry\(2\.52,1\.62\)/);
 assert.match(guardSource,/id:'IDENTITY_GUARD_PHONE'/);
 assert.match(guardSource,/OldGuardPost_DeskPhone_Handset/);
@@ -315,9 +315,9 @@ for(const [identity,route] of Object.entries(expected))for(const step of route.s
 const identityPanelSource=readFileSync(new URL('./src/ui/IdentityLoopPanel.js',import.meta.url),'utf8');
 assert.match(identityPanelSource,/new SignOutPanel\(/);
 const signOutSource=readFileSync(new URL('./src/ui/SignOutPanel.js',import.meta.url),'utf8');
-assert.doesNotMatch(signOutSource,/type:'radio'/,'no list of four names to pick from');assert.match(signOutSource,/NAME_TYPE\[i\]/);
-assert.doesNotMatch(identityPanelSource+signOutSource,/type[:=]\s*'text'/,'a name is set in type, no keyboard needed');
-assert.match(SIGN_OUT_TEXT.brief.join(''),/手、紀錄、人/);
+assert.doesNotMatch(signOutSource,/type:'radio'/,'no list of four names to pick from');assert.match(signOutSource,/PLACES\.map\(place=>this\.placeButton\(place\)\)/,'it asks where, not who');
+assert.doesNotMatch(identityPanelSource+signOutSource,/type[:=]\s*'text'/,'nothing has to be typed');
+assert.equal(SIGN_OUT_TEXT.where,'02:17，你在哪裡？');assert.equal(SIGN_OUT_TEXT.brief,undefined,'no instructions are needed');
 assert.equal(SIGN_OUT_TEXT.sign,'簽名');
 assert.deepEqual(CANDIDATES.map(c=>c.name+c.id).sort(),Object.values(IDENTITY_PROFILES).map(p=>p.name+p.employeeId).sort());
 const level3Source=readFileSync(new URL('./src/world/Level3FBlockout.js',import.meta.url),'utf8');

@@ -31,20 +31,20 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'4f_ot_cupboard',...cupboard('材料櫃','wood'),x:16.6,z:-9.75,yaw:Math.PI}
   ],
   first_campus_2f:[
-    {id:'2f_gurney',kind:'gurney',x:-3,z:2.9,yaw:Math.PI},
+    {id:'2f_gurney',kind:'gurney',x:-.62,z:-12.2,yaw:-Math.PI/2},
     {id:'2f_locker',kind:'locker',x:-15.58,z:7.5,yaw:Math.PI/2},
-    {id:'2f_curtain',kind:'curtain',x:-18.8,z:-1.66,yaw:0},
+    {id:'2f_curtain',kind:'curtain',x:-22.8,z:-3.66,yaw:0},
     {id:'2f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
-    {id:'2f_xray_curtain',kind:'curtain',x:-11.08,z:-9.15,yaw:0,wing:true},
+    {id:'2f_xray_curtain',kind:'curtain',x:-13.08,z:-20.15,yaw:0,wing:true},
     {id:'2f_observation_locker',kind:'locker',x:16.55,z:-6.9,yaw:Math.PI/2,wing:true}
   ],
   first_campus_3f:[
     {id:'3f_locker',kind:'locker',x:12.5,z:-1.68,yaw:0},
     {id:'3f_gurney',kind:'gurney',x:11.55,z:1.9,yaw:Math.PI},
-    {id:'3f_curtain',kind:'curtain',x:-11.38,z:2.1,yaw:Math.PI/2},
+    {id:'3f_curtain',kind:'curtain',x:-15.38,z:-12.6,yaw:Math.PI/2},
     {id:'3f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
-    {id:'3f_library_locker',kind:'locker',x:-12.55,z:-6.3,yaw:-Math.PI/2,wing:true},
-    {id:'3f_reading_cupboard',...cupboard('報紙櫃','wood'),x:-28.3,z:2.95,yaw:Math.PI}
+    {id:'3f_library_locker',kind:'locker',x:-16.55,z:-6.3,yaw:-Math.PI/2,wing:true},
+    {id:'3f_reading_cupboard',...cupboard('報紙櫃','wood'),x:-32.3,z:2.95,yaw:Math.PI}
   ],
   first_campus_5f:[
     {id:'t5_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
@@ -67,8 +67,8 @@ export const HIDING_SPOTS=Object.freeze({
   // Floors whose only hiding places are in the added rooms.
   first_campus_1f:[{id:'1f_kitchen_locker',...cupboard('員工鐵櫃','enamel'),x:26.17,z:16.27,yaw:Math.PI}],
   first_campus_8f:[
-    {id:'8f_hall_curtain',kind:'curtain',x:-13.25,z:-11.35,yaw:0,wing:true},
-    {id:'8f_garden_shed',...cupboard('園藝工具櫃','green'),x:-22.3,z:12.67,yaw:Math.PI}
+    {id:'8f_hall_curtain',kind:'curtain',x:-10.45,z:-20.25,yaw:0,wing:true},
+    {id:'8f_garden_shed',...cupboard('園藝工具櫃','green'),x:-25.3,z:3.37,yaw:Math.PI}
   ],
   second_campus_1f:[
     {id:'s1_shuttle_locker',kind:'locker',x:64.85,z:-4.87,yaw:0,wing:true},

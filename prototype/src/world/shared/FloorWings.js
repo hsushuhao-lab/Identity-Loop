@@ -10,6 +10,7 @@
 //     glazed:['east'],                            // sides with a window band instead of masonry
 //     sign:{title:'放射科',code:'',subtitle:''},   // plaque over the first opening, corridor side
 //     parapet:['south'], sky:map,                 // open air: a wall to lean on, and a printed night all round
+//     mass:[[x1,z1,x2,z2],...],                   // what of the building stands beyond a parapet: no night in front of it
 //     floor:'floorTile', dado:0x4f6b60,           // painted lower wall, null for none
 //     lamps:[{x,z,color,power,reach}],            // real lights (few!); tubes are drawn for tubes:[[x,z,turned]]
 //     blind:{east:[z,...],south:[x,...]},          // doors that never open, painted on: no skirting across them
@@ -243,7 +244,7 @@ export function addWing(zone,spec){
   const wing={id,name,rect,height,open:!!sky,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
   const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
   gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
-  if(sky)nightSky(group,sky,rect,parapet);else gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
+  if(sky)nightSky(group,sky,rect,parapet,spec.mass||[]);else gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
 
   const holes={north:[],south:[],west:[],east:[]},cuts={north:[],south:[],west:[],east:[]};
   for(const [nth,opening] of openings.entries()){
@@ -387,7 +388,7 @@ export function addWing(zone,spec){
   };
   furnish?.(wing);
   if(sx||sz)move(wing,sx,sz,zone.colliders.slice(firstBox));
-  wing.through=spec.through||null;
+  wing.through=spec.through||null;wing.mass=(spec.mass||[]).map(([a,b,c,d])=>spec.shift?[a+spec.shift[0],b+spec.shift[1],c+spec.shift[0],d+spec.shift[1]]:[a,b,c,d]);
   (zone.wings??=[]).push(wing);
   const first=wing.openings[0];
   if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...wing.rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
@@ -487,13 +488,14 @@ const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.m
 // The night over a room without a ceiling: a dome, seen from close to its middle. The map runs
 // once round from west to west, and from 40 degrees below the horizon to straight overhead.
 // What would stand inside the building, below its roof, is left out.
-function nightSky(group,map,[x1,z1,x2,z2],parapet){
+function nightSky(group,map,[x1,z1,x2,z2],parapet,mass){
   const R=17,cx=(x1+x2)/2,cz=(z1+z2)/2,cy=1.6,low=-40,turns=56,rows=46,position=[],uv=[];
   const at=(i,j)=>{const a=i/turns*Math.PI*2,e=(low+(90-low)*j/rows)*Math.PI/180;return [cx+R*Math.cos(e)*Math.sin(a),cy+R*Math.sin(e),cz+R*Math.cos(e)*Math.cos(a)];};
   const shut=side=>!parapet.includes(side),inX=x=>(x>x1-.3||shut('west'))&&(x<x2+.3||shut('east')),inZ=z=>(z>z1-.3||shut('north'))&&(z<z2+.3||shut('south'));
   const masonry=([x,y,z])=>y<3.5&&(shut('north')&&z<z1+.1&&inX(x)||shut('south')&&z>z2-.1&&inX(x)||shut('east')&&x>x2-.1&&inZ(z)||shut('west')&&x<x1+.1&&inZ(z));
+  const behind=([x,y,z])=>y<3.5&&mass.some(([a,b,c,d])=>x>a&&x<c&&z>b&&z<d);
   for(let j=0;j<rows;j++)for(let i=0;i<turns;i++)for(const corners of [[[i,j],[i,j+1],[i+1,j+1]],[[i,j],[i+1,j+1],[i+1,j]]]){
-    const points=corners.map(c=>at(...c));if(points.some(masonry))continue;
+    const points=corners.map(c=>at(...c));if(points.some(masonry)||points.every(behind))continue;
     points.forEach((p,k)=>{position.push(...p);uv.push(corners[k][0]/turns,corners[k][1]/rows);});
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();

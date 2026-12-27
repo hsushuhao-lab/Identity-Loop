@@ -1,5 +1,5 @@
-// The M9 sign-out: rules, the five solvability checks of revision-notes.md 4.4,
-// what each round changes, the save, and older saves. Pure Node.
+// The M9 sign-out: two questions and a signature. The rules, that every shift can be closed whatever was
+// chosen and lost in it, what each round changes, the save, and older saves. Pure Node.
 //   node --max-old-space-size=1024 scripts/test-sign-out.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,12 +7,12 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {IdentityManager,IDENTITY_STORAGE_KEY} from '../src/core/IdentityManager.js';
 import {
-  CANDIDATES,CASE_NOTES,CATEGORIES,DRAFTS,MAX_FAILED_PINS,PLACES,POSITION_PHRASES,SIGN_OUT_TEXT,STRUCK_NOTES,WRONG_NAME_LINES,
-  addScar,badgeRadical,candidate,exhaustedPages,greetingFor,judgePins,judgePlaces,lastWrongName,noteById,noteText,notesFor,pinProblem,prepareSignOut,
+  CANDIDATES,CASE_NOTES,CATEGORIES,DRAFTS,PLACES,SIGN_OUT_TEXT,STRUCK_NOTES,WRONG_NAME_LINES,
+  addScar,badgeRadical,candidate,clockAt,greetingFor,judgePlace,lastWrongName,noteById,noteText,notesFor,pinProblem,prepareSignOut,proofNotes,
   recordNote,requiredNotes,scratchNote,scratchedText,settledIdentities,shiftRound,shortNotes,stillPossible,stalkerScratches,wrongNamePages,
-  NAME_TYPE,OFFERED,STAFF,clockAt,offeredNotes
+  NAME_TYPE,STAFF
 } from '../src/story/CaseNotes.js';
-import {GAPS,ODD_POINTS,asTerminal,judgeWhy,oddSoFar} from '../src/story/OddPoints.js';
+import {ODD_POINTS,asTerminal,judgeWhy,oddSoFar} from '../src/story/OddPoints.js';
 import {stalkerScratches as encounterScratches} from '../src/story/StalkerEncounters.js';
 
 const IDENTITIES=['ZHANG','LI','ZHOU','CHEN'];
@@ -26,21 +26,19 @@ function shift(identity,{ends=[],last=null,storage=store(),atM9=true}={}){
   return manager;
 }
 const note=(fits,extra={})=>({id:'x',fits:[...fits],scratched:false,...extra});
-const truth=identity=>Object.fromEntries(GAPS.map(g=>[g,ODD_POINTS[identity].gaps[g].items[0]]));
-const pins=(hand,record,person)=>({hand:hand&&note(hand),record:record&&note(record),person:person&&note(person)});
 // Every note a player could hold at the terminal, conditions met.
 function everyNote(identity,options={}){
   const manager=shift(identity,options);
   for(const item of CASE_NOTES[identity])recordNote(manager,item.id,item.text.includes('{拍攝內容}')?{拍攝內容:'一面牆'}:null);
   return {manager,notes:notesFor(manager)};
 }
-function solutions(identity,notes,round=2){
-  const usable=cat=>notes.filter(item=>item.cat===cat&&!pinProblem(item));
-  const found=[];
-  for(const hand of usable('hand'))for(const record of usable('record'))for(const person of usable('person'))
-    if(judgePins({trueId:identity,name:candidate(identity).name,why:truth(identity),pins:{hand,record,person},round}).ok)found.push([hand,record,person]);
+// Three notes, one of each kind, that leave the player and nobody else.
+function solutions(identity,notes){
+  const usable=cat=>notes.filter(item=>item.cat===cat&&!pinProblem(item)),self=candidate(identity).key,found=[];
+  for(const hand of usable('hand'))for(const record of usable('record'))for(const person of usable('person')){const left=stillPossible({hand,record,person});if(left.length===1&&left[0]===self)found.push([hand,record,person]);}
   return found;
 }
+const placeOf=who=>PLACES.find(place=>place.who===candidate(who).key).id;
 
 test('the notes, the drafts and the wording match the documents',()=>{
   const script=fileURLToPath(new URL('./check-case-notes.mjs',import.meta.url));
@@ -68,76 +66,42 @@ test('the checker notices a changed note, a changed draft and a missing row',asy
   rmSync(dir,{recursive:true});
 });
 
-test('judgePins: every answer the terminal can give',()=>{
-  const why=truth('ZHANG');
-  const judge=(name,set,extra={})=>judgePins({trueId:'ZHANG',name,pins:set,why,round:2,...extra});
-  // Gaps come first, all of them, and cost nothing.
-  for(const [name,set,story,slots] of [['',pins(),{},['name','hand','record','person','why']],['張守恆',pins('ZC','ZL'),why,['person']],['',pins('Z','ZL','ZC'),why,['name']],
-    ['張守恆',pins('Z','Z','Z'),{...why,did:null},['why']]]){
-    const answer=judge(name,set,{why:story});
-    assert.deepEqual([answer.ok,answer.code,answer.line,answer.slots,answer.scar,answer.failedPins],[false,'EMPTY','還有空格。',slots,false,0]);
+test('two presses and a signature: every place and every reason, on every route',()=>{
+  assert.equal(PLACES.length,4);assert.equal(new Set(PLACES.map(place=>place.who)).size,4);
+  for(const identity of IDENTITIES){
+    const {manager}=everyNote(identity),proof=proofNotes(manager),me=candidate(identity);
+    for(const place of PLACES){
+      const answer=judgePlace({trueId:identity,place:place.id,proof}),who=candidate(place.who);
+      if(who===me){assert.deepEqual([answer.ok,answer.line,answer.against],[true,`${place.label}。那個人是${me.name}。`,null],'the name is printed, nobody has to give it');continue;}
+      assert.equal(answer.ok,false);assert.equal(answer.person,who);
+      // It says what speaks against it and which note to read again; not the right place, and no name at all.
+      assert(answer.line.startsWith(WRONG_NAME_LINES[who.key][1])&&answer.against&&answer.line.endsWith(`再看一次「${answer.against.source}」。`),answer.line);
+      assert(proof.includes(answer.against)&&!answer.against.fits.includes(who.key),identity+': the note it points at speaks against '+who.name);
+      assert(!CANDIDATES.some(c=>answer.line.includes(c.name))&&!answer.line.includes(PLACES.find(p=>p.who===me.key).label));
+    }
+    const {answers}=ODD_POINTS[identity];
+    assert.equal(answers.length,3);assert.deepEqual(judgeWhy(identity,answers[0].text),{ok:true,line:''});
+    for(const {text,reply} of answers.slice(1)){assert.deepEqual(judgeWhy(identity,text),{ok:false,line:reply});assert(reply.length>=8&&reply.length<=34&&!reply.includes(answers[0].text),reply);}
+    assert.equal(judgeWhy(identity,'別的').ok,false);
   }
-  assert.deepEqual(judge('張守恆',{...pins('ZC','ZL','ZC'),record:note('ZL',{scratched:true})}).slots,['record'],'a scraped note fills nothing');
-  // A name of nobody, of somebody else in the house, and one that is closed: told apart, without a price.
-  for(const [name,code,line,settled] of [['張承恆','NO_SUCH','名錄上沒有「張承恆」這個人。',[]],['林婉真','OFF_DUTY','林婉真。今晚有來，不過不是值班醫師。',[]],['陳柏勳','SETTLED','陳柏勳。這一格已經結清。簿子上今晚沒有他。',['LI','CHEN']]]){
-    const answer=judge(name,pins('Z','Z','Z'),{settled});
-    assert.deepEqual([answer.code,answer.line,answer.slots,answer.scar,answer.failedPins],[code,line,['name'],false,0]);
-  }
-  // Common to all four: refused without a price.
-  const common=judge('張守恆',pins('ZLWC','ZL','ZC'));
-  assert.deepEqual([common.code,common.line,common.slots,common.scar,common.failedPins],['COMMON',SIGN_OUT_TEXT.common,['hand'],false,0]);
-  // A note about somebody other than the name on the slip: whichever of the two is wrong is not said.
-  const other=judge('張守恆',{...pins('ZC','C','L'),record:note('C',{source:'急診紀錄'})});
-  assert.deepEqual([other.code,other.line,other.slots,other.scar,other.failedPins,other.exhausted],['NOT_HIS','你簽的是張守恆。「急診紀錄」這一條，說的不是他。',['record','person'],true,1,false]);
-  assert.equal(judge('李承禮',pins('ZC','ZL','ZL')).line.startsWith('你簽的是李承禮。'),true);
-  assert.deepEqual(judge('張守恆',{...pins('ZC','ZL','Z'),person:note('')}).slots,['person'],'a note about nobody is not his either');
-  // Three notes that also fit one other person: where that person stood, never the name.
-  for(const [key,phrase] of Object.entries({L:'站在配電盤前的那個人',W:'櫃台前要鑰匙的那個人',C:'後走廊口夾著白袍的那個人'})){
-    const answer=judge('張守恆',pins('Z'+key,'Z'+key,'Z'+key));
-    assert.deepEqual([answer.code,answer.line,answer.hint,answer.other,answer.scar,answer.slots.length],['NOT_ALONE',`這三條放在一起，${phrase}也說得通。`,null,key,true,3]);
-  }
-  assert.equal(judge('陳柏勳',pins('ZC','ZC','ZC')).line,'這三條放在一起，躺在 409-A 的那個人也說得通。');
-  assert.equal(judge('張守恆',pins('ZWC','ZWC','ZWC')).other,'W','the first of Z, L, W, C is named');
-  // The second time it points at the loosest of the three.
-  const again=judge('張守恆',{...pins('ZC','ZWC','ZC'),record:note('ZWC',{source:'門禁'})},{failedPins:1});
-  assert.deepEqual([again.hint,again.slots],['再讀一次「門禁」。',['record']]);
-  // Notes that hold for somebody else: the name is refused with what that person did at 02:17.
-  const wrong=judge('陳柏勳',pins('C','ZC','C'));
-  assert.deepEqual([wrong.code,wrong.line,wrong.slots,wrong.held],['NOT_HIM',WRONG_NAME_LINES.C.join(''),['name'],false]);
-  // Name and notes hold, the sentence does not: how many gaps, and one hint; what was right is kept.
-  for(const [story,count,first] of [[{...why,who:'王世榮'},1,'who'],[{...why,what:'交班簿',did:'忘在 408'},2,'what'],[{who:'王世榮',what:'交班簿',did:'忘在 408'},3,'who']]){
-    const answer=judge('張守恆',pins('ZC','ZL','ZC'),{why:story});
-    assert.deepEqual([answer.code,answer.held,answer.line,answer.hint,answer.slots,answer.gaps.length],['WHY',true,['','有一格不對。','有兩格不對。','三格都不對。'][count],ODD_POINTS.ZHANG.gaps[first].clue,['why'],count]);
-  }
-  // It holds: together only one person is left, though no note is his alone.
-  const good=judge('張守恆',pins('ZC','ZL','ZC'));
-  assert.deepEqual([good.ok,good.code,good.line,good.scar,good.failedPins,good.held],[true,'OK',null,false,0,true]);
-  // Every refusal takes a minute. At 04:09 it is over, whichever kind it is, and whose name stands there is known.
-  assert.deepEqual([0,1,2,3,4,9].map(clockAt),['04:05','04:06','04:07','04:08','04:09','04:09']);
-  for(const [name,set,story,signed] of [['張守恆',pins('ZC','C','ZC'),why,'ZHANG'],['李承禮',pins('ZL','ZL','ZL'),why,'LI'],['張守恆',pins('ZC','ZL','ZC'),{...why,who:'王世榮'},'ZHANG']]){
-    assert.equal(judge(name,set,{why:story,failedPins:2}).exhausted,false);
-    const last=judge(name,set,{why:story,failedPins:3});
-    assert.deepEqual([last.exhausted,last.failedPins,last.scar,last.signed],[true,MAX_FAILED_PINS,true,signed]);
-  }
-  assert.throws(()=>judgePins({trueId:'nobody',name:'張守恆',pins:pins('Z','Z','Z')}));
+  // A place of somebody whose shift is closed already.
+  const closed=judgePlace({trueId:'ZHANG',place:placeOf('LI'),settled:['LI']});
+  assert.deepEqual([closed.ok,closed.code,closed.line],[false,'SETTLED','李承禮。這一格已經結清。簿子上今晚沒有他。']);
+  assert.throws(()=>judgePlace({trueId:'nobody',place:'panel'}));assert.throws(()=>judgePlace({trueId:'ZHANG',place:'nowhere'}));
+  // A wrong answer takes a minute, and it never gets to be 04:09.
+  assert.deepEqual([0,1,2,3,4,9].map(clockAt),['04:05','04:06','04:07','04:08','04:08','04:08']);
 });
 
-test('nothing on the slip gives the answer away',()=>{
-  // Ten people are set in type, not four, and every doctor can be put together.
-  assert.equal(STAFF.length,10);for(const c of CANDIDATES)for(const [i,ch] of [...c.name].entries())assert(NAME_TYPE[i].includes(ch));
-  for(const tray of NAME_TYPE)assert(tray.length>=8&&new Set(tray).size===tray.length);
+test('nothing on the screen gives the answer away, and nobody is asked for a name',()=>{
   for(const identity of IDENTITIES){
     const odd=ODD_POINTS[identity];
-    for(const gap of GAPS){
-      const {items,clue}=odd.gaps[gap];assert.equal(items.length,4);
-      assert(!clue.includes(items[0]),identity+' the hint is the answer: '+clue);
-      assert(!CANDIDATES.some(c=>[...items,clue].some(text=>text.includes(c.name))),identity+' names a doctor');
-    }
-    for(const text of [odd.ask,...odd.facts.map(f=>f.text)])assert(!CANDIDATES.some(c=>text.includes(c.name))&&!asTerminal(text).includes('我'),text);
-    // One combination in sixty-four.
-    let right=0;for(const who of odd.gaps.who.items)for(const what of odd.gaps.what.items)for(const did of odd.gaps.did.items)if(!judgeWhy(identity,{who,what,did}).length)right++;
-    assert.equal(right,1);
+    for(const text of [odd.ask,...odd.facts.map(f=>f.text),...odd.answers.flatMap(a=>[a.text,a.reply])])assert(!CANDIDATES.some(c=>text.includes(c.name)),identity+' names a doctor: '+text);
+    for(const text of [odd.ask,...odd.facts.map(f=>f.text)])assert(!asTerminal(text).includes('我'),text);
+    for(const {reply} of odd.answers)assert(!reply.includes('我'),'the terminal speaks to the player: '+reply);
   }
+  for(const text of [SIGN_OUT_TEXT.where,...PLACES.map(place=>place.label)])assert(!CANDIDATES.some(c=>text.includes(c.name)));
+  // The type for the loudspeaker (NameCall.js) still has everybody in the house.
+  assert.equal(STAFF.length,10);for(const c of CANDIDATES)for(const [i,ch] of [...c.name].entries())assert(NAME_TYPE[i].includes(ch));
 });
 
 test('what does not add up is told when it has been seen, with its reason on the way',()=>{
@@ -151,75 +115,55 @@ test('what does not add up is told when it has been seen, with its reason on the
   }
 });
 
-test('4.4: every route stays solvable in all five cases',t=>{
+test('every route stays solvable, whatever was chosen and whatever he took',t=>{
   for(const identity of IDENTITIES){
     const {notes}=everyNote(identity,{ends:IDENTITIES.filter(id=>id!==identity).slice(0,1)});
     assert.equal(notes.length,CASE_NOTES[identity].length);
-    const without=(...ids)=>notes.filter(item=>!ids.includes(item.id));
-    const conditional=CASE_NOTES[identity].filter(item=>item.needsFlag).map(item=>item.id);
-    const all=solutions(identity,notes);
-    assert(all.length>=3,identity+' (1) fewer than three ways through');
-    const counts={
-      scraped:solutions(identity,without(STRUCK_NOTES.scraped[identity])).length,
-      answered:solutions(identity,without(STRUCK_NOTES.answered[identity])).length,
-      conditional:solutions(identity,without(...conditional)).length,
-      everything:solutions(identity,without(STRUCK_NOTES.scraped[identity],STRUCK_NOTES.answered[identity],...conditional)).length
-    };
-    assert(counts.scraped>=1,identity+' (2) needs the note scraped off in round 3');
-    assert(counts.answered>=1,identity+' (3) needs the note struck out in round 1');
-    assert(counts.conditional>=1,identity+' (4) needs a conditional note');
-    assert(counts.everything>=1,identity+' needs one of the notes that can be lost together');
-    // (5) One note about him alone and two that fit everybody never pass.
-    for(const single of notes.filter(item=>item.fits.length===1))for(const slot of CATEGORIES.map(cat=>cat.id)){
-      const set={hand:note('ZLWC'),record:note('ZLWC'),person:note('ZLWC'),[slot]:single};
-      assert.equal(judgePins({trueId:identity,name:candidate(identity).name,why:truth(identity),pins:set,round:2}).ok,false,identity+' (5) '+single.id);
-    }
+    const without=(...ids)=>notes.filter(item=>!ids.includes(item.id)),conditional=CASE_NOTES[identity].filter(item=>item.needsFlag).map(item=>item.id);
+    const all=solutions(identity,notes);assert(all.length>=3,identity+' (1) fewer than three ways through');
+    const counts={scraped:solutions(identity,without(STRUCK_NOTES.scraped[identity])).length,answered:solutions(identity,without(STRUCK_NOTES.answered[identity])).length,
+      conditional:solutions(identity,without(...conditional)).length,everything:solutions(identity,without(STRUCK_NOTES.scraped[identity],STRUCK_NOTES.answered[identity],...conditional)).length};
+    for(const [what,n] of Object.entries(counts))assert(n>=1,identity+' needs what can be lost: '+what);
     for(const set of all)assert(set.every(item=>item.fits.length<4));
     t.diagnostic(`${identity}: ${all.length} ways, without scraped ${counts.scraped}, without struck ${counts.answered}, no conditional ${counts.conditional}, all lost ${counts.everything}`);
   }
 });
 
-test('among what the terminal offers are six notes of which any three leave only the player',()=>{
+test('three notes lie beside the questions by themselves: tonight\'s, one of each kind, and together only the player',()=>{
   for(const identity of IDENTITIES)for(const lost of [[],[STRUCK_NOTES.scraped[identity]],[STRUCK_NOTES.answered[identity]],CASE_NOTES[identity].filter(item=>item.needsFlag).map(item=>item.id),
     [STRUCK_NOTES.scraped[identity],STRUCK_NOTES.answered[identity],...CASE_NOTES[identity].filter(item=>item.needsFlag).map(item=>item.id)]]){
-    const {manager}=everyNote(identity);
-    for(const id of lost)scratchNote(manager,id);
-    const shown=shortNotes(manager),of=cat=>shown.filter(item=>item.cat===cat);
-    assert(shown.length<=6&&shown.every(item=>!lost.includes(item.id)),identity);
-    for(const {id} of CATEGORIES)assert(of(id).length>=1&&of(id).length<=2,identity+' '+id);
-    let choices=0;
-    for(const hand of of('hand'))for(const record of of('record'))for(const person of of('person')){
-      choices++;const set={hand,record,person};
-      assert.deepEqual(stillPossible(set),[candidate(identity).key],identity+': '+Object.values(set).map(item=>item.id).join(', '));
-      assert(judgePins({trueId:identity,name:candidate(identity).name,why:truth(identity),pins:set,round:2}).ok);
-    }
-    assert(choices>=1);
-    // It is still for the player to work out: one note alone rarely says it all.
-    assert(shown.filter(item=>item.fits.length>1).length>=shown.length-2,identity+' gives it away at once');
-    assert.equal(stillPossible({}).length,4);
-    // The rest of what is offered has to be read: at most four of a kind, in the order they were found,
-    // and no luck: at least one kind has a note that proves nothing or speaks of somebody else.
-    const offered=offeredNotes(manager),all=notesFor(manager),self=candidate(identity).key;
-    for(const {id} of CATEGORIES){const kind=offered.filter(item=>item.cat===id);assert(kind.length>=Math.min(3,all.filter(item=>item.cat===id&&!item.scratched).length)&&kind.length<=OFFERED,identity+' '+id);}
-    assert(shown.every(item=>offered.some(o=>o.id===item.id))&&offered.every(item=>!item.scratched));
-    assert.deepEqual(offered.map(item=>all.findIndex(a=>a.id===item.id)),offered.map(item=>all.findIndex(a=>a.id===item.id)).sort((a,b)=>offered.find(o=>o.id===all[a].id).cat===offered.find(o=>o.id===all[b].id).cat?a-b:0));
-    assert(offered.filter(item=>!item.fits.includes(self)||item.fits.length===4).length>=2,identity+' every note will do');
-    const through=solutions(identity,offered).length,ways=CATEGORIES.reduce((n,{id})=>n*offered.filter(item=>item.cat===id).length,1);
-    assert(through>=2&&through<=ways*.6,`${identity}: ${through} of ${ways}`);
+    const {manager}=everyNote(identity);for(const id of lost)scratchNote(manager,id);
+    const proof=proofNotes(manager),self=candidate(identity).key;
+    assert.deepEqual(proof.map(item=>item.cat),CATEGORIES.map(cat=>cat.id),identity);
+    assert(proof.every(item=>!lost.includes(item.id)&&!item.scratched&&item.fits.includes(self)));
+    assert.deepEqual(stillPossible(Object.fromEntries(proof.map(item=>[item.cat,item]))),[self],identity+': '+proof.map(item=>item.id));
+    // One of them is about the minute that is asked for.
+    assert(proof.some(item=>/02:1[67]|鞋尖踩上去|鑰匙齒|進梯間/.test(item.source+item.text)),identity+' says nothing about 02:17: '+proof.map(item=>item.text));
+    // Each of the other three is contradicted by a note that can be pointed at.
+    for(const other of CANDIDATES)if(other.key!==self)assert(proof.some(item=>!item.fits.includes(other.key)),identity+' nothing speaks against '+other.name);
+    assert.deepEqual(proofNotes(manager),proof,'the same ones every time the terminal is opened');
+    const shown=shortNotes(manager);assert(shown.length<=6&&shown.every(item=>!lost.includes(item.id)));
   }
+  // A shift with hardly a note still opens: what there is lies there.
+  const bare=shift('ZHOU');bare.runSave.notes=[];assert.deepEqual(proofNotes(bare),[]);
 });
 
-test('each route has a false friend that reads well and is somebody else',()=>{
-  const friend={ZHANG:['ZHANG_M5_WHEEL','ZHANG_M7_BAG_LOG','ZHANG_SECURITY_ZHAO','C'],CHEN:['CHEN_OPEN_WHEEL','CHEN_M7_READER','CHEN_M5_ZHAO','Z'],
-    LI:['LI_M6_COLD_METAL','LI_2117_BOARD','LI_M7_WANG','W'],ZHOU:['ZHOU_M1_RED_THUMB','ZHOU_2117_BOARD','ZHOU_2117_XIE_REPRINT','L']};
-  for(const [identity,[hand,record,person,who]] of Object.entries(friend)){
-    const set={hand:noteById(hand),record:noteById(record),person:noteById(person)};
-    assert(Object.values(set).every(item=>item.fits.includes(who)),identity);
-    for(const name of [identity,who]){
-      const answer=judgePins({trueId:identity,name:candidate(name).name,why:truth(identity),pins:set,round:2});
-      assert(['NOT_HIS','NOT_ALONE','NOT_HIM'].includes(answer.code)&&!answer.held,identity+' '+answer.code);
+test('a wrong signature can be taken back: the same night, everything found still there',()=>{
+  for(const identity of IDENTITIES){
+    const storage=store(),{manager}=everyNote(identity,{storage}),wrong=IDENTITIES.find(id=>id!==identity),before=structuredClone(manager.runSave.notes),steps=[...manager.runSave.completedStoryModules];
+    assert.equal(manager.reopenSignOut(),false,'nothing was signed yet');
+    assert.equal(manager.commitM9(wrong).type,'WRONG_MEMORY_BAD_END');assert.equal(manager.runSave.runEnded,true);
+    // Also after a reload in the middle of the ending.
+    const again=new IdentityManager(storage);assert.equal(again.reopenSignOut(),true);
+    for(const m of [again,new IdentityManager(storage)]){
+      assert.deepEqual([m.currentRouteStep,m.runSave.runEnded,m.runSave.m9CommittedChoice,m.committedM9Result,m.currentIdentity],['M9',false,null,null,identity]);
+      assert.deepEqual(m.runSave.notes,before);assert.deepEqual(m.runSave.completedStoryModules,steps);assert.deepEqual(m.runSave.signOut,{failedPins:0,placed:false});
+      assert.equal(lastWrongName(m),wrong,'he remembers what was signed');assert.equal(m.health.damaged,false);assert.equal(m.health.repaired,false);
     }
+    assert.equal(again.commitM9(identity).type,'GOOD_END');assert.equal(again.reopenSignOut(),false,'the right name stays');
   }
+  // One that ended before, because the evidence was refused, opens as well.
+  const old=shift('LI');assert.equal(old.failM9Evidence().type,'WRONG_MEMORY_BAD_END');assert.equal(old.reopenSignOut(),true);assert.equal(old.currentRouteStep,'M9');
 });
 
 test('the round follows the endings, and each round changes one thing',()=>{
@@ -231,11 +175,6 @@ test('the round follows the endings, and each round changes one thing',()=>{
     manager.metaSave.completedGoodEnds.push('ZHANG');
     assert.equal(shiftRound(manager),round);
   }
-  // Round 1: the first refusal is free but counts; the second costs a scratch.
-  const refused=pins('ZC','ZC','ZC');
-  const answers=round=>[0,1,2,3].map(failedPins=>judgePins({trueId:'ZHANG',name:'張守恆',why:truth('ZHANG'),pins:refused,round,failedPins}));
-  assert.deepEqual(answers(1).map(a=>[a.scar,a.failedPins,a.exhausted]),[[false,1,false],[true,2,false],[true,3,false],[true,4,true]]);
-  for(const round of [2,3,4])assert.deepEqual(answers(round).map(a=>a.scar),[true,true,true,true]);
   // Round 3: the cleanest record is scraped.
   for(const identity of IDENTITIES){
     const ends=IDENTITIES.filter(id=>id!==identity);
@@ -246,12 +185,9 @@ test('the round follows the endings, and each round changes one thing',()=>{
       assert.deepEqual(notesFor(manager).filter(item=>item.scratched).map(item=>item.id),count===2?[STRUCK_NOTES.scraped[identity]]:[]);
     }
   }
-  // Round 4: the four places.
-  const right={'409a':'Z',panel:'L',counter:'W',corridor:'C'};
-  assert.deepEqual(judgePlaces(right),{complete:true,ok:true});
-  assert.deepEqual(judgePlaces({...right,panel:'W',counter:'L'}),{complete:true,ok:false});
-  assert.deepEqual(judgePlaces({...right,panel:undefined}),{complete:false,ok:false});
-  assert.deepEqual(PLACES.map(place=>place.label),['409-A 床上','配電盤前','櫃台前','後走廊口']);
+  // Round 4: three of the four places are closed, by name; the last one is the player's.
+  const last=shift('CHEN',{ends:['ZHANG','LI','ZHOU']}),closed=settledIdentities(last);
+  assert.deepEqual(PLACES.filter(place=>!closed.includes(candidate(place.who).identity)).map(place=>place.who),['C']);
 });
 
 test('notes keep their order, belong to one route and survive a reload',()=>{
@@ -358,10 +294,6 @@ test('the terminal never says which name was right',()=>{
     assert.equal(closed[1].text,`${person.name}。這一格已經結清。簿子上今晚沒有他。`);
     assert.deepEqual(closed.slice(2),pages.slice(3));
   }
-  const pages=exhaustedPages('有一格不對。').map(page=>page.text);
-  assert.deepEqual(pages,['有一格不對。','04:09。佐證不成立，依 22:30 醫囑處理。','印表機吐出來的不是簽退聯。','「我當初也覺得是這個。」']);
-  assert.equal(Object.keys(POSITION_PHRASES).length,4);
-  for(const phrase of Object.values(POSITION_PHRASES))assert(!CANDIDATES.some(c=>phrase.includes(c.name)));
   assert.equal(DRAFTS.length,4);
 });
 

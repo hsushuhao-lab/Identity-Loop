@@ -8,8 +8,8 @@ export const NIGHT_DEPTH = {
     fill: .40, sky: 0xa9c2bd, ground: 0x8a7658,
     task: { name: 'OldGuardPost_WarmTaskLight', tone: 0xffc084, intensity: .74 },
     lamps: [
-      { guide: true, at: [-7, 3.85, 0], target: [-9.6, 1.08, 2.8], tone: 0xffdaaa, intensity: 5.9, size: [3.3, 1.3] },
-      { at: [-8.6, 3.84, -2.3], tone: 0xffe0ae, intensity: 8.4, size: [2.3, 2.3] },
+      { guide: true, at: [-8.6, 3.85, -5.4], target: [-11, 1.08, -4.6], tone: 0xffdaaa, intensity: 5.9, size: [3.3, 1.3] },
+      { at: [-8, 3.84, 1.7], tone: 0xffe0ae, intensity: 8.4, size: [2.3, 2.3] },
       { at: [2, 3.85, -3], target: [2, 1.12, -.5], tone: 0xdbe6e2, intensity: 6.4, size: [4.2, 1.6] },
       { at: [3, 3.8, 4.35], target: [3, 1.3, 6.4], tone: 0xffd9a0, intensity: 9.5, size: [8.6, .62] },
       { at: [12, 3.85, 0], tone: 0xf0e2c2, intensity: 6.2, size: [4.2, 1.6] }
@@ -19,7 +19,7 @@ export const NIGHT_DEPTH = {
   first_campus_2f: {
     fill: .40, sky: 0x86afb3, ground: 0x69705d,
     lamps: [
-      { at: [-8, 3.05, 0], tone: 0xc6d8da, intensity: 3.65, size: [2.05, .95] },
+      { at: [-8, 3.05, -2.8], tone: 0xc6d8da, intensity: 3.65, size: [2.05, .95] },
       { at: [0, 3.05, 0], tone: 0x789c9c, intensity: 1.25, size: [1.75, .85] },
       { passing: true, at: [8, 3.05, 0], tone: 0xd2e1e3, intensity: 4.35, size: [2.1, .95] },
       { at: [16, 3.05, 0], tone: 0xb5c9cc, intensity: 2.65, size: [1.75, .85] },
@@ -33,7 +33,7 @@ export const NIGHT_DEPTH = {
   first_campus_3f: {
     fill: .39, sky: 0x94bfc1, ground: 0x716757,
     lamps: [
-      { at: [-8, 2.99, 0], tone: 0xc3d2d6, intensity: 2.2, size: [2.7, .85] },
+      { at: [-8, 3.05, 2.5], tone: 0xc3d2d6, intensity: 2.2, size: [2.7, .85] },
       { at: [2.5, 3.05, 0], tone: 0xa0c9ce, intensity: 3.5, size: [1.45, .61] },
       { at: [14, 3.05, 0], tone: 0xb0cacc, intensity: 1.5, size: [1.3, .57] },
       { at: [8, 3.01, 5.5], tone: 0xf3d2a7, intensity: 2.55, size: [1.28, .66] },
@@ -56,7 +56,9 @@ export const NIGHT_DEPTH = {
   first_campus_8f: {
     fill: .39, sky: 0xb7c4cd, ground: 0x9a8775,
     lamps: [
-      { at: [-8, 3.05, 0], target: [-10.8, 1.46, 0], tone: 0xd9e2e4, intensity: 4.1, size: [2.2, .91] },
+      { at: [-15.4, 3.05, -8.8], target: [-18.7, 1.5, -8.8], tone: 0xd9e2e4, intensity: 4.4, size: [2.2, .91] },
+      { at: [-8.2, 3.05, -9.2], tone: 0xd9d6c4, intensity: 3.4, size: [2.2, .91] },
+      { at: [-11, 3.05, 4.5], tone: 0xd6e0dc, intensity: 3.2, size: [2.0, .8] },
       { guide: true, passing: true, at: [-2, 3.05, 0], target: [-1.57, 1.34, 1.45], tone: 0xffcf92, intensity: 4.6, size: [1.65, .9] }
     ],
     haze: [{ at: [-2, 3.08, 0], color: 0xffe0b0, drop: 1.65, width: 1.25, amount: .085 }]

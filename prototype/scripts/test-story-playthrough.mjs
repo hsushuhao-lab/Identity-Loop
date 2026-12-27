@@ -441,11 +441,11 @@ try{
   assert.equal((await snap()).memory.proofs.identity,true);
   assert.equal((await snap()).memory.proofs.time,true);
   await load('first_campus_1f','m5_1f_lobby_entrance');
-  await shot('m7-1f-guard-post',null,null,'FirstCampus1F_OldGuardPost',[-7.8,1.7,3.2],[-10.7,1.0,3.2]);
-  await shot('m7-b-panel-concealed-door',null,null,'FirstFloor_BPanel_ConcealedDoor',[-11.2,1.7,4.55],[-13.78,1.18,4.55]);
+  await shot('m7-1f-guard-post',null,null,'FirstCampus1F_OldGuardPost',[-8.9,1.7,-2.95],[-11.6,1.0,-4.85]);
+  await shot('m7-b-panel-concealed-door',null,null,'FirstFloor_BPanel_ConcealedDoor',[-13.0,1.7,-5.2],[-13.0,1.18,-7.78]);
   await load('first_campus_1f','m5_1f_lobby_entrance');
-  await q(position=>window.__storyQA.controller.teleport(...position),[-8.4,1.7,3.2]);
-  await q(point=>window.__storyQA.lookAt(point),[-10.7,1.03,3.2]);
+  await q(position=>window.__storyQA.controller.teleport(...position),[-9.7,1.7,-3.2]);
+  await q(point=>window.__storyQA.lookAt(point),[-11.6,1.03,-4.85]);
   await waitForPageCondition(page,()=>window.__storyQA.controller.currentInteractable?.id==='OLD_GUARD_POST',5000);
   assert.match(await page.locator('#interaction-prompt').innerText(),/\[E\].*檢查警衛台/,'the real crosshair must offer the guard-post E interaction');
   await functionalShot('m7-guard-post-approach.png');
@@ -454,8 +454,8 @@ try{
   assert.equal((await snap()).flags.B_PANEL_KEY,true,'B-Panel key must come from the 1F guard-post key cabinet, not the ER patient');
   assert(await q(()=>{const zone=window.__storyQA.worldRouter.activeZoneInstance;return zone.hiddenServiceFrame.visible&&zone.hiddenServiceKeyhole.visible}),'the discovered door frame and keyhole must be visible in the live scene');
   assert.match(await taskText(),/檢查警衛台後方浮現的舊門框/,'inspecting the post must reveal the updated service-door objective');
-  await q(position=>window.__storyQA.controller.teleport(...position),[-12.15,1.7,4.55]);
-  await q(point=>window.__storyQA.lookAt(point),[-13.58,1.18,4.55]);
+  await q(position=>window.__storyQA.controller.teleport(...position),[-13.0,1.7,-6.2]);
+  await q(point=>window.__storyQA.lookAt(point),[-13.0,1.18,-7.58]);
   await waitForPageCondition(page,()=>window.__storyQA.controller.currentInteractable?.id==='1F_HIDDEN_SERVICE_DOOR',5000);
   assert.match(await page.locator('#interaction-prompt').innerText(),/\[E\].*舊門框/,'the revealed physical hitbox must show an E prompt');
   await functionalShot('m7-b-panel-e-prompt.png');

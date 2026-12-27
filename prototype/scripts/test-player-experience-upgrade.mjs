@@ -779,17 +779,22 @@ test('IdentityLoopPanel renders 4-night ledger for good/bad ends, allows Esc def
   const badSlots = detail.querySelectorAll('.identity-ledger-slot');
   assert.equal(badSlots.length, 4, 'ending ledger must also render on WRONG_MEMORY_BAD_END');
 
-  // Old evidence texts never reach the sign-out: it lists tonight's notes. Esc
-  // first puts the instructions away, then steps back from the terminal.
+  // Nothing of the night is lost by a wrong name: the way back stands first.
+  assert.match(detail.textContent, /回到 316，再簽一次/);
+
+  // Old evidence texts never reach the sign-out: beside the question lie tonight's notes. Esc
+  // first puts an open paper away, then steps back from the terminal.
   p.openM9({ onCommit() {}, onDefer() {} });
   assert.doesNotMatch(choices.textContent, /\[object Object\]/);
   assert.match(choices.textContent, /夜間值班簽退單/);
-  assert.equal(choices.querySelectorAll('.so-box').length, 6, 'three characters of a name, three gaps of a sentence');
-  assert(p.signOut.notes.length > 0, 'an older shift still has notes to put on the slip');
-  assert(choices.querySelector('.so-brief-close'), 'the instructions open first');
+  assert.equal(choices.querySelectorAll('.so-choice').length, 4, 'one question, four places');
+  assert.equal(choices.querySelectorAll('.so-sheet').length, 0, 'nothing has to be closed first');
+  assert(p.signOut.proof.length > 0, 'an older shift still has notes to lie beside it');
+  choices.querySelector('.so-papers-open').click();
+  assert(choices.querySelector('.so-papers-close'), 'the papers can be read again');
   doc.dispatchEvent({ type: 'keydown', code: 'Escape', defaultPrevented: false, target: doc.body });
-  assert.equal(choices.querySelector('.so-brief-close'), null);
-  assert.equal(deferred, 0, 'the first Escape only closes the instructions');
+  assert.equal(choices.querySelector('.so-papers-close'), null);
+  assert.equal(deferred, 0, 'the first Escape only puts the papers away');
   doc.dispatchEvent({ type: 'keydown', code: 'Escape', defaultPrevented: false, target: doc.body });
   assert.equal(deferred, 1, 'Escape on M9 screen should invoke deferM9()');
 });

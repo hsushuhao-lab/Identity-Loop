@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 const EPS = 0.03;
 const near = (a, b) => Math.abs(a - b) <= EPS;
+/** The wall opposite 316, from the corridor in front of the lifts to the east end, and the middle of its windows. */
+export const WINDOW_WALL = Object.freeze({ west: -1.12, east: 16.2, x: 7.54, width: 17.32, windows: Object.freeze([0.95, 4.25, 7.55, 10.85, 14.15]) });
 
 function isLegacy316LintelCollider(box) {
   return (
@@ -32,7 +34,7 @@ function removeLegacyOppositeGlass(level) {
     const isLegacyGlass =
       near(obj.position.z, -2.35) &&
       near(obj.position.y, 1.8) &&
-      Math.abs((params.width || 0) - 19) < 0.2 &&
+      Math.abs((params.width || 0) - 16.6) < 0.2 &&
       Math.abs((params.height || 0) - 1.8) < 0.2;
 
     if (isLegacyGlass) toRemove.push(obj);
@@ -55,7 +57,7 @@ function removeLegacyOppositeWallMeshes(level) {
     const depth = params.depth || 0;
 
     const legacyLowerOrUpper =
-      Math.abs(width - 20.0) < 0.2 &&
+      Math.abs(width - 17.0) < 0.2 &&
       Math.abs(depth - 0.4) < 0.12 &&
       (Math.abs(height - 1.0) < 0.12 || Math.abs(height - 0.4) < 0.12);
 
@@ -105,26 +107,26 @@ function buildModeledOppositeWall(level) {
   });
 
   const wallBacking = new THREE.Mesh(
-    new THREE.BoxGeometry(20.4, 3.2, 0.24),
+    new THREE.BoxGeometry(WINDOW_WALL.width, 3.2, 0.24),
     wallMat
   );
-  wallBacking.position.set(6.0, 1.6, -2.42);
+  wallBacking.position.set(WINDOW_WALL.x, 1.6, -2.42);
   wallBacking.receiveShadow = true;
   wallBacking.castShadow = true;
   group.add(wallBacking);
 
   // Seal the floor and ceiling junctions so the shell reads as one continuous wall.
-  const floorSeal = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.12, 0.34), wallMat);
-  floorSeal.position.set(6.0, 0.06, -2.35);
+  const floorSeal = new THREE.Mesh(new THREE.BoxGeometry(WINDOW_WALL.width, 0.12, 0.34), wallMat);
+  floorSeal.position.set(WINDOW_WALL.x, 0.06, -2.35);
   group.add(floorSeal);
 
-  const ceilingSeal = new THREE.Mesh(new THREE.BoxGeometry(20.4, 0.12, 0.34), wallMat);
-  ceilingSeal.position.set(6.0, 3.14, -2.35);
+  const ceilingSeal = new THREE.Mesh(new THREE.BoxGeometry(WINDOW_WALL.width, 0.12, 0.34), wallMat);
+  ceilingSeal.position.set(WINDOW_WALL.x, 3.14, -2.35);
   group.add(ceilingSeal);
 
   // Return walls close the west/east corner joins to the adjacent architecture.
   const westReturn = new THREE.Mesh(new THREE.BoxGeometry(0.30, 3.2, 0.86), wallMat);
-  westReturn.position.set(-4.08, 1.6, -2.08);
+  westReturn.position.set(WINDOW_WALL.west+.12, 1.6, -2.08);
   group.add(westReturn);
 
   const eastReturn = new THREE.Mesh(new THREE.BoxGeometry(0.30, 3.2, 0.86), wallMat);
@@ -144,8 +146,7 @@ function buildModeledOppositeWall(level) {
     metalness: 0.04
   });
 
-  const centers = [-2.35, 0.95, 4.25, 7.55, 10.85, 14.15];
-  centers.forEach((x) => {
+  WINDOW_WALL.windows.forEach((x) => {
     const frame = new THREE.Mesh(
       new THREE.BoxGeometry(2.72, 1.58, 0.055),
       frameMat
@@ -239,7 +240,7 @@ export function applyAct1CollisionHotfix(level) {
 
   // One continuous collision shell for the rebuilt opposite wall.
   const southWindowBarrier = new THREE.Box3(
-    new THREE.Vector3(-4.23, 0.0, -2.72),
+    new THREE.Vector3(WINDOW_WALL.west - .02, 0.0, -2.72),
     new THREE.Vector3(16.23, 3.2, -2.00)
   );
   level.colliders.push(southWindowBarrier);
@@ -260,7 +261,7 @@ export function applyAct1CollisionHotfix(level) {
     intersectsAtPlayerHeight(box, 2.4, -2.42, 0.30)
   );
   const westCornerSolid = level.colliders.some((box) =>
-    intersectsAtPlayerHeight(box, -3.92, -2.22, 0.18)
+    intersectsAtPlayerHeight(box, WINDOW_WALL.west + .28, -2.22, 0.18)
   );
   const eastCornerSolid = level.colliders.some((box) =>
     intersectsAtPlayerHeight(box, 15.92, -2.22, 0.18)

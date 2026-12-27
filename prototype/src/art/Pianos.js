@@ -1,4 +1,4 @@
-// Pianos.js - the grand in the corner of the lobby and the upright beside the stage, under its sheet.
+// Pianos.js - the grand before the guard's desk in the lobby and the upright beside the stage, under its sheet.
 // At night, when nobody is near it, the upright sounds one note; whoever goes to look finds the lid open.
 // What they are for is in story/FourHands.js.
 import * as THREE from 'three';
@@ -6,7 +6,7 @@ import {applyMetricSurfaceUVs} from './MetricSurfaceUVs.js';
 import {Fitted,aged,pen,written} from './FittedPieces.js';
 import {PIANO_TEXT,PIANOS,TUNE} from '../story/FourHands.js';
 
-export const PIANO_PLACES=Object.freeze({lobby:Object.freeze({x:17.0,z:-6.12,yaw:0}),hall:Object.freeze({x:-19.0,z:-4.06,yaw:Math.PI})});
+export const PIANO_PLACES=Object.freeze({lobby:Object.freeze({x:-7.35,z:-4.05,yaw:Math.PI/2}),hall:Object.freeze({x:-16.2,z:-12.96,yaw:Math.PI})});
 const BLACK=0x17130f,IVORY=0xe6dfc9,BRASS=0xb79a56,LINEN=0xd9d6ca;
 /** Seven octaves and a bit, front edge at z. */
 function keys(k,y,z,width=1.23){

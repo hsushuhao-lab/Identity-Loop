@@ -394,8 +394,19 @@ export class IdentityManager{
     return this.committedM9Result;
   }
 
-  // The third refused set of evidence ends the shift although the name was right,
-  // so no name is stored and lastWrongName keeps what it had.
+  /** A wrong signature can be taken back: the same night, at the terminal, with everything that was found. */
+  reopenSignOut(){
+    const run=this.runSave;
+    if(!run.runEnded||!this.currentIdentity||!run.m9EvidenceFailed&&(!validIdentity(run.m9CommittedChoice)||run.m9CommittedChoice===this.currentIdentity))return false;
+    if(run.completedStoryModules.at(-1)==='M9')run.completedStoryModules.pop();
+    Object.assign(run,{runEnded:false,m9CommittedChoice:null,m9ChoiceRevision:2,currentRouteStep:this.route.length-1,currentMilestone:'M9',signOut:freshSignOut()});
+    delete run.m9EvidenceFailed;delete run.m9CommittedEmployeeChoice;
+    this.save();
+    return true;
+  }
+
+  // Kept for shifts that ended this way before the sign-out asked its questions one by one:
+  // the evidence was refused although the name was right, so no name is stored.
   failM9Evidence(){
     if(this.runSave.m9CommittedChoice||this.runSave.runEnded)return {ok:false,reason:'ALREADY_COMMITTED'};
     if(this.currentRouteStep!=='M9')return {ok:false,reason:'M9_NOT_ACTIVE'};

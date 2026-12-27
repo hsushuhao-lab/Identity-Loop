@@ -32,9 +32,9 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X3_MEMO','drawers',-20.75,3.88,0,{top:'papers',find:'work_3f_memo',label:'翻看抽屜櫃上的公文影本'}),
     p('X3_ROSTER','whiteboard',-12,11.32,P,{find:'log_3f_roster',label:'查看釘在白板上的半張班表'}),
     p('X3_GO','drawers',-15.62,4.5,H),
-    p('X3_LAMP','drawers',-5.75,3.03,P,{top:'lamp',toggle:'lamp',label:'檯燈'}),
+    p('X3_LAMP','drawers',-6.0,-7.42,P,{top:'lamp',toggle:'lamp',label:'檯燈'}),
     p('X3_BENCH','bench',-3.5,11.12,P),
-    p('X3_COOLER','cooler',-11.53,1,H),
+    p('X3_COOLER','cooler',-1.42,-9.4,-H),
     p('X3_BOXES','boxes',22.25,-1.43,0),
     p('X3_LOCKER','locker',-15.62,10,H)
   ],
@@ -55,16 +55,16 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X2_TANK','tankcart',-.47,1.75,-H),
     p('X2_KEYS','drawers',11,-3.97,P,{top:'keys',find:'note_2f_keys',label:'拉開抽屜，拿起那串鑰匙'}),
     p('X2_NAMELESS','notice',.27,-7.75,H,{find:'log_2f_nameless',label:'看牆上的檢傷便條'}),
-    p('X2_LAMP','desk',-12.47,-3,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
-    p('X2_VENDING','vending',-23.53,.9,H),
-    p('X2_MAGS','shelf',-21.75,-7.88,0),
+    p('X2_LAMP','desk',-16.47,-5,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
+    p('X2_VENDING','vending',-27.53,-1.1,H),
+    p('X2_MAGS','shelf',-25.75,-9.88,0),
     p('X2_LINEN','linen',21.45,-2.35,-H),
     p('X2_PLANTER','planter',-3.5,11.12,P)
   ],
   first_campus_1f:[
     p('X1_COIN','payphone',-3.5,-7.53,0),
     p('X1_LOST','desk',-2.9,7.53,P,{top:'book',find:'note_1f_lost',label:'翻開失物招領登記簿'}),
-    p('X1_OPERATOR','desk',-13.53,-5.25,H,{top:'recorder',find:'tape_1f_operator',label:'播放總機留言帶'}),
+    p('X1_OPERATOR','desk',-15.53,3.1,H,{top:'recorder',find:'tape_1f_operator',label:'播放總機留言帶'}),
     p('X1_REPLY','wallbox',-15,8.18,0,{find:'work_1f_reply',label:'抽出信箱裡的報修回條'}),
     p('X1_RADIO','drawers',19,7.51,P,{top:'radio',toggle:'radio',label:'櫃上的收音機',
       lines:'收到的是院內廣播。「二樓急診有一位不詳男，沒有家屬。認得他的人，請到檢傷櫃台。」沒有報名字，只報了號碼：0217。'}),
@@ -75,12 +75,12 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X1_WET','wetsign',23.25,.4,0)
   ],
   first_campus_8f:[
-    p('X8_FILM','flatfile',-15,11.12,P,{puzzle:'filmcase',label:'攝影社底片櫃'}),
-    p('X8_GUEST','desk',-14,3.88,0),
-    p('X8_CLUB','plaque',-5.25,-3.03,0,{top:'photo',find:'photo_8f_club',label:'看攝影展的說明卡'}),
-    p('X8_ORAL','desk',-.38,10.75,-H,{top:'recorder',find:'tape_8f_oral',label:'播放院史口述訪談'}),
-    p('X8_LAMP','drawers',-.38,6,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
-    p('X8_BENCH','bench',-3.5,11.12,P)
+    p('X8_FILM','flatfile',-18,13.12,P,{puzzle:'filmcase',label:'攝影社底片櫃'}),
+    p('X8_GUEST','desk',-17,5.88,0),
+    p('X8_CLUB','plaque',-6.35,-12.12,0,{top:'photo',find:'photo_8f_club',label:'看攝影展的說明卡'}),
+    p('X8_ORAL','desk',-3.38,12.75,-H,{top:'recorder',find:'tape_8f_oral',label:'播放院史口述訪談'}),
+    p('X8_LAMP','drawers',-3.38,8,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
+    p('X8_BENCH','bench',-6.5,13.12,P)
   ],
   skybridge:[
     p('XB_OPEN','plaque',42.5,-1.47,0,{top:'photo',find:'photo_bridge_open',label:'查看天橋落成紀念照'}),

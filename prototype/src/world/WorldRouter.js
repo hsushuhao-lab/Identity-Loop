@@ -165,7 +165,7 @@ export class WorldRouter {
     if(zoneId==='first_campus_3f')this.windowTrace=watchedGlass(root,new THREE.Vector3(7.06,1.978,-2.214),0,'window');
     if(zoneId==='skybridge')this.windowTrace=watchedGlass(root,new THREE.Vector3(12.32,1.86,1.946),Math.PI,'window');
     if(zoneId==='first_campus_4f')this.afterimage=watchedGlass(root,new THREE.Vector3(4.568,1.93,-3.63),-Math.PI/2,'station');
-    if(zoneId==='first_campus_8f')this.afterimage=watchedGlass(root,new THREE.Vector3(-11.735,1.62,0),Math.PI/2,'gallery');
+    if(zoneId==='first_campus_8f')this.afterimage=watchedGlass(root,new THREE.Vector3(-18.825,1.62,-8.8),Math.PI/2,'gallery');
     if(zoneId==='skybridge')this.afterimage=bridgeTraces(this.activeZoneInstance);
     if (this.hospitalSimulation) installHospitalSystems(this.activeZoneInstance, zoneId, this.hospitalSimulation);
     if(zoneId==='first_campus_4f')annexDoor(this.activeZoneInstance,[-11.82,0,1],Math.PI/2,'HOSPITAL_ANNEX_ENTRY','enter');

@@ -10,7 +10,6 @@
 import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
 import { IDENTITY_ROUTES } from './IdentityRoutes.js';
 import { addScar, stalkerScratches } from './BadgeScars.js';
-import { GAPS, ODD_POINTS, judgeWhy } from './OddPoints.js';
 
 export { addScar, stalkerScratches };
 
@@ -191,57 +190,42 @@ export const SIGN_OUT_TEXT=Object.freeze({
   title:'夜間值班簽退單　1998-10-12 夜班',
   sub:'04:09 送出核銷。值班欄只留一人。',
   greetings:Object.freeze(['值班醫師，請簽退。','值班醫師，請簽退。名牌有損，以簽名為準。','來賓，請出示佐證。']),
-  brief:Object.freeze(['要交三樣，少一樣都不結案。','一、你的名字。用桌上的活字拼。','二、手、紀錄、人，各挑一條。三條放在一起，只能是你。',
-    '三、有一件事說不通。把原因寫出來。','寫錯了，螢幕會說哪裡不對。04:09 以前寫對就行。']),
-  parts:Object.freeze({name:'一　姓名',proof:'二　佐證',why:'三　說不通的事'}),
-  nameBoxes:Object.freeze(['姓','名（上）','名（下）']),
-  notesTitle:'今晚我記下的',peopleTitle:'當晚簽到的四個人',draftsTitle:'B2 底稿',papers:'翻簽到簿和底稿',
-  because:Object.freeze(['因為','把','。']),
-  empty:'還有空格。',
-  noSuch:'名錄上沒有「{姓名}」這個人。',
-  offDuty:'{姓名}。今晚有來，不過不是值班醫師。',
-  common:'這一條，四個人都做得到。換一條只有你做得到的。',
-  notHis:'你簽的是{姓名}。「{來源}」這一條，說的不是他。',
-  notAlone:'這三條放在一起，{那個人 02:17 的位置句}也說得通。',
-  reread:'再讀一次「{來源}」。',
-  held:'姓名和佐證核過了。還差那件說不通的事。',
-  whyWrong:Object.freeze(['','有一格不對。','有兩格不對。','三格都不對。']),
-  lastChance:'再一次不成立，就照 22:30 的單子結案。',
-  exhausted:'04:09。佐證不成立，依 22:30 醫囑處理。',
-  confirm:Object.freeze(['我是{姓名}。','手、紀錄、人，各有一項替我作證。','簽下去，這一格不能再改。']),
-  sign:'簽名',again:'再看一次',defer:'還不簽',
+  proofTitle:'今晚我查到的',
+  where:'02:17，你在哪裡？',
+  whereRight:'{位置}。那個人是{姓名}。',
+  reread:'再看一次「{來源}」。',
+  closed:'已結清',
+  insist:'還是填這裡',
+  slip:Object.freeze({where:'02:17',name:'姓名',why:'原因'}),
+  peopleTitle:'當晚簽到的四個人',draftsTitle:'B2 底稿',papers:'翻簽到簿和底稿',
+  confirm:Object.freeze(['我是{姓名}。','{原因}','簽下去，這一格不能再改。']),
+  against:'「{來源}」不替我作證。',
+  sign:'簽名',again:'再看一次',defer:'還不簽',signAgain:'回到 316，再簽一次',
   deferred:'我把筆放下。螢幕上那一行沒有動：下一筆 04:09。它在等。',
   sameAsLast:'「你簽的那個我也簽過。」',
-  placeAsk:'簽退前，請把當晚簽到的四個人放回 02:17。',
-  placeRight:'四個位置我都站過。',
-  placeWrong:'「你當過他。你不記得他站哪裡？」',
-  placeKept:'放對的留著。剩下的再放一次。',
+  allFour:'四個位置我都站過。',
   received:'簽名已收。',
   settled:'{姓名}。這一格已經結清。簿子上今晚沒有他。',
   mismatch:'簽名與位置不符。依 22:30 醫囑處理。',
-  proved:'三樣都對得上。',
+  proved:'都對得上了。',
   notASlip:'印表機吐出來的不是簽退聯。',
   same:'「我當初也覺得是這個。」',
   scratched:'（被刮掉了）'
 });
 
-export const POSITION_PHRASES=Object.freeze({
-  Z:'躺在 409-A 的那個人',L:'站在配電盤前的那個人',W:'櫃台前要鑰匙的那個人',C:'後走廊口夾著白袍的那個人'
-});
 export const WRONG_NAME_LINES=Object.freeze({
   Z:Object.freeze(['張守恆。02:17，四樓 409-A，仰臥。','你那一分鐘是站著的。']),
   L:Object.freeze(['李承禮。02:17，一樓配電盤前。','那塊蓋板不是你開的。']),
   W:Object.freeze(['周啟文。02:17，一樓櫃台前。','鑰匙沒有交到你手上。']),
   C:Object.freeze(['陳柏勳。02:17，一樓後走廊口。','那一袋東西不在你腋下。'])
 });
-/** Round 4: the four places at 02:17 and who stood in each. */
+/** The four places at 02:17 and who was in each. */
 export const PLACES=Object.freeze([
-  Object.freeze({id:'409a',label:'409-A 床上',who:'Z'}),Object.freeze({id:'panel',label:'配電盤前',who:'L'}),
-  Object.freeze({id:'counter',label:'櫃台前',who:'W'}),Object.freeze({id:'corridor',label:'後走廊口',who:'C'})
+  Object.freeze({id:'409a',label:'四樓，409-A 床上',who:'Z'}),Object.freeze({id:'panel',label:'一樓，配電盤前',who:'L'}),
+  Object.freeze({id:'counter',label:'一樓，警衛櫃台前',who:'W'}),Object.freeze({id:'corridor',label:'一樓，後走廊口',who:'C'})
 ]);
-/** The terminal opens at 04:05 and every refusal takes a minute. At 04:09 the slip goes out by itself. */
-export const MAX_FAILED_PINS=4;
-export const clockAt=failedPins=>`04:0${5+Math.min(MAX_FAILED_PINS,Math.max(0,failedPins))}`;
+/** The terminal opens at 04:05. A wrong answer takes a minute; it never gets to be 04:09. */
+export const clockAt=wrong=>`04:0${5+Math.min(3,Math.max(0,wrong||0))}`;
 
 // ---------------------------------------------------------------------------
 // Reading the shift
@@ -350,20 +334,22 @@ export function shortNotes(manager,notes=notesFor(manager)){
   }
   return notes.filter(note=>best?.includes(note));
 }
-/** What the terminal lists: at most four of a kind, in the order they were found. Beside the ones that
-    hold there is what four people could have done, and what was said of somebody else. */
-export const OFFERED=4;
-export function offeredNotes(manager,notes=notesFor(manager)){
-  const self=candidate(manager?.currentIdentity)?.key,good=shortNotes(manager,notes);
-  const doubt=note=>note.scratched?9:!note.fits.length?5:!note.fits.includes(self)?0:pinProblem(note)==='COMMON'?1:2;
-  return CATEGORIES.flatMap(({id})=>{
-    const kind=notes.filter(note=>note.cat===id),kept=kind.filter(note=>good.includes(note));
-    const rest=kind.filter(note=>!good.includes(note)&&doubt(note)<9).sort((a,b)=>doubt(a)-doubt(b));
-    // One of each sort before a second of the same.
-    const mixed=[...new Map(rest.map(note=>[doubt(note),note])).values(),...rest];
-    const shown=new Set([...kept,...[...new Set(mixed)].slice(0,OFFERED-kept.length)]);
-    return kind.filter(note=>shown.has(note));
-  });
+/** What was found about that one minute, the thing the terminal asks. */
+const THAT_MINUTE=Object.freeze(['ZHANG_M6_CEILING','LI_M7_SHOES','LI_M7_PANEL_READER','ZHOU_M7_KEY_MARKS','ZHOU_M7_KEY_CARD','ZHOU_M7_WANG','CHEN_M6_TWO_BACKS','CHEN_M7_READER']);
+/** The three notes that lie beside the questions, one of each kind: together they leave the player and
+    nobody else. Nobody has to pick them. What was found about 02:17 first, then the clearest, then the last. */
+export function proofNotes(manager,notes=notesFor(manager)){
+  const self=candidate(manager?.currentIdentity)?.key,route=IDENTITY_ROUTES[manager?.currentIdentity]||[];
+  const usable=CATEGORIES.map(({id})=>notes.filter(note=>note.cat===id&&!pinProblem(note)&&note.fits.includes(self)));
+  const late=note=>route.indexOf(noteById(note.id)?.step)/Math.max(1,route.length);
+  let best=null,score=-Infinity;
+  for(const hand of usable[0].length?usable[0]:[null])for(const record of usable[1].length?usable[1]:[null])for(const person of usable[2].length?usable[2]:[null]){
+    const set=[hand,record,person].filter(Boolean),others=CANDIDATES.filter(c=>c.key!==self);
+    const against=others.reduce((n,c)=>n+Math.min(2,set.filter(note=>!note.fits.includes(c.key)).length),0),open=others.some(c=>set.every(note=>note.fits.includes(c.key)));
+    const value=(open?0:100)+set.reduce((n,note)=>n+(THAT_MINUTE.includes(note.id)?6:0)+late(note),against*4);
+    if(value>score){score=value;best=set;}
+  }
+  return best||[];
 }
 /** Who is still possible with these notes pinned: keys of CANDIDATES. */
 export const stillPossible=(pins={})=>CANDIDATES.filter(c=>Object.values(pins).every(note=>!note||note.fits.includes(c.key))).map(c=>c.key);
@@ -381,57 +367,25 @@ export function pinProblem(note){
   return CANDIDATES.every(c=>note.fits.includes(c.key))?'COMMON':null;
 }
 
-/** The terminal's answer to one press of 簽名.
-    trueId: 'Z' or 'ZHANG'. name: what the player put together, in full. pins: {hand,record,person},
-    each a note or null. why: {who,what,did}, the sentence. settled: identities closed in earlier
-    rounds. failedPins: refusals so far tonight.
-    code: EMPTY, NO_SUCH, OFF_DUTY, SETTLED, COMMON, NOT_HIS, NOT_ALONE, NOT_HIM, WHY or OK. Everything
-    up to COMMON costs nothing. line and hint are what the terminal says: where it does not fit, never
-    what would. slots are the fields it is about; held says that name and notes were right; scar is
-    whether the badge is scratched; exhausted means it is 04:09, and signed is whose name stands there. */
-export function judgePins({trueId,name,pins={},why={},round=1,settled=[],failedPins=0}){
-  const self=candidate(trueId),signed=candidate(name);
-  if(!self)throw new Error('Unknown identity at sign-out');
-  const slots=CATEGORIES.map(cat=>cat.id),written=String(name||'');
-  const empty=[...(written?[]:['name']),...slots.filter(slot=>!pins[slot]||pins[slot].scratched),...(GAPS.every(g=>why?.[g])?[]:['why'])];
-  const answer=(code,extra={})=>({ok:code==='OK',code,line:null,hint:null,slots:[],held:false,signed:signed?.identity||null,scar:false,failedPins,exhausted:false,...extra});
-  const fill=(text,values)=>text.replace(/\{([^}]+)\}/g,(_,key)=>values[key]??values.any??'');
-  if(empty.length)return answer('EMPTY',{line:SIGN_OUT_TEXT.empty,slots:empty});
-  if(!signed)return STAFF.includes(written)?answer('OFF_DUTY',{line:fill(SIGN_OUT_TEXT.offDuty,{姓名:written}),slots:['name']})
-    :answer('NO_SUCH',{line:fill(SIGN_OUT_TEXT.noSuch,{姓名:written}),slots:['name']});
-  if(signed!==self&&settled.some(who=>candidate(who)===signed))return answer('SETTLED',{line:fill(SIGN_OUT_TEXT.settled,{姓名:signed.name}),slots:['name']});
-  const common=slots.filter(slot=>pinProblem(pins[slot])==='COMMON');
-  if(common.length)return answer('COMMON',{line:SIGN_OUT_TEXT.common,slots:common});
-  // The first refusal of the first shift costs nothing but still counts.
-  const refuse=(code,extra)=>answer(code,{scar:!(round===1&&failedPins===0),failedPins:failedPins+1,exhausted:failedPins+1>=MAX_FAILED_PINS,...extra});
-  const others=slots.filter(slot=>!pins[slot].fits.includes(signed.key));
-  if(others.length)return refuse('NOT_HIS',{line:fill(SIGN_OUT_TEXT.notHis,{姓名:signed.name,來源:pins[others[0]].source}),slots:others});
-  const rest=CANDIDATES.find(c=>c!==signed&&slots.every(slot=>pins[slot].fits.includes(c.key)));
-  if(rest){
-    // The second time it also says which of the three leaves the most people standing.
-    const loose=slots.reduce((a,b)=>pins[b].fits.length>pins[a].fits.length?b:a);
-    return refuse('NOT_ALONE',{line:fill(SIGN_OUT_TEXT.notAlone,{any:POSITION_PHRASES[rest.key]}),hint:failedPins?fill(SIGN_OUT_TEXT.reread,{來源:pins[loose].source}):null,slots:failedPins?[loose]:slots,other:rest.key});
-  }
-  if(signed!==self)return refuse('NOT_HIM',{line:WRONG_NAME_LINES[signed.key].join(''),slots:['name']});
-  const wrong=judgeWhy(self.identity,why);
-  if(wrong.length)return refuse('WHY',{line:SIGN_OUT_TEXT.whyWrong[wrong.length],hint:ODD_POINTS[self.identity].gaps[wrong[0]].clue,slots:['why'],gaps:wrong,held:true});
-  return answer('OK',{held:true});
-}
-
-/** Round 4. placed: {'409a':'Z',…}. */
-export function judgePlaces(placed={}){
-  return {complete:PLACES.every(place=>placed[place.id]),ok:PLACES.every(place=>candidate(placed[place.id])?.key===place.who)};
+const fill=(text,values)=>text.replace(/\{([^}]+)\}/g,(_,key)=>values[key]??'');
+/** The terminal's answer to one of the four places. proof: the notes that lie beside the question.
+    ok: it is the player's. person: whose place it is; the panel says the name only when it is right, or when
+    the player insists. line: what the terminal says; against: the note that speaks for somebody else. */
+export function judgePlace({trueId,place,proof=[],settled=[]}){
+  const self=candidate(trueId),person=candidate(PLACES.find(item=>item.id===place)?.who);
+  if(!self||!person)throw new Error('Unknown place at sign-out');
+  if(person===self)return {ok:true,code:'OK',person,line:fill(SIGN_OUT_TEXT.whereRight,{位置:PLACES.find(item=>item.id===place).label,姓名:person.name}),against:null};
+  if(settled.some(who=>candidate(who)===person))return {ok:false,code:'SETTLED',person,line:fill(SIGN_OUT_TEXT.settled,{姓名:person.name}),against:null};
+  const against=proof.find(note=>!note.fits.includes(person.key))||null;
+  return {ok:false,code:'NOT_HIM',person,line:WRONG_NAME_LINES[person.key][1]+(against?fill(SIGN_OUT_TEXT.reread,{來源:against.source}):''),against};
 }
 
 const terminal=text=>({who:'終端',text}),inner=text=>({who:'內心',text}),he=text=>({who:'他',text});
 const refused=[inner(SIGN_OUT_TEXT.notASlip),he(SIGN_OUT_TEXT.same)];
 
-/** Pages when 04:09 comes and somebody else's name stands on the slip. Never says which was right. */
+/** Pages after somebody else's name was signed. Never says which was right. */
 export function wrongNamePages(name,isSettled=false){
   const who=candidate(name);
   const answer=isSettled?[SIGN_OUT_TEXT.settled.replace('{姓名}',who.name)]:WRONG_NAME_LINES[who.key];
   return [terminal(SIGN_OUT_TEXT.received),...answer.map(terminal),terminal(SIGN_OUT_TEXT.mismatch),...refused];
 }
-/** Pages when 04:09 comes with the right name. The terminal does not say
-    「簽名與位置不符」; its own line takes that place. */
-export const exhaustedPages=line=>[...(line?[terminal(line)]:[]),terminal(SIGN_OUT_TEXT.exhausted),...refused];

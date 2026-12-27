@@ -9,11 +9,11 @@ const pi=Math.PI;
 // Anchors are the finished wall faces. Local +Z points into the room.
 const rooms={
   first_campus_3f:[
-    {x:-1.7,z:2.28,yaw:pi,w:3.5,prints:[0,1],furniture:'cabinet'},
-    {x:.89,z:2.28,yaw:pi,w:1.68,sill:1.04},
+    {x:-15.86,z:-9.3,yaw:pi/2,w:3.5,prints:[0,1],furniture:'cabinet'},
+    {x:.92,z:2.28,yaw:pi,w:1.62,sill:1.04},
     {x:3.54,z:2.28,yaw:pi,w:1.0,prints:[2]},
     {x:7.6,z:2.28,yaw:pi,w:2.3,prints:[3]},
-    {x:6,z:-2.19,yaw:0,w:19.8,sill:.88}
+    {x:7.5,z:-2.19,yaw:0,w:16.8,sill:.88}
   ],
   first_campus_4f:[
     {x:-7.86,z:-6.25,yaw:pi/2,w:3.75,prints:[3,2],furniture:'bench'},
@@ -28,12 +28,12 @@ const rooms={
     {x:78.13,z:-15.87,yaw:0,w:1.36,prints:[2]}
   ],
   first_campus_2f:[
-    {x:-8.35,z:-3.28,yaw:0,w:4.9,prints:[1,3],furniture:'chairs'},
+    {x:-10.65,z:-6.97,yaw:0,w:3.3,prints:[1,3],furniture:'chairs'},
     {x:3.65,z:8.27,yaw:pi,w:4.1,sill:.86}
   ],
   first_campus_8f:[
-    {x:-5.18,z:3.28,yaw:pi,w:1.92,prints:[1]},
-    {x:-10.77,z:3.28,yaw:pi,w:1.9,prints:[0]},
+    {x:-9.9,z:-5.22,yaw:pi,w:3.0,prints:[1]},
+    {x:-13.6,z:-5.22,yaw:pi,w:3.4,prints:[0]},
     {x:-2,z:-1.78,yaw:0,w:3.82,sill:.96},
     {x:-2,z:1.78,yaw:pi,w:3.82,sill:.96},
     {x:10,z:-1.81,yaw:0,w:19.5,sill:.72},

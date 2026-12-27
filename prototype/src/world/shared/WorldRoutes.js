@@ -8,7 +8,7 @@ const add=(id,zoneId,pos,yaw,name)=>{WORLD_SPAWNS[id]={zoneId,pos,yaw,name,miles
 // SECOND_FLOORS and LIFT_PANELS, so players never see a 4F button.
 add('second_4f_story','second_campus_4f_story',corePoint('second_campus_4f_story',0,1.5),0,'第二院區 4F 劇情專用場景');
 add('first_bridge_return','first_campus_8f',[-1.6,1.7,0],Math.PI/2,'返回第一院區 8F');
-add('zhou_gallery_photo','first_campus_8f',[-8,1.7,0],Math.PI/2,'院史長廊合照前');
+add('zhou_gallery_photo','first_campus_8f',[-15.1,1.7,-8.8],Math.PI/2,'院史長廊合照前');
 add('bridge_from_first','skybridge',[1.6,1.7,0],-Math.PI/2,'天橋第一院區端');
 add('bridge_from_second','skybridge',[58.4,1.7,0],Math.PI/2,'天橋第二院區端');
 add('second_bridge_return','second_campus_2f',[61.6,1.7,0],-Math.PI/2,'第二院區 2F 連通口');
@@ -17,7 +17,7 @@ add('b2_archive_entry','b2_archive',[0,1.7,1.0],Math.PI,'B2 封存隔離層入�
 add('chen_b1_dispatch','b1_dispatch_hub',[0,1.7,1.2],Math.PI,'B1 救護車接駁調度室');
 add('ward_service_entry','ward_service_annex',[0,1.7,5.8],0,'4F 檢修廊入口');
 add('ward_service_return','first_campus_4f',[-10.5,1.7,1],-Math.PI/2,'返回4F入口儲藏室');
-add('first_1f_guard_back','first_campus_1f',[-12.55,1.7,4.55],Math.PI/2,'第一院區 1F 警衛台後方');
+add('first_1f_guard_back','first_campus_1f',[-13.0,1.7,-6.55],0,'第一院區 1F 警衛台後方');
 
 export const ROUTE_PORTALS=[
  {id:'first_to_bridge',gated:true,from:'first_campus_8f',spawn:'bridge_from_first',bounds:[[-.75,-1,-1],[.2,3,1]]},

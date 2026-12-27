@@ -117,13 +117,20 @@ function furnish(zone,{x,number,name,queue}){
   });
 }
 
-export function installClinicWing(zone){
+/** Rooms 201 and 202 and the corridor before them, drawn where they were planned and set down whole at `at`. */
+export function installClinicWing(floor,at=[0,0]){
+  const wing=new THREE.Group(),by=new THREE.Vector3(at[0],0,at[1]);wing.name='ClinicWing';
+  const zone={gf:floor.gf,zoneGroup:wing,colliders:[],walkables:floor.walkables};
+  drawClinicWing(zone);wing.position.copy(by);floor.zoneGroup.add(wing);wing.updateMatrixWorld(true);
+  for(const box of zone.colliders)floor.colliders.push(box.translate(by));
+}
+function drawClinicWing(zone){
   const {gf,zoneGroup:root,colliders,walkables}=zone;
   const wall=(x,z,w,d)=>gf.buildWall(root,colliders,x,1.6,z,w,3.2,d);
   gf.buildFloor(root,walkables,-18,0,-2.5,12,11.6,gf.materials.floorTile);
   gf.buildCeiling(root,-18,3.2,-2.5,12,11.6);
   wall(-24,-2.5,.3,11.6);wall(-18,-8.3,12,.3);wall(-18,3.25,12,.2);
-  wall(-12,-4.85,.4,6.9);wall(-12,2.45,.4,2.1);
+  // Its east side is the wall of the corridor it opens on.
   wall(-18,-5.25,.24,6.1);
   for(const room of clinics){
     for(const side of [-1,1])wall(room.x+2*side,-2.2,2,.24);
@@ -132,8 +139,6 @@ export function installClinicWing(zone){
     gf.buildCeilingLight(root,room.x,3.15,.26,.64,6);
     furnish(zone,room);
   }
-  SignAnchor.buildWallPlaque({scene:root,x:-8,y:2.76,z:-3.26,width:2.74,height:.54,
-    code:'2F',title:'← 門診區　　　急診 →',header:'青嶺醫療中心　／　第一院區',subtitle:'201–208 門診　　　　檢傷站'});
   SignAnchor.buildHangingSign({scene:root,x:-11.97,y:2.72,z:0,rotationY:Math.PI/2,
     text:'↑ 門診區　201–208',reverseText:'↑ 電梯大廳・急診檢傷'});
   SignAnchor.buildHangingSign({scene:root,x:-18,y:2.78,z:.16,rotationY:-Math.PI/2,
