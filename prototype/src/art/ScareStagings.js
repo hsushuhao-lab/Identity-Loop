@@ -477,7 +477,7 @@ class CorridorLunge extends Staging {
   // Lifted: as near as somebody is whom one carries, and she stays there whichever way one turns.
   carry() {
     const { env, figure } = this, eye = env.camera?.position || env.controller.position, f = horizontalForward(env);
-    if (figure.way !== 'held') figure.stand('held');
+    if (figure.way !== 'held') { figure.stand('held'); figure.shade(.42); }
     figure.root.position.set(eye.x + f.x * ARMS, eye.y - .035 - figure.eyeHeight, eye.z + f.z * ARMS);
     figure.root.rotation.set(0, Math.atan2(-f.x, -f.z), 0); figure.glow(.12); figure.watch(eye);
   }
@@ -1482,6 +1482,7 @@ class TorchFace extends Staging {
         if (this.pt > .13 && child.way !== 'held') child.stand('held');
         const k = smooth(this.pt, .13, .40);
         child.root.rotation.x = .36 * k; child.nod(.34 * k);
+        child.shade(1 - .35 * k);
         child.root.position.set(this.spot.x + this.lunge.x * this.reach * k, this.spot.y + SEAT + .02 * k, this.spot.z + this.lunge.z * this.reach * k);
         child.watch(eye);
       }

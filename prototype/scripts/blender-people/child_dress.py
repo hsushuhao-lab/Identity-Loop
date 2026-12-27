@@ -33,6 +33,9 @@ def fewer(V,F,uv,ratio):
     """The same with fewer faces. uv: one place for each corner, in the order of the faces."""
     me=bpy.data.meshes.new('m');me.from_pydata(V.tolist(),[],[list(map(int,f)) for f in F]);me.uv_layers.new(name='uv').data.foreach_set('uv',np.asarray(uv,'f4').ravel());o=bpy.data.objects.new('m',me);bpy.context.collection.objects.link(o);m=o.modifiers.new('d','DECIMATE');m.ratio=ratio;m.use_collapse_triangulate=True
     me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));bpy.data.objects.remove(o);me.calc_loop_triangles();co=np.array([v.co for v in me.vertices]);lt=np.array([l.vertices[:] for l in me.loop_triangles]);lo=np.array([l.loops[:] for l in me.loop_triangles]);u=np.array([x.uv for x in me.uv_layers[0].data]);return co,lt,u[lo]
+def outward(no,co,lt):
+    """Where cloth lies on cloth the nearest place may be on the other side of the fold: there a point keeps the direction its own faces have."""
+    own=normal_of(co,lt);d=(no*own).sum(1)[:,None];k=np.clip((d-.15)/.45,0,1);m=no*k+own*(1-k);return m/(np.linalg.norm(m,axis=1)[:,None]+1e-12)
 RAYS=np.random.default_rng(3).normal(0,1,(56,3));RAYS/=np.linalg.norm(RAYS,axis=1)[:,None]
 def open_air(P,N,tree,far=.30):
     """How much of the room every point sees, 0..1."""
@@ -97,7 +100,7 @@ def soften(V,F,times=3):
         s=np.zeros_like(V);np.add.at(s,e[:,0],V[e[:,1]]);np.add.at(s,e[:,1],V[e[:,0]]);r=np.zeros_like(V);np.add.at(r,rim[:,0],V[rim[:,1]]);np.add.at(r,rim[:,1],V[rim[:,0]]);d=s/deg[:,None]-V;d[on_rim]=r[on_rim]/dr[on_rim][:,None]-V[on_rim];V=V+d*(.50 if k%2==0 else -.42)
     return V
 def gown(n,others):
-    z=np.load(OUT+f'gown-{n}.npz');R_=z['rest'];F=[tuple(int(i) for i in f if i>=0) for f in z['faces']];V=soften(z['V'],F);t=tris(F);N=normal_of(V,t);cut_=lay_out(R_,F);co,lt,uv=fewer(V,F,np.concatenate(cut_),.23);s=Surface(V,t);rest,no=s.at(co,R_,N);no/=np.linalg.norm(no,axis=1)[:,None]
+    z=np.load(OUT+f'gown-{n}.npz');R_=z['rest'];F=[tuple(int(i) for i in f if i>=0) for f in z['faces']];V=soften(z['V'],F);t=tris(F);N=normal_of(V,t);cut_=lay_out(R_,F);co,lt,uv=fewer(V,F,np.concatenate(cut_),.23);s=Surface(V,t);rest,no=s.at(co,R_,N);no=outward(no/np.linalg.norm(no,axis=1)[:,None],co,lt)
     # hems: every open edge is turned in
     from collections import Counter
     e=Counter(tuple(sorted((int(f[i]),int(f[(i+1)%3])))) for f in lt for i in range(3));ways={(int(f[i]),int(f[(i+1)%3])):(k,i) for k,f in enumerate(lt) for i in range(3) if e[tuple(sorted((int(f[i]),int(f[(i+1)%3]))))]==1};into=np.zeros_like(co);cnt=np.zeros(len(co))
@@ -141,7 +144,7 @@ def limbs(n,G,at,dz,others):
     f=SKF[SHOWN[SKF].all(1)];fu=SKU[SHOWN[SKF].all(1)];used=np.unique(f);new=np.full(len(V0),-1);new[used]=np.arange(len(used));V_=V0.copy();n_=AT['Neck'];N0=normal_of(V0,np.concatenate([SKF[:,[0,1,2]],SKF[:,[0,2,3]]]));r=np.hypot(V0[:,0],(V0[:,1]-n_[1]+.014)*.97)
     # what lies under the cloth dives away under it; the neck goes a hair's breadth over the jaw it carries, and its rim into it
     V_[:,2]-=NECK*(V0[:,2]<n_[2]+.03)*.032*ease_(r,.056,.094);d=NECK*np.clip((n_[2]-.045-V0[:,2])/.030,0,1);V_[:,1]-=d*.009*np.sign(V_[:,1]-n_[1]);jaw=ease_(V0[:,2],CHIN[2]-.060,CHIN[2]-.040);V_+=N0*(NECK*(.0011*jaw-.0022*ease_(V0[:,2],CHIN[2]-.004,CHIN[2]+.002)))[:,None]
-    V=bend(V_,Wt,G,at)[used]+[0,0,dz];f=new[f];t=np.concatenate([f[:,[0,1,2]],f[:,[0,2,3]]]);N=normal_of(V,t);co,lt,uv=fewer(V,f,UV[fu].reshape(-1,2),.25);s=Surface(V,t);rest,no=s.at(co,V0[used],N);no=unit_rows(no);C=[co];NO=[no];RE=[rest];T_=[lt];U_=[uv];b=len(co)
+    V=bend(V_,Wt,G,at)[used]+[0,0,dz];f=new[f];t=np.concatenate([f[:,[0,1,2]],f[:,[0,2,3]]]);N=normal_of(V,t);co,lt,uv=fewer(V,f,UV[fu].reshape(-1,2),.25);s=Surface(V,t);rest,no=s.at(co,V0[used],N);no=outward(unit_rows(no),co,lt);C=[co];NO=[no];RE=[rest];T_=[lt];U_=[uv];b=len(co)
     for P,F_,(name,u),w in SMALL:
         q=bend(P,w,G,at)+[0,0,dz];tr=np.concatenate([F_[:,[0,1,2]],F_[:,[0,2,3]]]);m=normal_of(q,tr);out_=q.mean(0);ax=at['Wrist'+('R' if name=='band' else 'L')]+[0,0,dz];ax=(ax+at['Elbow'+('R' if name=='band' else 'L')]+[0,0,dz])/2
         if ((q-out_)*m).sum()<0 if name=='band' else ((q-ax)*m).sum()<0:tr=tr[:,::-1];m=-m

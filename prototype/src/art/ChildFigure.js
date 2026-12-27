@@ -41,7 +41,7 @@ export class ChildFigure{
       let m=this.materials.get(node.material);
       if(!m){
         m=node.material.clone();m.emissiveMap=m.map;m.emissive.setScalar(0);
-        m.color.setScalar(TINT[m.name]??1);
+        m.color.setScalar(m.userData.tint=TINT[m.name]??1);
         this.materials.set(node.material,m);
       }
       node.material=m;node.raycast=noHit;node.castShadow=node.receiveShadow=false;
@@ -58,6 +58,8 @@ export class ChildFigure{
   get eyeHeight(){return this.face.parent.position.y;}
   /** 1: a pale shape at the dark end of a hall. 0: only what the lamps give her. */
   glow(level){const k=clamp(level,0,1);for(const m of this.materials.values())m.emissive.setScalar(k*(m.name==='Child_Hair'?.02:m.name==='Child_Gown'?.25:.21));}
+  /** Darker, for when the lamp in the player's hand is a span away from her: 1 as she is. */
+  shade(k){for(const m of this.materials.values())m.color.setScalar(m.userData.tint*(m.name==='Child_Skin'?Math.sqrt(k):k));}
   /** The head bent back, in radians, for when all of her leans: her face stays where it is looked at. */
   nod(back){this.face.rotation.x=-back;}
   /** Both eyes on a place in the world. */
