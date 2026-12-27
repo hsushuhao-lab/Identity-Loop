@@ -96,10 +96,10 @@ const deskWith=(w,x,z,yaw,seat=0x526b67)=>{
 };
 
 // ---- first campus -----------------------------------------------------------------------------------
-/** The glass box in the middle of the second floor: whoever has a number waits here until it is called. */
+/** The middle of the second floor: whoever has a number waits here until it is called. Open to the hall on three sides. */
 function waitingRoom(zone){
-  addWing(zone,{id:'2f_waiting',name:'急診候診室',rect:[-12.52,-7.02,-3.48,1.42],shared:['north','south','west','east'],through:[-16.2,-14.8,.2,3.6],
-    openings:[{axis:'x',at:1.5,center:-8,width:2.4}],sign:{title:'急診候診室',width:1.7},dado:0x4d6a70,
+  addWing(zone,{id:'2f_waiting',name:'急診等候區',rect:[-12.52,-7.02,-3.48,1.42],shared:['north'],free:['south','west','east'],through:[[-16.2,-14.8,.2,11.7],[0,-3.7,8.2,3.7],[-28.2,-3.8,-16,1.4]],
+    openings:[{axis:'x',at:1.5,center:-8,width:9.04}],dado:0x4d6a70,
     lamps:[{x:-8,z:-5.2,color:0xcfe4e6,power:13,reach:8},{x:-8,z:-.8,color:0xe6dfc6,power:10,reach:7}],borrow:['2f_clinics','2f_clinics'],tubes:[[-10.4,-3.0],[-5.6,-3.0]],point:[-8,1.7,.4],
     furnish(w){
       for(const z of [-3.9,-2.5,-1.1])for(const [x,n] of [[-10.55,4],[-5.55,3]])w.put('row-er-'+n,s=>K.seatRow(s,n,0x3f625b),x,z,P);
@@ -111,7 +111,7 @@ function waitingRoom(zone){
         '燈號停在 0216。下一行印著：「下一位　0217　過號」。',
         '底下貼著檢傷台的字條：「叫了三次，沒有人站起來。推他來的人說，他自己不會答。」')});
       w.put('queue-frame',s=>{s.of('metal');for(const y of [-.48,.48])s.box(0,y,.012,2.10,.05,.05,0x59655f);for(const x of [-1.03,1.03])s.box(x,0,.012,.05,1.0,.05,0x59655f);s.of();},-7.35,-6.99,0,{y:1.95,solid:false});
-      w.put('bin',K.binSmall,-3.85,1.0);w.put('plant-tall-money-1',K.plantTall('money',1),-12.05,.9);w.put('ticket-stand',s=>{s.of('metal');s.cylinder(0,.52,0,.03,.05,1.04,0x59655f);s.cylinder(0,.02,0,.19,.21,.04,0x2c3532);s.of('plain');s.rounded(0,1.13,0,.26,.24,.17,.02,0x8d3b30);s.box(0,1.11,.089,.12,.03,.01,0x1d2422);s.box(.01,1.06,.11,.075,.09,.004,0xe9e2cc,-.3);s.of();},-10.1,.95,0);
+      w.put('ticket-stand',s=>{s.of('metal');s.cylinder(0,.52,0,.03,.05,1.04,0x59655f);s.cylinder(0,.02,0,.19,.21,.04,0x2c3532);s.of('plain');s.rounded(0,1.13,0,.26,.24,.17,.02,0x8d3b30);s.box(0,1.11,.089,.12,.03,.01,0x1d2422);s.box(.01,1.06,.11,.075,.09,.004,0xe9e2cc,-.3);s.of();},-10.1,.95,0);
     }});
 }
 function radiology(zone){
@@ -187,7 +187,7 @@ function teachingFloor(zone){
     }});
   readingRoom(zone);
   // The glass box in the middle of the floor. Its blackboard hangs on the one wall of stone.
-  addWing(zone,{id:'3f_classroom',name:'晨會教室',shift:[-27.3,-8.46],rect:[14.78,1.44,23.82,9.88],shared:['north','south','west','east'],through:[-16.2,-14.8,0.2,3.6],
+  addWing(zone,{id:'3f_classroom',name:'晨會教室',shift:[-27.3,-8.46],rect:[14.78,1.44,23.82,9.88],shared:['north','south','west','east'],through:[-16.2,-14.8,0.2,11.7],
     openings:[{axis:'x',at:9.96,center:19.3,width:2.4}],sign:{title:'晨會教室',width:1.7},floor:'floor',dado:0x4f6b60,
     lamps:[{x:20.2,z:5.6,color:0xe6e2c8,power:15,reach:8.5}],tubes:[[18.6,5.6],[21.8,5.6]],point:[19.3,1.7,8.8],
     furnish(w){
@@ -240,7 +240,7 @@ function therapy(zone){
 }
 
 function gallery(zone){
-  addWing(zone,{id:'8f_history',name:'院史展示廳',rect:[-15.52,-4.98,-6.48,3.42],shared:['north','south','west','east'],through:[-19.4,-12.9,1.2,5.6],
+  addWing(zone,{id:'8f_history',name:'院史展示廳',rect:[-15.52,-4.98,-6.48,3.42],shared:['north','south','west','east'],through:[-19.4,-12.9,-2.8,13.7],
     // The glass box in the middle of the floor: straight in from the lifts, out at the back into the gallery.
     openings:[{axis:'x',at:3.5,center:-11,width:2.4},{axis:'x',at:-5.1,center:-7.5,width:1.3,sign:{title:'院史展示廳',width:1.35}}],
     sign:{title:'院史展示廳',width:1.7},floor:'floor',dado:0x5d2f2c,

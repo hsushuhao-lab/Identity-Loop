@@ -10,7 +10,7 @@ export const TRACE_PLACES=Object.freeze({
   ticket:at(4.75,1.25,7.8,Math.PI,.50,.60),
   photo:at(-1.95,1.20,3.385,Math.PI,.42,.52),
   game:at(2.3,.92,9.89,Math.PI,.60,.44),
-  paging:at(-1.55,1.25,3.61,0,.40,.56),
+  paging:at(-.121,1.25,3.3,-Math.PI/2,.40,.56),
   height:at(69.4,.95,1.8,Math.PI,.30,1.00),
   plate:at(-13.0,.98,-12.38,0,.62,.40),
   bridge:at(28.9,.62,2.9,Math.PI/2,.56,.40)

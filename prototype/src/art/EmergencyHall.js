@@ -1,7 +1,8 @@
-// EmergencyHall.js - the second floor round its waiting room: who is seen first, the way to the X-ray, the way to the
+// EmergencyHall.js - the second floor round the chairs where one waits: who is seen first, the way to the X-ray, the way to the
 // consulting rooms. The rooms themselves are in WingRooms.js, ClinicWing.js and ClinicRooms.js.
 import * as K from './WingKit.js';
 import {stand,hang,framed} from './CorridorKit.js';
+import {addModel} from './NightFurnishings.js';
 import {FLOOR_CORNERS,SKELETON} from '../world/shared/FloorSkeleton.js';
 
 const H=Math.PI/2,P=Math.PI,[ox,oz]=FLOOR_CORNERS.first_campus_2f,NORTH=oz-16+.125,WEST=ox-8+.125,STONE=oz+SKELETON.box[1]-.125;
@@ -17,7 +18,13 @@ export function emergencyHall(zone){
   framed(zone,'patrol-ridge',{x:-11.6,z:NORTH,w:1.7,h:.85,name:'Emergency_Ridge'});
   // Behind the stone wall of the waiting room: wheelchairs, ready to be taken.
   stand(zone,'wheelchairs',s=>K.wheelchairBay(s,1,3),-9.9,STONE-.42,P);framed(zone,'heritage-portraits',{x:-5.2,z:STONE,yaw:P,w:.80,h:.80,cell:[5,2,9],name:'Emergency_Nurse'});
-  // Before the consulting rooms, and the end of the cross corridor.
+  // Between the two: chairs back to back for the X-ray, and stretchers on their marks for whoever cannot sit.
+  for(const [z,yaw] of [[-10.62,0],[-11.22,P]])stand(zone,'row-xray',s=>K.seatRow(s,4,0x4d6a70),-12.1,z,yaw);
+  const marks=addModel(zone.zoneGroup,'hall-stretcher-marks',s=>{s.of('plain');for(const x of [-.72,.72,2.16]){s.box(x,.005,0,.05,.006,2.5,0xb0913c);}for(const x of [0,1.44])for(const z of [-1.22,1.22])s.box(x,.005,z,1.39,.006,.05,0xb0913c);s.of();});
+  marks.name='Emergency_StretcherMarks_floor';marks.castShadow=false;marks.raycast=()=>{};marks.position.set(-4.75,0,-10.9);
+  stand(zone,'cot',s=>K.cot(s),-4.75,-10.9,.04);stand(zone,'cot',s=>K.cot(s),-3.31,-10.85,-.05);
+  // Before the consulting rooms, and beside the way in from the lifts.
+  stand(zone,'plant-er',K.plantTall('money',1),-12.6,2.95);stand(zone,'bin-er',K.binSmall,-4.6,3.14);
   framed(zone,'night-prints',{x:WEST,z:-8.0,yaw:H,w:.80,h:.80,cell:[2,2,1],name:'Emergency_Pine'});stand(zone,'row-clinic',s=>K.seatRow(s,3,0x3f625b),WEST+.38,-10.3,H);
-  framed(zone,'reservoir-dusk',{x:ox-7+.125,y:1.66,z:oz+1,yaw:H,w:1.32,h:.44,name:'Emergency_Dusk'});
+  framed(zone,'reservoir-dusk',{x:WEST,y:1.66,z:oz+.7,yaw:H,w:1.32,h:.44,name:'Emergency_Dusk'});
 }

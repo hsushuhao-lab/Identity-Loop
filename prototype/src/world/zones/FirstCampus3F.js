@@ -53,14 +53,15 @@ export class FirstCampus3F {
     this.walkables = this.levelInstance.walkables;
     this.interactables = this.levelInstance.interactables;
 
-    // The plan of every floor (FloorSkeleton.js): cross corridor, corridor round the glass classroom. 316 and the
-    // archive lie along the corridor that leaves it on the east side, and keep the places the first evening knows.
+    // The plan of every floor (FloorSkeleton.js), without a gate: from the lifts one stands before the glass classroom
+    // with the corridor round it. 316 and the archive lie along the corridor that leaves the foyer on the east side,
+    // and keep the places the first evening knows.
     const at=FLOOR_CORNERS.first_campus_3f,[ox,oz]=at;
-    const walls=corridorPlan(this,{at,hollow:true,lobby:[-7,8],east:[-16.31,-4]});
+    const walls=corridorPlan(this,{at,hollow:true,lobby:[-8,8],west:[-16.11,2],east:[-16.31,-4]});
     walls.cut('x',oz,ox+6.25,3.72);
     // The classroom has one wall of stone, for the blackboard.
     walls.line('z',ox+SKELETON.box[2],oz+SKELETON.box[1]-.08,oz+.08);
-    walls.line('z',ox+8,oz+.9,oz+2.11);
+    walls.line('z',ox+8,oz+.9,oz+2);
     // The door of 302 is in the north wall, masonry over it.
     walls.cut('x',oz-16,-9.5,1);
     walls.build();

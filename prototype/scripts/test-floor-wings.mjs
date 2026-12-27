@@ -149,11 +149,13 @@ for(const zoneId of Object.keys(WANT)){
       const ray=new THREE.Raycaster(),parts=wing.through?wing.through[0]?.length?wing.through:[wing.through]:[],near=[]; // the room, and over walls of glass the corridor
       const beyond=[...[wing.rect,...parts].map(([a,b,c,d])=>new B(new V(a,0,b),new V(c,(wing.height||3.2)+.1,d))),...(wing.mass||[]).map(([a,b,c,d])=>new B(new V(a,0,b),new V(c,3.3,d)))]; // and over a parapet the building behind it
       zone.zoneGroup.traverse(o=>{if(!o.isMesh||/ExteriorCampus|Hillside/.test(chain(o,zone.zoneGroup)))return;const box=new B().setFromObject(o).expandByScalar(.6);if(beyond.some(part=>box.intersectsBox(part)))near.push(o);});
+      // From a place without walls one looks out through the doors of the floor too, and here they all stand open.
+      const doors=wing.openings.some(o=>o.free)?[...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})].map(d=>d.closedBox).filter(b=>b?.isBox3&&!b.isEmpty()):[];
       const spots=walk.list.filter(([x,z])=>x>x1+.3&&x<x2-.3&&z>z1+.3&&z<z2-.3),every=Math.max(1,Math.floor(spots.length/12));
       for(const spot of spots.filter((_,i)=>i%every===0))for(let a=0;a<36;a++)for(const pitch of [-.45,0,.28,.8]){
         const way=new V(Math.sin(a*Math.PI/18)*Math.cos(pitch),Math.sin(pitch),Math.cos(a*Math.PI/18)*Math.cos(pitch));
         ray.set(new V(spot[0],1.6,spot[1]),way);ray.far=40;
-        if(ray.intersectObjects(near,false).length)continue;
+        if(ray.intersectObjects(near,false).length||doors.some(b=>ray.ray.intersectsBox(b)))continue;
         // Looking out through a doorway into the old building is fine.
         const out=wings.flatMap(w=>w.openings).some(o=>{
           const along=o.axis==='x',t=along?(o.outer-spot[1])/way.z:(o.outer-spot[0])/way.x;if(!(t>0))return false;

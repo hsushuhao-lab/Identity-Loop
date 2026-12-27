@@ -6,7 +6,7 @@ import {addPotted,trough,waterweed,wreath} from './Greenery.js';
 
 // The long axis is local X. The brass rail faces the waiting area.
 const places={
- first_campus_1f:[['basket',8.64,6.95,2],['basket',-1.0,7.3,2],['drinks',12.75,7.38,2],['tank',-15.4,4.95,1],['garden',-10.55,-2.02,0],['garden',-5.45,-2.02,0],['garden',-12.02,2.1,1],['garden',-3.98,2.1,3],['fern',-11.9,-.45],['monstera',-4.1,-.45],['dracaena',-15.42,.9],['flowers',7.24,7.28],['money',-15.42,15.42],['dracaena',-.6,15.42]],
+ first_campus_1f:[['basket',8.64,6.95,2],['basket',-1.0,7.3,2],['drinks',12.75,7.38,2],['tank',-15.4,4.95,1],['garden',-11.4,5.2,0],['garden',-4.6,5.2,0],['garden',-12.5,.7,1],['garden',-3.5,.7,3],['dracaena',-15.42,.9],['flowers',7.24,7.28],['money',-15.42,15.42],['dracaena',-.6,15.42]],
  first_campus_2f:[['drinks',-15.48,5.4,1],['flowers',-22,.63],['flowers',-16.81,-3.58],['flowers',-27.35,.62],['flowers',-15.5,-13.95],['flowers',21.45,3.2],['snake',-15.42,10.9],['fern',-.62,5.0,3]],
  first_campus_3f:[['basket',-14.4,10.95,2],['flowers',-3.0,-13.95],['flowers',9.98,-1.60],['flowers',-16.56,9.62],['peace',-.55,10.9],['ivy',-2.7,10.98]],
  first_campus_4f:[['tank',8.88,7.75,1],['flowers',12.03,2.58],['flowers',15.48,5.39],['garden',4.28,9.38,2],['fern',-6.92,-14.79],['money',-5.05,9.42],['snake',3.4,.31,0]],

@@ -180,13 +180,17 @@ function planter(zone,art){
   });
   bed.name='LobbyTree';bed.scale.set(1.12,1.18,1.12);bed.position.set(TREE[0],0,TREE[1]);
   const [x,z]=TREE;block(zone,x-1.5,z-.9,x+1.5,z+.9,.7);block(zone,x-.9,z-1.5,x+.9,z+1.5,.7);
-  // Stone round it instead of the hall's tiles, laid dry, moss in the joints.
+  // Stone in the floor round it instead of the hall's tiles, in rings, as far as the lamps above reach; let in level,
+  // with a brass edge, so that nobody has to go round anything but the bench.
   const yard=addModel(art,'lobby-yard',s=>{
-    s.of('plain');s.box(0,.003,0,8.98,.006,8.38,0x3c4a38);
-    for(let i=0;i<9;i++)for(let j=0;j<8;j++){const w=.94-.03*((i*5+j*3)%4),d=.98-.03*((i*2+j*7)%4),tone=[0x7d7f72,0x74776b,0x858575,0x6c7065][(i*3+j*5)%4];s.box(-3.98+i*.995+.012*((j*3+i)%3),.0085,-3.66+j*1.046,w,.007,d,tone,0,.012*((i+j*2)%3-1));}
+    s.of('plain');s.cylinder(0,.003,0,3.36,3.36,.006,0x3c4a38,0,0,72);
+    for(const [r,n,turn] of [[1.79,18,0],[2.39,24,.13],[2.99,30,.05]])for(let i=0;i<n;i++){
+      const a=(i+turn)*Math.PI*2/n,tone=[0x7d7f72,0x74776b,0x858575,0x6c7065][(i*3+n)%4];s.box(Math.cos(a)*r,.0085,Math.sin(a)*r,.575,.007,Math.PI*2*r/n-.045,tone,0,-a);
+    }
+    s.of('metal');for(let i=0;i<72;i++){const a=i*Math.PI/36;s.box(Math.cos(a)*3.35,.0075,Math.sin(a)*3.35,.05,.010,.298,edge,0,-a);}
     s.of();
   });
-  yard.name='LobbyYard_floor';yard.receiveShadow=true;yard.castShadow=false;yard.position.set(-8,0,1.7);
+  yard.name='LobbyYard_floor';yard.receiveShadow=true;yard.castShadow=false;yard.position.set(TREE[0],0,TREE[1]);
 }
 
 function services(zone,art){
@@ -265,7 +269,7 @@ function floorLines(art){
   // Coloured lines on the terrazzo: red for the lifts, yellow for the windows, blue for the pharmacy, green for the consulting rooms.
   const lines=addModel(art,'lobby-floor-lines',s=>{
     const run=(c,...p)=>{for(let i=0;i+3<p.length;i+=2){const [x1,z1,x2,z2]=p.slice(i,i+4);s.box((x1+x2)/2,.004,(z1+z2)/2,Math.abs(x2-x1)+.09,.005,Math.abs(z2-z1)+.09,c);}};
-    // Round the garden they go together, and part in the hall.
+    // Past the tree they go together, and part in the hall.
     run(0x9d4032,-7.8,7.7,-7.8,6.72,-2.56,6.72,-2.56,4.20,.1,4.20,.1,1.6,-.55,1.6,-.55,-5.1);
     run(0xc99d3f,-7.62,7.7,-7.62,6.90,-2.38,6.90,-2.38,4.38,.2,4.38);
     run(0x3c7288,-7.44,7.7,-7.44,7.08,-2.92,7.08,-2.92,-3.35,8.9,-3.35,8.9,-3.9,17.6,-3.9);

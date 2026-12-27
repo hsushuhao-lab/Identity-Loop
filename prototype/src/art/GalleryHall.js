@@ -3,6 +3,7 @@
 import * as K from './WingKit.js';
 import {stand,hang,framed} from './CorridorKit.js';
 import {FLOOR_CORNERS} from '../world/shared/FloorSkeleton.js';
+import {foyerPieces} from './FoyerPieces.js';
 
 const H=Math.PI/2,P=Math.PI,[ox,oz]=FLOOR_CORNERS.first_campus_8f,NORTH=oz-16+.125,INNER=oz-8.6-.125;
 const bench=s=>{s.of('wood');s.rounded(0,.42,0,1.6,.09,.46,.02,0x76543b);for(const x of [-.65,.65])s.box(x,.18,0,.08,.36,.4,0x2c3532);s.of();};
@@ -19,8 +20,9 @@ export function galleryHall(zone){
   // West side: somebody waits for the garden to be opened. East side stays free, it is the way to the bridge.
   stand(zone,'seat-n',bench,-18.55,1.0,H);stand(zone,'plant-8w',K.plantTall('monstera',4),-18.45,2.75);
   framed(zone,'night-prints',{x:-18.875,z:1.0,yaw:H,w:.80,h:.80,cell:[2,2,3],name:'Gallery_Magnolia'});
-  // The cross corridor, its two ends.
-  stand(zone,'row-8',s=>K.seatRow(s,3,0x57473a),ox+9.4,oz+.42);stand(zone,'plant-8e',K.plantTall('money',2),ox+11.5,oz+1.35);
-  framed(zone,'reservoir-dusk',{x:ox+11.875,y:1.66,z:oz+1,yaw:-H,w:1.32,h:.44,name:'Gallery_Dusk'});
-  stand(zone,'crates-8',K.crateStack,ox-6.45,oz+.55);
+  stand(zone,'crates-8',K.crateStack,ox-5.35,oz-.45);
+  // The foyer in front of the exhibition room, beside the way to the bridge and on the wall towards the garden.
+  foyerPieces(zone,'first_campus_8f');
+  stand(zone,'plant-8e',K.plantTall('money',2),ox+7.5,oz+.60);
+  framed(zone,'reservoir-dusk',{x:ox-8+.125,y:1.66,z:oz+1.72,yaw:H,w:1.32,h:.44,name:'Gallery_Dusk'});
 }

@@ -35,7 +35,7 @@ export class FirstCampus8FBridgeEntry {
     //    The bridge leaves on the east side; the long gallery is the north side, the photograph at its end.
     // ==========================================
     const at=FLOOR_CORNERS.first_campus_8f,[ox,oz]=at;
-    const walls=corridorPlan(this,{at,hollow:true,west:[-16.11,.11]});
+    const walls=corridorPlan(this,{at,hollow:true,lobby:[-8,8],west:[-16.11,2]});walls.line('z',ox+8,oz-.11,oz+2);
     walls.cut('z',ox+7,0,3.6);
     // Behind the exhibition room stands a wall, so that pictures can hang on both its sides.
     walls.line('x',oz+SKELETON.box[1],ox+SKELETON.box[0]-.08,ox+SKELETON.box[2]+.08);

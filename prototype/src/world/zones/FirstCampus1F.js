@@ -1,4 +1,3 @@
-import { FLOOR_CORNERS, glassBox } from '../shared/FloorSkeleton.js';
 import { isIdentityRouteMode } from '../../story/IdentityPrivacy.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {hospitalKey} from '../../art/HospitalKey.js';
@@ -40,12 +39,11 @@ export class FirstCampus1F {
 
     // ==========================================
     // 1. GRAND PUBLIC LOBBY FLOOR & CEILING (x: -16 to 18, z: -8 to 8)
-    //    The plan of every floor (FloorSkeleton.js) lies in it: straight ahead of the lifts the glass box, here a
-    //    garden with a tree, a corridor round it, and to the east the waiting hall instead of a wall.
+    //    Straight ahead of the lifts, where the floors above have their box, a tree stands in the middle of the
+    //    hall (LobbyHall.js), with nothing round it but its bench. To the east one waits.
     // ==========================================
     this.gf.buildFloor(this.zoneGroup, this.walkables, 1, 0, 0, 34, 16, this.gf.materials.floorTile);
     this.gf.buildCeiling(this.zoneGroup, 1, lobbyHeight, 0, 34, 16);
-    glassBox(this,{at:FLOOR_CORNERS.first_campus_1f,gaps:{south:[-1.2,1.2]},lower:.5,glass:2.3});
 
     // Two open 3.2 m bays lead to the outpatient wing.
     this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, -6.8, 0.4, lobbyHeight, 2.4);

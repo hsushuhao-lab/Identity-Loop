@@ -56,7 +56,7 @@ for(const wing of zone.wings)for(const o of wing.openings){
 }
 const roster=zone.interactables.find(o=>o.userData.id==='1F_DOCTOR_ROSTER');
 assert(roster&&roster.userData.pages.length===2);
-// The tree is the middle of the floor: straight ahead of the lifts, behind glass, and one can walk in to it.
+// The tree is the middle of the floor: straight ahead of the lifts, in the open (scripts/test-open-halls.mjs).
 const tree=root.getObjectByName('LobbyTree').getWorldPosition(new THREE.Vector3());assert(Math.abs(tree.x+8)<.6&&tree.z>-1&&tree.z<4,'the tree stands at '+tree.toArray());
 // The piano stands before the guard's desk, the timetable is out of the way of everybody who walks through.
 const post=zone.guardPostObject.getWorldPosition(new THREE.Vector3()),grand=root.getObjectByName('LobbyGrand').getWorldPosition(new THREE.Vector3());assert(post.distanceTo(grand)<5,'from the desk to the piano '+post.distanceTo(grand));

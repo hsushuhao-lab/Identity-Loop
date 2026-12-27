@@ -72,4 +72,35 @@ for(const round of [1,2,3])for(const n of [0,1]){
   const f=open({x:29});f.d.cues.farewell({x:26,z:0},{x:20,z:0});f.step(2,{until:()=>!!f.ui.dialogueSequence});f.read();f.step(4);const a=f.d.cues.actor;assert(a.x>=29||a.x<28.9,'on his way');assert(f.trail.length&&f.c.enabled&&f.d.state==='staged','one who has only been standing there is gone round, not cut down');assert(Math.hypot(a.x-29,a.z)>.6,'he does not walk through the player');f.c.position.z=1.5;f.step(3);assert(f.d.cues.actor.x>28.5);
   assert.equal(open({round:4}).d.cues.farewell({x:26,z:0}),true,'the fourth night is no exception');
 }
-console.log=log;console.log('PASS he leaves the bridge by its doors, and answers whoever follows him');process.exit(0);
+// 5. Overtaken he does not walk along behind the player: he turns round, once, and leaves by the other door.
+for(const [from,x,to] of [[22,26,40],[38,34,20]]){
+  const f=open({x:from}),side=Math.sign(x-from),at=f.trail.length;assert(f.d.cues.farewell({x,z:.2}));f.step(1.2);
+  const run=dt=>{if(f.ui.dialogueSequence||!f.c.enabled){f.read();return;}f.c.position.z=-1.2;f.c.position.x+=Math.sign(to-f.c.position.x)*Math.min(Math.abs(to-f.c.position.x),4.2*dt);};
+  f.step(20,{until:()=>Math.abs(f.c.position.x-to)<.01,move:run});
+  const seen=f.trail.length,a=f.d.cues.actor;assert(a.turned&&a.side===-side,'he goes on after a player who has passed him');
+  f.step(70,{until:()=>f.d.state==='idle'});leavesByADoor(f,at);
+  const back=f.trail.slice(seen).filter(v=>v!==null);assert((back.at(-1)-back[0])*side<-15,'he does not go back the way he came');
+  assert(back.every(v=>Math.abs(v-to)>5),'he keeps away from whoever went past him');
+}
+// 6. The card between two chapters: whatever he was doing, he is not there when it is taken away, and he does
+// not come again at once. The player stays as still behind it as the card has made them.
+const gone=(f,what)=>{
+  assert.equal(f.d.state,'idle',what);assert.equal(f.d.cues.actor,null,what);assert(!f.d.figure.root.visible&&!f.d.figure.root.parent,what+': he is still standing there');
+  assert.equal(f.c.enabled,false,what+': the player walks about behind the card');assert.deepEqual(f.d.veilLevel,{red:0,black:0},what);assert(f.d.cooldown>=300,what);
+  f.c.enabled=true;const from=f.trail.length;f.step(60);assert(f.trail.slice(from).every(v=>v===null),what+': he comes after the player');assert(!f.said.includes(FAREWELL.door),what);
+  for(const door of Object.values(f.zone.accessDoors))assert(door.closed&&f.zone.colliders.filter(b=>b===door.closedBox).length===1,what);
+};
+for(const what of ['the run at the player','walking off','the chase','the cut','waking up']){
+  const f=open({x:30});f.d.nightScareDirector={suspend(){this.held=true;},resume(){this.held=false;}};
+  if(what==='the run at the player'){const play=async(id,seconds)=>{let r=null;f.d.cues.play(id).then(v=>{r=v;});for(let t=0;t<seconds&&!r;t+=.1){f.step(.1);for(let n=0;n<8;n++)await null;}};await play('bridge',4);await play('rush',9);assert.equal(f.d.state,'staged');}
+  else if(what==='walking off'){assert(f.d.cues.farewell({x:36,z:0},{x:30,z:0}));f.step(1);}
+  else{f.d.figure??=f.d.buildFigure();f.d.begin('bridge',{mode:'pursuit',sight:'seen',range:[1,3]},{x:26,z:0});f.d.brain.enter('chase');
+    const state={'the chase':'live','the cut':'cut','waking up':'wake'}[what];assert(f.step(30,{until:()=>f.d.state===state}),what);f.step(state==='wake'?1:.2);assert.equal(f.d.state,state);}
+  f.c.enabled=false;assert.equal(f.d.curtain(),true);gone(f,what);assert.equal(f.d.nightScareDirector.held,false,what+': no other fright ever comes again');
+}
+assert.equal(open().d.curtain(),false,'nobody there, nothing to clear');
+{
+  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),at=main.indexOf('onNight=turn=>{'),card=main.slice(at,main.indexOf('};',at));
+  assert(at>0&&card.indexOf('playNight(')>0&&card.indexOf('stalkerEncounters?.curtain()')>card.indexOf('playNight('),'the card is up before he goes');
+}
+console.log=log;console.log('PASS he leaves the bridge by its doors, answers whoever follows him, follows nobody, and is gone once a chapter is over');process.exit(0);

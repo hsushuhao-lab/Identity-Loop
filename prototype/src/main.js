@@ -664,7 +664,12 @@ const actPresentationDirector=new ActPresentationDirector({
 const itemBar=identityLoopMode&&!exploring?new ItemBar({manager:identityManager,game:gameState,controller,ui:uiManager,mask:anonymousNarrative,
   canOpen:()=>!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector.busy&&!stalkerEncounters?.busy&&!controller.mouseLookBlocked()&&!identityManager.runSave.runEnded,
   away:()=>!!stalkerEncounters?.busy}):null;
-if(identityRouteDirector)identityRouteDirector.onNight=turn=>actPresentationDirector.playNight({...turn,lacking:[STATUS_TEXT.lacking+'：'+lackingLine(identityManager),tallyLine(identityManager)].filter(Boolean).join('\n')});
+if(identityRouteDirector)identityRouteDirector.onNight=turn=>{
+  const card=actPresentationDirector.playNight({...turn,lacking:[STATUS_TEXT.lacking+'：'+lackingLine(identityManager),tallyLine(identityManager)].filter(Boolean).join('\n')});
+  // The card is up at once and nothing is seen behind it: he goes there, and not in front of anybody.
+  if(actPresentationDirector.active)stalkerEncounters?.curtain();
+  return card;
+};
 
 const finalSuccessDirector=new FinalSuccessDirector({
   soundManager

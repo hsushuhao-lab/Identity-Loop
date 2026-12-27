@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addModel } from './NightFurnishings.js';
+import { foyerDepth } from '../world/shared/FloorSkeleton.js';
 
 const iron=0x303b38,steel=0x949c90,bone=0xd8cdae,teal=0x365e59,oak=0x76543b,red=0x954735;
 function binBody(s,x,paint){
@@ -82,6 +83,8 @@ function rack(s,kind){
   }
 }
 
+/** Where the rack stands on the floors that have no wall in front of the lifts. */
+const RACKS={first_campus_3f:[-7.25,-5.43,0],first_campus_8f:[7.58,-3.85,-Math.PI/2]};
 export function landingFurniture(zone,id,root){
   function place(name,kind,build,x,z,yaw=0){
     const mesh=addModel(root,kind,build);
@@ -90,13 +93,14 @@ export function landingFurniture(zone,id,root){
     zone.colliders.push(new THREE.Box3().setFromObject(mesh));
     return mesh;
   }
-  const compact=id==='second_campus_2f',service=id==='b1_dispatch_hub';
+  const compact=id==='second_campus_2f',service=id==='b1_dispatch_hub',open=foyerDepth(id);
   const bin=service?place('LandingWaste','hospital-waste',waste,2.19,-.22,Math.PI):
     id==='phantom_6f'?place('LandingWaste','hospital-waste',waste,-2.68,1.53,Math.PI):
-    place('LandingWaste','hospital-waste',waste,compact?3.06:-4.91,-3.45);
+    place('LandingWaste','hospital-waste',waste,compact?3.06:open?-5.2:-4.91,-3.45-open);
   if(zone.verticalCore&&!compact){
     const kind=zone.wardDoor||id.endsWith('2f')?'linen':id.endsWith('1f')?'rain':'reading';
-    place('LandingService','landing-'+kind,s=>rack(s,kind),zone.wardDoor?-6.35:5.12,-3.43);
+    const [x,z,yaw]=RACKS[id]||[zone.wardDoor?-6.35:5.12,-3.43,0];
+    place('LandingService','landing-'+kind,s=>rack(s,kind),x,z,yaw);
   }
   return bin;
 }

@@ -5,6 +5,7 @@ import {addModel} from './NightFurnishings.js';
 import {lostProperty,mountLostProperty} from './LostProperty.js';
 import {closureNotice} from './ClosureNotice.js';
 import {soundManager} from '../audio/SoundManager.js';
+import {foyerDepth} from '../world/shared/FloorSkeleton.js';
 
 const oak=0x594233,brass=0xa18452,iron=0x33413c;
 const headings={
@@ -82,13 +83,13 @@ export function dressLanding(zone,id){
     zone.zoneGroup.add(root);
     if(service){root.position.set(8.7,0,-4.2);root.rotation.y=Math.PI/2;}
   }else return;
-  const second=id.startsWith('second');
+  const second=id.startsWith('second'),open=foyerDepth(id);
   const wings=[];
   if(core&&!compact){
     const color=second?0x215f68:id.endsWith('4f')||id.endsWith('2f')?0x953d30:0x526a52;
     for(const side of [-1,1]){
       const seat=addModel(root,'waiting-bench-'+color,s=>bench(s,color));
-      seat.position.set(side*3.14,0,-3.65);seat.updateWorldMatrix(true,false);
+      seat.position.set(side*3.14,0,-3.65-open);seat.updateWorldMatrix(true,false);
       zone.colliders.push(new THREE.Box3().setFromObject(seat));
       wings.push(seat);
     }
@@ -162,7 +163,8 @@ export function dressLanding(zone,id){
         s.box(0,0,.036,1.704,.87,.016,0x354d42);
         s.box(0,-.462,.042,1.78,.045,.104,brass);
       });
-      board.position.set(3.24,1.786,-3.746);
+      // On an open floor there is masonry only to the left of the glass.
+      board.position.set(open?-5.6:3.24,1.786,-3.746-open);
       face(board,printed(768,386,c=>{
         const heading=id==='first_campus_5f'?'手術・探病須知':zone.wardDoor?'病房探視須知':id.endsWith('1f')?'夜間門診公告':id.endsWith('2f')?'急診陪病須知':'院內公佈欄';
         c.font='bold 37px serif';c.fillStyle='#d7cdab';c.fillText(heading,38,48);

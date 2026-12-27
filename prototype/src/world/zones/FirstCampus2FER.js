@@ -1,4 +1,4 @@
-import { FLOOR_CORNERS, SKELETON, corridorPlan, glassBox } from '../shared/FloorSkeleton.js';
+import { FLOOR_CORNERS, SKELETON, corridorPlan } from '../shared/FloorSkeleton.js';
 import {furnishOpenWard} from '../../art/OpenWard.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {clearDoorways} from '../shared/FloorWings.js';
@@ -44,17 +44,17 @@ export class FirstCampus2FER {
     this.art = artRoot(this.zoneGroup, 'ER');
 
     // ==========================================
-    // 1. THE PLAN OF EVERY FLOOR (FloorSkeleton.js): cross corridor, corridor round the glass waiting room.
-    //    The east side of it is wider: the emergency department begins there, behind the gate at x = 0.
+    // 1. THE PLAN OF EVERY FLOOR (FloorSkeleton.js), but where others have the box in the middle one waits here, and
+    //    nothing stands between the chairs and the hall. The emergency department begins behind the gate at x = 0.
     // ==========================================
     const at=FLOOR_CORNERS.first_campus_2f,[ox,oz]=at,tile=this.gf.materials.floorTile;
-    const walls=corridorPlan(this,{at,hollow:true,lobby:[-7,8],east:null,north:[-8.11,8.11]});
-    walls.cut('x',oz,ox+6.4,3.7);walls.cut('z',ox-8,CLINIC_AT[1],2.8);
-    // The waiting room has one wall of stone, for the numbers that are called.
+    const walls=corridorPlan(this,{at,hollow:true,hall:true,lobby:[-8,8],west:[-16.11,2],east:null,north:[-8.11,8.11]});
+    walls.cut('z',ox-8,CLINIC_AT[1],2.8);
+    // One wall stands free behind the chairs, for the numbers that are called.
     walls.line('x',oz+SKELETON.box[1],ox+SKELETON.box[0]-.08,ox+SKELETON.box[2]+.08);
     walls.line('z',0,oz-16.11,-9.6);
     walls.build();
-    glassBox(this,{at,gaps:{south:[-1.2,1.2]},solid:['north']});
+    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:ox,y:2.74,z:oz-.6,ceilingY:3.2,width:2.3,height:.44,rotationY:0,text:'急診等候區',reverseText:'電梯'});
     this.gf.buildFloor(this.zoneGroup,this.walkables,-.5,0,-6.5,1,16,tile);this.gf.buildCeiling(this.zoneGroup,-.5,3.2,-6.5,1,16);
     for(const [x,z] of [[-8,2.5],[-1.8,-4.8],[-8,-10.8],[-14.3,-4.4]])this.gf.buildCeilingLight(this.zoneGroup,x,3.15,z,.7,8);
 

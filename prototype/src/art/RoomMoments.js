@@ -13,6 +13,7 @@ import * as A from './ActivityKit.js';
 import {GARDEN,flowerRings} from './RoofGarden.js';
 import {chairSeat,cuttings} from './Salon.js';
 import {upperMoments} from './UpperMoments.js';
+import {foyerMoments} from './FoyerPieces.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -293,6 +294,7 @@ function isolation(w,m){
 
 // ---- places that are not wings ------------------------------------------------------------------------------
 const PLACES={
+  ...foyerMoments({piece,glow,lit,ramp,swell}),
   // The lift the meals come up in, beside the ward's pantry.
   first_campus_4f(zone,m){
     const root=new THREE.Group();root.name='RoomMoments_Lift';zone.zoneGroup.add(root);

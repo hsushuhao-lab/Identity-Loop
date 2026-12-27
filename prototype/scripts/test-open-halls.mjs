@@ -1,0 +1,56 @@
+// Where nothing is locked, nothing stands in the way: no glass round the tree of the ground floor and none round the
+// chairs of the emergency department; no wall in front of the lifts on the third and the eighth floor, where one
+// looks straight at the classroom and the exhibition. Only the ward keeps the two doors it needs.
+// node scripts/test-open-halls.mjs
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
+globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
+const say=console.log;console.log=console.info=console.warn=()=>{};
+const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{CORE_ORIGINS}=await import('../src/world/shared/VerticalCore.js');
+const {OPEN_FOYERS}=await import('../src/world/shared/FloorSkeleton.js'),{TREE}=await import('../src/art/LobbyHall.js'),{FOYER_PLACES}=await import('../src/art/FoyerPieces.js');
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),V=THREE.Vector3,B=THREE.Box3;
+const load=id=>{const zone=router.loadZone(id);c.position.y=1.7;scene.updateMatrixWorld(true);return zone;};
+const solids=zone=>zone.colliders.filter(b=>b?.isBox3&&!b.isEmpty());
+const tall=(zone,x,z,r=0,over=1.25)=>solids(zone).some(b=>b.min.y<1.6&&b.max.y>over&&Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z))<=r);
+const panes=(zone,area)=>{const found=[];zone.zoneGroup.traverse(o=>{if(!o.isMesh)return;const m=[o.material].flat()[0];if(!(o.userData.wardPane||o.name==='WingPane'||m?.transparent&&m.opacity<.5&&m.opacity>.05&&!m.map))return;const box=new B().setFromObject(o);if(box.max.y-box.min.y>.8&&box.intersectsBox(area))found.push(box);});return found;};
+const open=(x,z)=>!c.checkCollision(x,z)&&c.supportedHeight(x,z)!==null;
+/** Every fifteen centimetres of a straight walk. */
+const walk=(from,to)=>{const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])/.15);for(let i=0;i<=n;i++){const x=from[0]+(to[0]-from[0])*i/n,z=from[1]+(to[1]-from[1])*i/n;if(!open(x,z))return [x.toFixed(2),z.toFixed(2)];}return null;};
+
+// The tree stands in the hall: within four and a half metres no pane, nothing over the hip but itself, a way to it from every side.
+{
+  const zone=load('first_campus_1f'),[x,z]=TREE;assert.deepEqual(panes(zone,new B(new V(x-4.7,0,z-4.2),new V(x+4.7,3.2,z+4.8))),[],'glass beside the tree');
+  for(let a=0;a<48;a++)for(const r of [2.2,3.1,4.0]){const px=x+Math.cos(a*Math.PI/24)*r,pz=z+Math.sin(a*Math.PI/24)*r;assert(!tall(zone,px,pz),`something stands beside the tree at ${px.toFixed(1)},${pz.toFixed(1)}`);}
+  let free=0;for(let a=0;a<48;a++){const at=r=>[x+Math.cos(a*Math.PI/24)*r,z+Math.sin(a*Math.PI/24)*r];if(!walk(at(4.3),at(2.0)))free++;}assert(free>=22,`one gets to the tree from ${free} of 48 sides`);
+  assert.equal(walk([-8,11],[-8,3.4]),null,'from the lifts straight to it');
+}
+// The chairs of the emergency department: only the wall with the numbers behind them, open to the hall on the other three sides.
+{
+  const zone=load('first_campus_2f'),wing=zone.wings.find(w=>w.id==='2f_waiting'),[x1,z1,x2,z2]=wing.rect;
+  assert.deepEqual(panes(zone,new B(new V(x1-.4,0,z1+.3),new V(x2+.4,3.2,z2+.4))),[],'glass round the waiting area');
+  for(let z=z1+.6;z<z2+.4;z+=.3)for(const x of [x1-.1,x2+.1])assert(!solids(zone).some(b=>b.max.y>1.25&&x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z),`a wall beside the chairs at ${x.toFixed(1)},${z.toFixed(1)}`);
+  for(let x=x1;x<x2;x+=.3)assert(!solids(zone).some(b=>b.max.y>1.25&&x>b.min.x&&x<b.max.x&&z2+.1>b.min.z&&z2+.1<b.max.z),`a wall before the chairs at ${x.toFixed(1)}`);
+  assert.equal(walk([-14.8,2.1],[-1,2.1]),null,'one cannot walk across in front of the chairs');for(const x of [-14.4,-2.0])assert.equal(walk([x,2.4],[x,-13]),null,'the way past the chairs is shut at '+x);
+  assert(zone.zoneGroup.getObjectByName('Wing_QueueBoard'),'the numbers are not called any more');
+}
+// From the lift to the glass: one room, sixteen metres wide, with two pillars in it.
+assert.deepEqual([...OPEN_FOYERS].sort(),['first_campus_3f','first_campus_8f']);
+for(const id of OPEN_FOYERS){
+  const zone=load(id),[cx,cz]=CORE_ORIGINS[id],wing=zone.wings.find(w=>w.id===(id==='first_campus_3f'?'3f_classroom':'8f_history')),door=wing.openings[0];
+  for(let x=-7.6;x<=7.6;x+=.2)assert(!tall(zone,cx+x,cz-4,0,2.2),`${id}: a wall in front of the lifts at ${x.toFixed(1)}`);
+  assert(Math.abs(door.at-(cz-6))<.2,id+': the glass is not where the foyer ends');
+  assert.equal(walk([cx,cz+3],[cx,cz-7]),null,id+': not straight in from the lift');
+  // Seen from the lift the room behind the glass is there, and so is the whole of its front.
+  const {showWings}=await import('../src/world/shared/FloorWings.js');for(const [x,z] of [[0,3],[-7,3],[7,3],[-7,-5],[7,-5]]){showWings(zone,{x:cx+x,y:1.7,z:cz+z});assert(wing.group.visible,`${id}: the room vanishes seen from ${x},${z}`);}
+  // Both sides are walls up to the corner of the plan: no narrow piece beside it that leads nowhere.
+  for(const side of [-1,1])for(let z=-3.8;z>=(side>0&&id==='first_campus_3f'?-5:-5.8);z-=.2)assert(tall(zone,cx+side*8,cz+z,.12,2.2),`${id}: the ${side<0?'west':'east'} side is open at ${z.toFixed(1)}`);
+}
+{
+  const zone=load('first_campus_4f');let wall=0;for(let x=-7.6;x<=7.6;x+=.2)if(tall(zone,x,2,0,2.2))wall++;assert(wall>50&&zone.wardDoor,'the ward has lost its gate');
+}
+// What was set down there can be walked round.
+for(const [id,x,z,r] of [['first_campus_8f',...FOYER_PLACES.model,1.75],['first_campus_8f',...FOYER_PLACES.lung,1.75],['first_campus_3f',...FOYER_PLACES.skeleton,.95]]){
+  load(id);let free=0;for(let a=0;a<24;a++)if(open(x+Math.cos(a*Math.PI/12)*r,z+Math.sin(a*Math.PI/12)*r))free++;assert(free>=23,`${id}: only ${free} of 24 places round it are free`);
+}
+say('PASS no glass round the tree and the chairs, no wall in front of the lifts on two floors, and the ward keeps its gate');process.exit(0);

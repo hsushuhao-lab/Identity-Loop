@@ -981,7 +981,7 @@ export class IdentityRouteDirector {
     if(away&&here==='b2_archive')return '背對綠色螢幕，走回另一端的 EXIT 逃生門。對準門把按 E 離開。離開後無法返回。';
     if(away&&here==='b1_dispatch_hub')return '背對鎖櫃往回走，左手邊的牆上是後勤工務電梯。對準電梯門按 E。';
     if(away==='b2_archive')return '留在一樓警衛台後。對同一扇服務門按 E，從這裡進入 B2。';
-    if(away&&here==='first_campus_2f')return '經過檢傷櫃台，出急診感應門後左轉，沿橫走廊走，電梯廳在左手邊。另一端只進不出。';
+    if(away&&here==='first_campus_2f')return '經過檢傷櫃台，出急診感應門，往等候區走，電梯廳在左手邊。另一端只進不出。';
     if(away==='second_campus_5f'){
       if(here==='first_campus_8f')return '從電梯廳走玻璃展示廳右邊的走廊，天橋入口在右手邊。過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
       if(here==='second_campus_2f')return '從天橋入口沿走廊到 203 值班室，走旁邊的通道到電梯，搭到五樓。';
@@ -990,10 +990,10 @@ export class IdentityRouteDirector {
     if(away){
       if(away==='phantom_6f')return this.manager.currentIdentity==='ZHOU'?'回到電梯廳，搭一般電梯到四樓。':'回到電梯廳，搭一般電梯到一樓。';
       if(here==='first_campus_4f'&&away==='first_campus_2f')return '從值班室出門左轉，或從護理站穿過雙扇門。搭電梯到二樓急診。';
-      if(here==='first_campus_3f'&&away==='first_campus_4f')return '沿走廊往回走，過了玻璃教室的轉角，左手邊就是電梯廳。對著電梯門按 E，選四樓。';
+      if(here==='first_campus_3f'&&away==='first_campus_4f')return '沿走廊往回走，看到玻璃教室就左轉，前面就是電梯廳。對著電梯門按 E，選四樓。';
       if(here==='phantom_6f')return '回到入口電梯按 E。';
       if(here==='first_campus_4f'||here==='second_campus_5f')return '從護理站穿過櫃台後方的雙扇門就到電梯。若還在病房外，先從藥車旁的玻璃門回站。';
-      if(here==='skybridge')return '走向第一院區。出天橋左轉，走到橫走廊，電梯廳在右前方。';
+      if(here==='skybridge')return '走向第一院區。出天橋左轉，走進電梯廳，電梯在右前方。';
       if(here==='first_campus_8f'&&away==='first_campus_3f')return '繞過玻璃展示廳回到電梯廳，搭到三樓找 316。';
       if(away==='first_campus_3f')return '搭電梯到第一院區三樓。';
       if(away==='b1_dispatch_hub')return '搭電梯到地下一樓。';

@@ -7,6 +7,7 @@
 //     openings:[{axis:'x',at:-3.5,center:-5.5,width:1.6}],
 //         // axis 'x': the existing wall runs along x at z=at; 'z': along z at x=at
 //     shared:['south'],                           // sides that already have a wall
+//     free:['east'],                              // sides where the floor simply goes on; an opening there is the whole side
 //     glazed:['east'],                            // sides with a window band instead of masonry
 //     sign:{title:'放射科',code:'',subtitle:''},   // plaque over the first opening, corridor side
 //     parapet:['south'], sky:map,                 // open air: a wall to lean on, and a printed night all round
@@ -238,7 +239,8 @@ export function addWing(zone,spec){
   const {id,name=id,rect,height=3.2,openings=[],shared=[],glazed=[],parapet=[],sky=null,sign,floor='floorTile',ceiling='ceiling',dado=0x506a5f,casing:paint=0x55483a,lamps=[],tubes=[],furnish}=spec;
   const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2,[sx,sz]=spec.shift||[0,0];
   // The doorways are cut where the room will stand; the room itself is built where it was drawn and moved at the end.
-  const depths=openings.map(o=>{const along=o.axis==='x',d=cutOpening(zone,{...o,at:o.at+(along?sz:sx),center:o.center+(along?sx:sz)}),back=along?sz:sx;return {near:d.near-back,far:d.far-back};});
+  const free=new Set(spec.free||[]),sideOf=o=>o.axis==='x'?(cz>o.at?'north':'south'):cx>o.at?'west':'east';
+  const depths=openings.map(o=>{if(free.has(sideOf(o)))return {near:o.at,far:o.at};const along=o.axis==='x',d=cutOpening(zone,{...o,at:o.at+(along?sz:sx),center:o.center+(along?sx:sz)}),back=along?sz:sx;return {near:d.near-back,far:d.far-back};});
   const firstBox=zone.colliders.length;
   const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
   const wing={id,name,rect,height,open:!!sky,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
@@ -256,6 +258,10 @@ export function addWing(zone,spec){
     // The floor continues through the thickness of the wall, up to this room.
     const face=along?(inside>0?z1:z2):inside>0?x1:x2;
     const outer=inside>0?depth.near:depth.far,from=Math.min(outer,face),to=Math.max(outer,face);
+    if(free.has(side)){
+      const at=u=>along?[opening.center,1.7,u]:[u,1.7,opening.center];
+      wing.openings.push({...opening,side,inside,outer,free:true,corridor:at(outer-inside*.95),door:at(outer)});continue;
+    }
     if(along)gf.buildFloor(group,zone.walkables,opening.center,.001,(from+to)/2,opening.width,to-from+.02,m[floor]||m.floorTile);
     else gf.buildFloor(group,zone.walkables,(from+to)/2,.001,opening.center,to-from+.02,opening.width,m[floor]||m.floorTile);
     const lined={near:Math.min(depth.near,face),far:Math.max(depth.far,face)};
@@ -286,6 +292,7 @@ export function addWing(zone,spec){
   }
   const T=.22;
   for(const [side,[axis,at,a,b]] of Object.entries(SIDES)){
+    if(free.has(side))continue;
     const face=rect[at],outward=side==='north'||side==='west'?-1:1,from=rect[a],to=rect[b];
     if(glazed.includes(side)){
       // Parapet, one long pane and a header, with posts every 1.6 m.
@@ -410,7 +417,7 @@ function move(wing,dx,dz,boxes){
 /** Some wall pieces are streamed in after the doors were cut. Whatever of them hangs in or
     over a doorway goes: whole pieces up to a door's size, and the stretch across it of anything longer. */
 export function clearDoorways(zone,root){
-  const openings=[...(zone.wings||[]).flatMap(w=>w.openings),...(zone.passages||[])];
+  const openings=[...(zone.wings||[]).flatMap(w=>w.openings.filter(o=>!o.free)),...(zone.passages||[])];
   if(!openings.length||!root)return 0;
   root.updateWorldMatrix(true,true);
   let gone=0;

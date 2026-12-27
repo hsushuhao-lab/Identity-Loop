@@ -175,13 +175,18 @@ export class StalkerCues{
     const d=this.d;
     if(d.zoneId!=='skybridge'||!d.nav)return false;
     const start=d.nav.canStand(point.x,point.z)?point:d.nav.nearestWalkable(point,1.5);if(!start)return false;
-    const side=start.x>=from.x?1:-1,door=d.zone.accessDoors?.[side>0?'BRIDGE_SECOND':'BRIDGE_FIRST'],edge=side>0?60:0;
-    const goal=d.nav.nearestWalkable({x:edge-side*1.15,z:0},1.4);if(!goal)return false;
-    const a=this.place(start,{id:'farewell',hold:false,face:side>0?-Math.PI/2:Math.PI/2});if(!a)return false;
-    Object.assign(a,{farewell:true,leaving:true,gaze:false,side,scrapeIn:.6,asked:false,near:Infinity});
-    const go=()=>{if(this.actor===a)this.walkTo(goal,1.5,()=>this.throughDoor(a,door,edge));};
+    const way=side=>{const edge=side>0?60:0,goal=d.nav.nearestWalkable({x:edge-side*1.15,z:0},1.4);return goal&&{side,edge,goal,door:d.zone.accessDoors?.[side>0?'BRIDGE_SECOND':'BRIDGE_FIRST']};};
+    let out=way(start.x>=from.x?1:-1);if(!out)return false;
+    const a=this.place(start,{id:'farewell',hold:false,face:out.side>0?-Math.PI/2:Math.PI/2});if(!a)return false;
+    Object.assign(a,{farewell:true,leaving:true,gaze:false,side:out.side,scrapeIn:.6,asked:false,near:Infinity});
+    const go=()=>{if(this.actor===a)this.walkTo(out.goal,1.5,()=>this.throughDoor(a,out.door,out.edge));};
     a.tick=dt=>{
-      const near=gap(a,this.player);
+      const near=gap(a,this.player),goal=out.goal;
+      // Overtaken, he does not walk along behind anybody: he turns round and goes out at the other end.
+      const ahead=(this.player.x-a.x)*out.side;a.behind||=ahead<.4;
+      if(a.behind&&!a.turned&&!a.out&&a.path&&!a.barring&&ahead>1.7){
+        const back=way(-out.side);if(back){a.turned=true;out=back;a.side=back.side;go();}
+      }
       if((a.scrapeIn-=dt)<=0&&a.speed>0){a.scrapeIn=1.6;d.audio.scrape(this.where(),1.3);}
       if(!a.asked&&!a.out&&!a.barring&&near<3.1&&a.t>1&&!d.isPaused()&&Math.abs(a.x-goal.x)>1){a.asked=true;a.path=null;a.speed=0;this.answered(a,go);}
     };

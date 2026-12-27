@@ -76,7 +76,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
   ],
   first_campus_8f:[
     p('X8_FILM','flatfile',-18,13.12,P,{puzzle:'filmcase',label:'攝影社底片櫃'}),
-    p('X8_GUEST','desk',-17,5.88,0),
+    p('X8_GUEST','desk',-18.05,3.92,0),
     p('X8_CLUB','plaque',-6.35,-12.12,0,{top:'photo',find:'photo_8f_club',label:'看攝影展的說明卡'}),
     p('X8_ORAL','desk',-3.38,12.75,-H,{top:'recorder',find:'tape_8f_oral',label:'播放院史口述訪談'}),
     p('X8_LAMP','drawers',-3.38,8,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),

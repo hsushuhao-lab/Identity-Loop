@@ -3,6 +3,7 @@ import { solid } from '../../art/ArtDetails.js';
 import { SignAnchor } from './SignAnchor.js';
 import { PlanWalls } from './PlanArchitecture.js';
 import {buildNightNoteBay} from './NightNoteBay.js';
+import {OPEN_FOYERS} from './FloorSkeleton.js';
 
 // Per-campus local layout is identical on every floor; offsets attach it to existing lobbies.
 export const CORE_ORIGINS={
@@ -15,7 +16,9 @@ export function buildVerticalCore(zone,zoneId){
  const first=zoneId.startsWith('first'),[cx,cz]=origin,m=zone.gf.materials;
  const local={gf:zone.gf,colliders:[],walkables:[],interactables:[],zoneGroup:new THREE.Group()};
  const root=local.zoneGroup;root.name=`VerticalCore_${first?'first':'second'}`;root.position.set(cx,0,cz);zone.zoneGroup.add(root);
- const walls=new PlanWalls(local);walls.rect(-8,-4,8,4);walls.cut('x',-4,0,zone.wardDoor?2.4:3.2);
+ const walls=new PlanWalls(local);
+ if(OPEN_FOYERS.includes(zoneId)){walls.line('x',4,-8,8);for(const x of [-8,8])walls.line('z',x,-4,4);}
+ else{walls.rect(-8,-4,8,4);walls.cut('x',-4,0,zone.wardDoor?2.4:3.2);}
  if(zoneId==='first_campus_4f'||zoneId==='first_campus_3f')walls.cut('z',-8,0,1.4);
  if(zoneId==='second_campus_5f'||zoneId==='second_campus_4f_story'||zoneId==='second_campus_std')walls.cut('z',8,0,1.4);
  buildNightNoteBay(zone,zoneId,local);

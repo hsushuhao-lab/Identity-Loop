@@ -45,7 +45,7 @@ export function applyFirstFloorArt(level) {
 
   // Keep both elevator-lobby openings physically and visually clear.
   // Seating was removed from the doorway axes after browser QA showed it could block 302/core access.
-  asset('plant',-14.55,0,2.95,[.38,.38,.38]);
+  asset('plant',-15.5,0,2.95,[.38,.38,.38]);
   asset('fern_c',-15.45,0,-14.0,[.48,.48,.48]);
   asset('fern_b',-1.5,0,-14.0,[.46,.46,.46]);
 

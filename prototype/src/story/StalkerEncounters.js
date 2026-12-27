@@ -888,6 +888,19 @@ export class StalkerEncounters{
     }
   }
 
+  /** The card between two chapters covers everything, and time goes by behind it. Whatever he was doing, he has done it:
+      when it is taken away he is not there, and he does not come again at once. */
+  curtain(){
+    if(this.state==='idle')return false;
+    const c=this.controller,held=c.enabled;
+    this.clearActive({reason:'card'});
+    // Whoever holds the player still behind the card goes on holding.
+    c.enabled=held;
+    this.cooldown=Math.max(this.cooldown,STALKER_TIMING.afterChase[0]);
+    this.log.push({type:'curtain'});
+    return true;
+  }
+
   /** A phone ringing on another floor draws him away. Works once a chapter: 'live' when he
       was here, 'away' when he only stays away for a while, 'used' the second time. */
   lure(step=''){

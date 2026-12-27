@@ -3,6 +3,7 @@
 import * as K from './WingKit.js';
 import {stand,hang,framed} from './CorridorKit.js';
 import {FLOOR_CORNERS,SKELETON} from '../world/shared/FloorSkeleton.js';
+import {foyerPieces} from './FoyerPieces.js';
 
 const H=Math.PI/2,P=Math.PI,[ox,oz]=FLOOR_CORNERS.first_campus_3f,EAST=ox+7-.125,STONE=ox+SKELETON.box[2]+.125,NORTH=oz-16+.125;
 const bench=s=>{s.of('wood');s.rounded(0,.42,0,1.6,.09,.46,.02,0x76543b);for(const x of [-.65,.65])s.box(x,.18,0,.08,.36,.4,0x2c3532);s.of();};
@@ -24,7 +25,9 @@ export function adminHall(zone){
     c.fillStyle='#8d3b30';c.font='24px serif';c.fillText('報告人：未到',416,274);
   }),1.05,.70,STONE+.008,1.72,-.35,H,{name:'Admin_Rota'});
   framed(zone,'night-prints',{x:STONE,z:-3.7,yaw:H,w:.80,h:.80,cell:[2,2,1],name:'Admin_Pine'});
-  // North side, past 302; and the end of the cross corridor.
+  // Before the classroom, what is taught with in it.
+  foyerPieces(zone,'first_campus_3f');
+  // North side, past 302; and the west wall of the foyer.
   framed(zone,'patrol-ridge',{x:-13.55,z:NORTH,w:1.7,h:.85,name:'Admin_Ridge'});stand(zone,'seat-n',bench,-9.4,-7.45,P);
-  framed(zone,'reservoir-dusk',{x:ox-7+.125,y:1.66,z:oz+1,yaw:H,w:1.32,h:.44,name:'Admin_Dusk'});
+  framed(zone,'reservoir-dusk',{x:ox-8+.125,y:1.66,z:oz+1.72,yaw:H,w:1.32,h:.44,name:'Admin_Dusk'});
 }
