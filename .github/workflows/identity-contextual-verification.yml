@@ -174,12 +174,50 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: prototype
         run: node scripts/test-opening-scene-assets.mjs
-      - name: Four routes contextual browser QA
-        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
-        working-directory: prototype
-        run: node scripts/test-identity-routes-browser.mjs qa-results/identity-contextual
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: identity-contextual-browser-evidence
+          path: prototype/qa-results/
+
+  # The four routes from opening to ending, side by side: one after another they no longer fit into the time of one job.
+  # The round says how many of the others have signed out before, as it would be in one browser.
+  routes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { route: ZHANG, round: 1 }
+          - { route: LI, round: 2 }
+          - { route: ZHOU, round: 3 }
+          - { route: CHEN, round: 4 }
+          - { route: REST, round: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototype/package-lock.json
+      - name: Install dependencies
+        working-directory: prototype
+        run: npm ci
+      - name: Production build
+        working-directory: prototype
+        run: node scripts/write-build-info.mjs && npm run build
+      - name: Install browser
+        working-directory: prototype
+        run: npx playwright install --with-deps chromium
+      - name: Route from opening to ending
+        working-directory: prototype
+        env:
+          IDENTITY_QA_ROUTE: ${{ matrix.route }}
+          IDENTITY_QA_ROUND: ${{ matrix.round }}
+        run: node scripts/test-identity-routes-browser.mjs qa-results/identity-route
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: route-${{ matrix.route }}-evidence
           path: prototype/qa-results/

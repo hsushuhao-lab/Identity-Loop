@@ -14,8 +14,9 @@ import {standBefore,walkTo} from './story/walk-to.mjs';
 
 const out=process.argv[2]||'qa-results/identity-contextual';
 // IDENTITY_QA_ROUTE plays one route only (IDENTITY_QA_ANSWERS=careful|careless), without the
-// clinical closure and the public entry, which belong to the full run.
-const onlyIdentity=process.env.IDENTITY_QA_ROUTE;
+// clinical closure and the public entry, which belong to the full run. REST is the full run without the four routes:
+// the closure, one shift with every answer wrong, and the public entry. So the whole can be divided among machines.
+const rest=process.env.IDENTITY_QA_ROUTE==='REST',onlyIdentity=rest?undefined:process.env.IDENTITY_QA_ROUTE;
 const stopAfter=process.env.IDENTITY_QA_STOP_AFTER;
 // The same doctor's shift changes once others have signed out: round 4 has the other three behind it.
 // One after another in the same browser, the routes get there by themselves.
@@ -414,7 +415,8 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
 }
 
 try{
-  const identities=onlyIdentity?[onlyIdentity]:Object.keys(IDENTITY_ROUTES);
+  const identities=onlyIdentity?[onlyIdentity]:rest?[]:Object.keys(IDENTITY_ROUTES);
+  if(rest)await page.goto(base,{waitUntil:'load'});
   for(const identity of identities)await walk(identity,{careful:process.env.IDENTITY_QA_ANSWERS!=='careless'});
   if(!onlyIdentity){
     await context.clearCookies();
