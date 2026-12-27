@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 import { findBehindFloorSpot, obstacles, pathClear } from './HallClearance.js';
 import { lightDipLevel, lightDipPlan } from './ScareLibrary.js';
-import { CEILING_TIMES, CeilingHands } from './CeilingHands.js';
+import { CEILING_TIMES, CeilingEyes, TILE } from './CeilingEyes.js';
 import { leaveStanding, movesOn, standAgain, staysClear } from './LeftStanding.js';
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
 import { drawShadow, drawShadowFace } from './ShadowFigure.js';
@@ -412,7 +412,7 @@ function ceilingAbove(env, x, z) {
       const bright = !!material?.isMeshBasicMaterial && material.color.r + material.color.g + material.color.b > 1.8;
       let fitting = lit || bright;
       for (let o = hit.object, i = 0; o && o !== env.zone.zoneGroup && i < 3; o = o.parent, i++) fitting ||= CEILING_FITTING.test(o.name);
-      return { y: hit.point.y, fitting, tone: material?.color?.getHex?.() };
+      return { y: hit.point.y, fitting, tone: material?.color?.getHex?.(), material, uv: hit.uv ? [hit.uv.x, hit.uv.y] : null };
     }
   } catch {}
   return null;
@@ -829,8 +829,8 @@ class ScreenRiser extends Staging {
   }
 }
 
-// 天花板的板子從裡面被挪開：先是手指沿著邊摸，然後一隻手伸下來找人，另一隻手抓著框。
-class VentHand extends Staging {
+// 天花板的板子從裡面被挪開一條縫。縫裡是黑的，然後黑裡有一雙眼睛睜開，已經在看著玩家。
+class CeilingStare extends Staging {
   static stage(env) {
     const eye = env.controller.position, f = horizontalForward(env).clone();
     const right = { x: -f.z, z: f.x };
@@ -844,21 +844,23 @@ class VentHand extends Staging {
         if (ceiling && !ceiling.fitting && [[.7, 0], [-.7, 0], [0, .7], [0, -.7]].every(([ox, oz]) => {
           const near = ceilingAbove(env, x + ox, z + oz);
           return near && !near.fitting && Math.abs(near.y - ceiling.y) < .03;
-        })) return new VentHand(env, x, z, ceiling);
+        })) return new CeilingStare(env, x, z, ceiling);
       }
     }
     return null;
   }
   constructor(env, x, z, ceiling) {
-    super(env, 'vent_hand');
+    super(env, 'ceiling_eyes');
     const floor = groundY(env);
-    this.root.position.set(x, ceiling.y - .012, z);
+    this.root.position.set(x, ceiling.y - .014, z);
     this.anchor = new THREE.Vector3(x, floor + 1.9, z);
     // The tile lies square to the hall, its gap on the side of the player.
     const f = horizontalForward(env);
     this.root.rotation.y = Math.round(Math.atan2(-f.x, -f.z) / (Math.PI / 2)) * Math.PI / 2;
-    this.hands = new CeilingHands({ noRay: noHit, tone: ventTone(ceiling.tone) });
-    this.root.add(this.hands.root);
+    // The tile is one of those that hang there: their material, and the piece of it that is at this place.
+    this.root.updateMatrixWorld(true);
+    this.eyes = new CeilingEyes({ noRay: noHit, tone: ventTone(ceiling.tone), ceiling: tileOf(env, this.root) });
+    this.root.add(this.eyes.root);
     // Among the grains hangs what is too fine to fall: a veil with streaks in it, never a cloud.
     const veil = paint(128, 192, (c, w, h) => {
       let seed = 5; const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -880,43 +882,62 @@ class VentHand extends Staging {
   }
   show() {
     const eye = this.env.camera?.position || this.env.controller.position;
-    const toward = Math.atan2(eye.x - this.root.position.x, eye.z - this.root.position.z) - this.root.rotation.y;
-    // It turns to the player a little late, as anything does that has to feel its way.
-    const want = Math.atan2(Math.sin(toward), Math.cos(toward));
-    this.toward = this.toward === undefined ? want : THREE.MathUtils.damp(this.toward, want, 2.4, this.dt || 0);
-    this.hands.update({ phase: this.phase, t: this.pt, toward: THREE.MathUtils.clamp(this.toward, -.9, .9), still: this.env.reduced });
+    this.root.updateMatrixWorld(true);
+    this.at = this.root.worldToLocal((this.at || new THREE.Vector3()).copy(eye));
+    this.eyes.update({ phase: this.phase, t: this.pt, at: this.at, still: this.env.reduced });
     for (const [i, d] of this.dust.entries()) {
-      const start = this.phase === 'precursor' ? .24 + i * .34 : this.phase === 'payoff' ? .04 + i * .16 : CEILING_TIMES.shut + i * .1;
+      const start = this.phase === 'precursor' ? .24 + i * .34 : this.phase === 'payoff' ? 9 : CEILING_TIMES.shut + i * .1;
       const t = this.pt - start, on = t > 0 && t < 2.6; d.visible = on; if (!on) continue;
-      d.position.y = -this.hands.sag - .55 - .24 * t; d.material.opacity = .22 * smooth(t, 0, .35) * (1 - smooth(t, .9, 2.6));
-      d.scale.set(.8 + .22 * t, .55 + .30 * t, 1); d.rotation.y = this.toward;
+      d.position.y = -.55 - .24 * t; d.material.opacity = .22 * smooth(t, 0, .35) * (1 - smooth(t, .9, 2.6));
+      d.scale.set(.8 + .22 * t, .55 + .30 * t, 1); d.rotation.y = Math.atan2(this.at.x, this.at.z);
     }
   }
-  step(dt) {
-    this.dt = dt;
+  step() {
     const look = gaze(this.env, this.anchor);
     if (this.phase === 'precursor') {
       if (!this.moved && this.pt > .6) { this.moved = 1; this.cue('ventRattle', this.anchor); }
-      if (this.pt > CEILING_TIMES.fingers && look.dist < 4.6 && look.dot > .55) {
+      if (this.pt > CEILING_TIMES.wait && look.dist < 4.6 && look.dot > .55) {
         this.to('payoff');
-        this.env.audio?.playJumpScareSting?.('slam', this.anchor);
-        this.env.shock('vent', .6);
-        this.env.controller?.triggerCameraJolt?.(.035);
+        this.env.audio?.playJumpScareSting?.('guard', this.anchor);
+        this.env.shock('vent', .5);
       } else if (this.pt > 12 && unseen(look)) return false;
       this.show();
       return true;
     }
     if (this.phase === 'payoff') {
-      if (this.pt > CEILING_TIMES.down + CEILING_TIMES.reach) { this.to('aftermath'); this.shut = false; }
+      // Whoever comes right under it sees it thrown shut.
+      if (this.pt > CEILING_TIMES.stare || (this.pt > 1.4 && look.dist < .62)) { this.to('aftermath'); this.shut = false; }
       this.show();
       return true;
     }
-    if (!this.shut && this.pt > CEILING_TIMES.shut) { this.shut = true; this.cue('ventRattle', this.anchor); }
+    if (!this.shut && this.pt > CEILING_TIMES.shut) {
+      this.shut = true; this.cue('ventRattle', this.anchor); this.env.controller?.triggerCameraJolt?.(.02);
+    }
     this.show();
     return this.leave(look, CEILING_TIMES.away + .6);
   }
 }
-/** The tile that comes down is one of the tiles that are there, a little dirtier. */
+/** The material of the ceiling over a tile, and where on it the four corners lie. The rails between the tiles
+    are of another make, so it asks at several places and takes what most of them say. */
+function tileOf(env, root) {
+  const found = new Map(), p = new THREE.Vector3(), h = TILE / 2;
+  for (const a of [-.21, -.08, .09, .22]) for (const b of [-.22, -.09, .08, .21]) {
+    root.localToWorld(p.set(a, 0, b));
+    const at = ceilingAbove(env, p.x, p.z);
+    if (!at?.uv || at.fitting) continue;
+    if (!found.has(at.material)) found.set(at.material, []);
+    found.get(at.material).push([a, b, ...at.uv]);
+  }
+  const [material, seen] = [...found].sort((x, y) => y[1].length - x[1].length)[0] || [];
+  if (!seen || seen.length < 6) return null;
+  // uv = o + a * along + b * across, least squares over what was asked.
+  const n = seen.length, mean = k => seen.reduce((r, q) => r + q[k], 0) / n, m = [0, 1, 2, 3].map(mean), cov = (i, k) => seen.reduce((r, q) => r + (q[i] - m[i]) * (q[k] - m[k]), 0);
+  const aa = cov(0, 0), bb = cov(1, 1), ab = cov(0, 1), det = aa * bb - ab * ab;
+  if (Math.abs(det) < 1e-9) return null;
+  const slope = k => [(cov(0, k) * bb - cov(1, k) * ab) / det, (cov(1, k) * aa - cov(0, k) * ab) / det], [ua, ub] = slope(2), [va, vb] = slope(3);
+  return { material, uv: [[-h, -h], [h, -h], [-h, h], [h, h]].map(([a, b]) => [m[2] + ua * (a - m[0]) + ub * (b - m[1]), m[3] + va * (a - m[0]) + vb * (b - m[1])]) };
+}
+/** Without that: a tile much like those that are there, a little dirtier. */
 function ventTone(tone) {
   const c = new THREE.Color(tone ?? 0x7d8678);
   if (tone === undefined || c.r + c.g + c.b > 2.2) c.set(0x7d8678);
@@ -1497,7 +1518,7 @@ const STAGES = Object.freeze({
   shadow_rush: ShadowRush,
   glass_double: GlassDouble,
   screen_riser: ScreenRiser,
-  vent_hand: VentHand,
+  ceiling_eyes: CeilingStare,
   gurney_pass: GurneyPass,
   lift_crowd: LiftCrowd,
   phone_blackout: PhoneBlackout,
@@ -1537,7 +1558,7 @@ export const putBack = env => standAgain(env, { annie: () => buildAnnie(env.zone
 export function buildScareKit() {
   const kit = new THREE.Group(); kit.name = 'ScareKit';
   const figure = buildPatientFigure();
-  kit.add(figure.root, buildGurney().root, buildWheelchair().root, new CeilingHands().root);
+  kit.add(figure.root, buildGurney().root, buildWheelchair().root, new CeilingEyes().root);
   plane(kit, paint(8, 8, c => c.fillRect(0, 0, 8, 8)), .1, .1);
   plane(kit, null, .1, .1);
   const [still, runs, near] = shadowMaps();

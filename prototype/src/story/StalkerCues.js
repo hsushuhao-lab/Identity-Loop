@@ -23,9 +23,7 @@ const facing=(from,to)=>Math.atan2(from.x-to.x,from.z-to.z);
 
 /** Places with a chair for him in the fourth round. face: the way he looks. */
 export const SEATS=Object.freeze({
-  '316':{zone:'first_campus_3f',x:3.85,z:3.02,face:Math.PI,chair:true},
-  '3f':{zone:'first_campus_3f',x:16.2,z:1.42,face:0,chair:true},
-  bridge:{zone:'skybridge',x:29,z:1.42,face:0,chair:false}
+  '316':{zone:'first_campus_3f',x:3.85,z:3.02,face:Math.PI,chair:true}
 });
 export const DOORWAY_316=Object.freeze({zone:'first_campus_3f',x:2.42,z:2.62,face:Math.PI,aside:{x:4.6,z:1.55}});
 const inOffice=p=>p.x>1.6&&p.x<10.2&&p.z>3&&p.z<8.2;
@@ -76,7 +74,7 @@ export class StalkerCues{
       answer_for_you:()=>part('第一輪'),sign_for_you:()=>part('第二輪'),scrape_line:()=>part('第三輪'),
       press_harder:()=>[say(QUOTED.pressHarder)],
       b2_glass:()=>b2Lines(round).map(page),
-      seated:()=>[say(stalkerShared('第四輪'))],m9_door:()=>round>=4?[]:[say(stalkerShared('M9 門口'))]
+      m9_door:()=>round>=4?[]:[say(stalkerShared('M9 門口'))]
     }[id]?.().filter(line=>line.text)||[];
     if(!lines.length||!this.d.uiManager?.showDialogue)return Promise.resolve(false);
     return new Promise(resolve=>this.d.uiManager.showDialogue(lines,()=>resolve(true)));
@@ -175,7 +173,7 @@ export class StalkerCues{
       goes, and whoever comes after him is answered once (BridgeFarewell.js). */
   farewell(point,from=this.player){
     const d=this.d;
-    if(d.zoneId!=='skybridge'||!d.nav||d.round>=4)return false;
+    if(d.zoneId!=='skybridge'||!d.nav)return false;
     const start=d.nav.canStand(point.x,point.z)?point:d.nav.nearestWalkable(point,1.5);if(!start)return false;
     const side=start.x>=from.x?1:-1,door=d.zone.accessDoors?.[side>0?'BRIDGE_SECOND':'BRIDGE_FIRST'],edge=side>0?60:0;
     const goal=d.nav.nearestWalkable({x:edge-side*1.15,z:0},1.4);if(!goal)return false;
@@ -351,7 +349,20 @@ export class StalkerCues{
     // Turn round and there is nobody; look back and he is still in the glass.
     const want=looking>.35&&far<6.5?pane.most:0;
     pane.mesh.material.opacity+=(want-pane.mesh.material.opacity)*Math.min(1,dt*3.2);
-    if(!this.d.isPaused()&&(far>7||pane.t>45))pane.dispose();
+    if(!this.d.isPaused()&&(far>7||!pane.stays&&pane.t>45))pane.dispose();
+  }
+  /** The group photo on the eighth floor, on every route and every night (docs/narrative-v3/keep.md): whoever stands
+      in front of it long enough to count the faces finds one more in it, in a white coat, who was not there before.
+      Turning round shows nobody; he stays in the picture until the player has walked away, and is back the next time. */
+  watchPhoto(dt){
+    const d=this.d;if(this.photoZone!==d.zone){this.photoZone=d.zone;this.photoLook=0;this.photo=findSurface(d.zone,d.zoneId,'photo');}
+    if(!this.photo||this.pane)return;
+    const at=this.photo.getWorldPosition(_at),out=_out.set(0,0,1).transformDirection(this.photo.matrixWorld),f=d.forward(),p=this.player,dx=at.x-p.x,dz=at.z-p.z,far=Math.hypot(dx,dz)||1e-3;
+    if(far>PHOTO.near||-(dx*out.x+dz*out.z)<.4||(dx*f.x+dz*f.z)/far<.86){this.photoLook=Math.max(0,this.photoLook-dt*2);return;}
+    this.photoLook+=dt;if(this.photoLook<PHOTO.look)return;
+    this.photoLook=0;if(!this.ghost(this.photo,'photo'))return;
+    this.pane.stays=true;d.audio.scrape({distance:7,pan:.3},.9);
+    if(d.once('photo:extra'))d.say('內心',PHOTO.line,4200);
   }
 
   turnPlayer(point,seconds=.5){
@@ -363,6 +374,8 @@ export class StalkerCues{
   }
 }
 
+export const PHOTO=Object.freeze({near:5.4,look:1.5,line:'合照最左邊，走廊裡多一個穿白袍的人。剛才沒有。'});
+const _at=new THREE.Vector3(),_out=new THREE.Vector3();
 // Where there is something to see him in. The panes on 2F and 4F are put up by StalkerProps.js.
 const SURFACES=Object.freeze({
   photo:{first_campus_8f:{name:'IdentityHistoryGroupPhoto'}},
@@ -390,7 +403,6 @@ const CUES={
       never found standing behind the player's back. */
   async bridge(options,{round,calm}){
     if(calm)return null;
-    if(round>=4)return CUES.seated.call(this,{place:'bridge'},{round,calm});
     const d=this.d,p=this.player,f=d.forward();let spot=null;
     // Straight ahead. Whoever stands at the window is turned by the head to the end he was walking to, never round to his back.
     for(const [x,z,least] of [[f.x,f.z*.3,.6],[-1,0,-.1],[1,0,-.1]]){
@@ -409,7 +421,7 @@ const CUES={
 
   /** ② He runs at them. The first stroke misses; he comes to a stop beyond them and turns round. No scratch. */
   async rush(options,{round,calm}){
-    if(calm||round>=4)return null;
+    if(calm)return null;
     const d=this.d,a=this.actor,p=this.player;if(!a||!d.nav)return null;
     const away=gap(a,p)||1,dx=(p.x-a.x)/away,dz=(p.z-a.z)/away;
     const past=[.85,-.85,.7,-.7,.55,-.55].map(k=>({x:p.x-dz*k,z:p.z+dx*k})).find(q=>d.nav.canStand(q.x,q.z));
@@ -460,7 +472,7 @@ const CUES={
 
   /** ③ He walks the hall and calls. Resolves with whether the player answered. */
   async roll_call({prompt=true,calls=3,place='',line=null},{round,calm}){
-    if(calm||round>=4)return null;
+    if(calm)return null;
     const d=this.d,p=this.player;if(!d.nav)return null;
     let spot=null;
     for(const scene of [{sight:'seen',range:[7,15]},{sight:'unseen',range:[6,18]}]){
@@ -522,7 +534,7 @@ const CUES={
     const d=this.d,p=this.player;if(!d.nav)return null;
     const spot=d.findSpawn({sight:'seen',range:[6,13]},null)||d.findSpawn({sight:'unseen',range:[6,14]},null);
     if(!spot)return null;
-    const a=this.place(spot,{id:'panel',linger:round>=4?6:9});if(!a)return null;
+    const a=this.place(spot,{id:'panel',linger:9});if(!a)return null;
     d.audio.scrape(this.where(),1.5);
     const route=d.nav.findPath(a,p);
     const stop=route?.points?.filter(point=>gap(point,p)>4.4&&gap(point,p)<7).at(-1);
@@ -537,7 +549,6 @@ const CUES={
   /** He runs from wherever he is. Resolves when it is over. */
   async chase(options,{round,calm}){
     if(calm)return {shown:false,outcome:'disabled'};
-    if(round>=4)return {shown:!!this.actor,outcome:'seated'};
     return this.d.chaseFrom(this.handOver());
   },
 
@@ -567,9 +578,9 @@ const CUES={
     return {shown:true};
   },
 
-  /** Fourth round: he sits, and does not get up. */
-  async seated({place='316'},{calm}){
-    const d=this.d,seat=SEATS[place]||SEATS['316'];
+  /** The last signature of the fourth night only: the knife is on the desk and he sits by the door. Until then he hunts. */
+  async seated(options,{calm}){
+    const d=this.d,seat=SEATS['316'];
     if(calm||d.zoneId!==seat.zone||!d.zone)return null;
     const floor=d.nav?.nearestWalkable(seat,3);if(!floor)return null;
     const a=this.place(seat,{face:seat.face,mode:'seated',id:'seated',linger:1e9});if(!a)return null;
@@ -584,7 +595,7 @@ const CUES={
   /** ⑤ In the doorway of 316 while the player signs. Steps aside for anyone who wants out. */
   async m9_door(options,{round,calm}){
     if(calm||this.d.zoneId!==DOORWAY_316.zone)return null;
-    if(round>=4)return CUES.seated.call(this,{place:'316'},{round,calm});
+    if(round>=4)return CUES.seated.call(this,{},{round,calm});
     const a=this.place(DOORWAY_316,{face:DOORWAY_316.face,id:'m9_door',linger:1e9});if(!a)return null;
     a.stay=true;a.watch=false;a.vanish=true;
     a.tick=()=>{if(!a.aside&&gap(this.player,DOORWAY_316)<2.1){a.aside=true;this.walkTo(DOORWAY_316.aside,1.5,()=>{a.watch=true;});}};

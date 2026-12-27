@@ -115,7 +115,7 @@ export const slips = [
  {
   "round": 4,
   "place": "316",
-  "text": "「四個名字你都當過了。那你是誰？刀放在桌上。」",
+  "text": "「四個名字你都當過了。那你是誰？我來問。」",
   "other": null
  }
 ];

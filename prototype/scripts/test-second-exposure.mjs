@@ -55,7 +55,8 @@ try{
         return {count:count(),focus,playing,context:q.soundManager.ctx?.state,enabled:c.enabled,blocked:c.tapNavigationBlocked?.()};
       },{id,stage,eye,target});
       console.log(id,stage,result);
-      assert.equal(result.count,stage);
+      // The photograph takes one print; who else appears in it is his business (test-kept.mjs).
+      assert.equal(result.count,id==='ZHOU'?Math.min(stage,1):stage);
       if(stage===1)assert(result.playing);
       if(id==='LI')assert.equal(result.focus,'316_OFFICE_DOOR');
       if(id==='ZHOU')assert(result.focus);

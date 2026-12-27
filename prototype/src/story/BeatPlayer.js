@@ -134,7 +134,7 @@ export class BeatPlayer{
     const end=await within(this.hooks.cue?.('chase',item),item.wait);
     free?.();
     if(!this.alive())return false;
-    return end&&end.shown!==false&&end.outcome&&end.outcome!=='seated'?'ran':true;
+    return end&&end.shown!==false&&end.outcome?'ran':true;
   }
 
   addScar(item){this.scarred=true;this.hooks.scar?.(item.reason||'script');}

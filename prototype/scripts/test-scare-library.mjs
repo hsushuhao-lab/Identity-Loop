@@ -38,7 +38,7 @@ test('catalogue offers at least eight distinct staged scares, each with data the
     assert.ok([1, 2, 3].includes(entry.tier));
     assert.ok(entry.floors.length > 0 && entry.cooldown[0] >= 20 && entry.cooldown[1] <= 100 && entry.cooldown[1] > entry.cooldown[0]);
   }
-  for (const wanted of ['corridor_lunge', 'shadow_rush', 'screen_riser', 'vent_hand', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'behind_guard', 'annie_behind']) {
+  for (const wanted of ['corridor_lunge', 'shadow_rush', 'screen_riser', 'ceiling_eyes', 'gurney_pass', 'lift_crowd', 'glass_double', 'phone_blackout', 'wheelchair_turn', 'torch_face', 'behind_guard', 'annie_behind']) {
     assert.ok(ids.includes(wanted), wanted);
   }
   // 小滿 is not dealt out: somebody has to go to her (test-glass-invitation.mjs).
@@ -571,7 +571,7 @@ test('director: switch, blocked moments, suspension and zone changes all end a s
   blocked = false;
 
   // Mutual exclusion with a chase: suspend by name, resume by the same name.
-  assert.equal(start('vent_hand'), true);
+  assert.equal(start('ceiling_eyes'), true);
   director.suspend('knife-chase');
   settle();
   director.cooldown = 0;

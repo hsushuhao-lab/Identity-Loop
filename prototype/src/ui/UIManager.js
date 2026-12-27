@@ -28,6 +28,19 @@ export const oneSheet=(pages,most=260)=>pages.some(page=>typeof page!=='string')
   return sheets;
 },[]);
 const GUARD_VOICE=/警衛|王世榮|趙志成|陳國安/;
+// Where a lift stands that is on no list, and what a floor is called on its display.
+const HIDDEN_FLOORS = Object.freeze({ phantom_6f: 6, b1_dispatch_hub: -1, b2_archive: -2 });
+export const floorName = n => n < 0 ? 'B' + -n : n + 'F';
+/** The display on the way from one floor to another. There is no floor 0; the sixth of the first campus stays dark. */
+export function floorsPassed(from, to, zoneId = '') {
+  if (!from || from === to) return [floorName(to)];
+  const names = [], step = to > from ? 1 : -1;
+  for (let n = from; ; n += step) {
+    if (n) names.push(n === 6 && n !== from && n !== to && !zoneId.startsWith('second_') ? '\u00a0' : floorName(n));
+    if (n === to) return names;
+  }
+}
+
 export class UIManager {
   constructor(gameState, onTerminalClose, onElevatorTransitionComplete) {
     this.gameState = gameState;
@@ -327,7 +340,8 @@ export class UIManager {
     // Debug toggle with Backquote (~)
     document.addEventListener('keydown', (e) => {
       if(this.elevatorCutscene?.dataset.selecting==='true'&&/^[1-9]$/.test(e.key)&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat){
-        const quickBtn=this.travelQuickButtons?.[Number(e.key)-1];
+        // The key is the floor, as on the panel.
+        const quickBtn=this.travelKeys?.get(e.key);
         if(quickBtn&&!quickBtn.disabled){
           e.preventDefault();
           quickBtn.click();
@@ -1402,7 +1416,6 @@ export class UIManager {
     this.elevatorCutscene.querySelector('.floor-arrow').textContent = '↕';
     this.elevatorCutscene.classList.add('active');
 
-    this.elevatorCutscene.querySelector('.floor-digit').textContent = '電梯';
 
     const info = document.getElementById('elevator-status-text');
     info.replaceChildren();
@@ -1418,7 +1431,9 @@ export class UIManager {
 
     // Current floor number parsing
     const curFloorMatch = currentZone.match(/_([0-9])f/);
-    const curFloor = destinations.find(d=>d.zoneId===currentZone)?.floorNum??Number(curFloorMatch?.[1]||0);
+    const curFloor = destinations.find(d=>d.zoneId===currentZone)?.floorNum??HIDDEN_FLOORS[currentZone]??Number(curFloorMatch?.[1]||0);
+    // Over the panel stands the floor the lift is at.
+    this.elevatorCutscene.querySelector('.floor-digit').textContent = curFloor ? floorName(curFloor) : '電梯';
 
     const locText = document.createElement('p');
     locText.style.color = '#a0b4aa';
@@ -1436,7 +1451,7 @@ export class UIManager {
     btnGrid.style.margin = '14px 0';
 
     const targetInfo = this.travelObjectiveResolver?.(currentZone, destinations, kind) || null;
-    this.travelQuickButtons = [];
+    this.travelKeys = new Map();
 
     for (const destination of [...destinations].sort((a,b) => b.floorNum-a.floorNum)) {
       const destFloor = destination.floorNum || Number(destination.zoneId.match(/_([0-9])f/)?.[1] || 0);
@@ -1481,12 +1496,13 @@ export class UIManager {
       } else {
         const leftSpan = document.createElement('span');
         leftSpan.className = 'travel-floor-main';
-        if (!isCurrent && this.travelQuickButtons.length < 9) {
-          this.travelQuickButtons.push(button);
+        // The number on a button is its floor, never its place in the list.
+        if (destFloor) {
           const kbd = document.createElement('kbd');
           kbd.className = 'travel-key';
-          kbd.textContent = String(this.travelQuickButtons.length);
+          kbd.textContent = destFloor < 0 ? 'B' + -destFloor : String(destFloor);
           leftSpan.appendChild(kbd);
+          if (!isCurrent && destFloor > 0) this.travelKeys.set(String(destFloor), button);
         }
         const labelSpan = document.createElement('span');
         labelSpan.textContent = destination.label;
@@ -1530,21 +1546,24 @@ export class UIManager {
 
   runTravelTransition(destination,fromFloor,onSelect,kind,onPrefetch=null) {
     if(this.elevatorCutscene.dataset.travelling==='true')return;
-    this.travelQuickButtons = [];
+    this.travelKeys = null;
     this.elevatorCutscene.dataset.selecting='false';
     this.elevatorCutscene.dataset.travelling='true';
     const up=destination.floorNum>fromFloor;
     this.elevatorCutscene.querySelector('.floor-arrow').textContent=up?'▲':'▼';
-    this.elevatorCutscene.querySelector('.floor-digit').textContent=up?'上行':'下行';
-    const statusEl=document.getElementById('elevator-status-text');
-    const floorLabel=n=>n<0?'B'+(-n):n+'F';
-    statusEl.textContent=`電梯 ${floorLabel(fromFloor)} → ${floorLabel(destination.floorNum)}`;
+    const digit=this.elevatorCutscene.querySelector('.floor-digit'),statusEl=document.getElementById('elevator-status-text');
+    statusEl.textContent=fromFloor?`電梯 ${floorName(fromFloor)} → ${floorName(destination.floorNum)}`:`電梯 → ${floorName(destination.floorNum)}`;
     soundManager.playElevatorMotor();
     const preloadPromise=Promise.resolve(onPrefetch?.(destination));
     preloadPromise.catch(()=>{});
     const glitch=fromFloor===3&&destination.floorNum===4&&this.gameState.isTaskComplete('ARCHIVE_CLUE_FOUND');
+    // Every floor it passes, one after the other. Between the fifth and the seventh the first campus shows nothing.
+    if(!glitch){
+      const passed=floorsPassed(fromFloor,destination.floorNum,destination.zoneId);
+      digit.textContent=passed[0];
+      passed.slice(1).forEach((name,i)=>setTimeout(()=>{if(this.elevatorCutscene.dataset.travelling==='true')digit.textContent=name;},180+(i+1)*1300/passed.length));
+    }
     if(glitch){
-      const digit=this.elevatorCutscene.querySelector('.floor-digit');
       const seq=['3','2','1','B1','B2','4'];
       seq.forEach((v,i)=>setTimeout(()=>{digit.textContent=v;},260+i*250));
       setTimeout(()=>{statusEl.textContent='電梯 3F → 4F';},1650);
@@ -1586,7 +1605,7 @@ export class UIManager {
 
   closeTravelSelector() {
     if(this.elevatorCutscene.dataset.travelling==='true')return;
-    this.travelQuickButtons = [];
+    this.travelKeys = null;
     this.elevatorCutscene.dataset.selecting = 'false';
     this.elevatorCutscene.classList.remove('active');
     this.onElevatorTransitionComplete?.();

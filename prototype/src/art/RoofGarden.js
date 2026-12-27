@@ -374,7 +374,7 @@ function live(w,seat){
   pose();
   /** The seat goes to and fro as long as nobody is near it. */
   w.tick=(dt,{eye,calm=false}={})=>{
-    const alone=!eye||Math.hypot(eye.x-seat.position.x,eye.z-seat.position.z)>2.7;
+    const [gx,gz]=w.shift||[0,0],alone=!eye||Math.hypot(eye.x-gx-seat.position.x,eye.z-gz-seat.position.z)>2.7;
     sway=THREE.MathUtils.damp(sway,calm?0:alone?1:0,alone?.5:1.6,dt);if(!calm)time+=dt;pose();
   };
 }

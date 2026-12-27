@@ -66,7 +66,7 @@ function glow(root,key,w,h,draw,wide,tall,x,y,z,yaw=0,pitch=0){
 }
 const lit=(mesh,level)=>{mesh.visible=level>.01;mesh.material.opacity=clamp(level);};
 const grey=(c,w,h,n,a)=>{for(let i=0;i<n;i++){const v=60+(i*37)%150;c.fillStyle=`rgba(${v},${v+8},${v+4},${a})`;c.fillRect((i*53)%w,(i*29)%h,3+i%7,1+i%2);}};
-const near=(zone,name,x,z)=>{let best=null,least=1.2;zone.zoneGroup.traverse(o=>{if(o.name!==name)return;const p=o.getWorldPosition(new THREE.Vector3()),d=Math.hypot(p.x-x,p.z-z);if(d<least){least=d;best=o;}});return best;};
+const near=({zone,shift=[0,0]},name,x,z)=>{let best=null,least=1.2;x+=shift[0];z+=shift[1];zone.zoneGroup.traverse(o=>{if(o.name!==name)return;const p=o.getWorldPosition(new THREE.Vector3()),d=Math.hypot(p.x-x,p.z-z);if(d<least){least=d;best=o;}});return best;};
 const corridorPicture=(c,w,h,plate)=>{
   c.fillStyle='#1b2a28';c.fillRect(0,0,w,h);c.fillStyle='#2f4440';c.beginPath();c.moveTo(0,0);c.lineTo(w*.38,h*.34);c.lineTo(w*.38,h*.70);c.lineTo(0,h);c.fill();c.beginPath();c.moveTo(w,0);c.lineTo(w*.62,h*.34);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();
   c.fillStyle='#55685f';c.beginPath();c.moveTo(0,h);c.lineTo(w*.38,h*.70);c.lineTo(w*.62,h*.70);c.lineTo(w,h);c.fill();c.fillStyle='#8a9a86';c.fillRect(w*.39,h*.30,w*.22,h*.42);c.fillStyle='#0e1716';c.fillRect(w*.415,h*.40,w*.17,h*.31);
@@ -102,7 +102,7 @@ const ROOMS={
     m.add(basin,{id:'MUSALLA_WATER',label:'開水，把手洗乾淨',long:3.2,hold:1.4,say:['水是溫的。我把手洗乾淨，把水關緊。'],sound:(s,p)=>S.waterSound(s,p,{alone:true}),play:t=>{const k=swell(t,.05,.3,2.6,3);water.visible=k>.02;water.scale.set(k,Math.max(.02,ramp(t,.05,.3)),k);}});
   },
   '1f_records'(w,m){
-    const shelf=near(w.zone,'RecordsShelf',-20.35,-3.3);if(!shelf)return;const home=shelf.position.z;
+    const shelf=near(w,'RecordsShelf',-20.35,-3.3);if(!shelf)return;const home=shelf.position.z;
     m.add(shelf,{id:'RECORDS_SHELF',label:'轉一下密集櫃的手輪',long:6.5,hold:3,when:1.7,say:['櫃子自己滑開一掌寬，停在 0217 那一格。那一格是空的。','同一格。灰塵上有個四方的印子，病歷被抽走了。'],sound:(s,p)=>S.slideSound(s,p,1.6),play:t=>{shelf.position.z=home-.17*(ramp(t,.1,1.7)-ramp(t,4.8,6.4));}});
   },
   '2f_radiology'(w,m){
@@ -179,7 +179,7 @@ const ROOMS={
     m.add(valve,{id:'GARDEN_VALVE',label:'轉一下花園的水閥',long:16,hold:7,when:4.4,say:['水停了。石板上有一塊沒有濕，是一個人躺著的形狀。','同一個地方，又乾了一塊。我繞過去，沒有踩。'],sound:(s,p)=>S.spraySound(s,p,3.6),
       play:t=>{const k=swell(t,.3,1,3.5,4.2);fans.forEach((fan,i)=>{fan.visible=k>.02;fan.scale.set(.4+.6*k,Math.max(.02,k),.4+.6*k);fan.rotation.y=t*1.5+i*2;});lit(wet,swell(t,1.2,4,12,15.8));}});
     // It opens one night in the year, and only at night.
-    const plant=near(w.zone,'Wing_over_Cereus',...GARDEN.flower);if(!plant)return;
+    const plant=near(w,'Wing_over_Cereus',...GARDEN.flower);if(!plant)return;
     const bud=new THREE.Group();bud.name='Moment_cereus';bud.position.set(.27,1.24,.17);bud.rotation.set(1.02,.85,0,'YXZ');plant.add(bud);
     const rings=flowerRings();for(const [ring] of rings){ring.position.set(0,.045,0);bud.add(ring);}
     piece(bud,'cereus-calyx',s=>{s.of('leaf');s.tube([[-.16,-.10,-.06],[-.08,-.13,-.02],[0,-.06,0],[0,.03,0]],.013,0x8a6656,7);s.oval(0,.045,0,.026,.040,.026,0x9a7462);s.of('plain');for(let i=0;i<9;i++){const a=i*2.4;s.cylinder(Math.sin(a)*.020,.115,Math.cos(a)*.020,.0035,.0020,.09,0xd8cf96,.22*Math.cos(a),-.22*Math.sin(a),5);}s.of();},0,0,0);
@@ -214,7 +214,7 @@ const ROOMS={
       }});
   },
   's1_laundry'(w,m){
-    const washer=near(w.zone,'Wing_washer',82.5,-7.25);if(!washer)return;
+    const washer=near(w,'Wing_washer',82.5,-7.25);if(!washer)return;
     const drum=piece(w.group,'drum',s=>{s.of('rubber');s.cylinder(0,0,0,.275,.275,.012,0x141a19,H,0,28);s.of('metal');for(let i=0;i<14;i++){const a=i*.4488;s.oval(Math.cos(a)*.24,Math.sin(a)*.24,.007,.009,.009,.003,0x4a5451);}s.of('cloth');s.rounded(-.04,-.12,.012,.34,.17,.02,.05,0xd2d1c5);s.rounded(.10,-.04,.014,.16,.24,.02,.04,0xc6c5b8,0);s.box(-.03,-.10,.024,.012,.15,.004,0x8c9088,.3);for(let i=0;i<3;i++)s.oval(-.01+i*.006,-.05-i*.045,.026,.008,.008,.004,0x59625c);s.box(.09,-.02,.026,.07,.05,.004,0xb0b3a4,.1);s.of();},82.5,.86,-6.768);
     m.add(washer,{id:'LAUNDRY_DRUM',label:'敲一下洗衣機的圓窗',long:5.4,hold:2.4,when:3.0,say:['滾筒自己轉了兩圈才停。裡面是一件白袍，沒有名牌。','那件白袍翻過來了。口袋裡有四下敲擊的聲音。'],sound:(s,p)=>S.motorSound(s,p,3.4),play:t=>{drum.rotation.z=P*4*ramp(t,.2,3.4);}});
   },
@@ -235,7 +235,7 @@ const ROOMS={
     isolation(w,m);
   },
   '6f_mirror'(w,m){
-    const here=near(w.zone,'Wing_chair-'+0x526b67,5.43,-4.75),there=near(w.zone,'Wing_chair-'+0x526b67,9.63,-4.75);if(!here||!there)return;
+    const here=near(w,'Wing_chair-'+0x526b67,5.43,-4.75),there=near(w,'Wing_chair-'+0x526b67,9.63,-4.75);if(!here||!there)return;
     const a=here.position.x,b=there.position.x;
     m.add(here,{id:'MIRROR_CHAIR',label:'把椅子拉開一點',long:6.4,hold:3.4,when:2.5,say:['我拉開椅子。玻璃那邊的椅子，慢了一拍才動。','這次那邊的椅子先動。'],sound:(s,p,n)=>{S.slideSound(s,p,.5);S.knockSound(s,{x:b,y:.6,z:-4.75},n%2?[1.9]:[.05],150);},
       play:(t,n)=>{const early=n%2===0,mine=early?ramp(t,1.3,1.8):ramp(t,.05,.5),other=early?ramp(t,.05,.5):ramp(t,1.8,2.3),back=ramp(t,5,6.2);here.position.x=a-.20*(mine-back*(mine>0?1:0));there.position.x=b+.20*(other-back*(other>0?1:0));}});

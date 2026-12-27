@@ -16,6 +16,8 @@
 //     borrow:['1f_records',...],                  // instead of new lights: take these rooms' lamps, one for
 //                                                 // each of lamps, while the player is nearer to this room
 //     cells:[[x1,z1,x2,z2],...],                  // furniture is drawn together, one mesh for each part of the room
+//     shift:[dx,dz],                              // the whole room, drawn above where it was planned, stands here
+//     through:[x1,z1,x2,z2],                      // walls of glass: drawn from anywhere in this part of the floor
 //     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
 //   });
 //
@@ -232,7 +234,10 @@ const gaps=(a,b,holes)=>holes.reduce((runs,[l,r])=>runs.flatMap(([p,q])=>r<=p||l
 
 export function addWing(zone,spec){
   const {id,name=id,rect,height=3.2,openings=[],shared=[],glazed=[],parapet=[],sky=null,sign,floor='floorTile',ceiling='ceiling',dado=0x506a5f,casing:paint=0x55483a,lamps=[],tubes=[],furnish}=spec;
-  const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2;
+  const [x1,z1,x2,z2]=rect,gf=zone.gf,m=gf.materials,cx=(x1+x2)/2,cz=(z1+z2)/2,[sx,sz]=spec.shift||[0,0];
+  // The doorways are cut where the room will stand; the room itself is built where it was drawn and moved at the end.
+  const depths=openings.map(o=>{const along=o.axis==='x',d=cutOpening(zone,{...o,at:o.at+(along?sz:sx),center:o.center+(along?sx:sz)}),back=along?sz:sx;return {near:d.near-back,far:d.far-back};});
+  const firstBox=zone.colliders.length;
   const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
   const wing={id,name,rect,height,open:!!sky,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[]};
   const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
@@ -240,8 +245,8 @@ export function addWing(zone,spec){
   if(sky)nightSky(group,sky,rect,parapet);else gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
 
   const holes={north:[],south:[],west:[],east:[]},cuts={north:[],south:[],west:[],east:[]};
-  for(const opening of openings){
-    const depth=cutOpening(zone,opening),along=opening.axis==='x';
+  for(const [nth,opening] of openings.entries()){
+    const depth=depths[nth],along=opening.axis==='x';
     const inside=along?cz>opening.at?1:-1:cx>opening.at?1:-1;
     const topped=opening.height??2.4,side=along?(inside>0?'north':'south'):inside>0?'west':'east';
     cuts[side].push([opening.center-opening.width/2,opening.center+opening.width/2,topped]);
@@ -380,12 +385,23 @@ export function addWing(zone,spec){
     frame.position.set(mid[0],0,mid[1]);if(!alongX)frame.rotation.y=Math.PI/2;frame.name='WingCasing';
   };
   furnish?.(wing);
+  if(sx||sz)move(wing,sx,sz,zone.colliders.slice(firstBox));
+  wing.through=spec.through||null;
   (zone.wings??=[]).push(wing);
   const first=wing.openings[0];
-  if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
+  if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...wing.rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
   wing.parent=spec.parent||null;
-  if(spec.cells)wing.compact=()=>{wing.compact=null;drawTogether(wing,spec.cells);};
+  if(spec.cells){const cells=spec.cells.map(([a,b,c,d])=>[a+sx,b+sz,c+sx,d+sz]);wing.compact=()=>{wing.compact=null;drawTogether(wing,cells);};}
   return wing;
+}
+
+/** The finished room to where it stands. What is added to its group later may still be given in the drawn places. */
+function move(wing,dx,dz,boxes){
+  const by=new V(dx,0,dz),step=p=>[p[0]+dx,p[1],p[2]+dz];
+  wing.group.position.add(by);wing.group.updateMatrixWorld(true);for(const box of boxes)box.translate(by);
+  wing.drawn=wing.rect;wing.rect=[wing.rect[0]+dx,wing.rect[1]+dz,wing.rect[2]+dx,wing.rect[3]+dz];wing.point=step(wing.point);wing.shift=[dx,dz];
+  for(const o of wing.openings){const along=o.axis==='x';o.at+=along?dz:dx;o.center+=along?dx:dz;o.outer+=along?dz:dx;o.corridor=step(o.corridor);o.door=step(o.door);}
+  for(const light of wing.lights)light.position.add(by);for(const loan of wing.borrowed||[])loan.here.position.add(by);
 }
 
 /** Some wall pieces are streamed in after the doors were cut. Whatever of them hangs in or
@@ -516,7 +532,8 @@ export function showWings(zone,eye){
   // Inner rooms first: an outer room is drawn while the room behind it is.
   for(let i=zone.wings.length-1;i>=0;i--){
     const wing=zone.wings[i],[x1,z1,x2,z2]=wing.rect;
-    let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4;
+    const [a,b,c,d]=wing.through||wing.rect;
+    let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4||eye.x>a&&eye.x<c&&eye.z>b&&eye.z<d;
     for(const o of seen?[]:wing.openings){
       const along=o.axis==='x',far=((along?eye.z:eye.x)-o.outer)*-o.inside,aside=Math.abs((along?eye.x:eye.z)-o.center)-o.width/2;
       if(far>-.5&&aside<.6+Math.max(0,far)*4.6){seen=true;break;}

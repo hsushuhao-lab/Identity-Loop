@@ -32,6 +32,18 @@ assert.match(read('src/story/SharedMedia.js').toString(),/夜班合照',caption:
   const d=new StalkerEncounters({controller:c,identityManager:{runSave:{currentRouteStep:3,evidence:{},stalker:{glimpsed:true,seen:{},scratches:0,escapes:0}},save(){}},audio:new Proxy({},{get:()=>()=>true}),doc:globalThis.document,random:seeded(5),isTorchOn:()=>true,routeProgress:()=>({index:3,length:16})});
   c.teleport(at.x+1.6,1.7,at.z,Math.PI/2);for(let t=0;t<1.5;t+=.1)d.update(.1,zone,'first_campus_8f',camera);void d.cues.play('reflection',{surface:'photo',round:1});assert(zone.zoneGroup.getObjectByName('Stalker_Reflection'),'nobody stands in the glass of the photo');
 }
+// He is not only in two scenes of two routes: whoever looks at the photograph for a moment finds him, on every route,
+// every night, every time they come back; not with the frights switched off, and never while a page is open.
+for(const [done,routeStep] of [[[],1],[['LI'],6],[['LI','ZHOU'],9],[['LI','ZHOU','CHEN'],14]]){
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(68,1.6,.1,200),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),zone=router.loadZone('first_campus_8f');scene.updateMatrixWorld(true);
+  const photo=zone.zoneGroup.getObjectByName('IdentityHistoryGroupPhoto'),at=photo.getWorldPosition(new THREE.Vector3()),out=new THREE.Vector3(0,0,1).transformDirection(photo.matrixWorld),state={on:true,blocked:false},said=[];
+  const d=new StalkerEncounters({controller:c,identityManager:{save(){},memory:{completed:done},runSave:{currentRouteStep:routeStep,evidence:{},stalker:{glimpsed:false,seen:{},scratches:0,escapes:0}}},uiManager:{showSubtitle:(who,text)=>said.push(text)},audio:new Proxy({},{get:()=>()=>true}),doc:globalThis.document,random:seeded(5),isTorchOn:()=>true,isEnabled:()=>state.on,isBlocked:()=>state.blocked,routeProgress:()=>({index:0,length:16})});
+  const go=sec=>{for(let t=0;t<sec;t+=.1)d.update(.1,zone,'first_campus_8f',camera);},there=()=>zone.zoneGroup.getObjectByName('Stalker_Reflection'),stand=(far,turn=0)=>c.teleport(at.x+out.x*far,1.7,at.z+out.z*far,Math.atan2(out.x,out.z)+turn);
+  stand(3,Math.PI);go(3);assert(!there(),'he waits to be looked for');stand(3);state.on=false;go(3);assert(!there(),'frights off');state.on=true;state.blocked=true;go(3);assert(!there(),'a page is open');state.blocked=false;
+  go(.8);assert(!there(),'first the picture as it was');go(1.2);assert(there(),'he does not come after '+(done.length+1)+' nights');const x=there().getWorldPosition(new THREE.Vector3());assert(x.distanceTo(at)<1.3&&Math.abs(x.clone().sub(at).dot(out))<.08,'in the picture');
+  go(1.5);assert(there().material.opacity>.5,'to be seen');go(60);assert(there(),'he stays while they stand there');stand(3,Math.PI);go(2);assert(there().material.opacity<.05);stand(3);go(2);assert(there().material.opacity>.5,'still there when they look back');
+  assert.equal(said.filter(t=>/白袍/.test(t)).length,1);stand(8.2,Math.PI);go(1);assert(!there(),'gone when they have walked away');stand(3);go(2.5);assert(there(),'and there again the next time');
+}
 const cued=role=>IDENTITY_ROUTES[role].flatMap(step=>getIdentityRouteScene(step,role,{round:1})).flatMap(beat=>beat.play).filter(i=>i.cue==='reflection').map(i=>i.surface);
 for(const role of ['ZHANG','ZHOU'])assert(cued(role).includes('photo'),role+' no longer meets him in the photo');
 for(const role of ['LI','CHEN'])assert(cued(role).length,role+' no longer meets him in a pane');

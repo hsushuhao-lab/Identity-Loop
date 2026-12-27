@@ -363,7 +363,7 @@ export function soundsLike(manager){
 /** Lines he may add while he runs, from the round they are first heard in. */
 export function chaseLines(manager,{late=false}={}){
   const round=shiftRound(manager),voice=stalkerVoice(manager);
-  return [...voice.chase,...(round>=2?[stalkerShared('第二輪起')]:[]),...(round>=3?[stalkerShared('第三輪起',0),stalkerShared('第三輪起',1)]:[]),...(late?[QUOTED.afterPanel]:[])].filter(Boolean);
+  return [...voice.chase,...(round>=2?[stalkerShared('第二輪起')]:[]),...(round>=3?[stalkerShared('第三輪起',0),stalkerShared('第三輪起',1)]:[]),...(round>=4?[stalkerShared('第四輪起')]:[]),...(late?[QUOTED.afterPanel]:[])].filter(Boolean);
 }
 
 const PLACES=[['office',/^316/],['locker',/衣櫃/],['bridge',/天橋/],['er',/急診/],['b2',/B2/]];

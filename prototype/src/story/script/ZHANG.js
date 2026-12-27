@@ -54,13 +54,12 @@ export default {
     // 值班名冊（玩家簽名、蓋章）
     // 演出註：今晚那一頁上半是交班註記欄，只有 16:50 一行；下半是 17:00 的簽到格。玩家簽下的「值班醫師」要跟 16:50 那一行同一種小字、同樣靠左，畫面不另外提示。
     { id: "A", goal: "在 316 簽到", bind: {"office":true,"ids":["DUTY_LOG"]}, play: [
-      {"cue":"seated","if":[["r",[4]]]},
       {"who":"內心","text":"值班簿旁有一條鏈子，尾端是空的。桌面被它刮出一道一道白痕。"},
       {"who":"紙條","text":"「刀我借走了。簽完還。」","if":[["r",[1]]]},
       {"who":"紙條","text":"「上次我簽的是{上次簽錯的名字}。被退回來了。」","if":[["r",[2]],["p","signedWrongBefore"]]},
       {"who":"紙條","text":"「上次我簽的是『值班醫師』。四個字，沒有一個是名字。」","if":[["r",[2]],["p","neverSignedWrong"]]},
       {"who":"紙條","text":"「名單只留一個。我留過自己，被退回來。」","if":[["r",[3]]]},
-      {"who":"紙條","text":"「四個名字你都當過了。那你是誰？刀放在桌上。」","if":[["r",[4]]]},
+      {"who":"紙條","text":"「四個名字你都當過了。那你是誰？我來問。」","if":[["r",[4]]]},
       {"flyleaf":true,"if":[["r",[1]]]},
       {"who":"內心","text":"16:50 那一行：「409 鐵床還在。排煙測試沒過。」字很小，擠在格子左邊。是我的字。"},
       {"who":"內心","text":"筆尖停在紙上。我寫不出名字。"},
@@ -185,7 +184,7 @@ export default {
       {"who":"內心","text":"前面十步，傳送員推著輪椅。許阿福兩隻手抓著扶手。","if":[["f","ZHANG_M4_ORDER",["B"]]]},
       {"who":"許阿福","text":"「你不是叫他們不要動？我女兒明天來，她找不到床！」","if":[["f","ZHANG_M4_ORDER",["B"]]]},
       {"who":"值班醫師","text":"「人推回五樓。單我扣。」","if":[["f","ZHANG_M4_ORDER",["B"]]]},
-      {"choice":{"flag":"ZHANG_M5_LOOKED_BACK","title":"天橋中段","body":"他離我兩步，刀尖朝下。我的腳還停在剛才頓的那一道地縫上。","options":[{"text":"回頭","value":"A","scar":1,"then":[{"who":"內心","text":"他的名牌跟我一樣是空的。刮剩的一角還有一個偏旁：「{偏旁}」。"},{"who":"他","text":"「看什麼。低頭，簽你的單子。」","if":[["r",[1]]]},{"who":"他","text":"「還看。跟上次同一塊。」","if":[["r",[2]]]},{"who":"內心","text":"他用手掌把名牌蓋住。","if":[["r",[3,4]]]},{"cue":"mark","wait":4,"if":[["r",[1,2,3]]]},{"who":"內心","text":"刀背在我的名牌上劃過去，很輕。","if":[["r",[1,2,3]]]},{"scarLine":true},{"who":"內心","text":"他沒有走。他把我的名牌套翻過來看背面，再翻回去。","if":[["r",[1]]]},{"who":"他","text":"「一樣的別針。」","if":[["r",[1]]]}]},{"text":"不回頭，跑到底","value":"B","then":[{"who":"內心","text":"我沒有回頭。腳步聲跟到門口，停了。"},{"cue":"chase"},{"who":"他","text":"「十分鐘。我回來。」","voice":"leave"}]}],"freeIn":[4]}},
+      {"choice":{"flag":"ZHANG_M5_LOOKED_BACK","title":"天橋中段","body":"他離我兩步，刀尖朝下。我的腳還停在剛才頓的那一道地縫上。","options":[{"text":"回頭","value":"A","scar":1,"then":[{"who":"內心","text":"他的名牌跟我一樣是空的。刮剩的一角還有一個偏旁：「{偏旁}」。"},{"who":"他","text":"「看什麼。低頭，簽你的單子。」","if":[["r",[1]]]},{"who":"他","text":"「還看。跟上次同一塊。」","if":[["r",[2]]]},{"who":"內心","text":"他用手掌把名牌蓋住。","if":[["r",[3,4]]]},{"cue":"mark","wait":4},{"who":"內心","text":"刀背在我的名牌上劃過去，很輕。"},{"scarLine":true},{"who":"內心","text":"他沒有走。他把我的名牌套翻過來看背面，再翻回去。","if":[["r",[1]]]},{"who":"他","text":"「一樣的別針。」","if":[["r",[1]]]}]},{"text":"不回頭，跑到底","value":"B","then":[{"who":"內心","text":"我沒有回頭。腳步聲跟到門口，停了。"},{"cue":"chase"},{"who":"他","text":"「十分鐘。我回來。」","voice":"leave"}]}]}},
       {"note":"ZHANG_M5_WHEEL"},
       {"note":"ZHANG_BADGE","if":[["f","ZHANG_M5_LOOKED_BACK",["A"]]]},
     ] },
@@ -277,8 +276,8 @@ export default {
     { id: "1", goal: "到 208 急診醫師電腦，查 0217 送去哪裡", bind: {"ids":["ER_DOCTOR_CHARTING"]}, play: [
       {"who":"紙條","text":"「他叫值班醫師的時候，我答了。」"},
       {"who":"紙條","text":"「你那一格讓我簽一次。」","if":[["r",[3,4]]]},
-      {"who":"他","text":"「值班醫師。單號。」","voice":"rollcall","if":[["r",[1,2,3]]]},
-      {"rollcall":"ZHANG_OBS_ROLLCALL_ANSWERED","yes":"true","no":"false","hunt":true,"if":[["r",[1,2,3]]]},
+      {"who":"他","text":"「值班醫師。單號。」","voice":"rollcall"},
+      {"rollcall":"ZHANG_OBS_ROLLCALL_ANSWERED","yes":"true","no":"false","hunt":true},
       {"cue":"answer_for_you","wait":5,"if":[["r",[1]],["f","ZHANG_OBS_ROLLCALL_ANSWERED",["false"]]]},
       {"who":"聲音・玩家的嗓子","text":"「到。」","if":[["r",[1]],["f","ZHANG_OBS_ROLLCALL_ANSWERED",["false"]]]},
       {"who":"內心","text":"不是我。我的嘴是閉著的。","if":[["r",[1]],["f","ZHANG_OBS_ROLLCALL_ANSWERED",["false"]]]},

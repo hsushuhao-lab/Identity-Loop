@@ -30,7 +30,7 @@ export const SCARE_CATALOG = Object.freeze([
   { id: 'corridor_lunge', label: '走廊盡頭的人影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [50, 77] },
   { id: 'shadow_rush', label: '衝到面前的黑影', tier: 3, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], flash: true, cooldown: [46, 72] },
   { id: 'screen_riser', label: '屏風後站起的剪影', tier: 2, floors: WARD_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [34, 50] },
-  { id: 'vent_hand', label: '天花板伸下來的手', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [30, 46] },
+  { id: 'ceiling_eyes', label: '天花板縫隙裡的眼睛', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [30, 46] },
   { id: 'gurney_pass', label: '自己滑過的推床', tier: 2, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [32, 48] },
   { id: 'lift_crowd', label: '電梯裡站滿的人', tier: 3, floors: LIFT_FLOORS, minCount: 0, minEvidence: 0, needs: ['lift'], cooldown: [53, 82] },
   { id: 'glass_double', label: '玻璃櫃裡多一個人', tier: 1, floors: HALL_FLOORS, minCount: 0, minEvidence: 0, needs: [], cooldown: [20, 32] },

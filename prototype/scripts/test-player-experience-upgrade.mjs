@@ -722,8 +722,16 @@ test('UIManager supports transcript history, dialogue Space/Enter advance, filte
   const cleanLabelSpan = btn2f.querySelectorAll('span').find(s => s.textContent === '2F 急診室');
   assert.ok(cleanLabelSpan, 'exact clean label <span>2F 急診室</span> must be preserved');
 
+  // The number on every button is its floor, and the key with that number goes there.
+  for (const floor of [2, 3, 4]) assert.equal(doc.querySelector(`[data-floor="first_campus_${floor}f"]`).querySelector('.travel-key').textContent, String(floor));
+  assert.equal(elevDigit.textContent, '3F', 'the display shows where the lift stands');
   doc.dispatchEvent({ type: 'keydown', key: '1', repeat: false, target: doc.body });
-  assert.equal(ui.elevatorCutscene.dataset.travelling, 'true', 'pressing 1 should start travel for first available floor');
+  assert.notEqual(ui.elevatorCutscene.dataset.travelling, 'true', 'there is no first floor on this panel');
+  doc.dispatchEvent({ type: 'keydown', key: '3', repeat: false, target: doc.body });
+  assert.notEqual(ui.elevatorCutscene.dataset.travelling, 'true', 'it stands there already');
+  doc.dispatchEvent({ type: 'keydown', key: '2', repeat: false, target: doc.body });
+  assert.equal(ui.elevatorCutscene.dataset.travelling, 'true', 'pressing 2 goes to the second floor');
+  assert.match(doc.getElementById('elevator-status-text').textContent, /3F → 2F/);
   clearTimeout(ui.travelTimer);
   ui.elevatorCutscene.dataset.travelling = 'false';
   ui.closeTravelSelector();

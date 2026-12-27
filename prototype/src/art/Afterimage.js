@@ -100,7 +100,8 @@ export function leaveMark(parent, position, yaw, stage, photo=false, blood=false
 export function watchedGlass(parent, centre, yaw, kind) {
   const isPhoto=kind==='gallery',isDoor=kind==='office';
   const direction=new THREE.Vector3(),toward=new THREE.Vector3();
-  let watched=0,away=0,stage=0;
+  // In the photograph it is somebody else who appears (StalkerCues.js, watchPhoto); here only the hand on its glass.
+  let watched=0,away=0,stage=isPhoto?1:0;
   return (camera,dt)=>{
     if(stage===2)return;
     const distance=toward.subVectors(centre,camera.position).length();
@@ -113,10 +114,10 @@ export function watchedGlass(parent, centre, yaw, kind) {
       if(away<.48)return;
       const p=centre.clone();
       if(isDoor)p.set(stage?-.089:.072,stage ? .413 : .523,-.006);
-      else if(isPhoto)p.add(new THREE.Vector3(0,stage?-.62:-.14,stage?-1.01:1.00));
+      else if(isPhoto)p.add(new THREE.Vector3(0,-.62,-1.01));
       else if(kind==='window'&&stage)p.add(new THREE.Vector3(.24,-.43,0));
       else p.add(new THREE.Vector3(0,stage ? -.19 : 0,stage ? .32 : 0));
-      leaveMark(parent,p,yaw,stage,isPhoto&&stage===0);
+      leaveMark(parent,p,yaw,stage);
       if(isDoor && stage===1){
         const slip=parent.getObjectByName('ShiftSeal').material.map;
         const c=slip.image.getContext('2d');

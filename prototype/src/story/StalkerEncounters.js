@@ -282,8 +282,6 @@ export class StalkerEncounters{
 
   /** The encounter that is due on this floor right now, if any. */
   pickScene(){
-    // The fourth time he does not come after anyone.
-    if(this.round>=4)return null;
     const progress=this.routeProgress()||{index:0,length:16},record=this.record();
     if(!record.glimpsed){
       return this.eligible('first_sight',STALKER_SCENES.first_sight,progress,record)?'first_sight':null;
@@ -392,6 +390,7 @@ export class StalkerEncounters{
       return;
     }
     this.keepDoorway();
+    if(!this.isPaused()&&!this.isBlocked())this.cues.watchPhoto(dt);
     if(this.state==='staged'){this.cues.update(dt);return;}
     if(this.state==='idle'){this.schedule(dt,!!this.isBlocked(),camera);return;}
     if(this.isPaused()){
@@ -853,7 +852,7 @@ export class StalkerEncounters{
         this.moveToSafety();
         this.state='wake';cut.t=0;
         // On the bridge he is still in sight when the eyes open, walking away.
-        if(this.zoneId==='skybridge'&&this.round<4&&this.brain&&this.nav){
+        if(this.zoneId==='skybridge'&&this.brain&&this.nav){
           const p=c.position,side=p.x<30?1:-1,at=this.nav.nearestWalkable({x:p.x+side*6.5,z:.25},2);
           if(at){cut.off={...at,side};this.zone.zoneGroup?.add(this.figure.root);this.figure.root.visible=true;}
         }

@@ -8,6 +8,8 @@ import {StalkerBrain,STALKER_TUNING,STALKER_RAISE_RANGE,buildKnifeStalker,stalke
 import {StalkerEncounters,installStalkerEncounters,STALKER_PROFILE,STALKER_SCENES,STALKER_TIMING,stalkerCue,stalkerScratches} from '../src/story/StalkerEncounters.js';
 import {QUOTED,caughtLine,chaseLines,stalkerShared,stalkerSlips,stalkerVoice} from '../src/story/EndingScript.js';
 import {STALKER_CUES} from '../src/story/StalkerCues.js';
+import {IDENTITY_ROUTES} from '../src/story/IdentityRoutes.js';
+import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {occupyHall} from '../src/art/HallEncounter.js';
 import {PLAYER_WALK_SPEED,PLAYER_SPRINT_SPEED} from '../src/player/FPSController.js';
 
@@ -717,11 +719,11 @@ check('voice: a shared line is heard once a shift, the second and third rounds a
   assert(late.includes(QUOTED.afterPanel));
 });
 
-check('fourth round: he starts nothing by himself, and chase only says that he is sitting',async()=>{
+check('fourth round: he comes by himself, as on the other nights',()=>{
   const s=stage({step:12,done:['ZHOU','CHEN','LI']});
   s.identityManager.runSave.stalker={glimpsed:true,seen:{first_sight:true},scratches:0,escapes:0};
-  s.run(600);
-  assert.equal(s.director.log.length,0);
+  s.run(600,{until:()=>s.director.log.length>0});
+  assert(s.director.log.length>0,'ten minutes and nobody comes');
 });
 
 check('slips: each place keeps the earlier rounds, the fourth leaves one, none tells the player what to press',()=>{
@@ -820,14 +822,16 @@ later('chase: he waits for the page to be read, then runs from where he stood; t
   assert(!s.subtitles.some(l=>l.text===stalkerVoice(s.identityManager).notice),'the beat has said the first line already');
 });
 
-later('fourth round: panel stands him there, chase answers that he stays',async()=>{
-  const s=cued({done:['LI','ZHOU','CHEN']});
+later('fourth round: he hunts as on every other night, on the bridge, in the hall and behind the panel',async()=>{
+  const s=cued({done:['LI','ZHOU','CHEN']});s.controller.position.set(-12,1.7,0);
   assert((await during(s,s.director.cues.play('panel'),{seconds:8})).shown);
-  const result=await during(s,s.director.cues.play('chase'));
-  assert.equal(result.outcome,'seated');
-  assert.equal(s.director.brain,null);
-  s.director.cues.clear();
-  assert.equal(s.director.state,'idle');
+  const result=await during(s,s.director.cues.play('chase'),{seconds:60});
+  assert.equal(result.outcome,'caught','he runs them down');
+  const b=cued({at:[7,0],done:['LI','ZHOU','CHEN']});
+  assert((await during(b,b.director.cues.play('bridge'))).shown);assert.notEqual(b.director.cues.actor.mode,'seated','nobody sits by the way');
+  assert((await during(b,b.director.cues.play('rush'),{seconds:12})).shown);
+  const c=cued({done:['LI','ZHOU','CHEN']});assert.equal((await during(c,c.director.cues.play('roll_call',{prompt:true}),{seconds:20})).shown,true);
+  for(const role of ['LI','ZHANG','ZHOU','CHEN'])for(const step of IDENTITY_ROUTES[role])for(const beat of getIdentityRouteScene(step,role,{round:4}))for(const item of beat.play)assert.notEqual(item.cue,'seated',role+' '+step);
 });
 
 later('speak: with the scares off the shared words are still said',async()=>{
