@@ -11,7 +11,7 @@ const errors=[],shots=[];
 await mkdir(out,{recursive:true});
 try{
   for(const [id,model,target,eye] of [
-    ['LI','room316',[2.4,1.63,2.46],[2.1,1.7,.4]],
+    ['LI','room316',[5,1.63,2.46],[4.7,1.7,.4]],
     ['ZHANG','station4',[4.568,1.93,-3.63],[1.6,1.7,-3]],
     ['CHEN','bridgeWatch',[38,1.73,-1.946],[36,1.7,0]],
     ['ZHOU','gallery8',[-5.2,1.62,-18.33],[-5.2,1.7,-14.6]]

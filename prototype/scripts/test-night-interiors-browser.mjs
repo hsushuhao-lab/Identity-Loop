@@ -9,7 +9,7 @@ const server=base?null:await preview({preview:{host:'127.0.0.1',port:4262,strict
 const url=base||'http://127.0.0.1:4262/';
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const views=[
-  ['first_campus_3f','316',[-.8,1.60,-.72],[-1.4,1.42,2.2]],
+  ['first_campus_3f','316',[5.6,1.60,-.72],[6.2,1.42,2.2]],
   ['first_campus_4f','ward',[-6.05,1.6,-4.72],[-7.80,1.45,-6.0]],
   ['first_campus_2f','er',[-7.0,1.62,.05],[-8.35,1.38,-3.2]],
   ['first_campus_8f','portraits',[-3.7,1.65,.02],[-1.65,1.70,-1.78]],

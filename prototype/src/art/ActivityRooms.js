@@ -1,6 +1,6 @@
 // ActivityRooms.js - rooms where people do something: the kitchen behind the canteen, the two
-// therapy rooms, the covered court, the garden on the roof, the Muslim prayer room and the
-// reading end of the library. Furniture from ActivityKit.js and WingKit.js; what answers when it
+// therapy rooms, the covered court, the garden on the roof and the Muslim prayer room.
+// Furniture from ActivityKit.js and WingKit.js; what answers when it
 // is tried stands in RoomMoments.js.
 import * as THREE from 'three';
 import {addWing} from '../world/shared/FloorWings.js';
@@ -149,22 +149,3 @@ export function court(zone){
     }});
 }
 
-// ---- first campus, third floor: the far end of the library --------------------------------------------------------
-export function readingRoom(zone){
-  addWing(zone,{id:'3f_reading',name:'圖書室閱覽區',parent:'3f_library',turn:2,shift:[42.21,-13],rect:[-33.4,-7.4,-21.82,3.28],shared:['east'],openings:[{axis:'z',at:-21.72,center:-2.55,width:3.0,height:2.7}],
-    sign:{title:'閱覽區',width:1.35},floor:'floor',dado:0x5a4636,point:[-26.6,1.7,-1.2],
-    lamps:[{x:-28.6,z:-2.2,color:0xffd9a6,power:20,reach:10}],tubes:[[-23.4,-2.6],[-28.9,-4.75],[-28.9,.35]],furnish:shelvesAndTables});
-}
-function shelvesAndTables(w){
-  for(const [i,x] of [-23.0,-24.85].entries()){w.put('bookcase-28-'+i,s=>K.bookcase(s,2.8,true,i+1),x,-5.75,H);w.put('bookcase-32-'+i,s=>K.bookcase(s,3.2,true,i+5),x,1.0,H);}
-  for(const z of [-4.75,.35]){
-    w.put('reading-long',s=>{K.table(s,2.9,1.15);s.of('wood');s.box(0,.80,0,2.7,.09,.04,0x4a3528);s.of();},-28.9,z,0,{name:'Wing_ReadingTable'});
-    for(const x of [-29.7,-28.1])w.put('desk-lamp',K.lampDesk,x,z+.12,0,{y:.755,solid:false});
-    for(const x of [-29.8,-28.0])for(const [d,yaw] of [[-.86,0],[.86,P]])w.put('chair-'+0x6d3832,s=>K.chair(s,0x6d3832),x,z+d,yaw,loose);
-  }
-  for(const z of [-5.6,-2.05,1.5])w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-33.18,z,H);
-  for(const x of [-31.6,-30.6,-29.6])w.put('carrel',A.carrel,x,2.93,P);for(const x of [-31.6,-29.6])w.put('stool',K.stool,x,2.3,0,loose);
-  w.put('bookcase-wall-2',s=>K.bookcase(s,2.4,false,17),-28.9,-7.22);w.put('globe',A.globe,-26.6,-6.9);
-  w.put('book-stand',A.bookStand,-26.35,-2.45,-H,{name:'Wing_BookStand'});w.put('film-reader',A.filmReader,-26.9,2.93,P,{name:'Wing_FilmReader'});
-  for(const z of [-3.0,-1.5])w.put('armchair-wine',s=>K.armchair(s,0x6d3832),-31.9,z,H);w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),-31.6,-6.95);
-}

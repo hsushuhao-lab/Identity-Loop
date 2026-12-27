@@ -35,8 +35,8 @@ try {
     console.log(name,result.current);
     assert.equal(result.current,expected);
   };
-  await pose('lock',[2.8,1.7,1.4],[2.77,1.05,2.33],'316_OFFICE_DOOR');
-  await pose('glass',[2.5,1.7,1.55],[2.4,1.63,2.46],'316_OFFICE_DOOR');
+  await pose('lock',[5.4,1.7,1.4],[5.37,1.05,2.33],'316_OFFICE_DOOR');
+  await pose('glass',[5.1,1.7,1.55],[5,1.63,2.46],'316_OFFICE_DOOR');
   await pose('phone',[5.45,1.7,5.08],[5.45,.92,5.72],'316_PHONE');
   await pose('register',[6.4,1.7,5.08],[6.4,.85,6],'DUTY_LOG');
   await pose('drawer',[6.75,1.7,4.53],[6.75,.39,5.37],'316_CREDENTIAL_DRAWER');
@@ -45,7 +45,7 @@ try {
     q.gameState.setGameTime('21:17');
     q.worldRouter.activeZoneInstance.syncStoryState();
   });
-  await pose('late',[2.4,1.7,.35],[2.4,1.63,2.46],'316_OFFICE_DOOR');
+  await pose('late',[5,1.7,.35],[5,1.63,2.46],'316_OFFICE_DOOR');
   assert(await page.evaluate(()=>{
     const zone=window.__storyQA.worldRouter.activeZoneInstance;
     zone.open316Door();

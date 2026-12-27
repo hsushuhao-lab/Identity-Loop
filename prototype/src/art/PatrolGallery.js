@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { preloadArtPass2Image } from './ArtPass2Assets.js';
+import { OFFICE_316 } from '../world/Level3FBlockout.js';
 
 // A fired-tile mountain panorama for the east end of the administrative corridor.
 // All marks share one texture. The seams follow the tile, rather than the mountain.
@@ -64,14 +65,17 @@ export function installPatrolGallery(root, materials) {
   const enamel = new THREE.MeshStandardMaterial({color:0x315950, roughness:.52});
   const brass = new THREE.MeshStandardMaterial({color:0xaf996f, metalness:.56, roughness:.43});
   // Wainscot dies into the existing walls; the public passage and door swings stay clear.
-  trim([19.71,.43,1.685],[7.36,.86,.024],enamel);
-  trim([19.71,.865,1.667],[7.36,.022,.04],brass);
+  // It stops at the door of the archive.
+  for(const [a,b] of [[16.03,20.70],[22.50,23.39]]){
+    trim([(a+b)/2,.43,1.685],[b-a,.86,.024],enamel);
+    trim([(a+b)/2,.865,1.667],[b-a,.022,.04],brass);
+  }
   trim([23.38,.43,0],[.024,.86,3.36],enamel);
   trim([23.364,.865,0],[.04,.022,3.36],brass);
   trim([19.69,.003,1.33],[7.35,.004,.045],enamel);
   trim([23.23,.003,0],[.045,.004,2.70],enamel);
   // At 316 the player faces +Z. The east wing is to their left (+X).
-  signFace(root, '316_PatrolDirection', [768, 160], [.89, .185], [1.25, 1.55, 2.27], Math.PI, ctx => {
+  signFace(root, '316_PatrolDirection', [768, 160], [.89, .185], [OFFICE_316.door-1.15, 1.55, 2.27], Math.PI, ctx => {
     ctx.fillStyle = '#173d42'; ctx.fillRect(0, 0, 768, 160);
     ctx.fillStyle = '#e3bc78'; ctx.fillRect(0, 0, 12, 160);
     ctx.font = 'bold 78px sans-serif'; ctx.fillText('←', 27, 109);

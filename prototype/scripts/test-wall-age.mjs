@@ -15,7 +15,7 @@ try {
   await page.goto(base+'?qa=story&identity=LI',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneInstance&&!document.querySelector('#asset-loading-mask'));
   for(const [floor,eye,target] of [
-    [3,[2.4,1.7,.35],[2.4,1.63,2.46]],
+    [3,[5,1.7,.35],[5,1.63,2.46]],
     [2,[3.5,1.7,5],[3.5,1.48,3.48]],
     [1,[-8.1,1.7,.95],[-10.7,1.4,3.2]]
   ]){

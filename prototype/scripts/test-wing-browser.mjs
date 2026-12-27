@@ -67,14 +67,14 @@ try{
    assert(await q(()=>!window.__storyQA.worldRouter.activeZoneInstance.zoneGroup.getObjectByName('WetCorridorTrail')));
    console.log('PASS footprints dry up and leave nothing behind');
  }
- await aim([18.9,1.7,.22],[19,1.4,-1.8],'3F_ARCHIVE_DOOR');
+ await aim([21.5,1.7,.0],[21.6,1.4,1.8],'3F_ARCHIVE_DOOR');
  await shot('museum');await press();
  assert(await q(()=>window.__storyQA.gameState.getFlag('ARCHIVE_LOCKED_SEEN')));
- await aim([-9.48,1.7,-2.1],[-9.5,1.24,-3.47],'302_KEYPAD_DOOR');
+ await aim([1.78,1.7,1.0],[1.8,1.24,2.46],'302_KEYPAD_DOOR');
  await press();
  await page.fill('#office302-code','3082',{timeout:5000});await page.click('#btn-unlock-302');
  await page.waitForFunction(()=>window.__storyQA.controller.enabled);
- await aim([-8.6,1.7,-4.36],[-8.72,.4,-5.82],'302_CLAIM_SLIP');
+ await aim([.95,1.7,8.4],[1.07,.4,9.83],'302_CLAIM_SLIP');
  await shot('claim');
  assert(!await q(()=>window.__storyQA.gameState.getFlag('ARCHIVE_ACCESS_KEY')));
  await aim([-14.18,1.7,7.5],[-16,1.35,7.5],'3F_ADMIN_OFFICE_DOOR');
@@ -90,7 +90,7 @@ try{
  assert.match(await card.innerText(),/黃銅鑰匙/);
  await card.locator('nav button').last().click();
  await page.waitForFunction(()=>window.__storyQA.controller.enabled);
- await aim([18.9,1.7,.22],[19,1.4,-1.8],'3F_ARCHIVE_DOOR');
+ await aim([21.5,1.7,.0],[21.6,1.4,1.8],'3F_ARCHIVE_DOOR');
  await press();
  assert(await q(()=>window.__storyQA.gameState.getFlag('ARCHIVE_ROOM_ENTERED')));
  console.log('PASS museum door, 302 keypad, independent secretary loan');

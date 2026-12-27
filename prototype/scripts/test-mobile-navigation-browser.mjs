@@ -88,7 +88,7 @@ try{
     await tapWorld([3,0,.7]);await tapWorld([3,0,.7]);assert.equal((await state()).origin,'touch');await step(240);assert.equal((await state()).target,null);return{drag:true,cancelled:true,repeated:true};
   });
   await check('real closed 316 door is approached without opening or crossing',async()=>{
-    await setup('first_campus_3f',[2.4,1.7,0],[2.4,1.3,3]);
+    await setup('first_campus_3f',[5,1.7,0],[5,1.3,3]);
     const door=await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.interactables.find(o=>o.userData.type==='office_316_door').userData.id);
     await aimTapObject(door);await step(240);const end=await state();assert.equal(end.zone,'first_campus_3f');assert.equal(end.target,null);
     const actual=await page.evaluate(()=>{const q=window.__storyQA;return{open:q.worldRouter.activeZoneInstance.levelInstance.officeDoorOpen,collision:q.controller.checkCollision(q.controller.position.x,q.controller.position.z)};});assert.equal(actual.open,false);assert.equal(actual.collision,false);assert.equal(end.hover,door);return{door,position:end.position,...actual};

@@ -53,7 +53,7 @@ export function createLinearRuntime(runtime,events,helpers) {
     }
     if(gameState.getFlag('FAST_PATH_3F')&&gameState.getFlag('OPENED_316')&&!gameState.getFlag('FAST_PATH_316_ENTERED')&&worldRouter.activeZoneId==='first_campus_3f'){
       const p=controller.position;
-      if(p.x>3.2&&p.x<10.8&&p.z>2.8&&p.z<8.2){
+      if(p.x>4&&p.x<11.2&&p.z>2.8&&p.z<11.2){
         gameState.setFlag('FAST_PATH_316_ENTERED',true);
         startStoryPhoneCall('FAST_PATH_316');
       }

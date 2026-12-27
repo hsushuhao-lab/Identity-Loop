@@ -31,9 +31,9 @@ assert(floor.includes("bookshelfCount:4")&&floor.includes("type:'archive_documen
 assert(floor.includes("ARCHIVE_UNINDEXED_HANDOFF"),'Unindexed handoff clue missing');
 assert(!floor.includes('buildRoomWing'),'Generic archive wing must not reintroduce the stray partition');
 assert(!floor.includes('officeSecrets')&&!level.includes('316_HINT_'),'316 still holds papers that have nothing to do with the shift');
-assert(level.includes("◀ 電梯・病友畫廊"),'Elevator and night note bay must point to the same side');
+assert(floor.includes("←　電梯・病友畫廊"),'Elevator and night note bay must point to the same side');
 assert(level.includes("id:'3F_ELEVATOR_LOBBY'"),'Actual elevator-front exploration area missing');
-assert(floor.includes("type:'spare_key_316'")&&floor.includes('夜間警衛查哨點'),'316 spare key must be hidden at the guard patrol checkpoint opposite the museum');
+assert(floor.includes("type:'spare_key_316'")&&floor.includes('夜間警衛查哨點'),'316 spare key must be hidden at the guard patrol checkpoint beside the museum');
 assert(level.includes("type:'locker_316'"),'316 keypad locker missing');
 assert(level.includes("type:'office_316_door'"),'Locked 316 office door missing');
 assert(!level.includes('316_SPARE_KEY'),'316 spare key must not remain beside the office door');
@@ -46,7 +46,7 @@ assert(main.includes("office_302_keypad")&&main.includes("office_302_inspect")&&
 assert(level.includes("code:'3082'")&&level.includes("302_CLAIM_SLIP")&&!level.includes("MUSEUM_KEY_302"),'302 code puzzle or claim slip missing');
 assert(index.includes('inspect302-modal')&&ui.includes('open302Inspect'),'302 inspect-mode UI missing');
 assert(ui.includes("FOUND_302_CODE")&&ui.includes("……3082 嗎？"),'302 inspect discovery feedback missing');
-assert(level.includes('每週一重設')&&level.includes('夜間告示'),'302 keypad note must direct player to the opposite bulletin');
+assert(level.includes('每週一重設')&&level.includes("'請參照中廳','夜間告示'"),'302 keypad note must direct player to the bulletin in the foyer');
 assert(level.includes("new THREE.BoxGeometry(1.02,2.30,.08)"),'302 must use a full-height standard door leaf');
 assert(floor.includes("relativeTo4FDutyRoom:true")&&floor.includes("label:'3F 行政辦公室'"),'3F office matching the 4F duty-room relative position is missing');
 assert(floor.includes("id:'3F_ADMIN_OFFICE_DOOR'")&&floor.includes("type:'admin_roster_3f'"),'3F administrative office must have a real door and roster task');

@@ -1,6 +1,6 @@
 // Where nothing is locked, nothing stands in the way: no glass round the tree of the ground floor and none round the
 // chairs of the emergency department; no wall in front of the lifts on the third, the fifth, the seventh and the
-// eighth floor, where one looks straight at the classroom, the intensive care, the day room of the home and the
+// eighth floor, where one looks straight at the library, the intensive care, the day room of the home and the
 // exhibition. Only the ward keeps the two doors it needs.
 // node scripts/test-open-halls.mjs
 import assert from 'node:assert/strict';
@@ -35,17 +35,31 @@ const walk=(from,to)=>{const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])
   assert.equal(walk([-14.8,2.1],[-1,2.1]),null,'one cannot walk across in front of the chairs');for(const x of [-14.4,-2.0])assert.equal(walk([x,2.4],[x,-13]),null,'the way past the chairs is shut at '+x);
   assert(zone.zoneGroup.getObjectByName('Wing_QueueBoard'),'the numbers are not called any more');
 }
-// From the lift to the glass: one room, sixteen metres wide, with two pillars in it.
+// From the lift to the front: one room, sixteen metres wide, with two pillars in it.
 assert.deepEqual([...OPEN_FOYERS].sort(),['first_campus_3f','first_campus_5f','first_campus_7f','first_campus_8f']);
-for(const id of ['first_campus_3f','first_campus_8f']){
-  const zone=load(id),[cx,cz]=CORE_ORIGINS[id],glazed=id==='first_campus_3f',wing=zone.wings.find(w=>w.id===(glazed?'3f_classroom':'8f_auditorium')),door=wing.openings[0];
+{
+  const id='first_campus_8f',zone=load(id),[cx,cz]=CORE_ORIGINS[id],wing=zone.wings.find(w=>w.id==='8f_auditorium'),door=wing.openings[0];
   for(let x=-7.6;x<=7.6;x+=.2)assert(!tall(zone,cx+x,cz-4,0,2.2),`${id}: a wall in front of the lifts at ${x.toFixed(1)}`);
-  assert(Math.abs(door.at-(cz-6))<.2,id+': the glass is not where the foyer ends');
+  assert(Math.abs(door.at-(cz-6))<.2,id+': the front is not where the foyer ends');
   assert.equal(walk([cx,cz+3],[cx,cz-7]),null,id+': not straight in from the lift');
-  // Seen from the lift the room behind the glass is there, and so is the whole of its front.
-  const {showWings}=await import('../src/world/shared/FloorWings.js');for(const [x,z] of [[0,3],[-7,3],[7,3],...(glazed?[[-7,-5],[7,-5]]:[])]){showWings(zone,{x:cx+x,y:1.7,z:cz+z});assert(wing.group.visible,`${id}: the room vanishes seen from ${x},${z}`);}
+  // Seen from the lift the room behind the front is there.
+  const {showWings}=await import('../src/world/shared/FloorWings.js');for(const [x,z] of [[0,3],[-7,3],[7,3]]){showWings(zone,{x:cx+x,y:1.7,z:cz+z});assert(wing.group.visible,`${id}: the room vanishes seen from ${x},${z}`);}
   // Both sides are walls up to the corner of the plan: no narrow piece beside it that leads nowhere.
-  for(const side of [-1,1])for(let z=-3.8;z>=(side>0&&id==='first_campus_3f'?-5:-5.8);z-=.2)assert(tall(zone,cx+side*8,cz+z,.12,2.2),`${id}: the ${side<0?'west':'east'} side is open at ${z.toFixed(1)}`);
+  for(const side of [-1,1])for(let z=-3.8;z>=-5.8;z-=.2)assert(tall(zone,cx+side*8,cz+z,.12,2.2),`${id}: the ${side<0?'west':'east'} side is open at ${z.toFixed(1)}`);
+}
+// Third floor: on the left the glass of the classroom, up to the corner; right of it one hall as far as the library.
+{
+  const id='first_campus_3f',zone=load(id),[cx,cz]=CORE_ORIGINS[id],room=zone.wings.find(w=>w.id==='3f_classroom'),library=zone.wings.find(w=>w.id==='3f_library'),into=library.openings[0],corner=-2.7;
+  for(let z=-4;z>=-16;z-=.5)for(let x=corner+.4;x<=(z<-10?6.7:7.8);x+=.2)assert(!solids(zone).some(b=>b.max.y>2.2&&cx+x>b.min.x&&cx+x<b.max.x&&cz+z>b.min.z&&cz+z<b.max.z),`${id}: a wall in the hall at ${x.toFixed(1)},${z}`);
+  for(const [axis,at,from,to] of [['x',cz-4,cx-7.8,cx+corner],['z',cx-2.6,cz-8,cz-4.1]]){
+    let glass=0,n=0;for(let u=from;u<=to;u+=.2){n++;const [x,z]=axis==='x'?[u,at]:[at,u];assert(tall(zone,x,z,.12,2.2),`${id}: the classroom is open at ${x.toFixed(1)},${z.toFixed(1)}`);}
+    for(const pane of panes(zone,axis==='x'?new B(new V(from,1,at-.2),new V(to,2.6,at+.2)):new B(new V(at-.2,1,from),new V(at+.2,2.6,to))))glass+=axis==='x'?pane.max.x-pane.min.x:pane.max.z-pane.min.z;assert(glass>(to-from)*.9,`${id}: ${glass.toFixed(1)} m of glass before the classroom`);
+  }
+  assert(Math.abs(into.at-(cz-16.6))<.2&&into.axis==='x',id+': the library is not at the end of the hall');
+  assert.equal(walk([cx,cz+3],[cx,cz-14]),null,id+': not straight on from the lift');assert.equal(walk([cx,cz-14],[into.center,into.at-1.5]),null,id+': not straight into the library');
+  assert.equal(walk([cx+1,cz-9.6],[room.openings[0].at-1.4,room.openings[0].center]),null,id+': not into the classroom');
+  const {showWings}=await import('../src/world/shared/FloorWings.js');for(const [x,z] of [[0,3],[-7,3],[7,3],[2,-5],[7,-7.5],[20,-7.5]]){showWings(zone,{x:cx+x,y:1.7,z:cz+z});assert(room.group.visible,`${id}: the classroom vanishes seen from ${x},${z}`);}
+  for(let z=-3.8;z>=-5;z-=.2)assert(tall(zone,cx+8,cz+z,.12,2.2),`${id}: the east side is open at ${z.toFixed(1)}`);
 }
 // Fifth floor: up to the front of the intensive care nothing stands; seventh: nothing at all, one is in the day room.
 for(const [id,wingId,wall] of [['first_campus_5f','5f_icu',true],['first_campus_7f','7f_day',false]]){
