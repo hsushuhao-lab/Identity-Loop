@@ -8,6 +8,8 @@ import {firstWorldSurface} from '../src/player/TapDestination.js';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 global.document={querySelector:()=>null,createElement:()=>({getContext:()=>context})};
 const zone=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),null).loadZone('first_campus_1f');
+// The things of the play room get their labels from the night's state, as they do in the game.
+const {IdentityManager}=await import('../src/core/IdentityManager.js');zone.yellow.sync(IdentityManager.createForTest('LI'));
 const root=zone.zoneGroup;
 const clear=(label,x,z,x2=x,z2=z)=>{
   assert(CollisionFactory.testTraversal(zone.colliders,[x,1.4,z],[x2,1.4,z2],.32,48).passable,label);
@@ -45,7 +47,7 @@ for(const [prefix,x,z] of [
   ['MEMORY_M7_GUARD_0217',-14.45,-2.35],
   ['first_campus_1f_elevator',-6.35,14.3],['first_campus_1f_elevator_leaf_-1',-8.56,13.8],['first_campus_1f_elevator_leaf_1',-7.44,13.8],
   ['FOUND_ITEM_first_campus_1f',-11.25,10.1],
-  ['WATER_1F_LOBBY',-14.7,6.75],['DRINKS_first_campus_1f',11.95,5.9],['WATER_1F_CLINICS',6.29,-9.4],['CLINIC_VIEWER_03',11.9,-14.0],['MOMENT_SHOP_OVEN',13.3,13.75],['MOMENT_PRAYER_BOWL',-20.1,6.0],['MOMENT_RECORDS_SHELF',-20.6,-4.35],['MOMENT_KITCHEN_LINE',4.0,13.45],['MOMENT_MUSALLA_SHOES',-18.55,9.6],['MOMENT_MUSALLA_WATER',-17.68,9.45],['CHECKUP_SCALE',21.9,3.9],['CHECKUP_EYES',18.25,5.62],['CLINIC_XYLOPHONE_05',21.9,-12.1],['CLINIC_VIEWER_04',17.0,-14.6],['MOMENT_TRACER_02',7.7,-14.4],['MOMENT_SKELETON_04',15.4,-13.2],['1F_PLAY_BOOK',-10.55,-9.3],['MOMENT_PLAY_THEATRE',-7.9,-14.0],['MOMENT_PLAY_HORSE',-13.5,-11.9],['MOMENT_DEPOT_BOX',-17.0,-14.5]
+  ['WATER_1F_LOBBY',-14.7,6.75],['DRINKS_first_campus_1f',11.95,5.9],['WATER_1F_CLINICS',6.29,-9.4],['CLINIC_VIEWER_03',11.9,-14.0],['MOMENT_SHOP_OVEN',13.3,13.75],['MOMENT_PRAYER_BOWL',-20.1,6.0],['MOMENT_RECORDS_SHELF',-20.6,-4.35],['MOMENT_KITCHEN_LINE',4.0,13.45],['MOMENT_MUSALLA_SHOES',-18.55,9.6],['MOMENT_MUSALLA_WATER',-17.68,9.45],['CHECKUP_SCALE',21.9,3.9],['CHECKUP_EYES',18.25,5.62],['CLINIC_XYLOPHONE_05',21.9,-12.1],['CLINIC_VIEWER_04',17.0,-14.6],['MOMENT_TRACER_02',7.7,-14.4],['MOMENT_SKELETON_04',15.4,-13.2],['1F_PLAY_BOOK',-10.55,-9.3],['PLAY_PICTURE',-6.65,-9.5],['TAG_1F',-7.88,-9.2],['PLAY_HIGH_SWITCH',-7.88,-9.2],['MOMENT_PLAY_THEATRE',-7.9,-14.0],['MOMENT_PLAY_HORSE',-13.5,-11.9],['MOMENT_DEPOT_BOX',-17.0,-14.5]
 ]){
   const o=zone.interactables.find(item=>item.userData.id.startsWith(prefix));
   assert(o,prefix);
