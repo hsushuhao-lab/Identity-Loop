@@ -97,8 +97,8 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('XS2_LOOP','bench',61,4.03,P),
     p('XS2_CCTV','desk',69.53,-8.25,-H,{top:'recorder',find:'tape_s2_cctv',label:'播放警衛留下的錄音'}),
     p('XS2_LAMP','drawers',79.53,1.75,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
-    p('XS2_COOLER','cooler',77.53,-7.75,-H),
-    p('XS2_COAT','hooks',62.27,-8.75,H),
+    p('XS2_COOLER','cooler',79.53,-7.75,-H),
+    p('XS2_COAT','hooks',60.27,-8.75,H),
     p('XS2_PLANTER','planter',61,-4.03,0),
     p('XS2_WET','wetsign',74.4,4.03,P)
   ],

@@ -62,15 +62,17 @@ function wovenMat(parent){
   ctx.fillStyle='rgba(235,207,152,.13)';for(let j=1;j<256;j+=3)ctx.fillRect(0,j,480,1);
   ctx.fillStyle='rgba(41,34,24,.12)';for(let j=2;j<480;j+=4)ctx.fillRect(j,0,1,256);
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
-  const rug=mesh(parent,new THREE.PlaneGeometry(3.75,1.98),new THREE.MeshStandardMaterial({map,roughness:1}),65.95,.006,-8.86);
+  const rug=mesh(parent,new THREE.PlaneGeometry(3.75,1.98),new THREE.MeshStandardMaterial({map,roughness:1}),66.70,.006,-10.40);
   rug.rotation.x=-Math.PI/2;rug.raycast=()=>{};
 }
 
+/** The table where the break is spent: west of the way through to the bunks. */
+export const GUARD_TABLE=Object.freeze([62.75,-8.6]);
 export function dressGuardBreakRoom(zone){
   const {art,colliders}=zone,m=zone.gf.materials;
   wovenMat(art);
   const walnut=finish(0x4c352a),brass=finish(0x9b8960,.43,.42),cloth=finish(0x67745c,.95);
-  const sofa=group(art,'Second2F_GuardSettee',66.70,0,-9.70);
+  const sofa=group(art,'Second2F_GuardSettee',66.70,0,-11.40);
   for(const x of [-1.11,1.11])for(const z of [-.21,.31])solid(sofa,walnut,[x,.095,z],[.095,.19,.095]);
   solid(sofa,walnut,[0,.255,.04],[2.48,.22,.72],.045);
   for(const x of [-.76,0,.76]){
@@ -78,16 +80,16 @@ export function dressGuardBreakRoom(zone){
     solid(sofa,cloth,[x,.712,-.234],[.75,.49,.18],.07).rotation.x=-.13;
   }
   for(const x of [-1.18,1.18])solid(sofa,walnut,[x,.53,.045],[.085,.40,.76],.035);
-  blanket(sofa);CollisionFactory.addBox(colliders,66.70,.48,-9.65,2.48,.96,.82);
+  blanket(sofa);CollisionFactory.addBox(colliders,66.70,.48,-11.35,2.48,.96,.82);
 
   // One solid dining table supports the existing route tape at y=.8325.
-  const table=group(art,'Second2F_GuardRestDesk',65.31,0,-8.58);
+  const table=group(art,'Second2F_GuardRestDesk',GUARD_TABLE[0],0,GUARD_TABLE[1]);
   solid(table,m.doorWood,[0,.795,0],[1.58,.075,.85],.035);
   for(const x of [-.66,.66])for(const z of [-.30,.30])solid(table,walnut,[x,.379,z],[.072,.758,.072]);
   drinkware(table,-.51,.8325,.18,false);
-  CollisionFactory.addBox(colliders,65.31,.416,-8.58,1.58,.832,.85);
+  CollisionFactory.addBox(colliders,GUARD_TABLE[0],.416,GUARD_TABLE[1],1.58,.832,.85);
 
-  const hutch=group(art,'Second2F_TeaCabinet',68.84,0,-9.61);
+  const hutch=group(art,'Second2F_TeaCabinet',68.84,0,-11.31);
   solid(hutch,walnut,[0,.41,0],[1.62,.82,.82],.035);
   solid(hutch,m.doorWood,[0,.85,0],[1.72,.06,.90],.025);
   for(const x of [-.40,.40]){
@@ -97,17 +99,17 @@ export function dressGuardBreakRoom(zone){
   drinkware(hutch,.32,.88,-.07,true);drinkware(hutch,.57,.88,.20,false);
   const book=group(hutch,'GuardBreakBook',-.32,.88,.08);book.rotation.y=-.16;
   solid(book,finish(0x674133),[0,.018,0],[.45,.036,.33]);
-  CollisionFactory.addBox(colliders,68.84,.44,-9.61,1.72,.88,.90);
+  CollisionFactory.addBox(colliders,68.84,.44,-11.31,1.72,.88,.90);
 
-  const lamp=group(art,'GuardReadingLamp',63.25,0,-9.56);
+  const lamp=group(art,'GuardReadingLamp',65.13,0,-11.55);
   mesh(lamp,new THREE.CylinderGeometry(.18,.23,.07,24),brass,0,.035,0);
   mesh(lamp,new THREE.CylinderGeometry(.018,.024,1.39,12),brass,0,.765,0);
   const shade=finish(0xc3a278);shade.side=THREE.DoubleSide;shade.emissive.setHex(0xcda873);shade.emissiveIntensity=.42;
   mesh(lamp,new THREE.CylinderGeometry(.18,.35,.39,32,1,true),shade,0,1.59,0);
-  const glow=new THREE.PointLight(0xffcb92,14,5.8,2);glow.position.set(0,1.46,0);lamp.add(glow);
-  CollisionFactory.addBox(colliders,63.25,.73,-9.56,.38,1.46,.38);
+  const glow=new THREE.PointLight(0xffcb92,20,9.5,2);glow.position.set(0,1.46,0);lamp.add(glow);
+  CollisionFactory.addBox(colliders,65.13,.73,-11.55,.38,1.46,.38);
 
-  const frame=group(art,'GuardReservoirPainting',66.91,1.86,-10.258);
+  const frame=group(art,'GuardReservoirPainting',66.91,1.86,-11.958);
   solid(frame,walnut,[0,0,0],[1.87,1.30,.077],.016);
   solid(frame,finish(0xc5bca0),[0,0,.043],[1.78,1.20,.016]);
   const picture=new THREE.MeshStandardMaterial({map:nightTexture('guard-rest-reservoir','#807d65'),roughness:.94});
@@ -115,7 +117,7 @@ export function dressGuardBreakRoom(zone){
 }
 
 function cameraFeeds(parent){
-  const wall=group(parent,'Second2F_CCTVWall',74,1.8,-10.19);
+  const wall=group(parent,'Second2F_CCTVWall',74,1.8,-11.89);
   const casing=finish(0x303934),bezel=finish(0x151e1e);
   solid(wall,casing,[0,0,0],[3.12,1.65,.20],.04);
   const channels=['station','desk','archive','dispatch','wheelchair','storage'];
@@ -140,7 +142,7 @@ function cameraFeeds(parent){
 export function dressSecurityControlRoom(zone){
   const {art,colliders}=zone,m=zone.gf.materials;
   const steel=finish(0x53666a,.52,.32),casework=finish(0x344247),edge=finish(0x222e31,.50);
-  const desk=group(art,'Second2F_SecurityControlDesk',73.0,0,-8.70);
+  const desk=group(art,'Second2F_SecurityControlDesk',73.0,0,-10.40);
   for(const x of [-.81,.81])solid(desk,casework,[x,.35,0],[.37,.70,.65],.035);
   solid(desk,steel,[0,.75,0],[2.10,.10,.91],.035);
   solid(desk,edge,[0,1.07,-.18],[1.12,.55,.22],.04);
@@ -149,12 +151,12 @@ export function dressSecurityControlRoom(zone){
   for(let j=0;j<6;j++)solid(controls,j===5?m.wallBumper:steel,[-.365+j*.092,.054,.04],[.058,.025,.055],.006);
   const dial=mesh(controls,new THREE.CylinderGeometry(.078,.082,.024,20),steel,.325,.055,0);
   solid(dial,edge,[.033,.014,0],[.043,.006,.009]);
-  asset(art,'officeChair',[73,0,-7.69],[.91,.91,.91],Math.PI);
+  asset(art,'officeChair',[73,0,-9.39],[.91,.91,.91],Math.PI);
   // A wide approach on either side leaves the keyboard and the archive independently reachable.
-  CollisionFactory.addBox(colliders,73,.40,-8.70,2.1,.80,.91);
+  CollisionFactory.addBox(colliders,73,.40,-10.40,2.1,.80,.91);
   cameraFeeds(art);
 
-  const deck=group(art,'Second2F_Recorders',71.72,0,-9.91);
+  const deck=group(art,'Second2F_Recorders',71.72,0,-11.61);
   solid(deck,casework,[0,.55,0],[1.15,1.1,.59],.028);
   for(const y of [.84,.52]){
     solid(deck,edge,[0,y,.31],[1.04,.24,.04]);
@@ -163,11 +165,11 @@ export function dressSecurityControlRoom(zone){
     mesh(deck,new THREE.CylinderGeometry(.041,.047,.018,16),steel,.34,y,.34).rotation.x=Math.PI/2;
   }
   print(deck,0,.216,.299,.91,.11,['錄影封存機　A / B','入帶前確認防寫鎖'],{bg:'#36464b',ink:'#d6d5bf'});
-  solid(art,steel,[72.34,.83,-10.267],[1.24,.055,.042]);
-  solid(art,steel,[72.92,.91,-10.267],[.055,.21,.042]);
-  CollisionFactory.addBox(colliders,71.72,.55,-9.91,1.15,1.1,.60);
+  solid(art,steel,[72.34,.83,-11.967],[1.24,.055,.042]);
+  solid(art,steel,[72.92,.91,-11.967],[.055,.21,.042]);
+  CollisionFactory.addBox(colliders,71.72,.55,-11.61,1.15,1.1,.60);
 
-  const rack=group(art,'Second2F_SecurityArchiveShelf',76.63,0,-9.91);
+  const rack=group(art,'Second2F_SecurityArchiveShelf',78.55,0,-11.61);
   solid(rack,edge,[0,1.09,-.21],[1.72,2.18,.08]);
   for(const x of [-.84,.84])solid(rack,steel,[x,1.09,0],[.055,2.18,.48]);
   const tapes=new THREE.InstancedMesh(new THREE.BoxGeometry(.111,.252,.32),finish(0x283134),33);
@@ -184,6 +186,6 @@ export function dressSecurityControlRoom(zone){
   const index=group(rack,'SecurityTapeIndex',0,1.89,.055);
   solid(index,steel,[0,0,0],[1.38,.33,.042]);
   print(index,0,0,.023,1.32,.282,['錄影帶架','現在的畫面請看桌上那一台']);
-  CollisionFactory.addBox(colliders,76.63,1.09,-9.91,1.72,2.18,.48);
-  const glow=new THREE.PointLight(0x89c5bf,5.2,5.4,2);glow.position.set(74,1.67,-9.68);art.add(glow);
+  CollisionFactory.addBox(colliders,78.55,1.09,-11.61,1.72,2.18,.48);
+  const glow=new THREE.PointLight(0x9fcfc6,13,9.5,2);glow.position.set(74.4,2.2,-10.0);art.add(glow);
 }

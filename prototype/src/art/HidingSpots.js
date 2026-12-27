@@ -79,7 +79,8 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},
     {id:'5f_gurney',kind:'gurney',x:78.2,z:9.47,yaw:Math.PI},
     {id:'5f_dayroom_curtain',kind:'curtain',x:87.2,z:-6.02,yaw:Math.PI,wing:true},
-    {id:'5f_garden_cupboard',...cupboard('毛毯櫃','wood'),x:85.0,z:-12.08,yaw:Math.PI}
+    {id:'5f_garden_cupboard',...cupboard('毛毯櫃','wood'),x:85.0,z:-12.08,yaw:Math.PI},
+    {id:'5f_meals_cupboard',...cupboard('餐具櫃','enamel'),x:86.45,z:5.95,yaw:Math.PI/2}
   ],
   // Floors whose only hiding places are in the added rooms.
   first_campus_1f:[
@@ -101,7 +102,13 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'s1_court_locker',...cupboard('器材櫃','court'),x:62.30,z:-8.45,yaw:Math.PI},
     {id:'s1_court_locker_west',...cupboard('球具櫃','court'),x:77.67,z:-18.99,yaw:-Math.PI/2}
   ],
-  second_campus_2f:[{id:'s2_lab_locker',kind:'locker',x:80.6,z:-2.4,yaw:Math.PI/2,wing:true}]
+  second_campus_2f:[
+    {id:'s2_lab_locker',kind:'locker',x:80.6,z:-1.35,yaw:Math.PI/2,wing:true},
+    {id:'s2_dorm_locker',kind:'locker',x:69.46,z:-16.45,yaw:-Math.PI/2,wing:true},
+    {id:'s2_tape_cupboard',...cupboard('器材櫃','green'),x:79.46,z:-13.5,yaw:-Math.PI/2},
+    {id:'s2_cold_cupboard',...cupboard('器皿櫃','enamel'),x:83.75,z:-19.06,yaw:0},
+    {id:'s2_duty_curtain',kind:'curtain',x:92.24,z:9.5,yaw:-Math.PI/2,wing:true}
+  ]
 });
 
 export const MAX_SPOTS_PER_ZONE=3;

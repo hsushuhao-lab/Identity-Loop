@@ -4,10 +4,13 @@
 import * as THREE from 'three';
 import {addWing} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
+import {nightWindow as window_} from './WingWindows.js';
 import {steriliser} from './ClinicKit.js';
 import {galleryHall} from './GalleryHall.js';
 import {glasshouse,historyRoom,oldHall} from './EighthRooms.js';
 import {passageDutyRoom} from './DutyRooms.js';
+import {coldStore,guardDormitory,lendHallLamps,tapeStore} from './NorthRooms.js';
+import {mealCorner} from './MealCorner.js';
 import {entranceHall} from './SecondRooms.js';
 import {radiology} from './RadiologyRooms.js';
 import {emergencyDuty,drugRoom,treatmentRooms} from './EmergencyRooms.js';
@@ -49,20 +52,6 @@ const notice=(title,sub='',ink='#284640')=>words(420,300,c=>{
   lines(c,22,120+body.length*38,300,3,20);
   c.strokeStyle='#7a3a2c';c.lineWidth=3;c.strokeRect(350,232,44,44);
 });
-const nightView=(seed,lit)=>printed(512,256,c=>{
-  const g=c.createLinearGradient(0,0,0,256);g.addColorStop(0,'#0c1a26');g.addColorStop(.62,'#1c3440');g.addColorStop(1,'#0a1213');
-  c.fillStyle=g;c.fillRect(0,0,512,256);
-  for(let i=0;i<40;i++){c.fillStyle='#b9cfd044';c.fillRect(i*97%512,(i*53+seed*7)%110,2,2);}
-  for(const [y,k,tone] of [[132,26,'#122630'],[166,18,'#0b1a1f'],[196,12,'#060f10']]){
-    c.fillStyle=tone;c.beginPath();c.moveTo(0,256);
-    for(let x=0;x<=512;x+=8)c.lineTo(x,y+k*Math.sin(x*.013+seed+y)+k*.4*Math.sin(x*.041+seed));
-    c.lineTo(512,256);c.fill();
-  }
-  if(lit){
-    c.fillStyle='#070d0e';c.fillRect(300,104,150,152);
-    for(let j=0;j<6;j++)for(let i=0;i<6;i++){c.fillStyle=(i*7+j*5+seed)%9===0?'#e9b765':'#152326';c.fillRect(310+i*23,114+j*23,14,14);}
-  }
-});
 const chalk=(c,text,x,y,size=30,tone='#dfe5d2')=>{c.fillStyle=tone;c.globalAlpha=.9;c.font=size+'px serif';c.fillText(text,x,y);c.globalAlpha=1;};
 const panel=(title,body,tone='#5a2f2a')=>words(560,420,c=>{
   c.fillStyle=tone;c.fillRect(0,0,560,74);c.fillStyle='#eadfc0';c.font='bold 38px serif';c.fillText(title,28,50,500);
@@ -71,18 +60,6 @@ const panel=(title,body,tone='#5a2f2a')=>words(560,420,c=>{
   c.fillStyle='#3d3b30';c.font='23px serif';body.split('\n').forEach((line,i)=>c.fillText(line,288,124+i*35,250));lines(c,28,304,500,4,24);
 });
 const sheet=(w,tone,title,rows)=>words(w,150,c=>{c.fillStyle=tone;c.font='bold 34px serif';c.fillText(title,22,56,w-40);c.font='26px serif';rows.forEach((r,i)=>c.fillText(r,22,108+i*36,w-40));});
-// A real frame in front of a printed night: mullions, sill and a deep reveal.
-const sash=(w,h=1.0,wood=0x6d5a40)=>s=>{
-  const n=Math.max(2,Math.round(w/.75));
-  for(let i=0;i<=n;i++)s.box(-w/2+i*w/n,1.75,0,.05,h+.08,.06,wood);
-  for(const y of [1.75-h/2,1.75,1.75+h/2])s.box(0,y,0,w+.05,.05,.06,wood);
-  s.box(0,1.75-h/2-.05,.07,w+.16,.04,.17,0x8a7a58);
-};
-const window_=(w,wide,tall,x,z,yaw,seed,lit)=>{
-  // Glass, not a picture: the bars across it hide nothing anybody has to read.
-  w.paper(nightView(seed,lit),wide,tall,x,1.75,z,yaw,{glow:true,name:'Wing_Night'}).material.transparent=true;
-  w.put(`sash-${wide}-${tall}`,sash(wide,tall),x+Math.sin(yaw)*.025,z+Math.cos(yaw)*.025,yaw,loose);
-};
 const deskWith=(w,x,z,yaw,seat=0x526b67)=>{
   w.put('desk',K.desk,x,z,yaw);w.put('desk-set',K.deskSet,x+Math.cos(yaw)*.13,z-Math.sin(yaw)*.13,yaw,{y:.775,solid:false});
   w.put('desk-lamp',K.lampDesk,x-Math.cos(yaw)*.58-Math.sin(yaw)*.22,z+Math.sin(yaw)*.58-Math.cos(yaw)*.22,yaw,{y:.775,solid:false});
@@ -263,23 +240,23 @@ function handoverFloor(zone){
     }});
 }
 function laboratory(zone){
-  addWing(zone,{id:'s2_lab',name:'檢驗科',rect:[80.22,-6.69,92.69,4.28],openings:[{axis:'z',at:80,center:3.2,width:1.45}],
-    sign:{title:'檢驗科',width:1.35},dado:0x5a7480,lamps:[{x:83.8,z:-.6,color:0xd8e9ea,power:16,reach:9.5},{x:89.4,z:-2.2,color:0xd8e9ea,power:15,reach:9}],
-    tubes:[[83,1.4],[87.6,1.4],[84.8,-3.4],[90.2,-3.4]],point:[82,1.7,2.7],
+  addWing(zone,{id:'s2_lab',name:'檢驗科',rect:[80.2,-4.38,92.69,4.28],openings:[{axis:'z',at:80,center:3.2,width:1.45}],
+    sign:{title:'檢驗科',width:1.35},dado:0x5a7480,lamps:[{x:83.8,z:-.6,color:0xd8e9ea,power:16,reach:9.5},{x:89.4,z:-1.6,color:0xd8e9ea,power:15,reach:9}],
+    tubes:[[83,1.4],[87.6,1.4],[83.6,-2.6],[89.6,-2.6]],point:[82,1.7,2.7],
     furnish(w){
       w.put('lab-bench',s=>K.labBench(s),84.7,-.55);w.put('lab-bench',s=>K.labBench(s),89.0,-.95);
       for(const [x,z] of [[83.8,.5],[85.5,.5],[84.6,-1.6],[88.2,.1],[89.9,-2.0]])w.put('stool',K.stool,x,z,0,loose);
-      // Along the north wall, wet work first; the samples wait at the far end.
-      w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),82.2,-6.42);w.put('cabinet-glass-3',s=>K.cabinetGlass(s,9),83.9,-6.46);w.put('cabinet-glass-4',s=>K.cabinetGlass(s,13),85.1,-6.46);w.put('steriliser',steriliser,86.55,-6.36);
-      w.put('fume-hood',K.fumeHood,88.3,-6.29);w.put('dark-sink',K.darkSink,90.9,-6.32);
-      w.put('sample-fridge',K.sampleFridge,92.34,-1.9,-H,{name:'Wing_SampleFridge',data:doc('S2_SAMPLE','看看檢體冰箱','檢體冰箱',
+      // Along the north wall, wet work on both sides of the door to the cold store; what is finished waits by the window.
+      w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),82.0,-4.11);w.put('cabinet-glass-4',s=>K.cabinetGlass(s,13),83.6,-4.15);
+      w.put('fume-hood',K.fumeHood,88.5,-3.98);w.put('dark-sink',K.darkSink,90.75,-4.01);
+      w.put('sample-fridge',K.sampleFridge,92.34,-2.9,-H,{name:'Wing_SampleFridge',data:doc('S2_SAMPLE','看看檢體冰箱','檢體冰箱',
         '每一管都貼著姓名。只有中間那一層有一支，貼的是編號：0217。',
         '管子外面捲著一張退件的紙條：「無姓名，無法核對。退回。」\n\n沒有寫退回給誰。')});
-      w.put('stock-shelf-lab',s=>K.stockShelf(s,1.5,23),92.42,-4.2,-H);w.put('card-catalog',K.cardCatalog,80.52,-4.9,H);
-      deskWith(w,92.24,1.55,-H);w.put('bench-3',row(3),84.4,3.93,P);w.put('trolley',K.trolley,87.4,3.98,P);w.put('coat-stand',K.coatStand,91.9,3.7);w.put('plant-tall-lab',K.plantTall('money',5),80.75,-6.2);
+      w.put('steriliser',steriliser,92.33,-1.55,-H);w.put('card-catalog',K.cardCatalog,80.52,-2.7,H);
+      deskWith(w,92.24,1.55,-H);w.put('bench-3',row(3),84.4,3.93,P);w.put('trolley',K.trolley,87.4,3.98,P);w.put('coat-stand',K.coatStand,91.9,3.7);w.put('plant-tall-lab',K.plantTall('money',5),80.72,-3.9);
       w.paper(notice('收件須知','姓名、床號、時間。\n缺一項，退件。','#7a2f24'),.72,.51,86.2,1.72,4.255,P);
       w.paper(notice('夜間窗口','按鈴，等一下。'),.62,.44,80.245,1.65,.9,H);
-      for(const [i,z] of [-5.7,-.1,3.2].entries())if(i)window_(w,1.75,1.05,92.665,z,-H,4+i,i===2);
+      window_(w,1.75,1.05,92.665,.15,-H,5,false);window_(w,1.75,1.05,92.665,3.2,-H,6,true);
     }});
 }
 function dayRoom(zone){
@@ -292,8 +269,8 @@ function dayRoom(zone){
     cells:[[84,-9.2,93,2],[84,-16.2,93,-9.2],[84,-22.2,93,-16.2]],
     furnish(w){
       w.wall(84.22,-5.5,88.3,-5.5,{gap:[85.7,1.2]});w.wall(88.3,-11.76,88.3,-5.5,{gap:[-7.3,1.2]});
-      for(const [x,z] of [[86.7,-2.7],[90.7,-3.6],[90.6,.2]])w.put('day-table',K.dayTable,x,z);
-      for(const [x,z,yaw] of [[85.65,-2.7,H],[87.8,-2.75,-H],[91.75,-3.6,-H],[90.7,-2.55,P],[90.6,-.85,0]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
+      for(const [x,z] of [[86.7,-2.7],[90.7,-3.6],[91.4,-.55]])w.put('day-table',K.dayTable,x,z);
+      for(const [x,z,yaw] of [[85.65,-2.7,H],[87.8,-2.75,-H],[91.75,-3.6,-H],[90.7,-2.55,P],[90.3,-.55,0]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
       w.put('armchair-wine',s=>K.armchair(s,0x7a4a3a),90.7,-4.7,0);
       w.paper(sheet(300,'#3a3a30','阿福伯的位子',['請到左邊跟他講話']),.34,.17,90.7,.8,-4.61,0,{pitch:-.12,name:'Wing_ChairNote',data:doc('S5_CHAIR','看看椅背上的紙條','阿福伯的位子',
         '椅墊中間凹下去，坐的人坐了很久。椅背上貼著紙條：「阿福伯的位子。請到左邊跟他講話。」',
@@ -446,7 +423,7 @@ const floors={
     const lent=(rect,nth,x,y,z,color,power,reach)=>({rect,bias:0,borrowed:[{from:'1f_prayer',nth,home:null,here:{position:new THREE.Vector3(x,y,z),color:new THREE.Color(color),power,reach}}]});
     (zone.loans??=[]).push(lent([15.7,0,23.3,7.7],1,18.7,3.1,4,0xdfe9d8,17,9),lent([10.8,8.2,23.4,16.6],0,21.4,2.5,14.0,0xffd9a2,12,7));
   },first_campus_2f:zone=>{radiology(zone);criticalRoom(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;treatmentRooms(zone);waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);southRooms(zone);},first_campus_4f:zone=>{wardPantry(zone);therapy(zone);therapyRooms(zone);speechRoom(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);bridgePassage(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
-  second_campus_1f:zone=>{entranceHall(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{laboratory(zone);passageDutyRoom(zone);},second_campus_5f:dayRoom,second_campus_std:dayRoom,
+  second_campus_1f:zone=>{entranceHall(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{lendHallLamps(zone);laboratory(zone);passageDutyRoom(zone);guardDormitory(zone);tapeStore(zone);coldStore(zone);},second_campus_5f:zone=>{dayRoom(zone);mealCorner(zone);},second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };
 
