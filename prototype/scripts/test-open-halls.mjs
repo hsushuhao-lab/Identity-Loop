@@ -1,7 +1,7 @@
 // Where nothing is locked, nothing stands in the way: no glass round the tree of the ground floor and none round the
-// chairs of the emergency department; no wall in front of the lifts on the third, the fifth, the seventh and the
-// eighth floor, where one looks straight at the library, the intensive care, the day room of the home and the
-// exhibition. Only the ward keeps the two doors it needs.
+// chairs of the emergency department; no wall in front of the lifts on the second, the third, the fifth, the seventh and
+// the eighth floor, where one looks straight at the waiting room, the library, the intensive care, the day room of the
+// home and the exhibition. Only the ward keeps the two doors it needs.
 // node scripts/test-open-halls.mjs
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -36,7 +36,7 @@ const walk=(from,to)=>{const n=Math.ceil(Math.hypot(to[0]-from[0],to[1]-from[1])
   assert(zone.zoneGroup.getObjectByName('Wing_QueueBoard'),'the numbers are not called any more');
 }
 // From the lift to the front: one room, sixteen metres wide, with two pillars in it.
-assert.deepEqual([...OPEN_FOYERS].sort(),['first_campus_3f','first_campus_5f','first_campus_7f','first_campus_8f']);
+assert.deepEqual([...OPEN_FOYERS].sort(),['first_campus_2f','first_campus_3f','first_campus_5f','first_campus_7f','first_campus_8f']);
 {
   const id='first_campus_8f',zone=load(id),[cx,cz]=CORE_ORIGINS[id],wing=zone.wings.find(w=>w.id==='8f_auditorium'),door=wing.openings[0];
   for(let x=-7.6;x<=7.6;x+=.2)assert(!tall(zone,cx+x,cz-4,0,2.2),`${id}: a wall in front of the lifts at ${x.toFixed(1)}`);
@@ -73,8 +73,16 @@ for(const [id,wingId,wall] of [['first_campus_5f','5f_icu',true],['first_campus_
 {
   const zone=load('first_campus_4f');let wall=0;for(let x=-7.6;x<=7.6;x+=.2)if(tall(zone,x,2,0,2.2))wall++;assert(wall>50&&zone.wardDoor,'the ward has lost its gate');
 }
+// Second floor: from the lift over the hall to the numbers one waits for, and on both sides past the chairs.
+{
+  const id='first_campus_2f',zone=load(id),[cx,cz]=CORE_ORIGINS[id];
+  for(const dz of [-4,-5,-6])for(let x=-7.6;x<=7.6;x+=.2)assert(!tall(zone,cx+x,cz+dz,0,2.2),`${id}: a wall in front of the lifts at ${x.toFixed(1)},${dz}`);
+  for(const x of [-1.1,0,1.1])assert.equal(walk([cx+x,cz+3],[cx+x,cz-7]),null,id+': not straight on from the lift');
+  for(const [from,to] of [[[-14.5,7.5],[-14.5,-13]],[[-1.55,7.6],[-1.55,-13]]])assert.equal(walk(from,to),null,id+': the way along the wall is shut');
+  assert(!Object.keys(zone.accessDoors||{}).some(k=>/gate/.test(k)),id+' has a gate');
+}
 // What was set down there can be walked round.
 for(const [id,x,z,r] of [['first_campus_8f',...FOYER_PLACES.model,1.75],['first_campus_8f',...FOYER_PLACES.lung,1.75],['first_campus_3f',...FOYER_PLACES.skeleton,.95]]){
   load(id);let free=0;for(let a=0;a<24;a++)if(open(x+Math.cos(a*Math.PI/12)*r,z+Math.sin(a*Math.PI/12)*r))free++;assert(free>=23,`${id}: only ${free} of 24 places round it are free`);
 }
-say('PASS no glass round the tree and the chairs, no wall in front of the lifts on four floors, and the ward keeps its gate');process.exit(0);
+say('PASS no glass round the tree and the chairs, no wall in front of the lifts on five floors, and the ward keeps its gate');process.exit(0);

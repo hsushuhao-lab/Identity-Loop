@@ -90,7 +90,7 @@ export function dressEmergency(zone){
 
   // Screen remains in its usual place. This door-side pocket and warm task
   // lamp belong to the charting desk, away from both terminal sensors.
-  build(art,'ER_OfficeChartingDetails',[13,0,-8.55],g=>{
+  build(art,'ER_OfficeChartingDetails',[13,0,-9.25],g=>{
     g.round([-.71,.397,-.105],[.43,.64,.68],timber);
     for(let i=0;i<3;i++){
       const y=.22+i*.206;
@@ -103,9 +103,9 @@ export function dressEmergency(zone){
     for(const x of [.67,.89])g.box([x,.851,-.274],[.018,.105,.024],steel);
     g.box([.78,.905,-.274],[.25,.015,.024],steel);
   });
-  SignAnchor.buildWallPlaque({scene:art,x:10.76,y:1.96,z:-9.278,width:1.33,height:.50,code:'208',title:'交班紀錄｜待簽未歸檔',subtitle:'留觀床號另列',header:'急診醫師診療研究室'});
+  SignAnchor.buildWallPlaque({scene:art,x:10.76,y:1.96,z:-9.978,width:1.33,height:.50,code:'208',title:'交班紀錄｜待簽未歸檔',subtitle:'留觀床號另列',header:'急診醫師診療研究室'});
 
-  build(art,'ER_TreatmentWashStation',[3.5,0,-8.99],g=>{
+  build(art,'ER_TreatmentWashStation',[3.5,0,-9.69],g=>{
     g.round([0,.425,0],[1.72,.85,.57],enamel);
     g.round([0,.862,0],[1.80,.047,.59],steel);
     for(const x of [-.425,.425]){
@@ -121,7 +121,7 @@ export function dressEmergency(zone){
     g.lathe([-.14,.887,-.163],[[0,0],[.051,0],[.056,.019],[.055,.151],[.040,.166],[.026,.194],[.024,.205]],rust);
     g.cylinder([-.14,1.102,-.163],.032,.031,.024,steel);
   });
-  CollisionFactory.addBox(colliders,3.5,.44,-8.99,1.80,.89,.59);
+  CollisionFactory.addBox(colliders,3.5,.44,-9.69,1.80,.89,.59);
 }
 
 export function dressFirstReception(zone,art){

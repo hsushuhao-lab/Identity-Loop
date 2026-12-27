@@ -7,7 +7,7 @@ import {PlanWalls} from './PlanArchitecture.js';
     in front of it there, and what would be the cross corridor is the front of one foyer, up to the glass. */
 export const SKELETON=Object.freeze({hall:Object.freeze([-8,-16,7,0]),lobby:Object.freeze([-7,0,12,2]),box:Object.freeze([-4.6,-8.6,4.6,0]),gate:Object.freeze([0,2]),bypass:6,core:Object.freeze([0,6])});
 export const FLOOR_CORNERS=Object.freeze({first_campus_1f:[-8,6],first_campus_2f:[-8,1.5],first_campus_3f:[-8,1.5],first_campus_4f:[0,0],first_campus_5f:[0,0],first_campus_7f:[0,0],first_campus_8f:[-11,3.5]});
-export const OPEN_FOYERS=Object.freeze(['first_campus_3f','first_campus_5f','first_campus_7f','first_campus_8f']);
+export const OPEN_FOYERS=Object.freeze(['first_campus_2f','first_campus_3f','first_campus_5f','first_campus_7f','first_campus_8f']);
 /** The fourth floor again, and the measure of all others: what lies beside the lift hall (the duty room, the pantry),
     the outline of the whole, wall to wall. */
 export const BESIDE=Object.freeze({west:Object.freeze([-14,2,-8,10]),east:Object.freeze([8.3,2,16.3,10.8])});

@@ -58,7 +58,7 @@ try{
   assert.equal(await erPage.evaluate(()=>!!window.__storyQA.gameState.getFlag('CG_00_33_GHOST_REGISTRATION_PLAYED')),false);
   await erPage.evaluate(()=>{
     const qa=window.__storyQA;qa.gameState.setGameTime('00:33');
-    qa.captureView({position:[13,1.65,-5.8],target:[13,1.18,-8.55],anchorName:'ER_GhostRegistrationTerminal'});
+    qa.captureView({position:[13,1.65,-6.5],target:[13,1.18,-9.25],anchorName:'ER_GhostRegistrationTerminal'});
   });
   await erPage.waitForFunction(()=>window.__storyQA.gameState.getFlag('CG_00_33_GHOST_REGISTRATION_ACTIVE')===true,null,{timeout:15000});
   await erPage.waitForFunction(()=>window.__storyQA.worldRouter.activeZoneInstance.registrationStage===2);

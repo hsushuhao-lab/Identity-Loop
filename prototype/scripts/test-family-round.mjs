@@ -60,13 +60,10 @@ for(const floor of floors){
    assert(!zone.colliders.some(v=>v!==box&&v.intersectsBox(box)),floor+' occupied '+o.position.toArray());
  }
  if(floor==='first_campus_2f'){
-   for(let i=0;i<=65;i++){
-     const x=-8-i*.2;
-     assert(!c.checkCollision(x,0)&&c.supportedHeight(x,0)!==null,'access to west wing');
-   }
-   for(const x of [-15,-21])for(let i=0;i<=22;i++){
-     assert(!c.checkCollision(x,-i*.2)&&c.supportedHeight(x,-i*.2)!==null,'clear clinic doorway');
-   }
+   // From the lifts across the hall, along the doors of the consulting rooms, and into each of them.
+   const walk=(from,to,why)=>{for(let i=0;i<=40;i++){const x=from[0]+(to[0]-from[0])*i/40,z=from[1]+(to[1]-from[1])*i/40;assert(!c.checkCollision(x,z)&&c.supportedHeight(x,z)!==null,why);}};
+   walk([-8,0],[-14.5,0],'access to west wing');walk([-14.5,1.2],[-14.5,-12.3],'the way past the consulting rooms');
+   for(const z of [1.2,-3.3,-7.8,-12.3])walk([-14.5,z],[-17.2,z],'clear clinic doorway');
  }
  if(floor==='first_campus_4f'||floor==='second_campus_5f'){
    const art=zone.zoneGroup.getObjectByName('NightWardJoinery');

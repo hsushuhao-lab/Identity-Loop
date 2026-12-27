@@ -69,7 +69,7 @@ try{
     await page.waitForFunction(()=>window.__storyQA.identityRouteDirector.beatIndex===1);
     assert(!await guide.isVisible());
     assert.equal(await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneInstance.handoffReceipt.visible),false);
-    const doctor=await look([13,1.7,-6.4],[13,1.2,-8.45]);
+    const doctor=await look([13,1.7,-7.1],[13,1.2,-9.15]);
     console.log(doctor);
     assert.equal(doctor.focus,'ER_DOCTOR_CHARTING');
     await use();await wait('#subtitle-box.visible');await next();

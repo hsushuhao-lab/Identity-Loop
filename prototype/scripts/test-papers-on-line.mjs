@@ -20,7 +20,7 @@ const PAPERS={
   first_campus_1f:{'1F_INFO_MAP':'way',X17_ticket:'thread','1F_PLAY_BOOK':'thread','1F_RECORDS_INDEX':'evidence',X1_LOST:'lock',FOUND_ITEM_first_campus_1f:'thread',OPD_NIGHT_DISPENSER:'thread',X1_RADIO:'thread','call:desk':'thread','call:bag':'thread',
     '1F_DOCTOR_ROSTER':'paper','1F_SHOP_TAB':'paper','1F_BLANK_LAMP':'paper','1F_PRAYER_BOOK':'paper',X1_OPERATOR:'paper',X1_REPLY:'paper'},
   first_campus_2f:{WING_2F_WRISTBAND:'evidence',X17_photo:'thread',X2_KEYS:'lock',X2_LAMP:'light','call:first_campus_2f':'thread',
-    WING_2F_FILM:'paper',WING_2F_QUEUE:'paper',ERA_POSTER_poster_08_er_jane_doe_triage:'paper',X2_NAMELESS:'paper'},
+    WING_2F_FILM:'paper',WING_2F_FILMLOG:'paper',WING_2F_QUEUE:'paper',ERA_POSTER_poster_08_er_jane_doe_triage:'paper',X2_NAMELESS:'paper'},
   first_campus_3f:{WING_3F_BOARD:'evidence',X17_paging:'thread',ARCHIVE_PERSONNEL_1998:'story',ARCHIVE_HISTORY_PHOTO_WALL:'story',ARCHIVE_UNINDEXED_HANDOFF:'way',X3_MEMO:'lock',X3_LAMP:'light',
     '302_CLAIM_SLIP':'paper',ARCHIVE_BUILDING_NOTE:'paper',WING_3F_MANUAL:'paper',ERA_POSTER_poster_06_night_shift_attendance:'paper',X3_ROSTER:'paper',X3_TAPE:'paper'},
   first_campus_4f:{WING_4F_TRAYS:'evidence',X17_game:'thread',X4_LOCKER17:'lock','call:first_campus_4f':'thread',
@@ -77,7 +77,7 @@ for(const zoneId of Object.keys(PAPERS)){
 // ── printed on walls, doors, boards and things ───────────────────────
 const SIGNS=[
   ['room names, numbers and directions',/^(\d{3}|[A-Z]{0,3}\d?[A-Z-]*\d*)?(病房|護理站|儲藏室|感應|天橋感應門|第[一二]院區感應門|急診留觀區|留觀區感應玻璃門|急診山側感應門|2F急診$)|[↑↓←→↖↗↘↙◀▶]|電梯|樓層|門診區|往第[一二]院區|第[一二]院區|院區平面圖|跨院天橋|8F院史展|查哨點|大廳西側|急診夜間出入口|醫師值班室|房間|撥0轉總機/],
-  ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|急診等候區|晨會教室|復健室・配藥室|配膳間.*|配膳區配膳間・餐具清洗|餐具清洗間餐盤請分類放|家屬等候區.*|院史館|舊禮堂|觀景平台|天橋走道(往第二院區)?|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|兒童遊戲室.*|病歷庫房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|機房|血庫|備藥室|急診值班室|護理站員工出入|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
+  ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|暗房|片庫|超音波室|急診留觀區|急診等候區|晨會教室|復健室・配藥室|配膳間.*|配膳區配膳間・餐具清洗|餐具清洗間餐盤請分類放|家屬等候區.*|院史館|舊禮堂|觀景平台|天橋走道(往第二院區)?|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|兒童遊戲室.*|病歷庫房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|機房|血庫|備藥室|急診值班室|護理站員工出入|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
   ['the fourth floor: supper kept for whoever has not come back; cards with the names of things, the last of them without a name',/^(配膳室夜班用餐區|夜班用餐區留一份給沒回來的人。碗自己洗。|語言治療室|看著鏡子說啊、衣、鳥、欸、喔不急，嘴巴先記得。|杯子|鑰匙|鞋子|椅子|碗|＿＿＿)$/],
   ['the numbered consulting rooms: every plate, and the last number each lamp called',/^門診(診間)?\d{2,3}–\d{2,3}$|^02內科03外科04骨科05小兒科201家庭醫學科202眼科203耳鼻喉科205牙科[0-9]+$/],
   ['the numbers of the observation beds, on the plates and on the floor',/^((0[1-9]|1\d|2[0-4])(留觀床|重症床)(0[1-9]|1\d|2[0-4]))+$/],

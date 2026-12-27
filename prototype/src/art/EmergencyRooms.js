@@ -66,6 +66,31 @@ export function drugRoom(zone){
       w.paper(board('退回的藥','先退到這裡，再補登記。\n不要自己帶上樓。'),.72,.34,.225,1.90,11.45,H,{name:'WingPaper_Returned'});
     }});
 }
+// ---- the treatment room and the doctors' room ---------------------------------------------------------------------------
+/** The machine for the current, on its own trolley: two dials, a paper strip, the band for the head laid ready. */
+const currentBox=s=>{
+  s.of('metal');for(const x of [-.27,.27])for(const z of [-.19,.19]){s.box(x,.42,z,.024,.72,.024,chrome);s.cylinder(x,.035,z,.035,.035,.024,rubber,0,H);}
+  for(const y of [.22,.78])s.box(0,y,0,.62,.018,.46,steel);
+  s.of('wood');s.rounded(0,.90,-.03,.50,.22,.32,.012,walnut);s.of('metal');s.box(0,.905,.134,.46,.18,.006,0x8d938a);
+  for(const x of [-.13,.05]){s.of('plain');s.cylinder(x,.93,.139,.050,.050,.006,cream,H,0,20);s.of('rubber');s.cylinder(x,.93,.152,.024,.028,.022,0x1c2422,H);}
+  s.of('paint');s.cylinder(.17,.955,.142,.014,.014,.014,0x8d3b30,H);s.of('lamp');s.cylinder(.17,.905,.140,.010,.010,.008,0xd9a04e,H);
+  s.of('plain');s.box(-.04,1.012,-.02,.10,.003,.24,white,0,.04);s.sheet(-.04,1.014,.13,.10,.14,cream,.04,(u,v)=>-Math.max(0,v)*1.4);
+  s.of('rubber');s.tube([[.20,.86,.13],[.30,.70,.20],[.22,.40,.16],[.05,.26,.10]],.008,rubber,12);s.ring(-.10,.265,.02,.085,.012,0x5a4636,H);for(const x of [-.17,-.03])s.cylinder(x,.275,.02,.026,.026,.016,steel);
+  s.of('cloth');s.rounded(.17,.26,-.04,.22,.06,.26,.02,white);s.of();
+};
+/** What there is room for east of the treatment table: whoever comes round lies here behind a curtain until he can say who
+    he is. In the doctors' room the books of the department stand against the wall that both rooms share. */
+export function treatmentRooms(zone){
+  stand(zone,'ect-box',currentBox,4.95,-7.05,-H,{name:'ER_CurrentBox'});
+  stand(zone,'recovery-cot',s=>K.cot(s,0x74868d),7.42,-7.55,-H,{name:'ER_RecoveryCot'});stand(zone,'trolley-er',s=>K.trolley(s),7.5,-9.62,0);stand(zone,'monitor-er',K.monitorPole,6.78,-8.95,H*.4);
+  stand(zone,'curtain-er',s=>K.curtain(s,.95,2.5,0x7e9385),6.45,-7.3,H,{solid:false,name:'ER_RecoveryCurtain'});
+  stand(zone,'stool-er',K.stool,6.75,-6.15,0,{solid:false});
+  zone.gf.buildCeilingLight(zone.zoneGroup,7.0,3.15,-6.5,.7,7,0xe9efe2,true);zone.gf.buildCeilingLight(zone.zoneGroup,10.6,3.15,-6.6,.7,7,0xf3ecd6,true);
+  stand(zone,'bookcase-er',s=>K.bookcase(s,1.8,false,4),8.62,-8.75,H,{name:'ER_Bookcase'});stand(zone,'coat-stand-er',K.coatStand,8.80,-4.15);
+  // Lamps out of the consulting rooms across the hall, which nobody sees from here.
+  const lamp=(nth,x,z,color,power)=>({from:'2f_clinics',nth,home:null,here:{position:new THREE.Vector3(x,2.7,z),color:new THREE.Color(color),power,reach:8}});
+  (zone.loans??=[]).push({rect:[.2,-10,8,-3.7],bias:-2,borrowed:[lamp(1,5.2,-6.8,0xd3e4e6,12)]},{rect:[8.4,-10,15.8,-3.7],bias:-2,borrowed:[lamp(0,11.2,-6.8,0xe2dcc2,11)]});
+}
 // ---- the middle of the observation ward ----------------------------------------------------------------------------------
 /** The desk between the two rows of beds: low on the side of the beds, a rack with the charts of all of them in the middle. */
 const island=s=>{

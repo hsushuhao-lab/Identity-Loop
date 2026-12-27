@@ -26,7 +26,7 @@ export const NIGHT_DEPTH = {
       { at: [3.5, 3.05, 6], target: [3.5, 1.1, 3.55], tone: 0xf0c58a, intensity: 5.4, size: [1.9, .74] },
       { at: [15.2, 3.05, 7.6], tone: 0xd5e6e4, intensity: 6.6, size: [3.45, .93] },
       { at: [3.5, 3.05, -6.5], tone: 0xcce2eb, intensity: 4.4, size: [1.85, .94] },
-      { at: [12.15, 1.11, -8.68], target: [12.9, .78, -8.52], tone: 0xffbf7e, intensity: 9.2, size: [.34, .27] }
+      { at: [12.15, 1.11, -9.38], target: [12.9, .78, -9.22], tone: 0xffbf7e, intensity: 9.2, size: [.34, .27] }
     ],
     haze: [{ at: [8, 3.09, 0], color: 0xc2deed, drop: 1.95, width: 1.35, amount: .12 }]
   },

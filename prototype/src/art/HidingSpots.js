@@ -39,8 +39,11 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'2f_curtain',kind:'curtain',x:-17.05,z:-5.05,yaw:0,wing:true},
     {id:'2f_dental_cupboard',...cupboard('器械櫃','enamel'),x:-16.86,z:-14.05,yaw:0},
     {id:'2f_drugs_cupboard',...cupboard('布單櫃','enamel'),x:8.46,z:11.33,yaw:-Math.PI/2},
-    {id:'2f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
-    {id:'2f_xray_curtain',kind:'curtain',x:-13.08,z:-20.15,yaw:0,wing:true},
+    {id:'2f_locker_lobby',kind:'locker',x:-14.2,z:11.07,yaw:Math.PI},
+    {id:'2f_xray_curtain',kind:'curtain',x:-12.35,z:-15.06,yaw:Math.PI,wing:true},
+    {id:'2f_treatment_curtain',kind:'curtain',x:7.05,z:-4.14,yaw:Math.PI},
+    {id:'2f_film_cupboard',...cupboard('片袋櫃','steel'),x:-21.55,z:-16.35,yaw:Math.PI/2},
+    {id:'2f_sono_curtain',kind:'curtain',x:-4.28,z:-19.98,yaw:0,wing:true},
     {id:'2f_observation_locker',kind:'locker',x:16.55,z:-6.9,yaw:Math.PI/2,wing:true}
   ],
   first_campus_3f:[

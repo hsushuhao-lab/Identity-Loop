@@ -18,7 +18,7 @@ try {
   await page.waitForFunction(() => window.__storyQA?.worldRouter?.activeZoneInstance);
   const capture = async name => {
     await page.evaluate(() => window.__storyQA.captureView({
-      position: [15.2, 1.7, -6.2], target: [13, 1.18, -8.55], anchorName: 'ER_GhostRegistrationTerminal'
+      position: [15.2, 1.7, -6.2], target: [13, 1.18, -9.25], anchorName: 'ER_GhostRegistrationTerminal'
     }));
     await page.waitForTimeout(160);
     await page.screenshot({ path: `${output}/${name}.png` });
