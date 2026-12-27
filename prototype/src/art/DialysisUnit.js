@@ -155,7 +155,7 @@ export function dialysisHall(zone,inner){
       // One to four along the wall of the water room, five to eight along the west: the small one is at the turn.
       [25.45,23.5,21.55,19.6].forEach((x,i)=>station(w,i,x,-14.2,0));[-11.0,-8.75,-6.5,-4.25].forEach((z,i)=>station(w,i+4,12.31,z,H));
       for(const x of [21.0,22.95,24.9])w.put('curtain-bay',s=>K.curtain(s,.42,1.9,0x9c9a80),x,-13.14,-H,loose);for(const z of [-10.28,-8.03,-5.78])w.put('curtain-bay',s=>K.curtain(s,.42,1.9,0x9c9a80),13.37,z,0,loose);
-      w.put('loop-north',waterLoop(8.3,[-2.45,-.5,1.45,3.4],-4.05),23.05,-14.2,0,{...loose,name:'WingLining'});w.put('loop-west',waterLoop(9.0,[-3.15,-.9,1.35,3.6],-4.35),12.31,-8.4,H,{...loose,name:'WingLining'});
+      w.put('loop-north',waterLoop(8.3,[-2.45,-.5,1.45,3.4],-4.05),23.05,-14.2,0,{...loose,name:'WingLining'});w.put('loop-west',waterLoop(8.65,[-2.725,-.475,1.775,4.025],-4.25),12.31,-7.975,H,{...loose,name:'WingLining'});
       // The columns, and half-height walls between them: treatment on this side, waiting and passing on the other.
       column(w,17.4,-4.4);column(w,17.4,-10.2);column(w,26.4,-4.4);column(w,26.4,-10.2);
       halfWall(w,17.4,-6.3,17.4,-4.63);halfWall(w,17.4,-9.97,17.4,-8.3);halfWall(w,26.4,-9.97,26.4,-6.6);
@@ -187,8 +187,8 @@ export function dialysisHall(zone,inner){
       // Along the south wall what is kept ready, bay by bay.
       for(const x of [26.7,29.05])halfWall(w,x,-1.9,x,-.11,1.24);w.put('stock-shelf-3',s=>K.stockShelf(s,1.5,9),27.62,-.36,P);w.put('iv',K.ivPole,28.68,-.55,0,loose);w.put('iv',K.ivPole,28.66,-1.05,.6,loose);
       // Behind glass, with a way in: the tanks everything here lives from.
-      w.window(28.3,-14.2,28.3,-10.8,{sill:1.06,head:2.6});w.window(28.38,-10.8,29.5,-10.8,{sill:1.06,head:2.6});w.wall(29.5,-10.8,31.4,-10.8,{gap:[30.16,1.2]});
-      w.put('clean-tank',cleanTank,28.95,-13.58);w.put('clean-tank',cleanTank,28.95,-12.42);w.put('pump',K.pump,31.0,-12.75,H);w.put('pipes-30',s=>K.pipeRun(s,2.95),29.88,-14.04,0,loose);w.put('fan-ring',fanRing,30.55,-14.19,0,{y:1.62,solid:false,name:'Fifth_FanRing'});
+      w.window(28.5,-14.2,28.5,-10.8,{sill:1.06,head:2.6});w.window(28.58,-10.8,29.5,-10.8,{sill:1.06,head:2.6});w.wall(29.5,-10.8,31.4,-10.8,{gap:[30.16,1.2]});
+      w.put('clean-tank',cleanTank,29.13,-13.58);w.put('clean-tank',cleanTank,29.13,-12.42);w.put('pump',K.pump,31.0,-12.75,H);w.put('pipes-28',s=>K.pipeRun(s,2.75),29.97,-14.04,0,loose);w.put('fan-ring',fanRing,30.55,-14.19,0,{y:1.62,solid:false,name:'Fifth_FanRing'});
       overDoor(w,'純水設備',30.16,-10.72,0,1.25);
     }});
 }
@@ -220,7 +220,7 @@ export function relativesRoom(zone){
       w.put('plant-tall-l1',K.plantTall('money',6),30.9,10.2);w.put('plant-tall-l2',K.plantTall('snake',9),30.95,.62);w.put('bin',K.binSmall,21.95,.32);
       w.paper(board('家屬休息室','借躺椅，先登記姓名。\n叫到號碼，再進洗腎室。','#6a552c'),.86,.41,16.425,1.72,6.75,H);
       w.paper(written(520,700,(c,W,Y)=>{aged(c,W,Y,'#dcd5bb');c.fillStyle='#6a552c';c.fillRect(0,0,W,84);pen(c,'陪同家屬登記　10/12',W/2,56,38,'#efe6cb',{align:'center'});[['1','太太','20:45 接走'],['2','兒子','20:40 接走'],['3','女兒','20:50 接走'],['4','先生','20:40 接走'],['5','爸爸','去看燈，馬上回來'],['6','太太','20:45 接走'],['7','孫子','20:55 接走'],['8','弟弟','20:50 接走']].forEach(([a,b,t],i)=>{const y=142+i*62,late=i===4;pen(c,a,34,y,30,'#5a4a36');pen(c,b,96,y,30,'#26332d');pen(c,t,214,y,30,late?'#8d3b30':'#26332d');c.fillStyle='rgba(70,60,44,.30)';c.fillRect(28,y+16,W-56,2);});pen(c,'第五格沒有人來簽。',W-34,Y-34,28,'#8d3b30',{align:'right'});}),.62,.835,21.45,1.60,.125,0);
-    }});
+    }}).bias=9; // seen from the hall it is lit before the store rooms are
 }
 
 /** What answers in them (RoomMoments.js). */
