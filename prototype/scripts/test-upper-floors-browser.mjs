@@ -1,5 +1,6 @@
-// The two floors as a player finds them: up by the lift, three things read on the fifth floor and what they come
-// to, the four cards on the seventh with a finger, and down again to the errand of the night. Run after a build:
+// The two floors as a player finds them: up by the lift, through a door into each department of the fifth floor, three
+// things read there and what they come to, the bed that is still kept, the four cards on the seventh with a finger, and
+// down again to the errand of the night. Run after a build:
 // node scripts/test-upper-floors-browser.mjs [url] [out]
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
@@ -28,20 +29,28 @@ try{
     const start=await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId);
     if(!start.startsWith('first')){await page.evaluate(()=>window.__storyQA.enter('first_campus_1f','first_1f_lift'));}
     await free();await use((await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId))+'_elevator');await page.locator('button[data-floor="first_campus_7f"]').waitFor();
-    assert.equal(await page.locator('button[data-floor*="6f"]').count(),0);await page.screenshot({path:`${out}/lift-${mobile?'phone':'desk'}.png`});await page.keyboard.press('Escape');
+    assert.equal(await page.locator('button[data-floor*="6f"]').count(),0);
+    assert.match(await page.locator('button[data-floor="first_campus_5f"]').innerText(),/5F[\s\S]*手術室・加護病房・洗腎室/);assert.match(await page.locator('button[data-floor="first_campus_7f"]').innerText(),/7F[\s\S]*老人安養中心/);await page.screenshot({path:`${out}/lift-${mobile?'phone':'desk'}.png`});await page.keyboard.press('Escape');
     await lift('first_campus_5f');await page.screenshot({path:`${out}/five-${mobile?'phone':'desk'}.png`});
+    // Gate, then one door to each department: shut until it is pressed, and one can walk through afterwards.
+    const shutAt=(x,z)=>page.evaluate(([x,z])=>window.__storyQA.controller.checkCollision(x,z),[x,z]);
+    for(const [door,x,z] of [['fifth_gate',0,2],['icu_door',0,0],['theatre_door',-7,.8]]){assert(await shutAt(x,z),door+' stands open');await free();await use(door+'_leaf_-1');await page.waitForFunction(([x,z])=>!window.__storyQA.controller.checkCollision(x,z),[x,z]);}
+    assert.equal(await shutAt(9.7,0),false,'dialysis is open to whoever waits');
+    for(const [name,x,z,tx,tz] of [['theatre',-7.6,.8,-13,-1.6],['icu',0,-3.6,.4,-10],['dialysis',9.7,-.9,12,-9]]){await page.evaluate(([x,z,tx,tz])=>{const q=window.__storyQA,c=q.controller;c.teleport(x,1.7,z,Math.atan2(x-tx,z-tz));},[x,z,tx,tz]);assert.equal(await shutAt(x,z),false,name);await page.waitForTimeout(400);await page.screenshot({path:`${out}/five-${name}-${mobile?'phone':'desk'}.png`});}
     for(const id of ['BOARD','CHAIR','TAG']){await free();await use('UPPER_'+id);await page.locator('#archive-modal.active').waitFor();await closePaper();}
     await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);await listen();
     assert((await evidence()).includes('upper:together'),'the three do not come to anything: '+await evidence());
-    await lift('first_campus_7f');await use('UPPER_RULES');await page.locator('#archive-modal.active').waitFor();await closePaper();
-    for(const id of ['ZHANG','LI','ZHOU','CHEN']){await free();await use('UPPER_BED_'+id);}
+    for(const id of ['VIGIL','ROUNDS','VISIT']){await free();await use('UPPER_'+id);await page.locator('#archive-modal.active').waitFor();await closePaper();}
+    for(const id of ['vigil','rounds','visit'])assert((await evidence()).includes('upper:'+id),id);
+    await lift('first_campus_7f');await page.screenshot({path:`${out}/seven-${mobile?'phone':'desk'}.png`});await use('UPPER_RULES');await page.locator('#archive-modal.active').waitFor();await closePaper();
+    for(const id of ['JIAN','LIAN','LU','TU']){await free();await use('UPPER_BED_'+id);}
     await free();await use('UPPER_CARDS');await page.locator('#bed-cards').waitFor();assert.equal(await page.locator('.bc-bed[data-seen="false"]').count(),0);
     const put=async(card,bed)=>{await press(`.bc-card[data-card=${card}]`);await press(`.bc-bed[data-bed=${bed}]`);};
-    await put('LI','ZHANG');await press('.bc-done');assert.match(await page.locator('.bc-status').innerText(),/還有床沒有名牌/);
-    await put('ZHANG','LI');await put('ZHOU','ZHOU');await put('CHEN','CHEN');await press('.bc-done');assert.match(await page.locator('.bc-status').innerText(),/放對了兩張/);
+    await put('LIAN','JIAN');await press('.bc-done');assert.match(await page.locator('.bc-status').innerText(),/還有床沒有名牌/);
+    await put('JIAN','LIAN');await put('LU','LU');await put('TU','TU');await press('.bc-done');assert.match(await page.locator('.bc-status').innerText(),/放對了兩張/);
     await page.screenshot({path:`${out}/cards-${mobile?'phone':'desk'}.png`});
     const box=await page.locator('.bc-done').boundingBox();assert(box.height>=40,'a button for a thumb: '+box.height);
-    await put('ZHANG','ZHANG');await put('LI','LI');await press('.bc-done');
+    await put('JIAN','JIAN');await put('LIAN','LIAN');await press('.bc-done');
     await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence&&!document.querySelector('#bed-cards'));await listen();
     assert((await evidence()).includes('upper:home'));
     // The errand of the night is where it was.

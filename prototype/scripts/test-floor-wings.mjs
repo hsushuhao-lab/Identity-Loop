@@ -13,9 +13,9 @@ const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js');
 const {installHidingSpots}=await import('../src/art/HidingSpots.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js');
 
-const WANT={first_campus_1f:6,first_campus_2f:3,first_campus_3f:3,first_campus_4f:3,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
+const WANT={first_campus_1f:6,first_campus_2f:3,first_campus_3f:3,first_campus_4f:3,first_campus_5f:10,first_campus_7f:10,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
   second_campus_5f:1,phantom_6f:1,b1_dispatch_hub:2,b2_archive:1,ward_service_annex:1};
-const HIDING=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
+const HIDING=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const only=process.argv[2]?.split(',');
 let passed=0,failed=0;
 const check=(name,fn)=>{try{fn();passed++;quiet('PASS',name);}catch(error){failed++;complain('FAIL',name,'\n   ',error.message);}};
@@ -64,7 +64,8 @@ for(const zoneId of Object.keys(WANT)){
       zone.zoneGroup.traverse(m=>{
         if(!m.isMesh||m.isInstancedMesh||m.userData.wallpaper||!m.geometry.attributes.position)return;
         const names=chain(m,zone.zoneGroup);
-        if(names.includes('FloorWing_'+wing.id)||/ExteriorCampus|Hillside|Skirting|SmallPropContacts|CeilingGrid/.test(names)||m.material?.visible===false||m.material?.opacity===0)return;
+        // The door that is hung in it belongs there; test-press-the-door has it opened.
+        if(names.includes('FloorWing_'+wing.id)||/ExteriorCampus|Hillside|Skirting|SmallPropContacts|CeilingGrid|AccessDoor_/.test(names)||m.material?.visible===false||m.material?.opacity===0)return;
         // Panelling, skirting and rails run up to the frame and stop behind it.
         const runs=/NightWardJoinery|WingLining|ArtRoot_Bridge$|^VerticalCore_\w+$/.test(names)||!names&&m.geometry.parameters?.height<1.3||/^BufferGeometry$/.test(m.geometry.type)&&!names;
         for(const [what,frame] of volumes){
@@ -164,7 +165,8 @@ for(const zoneId of Object.keys(WANT)){
       const o=wing.openings[0];
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});assert(wing.group.visible);
       showWings(zone,{x:o.corridor[0],y:1.7,z:o.corridor[2]});assert(wing.group.visible);
-      const away=o.outer+o.inside*300;showWings(zone,o.axis==='x'?{x:o.center,y:1.7,z:away}:{x:away,y:1.7,z:o.center});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible));
+      // Behind it; a room with doors at both ends is hidden from beside it.
+      const away=o.outer+o.inside*300,ends=wing.openings.some(q=>q.axis===o.axis&&q.inside!==o.inside),aside=300;showWings(zone,(o.axis==='x')!==ends?{x:ends?(x1+x2)/2:o.center,y:1.7,z:ends?aside:away}:{x:ends?aside:away,y:1.7,z:ends?(z1+z2)/2:o.center});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible));
       let draws=0,triangles=0;wing.group.traverse(m=>{if(m.isMesh){draws++;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
       assert(draws<=75&&triangles<60000,`${draws} draws, ${Math.round(triangles)} triangles`);
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});
@@ -187,7 +189,7 @@ for(const zoneId of Object.keys(WANT)){
     assert(there.length>=1);for(const spot of there)assert(walk.has(spot.front.x,spot.front.z),spot.id);
     // The rooms where people do something are the large ones: each has a place of its own. The prayer room has none, on purpose.
     const inside=wing=>there.filter(s=>s.position.x>wing.rect[0]&&s.position.x<wing.rect[2]&&s.position.z>wing.rect[1]&&s.position.z<wing.rect[3]);
-    for(const [id,least] of Object.entries({'1f_kitchen':1,'3f_reading':1,'4f_pt':2,'4f_ot':1,'8f_garden':1,'s1_court':2,'s1_salon':1})){const wing=wings.find(w=>w.id===id);if(wing)assert.equal(inside(wing).length,least,id);}
+    for(const [id,least] of Object.entries({'1f_kitchen':1,'3f_reading':1,'4f_pt':2,'4f_ot':1,'8f_garden':1,'s1_court':2,'s1_salon':1,'5f_icu':1,'5f_weigh':1,'5f_sterile':1,'7f_701':1,'7f_laundry':1,'7f_activity':1})){const wing=wings.find(w=>w.id===id);if(wing)assert.equal(inside(wing).length,least,id);}
     const quietRoom=wings.find(w=>w.id==='1f_musalla');if(quietRoom)assert.equal(inside(quietRoom).length,0,'nobody hides in the prayer room');
   });
 }
