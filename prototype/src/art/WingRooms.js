@@ -188,7 +188,7 @@ function teachingFloor(zone){
     }});
   addWing(zone,{id:'3f_reading',name:'書庫',parent:'3f_library',rect:[-21.89,-20.39,-12,-9.21],shared:['north','south','east','west'],free:['east'],through:[hall,before],
     openings:[{axis:'z',at:-12,center:-10.75,width:3.08}],floor:'floor',dado:0x5a4636,
-    lamps:[{x:-16.1,z:-15.45,color:0xf3dcb4,power:24,reach:11}],tubes:[[-15,-11],[-19.6,-11],[-15,-15.6],[-19.6,-15.6]],point:[-15.6,1.7,-11],
+    lamps:[{x:-16.1,z:-15.45,color:0xf3dcb4,power:24,reach:11}],tubes:[[-15,-11],[-19.6,-11],[-15,-15.6],[-19.6,-15.6]],point:[-13.4,1.7,-10.4],
     cells:[[-22,-20.5,-16.2,-9],[-16.2,-20.5,-11.9,-9]],furnish:libraryStacks});
   // The classroom, drawn with its blackboard on the right: that wall is the northern one, towards the library, and the
   // seats have the glass and the lift hall behind them.

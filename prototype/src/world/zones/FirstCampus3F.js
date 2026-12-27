@@ -212,7 +212,7 @@ export class FirstCampus3F {
     this.gf.buildFloor(this.zoneGroup,this.walkables,19.75,0,0,7.5,3.6,m.floor);
     this.gf.buildCeiling(this.zoneGroup,19.75,3.2,0,7.5,3.6);
     this.gf.buildCeilingLight(this.zoneGroup,20,3.15,0,.7,6);
-    this.gf.buildFloor(this.zoneGroup,this.walkables,19.75,0,6.65,7.5,9.7,m.floor);
+    this.gf.buildFloor(this.zoneGroup,this.walkables,19.75,.001,6.6,7.5,9.8,m.floor);
     this.gf.buildCeiling(this.zoneGroup,19.75,3.2,6.65,7.5,9.7);
     for(const z of [4.6,9])this.gf.buildCeilingLight(this.zoneGroup,19.75,3.15,z,.7,6);
 

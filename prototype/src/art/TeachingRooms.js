@@ -40,7 +40,7 @@ const clock=s=>{s.of('plain');s.cylinder(0,0,.012,.30,.30,.024,0xe4e0d2,H,0,32);
     tables; the long wall at z -1.3 is the outer wall of the house. */
 export function classroomBack(w){
   const chair=s=>K.chair(s,0x5a4632);
-  for(const z of [.75,7.15]){w.put('seminar-table',seminar,13.75,z,H);for(const u of [-.75,0,.75])for(const e of [-1,1])w.put('chair-seminar',chair,13.75+e*.86,z+u,e*-H+.12*sin(u*7+z),loose);}
+  for(const z of [.75,7.15]){w.put('seminar-table',seminar,14.05,z,H);for(const u of [-.75,0,.75])for(const e of [-1,1])w.put('chair-seminar',chair,14.05+e*.86,z+u,e*-H+.12*sin(u*7+z),loose);}
   w.put('board-rolling',rollingBoard,12.0,3.95,H,{name:'Wing_RollingBoard'});
   w.paper(words(880,510,c=>{c.fillStyle='#dfe2d8';c.fillRect(0,0,880,510);c.fillStyle='rgba(96,110,104,.10)';for(let i=0;i<26;i++)c.fillRect(i*97%820,i*i*23%470,70+i*9%130,10);
     [['晨會之後要做的',46,'#2f4a6a',44],['1　補問 408C 床　夜裡聽到什麼',122,'#26332d',34],['2　院內廣播的稿子　誰寫的',180,'#26332d',34],['3　出院章　為什麼先蓋',238,'#26332d',34]].forEach(([t,y,tone,size])=>pen(c,t,40,y,size,tone));

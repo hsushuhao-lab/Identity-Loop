@@ -20,12 +20,12 @@ const caption=(title,line)=>K.words(300,92,c=>{c.fillStyle='#3a3a30';c.font='bol
 
 export function adminHall(zone){
   // This year's frame hangs there already, and nobody is in it.
-  for(const [z,cell,year] of [[-8.35,2,'民國八十四年'],[-7.25,1,'民國八十五年'],[-6.15,4,'民國八十六年']]){
+  for(const [z,cell,year] of [[-7.95,2,'民國八十四年'],[-6.95,1,'民國八十五年'],[-5.95,4,'民國八十六年']]){
     framed(zone,'heritage-portraits',{x:WEST,z,yaw:H,w:.72,h:.72,cell:[5,2,cell],name:'Admin_Chief'});hang(zone,caption('總醫師',year),.30,.092,WEST+.008,1.18,z,H);
   }
-  framed(zone,'heritage-portraits',{x:WEST,z:-5.05,yaw:H,w:.72,h:.72,cell:[5,2,0],name:'Admin_ChiefEmpty'});
-  hang(zone,K.words(128,128,c=>{c.fillStyle='#cfc6a8';c.fillRect(8,8,112,112);c.strokeStyle='#a99f80';c.strokeRect(20,20,88,88);}),.71,.71,WEST+.02,1.68,-5.05,H,{name:'Admin_NoPortrait'});
-  hang(zone,caption('總醫師','民國八十七年　照片未送'),.30,.092,WEST+.008,1.18,-5.05,H);
+  framed(zone,'heritage-portraits',{x:WEST,z:-4.95,yaw:H,w:.72,h:.72,cell:[5,2,0],name:'Admin_ChiefEmpty'});
+  hang(zone,K.words(128,128,c=>{c.fillStyle='#cfc6a8';c.fillRect(8,8,112,112);c.strokeStyle='#a99f80';c.strokeRect(20,20,88,88);}),.71,.71,WEST+.02,1.68,-4.95,H,{name:'Admin_NoPortrait'});
+  hang(zone,caption('總醫師','民國八十七年　照片未送'),.30,.092,WEST+.008,1.18,-4.95,H);
   // Beside the door of the classroom: who reports in the morning.
   hang(zone,K.words(640,430,c=>{
     c.fillStyle='#355342';c.fillRect(0,0,640,66);c.fillStyle='#f0ead6';c.font='bold 34px sans-serif';c.fillText('晨會輪值　十月',26,45);

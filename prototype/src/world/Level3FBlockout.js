@@ -106,6 +106,7 @@ export class Level3FBlockout {
   }
   // 302 lies between the lift hall and 316, its door on the corridor. Its walls are part of the plan (FirstCampus3F.js).
   buildOffice302() {
+    this.slab(0,3.6);
     this.drawnAt('Room302',DOOR_302,Math.PI,this.drawDoor302);
     this.drawnAt('Room302_Deposit',DEPOSIT_302,Math.PI,this.drawDeposit302);
     this.drawnAt('Room302_Board',BOARD_302,-Math.PI/2,this.drawBoard302);
