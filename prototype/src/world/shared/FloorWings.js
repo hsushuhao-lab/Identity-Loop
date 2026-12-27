@@ -388,7 +388,7 @@ export function addWing(zone,spec){
   };
   furnish?.(wing);
   if(sx||sz)move(wing,sx,sz,zone.colliders.slice(firstBox));
-  wing.through=spec.through||null;wing.mass=(spec.mass||[]).map(([a,b,c,d])=>spec.shift?[a+spec.shift[0],b+spec.shift[1],c+spec.shift[0],d+spec.shift[1]]:[a,b,c,d]);
+  wing.through=spec.through||null;wing.outside=!!spec.sky;wing.mass=(spec.mass||[]).map(([a,b,c,d])=>spec.shift?[a+spec.shift[0],b+spec.shift[1],c+spec.shift[0],d+spec.shift[1]]:[a,b,c,d]);
   (zone.wings??=[]).push(wing);
   const first=wing.openings[0];
   if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...wing.rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
@@ -402,6 +402,7 @@ function move(wing,dx,dz,boxes){
   const by=new V(dx,0,dz),step=p=>[p[0]+dx,p[1],p[2]+dz];
   wing.group.position.add(by);wing.group.updateMatrixWorld(true);for(const box of boxes)box.translate(by);
   wing.drawn=wing.rect;wing.rect=[wing.rect[0]+dx,wing.rect[1]+dz,wing.rect[2]+dx,wing.rect[3]+dz];wing.point=step(wing.point);wing.shift=[dx,dz];
+  for(const room of wing.clinics||[]){room.x+=dx;room.z+=dz;}
   for(const o of wing.openings){const along=o.axis==='x';o.at+=along?dz:dx;o.center+=along?dx:dz;o.outer+=along?dz:dx;o.corridor=step(o.corridor);o.door=step(o.door);}
   for(const light of wing.lights)light.position.add(by);for(const loan of wing.borrowed||[])loan.here.position.add(by);
 }

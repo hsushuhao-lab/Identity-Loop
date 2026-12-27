@@ -349,7 +349,7 @@ export class StalkerEncounters{
     this.lineSaid={};this.frozen=0;this.strideLeft=0;this.scrapeIn=.2;this.lookedAt=false;
     this.doorHeld=false;this.wasChased=false;this.glimpseSeen=false;
     if(!this.furnished)this.furnish();
-    this.brain=new StalkerBrain({nav:this.nav,random:this.random,hideSpots:this.spots,ways:waysOf(this.zone)});
+    this.brain=new StalkerBrain({nav:this.nav,random:this.random,hideSpots:this.spots,ways:waysOf(this.zone),gardens:(this.zone?.wings||[]).filter(wing=>wing.outside).map(wing=>wing.rect)});
     this.brain.position.x=spawn.x;this.brain.position.z=spawn.z;
     this.brain.heading=Math.atan2(spawn.x-p.x,spawn.z-p.z);
     this.spawn=spawn;

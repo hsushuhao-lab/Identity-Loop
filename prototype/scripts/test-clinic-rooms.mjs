@@ -31,7 +31,7 @@ for(const [floor,[zoneId,wingId]] of Object.entries(floors)){
     }else{shut++;assert(!reached(r.x-n[0]*.45,r.z-n[1]*.45),`${zoneId} ${r.number}: one can walk through a shut door`);}
     // Its plate hangs beside it on the corridor side and its lamp above.
     const plate=[],lamp=[];wing.group.traverse(o=>{if(o.name==='ClinicPlateFaces')plate.push(o);if(o.name==='ClinicLampFaces')lamp.push(o);});
-    const near=(mesh,y)=>{const p=mesh.geometry.attributes.position;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-y)<.2&&Math.hypot(p.getX(i)-r.x,p.getZ(i)-r.z)<1.35)return true;return false;};
+    const near=(mesh,y)=>{const p=mesh.geometry.attributes.position,at=new THREE.Vector3();for(let i=0;i<p.count;i++){at.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(at.y-y)<.2&&Math.hypot(at.x-r.x,at.z-r.z)<1.35)return true;}return false;};
     assert(near(plate[0],1.72)&&near(lamp[0],2.43),r.number+' has no plate or no lamp');
   }
   // Everything that can be tried answers, and the viewing box can be put out again.

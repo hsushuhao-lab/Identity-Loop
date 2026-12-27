@@ -58,6 +58,7 @@ export const STALKER_TUNING=Object.freeze({
 });
 
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const inside=([x1,z1,x2,z2],p)=>p.x>x1&&p.x<x2&&p.z>z1&&p.z<z2;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 /** Above this he breaks from a walk into a run. */
@@ -84,13 +85,13 @@ export function stalkerStride(speed){return stalkerGait(speed).stride;}
  * player each frame; it moves `position` and returns the events that happened.
  */
 export class StalkerBrain{
-  constructor({nav,random=Math.random,tuning=STALKER_TUNING,hideSpots=[],ways=[]}={}){
+  constructor({nav,random=Math.random,tuning=STALKER_TUNING,hideSpots=[],ways=[],gardens=[]}={}){
     this.nav=nav;
     this.random=random;
     this.tuning=tuning;
     this.hideSpots=hideSpots;
     // Doors, lifts and openings: where somebody leaves a floor.
-    this.ways=ways;this.tried=[];this.unwatched=0;this.turned=false;
+    this.ways=ways;this.gardens=gardens;this.tried=[];this.unwatched=0;this.turned=false;
     this.position={x:0,z:0};
     this.heading=0;
     this.speed=0;
@@ -254,6 +255,8 @@ export class StalkerBrain{
     for(let i=0;i<reach.length;i+=every){
       const cell=reach[i],d=distance(cell,player);
       if(this.tried.some(old=>distance(old,cell)<2.4))continue;
+      // Behind a parapet there is no way on: the first time he is seen he does not walk out there to be looked at.
+      if(this.mode==='glimpse'&&this.gardens.some(g=>inside(g,cell)&&!inside(g,this.position)))continue;
       const hidden=!this.nav.lineOfSight(cell,player);
       // Straight at the player and past him is no way to leave either.
       const past=((cell.x-this.position.x)*(player.x-this.position.x)+(cell.z-this.position.z)*(player.z-this.position.z))/(Math.max(.1,distance(cell,this.position))*Math.max(.1,here));
@@ -533,8 +536,10 @@ export class StalkerBrain{
     const followed=seen&&gap<9&&(p.speed||0)>.6;this.hurry=THREE.MathUtils.damp(this.hurry||0,followed?1:0,3,dt);
     const arrived=this.walk(dt,THREE.MathUtils.lerp(t.leave,t.surge,this.hurry));
     this.unwatched=p.looking&&seen&&gap<26?0:this.unwatched+dt;
+    // A lamp post or the trunk of a tree is no corner: he has to be out of sight for as long as it takes to pass one.
+    this.behind=seen?0:(this.behind||0)+dt;const away=this.behind>.22;
     // Nobody ever sees him end. He is gone when a corner or a door is between them, or while they look elsewhere.
-    if(this.stateTime>1.5&&(!seen&&gap>(this.mode==='glimpse'?3:6)||!seen&&arrived&&gap>2.2||this.unwatched>.5&&gap>5&&(arrived||gap>=26||this.stateTime>t.leaveLimit))){
+    if(this.stateTime>1.5&&(away&&gap>(this.mode==='glimpse'?3:6)||away&&arrived&&gap>2.2||this.unwatched>.5&&gap>5&&(arrived||gap>=26||this.stateTime>t.leaveLimit))){
       this.emit('gone',{unseen:!seen});
       this.dismiss();
       return this.events;
