@@ -252,6 +252,8 @@ export const skeleton=s=>{
     s.rounded(e*.072,.045,-.012,.042,.036,.065,.012,ivory);for(let i=0;i<5;i++)s.tube([[e*(.052+i*.011),.050,.015],[e*(.046+i*.014),.036,.075],[e*(.044+i*.015),.026,.125-.010*Math.abs(i-1)]],.0055,ivory,3);}
   // the arm that hangs still
   const from=s.mark();boneArm(s);s.turn(from,.175,1.425,.01,Math.PI);
+  // the card on a string round its neck
+  s.of('cloth');s.tube([[-.045,1.44,.0],[-.03,1.33,.108],[0,1.27,.116],[.03,1.33,.108],[.045,1.44,.0]],.0025,0x7a3d31,10);s.of('plain');s.box(0,1.215,.118,.115,.080,.003,white);s.box(-.012,1.225,.120,.070,.010,.001,iron);s.box(0,1.200,.120,.085,.003,.001,0x8a8678);
   s.of('metal');s.cylinder(0,1.505,-.03,.005,.005,.06,chrome);s.of();
 };
 /** Plaster on wheels: bandage rolls, a bucket gone white, the saw that only cuts what is hard. */
