@@ -109,7 +109,7 @@ export const fridgeDoor=s=>{
 
 export function wardPantry(zone){
   addWing(zone,{id:'4f_pantry',name:'配膳室',rect:[8.41,2.11,31.39,10.69],shared:['north'],openings:[{axis:'z',at:8.1,center:5.25,width:1.3}],through:[4.5,2.2,8.3,9.8],
-    sign:{title:'配膳室',subtitle:'夜班用餐區',width:1.5},dado:0x4f6b60,point:[9.9,1.7,5.25],cells:[[8.4,2,14,10.8],[14,2,19.2,10.8],[19.2,2,25,10.8],[25,2,31.5,10.8]],
+    sign:{title:'配膳室',subtitle:'夜班用餐區',width:1.36},dado:0x4f6b60,point:[9.9,1.7,5.25],cells:[[8.4,2,14,10.8],[14,2,19.2,10.8],[19.2,2,25,10.8],[25,2,31.5,10.8]],
     lamps:[{x:11.9,z:6.3,color:0xe3ead9,power:15,reach:9},{x:18.6,z:6.2,color:0xf0e2be,power:14,reach:8.5},{x:26.2,z:6.3,color:0xffdcaa,power:27,reach:11}],
     tubes:[[11.4,4.4],[11.4,8.2],[16.2,4.4],[16.2,8.2]],tubeColor:0xe9efe2,
     furnish(w){

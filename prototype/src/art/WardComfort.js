@@ -123,9 +123,9 @@ export function furnishWards(zone){
       if(px!==undefined){model('ward-pot',q=>{q.of('paint');q.lathe(0,0,0,[[.11,0],[.12,.01],[.155,.24],[.17,.245],[.17,.29],[.15,.29]],0x7c5138,undefined,16);q.of('rubber');q.cylinder(0,.26,0,.145,.145,.02,0x2a211a);q.of();},px,pz);solid(px,pz,.34,.34,.5);(number%2?fern:snake)(plants,px,.27,pz,number%2?.40:.66,number,number%2?22:12);}
     }
     if(roomy){ // the rooms on the west side: a cupboard for four, a basin, and a couch for a relative
-      const fitted=(key,draw,x,z,yaw,wide,deep,h)=>{model(key,draw,x,z,yaw);const turned=Math.abs(sin(yaw))>.5;solid(x,z,turned?deep:wide,turned?wide:deep,h);};
-      if(near){fitted('ward-wardrobe-'+number%2,wardrobe(number%2),cx-.02,z1+.42,0,1.1,.58,2);fitted('sofa-bed',sofaBed,cx,z2-.56,PI,1.66,.80,.8);if(!taken(x1+.45,cz))fitted('ward-basin',basin,x1+.29,cz,H,1,.5,1);}
-      else{fitted('ward-wardrobe-'+number%2,wardrobe(number%2),x1+.42,cz,H,1.1,.58,2);fitted('ward-basin',basin,x2-.29,cz,-H,1,.5,1);fitted('sofa-bed',sofaBed,cx-.1,z1+.60,0,1.66,.80,.8);}
+      const stand=(key,draw,x,z,yaw,wide,deep,h)=>{fit(key,draw,x,z,yaw);const turned=Math.abs(sin(yaw))>.5;solid(x,z,turned?deep:wide,turned?wide:deep,h);},cupboard=wardrobe(number%2);
+      if(near){stand('ward-wardrobe',cupboard,cx-.02,z1+.42,0,1.1,.58,2);stand('sofa-bed',sofaBed,cx,z2-.56,PI,1.66,.80,.8);if(!taken(x1+.45,cz))stand('ward-basin',basin,x1+.29,cz,H,1,.5,1);}
+      else{stand('ward-wardrobe',cupboard,x1+.42,cz,H,1.1,.58,2);stand('ward-basin',basin,x2-.29,cz,-H,1,.5,1);stand('sofa-bed',sofaBed,cx-.1,z1+.60,0,1.66,.80,.8);}
     }
     if(plants.index.length)root.add(plants.mesh('WardComfort_Plants_'+room.id));
     const parts=fitted;fitted=[];

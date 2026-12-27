@@ -72,8 +72,8 @@ export const recorder=s=>{
   s.of('metal');s.cylinder(0,.172,.055,.012,.012,.022,chrome);s.cylinder(-.05,.170,.060,.009,.009,.018,chrome);s.box(.045,.172,.055,.034,.022,.022,steel);s.of('cloth');s.tube([[-.115,.178,.03],[-.05,.178,.071],[.045,.178,.067],[.115,.178,.03]],.0035,0x4a2f22,8);s.of();
 };
 export const reel=s=>{s.of('metal');s.cylinder(0,0,0,.098,.098,.003,0x9aa39b,0,0,28);s.cylinder(0,.010,0,.026,.026,.020,chrome);s.of('cloth');s.cylinder(0,.007,0,.066,.066,.011,0x4a2f22,0,0,24);s.of('metal');for(let i=0;i<3;i++){const a=i*2.094;s.box(cos(a)*.060,.0155,sin(a)*.060,.075,.003,.020,0xb4bbb2,0,-a);}s.of();};
-/** Wedges of foam, upright and lying by turns: nothing said in here comes back. */
-const foam=(w,h)=>s=>{const n=Math.round(w/.36),m=Math.round(h/.36),a=w/n,b=h/m;s.of('cloth');s.box(0,h/2,.010,w,h,.02,0x353d3a);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const x=-w/2+(i+.5)*a,y=(j+.5)*b;for(let k=0;k<3;k++){const u=(k-1)*(a/3);if((i+j)%2)s.box(x+u,y,.036,a/3-.022,b-.02,.034,k%2?FOAM:0x55605b);else s.box(x,y+(k-1)*(b/3),.036,a-.02,b/3-.022,.034,k%2?FOAM:0x55605b);}}s.of();};
+/** Wedges of foam, upright and lying by turns: nothing said in here comes back. The backing is as thick as the rail along the wall. */
+const foam=(w,h)=>s=>{const n=Math.round(w/.36),m=Math.round(h/.36),a=w/n,b=h/m;s.of('cloth');s.box(0,h/2,.030,w,h,.06,0x353d3a);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const x=-w/2+(i+.5)*a,y=(j+.5)*b;for(let k=0;k<3;k++){const u=(k-1)*(a/3);if((i+j)%2)s.box(x+u,y,.076,a/3-.022,b-.02,.034,k%2?FOAM:0x55605b);else s.box(x,y+(k-1)*(b/3),.076,a-.02,b/3-.022,.034,k%2?FOAM:0x55605b);}}s.of();};
 const pinwheels=s=>{s.of('paint');s.lathe(0,0,0,[[.04,0],[.055,.02],[.05,.13],[.044,.13]],0x5f7f86,undefined,16);for(let i=0;i<3;i++){const x=.07*(i-1),y=.33+.05*(i%2);s.of('wood');s.tube([[x*.3,.02,0],[x,y,.0]],.004,lip,2);s.of('plain');for(let k=0;k<4;k++)s.box(x+.034*cos(k*H+i),y+.034*sin(k*H+i),.012,.060,.034,.003,[0x8a4639,0x8a7a3a,0x47606a][(i+k)%3],k*H+i,.35);s.oval(x,y,.020,.007,.007,.005,brass);}s.of();};
 
 export function speechRoom(zone){
