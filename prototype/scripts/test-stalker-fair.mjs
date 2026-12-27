@@ -89,11 +89,12 @@ for(const zoneId of ZONES)if(!only||only.includes(zoneId)){
   // The hiding places are furniture too: nobody starts out inside a stretcher.
   for(let i=0;i<14;i++)probe.update(.1,f.zone,zoneId,f.camera);
   probe.nav.refresh();
-  const reach=probe.nav.flood(c.position,70,30000).filter(cell=>probe.nav.clearance(cell,.6)>=.5&&!c.checkCollision(cell.x,cell.z));
+  const ground=probe.nav.flood(c.position,70,30000).filter(cell=>!c.checkCollision(cell.x,cell.z)),reach=ground.filter(cell=>probe.nav.clearance(cell,.6)>=.5);
   for(let i=0;i<6&&reach.length;i++)places.push(reach[Math.floor(random()*reach.length)]);
   // And once at the far end of every added room, where there is only one way out.
   for(const {rect:[x1,z1,x2,z2],point} of f.zone.wings||[]){
-    const far=reach.filter(p=>p.x>x1&&p.x<x2&&p.z>z1&&p.z<z2).sort((a,b)=>Math.hypot(b.x-point[0],b.z-point[2])-Math.hypot(a.x-point[0],a.z-point[2]))[0];
+    // A narrow room has no wide place: then it is the farthest one can stand on at all.
+    const farthest=cells=>cells.filter(p=>p.x>x1&&p.x<x2&&p.z>z1&&p.z<z2).sort((a,b)=>Math.hypot(b.x-point[0],b.z-point[2])-Math.hypot(a.x-point[0],a.z-point[2]))[0],far=farthest(reach)||farthest(ground);
     assert(far,zoneId+': an added room nobody can reach');places.push(far);
   }
   for(const [name,bot] of Object.entries(BOTS)){
