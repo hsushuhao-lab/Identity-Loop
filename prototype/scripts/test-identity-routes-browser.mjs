@@ -416,11 +416,10 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
 
 try{
   const identities=onlyIdentity?[onlyIdentity]:rest?[]:Object.keys(IDENTITY_ROUTES);
-  if(rest)await page.goto(base,{waitUntil:'load'});
   for(const identity of identities)await walk(identity,{careful:process.env.IDENTITY_QA_ANSWERS!=='careless'});
   if(!onlyIdentity){
-    await context.clearCookies();
-    await page.evaluate(()=>localStorage.clear());
+    // A browser that has just been opened has nothing to forget.
+    if(!rest){await context.clearCookies();await page.evaluate(()=>localStorage.clear());}
     await walk('LI',{wrong:true});
 
     await page.evaluate(()=>localStorage.clear());
