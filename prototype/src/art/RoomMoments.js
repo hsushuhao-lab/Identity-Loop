@@ -12,6 +12,7 @@ import {printed} from './LiftLanding.js';
 import * as A from './ActivityKit.js';
 import {GARDEN,flowerRings} from './RoofGarden.js';
 import {chairSeat,cuttings} from './Salon.js';
+import {farGarden,layPicture} from './DayRoomGarden.js';
 import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
 import {eighthMoments} from './EighthRooms.js';
@@ -251,10 +252,21 @@ const ROOMS={
   's5_dayroom'(w,m){
     const set=w.group.getObjectByName('Wing_television');
     if(set){
-      const snow=glow(w.group,'tv-snow',160,124,c=>{c.fillStyle='#26302d';c.fillRect(0,0,160,124);grey(c,160,124,900,.55);},.425,.325,90.42,.895,-8.688),scene=glow(w.group,'tv-ward',320,248,c=>{corridorPicture(c,320,248,'409');for(let y=0;y<248;y+=4){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(0,y,320,1.4);}},.425,.325,90.42,.895,-8.686);
+      const snow=glow(w.group,'tv-snow',160,124,c=>{c.fillStyle='#26302d';c.fillRect(0,0,160,124);grey(c,160,124,900,.55);},.425,.325,91.87,.895,-8.688),scene=glow(w.group,'tv-ward',320,248,c=>{corridorPicture(c,320,248,'409');for(let y=0;y<248;y+=4){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(0,y,320,1.4);}},.425,.325,91.87,.895,-8.686);
       m.add(set,{id:'DAYROOM_TV',label:'打開電視',long:7.6,hold:4,when:2.0,say:['雜訊裡跳出四樓走廊。最裡面那扇門，門縫有光。','畫面沒有變。只有門縫的光，被什麼擋住了一下。'],sound:(s,p)=>S.staticSound(s,p,6.4),play:(t,n)=>{lit(snow,swell(t,.05,.15,6.9,7.4));lit(scene,swell(t,1.5,1.9,6.3,6.8)*(.86+.08*Math.sin(t*23)));}});
     }
     isolation(w,m);
+    // The winter garden behind: a picture that wants to be finished, and somebody who looks back.
+    const table=w.group.getObjectByName('Wing_PuzzleTable'),scope=w.group.getObjectByName('Wing_DayTelescope');
+    if(table){
+      const {piece:last,at:[hx,hz]}=layPicture(w,87.12,.7695,-15.6),sx=87.83,sz=-15.24;
+      m.add(table,{id:'DAYROOM_PUZZLE',label:'看看沒拼完的拼圖',long:8,hold:4,when:2.6,say:['最後一片自己滑進去。四樓最邊邊那扇窗，剛好是亮的。','又滑進去，又退出來。盒蓋上的一千片，被改成九百九十九。'],sound:(s,p)=>S.slideSound(s,p,1.6),
+        play:t=>{const u=ramp(t,.5,2.2)-ramp(t,5.6,7.6);last.position.set(sx+(hx-sx)*u,.7735+.02*Math.sin(u*P),sz+(hz-sz)*u);last.rotation.y=.7*(1-u);}});
+    }
+    if(scope){
+      const [seen,empty]=[false,true].map(gone=>glow(w.group,'far-garden-'+gone,256,256,farGarden(gone),.80,.80,88.46,1.98,-21.70));
+      m.add(scope,{id:'DAYROOM_SCOPE',label:'看看窗邊的望遠鏡',long:7.4,hold:3.6,when:1.8,say:['對面八樓的花園裡，有人扶著望遠鏡，正對著這扇窗。','花園沒有人了。那支望遠鏡還是對著我。'],sound:(s,p)=>S.clickSound(s,p),play:(t,n)=>{const k=swell(t,.6,1.6,5.8,7.2),again=n>0&&n%2===0;lit(seen,again?0:k);lit(empty,again?k:0);}});
+    }
   },
   '6f_mirror'(w,m){
     const here=near(w,'Wing_chair-'+0x526b67,5.43,-4.75),there=near(w,'Wing_chair-'+0x526b67,9.63,-4.75);if(!here||!there)return;

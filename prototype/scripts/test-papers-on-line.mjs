@@ -30,7 +30,7 @@ const PAPERS={
   second_campus_1f:{IDENTITY_SECOND_GUARD_LOGBOOK:'story',X17_height:'thread',SECOND_GUARD_PHOTO_ALBUM:'story',XS1_LAMP:'light',WING_S1_COATS:'paper',WING_S1_TIMETABLE:'paper'},
   second_campus_2f:{SECOND_2F_CCTV_ARCHIVE_WALL:'way',XS2_LAMP:'light',
     BRIDGE2F_BEDTAG:'paper',BRIDGE2F_LOG:'paper',BRIDGE2F_PAD:'paper',BRIDGE2F_RULE:'paper',WING_S2_SAMPLE:'paper',XS2_CCTV:'paper'},
-  second_campus_5f:{WING_S5_CHAIR:'evidence',XS5_DRAWER:'lock','call:second_campus_5f':'thread',SECOND_5F_STORAGE_ANNIE:'paper',XS5_RADIO:'paper'},
+  second_campus_5f:{WING_S5_CHAIR:'evidence',XS5_DRAWER:'lock','call:second_campus_5f':'thread',SECOND_5F_STORAGE_ANNIE:'paper',XS5_RADIO:'paper',WING_S5_ROUNDS:'paper',WING_S5_BOOKS:'paper'},
   phantom_6f:{X6_DUMMY:'lock',X6_LAMP:'light',WING_6F_CARD:'paper',X6_CHECKLIST:'paper',X6_OPENING:'paper'},
   b1_dispatch_hub:{WING_B1_CHECKLIST:'evidence',XB1_TOOLBOX:'lock',FOUND_ITEM_b1_dispatch_hub:'paper',WING_B1_DRAWERS:'paper',XB1_DISPATCH:'paper',XB1_RADIO:'paper'},
   b2_archive:{B2_CARBON_COPY:'story',B2_FINAL_TERMINAL:'story',B2_NAME_STAMP:'story',XB2_SAFE:'lock',XB2_LAMP:'light',WING_B2_SLIPS:'paper'},

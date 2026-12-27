@@ -74,7 +74,8 @@ export const HIDING_SPOTS=Object.freeze({
   second_campus_5f:[
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},
     {id:'5f_gurney',kind:'gurney',x:78.2,z:9.47,yaw:Math.PI},
-    {id:'5f_dayroom_curtain',kind:'curtain',x:87.2,z:-6.02,yaw:Math.PI,wing:true}
+    {id:'5f_dayroom_curtain',kind:'curtain',x:87.2,z:-6.02,yaw:Math.PI,wing:true},
+    {id:'5f_garden_cupboard',...cupboard('毛毯櫃','wood'),x:85.0,z:-12.08,yaw:Math.PI}
   ],
   // Floors whose only hiding places are in the added rooms.
   first_campus_1f:[{id:'1f_kitchen_locker',...cupboard('員工鐵櫃','enamel'),x:8.86,z:16.27,yaw:Math.PI}],
