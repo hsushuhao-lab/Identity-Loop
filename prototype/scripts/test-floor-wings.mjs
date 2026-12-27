@@ -146,7 +146,8 @@ for(const zoneId of Object.keys(WANT)){
     });
     check(`${label}: walls, floor and ceiling have no hole to the outside`,()=>{
       const ray=new THREE.Raycaster(),[a1,b1,a2,b2]=wing.through||wing.rect,room=new B(new V(a1,0,b1),new V(a2,(wing.height||3.2)+.1,b2)),near=[]; // over walls of glass one sees the corridor
-      zone.zoneGroup.traverse(o=>{if(o.isMesh&&!/ExteriorCampus|Hillside/.test(chain(o,zone.zoneGroup))&&new B().setFromObject(o).expandByScalar(.6).intersectsBox(room))near.push(o);});
+      const beyond=[room,...(wing.mass||[]).map(([a,b,c,d])=>new B(new V(a,0,b),new V(c,3.3,d)))]; // and over a parapet the building behind it
+      zone.zoneGroup.traverse(o=>{if(!o.isMesh||/ExteriorCampus|Hillside/.test(chain(o,zone.zoneGroup)))return;const box=new B().setFromObject(o).expandByScalar(.6);if(beyond.some(part=>box.intersectsBox(part)))near.push(o);});
       const spots=walk.list.filter(([x,z])=>x>x1+.3&&x<x2-.3&&z>z1+.3&&z<z2-.3),every=Math.max(1,Math.floor(spots.length/12));
       for(const spot of spots.filter((_,i)=>i%every===0))for(let a=0;a<36;a++)for(const pitch of [-.45,0,.28,.8]){
         const way=new V(Math.sin(a*Math.PI/18)*Math.cos(pitch),Math.sin(pitch),Math.cos(a*Math.PI/18)*Math.cos(pitch));

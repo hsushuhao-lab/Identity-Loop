@@ -387,7 +387,7 @@ export function addWing(zone,spec){
   };
   furnish?.(wing);
   if(sx||sz)move(wing,sx,sz,zone.colliders.slice(firstBox));
-  wing.through=spec.through||null;
+  wing.through=spec.through||null;wing.mass=(spec.mass||[]).map(([a,b,c,d])=>spec.shift?[a+spec.shift[0],b+spec.shift[1],c+spec.shift[0],d+spec.shift[1]]:[a,b,c,d]);
   (zone.wings??=[]).push(wing);
   const first=wing.openings[0];
   if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...wing.rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});

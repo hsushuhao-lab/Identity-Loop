@@ -8,6 +8,8 @@ import { applyExteriorTime } from '../art/CampusBackdrop.js';
 import {buildLegacyArchiveTerminal} from '../art/LegacyTerminalArt.js';
 import { fitDutyDoorGlass } from '../art/PatrolGallery.js';
 
+const ROOM_302_AT=-11;
+
 export class Level3FBlockout {
   constructor(scene) {
     this.scene = scene;
@@ -105,44 +107,29 @@ export class Level3FBlockout {
   }
 
   buildElevatorLobby() {
-    // Elevator lobby floor: x from -12 to -4, z from -3.5 to 3.5
-    const floorGeo = new THREE.PlaneGeometry(8, 7);
-    const floor = new THREE.Mesh(floorGeo, materialForSurface('floor', floorGeo.parameters.width, floorGeo.parameters.height));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(-8, 0, 0);
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-    this.addWalkable(floor);
-
-    // Ceiling
-    const ceilGeo = new THREE.PlaneGeometry(8, 7);
-    const ceil = new THREE.Mesh(ceilGeo, materialForSurface('ceiling', ceilGeo.parameters.width, ceilGeo.parameters.height));
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(-8, 3.2, 0);
-    this.scene.add(ceil);
-
-    // West wall (behind elevator)
-    this.buildWall(-12, 1.6, 0, 0.4, 3.2, 7);
-    // North wall of elevator lobby
-    for(const x of [-10.8,-5.2])this.buildWall(x,1.6,3.5,2.4,3.2,.4);
-    // South wall includes the 302 office keypad doorway; keep the elevator-front axis open.
-    this.buildWall(-11.0,1.6,-3.5,2.0,3.2,.4);
-    this.buildWall(-6.5,1.6,-3.5,5.0,3.2,.4);
-    this.buildWall(-9.5,2.8,-3.5,1.0,.8,.4);
-    this.explorationArea={id:'3F_ELEVATOR_LOBBY',label:'3F 電梯前候梯探索區',bounds:[-12,-3.5,-4,3.5],entry:[-4.2,1.7,0]};
+    // The corridor round the glass classroom, in front of the lift hall, is the plan of every floor: FirstCampus3F.js.
+    this.explorationArea={id:'3F_ELEVATOR_LOBBY',label:'3F 電梯前候梯探索區',bounds:[-16,-14.5,-1,3.5],entry:[-2.2,1.7,0]};
 
     // Elevator and night records are on the same side from this approach.
-    this.createSignMesh(-4.7,2.65,0,'◀ 電梯・病友畫廊',Math.PI/2);
+    this.createSignMesh(-1.0,2.65,0,'◀ 電梯・病友畫廊',Math.PI/2);
     const rodMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.85, roughness: 0.3 });
     const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), rodMat);
-    rod1.position.set(-4.7, 2.93, -0.85);
+    rod1.position.set(-1.0, 2.93, -0.85);
     this.scene.add(rod1);
     const rod2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), rodMat);
-    rod2.position.set(-4.7, 2.93, 0.85);
+    rod2.position.set(-1.0, 2.93, 0.85);
     this.scene.add(rod2);
   }
 
+  // 302 stands behind the north side of the corridor. It is drawn where it was planned and moved there whole.
   buildOffice302() {
+    const floor=this.scene,room=new THREE.Group(),first=this.colliders.length,by=new THREE.Vector3(0,0,ROOM_302_AT);
+    room.name='Room302';room.position.copy(by);floor.add(room);
+    this.scene=room;try{this.drawOffice302();}finally{this.scene=floor;}
+    for(const box of this.colliders.slice(first))box.translate(by);
+    const {door,bounds,bulletin}=this.office302;door[2]+=by.z;bulletin[2]+=by.z;bounds[1]+=by.z;bounds[3]+=by.z;
+  }
+  drawOffice302() {
     // 302 administration/secretary office: a fully enclosed, believable locked office.
     const floorGeo=new THREE.PlaneGeometry(4.2,4.0);
     const floor=new THREE.Mesh(floorGeo,materialForSurface('floor',4.2,4.0));
@@ -280,20 +267,20 @@ export class Level3FBlockout {
   }
 
   buildCorridor() {
-    // Corridor floor: x from -4 to 16, z from -2.5 to 2.5
-    const floorGeo = new THREE.PlaneGeometry(20, 5);
+    // Corridor floor: x from 0 to 16, z from -2.5 to 2.5. What is west of it belongs to the corridor in front of the lifts.
+    const floorGeo = new THREE.PlaneGeometry(16, 5);
     const floor = new THREE.Mesh(floorGeo, materialForSurface('floor', floorGeo.parameters.width, floorGeo.parameters.height));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(6, 0, 0);
+    floor.position.set(8, 0, 0);
     floor.receiveShadow = true;
     this.scene.add(floor);
     this.addWalkable(floor);
 
     // Corridor ceiling
-    const ceilGeo = new THREE.PlaneGeometry(20, 5);
+    const ceilGeo = new THREE.PlaneGeometry(16, 5);
     const ceil = new THREE.Mesh(ceilGeo, materialForSurface('ceiling', ceilGeo.parameters.width, ceilGeo.parameters.height));
     ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(6, 3.2, 0);
+    ceil.position.set(8, 3.2, 0);
     this.scene.add(ceil);
 
     // East end wall
@@ -302,20 +289,20 @@ export class Level3FBlockout {
 
     // South wall with large windows (Sunset view)
     // Pillars and window sills
-    this.buildWall(6, 0.5, -2.5, 20, 1.0, 0.4); // lower wall
-    this.buildWall(6, 3.0, -2.5, 20, 0.4, 0.4); // upper lintel
+    this.buildWall(7.5, 0.5, -2.5, 17, 1.0, 0.4); // lower wall
+    this.buildWall(7.5, 3.0, -2.5, 17, 0.4, 0.4); // upper lintel
     // Vertical mullions
-    for (let x = -3; x <= 15; x += 3.5) {
+    for (let x = .5; x <= 15; x += 3.5) {
       this.buildWall(x, 1.8, -2.5, 0.3, 2.0, 0.4);
     }
     // Glass panes
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(19, 1.8), this.materials.glass);
-    glass.position.set(6, 1.8, -2.35);
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(16.6, 1.8), this.materials.glass);
+    glass.position.set(7.6, 1.8, -2.35);
     this.scene.add(glass);
 
     // North wall of corridor has opening into Duty Office
-    // Wall segment west of office door (x from -4.0 to 1.8)
-    this.buildWall(-1.1, 1.6, 2.5, 5.8, 3.2, 0.4);
+    // Wall segment west of office door (x from 0 to 1.8)
+    this.buildWall(.85, 1.6, 2.5, 1.9, 3.2, 0.4);
     // Doorway opening from x = 1.8 to 3.0 (width 1.2m, height 2.4m)
     // Lintel over doorway (y from 2.4 to 3.2)
     this.buildWall(2.4, 2.8, 2.5, 1.2, 0.8, 0.4);
@@ -704,14 +691,14 @@ export class Level3FBlockout {
     const railMat = new THREE.MeshStandardMaterial({ color: 0x9a7653, roughness: 0.58 });
 
     // South wall handrail (continuous along window wall)
-    const railSouth = new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.10, 0.10), railMat);
-    railSouth.position.set(6, 1.05, -2.31);
+    const railSouth = new THREE.Mesh(new THREE.BoxGeometry(16.3, 0.10, 0.10), railMat);
+    railSouth.position.set(7.35, 1.05, -2.31);
     railSouth.castShadow = false;
     this.scene.add(railSouth);
 
-    // North wall handrail: West of office door (x: -3.5 to 1.6, length 5.1, center -0.95)
-    const railNorthWest = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.10, 0.10), railMat);
-    railNorthWest.position.set(-0.95, 1.05, 2.31);
+    // North wall handrail: West of office door (x: 0.15 to 1.6)
+    const railNorthWest = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.10, 0.10), railMat);
+    railNorthWest.position.set(.875, 1.05, 2.31);
     railNorthWest.castShadow = false;
     this.scene.add(railNorthWest);
 

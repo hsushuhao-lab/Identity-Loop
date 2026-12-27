@@ -133,7 +133,7 @@ export function court(zone){
 
 // ---- first campus, third floor: the far end of the library --------------------------------------------------------
 export function readingRoom(zone){
-  addWing(zone,{id:'3f_reading',name:'圖書室閱覽區',parent:'3f_library',rect:[-33.4,-7.4,-21.82,3.28],shared:['east'],openings:[{axis:'z',at:-21.72,center:-2.55,width:3.0,height:2.7}],
+  addWing(zone,{id:'3f_reading',name:'圖書室閱覽區',parent:'3f_library',shift:[-4,0],rect:[-33.4,-7.4,-21.82,3.28],shared:['east'],openings:[{axis:'z',at:-21.72,center:-2.55,width:3.0,height:2.7}],
     sign:{title:'閱覽區',width:1.35},floor:'floor',dado:0x5a4636,point:[-26.6,1.7,-1.2],
     lamps:[{x:-28.6,z:-2.2,color:0xffd9a6,power:20,reach:10}],tubes:[[-23.4,-2.6],[-28.9,-4.75],[-28.9,.35]],furnish:shelvesAndTables});
 }

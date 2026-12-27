@@ -33,7 +33,7 @@ export const NIGHT_DEPTH = {
   first_campus_3f: {
     fill: .39, sky: 0x94bfc1, ground: 0x716757,
     lamps: [
-      { at: [-8, 2.99, 0], tone: 0xc3d2d6, intensity: 2.2, size: [2.7, .85] },
+      { at: [-8, 3.05, 2.5], tone: 0xc3d2d6, intensity: 2.2, size: [2.7, .85] },
       { at: [2.5, 3.05, 0], tone: 0xa0c9ce, intensity: 3.5, size: [1.45, .61] },
       { at: [14, 3.05, 0], tone: 0xb0cacc, intensity: 1.5, size: [1.3, .57] },
       { at: [8, 3.01, 5.5], tone: 0xf3d2a7, intensity: 2.55, size: [1.28, .66] },

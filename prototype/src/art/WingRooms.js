@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import {galleryHall} from './GalleryHall.js';
+import {adminHall} from './AdminHall.js';
 import {wardNorth} from './OpenWard.js';
 import {installLobbyWings} from './LobbyWings.js';
 import {wreath} from './Greenery.js';
@@ -136,7 +137,7 @@ function radiology(zone){
 }
 
 function teachingFloor(zone){
-  addWing(zone,{id:'3f_library',name:'醫學圖書室',rect:[-21.6,-7.4,-12.22,3.28],openings:[{axis:'z',at:-12,center:-2.6,width:1.25}],
+  addWing(zone,{id:'3f_library',name:'醫學圖書室',shift:[-4,0],rect:[-21.6,-7.4,-12.22,3.28],openings:[{axis:'z',at:-12,center:-2.6,width:1.25}],
     sign:{title:'醫學圖書室',width:1.35},floor:'floor',dado:0x5a4636,
     lamps:[{x:-14.3,z:1.0,y:2.1,color:0xffd29a,power:13,reach:7.5},{x:-18.2,z:-2.8,color:0xd9dcc4,power:13,reach:9}],
     tubes:[[-18.4,-2.8],[-14.2,-4.0]],point:[-14.2,1.7,-2.7],
@@ -165,11 +166,12 @@ function teachingFloor(zone){
       w.paper(panel('夜班編制','四樓三十二床\n409 封閉\n以名牌為準'),1.0,.75,-12.245,1.72,1.25,-H);
     }});
   readingRoom(zone);
-  addWing(zone,{id:'3f_classroom',name:'晨會教室',rect:[16.2,2.02,23.82,9.3],openings:[{axis:'x',at:1.8,center:17.2,width:1.3}],
-    sign:{title:'晨會教室',width:1.35},floor:'floor',dado:0x4f6b60,
-    lamps:[{x:20.2,z:5.6,color:0xe6e2c8,power:15,reach:8.5}],tubes:[[18.6,5.6],[21.8,5.6]],point:[17.4,1.7,5.95],
+  // The glass box in the middle of the floor. Its blackboard hangs on the one wall of stone.
+  addWing(zone,{id:'3f_classroom',name:'晨會教室',shift:[-27.3,-8.46],rect:[14.78,1.44,23.82,9.88],shared:['north','south','west','east'],through:[-16.2,-14.8,0.2,3.6],
+    openings:[{axis:'x',at:9.96,center:19.3,width:2.4}],sign:{title:'晨會教室',width:1.7},floor:'floor',dado:0x4f6b60,
+    lamps:[{x:20.2,z:5.6,color:0xe6e2c8,power:15,reach:8.5}],tubes:[[18.6,5.6],[21.8,5.6]],point:[19.3,1.7,8.8],
     furnish(w){
-      for(const x of [18.75,19.75,20.75])for(const z of [3.75,4.6,7.25,8.1])w.put('tablet-chair',K.tabletChair,x,z,H,{pad:-.03});
+      for(const x of [16.4,17.5,18.6])for(const z of [2.55,3.45,4.35,6.3,7.2])w.put('tablet-chair',K.tabletChair,x,z,H,{pad:-.03});
       w.put('projector',K.projector,21.75,5.95,H);w.put('lectern',K.lectern,22.75,3.25,-H);
       w.put('screen',s=>{
         s.box(0,2.72,0,2.5,.09,.09,0x2c3532);s.box(0,1.75,0,2.3,1.85,.012,0xe4e0cc);s.box(0,.81,0,2.36,.035,.03,0x2c3532);s.box(0,1.75,.008,2.0,1.45,.004,0xcfd6c2);
@@ -180,13 +182,11 @@ function teachingFloor(zone){
         ['床號　408C','主訴　夜裡敲牆','處置　無'].forEach((t,i)=>chalk(c,t,60,156+i*58,38));chalk(c,'姓名',560,156,38);
         c.fillStyle='#cfd8c61c';for(let i=0;i<8;i++)c.fillRect(650+i*30,120+(i%3)*4,60,46);
         chalk(c,'誰問過本人？',560,300,42,'#e3c58a');
-      },'#21362f'),2.25,1.0,23.795,1.62,4.05,-H,{name:'Wing_Blackboard',data:doc('3F_BOARD','看看黑板','晨會的黑板',
+      },'#21362f'),2.25,1.0,23.765,1.62,4.05,-H,{name:'Wing_Blackboard',data:doc('3F_BOARD','看看黑板','晨會的黑板',
         '黑板上的格式寫得很整齊：床號、主訴、處置。\n\n姓名那一格被手掌抹過，粉筆灰還在上面。',
         '下面有另一行，字比較重：「誰問過本人？」\n\n底下沒有人回答。')});
-      w.put('board-frame',s=>{for(const y of [-.53,.53])s.box(0,1.62+y,0,2.35,.05,.05,0x76543b);for(const x of [-1.15,1.15])s.box(x,1.62,0,.05,1.1,.05,0x76543b);s.box(0,1.07,.05,2.3,.025,.1,0x76543b);for(let i=0;i<4;i++)s.box(-.6+i*.35,1.09,.05,.08,.016,.016,i%2?0xe3c58a:0xd9d8c9);},23.79,4.05,-H,loose);
-      w.put('bookcase-wall-3',s=>K.bookcase(s,1.8,false,23),16.38,7.4,H);w.put('coat-stand',K.coatStand,16.75,8.95,0,{pad:-.05});
-      w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),23.35,8.85);
-      window_(w,1.5,.95,19.0,9.275,P,3,false);window_(w,1.5,.95,21.3,9.275,P,5,true);
+      w.put('board-frame',s=>{for(const y of [-.53,.53])s.box(0,1.62+y,0,2.35,.05,.05,0x76543b);for(const x of [-1.15,1.15])s.box(x,1.62,0,.05,1.1,.05,0x76543b);s.box(0,1.07,.05,2.3,.025,.1,0x76543b);for(let i=0;i<4;i++)s.box(-.6+i*.35,1.09,.05,.08,.016,.016,i%2?0xe3c58a:0xd9d8c9);},23.74,4.05,-H,loose);
+      w.put('coat-stand',K.coatStand,15.25,9.4,0,{pad:-.05});w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),23.35,9.4);
     }});
 }
 
@@ -468,7 +468,7 @@ const floors={
     installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);galleryHall(zone);},skybridge:lookout,
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);galleryHall(zone);},skybridge:lookout,
   second_campus_1f:zone=>{handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

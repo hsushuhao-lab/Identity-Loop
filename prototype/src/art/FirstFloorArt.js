@@ -1,3 +1,4 @@
+import { WINDOW_WALL } from '../world/CollisionHotfix.js';
 import * as THREE from 'three';
 import {brokenWindow} from './WindowLight.js';
 import { buildCampusBackdrop } from './CampusBackdrop.js';
@@ -40,24 +41,23 @@ export function applyFirstFloorArt(level) {
   asset('printer',10,.82,6.45,[1,1,1],-Math.PI/2);
   for(const z of [4.9,6.1])asset('officeChair',8.6,0,z,[1,1,1],-Math.PI/2);
   for(const x of [5.0,9.35])asset('bench',x,0,1.94,[1.25,1,1],Math.PI);
-  for(const [x,z,s] of [[-5.3,-1.55,.72],[13.6,-1.72,.72],[15.0,-1.72,.62]])asset('plant',x,0,z,[s,s,s]);
+  for(const [x,z,s] of [[2.6,-1.72,.72],[13.6,-1.72,.72],[15.0,-1.72,.62]])asset('plant',x,0,z,[s,s,s]);
 
   // Keep both elevator-lobby openings physically and visually clear.
   // Seating was removed from the doorway axes after browser QA showed it could block 302/core access.
-  asset('plant',-11.10,0,2.95,[.38,.38,.38]);
-  asset('plant',-4.85,0,2.95,[.36,.36,.36]);
-  asset('fern_c',-11.05,0,-2.95,[.48,.48,.48]);
-  asset('fern_b',-4.75,0,-2.95,[.46,.46,.46]);
+  asset('plant',-14.55,0,2.95,[.38,.38,.38]);
+  asset('fern_c',-15.45,0,-14.0,[.48,.48,.48]);
+  asset('fern_b',-1.5,0,-14.0,[.46,.46,.46]);
 
   // Wall-side amenities stay on the solid south-wall segment, clear of the 302 doorway.
-  box(-4.67,.49,-3.10,.44,.98,.34,m.wall);
-  box(-4.67,.965,-3.02,.28,.14,.18,m.glass);
-  box(-6.10,.18,-3.08,.32,.36,.30,m.wallDark);
-  box(-4.32,1.28,-3.20,.26,.34,.10,m.wall);
+  box(-4.17,.49,-14.17,.44,.98,.34,m.wall);
+  box(-4.17,.965,-14.09,.28,.14,.18,m.glass);
+  box(-6.10,.18,-14.15,.32,.36,.30,m.wallDark);
+  box(-3.72,1.28,-14.33,.26,.34,.10,m.wall);
 
   // Wall clock and fire/evacuation notice make the lobby read as a staffed hospital space.
   const clockFace=new THREE.Mesh(new THREE.CircleGeometry(.30,32),new THREE.MeshStandardMaterial({color:0xf3f0e6,roughness:.9}));
-  clockFace.position.set(-11.78,2.25,.55);clockFace.rotation.y=Math.PI/2;root.add(clockFace);
+  clockFace.position.set(-15.87,2.25,-5.4);clockFace.rotation.y=Math.PI/2;root.add(clockFace);
   for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
     const tick=new THREE.Mesh(new THREE.BoxGeometry(.025,.09,.012),m.wallDark);tick.position.set(-11.75,2.25+Math.cos(a)*.21,.55+Math.sin(a)*.21);tick.rotation.y=Math.PI/2;root.add(tick);
   }
@@ -67,21 +67,20 @@ export function applyFirstFloorArt(level) {
   // Low filing units sit inside the existing desk footprint.
   asset('storageCabinet',6.75,0,6.2,[.8,.39,1.8],Math.PI);
 
-  for(const z of [-3,3])box(-4,1.6,z,.4,3.2,1,m.wall).userData.wallpaper=true;
   // Wall protection, baseboards and rail mounting brackets follow the validated shell.
-  [[-1.1,5.8],[9.5,13]].forEach(([x,w]) => box(x,.09,2.275,w,.18,.045,m.wallBumper));
-  box(6,.09,-2.18,20,.18,.045,m.wallBumper);
+  [[.85,1.8],[9.5,13]].forEach(([x,w]) => box(x,.09,2.275,w,.18,.045,m.wallBumper));
+  box(WINDOW_WALL.x+.1,.09,-2.18,WINDOW_WALL.width-.6,.18,.045,m.wallBumper);
   box(6,.09,8.275,9.6,.18,.045,m.wallBumper);
   box(1.225,.09,5.5,.045,.18,5.6,m.wallBumper);
   box(10.775,.09,5.5,.045,.18,5.6,m.wallBumper);
-  for (let x=-3;x<16;x+=1.4) {
+  for (let x=-.2;x<16;x+=1.4) {
     box(x,1.02,-2.24,.055,.14,.12);
     const clear316Door=x>=1.6&&x<=3.2;
     const clearStorageDoor=x>=12.75&&x<=14.25;
-    if (!clear316Door && !clearStorageDoor) box(x,1.02,2.28,.055,.14,.12);
+    if (x>0 && !clear316Door && !clearStorageDoor) box(x,1.02,2.28,.055,.14,.12);
   }
   // Standard 600 mm acoustic ceiling T-grid, with actual depth at each joint.
-  [[-8,0,8,7],[6,0,20,5],[6,5.5,10,6]].forEach(([x,z,w,d]) => {
+  [[8,0,16,5],[6,5.5,10,6]].forEach(([x,z,w,d]) => {
     addCeilingGrid(root, m.ceiling, x, 3.184, z, w, d, .012, .02, true);
   });
   // Render-only glazing replaces the opaque modeling skin; sealed collision stays intact.
@@ -90,7 +89,7 @@ export function applyFirstFloorArt(level) {
     shell.children.forEach(child => {
       const p=child.geometry?.parameters;
       if (!p) return;
-      if (p.width === 20.4 && p.height === 3.2) child.visible = false;
+      if (p.width === WINDOW_WALL.width && p.height === 3.2) child.visible = false;
       if (Math.abs(p.width-2.5)<.01) {
         child.material=m.glass;
         if(child.position.x===4.25){
@@ -102,10 +101,10 @@ export function applyFirstFloorArt(level) {
       else if (Math.abs(p.width-2.72)<.01) child.visible=false;
       else {child.material=m.wall;child.userData.wallpaper=child.visible;}
     });
-    box(6,.575,-2.42,20.4,1.15,.24,m.wall).userData.wallpaper=true;
-    box(6,2.855,-2.42,20.4,.69,.24,m.wall).userData.wallpaper=true;
-    const centers = [-2.35,.95,4.25,7.55,10.85,14.15];
-    let start = -4.2;
+    box(WINDOW_WALL.x,.575,-2.42,WINDOW_WALL.width,1.15,.24,m.wall).userData.wallpaper=true;
+    box(WINDOW_WALL.x,2.855,-2.42,WINDOW_WALL.width,.69,.24,m.wall).userData.wallpaper=true;
+    const centers = WINDOW_WALL.windows;
+    let start = WINDOW_WALL.west;
     for (const x of centers) {
       const end = x-1.25;
       box((start+end)/2,1.83,-2.42,end-start,1.36,.24,m.wall).userData.wallpaper=true;
@@ -113,7 +112,7 @@ export function applyFirstFloorArt(level) {
       for(const dx of [-1.31,1.31])box(x+dx,1.83,-2.275,.12,1.58,.10,m.metal);
       for(const y of [1.10,2.56])box(x,y,-2.275,2.72,.12,.10,m.metal);
     }
-    box((start+16.2)/2,1.83,-2.42,16.2-start,1.36,.24,m.wall).userData.wallpaper=true;
+    box((start+WINDOW_WALL.east)/2,1.83,-2.42,WINDOW_WALL.east-start,1.36,.24,m.wall).userData.wallpaper=true;
     for(const child of level.scene.children)if(child.geometry?.parameters.width===60 && child.geometry?.parameters.height===20)child.visible=false;
     buildCampusBackdrop(root,{officeView:true});
     const dripTray=new THREE.Group();

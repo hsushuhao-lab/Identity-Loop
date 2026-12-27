@@ -41,10 +41,10 @@ export const HIDING_SPOTS=Object.freeze({
   first_campus_3f:[
     {id:'3f_locker',kind:'locker',x:12.5,z:-1.68,yaw:0},
     {id:'3f_gurney',kind:'gurney',x:11.55,z:1.9,yaw:Math.PI},
-    {id:'3f_curtain',kind:'curtain',x:-11.38,z:2.1,yaw:Math.PI/2},
+    {id:'3f_curtain',kind:'curtain',x:-15.38,z:-12.6,yaw:Math.PI/2},
     {id:'3f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
-    {id:'3f_library_locker',kind:'locker',x:-12.55,z:-6.3,yaw:-Math.PI/2,wing:true},
-    {id:'3f_reading_cupboard',...cupboard('報紙櫃','wood'),x:-28.3,z:2.95,yaw:Math.PI}
+    {id:'3f_library_locker',kind:'locker',x:-16.55,z:-6.3,yaw:-Math.PI/2,wing:true},
+    {id:'3f_reading_cupboard',...cupboard('報紙櫃','wood'),x:-32.3,z:2.95,yaw:Math.PI}
   ],
   first_campus_5f:[
     {id:'t5_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},

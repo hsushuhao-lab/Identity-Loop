@@ -115,6 +115,7 @@ jobs:
           node scripts/test-left-standing.mjs
           node scripts/test-eyes-need-ceiling.mjs
           node scripts/test-lift-numbers.mjs
+          node scripts/test-grounds-outside.mjs
           node scripts/test-glass-invitation.mjs
           node scripts/test-xiaoman-game.mjs
           node scripts/test-story-length.mjs
