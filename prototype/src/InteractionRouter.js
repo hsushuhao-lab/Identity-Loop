@@ -262,7 +262,7 @@ export function installInteractions(runtime,events) {
       const e=identityLoopMode&&!exploring?identityManager.runSave.evidence:{};
       const clue=e['call:answer']?'answer':e['call:echo']?'echo':e['call:bag']?'bag':'start';
       if(zone.volunteerClue===clue){
-        uiManager.showSubtitle('志工・楊阿姨','「我替你看表，你先忙。」　'+(identityRouteDirector?.currentObjective||'批價掛號在正門對面，病房電梯在警衛台旁。'),4600);
+        uiManager.showSubtitle('志工・楊阿姨','「我替你看表，你先忙。」　'+(identityRouteDirector?.currentObjective||'批價掛號在正門對面，電梯廳在大樹後面。'),4600);
         return;
       }
       zone.volunteerClue=clue;
@@ -276,7 +276,7 @@ export function installInteractions(runtime,events) {
         body:advice,primaryText:'問掛號和病房方向',secondaryText:'記住了，我去值班',
         onPrimary:()=>{
           uiManager.onTerminalClose();
-          uiManager.showSubtitle('志工・楊阿姨','「掛號批價在正門對面那面牆。去病房就往警衛台走，旁邊電梯上四樓。穿過第一道門，靠右進病房，直走是護理站。」',7500);
+          uiManager.showSubtitle('志工・楊阿姨','「掛號批價在正門對面那面牆。去病房就往大樹走，樹後面是電梯廳，搭到四樓。穿過第一道門，靠右進病房，直走是護理站。」',7500);
         },
         onSecondary:()=>uiManager.onTerminalClose()
       });

@@ -101,7 +101,7 @@ export class FirstCampus2FER {
       ceilingY: 3.2,
       width: 2.5,
       rotationY: -Math.PI / 2,
-      text: '急診檢傷・放射科　↑',
+      text: '←　放射科　　急診檢傷　↑',
       reverseText: '↑　門診　201–205'
     });
     const arrivalPhoto=new THREE.Group();arrivalPhoto.name='ER_ArrivalPhoto';arrivalPhoto.position.set(-4.75,1.75,-6.965);

@@ -112,7 +112,7 @@ function informationDesk(zone,art){
   });
   map.position.set(.59,1.15,-.302);
   map.userData={type:'archive_document',interactable:true,id:'1F_INFO_MAP',label:'查看櫃檯上的門診指南',
-    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是健康檢查處。門診診間 02 到 05 從候診區北側的門進去。\n\n急診在二樓，病房在四樓，電梯在警衛台旁邊。']};
+    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是健康檢查處。門診診間 02 到 05，從靠正門那面牆的門進去。\n\n急診在二樓，病房在四樓，電梯廳在大樹後面。']};
   zone.interactables.push(map);
 }
 
@@ -370,7 +370,7 @@ export function furnishOutpatients(zone,art){
     face(stand,printed(320,190,c=>{
       c.fillStyle=i?'#23453f':'#632f27';c.fillRect(0,0,320,190);
       type(c,title,160,79,44);
-      type(c,['←　2 F','→','↙','↗','→'][i],160,157,56,gold);
+      type(c,['搭電梯到 2 F','→','在正門對面','請依號碼入座','→'][i],160,i%3===1?157:150,i%3===1?56:40,gold);
     }),.738,.454,0,1.02,.031);
   }
   const desk=addModel(art,'opd-windows',windows);
@@ -408,7 +408,7 @@ export function furnishOutpatients(zone,art){
 
   face(desk,printed(576,144,c=>{
     c.fillStyle=pine;c.fillRect(0,0,576,144);
-    type(c,'批 價　→',288,98,75);
+    type(c,'↖　批 價',288,98,75);
   }),1.98,.474,2.611,2.838,-.744,Math.PI/2);
   const mic=addModel(desk,'opd-page',s=>{
     s.rounded(0,.056,0,.495,.112,.295,.026,ink);

@@ -3,7 +3,7 @@ import {people} from './NightInterviews.js';
 export const clinicStaff={
  pharmacist:{name:'何素芬',job:'門診藥師',color:0xe1e5d9,at:[20.9,-3.78,Math.PI/2],
    opening:'「今晚有幾張處方是手寫的。藥都領走了，開的人電腦裡查不到。」',
-   ask:'「那孩子來裝過熱水。她說爸爸在院裡修東西，修好就來接她。後來瓶子忘在大廳了，在電梯旁的失物匣裡。」',
+   ask:'「那孩子來裝過熱水。她說爸爸在院裡修東西，修好就來接她。後來瓶子忘在大廳了，在電梯廳的失物匣裡。」',
    found:'「這個瓶子我裝過水，晚上八點十分。那時候急診在廣播，找『不詳男』的家屬。她聽見了，沒有站起來。」\n何素芬在領回單旁邊寫下 20:10，蓋了章。'},
  outpatient:{name:'羅明遠',job:'門診醫師',color:0xdedfd2,at:[12.81,-14.0,2.76], // in 05, by the desk, turned to the door
    opening:'「有個孩子坐在門外寫功課。我問她等誰，她說等爸爸下班。」',

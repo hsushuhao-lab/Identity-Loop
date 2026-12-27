@@ -141,7 +141,7 @@ export function dressLanding(zone,id){
     face(header,printed(768,104,c=>{
       c.fillStyle=second?'#572f28':'#123b38';c.fillRect(0,0,768,104);
       c.fillStyle='#eee2bf';c.font='bold 47px sans-serif';c.textAlign='center';
-      c.fillText(lostProperty[id]?'←　失 物 招 領　　　 電 梯　↑':'電 梯　↑',384,68);
+      c.fillText(!lostProperty[id]?'電 梯　↑':id==='b1_dispatch_hub'?'←　失 物 招 領　　　 電 梯　↑':'電 梯　↑　　　 失 物 招 領　→',384,68);
     }),2.78,.373,0,0,-.07,Math.PI);
     const directory=addModel(root,'landing-directory',s=>{
       s.box(0,0,0,1.018,1.27,.074,iron);

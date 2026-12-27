@@ -75,7 +75,8 @@ export class FirstCampus1F {
       ceilingY: lobbyHeight,
       rotationY: Math.PI / 2,
       width: 3.2,
-      text: '↑ 電梯 ｜ 2F 急診・4F 病房・5F 手術室・7F 安養中心'
+      text: '↑ 電梯 ｜ 2F 急診・4F 病房・5F 手術室・7F 安養中心',
+      reverseText: '↑　掛號批價・福利社'
     });
 
     // South wall with main entrance (z = -8)

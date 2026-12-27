@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {addModel,addFurnitureInstances} from './NightFurnishings.js';
+import {arrowTo} from './Arrows.js';
 import {face,printed} from './LiftLanding.js';
 import {fallenLeaf,fern,peace,snake,treeLeaf,within} from './Greenery.js';
 import {T,papers,seating,wheelchair} from './FinishPieces.js';
@@ -14,12 +15,9 @@ const say=(c,text,x,y,size,color=paper,align='center',family='sans-serif')=>{
 const block=(zone,x1,z1,x2,z2,h)=>zone.colliders.push(new THREE.Box3(new THREE.Vector3(x1,0,z1),new THREE.Vector3(x2,h,z2)));
 
 export const LOBBY_COLUMNS=[[-1.45,-1.7],[-1.45,2.55],[8.15,-4.5],[8.15,4.75]];
-const columnSigns=[
-  [['↖','電　梯'],['↑','掛號批價'],['↗','藥　局']],
-  [['←','電　梯'],['→','掛號批價'],['↘','正　門']],
-  [['←','正　門'],['↑','候診區'],['→','藥　局']],
-  [['←','掛號批價'],['→','診　間'],['↙','服務台']]
-];
+/** Where each place of the ground floor is entered; the arrows on the four faces of a column are worked out from it. */
+export const PLACES=Object.freeze({'電　梯':[-8,7.8],'掛號批價':[3,5.6],'藥　局':[15.5,-4],'正　門':[1,-8],'候診區':[11.4,0],'診　間':[11,-8],'服務台':[1,-.4]});
+const columnSigns=[['電　梯','掛號批價','藥　局'],['電　梯','掛號批價','正　門'],['正　門','候診區','藥　局'],['掛號批價','診　間','服務台']];
 
 /** The tree: the middle of the ground floor, straight ahead of whoever steps out of the lifts. */
 export const TREE=Object.freeze([-8,1.35]);
@@ -36,14 +34,15 @@ function columns(zone,art){
       s.box(0,2.38,0,.72,.92,.72,ink);
     });
     post.name='LobbyColumn_'+(index+1);post.position.set(x,0,z);
-    const map=printed(256,336,c=>{
+    // Who reads a face looks against it: north, west, south, east.
+    const map=heading=>printed(256,336,c=>{
       c.fillStyle=pine;c.fillRect(0,0,256,336);c.fillStyle=gold;c.fillRect(0,0,256,7);
-      columnSigns[index].forEach(([arrow,name],i)=>{
-        say(c,arrow,42,82+i*104,58,gold);say(c,name,156,78+i*104,40);
+      columnSigns[index].forEach((name,i)=>{
+        say(c,arrowTo([x,z],heading,PLACES[name]),42,82+i*104,58,gold);say(c,name,156,78+i*104,40);
         if(i<2){c.fillStyle='#4e7b70';c.fillRect(16,112+i*104,224,2);}
       });
     });
-    for(let side=0;side<4;side++)face(post,map,.67,.88,[0,.364,0,-.364][side],2.38,[.364,0,-.364,0][side],side*Math.PI/2);
+    [[0,-1],[-1,0],[0,1],[1,0]].forEach((heading,side)=>face(post,map(heading),.67,.88,[0,.364,0,-.364][side],2.38,[.364,0,-.364,0][side],side*Math.PI/2));
     block(zone,x-.35,z-.35,x+.35,z+.35,4);
   });
 }
