@@ -6,7 +6,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 
 import {
-  MAX_FLASH_HZ, SCARE_CATALOG, SCARE_PHASES, ScareScheduler,
+  HALL_FLOORS, MAX_FLASH_HZ, SCARE_CATALOG, SCARE_PHASES, ScareScheduler,
   isDeepNight, lightDipLevel, lightDipPlan, scareEntry, scaresAllowed
 } from '../src/art/ScareLibrary.js';
 import { prepareAnnie, STAGED_SCARE_IDS, liftInReach, stageScare } from '../src/art/ScareStagings.js';
@@ -645,4 +645,15 @@ test('director: switch, blocked moments, suspension and zone changes all end a s
   director.sinceBeat = 31;
   assert.equal(director.justFinishedBeat, false);
   settle();
+});
+
+test('every floor with a hall is dealt to: the bag, and the guard behind the player on his own clock', () => {
+  assert.ok(HALL_FLOORS.length >= 12 && ['first_campus_5f', 'first_campus_7f'].every(id => HALL_FLOORS.includes(id)));
+  for (const zoneId of HALL_FLOORS) {
+    const hall = buildHall({ seed: 9 }), director = new NightScareDirector({ controller: hall.controller, soundManager: hall.env.audio, uiManager: { showSubtitle() {} }, isEnabled: () => true, random: seededRandom(9), state: () => ({ torch: true, evidence: 9 }) });
+    let guard = 0; director.triggerBehindGuard = () => { guard++; return true; };
+    director.update(.016, hall.zone, zoneId, hall.camera, '02:00'); let dealt = false;
+    for (let i = 0; i < 3000 && !(dealt && guard); i++) { director.cooldown = Math.min(director.cooldown, .1); director.guardIn = Math.min(director.guardIn, 30); director.update(.1, hall.zone, zoneId, hall.camera, '02:00'); dealt ||= !!director.staged; if (director.staged) director.clearActive(); }
+    assert.ok(dealt, 'nothing ever happens on ' + zoneId); assert.ok(guard, 'nobody is ever behind you on ' + zoneId);
+  }
 });

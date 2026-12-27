@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
-const HALLS=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
+const HALLS=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const words=[];const context=new Proxy({measureText:t=>({width:t.length*20}),fillText:t=>words.push(t)},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=()=>{};

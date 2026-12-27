@@ -8,7 +8,7 @@ globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElement
 const say=console.log;console.log=console.info=console.warn=()=>{};
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{StalkerEncounters,STALKER_SCENES}=await import('../src/story/StalkerEncounters.js');
 const seeded=n=>()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;},only=process.argv[2]?.split(',');let met=0,none=0;const bad=[],where={};
-for(const zoneId of ['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','skybridge','second_campus_1f','second_campus_2f','second_campus_5f']){
+for(const zoneId of ['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','skybridge','second_campus_1f','second_campus_2f','second_campus_5f']){
   if(only&&!only.includes(zoneId))continue;
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),zone=router.loadZone(zoneId),r=seeded(17);
   for(const door of Object.values(zone.accessDoors||{}))if(!door.portal)door.setClosed(false);

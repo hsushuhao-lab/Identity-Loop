@@ -2,7 +2,8 @@
 // the next one. This file stays free of rendering code so the pacing rules
 // can be tested without a GPU. Stagings live in ScareStagings.js.
 
-const HALL_FLOORS = Object.freeze([
+/** Every floor with a hall one walks through. Whoever deals frights reads it here, so that a new floor is not forgotten again. */
+export const HALL_FLOORS = Object.freeze([
   'first_campus_1f', 'first_campus_2f', 'first_campus_3f', 'first_campus_4f', 'first_campus_5f', 'first_campus_7f', 'first_campus_8f',
   'second_campus_1f', 'second_campus_2f', 'second_campus_5f', 'phantom_6f', 'b2_archive'
 ]);

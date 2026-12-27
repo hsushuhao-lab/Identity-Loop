@@ -2,20 +2,11 @@ import {vibrateShift} from './ShiftFeedback.js';
 import {buildWetTrail} from './HallFrights.js';
 import {obstacles,pathClear} from './HallClearance.js';
 import {hallReady,occupyHall} from './HallEncounter.js';
+import {HALL_FLOORS} from './ScareLibrary.js';
 import * as THREE from 'three';
 import { disposeZoneArt } from './ArtResources.js';
 
-export const ELIGIBLE_THREAT_ZONES = new Set([
-  'first_campus_1f',
-  'first_campus_2f',
-  'first_campus_3f',
-  'first_campus_4f',
-  'first_campus_8f',
-  'second_campus_1f',
-  'second_campus_2f',
-  'second_campus_5f',
-  'phantom_6f'
-]);
+export const ELIGIBLE_THREAT_ZONES = new Set(HALL_FLOORS.filter(id => id !== 'b2_archive'));
 
 const _fwd = new THREE.Vector3();
 function isReducedMotion() {

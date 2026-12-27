@@ -1,4 +1,4 @@
-// 小滿, all of her, for the frights that come up to the player: barefoot, in a gown of the children's ward, a hundred and
+// Number seventeen (story/Xiaoman.js), all of her, for the frights that come up to the player: barefoot, in a gown of the children's ward, a hundred and
 // eighteen centimetres. Modelled in Blender in five ways of keeping still (scripts/blender-people/child_dress.py); the
 // head is the one of the shadow that runs (ShadowHead.js). Nobody ever sees her move: the light goes, and when it is
 // back she stands nearer, and otherwise. What she leaves are the prints of wet feet, and they stay.

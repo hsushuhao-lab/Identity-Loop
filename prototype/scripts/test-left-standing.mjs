@@ -10,7 +10,7 @@ const {FPSController}=await import('../src/player/FPSController.js');
 const {putBack,stageScare,prepareAnnie}=await import('../src/art/ScareStagings.js'),{realPeople}=await import('./real-models.mjs');await prepareAnnie();await realPeople();
 const {StalkerNav}=await import('../src/art/StalkerNav.js');
 const KINDS={gurney_pass:'gurney',wheelchair_turn:'chair',screen_riser:'screen',annie_behind:'annie',torch_face:'stool'},DT=1/30;
-const FLOORS=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
+const FLOORS=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const seeded=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/0x1_0000_0000;};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(68,1.6,.1,200),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),left=new Map();
 const open=zone=>{for(const d of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])d.setClosed?.(false);zone.setWardGateClosed?.(false);zone.setInnerWardGateClosed?.(false);};

@@ -1,7 +1,7 @@
 import {vibrateShift} from './ShiftFeedback.js';
 import {findBehindFloorSpot,guardFits,pathClear} from './HallClearance.js';
 import {hallOccupied,hallReady,occupyHall} from './HallEncounter.js';
-import {ScareScheduler,prefersReducedMotion} from './ScareLibrary.js';
+import {ScareScheduler,prefersReducedMotion,HALL_FLOORS} from './ScareLibrary.js';
 import {liftInReach,putBack,stageScare} from './ScareStagings.js';
 import {GlassInvitation} from './GlassInvitation.js';
 import {GlassVisitor,prepareVisitor} from './GlassVisitor.js';
@@ -12,18 +12,7 @@ import { soundManager } from '../audio/SoundManager.js';
 
 export {findBehindFloorSpot};
 
-const ELIGIBLE_SCARE_ZONES = new Set([
-  'first_campus_1f',
-  'first_campus_2f',
-  'first_campus_3f',
-  'first_campus_4f',
-  'first_campus_8f',
-  'second_campus_1f',
-  'second_campus_2f',
-  'second_campus_5f',
-  'phantom_6f',
-  'b2_archive'
-]);
+const ELIGIBLE_SCARE_ZONES = new Set(HALL_FLOORS);
 
 // How long a completed story beat keeps the scares gentle.
 const BEAT_CALM_SECONDS = 30;

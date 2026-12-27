@@ -8,7 +8,7 @@ import { leaveStanding, movesOn, standAgain, staysClear } from './LeftStanding.j
 import { PLAYER_WALK_SPEED } from '../player/FPSController.js';
 import { drawShadow, drawShadowFace, drawShadowMantle } from './ShadowFigure.js';
 import { outOf, takeHead, TALL } from './ShadowHead.js';
-import { childReady, dryPrints, leavePrints, prepareChild, prints, takeChild, walk } from './ChildFigure.js';
+import { childReady, leavePrints, prepareChild, prints, takeChild, walk } from './ChildFigure.js';
 import { addModel } from './NightFurnishings.js';
 import { homeChair } from './CareHomeKit.js';
 import { createAnnieArt, preloadAnnieArt } from './AnnieArt.js';
@@ -177,7 +177,7 @@ function plane(parent, map, width, height, { color = 0xffffff, opacity = 1, x = 
   return m;
 }
 
-// 小滿, standing somewhere on this floor with her eyes on the player. She is only ever set down in the dark.
+// Number seventeen, standing somewhere on this floor with her eyes on the player. She is only ever set down in the dark.
 function setDown(env, child, x, z, way, glow = 0) {
   const eye = env.controller.position, y = groundY(env);
   child.stand(way); child.root.position.set(x, y, z); child.root.rotation.set(0, Math.atan2(eye.x - x, eye.z - z), 0);
@@ -432,7 +432,7 @@ class Staging {
   }
 }
 
-// 走廊盡頭的小滿：每暗一次就近一段，暗的時候聽得見光腳跑。最後她伸手要抱；再暗一次，她已經在你懷裡。
+// 走廊盡頭的小孩（十七號）：每暗一次就近一段，暗的時候聽得見光腳跑。最後她伸手要抱；再暗一次，她已經在你懷裡。
 // 替她叫過爸爸的人，她只在遠處揮揮手。
 const NEAR = 1.34, ARMS = .47;
 class CorridorLunge extends Staging {
@@ -1421,7 +1421,7 @@ class WheelchairTurn extends Staging {
   }
 }
 
-// 手電筒照到牆邊：小滿站在椅子上，臉跟你一樣高。她張開手倒過來。燈再亮，只剩椅子，座位上有兩個濕腳印。
+// 手電筒照到牆邊：她站在椅子上，臉跟你一樣高。她張開手倒過來。燈再亮，只剩椅子，座位上有兩個濕腳印。
 const STOOL = Object.freeze({ half: [.23, .24], tall: .93 }), SEAT = .497;
 function buildStool(feet = false) {
   const root = new THREE.Group();
