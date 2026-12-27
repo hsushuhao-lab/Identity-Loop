@@ -2,12 +2,14 @@
 // keys, with a finger on a phone held upright and held sideways; the thumb is held, the control comes back each time, the
 // tags are hung and the wires connected. Pictures of all of it. Where the things already stand on their floors they are
 // used there (art/TagPlaces.js), otherwise the sheets are opened from the page. Run after a build:
-// node scripts/test-yellow-tags-browser.mjs [url] [out] [desk|phone|wide]
+// node scripts/test-yellow-tags-browser.mjs [url] [out] [desk|phone|wide] [1|2|3]
+// The last number takes one third of the way, for a slow machine: three sheets, three sheets, the rest and the end. The
+// third begins with the first six tags done. Without it the whole way is walked in one go.
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {chromium,devices} from 'playwright';
 import {preview} from 'vite';
-const [base,out='qa-results/yellow-tags',only='']=process.argv.slice(2);mkdirSync(out,{recursive:true});
+const [base,out='qa-results/yellow-tags',only='',part='']=process.argv.slice(2);assert(['','1','2','3'].includes(part),'the part is 1, 2, 3 or nothing');mkdirSync(out,{recursive:true});
 const server=base?null:await preview({preview:{host:'127.0.0.1',port:4283,strictPort:true}}),url=base||'http://127.0.0.1:4283/';
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const VIEWS={desk:{viewport:{width:1100,height:680}},phone:{...devices['iPhone 13']},wide:{...devices['iPhone 13 landscape']}};
@@ -37,8 +39,11 @@ try{
       async '7f'(){await press('.hp-turn',0);await page.waitForFunction(()=>document.querySelector('.hp-status').textContent);assert.match(await status(),/對了一碗/);await press('.hp-turn',0);await page.waitForTimeout(900);await press('.hp-turn',0);await page.waitForTimeout(650);await shot('right-7f');},
       async s2(){await press('.hp-stop');assert.match(await status(),/還坐在這裡/);for(const n of [1,2,3,4]){await press('.hp-on');await page.waitForTimeout(650);await shot('frame'+n+'-s2');}await press('.hp-stop');await page.locator('.hp-tear').waitFor();await fits('the end of the tape');await shot('right-s2');await press('.hp-tear');}
     };
-    await paper('TAG_2F');
-    for(const id of ['2f','3f','4f','5f','7f','s2']){if(id!=='2f')await paper('TAG_'+id.toUpperCase());await open(id);await SOLVE[id]();await thumb(id);}
+    const SHEETS=['2f','3f','4f','5f','7f','s2'],mine={'':SHEETS,1:SHEETS.slice(0,3),2:SHEETS.slice(3),3:[]}[part];
+    for(const id of mine){await paper('TAG_'+id.toUpperCase());await open(id);await SOLVE[id]();await thumb(id);}
+    const ended=async()=>{assert.deepEqual(errors,[]);await context.close();console.log('PASS',view,part&&'part '+part);};
+    if(part==='1'||part==='2'){assert.deepEqual(await page.evaluate(()=>window.__storyQA.identityManager.metaSave.tags.done),mine);await ended();continue;}
+    if(part==='3')await page.evaluate(ids=>{window.__storyQA.identityManager.metaSave.tags={read:[...ids],solved:[...ids],done:[...ids]};},SHEETS);
     // The three without a sheet, wherever they stand.
     await paper('TAG_S5');await use('TAG_S5');await back('the plug');await use('TAG_S5');await thumb('s5');
     await paper('TAG_8F');
@@ -50,6 +55,6 @@ try{
     for(let i=0;i<20&&!await page.evaluate(()=>window.__storyQA.controller.enabled);i++){if(await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence))await page.keyboard.press('KeyE');await page.waitForTimeout(200);}await back('the end');
     const kept=await page.evaluate(()=>window.__storyQA.identityManager.metaSave.tags);assert.equal(kept.lit,true);assert.equal(kept.hung.length,8);
     await page.reload();await page.waitForFunction(()=>window.__storyQA?.identityManager);assert.deepEqual(await page.evaluate(()=>window.__storyQA.identityManager.metaSave.tags),kept,'it is there after the page has been loaded again');
-    assert.deepEqual(errors,[]);await context.close();console.log('PASS',view);
+    await ended();
   }
 }finally{await browser.close();await server?.close();}
