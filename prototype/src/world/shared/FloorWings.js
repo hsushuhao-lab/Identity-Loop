@@ -17,7 +17,8 @@
 //                                                 // each of lamps, while the player is nearer to this room
 //     cells:[[x1,z1,x2,z2],...],                  // furniture is drawn together, one mesh for each part of the room
 //     shift:[dx,dz],                              // the whole room, drawn above where it was planned, stands here
-//     through:[x1,z1,x2,z2],                      // walls of glass: drawn from anywhere in this part of the floor
+//     through:[x1,z1,x2,z2],                      // walls of glass: drawn from anywhere in this part of the floor;
+//                                                 // or a list of such parts
 //     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
 //   });
 //
@@ -470,7 +471,8 @@ function drawTogether(wing,cells){
     if(list.length<2)return;
     const key=wing.id+'/'+i+'/'+list.length;
     if(!together.has(key)){
-      const parts=list.map(mesh=>mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(back,mesh.matrixWorld))),merged=mergeGeometries(parts);
+      // A lining that another room's doorway was cut out of has lost its index: all or none may have one.
+      const parts=list.map(mesh=>{const g=mesh.geometry.clone();if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));return g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(back,mesh.matrixWorld));}),merged=mergeGeometries(parts);
       parts.forEach(g=>g.dispose());merged.userData={sharedAsset:true};together.set(key,merged);
     }
     const one=new THREE.Mesh(together.get(key),finish);one.name='WingTogether_'+i;one.castShadow=one.receiveShadow=true;
@@ -532,8 +534,8 @@ export function showWings(zone,eye){
   // Inner rooms first: an outer room is drawn while the room behind it is.
   for(let i=zone.wings.length-1;i>=0;i--){
     const wing=zone.wings[i],[x1,z1,x2,z2]=wing.rect;
-    const [a,b,c,d]=wing.through||wing.rect;
-    let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4||eye.x>a&&eye.x<c&&eye.z>b&&eye.z<d;
+    const parts=wing.through?wing.through[0]?.length?wing.through:[wing.through]:[];
+    let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4||parts.some(([a,b,c,d])=>eye.x>a&&eye.x<c&&eye.z>b&&eye.z<d);
     for(const o of seen?[]:wing.openings){
       const along=o.axis==='x',far=((along?eye.z:eye.x)-o.outer)*-o.inside,aside=Math.abs((along?eye.x:eye.z)-o.center)-o.width/2;
       if(far>-.5&&aside<.6+Math.max(0,far)*4.6){seen=true;break;}
