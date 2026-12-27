@@ -16,7 +16,7 @@ const DADO=0x7a6248,DOOR=0x4a3528,INK='#5b4632',TEAK=0x6b4630,DEEP=0x4d3323;
 /** The panes to the garden: middle and width, cut out of the wall that stands there (world/zones/FirstCampusUpper.js). */
 export const GARDEN_WINDOWS=Object.freeze([[18.3,2.6],[23.6,2.6],[28.7,2.6]]);
 
-const riceCooker=s=>{
+export const riceCooker=s=>{
   s.of('paint');s.lathe(0,0,0,[[.13,0],[.165,.03],[.170,.17],[.160,.20],[.150,.205]],0x8a9c8c,undefined,26);s.of('metal');s.lathe(0,.205,0,[[.168,0],[.165,.012],[.120,.040],[.03,.056],[0,.058]],chrome,undefined,26);s.of('rubber');s.cylinder(0,.275,0,.026,.020,.028,0x23292a,0,0,14);for(const e of [-1,1])s.rounded(e*.185,.150,0,.050,.026,.080,.010,0x23292a);
   s.of('paint');s.rounded(0,.080,.160,.150,.090,.030,.010,0xc9c4ae);s.of('metal');s.box(0,.052,.178,.050,.014,.012,0x23292a);s.of('rubber');s.tube([[0,.04,-.15],[.02,.01,-.24],[.16,.008,-.30],[.34,.008,-.26]],.006,0x23292a,14);s.of();
 };

@@ -9,7 +9,7 @@ import {bins} from './ClinicKit.js';
 import {mug,papers,sofa} from './FinishPieces.js';
 import {written,aged,pen} from './FittedPieces.js';
 import {printed,face} from './LiftLanding.js';
-import {riceCooker} from './SeventhRooms.js';
+import {riceCooker} from './SeventhDining.js';
 import {board,loose,nightPane,paneFrame} from './UpperParts.js';
 import {sign} from './WardArchive.js';
 import * as K from './WingKit.js';
