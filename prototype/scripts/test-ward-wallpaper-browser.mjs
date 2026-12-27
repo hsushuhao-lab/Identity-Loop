@@ -115,12 +115,13 @@ async function aimAt(id, room) {
     const doorX=room===201?66:74;
     const dy=id==='SECOND_2F_CCTV_ARCHIVE_WALL'?.43:0;
     const target=center.toArray();target[1]+=dy;
-    for(const r of [1.55,1.9,1.2,2.2,.9])for(const a of [0,.44,-.44,.88,-.88,1.36,-1.36,2,-2]) {
+    // First along the front of the room and then to the wall; where a piece of furniture is in the way, the other way round.
+    for(const alongFirst of [true,false])for(const r of [1.55,1.9,1.2,2.2,.9])for(const a of [0,.44,-.44,.88,-.88,1.36,-1.36,2,-2]) {
       const x=center.x+r*Math.sin(a),zEnd=center.z+r*Math.cos(a);
       if(zEnd>=-4.9 || zEnd<=-10.02 || Math.abs(x-doorX)>3.62)continue;
       c.teleport(doorX,c.eyeHeight,-1.94);
       c.moveWithCollision(0,-4.18);
-      c.moveWithCollision(x-c.position.x,0);c.moveWithCollision(0,zEnd-c.position.z);
+      if(alongFirst){c.moveWithCollision(x-c.position.x,0);c.moveWithCollision(0,zEnd-c.position.z);}else{c.moveWithCollision(0,zEnd-c.position.z);c.moveWithCollision(x-c.position.x,0);}
       if(Math.hypot(c.position.x-x,c.position.z-zEnd)>.04)continue;
       c.camera.position.copy(c.position);
       const look=q.lookAt(target);

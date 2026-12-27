@@ -161,7 +161,7 @@ function toolBoard(zone,{x=27.10,y=1.38,z=10.67,yaw=P,stool=[.02,.34],floor=0}={
     s.of();
   };
   thing(g,'wood-stool',s=>{s.of('wood');s.rounded(0,.435,0,.40,.034,.36,.012,wood);for(const e of [-1,1])for(const k of [-1,1])s.tube([[e*.14,.43,k*.12],[e*.175,0,k*.155]],.017,oak,2);for(const e of [-1,1])s.box(0,.17,e*.145,.31,.022,.018,oak);s.of();},u,down,v,.05,false);
-  const full=thing(g,'tool-bag',bag(true),u,down+.452,v,.05),flat=thing(g,'tool-bag-flat',bag(false),u,down+.452,v,.05),{pivot}=room.tag(g,'5f',-.462,.330,.036);
+  const full=thing(g,'tool-bag',bag(true),u,down+.452,v,.05),flat=thing(g,'tool-bag-flat',bag(false),u,down+.452,v,.05),{pivot}=room.tag(g,'5f',-.462,-.452,.042);
   const block=new THREE.Box3().setFromObject(full);block.min.y=floor;zone.colliders.push(block.expandByVector(new V(.01,0,.01)));
   room.offer(g,'TAG_5F',[1.24,.90,.10],[0,0,.07]);
   room.onChange(s=>{const done=s.solved.includes('5f');board.material.map=board.material.emissiveMap=art(done);full.visible=!done;flat.visible=done;pivot.visible=!s.done.includes('5f');});return g;

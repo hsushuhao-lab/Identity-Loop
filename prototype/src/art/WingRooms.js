@@ -222,16 +222,16 @@ function handoverFloor(zone){
       w.paper(notice('候車請先登記','姓名、單位、去哪裡。'),.62,.44,65.755,1.65,-.4,-H);
     }});
   // One long room along the outer wall. What stands in its middle can be walked round on both sides: nobody is caught at the
-  // far end, and there is a stretcher to crawl under.
+  // far end, and there is a cupboard to hide in.
   addWing(zone,{id:'s1_laundry',name:'洗衣房',rect:[88.62,-7.8,92.7,9.9],openings:[{axis:'z',at:88.51,center:-3.2,width:1.4}],
     sign:{title:'洗衣房',width:1.35},dado:0x4d6a70,lamps:[{x:90.3,z:-3.6,color:0xd3e4e2,power:14,reach:8.5},{x:90.3,z:5.0,color:0xe6dfc6,power:13,reach:8.5}],tubes:[[90.5,-5.4,true],[90.3,1.0,true],[90.3,6.4,true]],point:[89.7,1.7,-3.2],
     furnish(w){
       for(const z of [-6.35,-5.1,-3.85,-2.6])w.put('washer',K.washer,92.18,z,-H);
       w.put('pipes-54',s=>K.pipeRun(s,5.4),92.52,-4.5,-H,loose);w.put('sink-unit',s=>K.sinkUnit(s),92.40,-1.15,-H);
       w.put('stock-shelf',s=>K.stockShelf(s,1.5),90.15,-7.52);w.put('soap-drums',K.soapDrums,91.42,-7.42);
-      w.put('linen-cart',K.linenCart,89.02,-6.7,H);w.put('linen-cart',K.linenCart,89.02,-5.35,H);
+      w.put('linen-cart',K.linenCart,89.02,-5.35,H);
       for(const z of [.95,3.2]){w.put('ironer',K.ironer,92.30,z,-H);window_(w,1.75,1.0,92.675,z,-H,z>2?6:3,z>2);}
-      w.put('folding-table',K.foldingTable,90.2,.9,H);w.put('linen-chute',K.linenChute,92.36,5.45,-H,{name:'Wing_LinenChute'});w.put('stock-shelf-4',s=>K.stockShelf(s,1.5,19),92.42,6.85,-H);
+      w.put('folding-table',K.foldingTable,90.2,.9,H);w.put('linen-chute',K.linenChute,92.36,5.45,-H,{name:'Wing_LinenChute'});
       w.put('coat-rail-8',s=>K.coatRail(s,8),90.3,4.15,H,{name:'Wing_CoatRail',data:doc('S1_COATS','翻看待領的白袍','待領的白袍',
         '洗好的白袍掛了一排，領口縫著布條，布條上只有編號。\n\n洗衣房不認名字，只認編號。拿編號來，就給你衣服。',
         '最後一個衣架是空的。單子上寫：「已領。」\n\n旁邊那一格問「是不是本人」，沒有人填。')});
