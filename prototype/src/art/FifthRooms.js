@@ -154,7 +154,7 @@ export function fifthRooms(zone){
 
   // On the roof of the therapy rooms: machines, a rail, and the lights of the other campus.
   addWing(zone,{id:'5f_deck',name:'設備平台',rect:[20.42,-9.1,31.4,1.8],shared:['west'],parapet:['north','south','east'],sky:sky(),mass:[[8.2,-19.3,20.25,.05],[8.2,0,16.35,10.85]],beside:[['z',16.435,.12,10.91]],through:[12.2,-14.3,20.4,0],dado:null,floor:'floorTile',
-    openings:[{axis:'z',at:20.21,center:-1.05,width:1.3},{axis:'z',at:20.21,center:-7.75,width:1.3}],sign:{title:'設備平台',subtitle:'非工作人員請勿進入',width:1.6},point:[21.6,1.7,-4.4],
+    openings:[{axis:'z',at:20.21,center:-1.05,width:1.3},{axis:'z',at:20.21,center:-7.75,width:1.3}],sign:{title:'設備平台',subtitle:'非工作人員請勿進入',width:1.6},point:[21.9,1.7,-1.05],
     lamps:[{x:24.6,z:-3.4,y:2.5,color:0xb8cfe0,power:12,reach:10}],borrow:['5f_or1'],
     furnish(w){
       w.put('cooling-tower',coolingTower,24.2,-6.35,0,{name:'Fifth_Tower'});w.put('cooling-tower',coolingTower,27.35,-6.35,0);w.put('condensers',condensers,27.4,1.38,P);w.put('condensers',condensers,30.95,-1.6,-H);
