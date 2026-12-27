@@ -11,6 +11,7 @@ import * as G from './GardenPlants.js';
 import {GREEN,leafShape,lens} from './Greenery.js';
 import {bed,lantern,paving,ringBed,tree} from './RoofGarden.js';
 import {framed} from './CorridorKit.js';
+import {passageOutside} from './BridgePassage.js';
 import {wateringCan} from './SeventhRooms.js';
 import {papers,rnd} from './FinishPieces.js';
 import {board,loose,paneFrame} from './UpperParts.js';
@@ -255,22 +256,6 @@ const arbour=s=>{
   s.of('wood');for(const x of [-1.2,1.2])for(const z of [-.36,.36])s.box(x,1.16,z,.085,2.32,.085,0x5f4a34);for(const z of [-.36,.36]){s.box(0,2.36,z,2.96,.11,.05,0x614c35);for(const e of [-1,1])s.box(e*1.0,2.16,z,.06,.46,.05,0x614c35,e*.75);}for(let i=0;i<8;i++)s.box(-1.33+i*.38,2.44,0,.045,.06,1.02,i%3?0x6a543b:0x5d4832);
   for(const x of [-1.2,1.2])for(let i=0;i<4;i++)s.box(x,.45+i*.46,0,.022,.022,.66,0x6a543b);s.tube([[1.26,.02,.40],[1.24,.9,.30],[1.27,1.7,.38],[1.12,2.40,.20],[.2,2.50,-.10],[-.9,2.48,.12]],.020,0x5a4836,16);s.of();
 };
-/** North of the parapet lies a strip of roof, and behind it the bridge. Its first twenty metres stand there already; from
-    where they end it goes on like this, out into the dark. */
-const roofStrip=s=>{
-  s.of('plain');s.box(0,-.03,0,23.6,.06,1.42,0x4a4f48);for(let i=0;i<15;i++)s.box(-10.9+i*1.56,.004,.42*sin(i*2.3),.9+.3*(i%3),.010,.42,i%2?0x545950:0x434841,0,i*.7);
-  s.of('metal');s.cylinder(0,.10,-.50,.045,.045,23.2,0x6f7a72,0,H,10);for(let i=0;i<8;i++)s.box(-10.6+i*3,.05,-.50,.06,.10,.16,0x4c5653);for(const x of [-6.2,1.4,8.8]){s.box(x,.20,.10,.62,.40,.46,0x7f8a82);for(let i=0;i<4;i++)s.box(x,.10+i*.07,.335,.52,.022,.010,0x39423f);}s.of();
-};
-const LONG=8.3,bridgeSide=s=>{
-  s.of('plain');s.box(0,.45,0,LONG,.92,.12,0x454f4a);s.box(0,2.96,0,LONG,.52,.12,0x454f4a);s.box(0,3.26,-.5,LONG,.10,1.3,0x2f3834);s.box(0,-.10,-.5,LONG,.20,1.3,0x2f3834);for(let i=0;i<=3;i++)s.box(-LONG/2+.1+i*2.7,1.60,.07,.18,3.36,.08,0x505b55);
-  s.of('metal');for(const y of [.93,2.68])s.box(0,y,.062,LONG,.045,.04,0x6a746c);s.of();
-};
-const bridgeWindows=()=>words(1024,216,c=>{
-  const g=c.createLinearGradient(0,0,1024,0);g?.addColorStop?.(0,'#4c625c');g?.addColorStop?.(.5,'#33474a');g?.addColorStop?.(1,'#0f191c');c.fillStyle=g||'#566c60';c.fillRect(0,0,1024,216);
-  for(let i=0;i<6;i++){const x=20+i*170;if(i%3===1){c.fillStyle='rgba(236,240,212,.62)';c.fillRect(x+30,16,96,8);}c.fillStyle='rgba(12,22,20,.30)';c.fillRect(x,142,164,74);c.fillStyle='#1c2724';c.fillRect(x-8,0,i%2?6:12,216);}
-  // Somebody in a white coat, not walking.
-  const x=604;c.fillStyle='#1a211f';c.beginPath();c.arc(x,62,15,0,7);c.fill();c.fillStyle='#97a398';c.beginPath();c.moveTo(x-26,216);c.lineTo(x-21,104);c.quadraticCurveTo(x,76,x+22,104);c.lineTo(x+27,216);c.fill();c.fillStyle='#4a564f';c.fillRect(x-2,96,4,120);
-});
 let green;
 function eastGreen(){
   if(!green){
@@ -301,7 +286,7 @@ const bare=(x,z)=>abs(x-HOUSE.x)<HOUSE.l+.05&&abs(z-HOUSE.z)<HOUSE.d+.05||Math.h
 const fog=()=>printed(256,288,c=>{c.clearRect(0,0,256,288);const g=c.createLinearGradient(0,0,0,288);for(const [t,a] of [[0,.10],[.3,.46],[.8,.58],[1,.34]])g?.addColorStop?.(t,`rgba(196,212,204,${a})`);c.fillStyle=g||'rgba(196,212,204,.4)';c.fillRect(0,0,256,288);for(let i=0;i<40;i++){const x=(i*67)%256,y=(i*41)%190,l=18+(i*23)%80;c.strokeStyle='rgba(30,46,44,.22)';c.lineWidth=1.4+i%3*.7;c.beginPath();c.moveTo(x,y);c.lineTo(x+2*sin(i),y+l);c.stroke();}});
 export function glasshouse(zone){
   const [x1,z1,x2,z2]=EAST,{x,z,l,d}=HOUSE;
-  addWing(zone,{id:'8f_glasshouse',name:'玻璃溫室',parent:'8f_garden',under:'8f_garden',rect:[...EAST],free:['west'],parapet:['north','east','south'],through:[-19.1,3.5,20.6,14.4],mass:[[20,-2.2,28.4,2.2]],dado:null,
+  addWing(zone,{id:'8f_glasshouse',name:'玻璃溫室',parent:'8f_garden',under:'8f_garden',rect:[...EAST],free:['west'],parapet:['north','east','south'],through:[-19.1,3.5,20.6,14.4],mass:[[-4,-12.4,41,-7.6]],dado:null,
     openings:[{axis:'z',at:x1,center:12.17,width:2.6}],point:[11.2,1.7,12.17],borrow:['8f_auditorium','8f_auditorium'],
     lamps:[{x:x-.1,z:z-.1,y:2.35,color:0xffd49a,power:15,reach:7},{x:13.2,z:7.0,y:3.1,color:0xa9c6e6,power:15,reach:10.5}],cells:[[x1-.3,z1-.3,14.9,z2+.3],[14.9,z1-.3,x2+.3,z2+.3]],
     furnish(w){
@@ -311,8 +296,7 @@ export function glasshouse(zone){
       w.put('garden-bed-5.2-0.6',bed(5.2,.6,.36),15.0,4.16,0,{name:'Wing_Bed'});w.put('garden-bed-4.5-0.6',bed(4.5,.6,.36),12.1,13.86,P,{name:'Wing_Bed'});
       w.put('garden-ring-6',ringBed(.60,.26),...TREE,0,{name:'Wing_TreeBed'});w.put('garden-frangipani',tree().wood,...TREE,H,over('Frangipani'));w.put('arbour',arbour,...ARCH,H,over('Arbour'));for(const e of [-1.2,1.2])w.solid(ARCH[0],ARCH[1]+e,.86,.14,2.3);
       w.group.add(eastGreen());
-      const outside=(kind,build,a,b,y,name)=>w.put(kind,build,a,b,0,{y,solid:false,name});outside('roof-strip',roofStrip,8.9,2.88,-.12,'Garden_RoofStrip');
-      outside('bridge-side',bridgeSide,20.1+LONG/2,2.10,0,'Garden_BridgeSide');w.paper(bridgeWindows(),LONG,1.72,20.1+LONG/2,1.81,2.168,0,{glow:true,name:'Garden_BridgeWindows'});
+      passageOutside(w);
       // The glasshouse, and what stands in it.
       w.put('glasshouse-frame',houseFrame,x,z,0,over('Glasshouse'));const pane=w.materials.glass.clone();Object.assign(pane,{side:THREE.DoubleSide,transparent:true,opacity:.13,depthWrite:false});
       const glass=new THREE.Mesh(houseGlass(),pane);glass.position.set(x,0,z);glass.name='WingPane';glass.raycast=()=>{};w.group.add(glass);

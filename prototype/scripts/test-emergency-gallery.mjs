@@ -50,12 +50,12 @@ try{
     report.read.push(title);
   }
   await load('identity=ZHOU','gallery8');
-  await view('photo',[-8,1.7,0],[-11.74,1.62,0],'IDENTITY_HISTORY_GROUP_PHOTO');
-  await view('gate',[-4,1.7,0],[0,1.5,0],'BRIDGE_ACCESS');
-  await view('cabinet',[-2,1.7,.29],[-2,.956,1.49],'HERITAGE_CAMERA_8F');
+  await view('photo',[-5.2,1.7,-14.6],[-5.2,1.62,-18.33],'IDENTITY_HISTORY_GROUP_PHOTO');
+  await view('gate',[17.6,1.7,-10],[20.5,1.5,-10],'BRIDGE_ACCESS');
+  await view('cabinet',[10.35,1.7,-9.42],[10.35,.956,-8.22],'HERITAGE_CAMERA_8F');
   await read('院史攝影室・器材借用卡');
   await page.evaluate(()=>{const q=window.__storyQA;q.gameState.setGameTime('21:17');q.worldRouter.activeZoneInstance.update();});
-  await view('after-hours',[-2.22,1.7,.85],[-2,.939,1.5],'HERITAGE_CAMERA_8F');
+  await view('after-hours',[10.13,1.7,-8.86],[10.35,.939,-8.21],'HERITAGE_CAMERA_8F');
   assert(await page.evaluate(()=>{
     const z=window.__storyQA.worldRouter.activeZoneInstance,gate=z.accessDoors.BRIDGE_ACCESS;
     gate.setClosed(false);

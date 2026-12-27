@@ -37,7 +37,7 @@ export function wayTo(here,away,identity,label){
   if(away==='b2_archive')return '留在一樓警衛台後。對同一扇服務門按 E，從這裡進入 B2。';
   if(here==='first_campus_2f')return '經過檢傷櫃台，出急診感應門，往等候區走，電梯廳在左手邊。另一端只進不出。';
   if(away==='second_campus_5f'){
-    if(here==='first_campus_8f')return '出電梯往右前方走進院史長廊，天橋入口在右手邊。過橋後直走，電梯廳在右手邊，搭電梯上五樓。';
+    if(here==='first_campus_8f')return '出電梯往右前方走進院史長廊，天橋走道在右手邊，走到底就是天橋門。過橋後直走，電梯廳在右手邊，搭電梯上五樓。';
     if(here==='second_campus_2f')return '從天橋入口直走，電梯廳在右手邊，搭電梯上五樓。';
     if(here==='skybridge')return '沿天橋走向第二院區。過橋後直走，電梯廳在右手邊，搭電梯上五樓。';
   }
@@ -46,7 +46,7 @@ export function wayTo(here,away,identity,label){
   if(here==='first_campus_3f'&&away==='first_campus_4f')return '沿長廊走回去，走到底，左手邊就是電梯廳。對著電梯門按 E，選四樓。';
   if(here==='phantom_6f')return '回到入口電梯按 E。';
   if(here==='first_campus_4f'||here==='second_campus_5f')return '從護理站穿過櫃台後方的雙扇門就到電梯。若還在病房外，先從藥車旁的玻璃門回站。';
-  if(here==='skybridge')return '走向第一院區。出天橋左轉，走進電梯廳，電梯在右前方。';
+  if(here==='skybridge')return '走向第一院區。出天橋門直走到底，左轉沿院史長廊走進電梯廳，電梯在右前方。';
   if(here==='first_campus_8f'&&away==='first_campus_3f')return '沿院史長廊走回電梯廳，搭到三樓找 316。';
   if(away==='first_campus_3f')return '搭電梯到第一院區三樓。';
   if(away==='b1_dispatch_hub')return '搭電梯到地下一樓。';

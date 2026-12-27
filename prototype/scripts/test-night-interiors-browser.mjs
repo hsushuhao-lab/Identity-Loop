@@ -12,7 +12,7 @@ const views=[
   ['first_campus_3f','316',[-.8,1.60,-.72],[-1.4,1.42,2.2]],
   ['first_campus_4f','ward',[-6.05,1.6,-4.72],[-7.80,1.45,-6.0]],
   ['first_campus_2f','er',[-7.0,1.62,.05],[-8.35,1.38,-3.2]],
-  ['first_campus_8f','portraits',[-3.7,1.65,.02],[-1.65,1.70,-1.78]],
+  ['first_campus_8f','portraits',[-3.5,1.65,-9.98],[-1.52,1.70,-12.07]],
   ['skybridge','reservoir',[33,1.62,.18],[46,1.10,23]]
 ];
 const rows=[],errors=[];

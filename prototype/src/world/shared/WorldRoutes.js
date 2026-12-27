@@ -7,7 +7,7 @@ const add=(id,zoneId,pos,yaw,name)=>{WORLD_SPAWNS[id]={zoneId,pos,yaw,name,miles
 // Story-only 4F exists for scripted scenes but is deliberately absent from
 // SECOND_FLOORS and LIFT_PANELS, so players never see a 4F button.
 add('second_4f_story','second_campus_4f_story',corePoint('second_campus_4f_story',0,1.5),0,'第二院區 4F 劇情專用場景');
-add('first_bridge_return','first_campus_8f',[-1.6,1.7,0],Math.PI/2,'返回第一院區 8F');
+add('first_bridge_return','first_campus_8f',[18.9,1.7,-10],Math.PI/2,'返回第一院區 8F');
 add('zhou_gallery_photo','first_campus_8f',[-5.2,1.7,-14.6],0,'院史長廊合照前');
 add('bridge_from_first','skybridge',[1.6,1.7,0],-Math.PI/2,'天橋第一院區端');
 add('bridge_from_second','skybridge',[58.4,1.7,0],Math.PI/2,'天橋第二院區端');
@@ -20,7 +20,7 @@ add('ward_service_return','first_campus_4f',[-12.5,1.7,1],-Math.PI/2,'返回4F�
 add('first_1f_guard_back','first_campus_1f',[-13.0,1.7,-6.55],0,'第一院區 1F 警衛台後方');
 
 export const ROUTE_PORTALS=[
- {id:'first_to_bridge',gated:true,from:'first_campus_8f',spawn:'bridge_from_first',bounds:[[-.75,-1,-1],[.2,3,1]]},
+ {id:'first_to_bridge',gated:true,from:'first_campus_8f',spawn:'bridge_from_first',bounds:[[19.75,-1,-11],[20.7,3,-9]]},
  {id:'bridge_to_first',gated:true,from:'skybridge',spawn:'first_bridge_return',bounds:[[-.2,-1,-1],[.75,3,1]]},
  {id:'bridge_to_second',gated:true,from:'skybridge',spawn:'second_bridge_return',bounds:[[59.2,-1,-1],[60.2,3,1]]},
  {id:'second_to_bridge',gated:true,from:'second_campus_2f',spawn:'bridge_from_second',bounds:[[59.8,-1,-1],[60.8,3,1]]},

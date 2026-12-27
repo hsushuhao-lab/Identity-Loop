@@ -1,6 +1,7 @@
 import {clearDoorways} from '../shared/FloorWings.js';
 import {brokenWindow} from '../../art/WindowLight.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
+import { PASSAGE } from '../shared/GalleryPlan.js';
 import { installNightStation } from '../../art/NightShiftStations.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
 // Skybridge.js - Milestone M7: Enclosed Long Structural Connector Bridge
@@ -245,16 +246,19 @@ export class Skybridge {
       buildDistantNightLandscape(art, { position: [30, -10, -38] }),
       buildDistantNightLandscape(art, { position: [30, -10, 38], rotationY: Math.PI })
     ];
-    // Adjacent vestibules remain visible until the existing portal changes zones.
-    for (const [x, end] of [[-4,-8],[64,68]]) {
+    // What lies behind either door remains visible until the existing portal changes zones: the hall of the second
+    // campus, and on this side the glazed passage of the eighth floor, down to the wall of its gallery.
+    {
+      const x=64,end=68;
       solid(art,this.gf.materials.floorTile,[x,-.08,0],[8,.16,4]);
       solid(art,this.gf.materials.ceiling,[x,3.2,0],[8,.15,4]);
       for(const z of [-2,2])solid(art,this.gf.materials.wall,[x,1.6,z],[8,3.2,.3]).userData.wallpaper=true;
       solid(art,this.gf.materials.wall,[end,1.6,0],[.3,3.2,4]).userData.wallpaper=true;
-      solid(art,this.gf.materials.stainless,[end+(end<0?.17:-.17),1.25,0],[.04,2.5,2]);
-      solid(art,this.gf.materials.metal,[end+(end<0?.2:-.2),1.25,0],[.04,2.5,.025]);
+      solid(art,this.gf.materials.stainless,[end-.17,1.25,0],[.04,2.5,2]);
+      solid(art,this.gf.materials.metal,[end-.2,1.25,0],[.04,2.5,.025]);
       solid(art,this.gf.materials.lightWarm,[x,3.09,0],[1.2,.04,.35]);
     }
+    this.passageBeyond(art);
     const railSides=[-1.8,1.8];
     for (const z of railSides) {
       solid(art,this.gf.materials.metal,[30,.94,z],[60,.055,.12]);
@@ -310,6 +314,23 @@ export class Skybridge {
     new AccessDoor(this,{id:'BRIDGE_FIRST',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'第一院區感應門',portal:'first_bridge_return',portalFace:1});
     new AccessDoor(this,{id:'BRIDGE_SECOND',x:60,z:0,yaw:Math.PI/2,width:2.4,title:'第二院區感應門',portal:'second_bridge_return',portalFace:-1});
     return this;
+  }
+
+  /** The passage of the eighth floor as one sees it through the open door (art/BridgePassage.js has the real one). */
+  passageBeyond(art){
+    const m=this.gf.materials,x0=PASSAGE.rect[0]-PASSAGE.door,rib=k=>PASSAGE.rib(k)-PASSAGE.door,far=x0-2.5,long=-far,mid=far/2;
+    solid(art,m.floorTile,[mid,-.08,0],[long,.16,4.4]);solid(art,m.ceiling,[mid,3.2,0],[long,.15,4.4]);
+    for(const z of [-2.2,2.2]){
+      const wall=(a,b,low,high)=>{solid(art,m.wall,[(a+b)/2,(low+high)/2,z],[b-a,high-low,.22]).userData.wallpaper=true;};
+      wall(far,-.12,0,.9);wall(far,-.12,2.7,3.2);wall(far,rib(1)+.22,.9,2.7);const shut=z<0?4:3;wall(rib(shut)-.22,rib(shut+1)+.22,.9,2.7);
+      for(const k of [2,3,4,5])if(k!==shut&&k!==shut+1)wall(rib(k)-.22,rib(k)+.22,.9,2.7);
+      solid(art,m.glass,[mid,1.8,z],[long-.3,1.8,.025]);
+    }
+    for(const k of [1,2,3,4,5]){solid(art,m.metal,[rib(k),3.05,0],[.14,.14,4.2]);for(const z of [-2.04,2.04])solid(art,m.metal,[rib(k),1.55,z],[.14,3.1,.09]);}
+    // The opening into the gallery, and one of its glass cases on the wall behind.
+    for(const z of [-1.86,1.86])solid(art,m.wall,[x0-.11,1.6,z],[.22,3.2,.72]).userData.wallpaper=true;solid(art,m.wall,[x0-.11,2.95,0],[.22,.5,3]).userData.wallpaper=true;
+    solid(art,m.wall,[far,1.6,0],[.2,3.2,4.4]).userData.wallpaper=true;solid(art,m.wallDark,[far+.12,1.5,-.25],[.05,1.32,1.84]);solid(art,m.glass,[far+.15,1.5,-.25],[.02,1.2,1.7]);solid(art,m.lightWarm,[far+.17,2.06,-.25],[.03,.03,1.4]);
+    for(const k of [.5,2.5,5.5])solid(art,m.lightWarm,[rib(k),3.10,0],[1.2,.04,.35]);
   }
 
   setReturningBank(returning){

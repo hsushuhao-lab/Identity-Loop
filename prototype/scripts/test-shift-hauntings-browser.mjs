@@ -30,7 +30,7 @@ const views=[
   ['first_campus_2f','er',3.5,5,3.5,0],
   ['first_campus_3f','316',5.6,5,5.6,2],
   ['first_campus_1f','lobby',0,-6,0,-2],
-  ['first_campus_8f','gallery',-4,0,-8,0],
+  ['first_campus_8f','gallery',-5.2,0,-5.2,-6],
   ['skybridge','bridge',30,0,36,0],
   ['second_campus_2f','lift',72,9.8,72,4],
   ['second_campus_1f','hill',72,-4,72,-1],

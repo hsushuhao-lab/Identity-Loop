@@ -10,7 +10,7 @@ const say=console.log;console.log=console.info=console.warn=console.error=()=>{}
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{useFixture}=await import('../src/art/Fixtures.js'),{tendRooms}=await import('../src/art/RoomLife.js'),{showWings}=await import('../src/world/shared/FloorWings.js');
 const ROOMS={
   first_campus_1f:['1f_shop','1f_kitchen','1f_prayer','1f_musalla','1f_records','1f_clinics'],first_campus_2f:['2f_radiology','2f_clinics','2f_dental','2f_duty','2f_drugs','2f_critical'],first_campus_3f:['3f_library','3f_reading','3f_classroom'],
-  first_campus_4f:['4f_pantry','4f_therapy','4f_pt','4f_ot','4f_speech'],first_campus_8f:['8f_history','8f_auditorium','8f_garden','8f_glasshouse'],
+  first_campus_4f:['4f_pantry','4f_therapy','4f_pt','4f_ot','4f_speech'],first_campus_8f:['8f_history','8f_auditorium','8f_garden','8f_glasshouse','8f_passage'],
   first_campus_5f:['5f_prep','5f_scrub','5f_or1','5f_or2','5f_sterile','5f_recovery','5f_icu','5f_dialysis','5f_weigh','5f_water','5f_change','5f_reception','5f_talk','5f_stock','5f_linen','5f_windows','5f_lounge'],first_campus_7f:['7f_day','7f_701','7f_702','7f_703','7f_704','7f_quiet','7f_bath','7f_laundry','7f_props','7f_terrace','7f_activity','7f_duty','7f_pantry','7f_guest'],skybridge:['bridge_lookout'],second_campus_1f:['s1_shuttle','s1_laundry','s1_salon','s1_court'],
   second_campus_2f:['s2_lab','s2_duty'],second_campus_5f:['s5_dayroom'],phantom_6f:['6f_mirror'],b1_dispatch_hub:['b1_mortuary','b1_garage'],b2_archive:['b2_boiler'],ward_service_annex:['annex_water']
 };

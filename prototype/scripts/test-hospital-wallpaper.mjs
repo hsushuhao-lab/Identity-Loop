@@ -8,7 +8,7 @@ for(let y=0;y<size;y++)for(let x=0;x<size;x++)ink[(y*size+x)*4]=90+(x===0?60:0)+
 const ctx=new Proxy({getImageData:()=>({data:ink})},{get:(target,key)=>target[key]||(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
 const original=new THREE.MeshStandardMaterial();
-for(const [zone,z,rounded] of [['skybridge',2,false],['skybridge',-2,false],['first_campus_8f',2,true],['first_campus_3f',-2.42,false]]){
+for(const [zone,z,rounded] of [['skybridge',2,false],['skybridge',-2,false],['first_campus_8f',-8,true],['first_campus_8f',-12,false],['first_campus_3f',-2.42,false]]){
   const geometry=rounded?new RoundedBoxGeometry(20,.5,.35,2,.012):new THREE.BoxGeometry(20,.5,.35);
   const mesh=new THREE.Mesh(geometry,original);mesh.position.set(10,2.95,z);
   const originalUV=geometry.attributes.uv.clone(),oldGroups=geometry.groups.slice(),oldIndex=geometry.index?.clone();
@@ -23,7 +23,7 @@ for(const [zone,z,rounded] of [['skybridge',2,false],['skybridge',-2,false],['fi
     assert.equal(geometry.attributes.uv.getY(k),originalUV.getY(k));
   }
   for(const group of oldGroups){
-    const outward=zone==='first_campus_3f'||z<0?5:4;
+    const outward=zone==='first_campus_3f'||z<(zone==='first_campus_8f'?-10:0)?5:4;
     const expected=[2,3,outward].includes(group.materialIndex);
     for(let j=group.start;j<group.start+group.count;j++)assert.equal(kept.has(oldIndex?oldIndex.getX(j):j),expected);
   }

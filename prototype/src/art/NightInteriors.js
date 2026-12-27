@@ -32,12 +32,12 @@ const rooms={
     {x:3.32,z:8.27,yaw:pi,w:3.44,sill:.86}
   ],
   first_campus_8f:[
-    {x:-4.13,z:-9.55,yaw:-pi/2,w:14.6},
+    {x:-4.13,z:-6.73,yaw:-pi/2,w:20.24},
     {x:-6.27,z:-4.45,yaw:pi/2,w:15.4,sill:.80},
-    {x:-2,z:-1.78,yaw:0,w:3.82,sill:.96},
-    {x:-2,z:1.78,yaw:pi,w:3.82,sill:.96},
-    {x:10,z:-1.81,yaw:0,w:19.5,sill:.72},
-    {x:10,z:1.81,yaw:pi,w:19.5,sill:.72}
+    {x:8.25,z:-12.075,yaw:0,w:24.2,sill:.72},
+    {x:8.25,z:-7.925,yaw:pi,w:24.2,sill:.72},
+    {x:30.5,z:-11.81,yaw:0,w:19.5,sill:.72},
+    {x:30.5,z:-8.19,yaw:pi,w:19.5,sill:.72}
   ],
   skybridge:[
     {x:30,z:1.81,yaw:pi,w:59.5,sill:.79,prints:[2,1,0]},

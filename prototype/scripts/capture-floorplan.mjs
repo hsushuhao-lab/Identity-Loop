@@ -36,7 +36,7 @@ const views=[
  ['second5-hall','second_campus_5f',78,1.7,-9,Math.PI/2,0],
  ['2f-beds-gate','first_campus_2f',14.5,1.7,1.7,Math.PI,0],
  ['2f-hillside-gate','first_campus_2f',24,1.7,0,Math.PI/2,0],
- ['8f-bridge-gate','first_campus_8f',-2.8,1.7,0,-Math.PI/2,0],
+ ['8f-bridge-gate','first_campus_8f',17.6,1.7,-10,-Math.PI/2,0],
  ['second2-bridge-gate','second_campus_2f',63,1.7,0,Math.PI/2,0],
  ['second-core','second_campus_2f',72,1.7,8.5,Math.PI,0]
  ];
