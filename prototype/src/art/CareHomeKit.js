@@ -2,7 +2,7 @@
 // a suitcase on it, four cups of tea, a mahjong table nobody has cleared. As in WingKit.js every piece is one mesh,
 // origin on the floor, front towards +Z, metres. A bed has its head at -Z.
 import {C} from './WingKit.js';
-import {books,mug,papers} from './FinishPieces.js';
+import {books,linens,mug,papers} from './FinishPieces.js';
 
 const {cream,bone,oak,walnut,lip,brass,steel,chrome,iron,dark,red,wine,navy,linen,mustard,rubber,white,leaf}=C,H=Math.PI/2,TAU=Math.PI*2;
 const frame=0x59645d,teak=0x6b4630,deep=0x4d3323,glow=0xffdca2,rnd=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v);};
@@ -157,6 +157,44 @@ export const highTub=s=>{
 };
 /** The seat of the hoist: origin at the column, it reaches over the tub. */
 export const hoistSeat=s=>{s.of('metal');s.box(.05,.0,0,.16,.10,.12,frame);s.tube([[.08,0,0],[.34,.02,0],[.55,.02,0]],.024,chrome,6);s.of('paint');s.rounded(.62,-.10,.0,.42,.035,.42,.015,0xb9b7a6);s.rounded(.62,.14,-.21,.42,.46,.035,.015,0xb9b7a6);s.of('rubber');for(let i=0;i<4;i++)s.box(.62,-.079,-.12+i*.08,.30,.004,.02,0x5f7a80);s.of('metal');for(const e of [-1,1])s.tube([[.62+e*.23,.04,-.20],[.62+e*.23,.09,.0],[.62+e*.23,.04,.17]],.012,chrome,8);s.of('cloth');s.box(.62,.045,-.02,.44,.045,.02,0x6a5d49);s.of();};
+
+/** To lift somebody out of bed: two legs that go under it, a mast, an arm, and the cloth one hangs in. Origin
+    between the legs, the arm reaches to +Z. */
+export const slingHoist=s=>{
+  s.of('paint');for(const e of [-1,1]){s.tube([[e*.10,.085,-.42],[e*.27,.085,-.30],[e*.29,.085,.62]],.026,0x8f9a92,10);}s.rounded(0,.10,-.42,.34,.07,.13,.02,0x8f9a92);s.rounded(0,.86,-.42,.075,1.50,.085,.016,0x8f9a92);
+  for(const [x,z] of [[-.24,-.38],[.24,-.38],[-.29,.60],[.29,.60]])wheel(s,x,z,.034);
+  s.tube([[0,1.55,-.40],[0,1.80,-.20],[0,1.86,.12],[0,1.80,.42]],.030,0x8f9a92,14);s.of('metal');s.tube([[0,.92,-.36],[0,1.70,-.17]],.020,chrome,1);s.cylinder(0,1.02,-.335,.032,.032,.34,steel,.24);
+  s.of('rubber');s.rounded(0,1.13,-.50,.20,.26,.08,.02,dark);s.of('paint');s.rounded(0,1.17,-.545,.05,.05,.02,.008,red);s.of('metal');s.tube([[-.19,1.22,-.44],[-.19,1.22,-.56],[.19,1.22,-.56],[.19,1.22,-.44]],.013,chrome,12,.2);
+  s.cylinder(0,1.74,.42,.010,.010,.11,chrome);s.tube([[-.24,1.64,.42],[-.14,1.69,.42],[.14,1.69,.42],[.24,1.64,.42]],.016,steel,9);
+  s.of('cloth');for(const e of [-1,1])for(const z of [-.13,.15])s.tube([[e*.235,1.63,.42],[e*.225,1.42,.42+z*.8],[e*.20,1.24,.42+z]],.007,0x4d6878,4);
+  s.shell(0,1.0,.42,[[-.17,.30],[-.20,.12],[-.12,.0],[.06,-.03],[.19,.07],[.20,.25],[.18,.25],[.165,.09],[.05,.005],[-.10,.03],[-.175,.13],[-.15,.30]],.38,0x6b8794);s.of('plain');s.box(0,1.16,.216,.13,.06,.002,cream);s.of();
+};
+/** Folded sheets, rolls of bandage in their bins, a box of gloves: three open boards, 2 m wide. */
+export const bandageShelf=s=>{
+  s.of('wood');for(const x of [-1,-.02,1])s.box(x,.80,0,.035,1.60,.38,deep);for(const y of [.10,.56,1.02,1.58])s.rounded(0,y,0,2.02,.03,.40,.008,0x7d5539);s.box(0,.83,-.185,2.0,1.5,.012,teak);
+  for(const [x,y,n,k] of [[-.76,.115,6,1],[-.33,.115,5,2],[.24,.115,6,3],[-.74,.575,5,4],[-.30,.575,3,5]])linens(s,x,y,.01,.38,.30,n,k);
+  // Crepe bandages, lying on their sides, one of them come undone.
+  s.of('plain');for(const [x,y] of [[.25,.575],[.70,.575],[.70,.115]]){s.rounded(x,y+.075,.02,.40,.15,.30,.012,0x8b9a8f);s.box(x,y+.08,.1715,.16,.07,.002,cream);}
+  s.of('cloth');for(let i=0;i<9;i++){const x=-.86+i*.095,y=1.035+.036;s.cylinder(x,y,.06,.036,.036,.10,i%4?0xc9bda0:0xbfae92,H);s.cylinder(x,y,.111,.012,.012,.004,oak,H);if(i<7)s.cylinder(x+.045,y+.064,.05,.036,.036,.10,i%3?0xcfc6ac:0xc2b79d,H);}
+  s.box(.16,1.040,.05,.09,.004,.24,0xc9bda0);s.box(.16,.93,.198,.09,.21,.004,0xc9bda0);s.cylinder(.16,1.075,-.06,.040,.040,.09,0xc9bda0,0,H);
+  s.of('plain');s.rounded(.47,1.095,.02,.26,.12,.14,.008,0x5f7f86);s.oval(.47,1.158,.02,.07,.018,.03,white);for(let i=0;i<3;i++)s.box(.80,1.05+i*.032,.02,.26,.028,.20,[0xb7b19a,0xa9b1a8,0xb9a88a][i],0,.06*(i-1));
+  s.of();
+};
+/** What is stuck to the floor to learn a transfer by: where the chair stands, where the feet go, which way one turns. */
+export const transferMarks=s=>{
+  s.of('paint');const tape=0xb39a52,step=0x6f8a86,line=(x,z,l,yaw,c=tape)=>s.box(x,.004,z,l,.003,.045,c,0,yaw);
+  for(const [x,z,l,yaw] of [[-.36,0,1.10,H],[.36,0,1.10,H],[0,.55,.72,0]])line(.05+x*Math.cos(.35)+z*Math.sin(.35),.42-x*Math.sin(.35)+z*Math.cos(.35),l,yaw+.35);
+  for(const [x,z,l,yaw] of [[-.30,-.80,.62,H],[.30,-.80,.62,H],[0,-1.10,.60,0]])line(x+.45,z,l,yaw);
+  for(const [x,z,yaw] of [[-.30,-.62,H],[-.30,-.42,H+.2]]){s.block(x,.004,z,.10,.003,.17,.0014,step,0,yaw);s.block(x-.13*Math.sin(yaw),.004,z-.13*Math.cos(yaw),.075,.003,.07,.0014,step,0,yaw);}
+  for(let i=0;i<7;i++){const a=-.95+i*.27;s.box(-.12-.62*Math.cos(a),.004,-.28+.62*Math.sin(a),.13,.003,.035,tape,0,a+H);}for(const e of [-1,1])s.box(-.44+.02*e,.004,-.80+.06*e,.15,.003,.035,tape,0,-.35+e*.7);
+  s.of();
+};
+/** A track to walk along beside the walker, l long: two lines, one more for every step. */
+export const walkTrack=(s,l=4)=>{s.of('paint');for(const e of [-1,1])s.box(e*.42,.004,0,.045,.003,l,0xb39a52);const n=Math.round(l/.5);for(let i=0;i<=n;i++)s.box(0,.004,-l/2+i*l/n,i%4?.30:.80,.003,i%4?.03:.045,i%4?0x6f8a86:0xb39a52);s.of();};
+/** The board on which one learns to put a wristband on: a frame and the hook in its middle. Back at z 0. */
+export const bandBoard=s=>{s.of('wood');s.rounded(0,0,.012,.78,.56,.024,.008,teak);for(const e of [-1,1]){s.box(e*.375,0,.028,.03,.56,.016,deep);s.box(0,e*.265,.028,.78,.03,.016,deep);}s.of('metal');s.tube([[.243,.125,.024],[.243,.125,.075],[.243,.150,.082]],.005,brass,5);s.of();};
+/** A band of a size to teach with, hanging from its hook: the strip for the name is in front. Origin at the hook. */
+export const teachingBand=s=>{s.of('plain');for(let i=0;i<18;i++){const a=i*TAU/18;s.box(Math.sin(a)*.085,-.085+Math.cos(a)*.085,0,.031,.004,.050,0xc4d0cc,-a);}s.box(0,-.172,.029,.19,.062,.006,0x8fa9a6);s.box(0,-.172,.0325,.186,.058,.001,0xe4e0cf);for(const e of [-1,1])s.cylinder(e*.088,-.172,.034,.006,.006,.005,0x5f7f86,H);s.of();};
 
 /** Plastic seat with arms, holes for the water. */
 export const showerChair=s=>{s.of('metal');for(const x of [-.21,.21])for(const z of [-.18,.18])s.cylinder(x,.22,z,.012,.012,.44,chrome);s.of('rubber');for(const x of [-.21,.21])for(const z of [-.18,.18])s.cylinder(x,.018,z,.020,.022,.036,dark);s.of('paint');s.rounded(0,.45,0,.48,.045,.42,.02,0xb9b7a6);s.rounded(0,.72,-.20,.44,.22,.03,.014,0xb9b7a6);s.of('metal');for(const e of [-1,1]){s.tube([[e*.21,.46,-.20],[e*.21,.82,-.215]],.011,chrome,1);s.tube([[e*.24,.46,.17],[e*.25,.66,.17],[e*.25,.68,-.16]],.011,chrome,7);}s.of('rubber');for(let i=0;i<12;i++)s.cylinder(-.12+(i%4)*.08,.4735,-.10+Math.floor(i/4)*.09,.010,.010,.002,dark,0,0,8);s.of();};

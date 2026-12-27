@@ -193,7 +193,7 @@ for(const zoneId of Object.keys(WANT)){
     assert(there.length>=1);for(const spot of there)assert(walk.has(spot.front.x,spot.front.z),spot.id);
     // The rooms where people do something are the large ones: each has a place of its own. The prayer room has none, on purpose.
     const inside=wing=>there.filter(s=>s.position.x>wing.rect[0]&&s.position.x<wing.rect[2]&&s.position.z>wing.rect[1]&&s.position.z<wing.rect[3]);
-    for(const [id,least] of Object.entries({'1f_kitchen':1,'3f_reading':1,'4f_pt':2,'4f_ot':1,'8f_garden':0,'8f_glasshouse':1,'8f_auditorium':1,'s1_court':2,'s1_salon':1,'5f_icu':1,'5f_weigh':1,'5f_sterile':1,'7f_701':1,'7f_laundry':1,'7f_activity':1})){const wing=wings.find(w=>w.id===id);if(wing)assert.equal(inside(wing).length,least,id);}
+    for(const [id,least] of Object.entries({'1f_kitchen':1,'3f_reading':1,'4f_pt':2,'4f_ot':1,'8f_garden':0,'8f_glasshouse':1,'8f_auditorium':1,'s1_court':2,'s1_salon':1,'5f_icu':1,'5f_weigh':1,'5f_sterile':1,'7f_701':1,'7f_laundry':1,'7f_props':1,'7f_activity':1})){const wing=wings.find(w=>w.id===id);if(wing)assert.equal(inside(wing).length,least,id);}
     const quietRoom=wings.find(w=>w.id==='1f_musalla');if(quietRoom)assert.equal(inside(quietRoom).length,0,'nobody hides in the prayer room');
   });
 }

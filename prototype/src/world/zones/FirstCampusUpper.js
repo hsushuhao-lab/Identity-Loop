@@ -15,7 +15,7 @@ export {SKELETON};
     5F, three departments, three doors on the foyer:    7F, a home. No wall between the lifts and the day room
                                                         with its light well; bedrooms behind it on a passage of
       +------------ back corridor ------------+         their own, wet rooms west, garden east:
-      |recovery=ICU            |linen|weigh|water|              | 702 |hall| 703 |
+      |recovery=ICU            |linen|weigh|water|         +----| 702 |hall| 703 |
       | OR 2   | beds round    |stock|dialysis   |-deck    train|-701-|    |quiet|activity|guest|
       | OR 1   | the post      |talk |hall       |       laundry|  day room      |  terrace, vegetables
       |prepare |[gowns]        |=====|           |          bath|  with the well |--[    ]--+
@@ -68,10 +68,10 @@ export class FirstCampusUpper {
   home(walls){
     const {gf,zoneGroup:root}=this,W=-14.31,E=14.31,FAR=31.51;
     this.slab(-1.6,-21.6,.6,-12.12,gf.materials.floorWood);
-    walls.line('x',0,W-.11,-8);walls.line('x',0,7,16.42);walls.line('z',-8,-21.71,0);walls.line('z',7,-21.71,0);walls.line('x',-12.1,-8,7);walls.line('x',-21.71,-8.11,7.11);
+    walls.line('x',0,W-.11,-8);walls.line('x',0,7,16.42);walls.line('z',-8,-21.71,0);walls.line('z',7,-21.71,0);walls.line('x',-12.1,-8,7);walls.line('x',-21.71,W-.11,7.11);
     walls.line('z',-1.71,-21.71,-12.1);walls.line('z',.71,-21.71,-12.1);walls.line('x',-16.71,-8,-1.71);walls.line('x',-16.71,.71,7);
     // West: bath, laundry, practice room. East: activity room, the room for a guest, and before both the terrace.
-    walls.line('z',W,-15.91,.11);walls.line('x',-15.91,W-.11,-8);walls.line('x',-5.11,W,-8);walls.line('x',-10.41,W,-8);
+    walls.line('z',W,-21.82,.11);walls.line('x',-5.11,W,-8);walls.line('x',-10.41,W,-8);
     walls.line('z',E,-15.91,-8.29);walls.line('z',21.71,-15.91,-8.29);walls.line('x',-15.91,7,21.82);walls.line('x',-8.29,7,FAR);
     walls.build();
     for(const [x,z,turned] of [[-3.8,1],[4.4,1],[-.5,-14.4,true],[-.5,-19,true]])gf.buildCeilingLight(root,x,3.15,z,.7,8,0xffe9c4,turned);

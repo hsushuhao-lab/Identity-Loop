@@ -51,7 +51,7 @@ for(const id of [FIVE,SEVEN]){load(id);assert(![[bx0,-3],[bx0,-7],[bx1,-3],[bx1,
 const wanted={[FIVE]:['board','chair','tag','schedule','check','vigil','rounds','visit'],[SEVEN]:['rules','night','gallery','stand']};let rooms=0,things=0;
 const NAMES={[FIVE]:['更衣間','手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎準備區','水處理室','洗腎報到處','會談室','器材室','被服間','設備平台'],[SEVEN]:['七樓配膳間','交誼廳','701 住房','702 住房','703 住房','佛堂','助浴室','洗衣間','照護練習室','露台花園','活動室','照服員值班室','家屬陪宿室']};
 // Small rooms with one door. Everything else has to have another way out: somebody is being hunted here.
-const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','照護練習室','會談室'];
+const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','會談室'];
 for(const [zoneId,ids] of Object.entries(wanted)){
   const zone=load(zoneId),chairs=[];assert.deepEqual(zone.wingConflicts||[],[]);zone.zoneGroup.traverse(o=>{if(o.name==='Wing_TeaChair')chairs.push(o);}); // before the furniture is drawn together
  assert.deepEqual(zone.wings.map(w=>w.name),NAMES[zoneId]);

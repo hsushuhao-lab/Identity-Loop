@@ -1,7 +1,7 @@
 // UpperMoments.js - what answers in the rooms of the fifth and the seventh floor (RoomMoments.js has the
 // rules: one press, one line, a few seconds, and everything lies as it did).
 import {doorLamp} from './IcuKit.js';
-import {hoistSeat} from './CareHomeKit.js';
+import {hoistSeat,teachingBand} from './CareHomeKit.js';
 import {fifthMoments} from './FifthRooms.js';
 import {scarecrowMoment,seventhMoments} from './SeventhRooms.js';
 import * as S from '../audio/RoomSounds.js';
@@ -130,6 +130,11 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
     const cart=w.group.getObjectByName('Wing_PracticeTrolley');if(!cart)return;
     const bag=piece(cart,'rescue-bag',s=>{s.of('rubber');s.oval(0,0,0,.13,.072,.072,0x4b6b7a);s.cylinder(.15,0,0,.022,.030,.05,0x2b3532,0,H);s.cylinder(-.15,0,0,.030,.022,.05,0x2b3532,0,H);s.lathe(.235,-.02,0,[[.055,0],[.062,.02],[.03,.05],[.018,.07]],0x8fae9c,undefined,14);s.of();},-.02,.985,.02);
     m.add(cart,{id:'RESCUE_BAG',label:'壓一下急救球',long:6.4,hold:1.0,when:1.6,say:['球癟下去，又自己鼓起來。鼓起來的聲音像有人吸了一口氣。','這一次我沒有壓，它先癟了。'],sound:(s,p)=>S.spraySound(s,p,.8),play:t=>{const k=swell(t,.1,.6,1.4,2.4)+swell(t,3.2,3.7,4.4,5.8);bag.scale.y=1-.55*k;bag.scale.z=1+.18*k;}});
+    // Its blank side hangs outward until somebody turns it.
+    const board=named(w,'band-board');if(!board)return;
+    const band=piece(board,'teaching-band',teachingBand,.243,.146,.075),name=glow(band,'band-name',162,58,c=>{c.fillStyle='#e4e0cf';c.fillRect(0,0,162,58);c.fillStyle='#26332d';c.font='bold 40px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('安妮',81,31);},.150,.054,0,-.172,.0335);
+    m.add(board,{id:'TEACHING_BAND',label:'看看教學用的手圈',long:7.6,hold:3,when:1.8,say:['手圈的姓名欄寫著「安妮」。人偶有名字，那天晚上送來的人沒有。','扣子沒有剪開，圈是空的。手是自己抽出去的。'],sound:(s,p)=>S.flutter(s,p),
+      play:t=>{const k=swell(t,.2,1.4,5.6,7.2);band.rotation.set(0,P*(1-k),.16*k*Math.sin(t*2.6));band.scale.setScalar(1+.35*k);band.position.set(.243-.08*k,.146,.075+.10*k);lit(name,k>.5?1:0);}});
   },
   '7f_terrace'(w,m){
     scarecrowMoment(w,m,{ramp,swell},S);

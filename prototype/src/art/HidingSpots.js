@@ -60,6 +60,7 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'r7_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
     {id:'r7_wardrobe',...cupboard('棉被櫃','wood'),x:-5.02,z:-12.53,yaw:Math.PI},
     {id:'r7_laundry',...cupboard('被單櫃','enamel'),x:-8.43,z:-8.98,yaw:-Math.PI/2},
+    {id:'r7_practice',...cupboard('教具櫃','wood'),x:-8.83,z:-21.28,yaw:0},
     {id:'r7_craft',...cupboard('材料櫃','wood'),x:12.1,z:-15.48,yaw:0},
     {id:'r7_duty_locker',kind:'locker',x:-9.75,z:9.55,yaw:Math.PI},
     {id:'r7_guest_wardrobe',...cupboard('客房衣櫃','wood'),x:14.75,z:-14.4,yaw:Math.PI/2}
