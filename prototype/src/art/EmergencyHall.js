@@ -25,8 +25,11 @@ export function emergencyHall(zone){
   const marks=addModel(zone.zoneGroup,'hall-stretcher-marks',s=>{s.of('plain');for(const x of [-.72,.72,2.16]){s.box(x,.005,0,.05,.006,2.5,0xb0913c);}for(const x of [0,1.44])for(const z of [-1.22,1.22])s.box(x,.005,z,1.39,.006,.05,0xb0913c);s.of();});
   marks.name='Emergency_StretcherMarks_floor';marks.castShadow=false;marks.raycast=()=>{};marks.position.set(-4.75,0,-10.9);
   stand(zone,'cot',s=>K.cot(s),-4.75,-10.9,.04);stand(zone,'cot',s=>K.cot(s),-3.31,-10.85,-.05);
-  // Before the consulting rooms, and beside the way in from the lifts.
-  stand(zone,'plant-er',K.plantTall('money',1),-12.6,2.95);stand(zone,'bin-er',K.binSmall,-4.6,3.14);
+  // Where the hall of the lifts goes over into the waiting room: chairs back to back on both sides of the way in, a plant at
+  // the end of the one, the bins (LandingServices.js) at the end of the other.
+  for(const x of [-12.55,-3.75])for(const [z,yaw] of [[3.02,P],[3.62,0]])stand(zone,'row-entry',s=>K.seatRow(s,4,0x3f625b),x,z,yaw);
+  stand(zone,'plant-er',K.plantTall('money',1),-11.0,3.32);
+  // Before the consulting rooms.
   for(const z of [-1.08,-5.6,-10.08])stand(zone,'row-clinic',s=>K.seatRow(s,3,0x3f625b),WEST+.38,z,H);
   framed(zone,'reservoir-dusk',{x:WEST,y:1.72,z:-1.08,yaw:H,w:1.32,h:.44,name:'Emergency_Dusk'});framed(zone,'night-prints',{x:WEST,y:1.74,z:-10.08,yaw:H,w:.80,h:.80,cell:[2,2,1],name:'Emergency_Pine'});
   // Past the last of them a door that is not for patients.

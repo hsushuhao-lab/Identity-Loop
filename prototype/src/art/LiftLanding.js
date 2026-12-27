@@ -9,8 +9,8 @@ import {foyerDepth} from '../world/shared/FloorSkeleton.js';
 
 const oak=0x594233,brass=0xa18452,iron=0x33413c;
 /** Halls without a wall in front of the lifts: where the two benches and the notice board stand instead, [x,z,yaw]. */
-const H=Math.PI/2,SEATS={first_campus_5f:[[-5.05,-5.65,0],[6.84,-5.65,0]],first_campus_7f:[[-5.5,3.52,2*H],[7.7,-3.28,-H]]};
-const BOARDS={first_campus_5f:[-2.72,-5.746,0],first_campus_7f:[-7.746,-1.62,H]};
+const H=Math.PI/2,SEATS={first_campus_2f:[[-7.7,-4.15,H],[7.61,-3.94,-H]],first_campus_5f:[[-5.05,-5.65,0],[6.84,-5.65,0]],first_campus_7f:[[-5.5,3.52,2*H],[7.7,-3.28,-H]]};
+const BOARDS={first_campus_2f:[7.656,-3.92,-H],first_campus_5f:[-2.72,-5.746,0],first_campus_7f:[-7.746,-1.62,H]};
 const headings={
   first_campus_1f:'掛號大廳　／　警衛台',first_campus_2f:'急診檢傷　／　201–205 門診',
   first_campus_3f:'↑　晨會教室　　圖書室・316・文史館　→',first_campus_4f:'護理站　／　401 – 409',

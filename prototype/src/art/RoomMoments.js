@@ -16,6 +16,7 @@ import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
 import {eighthMoments} from './EighthRooms.js';
 import {emergencyMoments} from './EmergencyRooms.js';
+import {radiologyMoments} from './RadiologyRooms.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -84,6 +85,7 @@ const ROOMS={
   ...upperMoments({piece,glow,lit,ramp,swell}),
   ...eighthMoments({piece,glow,lit,ramp,swell},S),
   ...emergencyMoments({piece,glow,lit,ramp,swell},S),
+  ...radiologyMoments({piece,glow,lit,ramp,swell},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
@@ -109,11 +111,6 @@ const ROOMS={
   '1f_records'(w,m){
     const shelf=near(w,'RecordsShelf',-20.35,-3.3);if(!shelf)return;const home=shelf.position.z;
     m.add(shelf,{id:'RECORDS_SHELF',label:'轉一下密集櫃的手輪',long:6.5,hold:3,when:1.7,say:['櫃子自己滑開一掌寬，停在 0217 那一格。那一格是空的。','同一格。灰塵上有個四方的印子，病歷被抽走了。'],sound:(s,p)=>S.slideSound(s,p,1.6),play:t=>{shelf.position.z=home-.17*(ramp(t,.1,1.7)-ramp(t,4.8,6.4));}});
-  },
-  '2f_radiology'(w,m){
-    const desk=w.group.getObjectByName('Wing_control-desk');if(!desk||desk.userData.interactable)return;
-    const red=glow(w.group,'xray-on',160,64,c=>{c.fillStyle='#5a0f0a';c.fillRect(0,0,160,64);c.fillStyle='#ff5a3c';c.fillRect(6,6,148,52);c.fillStyle='#2a0705';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText('曝光中',80,43);},.42,.17,-6.80,2.42,-7.65,H);
-    m.add(desk,{id:'XRAY_BUTTON',label:'按一下曝光鈕',long:4,hold:1.5,when:2.2,say:['紅燈亮了三秒。檯上沒有人，底片匣裡多了一張。','又亮了三秒。機器記的編號是 0217。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,2.6);},play:t=>lit(red,swell(t,.2,.3,3.1,3.3))});
   },
   '3f_library'(w,m){
     const drawer=piece(w.group,'card-drawer',s=>{s.of('wood');s.box(0,0,0,.21,.15,.018,0x8a6d4b);s.box(0,-.055,-.17,.18,.012,.32,0x76543b);for(const e of [-1,1])s.box(e*.09,-.01,-.17,.010,.10,.32,0x76543b);s.of('metal');s.box(0,-.03,.014,.04,.016,.022,0x9c8450);s.of('plain');s.box(0,.028,.010,.09,.035,.004,0xc4bda6);for(let i=0;i<9;i++)s.box(0,.012,-.05-i*.028,.16,.10,.004,i===6?0x7d3b31:0xc4bda6);s.of();},-12.71,.80,-.89,-H),catalog=w.group.getObjectByName('Wing_card-catalog');

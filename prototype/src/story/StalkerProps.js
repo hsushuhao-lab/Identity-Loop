@@ -19,7 +19,7 @@ export const SLIP_PLACES=Object.freeze({
   b2:{zone:'b2_archive',at:[.905,1.42,1.59],turn:[0,Math.PI,.04],label:'門框上的紙條'}
 });
 const PANES=Object.freeze({
-  first_campus_2f:{at:[13,1.98,-9.235],turn:0,size:[1.2,.82]},
+  first_campus_2f:{at:[13,1.98,-9.935],turn:0,size:[1.2,.82]},
   first_campus_4f:{at:[-9.95,1.86,2.15],turn:0,size:[1.15,.95]}
 });
 

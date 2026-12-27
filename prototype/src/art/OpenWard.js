@@ -305,7 +305,7 @@ export function furnishOpenWard(zone,glass){
   for(const [x,z] of [[11.25,11.75],[17.25,11.82],[20.25,11.82]])put('monitor',K.monitorPole,x,0,z,P);
   [[14.25,11.8,0],[15.62,11.35,1],[18.68,11.3,2],[21.78,11.7,1]].forEach(([x,z,k])=>{if(k===1&&x>21||k===0||k===2)put('locker-'+k,locker(k),x,0,z+.02,P).scale.set(.86,1,.86);});
   // Chairs for whoever came along.
-  for(const [x,z,yaw,coat,bag] of [[23.02,5.95,-H,0x5a4a3c,0],[9.52,7.5,H,0,0x7d3b31],[9.52,8.3,H,0x46586a,0]]){put(`seat-${coat}-${bag}`,seat(coat,bag),x,0,z,yaw);block(zone,x,z,.5,.5,.95);}
+  for(const [x,z,yaw,coat,bag] of [[23.02,5.95,-H,0x5a4a3c,0],[8.50,7.20,H,0,0x7d3b31],[8.50,7.86,H,0x46586a,0]]){put(`seat-${coat}-${bag}`,seat(coat,bag),x,0,z,yaw);block(zone,x,z,.5,.5,.95);}
   put('seat-mate',seat(0,0),9.78,0,3.95,0);
   f.done();
   // Three lamps over the beds: most of the tubes have been switched off for the night. While somebody is in the hall, at

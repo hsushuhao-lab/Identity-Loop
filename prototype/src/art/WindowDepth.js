@@ -107,10 +107,10 @@ export function verge(which) {
     }
   }
   if(which==='ground'){
-    // The second floor reaches out to z -20.6 west of x 0.
+    // West of x 0 the building reaches out to z -20.6 on the second floor: the first of the pines stands behind it.
     line([[2.2,-16.5,-6.7],[24,-16,-6.1],[35,7,-6.8]]);
     // The consulting rooms reach out to z -19 between x 4.6 and 12.8: no trunk grows through them.
-    for(const [x,z,h] of [[-20,-15.5,-4],[2.4,-21,-3],[18.6,-16.5,-5],[33,-6,-4],[34,5.8,-3],[41,8,-5]])pine(x,z,h,2.3);
+    for(const [x,z,h] of [[-20.5,-24.5,-4],[2.4,-21,-3],[18.6,-16.5,-5],[33,-6,-4],[34,5.8,-3],[41,8,-5]])pine(x,z,h,2.3);
   }else if(which==='office'){
     // West of the corridor windows the floor reaches out to z -18.6, and the library to -20.6 as far as x 20.6: the line
     // runs behind it. Two small pines stand in the yard before the windows, the others beyond the building.

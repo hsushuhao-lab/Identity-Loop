@@ -52,7 +52,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
   ],
   first_campus_2f:[
     p('X2_SEAT','bench',-15.62,9.55,H),
-    p('X2_TANK','tankcart',-.47,1.75,-H),
+    p('X2_TANK','tankcart',-.47,-1.72,-H),
     p('X2_KEYS','drawers',11,-3.97,P,{top:'keys',find:'note_2f_keys',label:'拉開抽屜，拿起那串鑰匙'}),
     p('X2_NAMELESS','notice',.27,-7.75,H,{find:'log_2f_nameless',label:'看牆上的檢傷便條'}),
     p('X2_LAMP','desk',-19.15,4.02,0,{top:'lamp',toggle:'lamp',label:'檯燈'}),
