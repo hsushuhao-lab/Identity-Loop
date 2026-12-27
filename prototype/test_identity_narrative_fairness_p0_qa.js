@@ -35,10 +35,12 @@ const floor3=readFileSync(new URL('./src/world/zones/FirstCampus3F.js',import.me
 assert.match(floor3,/ARCHIVE_PERSONNEL_1998/,'3F must retain the independent 1998 personnel archive');
 assert.match(floor3,/getCorePersonnelProfiles\(\)/,'3F personnel archive must render canonical full profiles');
 
-// At the sign-out the player puts the name together and picks from the notes of the night, and may leave.
+// At the sign-out the player says where they were and why, never whose name it is; the notes of the night lie beside it, and one may leave.
 // Nothing says who is ruled out; the roll and the drafts are there to be looked up, bare.
 const panel=readFileSync(new URL('./src/ui/SignOutPanel.js',import.meta.url),'utf8');
-assert.match(panel,/this\.notes=offeredNotes\(this\.manager\)/);
+assert.match(panel,/this\.proof=proofNotes\(this\.manager\)/);
+// A name stands on an answer only when that person's shift is closed already.
+assert.match(panel,/note:closed\?`\$\{person\.name\}　\$\{TEXT\.closed\}`:''/);assert.equal(panel.match(/person\.name/g).length,3);
 assert.match(panel,/el\('li',\{\},el\('b',\{text:person\.name\}\),el\('span',\{text:person\.id\}\)\)/);
 assert.doesNotMatch(panel,/\.role\b|\.clue\b|\.fits\b/);
 assert.equal(SIGN_OUT_TEXT.defer,'還不簽');

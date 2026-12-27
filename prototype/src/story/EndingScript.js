@@ -15,7 +15,7 @@ import {statementPage,witnessesNow} from './Confrontation.js';
 import {CANDIDATES,badgeRadical,candidate,lastWrongName,shiftRound,stalkerScratches} from './CaseNotes.js';
 import {storyFlag} from './StoryState.js';
 
-export {wrongNamePages,exhaustedPages} from './CaseNotes.js';
+export {wrongNamePages} from './CaseNotes.js';
 
 /** Sentences that stand inside the document's prose, checked by check-shared-text.mjs. */
 export const QUOTED=Object.freeze({

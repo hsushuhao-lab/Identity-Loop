@@ -64,15 +64,16 @@ const flicker=await dips({});
 assert.equal(flicker.length,2);assert(flicker[1][0]-flicker[0][0]>1000/3,'slower than three flashes a second');
 for(const comfort of [{scares:false},{calm:true}]){const once=await dips(comfort);assert.equal(once.length,1);assert(once[0][1]>=1,'and never dark');}
 
-// M9: the player sets a name, picks three notes and explains one thing; roll and drafts can be looked up.
+// M9: the player says where they were and explains one thing; three notes lie beside it, roll and drafts can be looked up.
 const signOut=readFileSync('./src/ui/SignOutPanel.js','utf8');
 assert.doesNotMatch(signOut,/type:'radio'|stillPossible|data-out/,'nobody is offered, and nobody goes dark');
 assert.doesNotMatch(panel+signOut,/m9-employee|selected\.employee/);
 assert.match(panel,/onPass:identity=>this\.commit\(identity\)/);
-assert.match(signOut,/offeredNotes\(this\.manager\)/,'four of a kind, not the whole night');
+assert.match(signOut,/proofNotes\(this\.manager\)/,'three notes, not the whole night');
 assert.match(signOut,/openPapers\(\)/,'the roll and the drafts of B2 can be read again');
 assert.doesNotMatch(panel+signOut,/STAFF ID NOT RECOGNIZED — RETRY|normalize\('NFKC'\)/);
-assert.match(signOut,/sign\(\)\{\s*if\(this\.done\)return;/,'one signature per shift');
+assert.match(signOut,/sign\(\)\{\s*if\(this\.done\|\|this\.step!=='sign'\)return;/,'one signature per shift, and only after both answers');
+assert.match(signOut,/signWrong\(person\)\{\s*if\(this\.done\)return;/);
 assert.match(sound,/playTerminalKey\(\)/);
 assert.match(sound,/playTerminalFanHold\(duration=1\.2\)/);
 

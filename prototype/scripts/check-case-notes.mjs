@@ -1,5 +1,5 @@
 // Compares src/story/CaseNotes.js with docs/narrative-v3/shared.md, character for
-// character: the notes and who they fit (1.3), the four drafts, the instructions and
+// character: the notes and who they fit (1.3), the four drafts and
 // the candidates (1.2). The other sign-out wording must still appear there (or in
 // revision-notes.md, section 4), and the wording of later shifts (textByRound) there
 // or in the route file. The note table at the end of each route-*.md is compared too;
@@ -8,7 +8,7 @@
 //   node scripts/check-case-notes.mjs [path to shared.md]
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {CASE_NOTES,CANDIDATES,NOTE_FLAGS,DRAFTS,SIGN_OUT_TEXT,POSITION_PHRASES,WRONG_NAME_LINES,PLACES,CATEGORIES} from '../src/story/CaseNotes.js';
+import {CASE_NOTES,CANDIDATES,NOTE_FLAGS,DRAFTS,SIGN_OUT_TEXT,WRONG_NAME_LINES,PLACES,CATEGORIES} from '../src/story/CaseNotes.js';
 import {IDENTITY_ROUTES} from '../src/story/IdentityRoutes.js';
 import {ODD_POINTS} from '../src/story/OddPoints.js';
 import {STATUS_TEXT} from '../src/story/CaseStatus.js';
@@ -107,8 +107,6 @@ for(const want of docDrafts){
   same(`底稿${want.key} 頁尾`,want.foot,have.foot);
   for(let i=0;i<Math.max(want.rows.length,have.rows.length);i++)same(`底稿${want.key} 第 ${i+1} 行`,want.rows[i],have.rows[i]);
 }
-const brief=(screen.match(/^說明.*\n((?:> .*\n)+)/m)?.[1]||'').split('\n').filter(Boolean).map(line=>line.slice(2).trim());
-for(let i=0;i<Math.max(brief.length,SIGN_OUT_TEXT.brief.length);i++)same(`說明第 ${i+1} 行`,brief[i],SIGN_OUT_TEXT.brief[i]);
 const people=[...screen.matchAll(/^\| *([^|]+?) *\| *(MED-\d+) *\|$/gm)].map(match=>match[1]+' '+match[2]).join('、');
 same('候選人',people,CANDIDATES.map(c=>c.name+' '+c.id).join('、'));
 
@@ -119,7 +117,7 @@ for(const [identity,notes] of Object.entries(CASE_NOTES))for(const note of notes
 
 // Everything else is wording: it must still be somewhere in the document.
 const strings=value=>typeof value==='string'?[value]:Array.isArray(value)?value.flatMap(strings):value&&typeof value==='object'?Object.values(value).flatMap(strings):[];
-for(const text of strings([STATUS_TEXT,Object.values(ODD_POINTS).map(o=>[o.ask,o.facts.map(f=>f.text),Object.values(o.gaps)]),SIGN_OUT_TEXT,POSITION_PHRASES,WRONG_NAME_LINES,PLACES.map(p=>p.label),CANDIDATES.map(c=>[c.name,c.id])]))
+for(const text of strings([STATUS_TEXT,Object.values(ODD_POINTS).map(o=>[o.ask,o.facts.map(f=>f.text),o.answers]),SIGN_OUT_TEXT,WRONG_NAME_LINES,PLACES.map(p=>p.label),CANDIDATES.map(c=>[c.name,c.id])]))
   if(text&&!doc.includes(text)&&!rules.includes(text))problems.push(`文件裡找不到這句：${text}`);
 
 const counts=Object.entries(tables).map(([identity,rows])=>`${identity} ${rows.length}`).join('、');

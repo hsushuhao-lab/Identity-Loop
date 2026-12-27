@@ -16,8 +16,7 @@ const {storyStep,holds,isPage,plainContext}=await import('../src/story/StoryScri
 const {getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js');
 const {ROUTE_STEPS}=await import('../src/story/IdentityRoutes.js');
 const {PLACES,LEFT_BY_SCRIPT}=await import('../src/story/StoryBindings.js');
-const {ODD_POINTS,GAPS}=await import('../src/story/OddPoints.js');
-const {CASE_NOTES,candidate,offeredNotes,judgePins,noteById,notesFor,shiftRound,stalkerScratches}=await import('../src/story/CaseNotes.js');
+const {CASE_NOTES,candidate,proofNotes,stillPossible,noteById,notesFor,shiftRound,stalkerScratches}=await import('../src/story/CaseNotes.js');
 const {IDENTITY_PROFILES}=await import('../src/core/IdentityManager.js');
 const {anonymousNarrative,maskIdentity}=await import('../src/story/IdentityPrivacy.js');
 const {soundOf}=await import('../src/story/StorySounds.js');
@@ -218,10 +217,9 @@ pass(`every beat of four routes in four rounds reads cleanly (${pageCount} pages
       assert.equal(anonymousNarrative(text),text,`${where} ${at}: the mask changes a line of the script: ${text}`);
     }
     // What was written down is enough, whatever was chosen and whatever he took.
-    const notes=notesFor(run.manager),offered=offeredNotes(run.manager),of=cat=>offered.filter(n=>n.cat===cat);
-    const why=Object.fromEntries(GAPS.map(g=>[g,ODD_POINTS[identity].gaps[g].items[0]]));
-    const solved=of('hand').some(hand=>of('record').some(record=>of('person').some(person=>judgePins({trueId:identity,name:candidate(identity).name,why,pins:{hand,record,person}}).ok)));
-    assert(solved,where+': no three notes prove the name');
+    const notes=notesFor(run.manager),proof=proofNotes(run.manager);
+    assert.equal(proof.length,3,where+': one note of each kind lies ready');
+    assert.deepEqual(stillPossible(Object.fromEntries(proof.map(n=>[n.cat,n]))),[candidate(identity).key],where+': the three do not prove who the player is');
     const struck=notes.filter(n=>n.scratched).length;
     assert.equal(struck,ends===0?(side===1?1:0):ends===2?1:0,where+': notes taken away');
     for(const note of CASE_NOTES[identity].filter(n=>!n.needsFlag)){
