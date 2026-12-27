@@ -4,6 +4,8 @@ import {doorLamp} from './IcuKit.js';
 import {hoistSeat} from './CareHomeKit.js';
 import {fifthMoments} from './FifthRooms.js';
 import {scarecrowMoment,seventhMoments} from './SeventhRooms.js';
+import {diningMoments} from './SeventhDining.js';
+import {hallMoments} from './SeventhHall.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -14,7 +16,7 @@ const pool=(c,n)=>{const g=c.createRadialGradient(n/2,n/2,n*.06,n/2,n/2,n/2);g?.
 const pedal=s=>{s.of('metal');s.rounded(0,.03,0,.34,.05,.24,.012,0x59645d);s.block(0,.075,.02,.26,.025,.18,.008,0x8d958e,-.12);s.of('rubber');for(let i=0;i<4;i++)s.box(0,.092+i*.004,-.04+i*.04,.22,.006,.012,0x1b201e);s.of();};
 
 export const upperMoments=({piece,glow,lit,ramp,swell})=>({
-  ...fifthMoments({piece,glow,lit,ramp,swell},S),...seventhMoments({piece,glow,lit,ramp,swell},S),
+  ...fifthMoments({piece,glow,lit,ramp,swell},S),...seventhMoments({piece,glow,lit,ramp,swell},S),...diningMoments({piece,glow,lit,ramp},S),...hallMoments({piece,glow,lit,ramp,swell},S),
   '5f_prep'(w,m){
     // The box over the way in. It is on for as long as somebody lies in there.
     const box=piece(w.group,'theatre-sign',doorLamp,-9.56,2.52,-2.92),on=glow(w.group,'theatre-words',420,120,c=>{c.fillStyle='#b8402c';c.fillRect(0,0,420,120);c.fillStyle='#ffe9c4';c.font='bold 78px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('手術中',210,63);},.80,.21,-9.56,2.52,-2.845);
@@ -109,12 +111,10 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
     const collar=piece(pile,'white-collar',s=>{s.of('cloth');s.box(0,.006,.085,.34,.012,.17,0xe0dfd3);s.box(0,.013,.11,.18,.006,.07,0xd2d1c5);s.of('plain');s.box(0,.0175,.12,.12,.002,.030,0xf4eed8);s.of('metal');s.cylinder(.075,.020,.12,.0016,.0016,.05,0xa9b1ab,H,.4,4);s.of();},0,.362,-.02);
     m.add(pile,{id:'BLANK_LABEL',label:'翻開白袍的領口',long:7,hold:3,when:1.8,say:['名條縫得很整齊，上面沒有字。','針還別在旁邊，線也穿好了。她在等那個人來講名字。'],sound:(s,p)=>S.flutter(s,p),play:t=>{collar.rotation.x=-1.15*swell(t,.3,1.5,4.9,6.6);}});
   },
-  '7f_quiet'(w,m){
-    const set=w.group.getObjectByName('Upper_Altar');if(!set)return;
-    // Two halves of one shape; both flat sides up is a laugh, not an answer.
-    const half=s=>{s.of('wood');for(let i=0;i<7;i++){const a=(i-3)*.36;s.block(Math.sin(a)*.052,.010,Math.cos(a)*.052-.030,.030-.003*Math.abs(i-3),.022,.034,.008,0x9a3a2a,0,a);}s.box(0,.0215,.014,.050,.001,.018,0xc98a5a);s.of();},rest=[[-.30,.830,.50],[-.22,.830,.47]],fall=[[-.42,.022,1.18],[.16,.022,1.34]],blocks=[0,1].map(i=>piece(set,'moon-block',half,...rest[i]));
-    m.add(set,{id:'MOON_BLOCKS',label:'擲一次筊',long:8,hold:3.4,when:2.0,say:['兩片都是平的那一面朝上，笑筊。沒有答應，也沒有說不。','我問：他叫什麼名字。又是笑筊。'],sound:(s,p)=>S.ballSound(s,p,[1.05,1.22,1.33]),
-      play:t=>blocks.forEach((b,i)=>{const up=ramp(t,.2,.7),down=ramp(t,.7,1.15),back=ramp(t,6.4,7.7),k=down*(1-back),[x,y,z]=rest[i],[u,v,q]=fall[i];b.position.set(x+(u-x)*k,y+(v-y)*k+.24*(up*(1-down)+Math.sin(P*back)*(back<1?1:0)),z+(q-z)*k);b.rotation.set(t>0&&t<8?P*6*down*(1-down):0,(1.4+i*1.9)*k,0);})});
+  '7f_704'(w,m){
+    const chest=w.group.getObjectByName('Seventh_SeventhLamp');if(!chest)return;
+    const warm=glow(chest,'bed-lamp',128,128,c=>pool(c,128),.62,.62,-.13,.86,.05),shine=glow(chest,'bed-pool',128,128,c=>pool(c,128),.44,.34,-.02,.668,.02,0,-H);
+    m.add(chest,{id:'SEVENTH_LAMP',label:'看看床頭那盞燈',long:7.6,hold:3.2,when:1.8,say:['燈自己亮了。床是鋪好的，名牌是一張白卡，還沒有人來寫。','又亮了。六位住民輪流來點，怕他找不到房間。'],sound:(s,p)=>S.lampSound(s,p,true),play:t=>{const k=(t>.35&&t<.48||t>.7?1:0)*(1-ramp(t,6.0,7.4));lit(warm,.8*k);lit(shine,.7*k);}});
   },
   '7f_bath'(w,m){
     const tub=named(w,'high-tub');if(!tub)return;
