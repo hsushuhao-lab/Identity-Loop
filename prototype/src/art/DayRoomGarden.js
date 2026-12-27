@@ -38,7 +38,7 @@ const casement=(w,h)=>s=>{
 /** A tall window: glass w wide and h high about the height 1.76, from: where on the view it looks. */
 export function tallWindow(w,x,z,yaw,from,wide=1.9,tall=2.25){
   const px=Math.round(VIEW[1]*wide/tall),map=printed(px,VIEW[1],c=>night(c,from,px));
-  w.paper(map,wide,tall,x,1.76,z,yaw,{glow:true,name:'Wing_Night'});
+  w.paper(map,wide,tall,x,1.76,z,yaw,{glow:true,name:'Wing_Night'}).material.transparent=true;
   w.put(`casement-${wide}`,casement(wide,tall),x+Math.sin(yaw)*.005,z+Math.cos(yaw)*.005,yaw,{y:1.76,solid:false});
 }
 
