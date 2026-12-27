@@ -4,8 +4,11 @@
 import * as THREE from 'three';
 import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
+import {steriliser} from './ClinicKit.js';
 import {galleryHall} from './GalleryHall.js';
 import {glasshouse,historyRoom,oldHall} from './EighthRooms.js';
+import {passageDutyRoom} from './DutyRooms.js';
+import {groundPassage} from './SecondRooms.js';
 import {adminHall} from './AdminHall.js';
 import {emergencyHall} from './EmergencyHall.js';
 import {wardNorth} from './OpenWard.js';
@@ -264,19 +267,20 @@ function lookout(zone){
     }});
 }
 function handoverFloor(zone){
-  addWing(zone,{id:'s1_shuttle',name:'接駁候車室',rect:[57.2,-5.2,65.78,1.78],openings:[{axis:'z',at:66,center:-3.2,width:1.45}],
-    sign:{title:'接駁候車室',width:1.45},dado:0x5b4a3a,lamps:[{x:61.4,z:-1.6,color:0xf1ddb4,power:15,reach:8.5}],tubes:[[59.6,-2.2],[63.4,-2.2]],point:[64.4,1.7,-3.2],
+  addWing(zone,{id:'s1_shuttle',name:'接駁候車室',rect:[60.11,-7.78,65.78,1.78],openings:[{axis:'z',at:66,center:-3.2,width:1.45}],
+    sign:{title:'接駁候車室',width:1.45},dado:0x5b4a3a,lamps:[{x:62.6,z:-3.4,color:0xf1ddb4,power:17,reach:9.5}],tubes:[[62.6,-5.4],[62.6,-1.2]],point:[64.4,1.7,-3.2],
     furnish(w){
-      for(const z of [-1.15,.95])for(const x of [59.6,62.3])w.put('row-shuttle',row(4,0x8a5a3a),x,z,P);
-      w.put('ticket-booth',s=>K.ticketBooth(s),58.5,-4.72);
+      // Counter and timetable at the far wall; three rows look at them.
+      for(const z of [-3.75,-1.95,-.15])w.put('row-shuttle',row(4,0x8a5a3a),62.05,z,P);
+      w.put('ticket-booth',s=>K.ticketBooth(s),61.6,-7.30);
       w.paper(words(900,420,c=>{
         c.fillStyle='#17332f';c.fillRect(0,0,900,420);c.fillStyle='#e0cb92';c.font='bold 44px sans-serif';c.fillText('跨院接駁　夜間班次',34,64);c.font='34px sans-serif';
         [['091','20:30','已開'],['092','21:40','已開'],['093','22:50','已開'],['094','23:40','到院'],['095','—','停駛']].forEach((r,i)=>{c.fillStyle=i===3?'#f0b765':'#c9c6a8';r.forEach((t,k)=>c.fillText(t,[50,300,620][k],132+i*58));});
-      }),1.9,.89,63.1,1.85,-5.175,0,{glow:true,name:'Wing_Timetable',data:doc('S1_TIMETABLE','看看牆上的班次表','跨院接駁班次表',
+      }),1.75,.82,63.62,1.85,-7.755,0,{glow:true,name:'Wing_Timetable',data:doc('S1_TIMETABLE','看看牆上的班次表','跨院接駁班次表',
         '今晚最後一班是 094，23:40 開。再下一班停駛。',
         '094 那一列後面用鉛筆補了一句：「隨車文件一封。」\n\n要送去哪裡，寫了。要接的人叫什麼名字，沒有寫。')});
-      w.put('luggage',K.luggage,64.95,1.25,0);w.put('plant-tall-ivy-1',K.plantTall('ivy',1),57.65,1.3);w.put('bin',K.binSmall,65.45,-1.75);
-      window_(w,1.75,1.0,57.225,-1.6,H,1,false);
+      w.put('luggage',K.luggage,64.95,1.25,0);w.put('plant-tall-ivy-1',K.plantTall('ivy',1),60.6,1.25);w.put('bin',K.binSmall,65.45,-1.75);w.put('coat-stand',K.coatStand,60.55,-5.6);
+      for(const [i,z] of [-4.2,-1.2].entries())window_(w,1.75,1.0,60.135,z,H,1+i,false);
       w.paper(notice('候車請先登記','姓名、單位、去哪裡。'),.62,.44,65.755,1.65,-.4,-H);
     }});
   addWing(zone,{id:'s1_laundry',name:'洗衣房',rect:[78.22,-7.8,87.2,1.78],openings:[{axis:'z',at:78,center:-2.3,width:1.45}],
@@ -295,20 +299,23 @@ function handoverFloor(zone){
     }});
 }
 function laboratory(zone){
-  addWing(zone,{id:'s2_lab',name:'檢驗科',rect:[80.22,-4.28,89.4,4.28],openings:[{axis:'z',at:80,center:3.2,width:1.45}],
-    sign:{title:'檢驗科',width:1.35},dado:0x5a7480,lamps:[{x:83.6,z:0,color:0xd8e9ea,power:14,reach:8.5},{x:87.6,z:-1.6,color:0xd8e9ea,power:9,reach:5.5}],
-    tubes:[[83,1.4],[86.2,1.4],[86.2,-2.4]],point:[82,1.7,2.7],
+  addWing(zone,{id:'s2_lab',name:'檢驗科',rect:[80.22,-6.69,92.69,4.28],openings:[{axis:'z',at:80,center:3.2,width:1.45}],
+    sign:{title:'檢驗科',width:1.35},dado:0x5a7480,lamps:[{x:83.8,z:-.6,color:0xd8e9ea,power:16,reach:9.5},{x:89.4,z:-2.2,color:0xd8e9ea,power:15,reach:9}],
+    tubes:[[83,1.4],[87.6,1.4],[84.8,-3.4],[90.2,-3.4]],point:[82,1.7,2.7],
     furnish(w){
-      w.put('lab-bench',s=>K.labBench(s),84.7,-.55);
-      for(const [x,z] of [[83.8,.5],[85.5,.5],[84.6,-1.6]])w.put('stool',K.stool,x,z,0,loose);
-      w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),82.2,-4.0);w.put('cabinet-glass-3',s=>K.cabinetGlass(s,9),83.9,-4.05);w.put('cabinet-glass-4',s=>K.cabinetGlass(s,13),85.1,-4.05);
-      w.put('fume-hood',K.fumeHood,87.2,-3.88);
-      w.put('sample-fridge',K.sampleFridge,89.05,-1.9,-H,{name:'Wing_SampleFridge',data:doc('S2_SAMPLE','看看檢體冰箱','檢體冰箱',
+      w.put('lab-bench',s=>K.labBench(s),84.7,-.55);w.put('lab-bench',s=>K.labBench(s),89.0,-.95);
+      for(const [x,z] of [[83.8,.5],[85.5,.5],[84.6,-1.6],[88.2,.1],[89.9,-2.0]])w.put('stool',K.stool,x,z,0,loose);
+      // Along the north wall, wet work first; the samples wait at the far end.
+      w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),82.2,-6.42);w.put('cabinet-glass-3',s=>K.cabinetGlass(s,9),83.9,-6.46);w.put('cabinet-glass-4',s=>K.cabinetGlass(s,13),85.1,-6.46);w.put('steriliser',steriliser,86.55,-6.36);
+      w.put('fume-hood',K.fumeHood,88.3,-6.29);w.put('dark-sink',K.darkSink,90.9,-6.32);
+      w.put('sample-fridge',K.sampleFridge,92.34,-1.9,-H,{name:'Wing_SampleFridge',data:doc('S2_SAMPLE','看看檢體冰箱','檢體冰箱',
         '每一管都貼著姓名。只有中間那一層有一支，貼的是編號：0217。',
         '管子外面捲著一張退件的紙條：「無姓名，無法核對。退回。」\n\n沒有寫退回給誰。')});
-      deskWith(w,88.95,1.55,-H);w.put('bench-3',row(3),84.4,3.93,P);w.put('trolley',K.trolley,87.4,3.98,P);
+      w.put('stock-shelf-lab',s=>K.stockShelf(s,1.5,23),92.42,-4.2,-H);w.put('card-catalog',K.cardCatalog,80.52,-4.9,H);
+      deskWith(w,92.24,1.55,-H);w.put('bench-3',row(3),84.4,3.93,P);w.put('trolley',K.trolley,87.4,3.98,P);w.put('coat-stand',K.coatStand,91.9,3.7);w.put('plant-tall-lab',K.plantTall('money',5),80.75,-6.2);
       w.paper(notice('收件須知','姓名、床號、時間。\n缺一項，退件。','#7a2f24'),.72,.51,86.2,1.72,4.255,P);
       w.paper(notice('夜間窗口','按鈴，等一下。'),.62,.44,80.245,1.65,.9,H);
+      for(const [i,z] of [-5.7,-.1,3.2].entries())if(i)window_(w,1.75,1.05,92.665,z,-H,4+i,i===2);
     }});
 }
 function dayRoom(zone){
@@ -442,7 +449,7 @@ const floors={
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
   },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
-  second_campus_1f:zone=>{handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
+  second_campus_1f:zone=>{groundPassage(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{laboratory(zone);passageDutyRoom(zone);},second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };
 

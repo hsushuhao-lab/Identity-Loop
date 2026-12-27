@@ -126,7 +126,7 @@ const LAYOUT={
   first_campus_3f:[[lounge,'lounge'],[desk,'desk']],first_campus_4f:[[lounge,'lounge'],[meals,'meals']],
   first_campus_5f:[[planted,'planted'],[desk,'desk']],first_campus_7f:[[lounge,'lounge'],[planted,'planted']],
   first_campus_8f:[[vitrine,'vitrine'],[planted,'planted']],second_campus_1f:[[lounge,'lounge'],[baggage,'baggage']],
-  second_campus_5f:[[meals,'meals'],[lounge,'lounge']]
+  second_campus_2f:[[planted,'planted'],[gurneys,'gurneys']],second_campus_5f:[[meals,'meals'],[lounge,'lounge']]
 };
 
 function numeral(root,floor,color){
@@ -162,7 +162,8 @@ export function furnishLiftHall(zone,id,root){
     const painted=campus==='first'?i===1:i===0;
     if(painted)group.rotation.y=kind==='lounge'?-Math.PI/2:kind==='desk'||kind==='meals'?Math.PI:0;
     else if(kind!=='lounge'&&kind!=='gurneys'&&kind!=='vitrine'&&kind!=='planted')group.rotation.y=i?-Math.PI/2:Math.PI/2;
-    if(kind==='lounge')group.scale.setScalar(.85);
+    // The aisle to the painting runs along x=-5 here: a trough of full size would stand in it.
+    if(kind==='lounge')group.scale.setScalar(.85);else if(kind==='planted'&&campus==='second')group.scale.setScalar(.87);
     group.updateMatrix();group.geometry.computeBoundingBox();
     const span=group.geometry.boundingBox.clone().applyMatrix4(group.matrix);
     group.position.x=i?2.2-span.min.x:-2.2-span.max.x;

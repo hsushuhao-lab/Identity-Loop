@@ -45,10 +45,7 @@ for(const id of Object.keys(CORE_ORIGINS)){
     const swept=new THREE.Box3().setFromCenterAndSize(point(x,1,z),new THREE.Vector3(w,1.96,d));
     assert(!zone.colliders.some(b=>swept.intersectsBox(b)),id+' blocked passage');
   };
-  if(id==='second_campus_2f'){
-    walk(-1.33,1.08,3.54,.86);
-    walk(0,1.59,.8,1.75);
-  }else if(id.startsWith('first')){
+  if(id.startsWith('first')){
     walk(0,2.64,4.32,1.06);
     walk(0,6.1,4.2,1.06);
   }else{

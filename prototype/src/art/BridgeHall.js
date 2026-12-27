@@ -6,7 +6,7 @@ import {Fitted,aged,mug,paperStack,pen,tableLamp,written} from './FittedPieces.j
 
 // The second campus end of the bridge. Whoever is wheeled across is written down at the
 // counter, waits in one of the two bed bays, and goes on by lift.
-// Floor coordinates: the bridge is at x=60, the lift passage at z=4.5, x 71 to 73.
+// Floor coordinates: the bridge is at x=60, the lift hall behind the opening at z=4.5, x 70.4 to 73.6.
 const enamel=0x6f8a80,dado=0x4f6b60,brass=0xb29a63,cream=0xd9d1b8,rust=0x9a5638,ink=0x2c3633,linen=0xc9c6b2,moss=0x5d7a6d;
 
 export const HALL_PAPERS=Object.freeze({
@@ -46,7 +46,7 @@ function doorFlag(zone,pool,x,code,title){
 }
 function directions(zone,pool){
   doorFlag(zone,pool,66,'201','警衛休息室');doorFlag(zone,pool,74,'202','監控室');
-  // Over the mouth of the lift passage, for whoever steps out of it.
+  // Before the lift hall, for whoever steps out of it.
   SignAnchor.buildHangingSign({scene:zone.zoneGroup,x:72.1,y:2.78,z:3.0,ceilingY:3.2,width:2.2,height:.42,rotationY:0,
     text:'◀ 201 警衛休息室・天橋　202 監控室・檢驗科 ▶',reverseText:'▲ 電梯・203 值班室'});
 }

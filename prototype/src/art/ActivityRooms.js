@@ -123,9 +123,11 @@ export function roofGarden(zone){
     sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,7.56],cells:[[-28.6,2.4,-22.3,13.2],[-22.3,2.4,-16,13.2]],lamps:GARDEN.lamps,furnish:w=>furnishGarden(w,sky())});
 }
 
-// ---- second campus, ground floor: behind the lift hall ----------------------------------------------------------
+// ---- second campus, ground floor: at the north end ----------------------------------------------------------
 export function court(zone){
-  addWing(zone,{id:'s1_court',name:'運動場',rect:[62.2,10.24,79.6,21.8],height:5,openings:[{axis:'x',at:10,center:68.2,width:1.6}],
+  // Drawn behind the lifts, with its door to the north; it stands at the other end of the floor, turned round, along the
+  // outer wall. The floor over it has no rooms there: it is as high as it wants to be.
+  addWing(zone,{id:'s1_court',name:'運動場',turn:2,shift:[-2.09,-32.13],rect:[62.2,10.24,80.09,21.8],height:5,openings:[{axis:'x',at:10.13,center:68.2,width:1.6}],
     sign:{title:'運動場',subtitle:'住院病友活動用',width:1.5},dado:0x3f5a4c,point:[68.2,1.7,11.8],
     lamps:[{x:67.2,z:16,y:4.5,color:0xd9e6e0,power:36,reach:12.5},{x:74.8,z:16,y:4.5,color:0xe9dcb8,power:32,reach:12.5}],tubes:[[67,13.6],[74.8,13.6],[67,18.6],[74.8,18.6]],
     furnish(w){
@@ -136,7 +138,7 @@ export function court(zone){
         for(const e of [-1,1]){s.box(e*5.55,.0088,0,3.5,.002,2.6,0x3f5a4c);for(const z of [-1.3,1.3])line(e*5.55,z,3.5,.06);line(e*3.8,0,.06,2.6);for(let i=0;i<=16;i++){const a=(i/16-.5)*Math.PI;s.box(e*(3.8-Math.cos(a)*1.3),y,Math.sin(a)*1.3,.06,.004,.27,c,0,e*a);}}
         s.of();},70.9,15.9,0,{solid:false,name:'Wing_CourtLines_floor'});
       // Sheet metal above the plaster, as in every hall built that year.
-      for(const [x,z,yaw,l] of [[70.9,10.265,0,17.4],[70.9,21.775,P,17.4],[62.225,16.02,H,11.56],[79.575,16.02,-H,11.56]])w.put('cladding-'+l,s=>{s.of('metal');s.box(0,4.09,0,l,1.80,.02,0x59655f);for(let i=0;i<=l/.36;i++)s.box(-l/2+.05+i*.36,4.09,.018,.07,1.80,.022,0x66736c);s.box(0,3.18,.02,l,.05,.05,0x4a5550);s.of();},x,z,yaw,loose);
+      for(const [x,z,yaw,l] of [[71.145,10.265,0,17.89],[71.145,21.775,P,17.89],[62.225,16.02,H,11.56],[80.065,16.02,-H,11.56]])w.put('cladding-'+l,s=>{s.of('metal');s.box(0,4.09,0,l,1.80,.02,0x59655f);for(let i=0;i<=l/.36;i++)s.box(-l/2+.05+i*.36,4.09,.018,.07,1.80,.022,0x66736c);s.box(0,3.18,.02,l,.05,.05,0x4a5550);s.of();},x,z,yaw,loose);
       w.put('hoop',A.hoop,63.35,15.9,H);w.put('hoop',A.hoop,78.45,15.9,-H);w.put('bleachers',s=>A.bleachers(s,7),70.9,20.95,P);w.put('ball-cart',A.ballCart,66.9,19.05,P);
       w.put('row-court',row(4,0x3f5a4c),72.4,10.62);w.put('row-court',row(4,0x3f5a4c),75.4,10.62);w.put('mat-table',K.matTable,78.4,20.9,0);w.put('exercise-balls',K.balls,76.4,21.1,P);
       w.put('luggage',K.luggage,64.2,21.2,P);w.put('plant-tall-ivy-1',K.plantTall('ivy',1),62.7,10.8);

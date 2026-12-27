@@ -15,7 +15,7 @@ const headings={
   first_campus_1f:'掛號大廳　／　警衛台',first_campus_2f:'急診檢傷　／　201・202 門診',
   first_campus_3f:'↑　晨會教室　　圖書室・316・文史館　→',first_campus_4f:'護理站　／　401 – 409',
   first_campus_5f:'←　手術　　加護病房　　洗腎　→',first_campus_7f:'←　值班室　　交誼廳　　配膳間　→',
-  first_campus_8f:'←　院史館　　↑　舊禮堂・天橋　　空中花園　→',second_campus_1f:'夜間出入口　／　警衛台',
+  first_campus_8f:'←　院史館　　↑　舊禮堂・天橋　　空中花園　→',second_campus_1f:'警衛台　／　運動場',
   second_campus_5f:'護理站　／　五樓病房',second_campus_2f:'連通道　／　監控室 202',phantom_6f:'臨床技能中心',
   b1_dispatch_hub:'後勤工務　／　電梯'
 };
@@ -79,7 +79,7 @@ function bench(s,color){
 export function dressLanding(zone,id){
   if(id==='b2_archive')return;
   const core=zone.verticalCore;
-  const compact=id==='second_campus_2f',service=id==='b1_dispatch_hub';
+  const service=id==='b1_dispatch_hub';
   const root=new THREE.Group();root.name='LiftLanding';
   if(core)core.root.add(root);
   else if(service||id==='phantom_6f'){
@@ -88,7 +88,7 @@ export function dressLanding(zone,id){
   }else return;
   const second=id.startsWith('second'),open=foyerDepth(id);
   const wings=[];
-  if(core&&!compact){
+  if(core){
     const color=second?0x215f68:id.endsWith('4f')||id.endsWith('2f')?0x953d30:0x526a52;
     for(const side of [-1,1]){
       const seat=addModel(root,'waiting-bench-'+color,s=>bench(s,color));
@@ -147,7 +147,7 @@ export function dressLanding(zone,id){
       s.box(0,0,0,1.018,1.27,.074,iron);
       for(const y of [-.613,.613])s.box(0,y,.038,1.036,.026,.029,brass);
     });
-    directory.position.set(compact?2.86:3.37,1.72,3.852);directory.rotation.y=Math.PI;directory.name='LandingDirectory';
+    directory.position.set(3.37,1.72,3.852);directory.rotation.y=Math.PI;directory.name='LandingDirectory';
     const floors=second?[[5,'病房・日光室'],[2,'監控室・檢驗科'],[1,'候車室・洗衣房','運動場・理髮部']]:
       [[8,'院史館・跨院天橋','空中花園・舊禮堂'],[7,'老人安養中心','露台花園・佛堂'],[5,'手術室・加護病房','洗腎室'],[4,'病房・復健室','物理治療・職能復健'],[3,'316・圖書室','閱覽區・晨會教室'],[2,'急診・放射科','門診 203–208'],[1,'掛號・福利社','中央廚房・祈禱室']];
     face(directory,printed(400,492,c=>{
@@ -160,7 +160,7 @@ export function dressLanding(zone,id){
         c.font=(step<70?25:29)+'px sans-serif';c.fillText(title,111,y+(more?step<70?26:33:45),272);if(more){c.font=(step<70?19:22)+'px sans-serif';c.fillText(more,112,y+(step<70?48:60),268);}
       });
     }),.954,1.175,0,0,.038);
-    if(!compact){
+    {
       const board=addModel(root,'landing-bulletin',s=>{
         s.box(0,0,-.057,1.77,.94,.18,oak);
         s.box(0,0,.036,1.704,.87,.016,0x354d42);
@@ -196,21 +196,15 @@ export function dressLanding(zone,id){
     }
   }
   if(core){
-    const halls=!compact;
-    for(const x of halls?[-3.7,3.7]:[-.62]){
-      const bulb=new THREE.PointLight(second?0xffce91:0xd9e4c9,halls?13:9.2,halls?8.6:7.8,2);
-      bulb.position.set(x,halls?2.7:2.53,halls?-.35:-1.45);root.add(bulb);
+    for(const x of [-3.7,3.7]){
+      const bulb=new THREE.PointLight(second?0xffce91:0xd9e4c9,13,8.6,2);
+      bulb.position.set(x,2.7,-.35);root.add(bulb);
     }
     furnishLiftHall(zone,id,root);
   }
   const map=printed(128,512,sealDesign(id));
   const seal=face(root,map,.132,.52,-1.65,1.61,core?3.874:service?.135:1.84,Math.PI);
   seal.name='LiftPaperSeal';seal.rotation.z=-.022;
-  if(compact){
-    for(const [x,y,r] of [[1.48,1.79,.09],[1.71,1.68,-.08],[1.94,1.62,.04]]){
-      const slip=face(root,map,.11,.44,x,y,-3.79);slip.rotation.z=r;slip.raycast=()=>{};
-    }
-  }
   if(core)zone.updateLanding=watchLanding(root,core.origin,id);
 }
 

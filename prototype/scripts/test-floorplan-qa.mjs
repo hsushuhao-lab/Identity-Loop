@@ -21,11 +21,7 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
  check(id+' open lift landing and unobstructed cross aisle',()=>{
   const at=(u,v)=>[x+u,1.7,z0+v];
   assert(!z.zoneGroup.getObjectByName('LandingScreen'));
-  if(id!=='second_campus_2f')walk(at(-3,-2),at(3,-2));
-  else{
-   walk(at(-1.18,1.4),at(3.2,1.4));
-   walk(at(-1.18,-1.9),at(3.2,-1.9));
-  }
+  walk(at(-3,-2),at(3,-2));
   walk(at(0,1.5),at(1.65,2.6));
   if(id.startsWith('first')){
    const entry=id==='first_campus_2f'?1:0;
@@ -36,11 +32,9 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
    walk(at(6.4,entry),at(6.2,1));
   }else{
    walk(at(0,2.6),at(-5,2.6));
-   if(id!=='second_campus_2f'){
-    walk(at(0,2.6),at(0,-1));
-    walk(at(0,-1),at(-5,-1));
-    walk(at(-5,-1),at(-5,2.6));
-   }
+   walk(at(0,2.6),at(0,-1));
+   walk(at(0,-1),at(-5,-1));
+   walk(at(-5,-1),at(-5,2.6));
   }
   assert(z.zoneGroup.getObjectByName('LiftPaperSeal'));
  });

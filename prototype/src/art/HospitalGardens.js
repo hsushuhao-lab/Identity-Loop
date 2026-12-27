@@ -11,8 +11,8 @@ const places={
  first_campus_3f:[['basket',-14.4,10.95,2],['flowers',-3.0,-13.95],['flowers',9.98,-1.60],['flowers',-16.56,9.62],['peace',-.55,10.9],['ivy',-2.7,10.98]],
  first_campus_4f:[['tank',8.88,7.75,1],['flowers',12.03,2.58],['flowers',15.48,5.39],['garden',4.28,9.38,2],['fern',-6.92,-14.79],['money',-5.05,9.42],['snake',3.4,.31,0]],
  first_campus_8f:[['basket',-16.4,12.75,2],['basket',-14.96,12.75,2],['flowers',-14.40,2.72],['dracaena',-18.42,11.4],['peace',-18.42,7.1,1]],
- second_campus_1f:[['drinks',79.35,5.58,3],['basket',78.97,3.36,3],['garden',65.36,5.78,1],['flowers',66.91,-6.66],['flowers',77.6,9.62]],
- second_campus_2f:[['drinks',64.62,9.06,1],['tank',64.63,6.41,1,1.53],['flowers',67.32,5.34],['drinks',79.42,.02,3],['flowers',61.95,-3.95],['money',76.75,10.6,1]],
+ second_campus_1f:[['drinks',79.35,8.95,3],['basket',78.97,3.36,3],['garden',65.36,5.78,1],['flowers',66.91,-6.66],['flowers',77.6,9.62]],
+ second_campus_2f:[['drinks',64.62,9.06,1],['tank',64.63,6.41,1,1.53],['flowers',78.2,6.19],['drinks',79.42,.02,3],['flowers',61.95,-3.95],['dracaena',78.8,11.92]],
  second_campus_5f:[['tank',65.08,6.13,1],['flowers',78.2,3.69],['flowers',65.12,-14.98],['dracaena',78.8,9.42],['fern',75.4,.31,0]],
  ward_service_annex:[['flowers',-5.18,2.8]]
 };

@@ -186,8 +186,8 @@ const ROOMS={
     m.add(table,{id:'LOOKOUT_LAMPS',label:'按亮說明台上的燈',long:7,hold:4,when:3.2,say:['燈從一樓亮到八樓。最後那顆沒有標名字，一直閃。','沒有名字的那顆，在四樓最邊邊。'],sound:(s,p)=>S.knockSound(s,p,[.3,.8,1.3,1.8,2.3,2.8],620),play:t=>lamps.forEach((lamp,i)=>{lamp.visible=t>.3+i*.5&&t<6.4&&(i<5||Math.sin(t*7)>-.2);})});
   },
   's1_shuttle'(w,m){
-    const bell=piece(w.group,'counter-bell',s=>{s.of('cloth');s.rounded(0,.008,0,.30,.016,.24,.006,0x33453f);s.of('metal');s.cylinder(0,.028,0,.09,.098,.03,0x2b3230);s.lathe(0,.042,0,[[.085,0],[.078,.045],[.04,.078],[0,.086]],0xb69961,undefined,22);s.cylinder(0,.135,0,.012,.012,.03,0x9c8450);s.of();},58.95,1.06,-4.42),ticket=piece(w.group,'ticket',s=>{s.of('plain');s.box(0,0,.06,.09,.002,.13,0xd8ccaa);s.box(0,.0012,.04,.06,.001,.008,0x4b4a40);s.box(0,.0012,.07,.05,.001,.006,0x4b4a40);s.box(0,.0012,.10,.06,.001,.012,0x8d3b30);s.of();},58.3,1.075,-4.44);
-    m.add(bell,{id:'SHUTTLE_BELL',label:'按一下票口的鈴',long:7,hold:3,when:1.8,say:['票自己吐出來：094，乘客一名。姓名那一格沒有印。','又一張 094。背面有人寫：車上沒有人問他。'],sound:(s,p)=>{S.bellSound(s,p,1480,1.6);S.typeSound(s,p,[.9,1.05,1.2]);},play:t=>{const k=ramp(t,.9,1.5)-ramp(t,5.8,6.8);ticket.visible=k>.02;ticket.position.z=-4.50+.17*k;}});
+    const bell=piece(w.group,'counter-bell',s=>{s.of('cloth');s.rounded(0,.008,0,.30,.016,.24,.006,0x33453f);s.of('metal');s.cylinder(0,.028,0,.09,.098,.03,0x2b3230);s.lathe(0,.042,0,[[.085,0],[.078,.045],[.04,.078],[0,.086]],0xb69961,undefined,22);s.cylinder(0,.135,0,.012,.012,.03,0x9c8450);s.of();},62.05,1.06,-7.00),ticket=piece(w.group,'ticket',s=>{s.of('plain');s.box(0,0,.06,.09,.002,.13,0xd8ccaa);s.box(0,.0012,.04,.06,.001,.008,0x4b4a40);s.box(0,.0012,.07,.05,.001,.006,0x4b4a40);s.box(0,.0012,.10,.06,.001,.012,0x8d3b30);s.of();},61.4,1.075,-7.02);
+    m.add(bell,{id:'SHUTTLE_BELL',label:'按一下票口的鈴',long:7,hold:3,when:1.8,say:['票自己吐出來：094，乘客一名。姓名那一格沒有印。','又一張 094。背面有人寫：車上沒有人問他。'],sound:(s,p)=>{S.bellSound(s,p,1480,1.6);S.typeSound(s,p,[.9,1.05,1.2]);},play:t=>{const k=ramp(t,.9,1.5)-ramp(t,5.8,6.8);ticket.visible=k>.02;ticket.position.z=-7.08+.17*k;}});
   },
   's1_salon'(w,m){
     // The middle chair: it comes round from the mirror, and the sheet over it fills as if somebody sat there.
@@ -218,6 +218,12 @@ const ROOMS={
   's2_lab'(w,m){
     const rotor=piece(w.group,'rotor',s=>{s.of('metal');s.cylinder(0,0,0,.115,.115,.016,0x8d958e,0,0,24);s.cylinder(0,.02,0,.02,.02,.03,0x59625c);for(let i=0;i<4;i++){const a=i*H;s.of('rubber');s.cylinder(Math.cos(a)*.078,.030,Math.sin(a)*.078,.013,.013,.055,i?0x5e2a24:0xc6c3b2,0,0,10);s.of('plain');s.cylinder(Math.cos(a)*.078,.062,Math.sin(a)*.078,.014,.014,.012,i?0x33454d:0xd8a83c,0,0,10);}s.of();},84.82,1.100,-.17),body=piece(w.group,'centrifuge',s=>{s.of('paint');s.lathe(0,0,0,[[.158,0],[.163,.02],[.163,.135],[.150,.172],[.122,.19]],0xb9b5a2,undefined,26);s.of('rubber');s.box(0,.075,.158,.13,.06,.014,0x23282a);s.of('lamp');s.box(-.03,.08,.167,.04,.018,.003,0xd8a83c);s.of('metal');s.cylinder(.035,.075,.168,.013,.013,.012,0xa9b1ab,H);s.of();},84.82,.898,-.17);
     m.add(body,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
+  },
+  's2_duty'(w,m){
+    // The board over the desk, where whoever sleeps here is meant to write his whole name.
+    const board=w.group.getObjectByName('DutyRoom203_Board');if(!board)return;
+    const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,82.30,1.452,4.7475),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');
+    m.add(board,{id:'DUTY_BOARD',label:'看看值班白板',long:7.8,hold:3.4,when:2.2,say:['板子上自己多了一行字：「起來，輪到你了。」筆還掛在下面。','那一行擦掉了，換成：「你叫什麼？」棉被底下還是暖的。'],sound:(s,p)=>S.knockSound(s,p,[.5,.8,1.1,1.5,1.8,2.1],950),play:(t,n)=>{const k=swell(t,.4,2.0,5.8,7.4),again=n%2===0&&n>0;lit(first,again?0:k);lit(second,again?k:0);}});
   },
   's5_dayroom'(w,m){
     const set=w.group.getObjectByName('Wing_television');

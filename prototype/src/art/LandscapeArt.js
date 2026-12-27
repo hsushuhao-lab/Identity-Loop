@@ -325,20 +325,22 @@ export function applyPondArt(zone) {
   return root;
 }
 
-export function buildHillsidePreview(parent) {
+/** clear: [x1,z1,x2,z2], where part of the building stands: no plants there, and the ground stays below its floor. */
+export function buildHillsidePreview(parent,{clear=null}={}) {
+  const built=(x,z)=>z>-17||!!clear&&x>clear[0]&&x<clear[2]&&z>clear[1]&&z<clear[3];
   const preview={zoneGroup:new THREE.Group(),walkables:[]};
   parent.add(preview.zoneGroup);
   applyHillsideArt(preview,{grow:false});
   // Keep the neighboring landscape below the existing lobby, landing and steps.
   preview.zoneGroup.traverse(mesh=>{
-    if(mesh.name.startsWith('ArtAsset/') && mesh.position.z>-17)mesh.visible=false;
+    if(mesh.name.startsWith('ArtAsset/') && built(mesh.position.x,mesh.position.z))mesh.visible=false;
     if(mesh.isInstancedMesh) {
       const matrix=new THREE.Matrix4(),position=new THREE.Vector3();
-      for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);if(position.z>-17){matrix.makeScale(0,0,0);mesh.setMatrixAt(i,matrix);}}
+      for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);if(built(position.x,position.z)){matrix.makeScale(0,0,0);mesh.setMatrixAt(i,matrix);}}
       mesh.instanceMatrix.needsUpdate=true;
     } else if(mesh.isMesh && !mesh.geometry.userData.sharedAsset) {
       const positions=mesh.geometry.attributes.position;
-      for(let i=0;i<positions.count;i++)if(positions.getZ(i)>-17)positions.setY(i,Math.min(-.66,positions.getY(i)));
+      for(let i=0;i<positions.count;i++)if(built(positions.getX(i),positions.getZ(i)))positions.setY(i,Math.min(-.66,positions.getY(i)));
       positions.needsUpdate=true;mesh.geometry.computeVertexNormals();
     }
   });

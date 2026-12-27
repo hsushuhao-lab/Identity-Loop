@@ -74,11 +74,11 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'8f_garden_shed',...cupboard('園藝工具櫃','green'),x:11.0,z:4.16,yaw:0}
   ],
   second_campus_1f:[
-    {id:'s1_shuttle_locker',kind:'locker',x:64.85,z:-4.87,yaw:0,wing:true},
+    {id:'s1_shuttle_locker',kind:'locker',x:65.03,z:-7.45,yaw:0,wing:true},
     {id:'s1_laundry_gurney',kind:'gurney',x:86.79,z:.1,yaw:-Math.PI/2,wing:true},
-    {id:'s1_salon_curtain',kind:'curtain',x:81.28,z:2.68,yaw:0,wing:true},
-    {id:'s1_court_locker',...cupboard('器材櫃','court'),x:77.9,z:10.57,yaw:0},
-    {id:'s1_court_locker_west',...cupboard('球具櫃','court'),x:62.53,z:18.9,yaw:Math.PI/2}
+    {id:'s1_salon_curtain',kind:'curtain',x:81.2,z:2.68,yaw:0,wing:true},
+    {id:'s1_court_locker',...cupboard('器材櫃','court'),x:62.30,z:-10.66,yaw:Math.PI},
+    {id:'s1_court_locker_west',...cupboard('球具櫃','court'),x:77.67,z:-18.99,yaw:-Math.PI/2}
   ],
   second_campus_2f:[{id:'s2_lab_locker',kind:'locker',x:80.6,z:-2.4,yaw:Math.PI/2,wing:true}]
 });
@@ -209,7 +209,7 @@ function buildCurtain(group,kind){
 }
 
 /** One mesh for every material: a hiding place is never taken apart, and a floor may have eight. */
-function oneMeshEach(group){
+export function oneMeshEach(group){
   group.updateMatrixWorld(true);
   const back=group.matrixWorld.clone().invert(),kinds=new Map();
   group.traverse(mesh=>{if(mesh.isMesh)(kinds.get(mesh.material)||kinds.set(mesh.material,[]).get(mesh.material)).push(mesh);});

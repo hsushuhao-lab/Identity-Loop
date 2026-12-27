@@ -10,7 +10,7 @@ const {FPSController}=await import('../src/player/FPSController.js');
 const camera=new THREE.PerspectiveCamera(),scene=new THREE.Scene(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c);
 const ROOMS=[
   ['first_campus_4f','DutyRoom4F',[-14,2,-8,10],[-9.4,6],['4F_DUTY_PHONE','4F_DUTY_COMPUTER','cabinet:west','duty_bathroom','duty_room']],
-  ['second_campus_2f','DutyRoom203',[68,4.6,76,12.5],[72,6],['second_campus_2f_elevator']],
+  ['second_campus_2f','DutyRoom203',[80.1,4.7,85.9,12.4],[81.35,8.5],['MOMENT_DUTY_BOARD']],
   ['second_campus_5f','DutyRoom5F',[80,2,86,10],[80.8,6],['CHEN_5042_LOCKBOX','CHEN_GREY_BADGE','CHEN_5F_DUTY_PHONE','cabinet:east','second_duty_bathroom']]
 ];
 const signatures=[],report=[];
@@ -32,7 +32,7 @@ for(const [id,prefix,[x1,z1,x2,z2],from,needs] of ROOMS){
     const shown=targets.some(o=>{new THREE.Box3().setFromObject(o).getCenter(at);
       return [...reach].some(k=>{const [x,z]=k.split(',').map(v=>v*step),far=Math.hypot(x-at.x,z-at.z);if(far>2||far<.3)return false;
         const eye=new THREE.Vector3(x,1.7,z),dir=at.clone().sub(eye);ray.set(eye,dir.clone().normalize());ray.far=dir.length();
-        return !ray.intersectObject(own,true).length;});});
+        return !ray.intersectObject(own,true).some(h=>h.object!==o);});});
     assert(shown,`${prefix}: the new things hide ${need}`);
   }
   let draws=0,triangles=0;own.traverse(o=>{if(o.isMesh){draws++;triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;}});

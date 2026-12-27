@@ -94,11 +94,11 @@ export function landingFurniture(zone,id,root){
     zone.colliders.push(new THREE.Box3().setFromObject(mesh));
     return mesh;
   }
-  const compact=id==='second_campus_2f',service=id==='b1_dispatch_hub',open=foyerDepth(id);
+  const service=id==='b1_dispatch_hub',open=foyerDepth(id);
   const bin=service?place('LandingWaste','hospital-waste',waste,2.19,-.22,Math.PI):
     id==='phantom_6f'?place('LandingWaste','hospital-waste',waste,-2.68,1.53,Math.PI):
-    place('LandingWaste','hospital-waste',waste,...(compact?[3.06,-3.45]:BINS[id]||[open?-5.2:-4.91,-3.45-open]));
-  if(zone.verticalCore&&!compact){
+    place('LandingWaste','hospital-waste',waste,...(BINS[id]||[open?-5.2:-4.91,-3.45-open]));
+  if(zone.verticalCore){
     const kind=zone.wardDoor||id.endsWith('2f')?'linen':id.endsWith('1f')?'rain':'reading';
     const [x,z,yaw]=RACKS[id]||[zone.wardDoor?-6.35:5.12,-3.43,0];
     place('LandingService','landing-'+kind,s=>rack(s,kind),x,z,yaw);

@@ -37,7 +37,8 @@ const shots={
   ],
   second_campus_1f:[
     ['hillside-desk',[73.72,-1.93],[73.92,1.25,-4.50]],
-    ['patrol-board',[68.90,-5.50],[67.55,1.60,-7.70]]
+    ['patrol-board',[68.90,-5.50],[67.55,1.60,-7.70]],
+    ['hillside-corridor',[73.60,-9.05],[76.60,2.35,-10.05]]
   ]
 };
 
@@ -131,13 +132,16 @@ for(const [zoneId,views] of Object.entries(shots)){
     assert(board.min.z<=-7.8&&board.max.z>-7.8,'patrol key board mounts into south wall');
     const sign=get('Plaque_EXIT_山側環山步道出口'),surface=sign.children.find(o=>o.material?.map);
     const monitor=get('Second1F_DeskCCTV');
-    const view=views.find(([name])=>name==='hillside-desk');
-    assert.equal(obscuredSamples(root,view,surface).length,0,'exit sign must be clear from the lobby-side approach');
-    const signY=sign.position.y;
-    sign.position.y=1.8;sign.updateMatrixWorld(true);
+    // It hangs in the corridor to the hillside door now, and is read on the way there from the hall. Where it hung before,
+    // over the guard's desk, the monitor stood in front of it.
+    const view=views.find(([name])=>name==='hillside-desk'),way=views.find(([name])=>name==='hillside-corridor');
+    assert(player.supportedHeight(...way[1])!==null&&!player.checkCollision(...way[1]),'one can stand where the exit sign is read');
+    assert.equal(obscuredSamples(root,way,surface).length,0,'exit sign must be clear from the lobby-side approach');
+    const hung=sign.position.clone();
+    sign.position.set(74.5,1.8,-7.78);sign.updateMatrixWorld(true);
     const before=obscuredSamples(root,view,surface).filter(mesh=>mesh.parent===monitor).length;
     assert(before>0,'original exit sign must reproduce the photographed monitor obstruction');
-    sign.position.y=signY;sign.updateMatrixWorld(true);
+    sign.position.copy(hung);sign.updateMatrixWorld(true);
     clearSigns.push({name:sign.name,previousBlocked:before,nowBlocked:0,samples:49});
   }
   reports[zoneId]={contact,clearSigns,shots:views.map(([name,[x,z],aim])=>{

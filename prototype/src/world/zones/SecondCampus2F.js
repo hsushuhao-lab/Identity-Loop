@@ -1,5 +1,4 @@
 import {furnishBridgeHall} from '../../art/BridgeHall.js';
-import {furnishPassageDutyRoom} from '../../art/DutyRooms.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 // SecondCampus2F.js - Milestone M9: Second Campus 2F Special Bridge Landing & Gallery
@@ -148,22 +147,8 @@ export class SecondCampus2F {
       this.gf.buildCeilingLight(this.zoneGroup,x,3.15,-7.5,.75,7,index===0?0xffdab2:0xc1dadc);
       this.roomAreas.push({id:code,label,point:[x,1.7,-7.5],door:[x,1.7,-4.5],corridor:[x,1.7,0]});
     }
-    // The lift core already supplies the floor and ceiling up to z=12.5.
-    this.gf.buildWall(this.zoneGroup,this.colliders,72,1.6,13.2,8,3.2,.4);
-    this.gf.buildWall(this.zoneGroup,this.colliders,76,1.6,8.85,.4,3.2,8.7);
-    // Room 203 opens onto the full-width duty equipment bay.
-    this.gf.buildWall(this.zoneGroup,this.colliders,68,1.6,7.45,.4,3.2,5.9);
-    for(const [x,width] of [[69.5,3],[74.5,3]])this.gf.buildWall(this.zoneGroup,this.colliders,x,1.6,4.5,width,3.2,.4);
-    // Keep the elevator-side opening unobstructed: no door leaf/frame in front of this passage.
-    SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:69.95,y:1.9,z:4.28,rotationY:Math.PI,code:'203',title:'醫師值班室',subtitle:'DUTY ROOM',header:'第二院區 2F'});
-    buildDeskCluster(this.art,this.gf.materials,{x:69.62,z:7.95,chairs:1,name:'Second2F_DoctorDutyDesk'});
-    buildSupplyCabinet(this.art,this,{x:69.25,z:5.02,name:'Second2F_DoctorShelf'});
-    asset(this.art,'hospitalBed',[74.02,0,8.38],[1,1,.9]);
-    CollisionFactory.addBox(this.colliders,69.62,.39,7.95,1.65,.78,.8);
-    CollisionFactory.addBox(this.colliders,69.2,.55,8.87,.58,1.1,.58);
-    CollisionFactory.addBox(this.colliders,74.02,.48,8.38,1.14,.96,2.06);
-    this.gf.buildCeilingLight(this.zoneGroup,72,3.15,7.5);
-    this.roomAreas.push({id:'203',label:'醫師值班室',point:[72,1.7,7.5],door:[72,1.7,4.5],corridor:[72,1.7,0]});
+    // The lift hall behind the opening in the south wall, x 64 to 80, is that of every floor (VerticalCore.js); right of
+    // it, where the fifth floor has its duty room, lies 203 (art/DutyRooms.js).
 
     // West wall with bridge entrance portal (at x = 60)
     // Left segment (z: -4.5 to -1.4)
@@ -194,7 +179,7 @@ export class SecondCampus2F {
       z: 0,
       ceilingY: 3.2,
       rotationY: Math.PI / 2,
-      text: '跨院天橋往第一院區 ｜ 二院電梯請走 203 值班室旁通道'
+      text: '跨院天橋　往第一院區', reverseText: '電梯・203 值班室　直走，右手邊'
     });
 
     // ==========================================
@@ -262,7 +247,6 @@ export class SecondCampus2F {
       for(const z of [-2.02,2.02]){part(51.9,.46,z,15.8,.92,.14,m.wallDark);part(51.9,.95,z,15.8,.07,.22,m.metal);part(51.9,2.86,z,15.8,.40,.16,m.wallDark);for(let x=45;x<59;x+=2.7)part(x,1.85,z,.16,1.75,.16,m.metal);}
     }
     furnishBridgeHall(this);
-    furnishPassageDutyRoom(this);
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;
   }

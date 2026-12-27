@@ -92,7 +92,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('XB_PLANTER2','planter',12.5,-1.47,0)
   ],
   second_campus_2f:[
-    p('XS2_VENDING','vending',67.53,7.75,-H),
+    p('XS2_VENDING','vending',79.53,5.85,-H),
     p('XS2_LOOP','bench',61,4.03,P),
     p('XS2_CCTV','desk',69.53,-8.25,-H,{top:'recorder',find:'tape_s2_cctv',label:'播放警衛留下的錄音'}),
     p('XS2_LAMP','drawers',79.53,1.75,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
@@ -116,7 +116,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('XS1_PATROL','desk',74,-7.53,0),
     p('XS1_POLAROID','drawers',66.47,-5.25,H),
     p('XS1_LAMP','drawers',74.5,1.53,P,{top:'lamp',toggle:'lamp',label:'檯燈'}),
-    p('XS1_VENDING','vending',79.62,7,-H),
+    p('XS1_VENDING','vending',79.62,7.85,-H),
     p('XS1_SHOES','bench',65,2.38,0),
     p('XS1_LOCKER','locker',77.53,-4.15,-H)
   ],

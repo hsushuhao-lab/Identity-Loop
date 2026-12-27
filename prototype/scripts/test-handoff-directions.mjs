@@ -31,9 +31,9 @@ async function onTheWay(identity,step,here){
 }
 // 2. Between floors: the way to the right lift from where the player stands.
 {
-  assert.match(ask(await onTheWay('LI','M4','second_campus_2f')),/203.*電梯.*五樓/);
+  assert.match(ask(await onTheWay('LI','M4','second_campus_2f')),/右手邊.*電梯.*五樓/);
   assert.match(ask(await onTheWay('LI','M4','first_campus_8f')),/院史長廊.*天橋.*右手邊.*電梯.*五樓/);
-  assert.match(ask(await onTheWay('LI','M4','skybridge')),/第二院區.*櫃台.*電梯/);
+  assert.match(ask(await onTheWay('LI','M4','skybridge')),/第二院區.*右手邊.*電梯/);
   assert.match(ask(await onTheWay('LI','LI_2117_PATROL','first_campus_4f')),/雙扇門.*電梯.*玻璃門/);
   assert.match(ask(await onTheWay('LI','LI_2117_PATROL','first_campus_2f')),/檢傷櫃台.*電梯/);
   const down=ask(await onTheWay('LI','LI_ER_2005','first_campus_4f'));

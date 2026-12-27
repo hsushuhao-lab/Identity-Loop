@@ -983,9 +983,9 @@ export class IdentityRouteDirector {
     if(away==='b2_archive')return '留在一樓警衛台後。對同一扇服務門按 E，從這裡進入 B2。';
     if(away&&here==='first_campus_2f')return '經過檢傷櫃台，出急診感應門，往等候區走，電梯廳在左手邊。另一端只進不出。';
     if(away==='second_campus_5f'){
-      if(here==='first_campus_8f')return '出電梯往右前方走進院史長廊，天橋入口在右手邊。過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
-      if(here==='second_campus_2f')return '從天橋入口沿走廊到 203 值班室，走旁邊的通道到電梯，搭到五樓。';
-      if(here==='skybridge')return '沿天橋走向第二院區。過橋後走右手邊櫃台旁的通道，左轉搭電梯上五樓。';
+      if(here==='first_campus_8f')return '出電梯往右前方走進院史長廊，天橋入口在右手邊。過橋後直走，電梯廳在右手邊，搭電梯上五樓。';
+      if(here==='second_campus_2f')return '從天橋入口直走，電梯廳在右手邊，搭電梯上五樓。';
+      if(here==='skybridge')return '沿天橋走向第二院區。過橋後直走，電梯廳在右手邊，搭電梯上五樓。';
     }
     if(away){
       if(away==='phantom_6f')return this.manager.currentIdentity==='ZHOU'?'回到電梯廳，搭一般電梯到四樓。':'回到電梯廳，搭一般電梯到一樓。';

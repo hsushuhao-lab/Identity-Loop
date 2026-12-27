@@ -12,7 +12,7 @@ const {foyerDepth}=await import('../src/world/shared/FloorSkeleton.js');
 const camera=new THREE.PerspectiveCamera(),scene=new THREE.Scene(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,controller);
 const open=(x,z)=>!controller.checkCollision(x,z)&&controller.supportedHeight(x,z)!==null;
 let widestAll=0;
-for(const id of ['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_5f']){
+for(const id of ['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f']){
   // Where there is no gate the hall goes on to the glass, and is asked the same as far as that.
   const deep=foyerDepth(id),zone=router.loadZone(id),[cx,cz]=CORE_ORIGINS[id],hall=zone.verticalCore.root.getObjectByName('LiftLanding');
   const sides=hall.children.filter(o=>o.name.startsWith('LiftHall_'));
@@ -32,5 +32,5 @@ for(const id of ['first_campus_1f','first_campus_2f','first_campus_3f','first_ca
   }
   assert(widest<2.75,`${id}: ${(widest*2).toFixed(1)} m of bare floor`);widestAll=Math.max(widestAll,widest);
 }
-console.log(`PASS 7 lift halls furnished on both sides, clear way out, widest bare floor ${(widestAll*2).toFixed(1)} m`);
+console.log(`PASS 8 lift halls furnished on both sides, clear way out, widest bare floor ${(widestAll*2).toFixed(1)} m`);
 process.exit(0);

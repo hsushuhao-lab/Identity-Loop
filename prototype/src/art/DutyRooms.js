@@ -1,8 +1,13 @@
 import * as THREE from 'three';
+import {addWing} from '../world/shared/FloorWings.js';
+import {asset} from './ArtDetails.js';
+import {buildDeskCluster,buildSupplyCabinet} from './ClinicalDressing.js';
+import {oneMeshEach} from './HidingSpots.js';
+import * as K from './WingKit.js';
 import {Fitted,aged,bookRow,hungCoat,mug,noodleCup,paperStack,pen,slippers,tableLamp,thrownBlanket,written} from './FittedPieces.js';
 
 // Three rooms for sleeping between two calls. 4F has belonged to the same careful
-// people for twenty years; 203 is a corridor with a bed in it, used by whoever comes
+// people for twenty years; 203 is a bed that is never quite cold, used by whoever comes
 // off the bridge; 5F is where the youngest doctors live out of their bags.
 // Nothing here is a clue and nothing stands in front of one.
 const ink=0x2c3633,cream=0xd9d1b8,moss=0x5d7a6d,brass=0xb29a63,brick=0x8a4a38,sky=0x6b8790,white=0xd8d6c9,khaki=0x9a8b66;
@@ -78,10 +83,26 @@ export function furnishFirstDutyRoom(zone){
   const lamp=new THREE.PointLight(0xffc386,3.2,3.4,2);lamp.position.set(-8.62,1.42,7.36);lamp.name='DutyRoom4F_ShelfLamp';zone.zoneGroup.add(lamp);
 }
 
-/** 203, second campus: a passage with a bed in it. Everybody passes, nobody stays. */
-export function furnishPassageDutyRoom(zone){
-  const k=new Fitted(zone,{name:'DutyRoom203_Lived'});
-  // Half a curtain, because the lift opens straight onto the bed.
+/** 203, second campus: right of the lifts, like the duty room three floors higher. Everybody who comes off the bridge
+    lies down here for ten minutes, nobody stays. It was drawn with its door to the south; the whole of it is turned. */
+export function passageDutyRoom(zone){
+  addWing(zone,{id:'s2_duty',name:'醫師值班室',code:'203',rect:[80.11,4.72,85.89,12.39],shared:['west'],openings:[{axis:'z',at:80,center:8.5,width:1.4}],sign:{title:'203　醫師值班室',width:1.75},
+    dado:0x5a6f66,point:[81.35,1.7,8.5],lamps:[{x:83.1,z:8.1,y:2.7,color:0xe6dcbc,power:11,reach:7},{x:82.12,z:11.7,y:.92,color:0xffc081,power:3.6,reach:3.6}],
+    // The laboratory next door has two: they come over while somebody is in here.
+    borrow:['s2_lab','s2_lab'],tubes:[[83.0,8.0]],
+    furnish(w){
+      const turned=new THREE.Group();turned.name='DutyRoom203';turned.position.set(...TURNED);turned.rotation.y=-Math.PI/2;w.group.add(turned);turned.updateMatrixWorld(true);
+      const m=zone.gf.materials,own={gf:zone.gf,zoneGroup:turned,colliders:[],interactables:zone.interactables},box=(x,z,wide,deep,h)=>own.colliders.push(new THREE.Box3(new THREE.Vector3(x-wide/2,0,z-deep/2),new THREE.Vector3(x+wide/2,h,z+deep/2)).applyMatrix4(turned.matrixWorld));
+      buildDeskCluster(turned,m,{x:69.62,z:7.95,chairs:1,name:'Second2F_DoctorDutyDesk'});oneMeshEach(buildSupplyCabinet(turned,own,{x:69.25,z:5.02,name:'Second2F_DoctorShelf'}));asset(turned,'hospitalBed',[74.02,0,8.38],[1,1,.9]);
+      box(69.62,7.95,1.65,.8,.78);box(69.2,8.87,.58,.58,1.1);box(74.02,8.38,1.14,2.06,.96);lived(zone,w.group);zone.colliders.push(...own.colliders);
+      w.put('armchair-duty',s=>K.armchair(s,0x5f6a52),85.38,9.75,-Math.PI/2);w.put('plant-tall-duty',K.plantTall('snake',7),85.5,11.95);w.put('coat-stand-duty',K.coatStand,80.55,11.35);
+    }});
+}
+/** Where the drawing of the room begins, once it is turned. */
+const TURNED=[90.5,0,-63.5];
+function lived(zone,parent){
+  const k=new Fitted(zone,{name:'DutyRoom203_Lived',x:TURNED[0],z:TURNED[2],yaw:-Math.PI/2,parent});
+  // Half a curtain, because the door is always open.
   k.pipe('steel',[[75.78,2.30,7.05],[74.1,2.30,7.05],[73.32,2.30,7.18],[73.26,2.30,7.9],[73.26,2.30,9.7],[73.5,2.30,9.84],[75.78,2.30,9.84]],.012);for(const [x,z] of [[74.1,7.05],[73.26,8.8],[74.6,9.84]])k.rod('steel',x,2.75,z,.006,.006,.9);
   k.drape((u,v)=>[73.26+.055*Math.sin(u*42)*(.75+.35*v),2.28-v*1.72,7.62+u*1.02],0xa08f6a,90,4);
   k.sheet(written(420,170,(c,w,h)=>{aged(c,w,h,'#e6dcb8');pen(c,'有人在睡',w/2,74,54,'#7a3328',{align:'center',family:'serif'});pen(c,'過橋回來的人請輕聲',w/2,132,28,'#3a4a44',{align:'center'});}),.36,.146,73.185,1.52,8.12,-Math.PI/2,{roll:.03,name:'DutyRoom203_Sleeper'});
@@ -112,10 +133,9 @@ export function furnishPassageDutyRoom(zone){
   slippers(k,73.02,8.15,Math.PI/2+.25);slippers(k,73.05,9.05,Math.PI/2-.5,0x7a4a3c);
   k.box('cloth',72.86,.006,8.65,.52,.010,1.5,0x6b5a48,{r:.004});for(const z of [8.05,9.25])k.box('cloth',72.86,.0085,z,.52,.008,.06,0xa9966c,{r:.002});
   // Raincoats and one umbrella for the bridge, next to the coat hooks.
-  k.box('enamel',75.62,.20,10.52,.26,.38,.26,ink,{r:.02});for(const [dx,dz,c,l] of [[.04,.03,moss,.05],[-.05,-.04,brick,-.09]]){k.rod('cloth',75.62+dx,.56,10.52+dz,.026,.012,.72,c,{rz:l});k.pipe('oak',[[75.62+dx-l*.5,.92,10.52+dz],[75.62+dx-l*.6,1.0,10.52+dz],[75.66+dx-l*.6,1.03,10.52+dz],[75.69+dx-l*.6,.99,10.52+dz]],.010,0xffffff);}
-  k.block(75.48,10.38,75.78,10.66,.9);
+  k.box('enamel',75.62,.20,10.02,.26,.38,.26,ink,{r:.02});for(const [dx,dz,c,l] of [[.04,.03,moss,.05],[-.05,-.04,brick,-.09]]){k.rod('cloth',75.62+dx,.56,10.02+dz,.026,.012,.72,c,{rz:l});k.pipe('oak',[[75.62+dx-l*.5,.92,10.02+dz],[75.62+dx-l*.6,1.0,10.02+dz],[75.66+dx-l*.6,1.03,10.02+dz],[75.69+dx-l*.6,.99,10.02+dz]],.010,0xffffff);}
+  k.block(75.48,9.88,75.78,10.16,.9);
   k.done();
-  const lamp=new THREE.PointLight(0xffc081,3.6,3.6,2);lamp.position.set(75.2,.92,8.38);lamp.name='DutyRoom203_CrateLamp';zone.zoneGroup.add(lamp);
 }
 
 /** 5F, second campus: three first-years, one bed. o is the campus offset. */

@@ -1,7 +1,7 @@
 // FloorWings.js - rooms added to a finished floor.
 //
 //   const wing=addWing(zone,{
-//     id:'2f_radiology', name:'放射科',            // roomAreas id is the name
+//     id:'2f_radiology', name:'放射科',            // roomAreas id is the name, or code where the room has a number: code:'203'
 //     rect:[x1,z1,x2,z2],                         // clear inside area, wall face to wall face
 //     height:3.2,
 //     openings:[{axis:'x',at:-3.5,center:-5.5,width:1.6}],
@@ -422,7 +422,7 @@ export function addWing(zone,spec){
   wing.through=spec.through||null;wing.outside=wing.open;wing.mass=(spec.mass||[]).map(place.rect);
   (zone.wings??=[]).push(wing);
   const first=wing.openings[0];
-  if(zone.roomAreas&&first)zone.roomAreas.push({id:name,label:name,rect:[...wing.rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
+  if(zone.roomAreas&&first)zone.roomAreas.push({id:spec.code||name,label:name,rect:[...wing.rect],door:first.door,point:wing.point,corridor:first.corridor,protectedArea:false,kind:'wing',wing:true,accessDoorId:null,doorType:'open'});
   wing.parent=spec.parent||null;
   if(spec.cells){const cells=spec.cells.map(place.rect);wing.compact=()=>{wing.compact=null;drawTogether(wing,cells);};}
   return wing;

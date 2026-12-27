@@ -138,8 +138,8 @@ function pole(w,x,y,z){
 
 /** 理髮部: everything between the lift hall and the outer wall where the consulting rooms used to be. */
 export function salon(zone){
-  addWing(zone,{id:'s1_salon',name:'理髮部',rect:[80.22,2.24,88.2,9.76],point:[82.2,1.7,8.5],dado:0x5b4a50,
-    openings:[{axis:'z',at:80,center:8.55,width:1.5}],sign:{title:'理髮部',subtitle:'洗・剪・燙',width:1.5},casing:0x5b3a34,
+  addWing(zone,{id:'s1_salon',name:'理髮部',rect:[80.22,2.24,88.2,9.76],point:[82.3,1.7,6.0],dado:0x5b4a50,
+    openings:[{axis:'z',at:80,center:6.0,width:1.5}],sign:{title:'理髮部',subtitle:'洗・剪・燙',width:1.5},casing:0x5b3a34,
     lamps:[{x:85.7,z:5.2,color:0xffe3b8,power:16,reach:8.5},{x:82.3,z:6.4,color:0xe6e9d6,power:12,reach:7}],tubes:[[82.6,8.4],[82.4,4.4],[85.6,3.9],[85.6,6.9]],
     furnish(w){
       // Three mirrors on the outer wall and the chairs before them. The middle one is in RoomMoments.js.
@@ -147,17 +147,17 @@ export function salon(zone){
         w.put('salon-station-'+i,station(i),87.985,z,-H,{name:'Wing_SalonMirror'});
         w.put('salon-foot',chairFoot,86.35,z,H,{solid:false,name:'Wing_SalonFoot'});if(i!==1)w.put('salon-seat-'+(i===0),chairSeat(i===0),86.35,z,H+(i===0?.42:-.30),{solid:false,name:'Wing_over_SalonSeat'});w.solid(86.42,z,1.05,.72,1.2);
       }
-      // Heads are washed along the north wall; what is waiting to set, along the west one.
+      // Heads are washed along the north wall; whoever waits for a perm to set sits in the middle and looks on.
       for(const x of [82.55,83.85])w.put('salon-wash',washChair,x,3.08,0,{name:'Wing_SalonWash'});w.put('salon-towels',towels,85.25,2.45,0,{name:'Wing_SalonTowels'});
-      for(const z of [4.95,5.93])w.put('salon-perm',permChair,81.05,z,H,{name:'Wing_SalonPerm'});w.put('salon-trolley',permTrolley,82.35,5.44,H,{name:'Wing_SalonTrolley'});
-      w.put('salon-counter',counter,80.52,7.02,H,{name:'Wing_SalonCounter'});w.paper(bookPage(),.30,.215,80.60,.995,6.92,H+.10,{pitch:-H,name:'WingPaper_SalonBook'});
+      for(const x of [82.7,83.72])w.put('salon-perm',permChair,x,7.72,P,{name:'Wing_SalonPerm'});w.put('salon-trolley',permTrolley,81.0,9.2,H,{name:'Wing_SalonTrolley'});
+      w.put('salon-counter',counter,80.52,7.62,H,{name:'Wing_SalonCounter'});w.paper(bookPage(),.30,.215,80.60,.995,7.52,H+.10,{pitch:-H,name:'WingPaper_SalonBook'});
       // Waiting: a row of seats, last year's magazines, gowns on their hooks.
       w.put('row-salon',s=>K.seatRow(s,3,0x6a4148),84.55,9.38,P);w.put('salon-magazines',magazines,82.75,9.42,P,{name:'Wing_SalonMagazines'});w.put('salon-gowns',gowns,86.55,9.755,P,{solid:false,name:'Wing_SalonGowns'});
       w.put('plant-tall-money-2',K.plantTall('money',2),87.7,9.25,P);w.put('salon-broom',broom,86.55,2.36,0,{name:'Wing_SalonBroom'});w.put('bin',K.binSmall,87.75,2.62);
       w.put('salon-hair-a',cuttings(.55,.42,26,1),86.0,3.55,0,{solid:false,name:'Wing_SalonHair_floor'});w.put('salon-hair-b',cuttings(.62,.46,34,4),86.05,5.45,0,{solid:false,name:'Wing_SalonHair_floor'});w.put('salon-hair-c',cuttings(.30,.24,10,7),86.2,7.5,0,{solid:false,name:'Wing_SalonHair_floor'});
-      w.paper(priceList(),.66,.88,80.235,1.74,7.10,H).name='WingPaper_Prices';w.paper(styles(),1.02,.67,83.2,1.80,2.255,0);
+      w.paper(priceList(),.66,.88,80.235,1.74,7.70,H).name='WingPaper_Prices';w.paper(styles(),1.02,.67,83.2,1.80,2.255,0);
       // At the door
-      const band=pole(w,79.80,1.86,9.74);
+      const band=pole(w,79.80,1.86,7.12);
       // She stands behind the first chair, towards the room.
       const tick=addStaff(zone,['salon','寶珠姨','理髮部',85.42,4.50,2.05,0x5d5069],false,1.3,{still:true}),her=zone.interactables.at(-1);
       her.userData={...her.userData,id:'SALON_AUNTIE',type:'ward_voice',voice:'salon',label:SALON_VOICES.salon.label};
