@@ -157,6 +157,9 @@ export function createFrameLoop(runtime,helpers,linear) {
           !gameState.getFlag('PHONE_RING_ACTIVE')&&!runtime.stalkerEncounters?.busy&&!nightThreatDirector?.active&&!nightScareDirector?.stalker?.active
       });
     }
+    // The yellow tags of the floor: what swings, whistles, runs on a rail or comes on (art/YellowTag.js).
+    worldRouter.activeZoneInstance?.yellow?.update(delta,{manager:identityLoopMode&&!exploring?identityManager:null,eye:controller.position,sound:soundManager,ui:uiManager,
+      calm:!!reducedMotionQuery?.matches,torch:torchSwitch.checked,hunted:!!identityRouteDirector?.hunting||!!runtime.stalkerEncounters?.busy,quiet:controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy});
     const stop=porterStops[worldRouter.activeZoneId];
     if(sightings||stop){
       const quiet=(exploring?rounds.canAct():canInspect())&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE');

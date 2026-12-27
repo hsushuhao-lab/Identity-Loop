@@ -11,6 +11,7 @@
 import {CANDIDATES,DRAFTS,PLACES,SIGN_OUT_TEXT as TEXT,candidate,clockAt,greetingFor,judgePlace,proofNotes,settledIdentities,shiftRound,stalkerScratches,wrongNamePages} from '../story/CaseNotes.js';
 import {ODD_POINTS,asTerminal,judgeWhy} from '../story/OddPoints.js';
 import { heardBy } from '../story/Xiaoman.js';
+import { signOutLines } from '../story/YellowTags.js';
 import { ORDER_TEXT,orderAnswers,standing } from '../story/BedOrders.js';
 import { verdictOf } from '../story/CoreDilemma.js';
 import { soundManager } from '../audio/SoundManager.js';
@@ -183,7 +184,7 @@ export class SignOutPanel{
     this.closeSheet();
     this.done=true;
     const pass=()=>this.onPass(this.manager.currentIdentity),run=this.manager.runSave;
-    const verdict=verdictOf(this.manager),heard=[...(verdict?[{who:'內心',text:verdict}]:[]),...(Object.keys(orderAnswers(run)).length?[{who:'終端',text:ORDER_TEXT.cleared.replace('{姓名}',this.me.name)}]:[]),...heardBy(run,this.me.name)];
+    const verdict=verdictOf(this.manager),heard=[...(verdict?[{who:'內心',text:verdict}]:[]),...(Object.keys(orderAnswers(run)).length?[{who:'終端',text:ORDER_TEXT.cleared.replace('{姓名}',this.me.name)}]:[]),...heardBy(run,this.me.name),...signOutLines(this.manager)];
     // The shift answers its own question, the orders for the empty bed fall, and somebody promised to listen when it is said aloud.
     if(heard.length)this.readOut(heard,pass);else pass();
   }

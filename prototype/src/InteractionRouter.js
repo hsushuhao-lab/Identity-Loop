@@ -5,6 +5,8 @@ import {askName} from './ui/NameCall.js';
 import {playPiano} from './ui/PianoKeys.js';
 import {placeCards} from './ui/BedCards.js';
 import {BED_SIGNS,FIND_BY_ID,UPPER_TEXT,homePages,keepFind,keepHome,keepTogether,pagesOf,seeBed,upperState} from './story/UpperFloors.js';
+import {TAG_TYPE} from './story/YellowTags.js';
+import {tagActions} from './TagActions.js';
 import {PIANO_TEXT,duetPages,findHalf,playedDuet,playedFirst} from './story/FourHands.js';
 import { aimLight } from './player/AimLight.js';
 import * as THREE from 'three';
@@ -59,6 +61,7 @@ export function installInteractions(runtime,events) {
       (!identityLoopMode||(!identityRouteDirector.busy&&!identityRouteDirector.bindingFor()?.auto&&!identityManager.runSave.runEnded&&identityRouteDirector.step!=='M8'));
   }
   const exploration=installExploration(runtime,{canInspect});
+  const useTag=tagActions(runtime);
   if(sightings){
     document.getElementById('rule-prompt').addEventListener('click',()=>handleRule());
     controller.onEmptyInteract=()=>handleRule();
@@ -371,6 +374,8 @@ export function installInteractions(runtime,events) {
       }});
       return;
     }
+    // The yellow tags and what belongs to them (TagActions.js), in the shift and in the free walk alike.
+    if(interactable.type===TAG_TYPE){await useTag(interactable);return;}
     if(runtime.rounds?.interact(interactable))return;
     if(interactable.type==='east_bank_sight'){
       if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||(identityLoopMode&&identityRouteDirector.busy))return;

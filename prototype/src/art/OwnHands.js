@@ -9,7 +9,7 @@ import {OwnArm} from './OwnArm.js';
 const {smoothstep,clamp}=THREE.MathUtils;
 export const OWN_HANDS=Object.freeze({out:.20,hold:.20,back:.34,far:1.18,lean:.60});
 const TURN=/^(duty_door|bathroom_door|office_316_door|exit_door|closed_door|b2_exit_door|hidden_service_door_1f|night_cabinet|locker_316|credential_drawer_316)$/;
-const PRESS=/^(access_door|acute_gate|ward_gate|elevator|travel_selector|er_nurse_computer|workstation|office_302_keypad|hospital_system|legacy_terminal_316|b2_archive_terminal|ward_call)$/;
+const PRESS=/^(access_door|acute_gate|ward_gate|elevator|travel_selector|er_nurse_computer|workstation|office_302_keypad|hospital_system|legacy_terminal_316|b2_archive_terminal|ward_call|yellow_tag)$/;
 const TAKE=/^(archive_document|key|spare_key_316|station_key|duty_log|memory_evidence|identity_photo|guard_book_2117|stalker_slip)$/;
 export function handFor(item){
   const type=item?.type||'';

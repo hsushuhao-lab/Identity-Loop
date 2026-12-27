@@ -122,7 +122,7 @@ export class QualitySettings {
       }
       // The testimony window covers the scene on every machine; phones also rest behind a conversation.
       // So do the sign-out slip, which lies on the whole screen, and the sheets one works on with both hands.
-      if(document.querySelector('dialog.confront[open],#identity-loop-panel.m9-open,#name-call,#piano-keys,#bed-cards')||this.coarse&&document.querySelector('dialog.ward-card[open],#journal-modal.active')){
+      if(document.querySelector('dialog.confront[open],#identity-loop-panel.m9-open,#name-call,#piano-keys,#bed-cards,#hand-panel')||this.coarse&&document.querySelector('dialog.ward-card[open],#journal-modal.active')){
         this.heldBackdrop=true;return false;
       }
       if (!this.heldBackdrop) {

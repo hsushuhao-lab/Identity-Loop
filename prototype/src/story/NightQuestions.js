@@ -10,6 +10,7 @@
 // ask     the question, as long as the stretch lasts
 // found   what the player knows once it is over. True whatever was chosen on the way,
 //         and never which of the four doctors the player is.
+import {YELLOW} from './YellowTags.js';
 import {IDENTITY_ROUTES} from './IdentityRoutes.js';
 
 const LAST={ask:'04:09 以前，要有人具名把他簽出來。我叫什麼名字？',found:'我把自己的名字簽上去了。這一格結了。'};
@@ -130,6 +131,7 @@ export const SIDE_TIES=Object.freeze({
   'seventeen':'她在找爸爸。廣播叫了一整晚，沒有叫過他的名字。',
   'upper-floors':'那天晚上，樓上的人也在等。沒有人去問過他們。',
   'four-hands':'有兩個人一起練過這首曲子。其中一個，也許是我。',
+  'yellow-tags':YELLOW.tie,
   'side-order':'那張床是空的，每一張單卻都要我簽。',
   'side-rain':'那位醫師替許阿伯坐上輪椅，她就在隔壁床。',
   'side-switchboard':'有人想確認，這一次會有人回她。',

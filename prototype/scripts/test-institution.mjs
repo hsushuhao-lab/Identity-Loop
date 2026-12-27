@@ -95,7 +95,7 @@ pass('he says his name before anything else; the other one asks where you are');
   assert.equal(speakerRole('林婉真'),'lin');assert.equal(speakerRole('王世榮'),'security');assert.equal(speakerRole('內心'),undefined);
   const fresh=shift('LI');for(const [role] of every)assert.equal(M.memoryOf(fresh.runSave,role),null,role+' remembers what never happened');
   // Every one of the lines can be heard by somebody.
-  const reached=new Set();for(const o of [{},{o1:'signed',o2:'signed',o3:'signed',o4:'signed'},{o1:'refused',o2:'refused',o3:'refused'},{o1:'refused',o2:'late',o3:'late',o4:'refused'}])for(const calls of [{},{c1:'asked',c3:'asked'},{c1:'missed',c2:'missed'}])for(const extra of [{},{'x17:named':{}},{'truth:lin':{},'truth:er':{},'truth:history':{}}]){
+  const reached=new Set();for(const o of [{},{o1:'signed',o2:'signed',o3:'signed',o4:'signed'},{o1:'refused',o2:'refused',o3:'refused'},{o1:'refused',o2:'late',o3:'late',o4:'refused'}])for(const calls of [{},{c1:'asked',c3:'asked'},{c1:'missed',c2:'missed'}])for(const extra of [{},{'x17:named':{}},{'tag:1f':{}},{'truth:lin':{},'truth:er':{},'truth:history':{}}]){
     const m=shift('ZHOU');Object.assign(m.runSave,{orders:o,calls});Object.assign(m.runSave.evidence,extra);
     for(const [role] of every)for(let n=0;n<8;n++){const line=M.memoryOf(m.runSave,role);if(!line)break;assert.equal(M.recall(m,role),line.text);assert.notEqual(M.memoryOf(m.runSave,role)?.id,line.id,'said twice');reached.add(line.id);}
   }

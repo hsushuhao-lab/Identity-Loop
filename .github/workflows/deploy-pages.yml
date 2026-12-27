@@ -217,6 +217,8 @@ jobs:
           node scripts/test-core-dilemma.mjs
           node scripts/test-kept.mjs
           node scripts/test-pianos.mjs
+          node scripts/test-yellow-tags.mjs
+          node scripts/test-tags-in-place.mjs
           node scripts/test-upper-floors.mjs
           node scripts/test-first-sight.mjs
           node scripts/test-ground-colour.mjs

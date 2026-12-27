@@ -6,6 +6,7 @@
 import {orderAnswers,standing} from './BedOrders.js';
 import {callAnswers,heardFalseCall} from './GuardCalls.js';
 import {fatherNamed} from './Xiaoman.js';
+import {YELLOW} from './YellowTags.js';
 
 const m=(id,when,text)=>Object.freeze({id,when,text});
 const o=(id,...values)=>s=>values.includes(s.orders[id]);
@@ -22,6 +23,7 @@ export const MEMORIES=Object.freeze({
     m('lin-breath',o('o1','signed'),'「那十六次呼吸，我照你簽的抄進去了。我沒有進去看。」'),
     m('lin-truth',s=>s.truth('lin'),'「你上次拿得出東西，我才敢改口。這次你問，我就講。」')],
   security:[
+    m('wang-light',s=>!!s.run.evidence?.['tag:1f'],YELLOW.guard),
     m('wang-false',s=>heardFalseCall(s.run),'「有一通不是我打的。我打電話，第一句一定先講我是誰。」'),
     m('wang-picked',calls(['asked','told']),'「電話你有接。我在簿子上畫了一個圈：還在走。」'),
     m('wang-missed',calls(['missed']),'「我打過去沒有人接。我在樓梯口站了十分鐘，不敢上去。」'),

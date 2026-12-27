@@ -103,6 +103,8 @@ const SIGNS=[
   ['machines and labels on things',/^(829614649114------979422|院內資訊系統.*|123456789.*|CH0\d.*|席位.*|錄影.*|HR84.*|L|安|017.*|青嶺(病房感應卡|文史|值班感應卡|504|316).*|B-PANEL.*|夜間交班確認|1998夜班名冊.*|一般垃圾.*|青嶺茶房.*|失物暫存.*|遠距視力表.*|輪班|訪客簿.*|(院內留影)+|曝光中.*|鍋爐停用.*|今日餐點.*|福利社熱食.*|博愛座.*|入院須知.*|夜間窗口.*|急救第一步.*|今日演練.*|四樓護理站床頭呼叫盤.*|夜間急診.*|巡查山側.*|推床注意.*|IDENTITYARCHIVE.*|6)$/],
   ['the album pages of the story',/FRAMES/],
   ['a word for the dead at a small altar',/^(無名之靈|一路好走|夜巡平安)$/],
+  ['what he wrote on the yellow tags and what stands beside the things he mended: the slip itself, a card of the library desk, the strip on the machine that is to wait ten seconds, her outline on the tool board, her picture, his pencil beside the new switch, the paper round its wires, the camera of the hall at 01:38, the collar of his jacket, the red tag of the repair that was never done (YellowTags.js)',
+    /^(報修單吊聯.*修的人看過試過已閱|手寫資料不收。請送總務組印製。|說不出來的，先不要替他說。等十秒。|我的|整棟樓都會亮|紫的先接，那是備援。再來紅、黑、綠。|集滿五張|CAM0101:38|無名，不洗。|故障已閱)$/],
   ['a cabinet or hook says what is in it',/^(值班茶水|陪病茶水|辦公室茶櫃|行政留件|科秘書舊卷|院史索引|器材保養|護理站清潔布巾|儲藏室清點|展廊寄存|西端伸縮縫|東端風雨尺|山側值勤雨具|訪客簿留存|訪客寄傘處|連通口備毯|夜班外套|回放機檢修掛板|值班室衣鉤|值班室交接冊|工務線盤|交車單留存|舊案索引|檢修前室工具板|工務擦拭布|急救演練講義|急診備用毯)$/]
 ];
 // Lived-in corners of the duty rooms: supper, an exam, the shower, a drawing of a chest, a calendar.
@@ -125,7 +127,8 @@ for(const file of [...files('src/'),'index.html','style.css']){
   if(file==='src/story/NightPromises.js')text=text.replace('/小滿|車票|','/車票|');
   // 小滿 is number seventeen, who waits in the hall and asks for names (Xiaoman.js). She may be named there, at
   // the glass, and by the two who say who number seventeen is; her drawings, keepsakes and rules stay away.
-  if(/story\/Xiaoman\.js$|Glass(Visitor|Invitation)\.js$|ScareLibrary\.js$|DialoguePortrait\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
+  // Her father writes to her on the tags he left, so she is named in YellowTags.js as well, and nowhere else in what belongs to them.
+  if(/story\/(Xiaoman|YellowTags)\.js$|Glass(Visitor|Invitation)\.js$|ScareLibrary\.js$|DialoguePortrait\.js$|^style\.css$/.test(file))text=text.replaceAll('小滿','');
   if(file==='src/story/WitnessQuestions.js')text=text.replace('工務組的。小滿以前住過院','工務組的。').replace('家屬。小滿不知道','家屬。');
   for(const phrase of REMOVED){
     if(text.includes(phrase))fail(`${file}: 「${phrase}」 is back`);
