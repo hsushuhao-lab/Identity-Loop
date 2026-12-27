@@ -20,9 +20,10 @@ function check208(){
   finally{console.info=quiet;}
   const {zoneGroup,colliders}=zone;
   zoneGroup.updateMatrixWorld(true);
-  // The two wall runs either side of the 208 door, on the corridor line z = -3.5.
+  // The two wall runs either side of the 208 door, on the corridor line z = -3.5. The room stands wall to wall with the
+  // treatment room, so its front begins at their common wall.
   const [left,right]=colliders
-    .filter(box=>box.min.y===0&&box.max.y>3&&Math.abs((box.min.z+box.max.z)/2+3.5)<.01&&box.min.x>=9-.001&&box.max.x<=16+.001)
+    .filter(box=>box.min.y===0&&box.max.y>3&&Math.abs((box.min.z+box.max.z)/2+3.5)<.01&&box.min.x>=8.2-.001&&box.max.x<=16+.001)
     .sort((a,b)=>a.min.x-b.min.x);
   assert.ok(left&&right,'208 front wall must have a run on each side of the door');
   const frame=zoneGroup.getObjectByName('Doorway_12.5_-3.5');
@@ -30,7 +31,7 @@ function check208(){
   const [lintel,,jamb,,leaf]=frame.children.map(bounds);
   near(left.max.x,lintel.min.x,'208 wall and left jamb');
   near(right.min.x,lintel.max.x,'208 wall and right jamb');
-  near(left.min.x,9,'west edge');near(right.max.x,16,'east edge');
+  near(left.min.x,8.2,'west edge');near(right.max.x,16,'east edge');
   assert.ok(jamb.min.x-leaf.max.x>=1.35,'208 usable opening between leaf and opposite jamb');
   const sign=bounds(zoneGroup.children.find(child=>child.name==='Plaque_208_急診醫師診療研究室'));
   assert.ok(sign.max.x+.1<left.max.x&&sign.min.x>left.min.x,'208 plaque must clear the door');
