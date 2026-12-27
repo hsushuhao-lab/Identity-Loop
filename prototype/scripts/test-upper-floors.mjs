@@ -49,9 +49,9 @@ for(const id of [FIVE,SEVEN]){load(id);assert(![[bx0,-3],[bx0,-7],[bx1,-3],[bx1,
 
 // ---- every room, everything in it ---------------------------------------------------------------------------
 const wanted={[FIVE]:['board','chair','tag','schedule','check','vigil','rounds','visit'],[SEVEN]:['rules','night','gallery','stand']};let rooms=0,things=0;
-const NAMES={[FIVE]:['更衣間','手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎等候區','洗腎準備區','水處理室','洗腎報到處','會談室','器材室','被服間','家屬休息室'],[SEVEN]:['七樓配膳間','交誼廳','701 住房','702 住房','703 住房','佛堂','助浴室','洗衣間','照護練習室','露台花園','活動室','照服員值班室','家屬陪宿室']};
+const NAMES={[FIVE]:['更衣間','手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎等候區','洗腎準備區','水處理室','洗腎報到處','會談室','器材室','被服間','家屬休息室'],[SEVEN]:['七樓配膳間','交誼廳','701 住房','702 住房','703 住房','704 住房','助浴室','洗衣間','照護練習室','露台花園','活動室','照服員值班室','家屬陪宿室','佛堂']};
 // Small rooms with one door. Everything else has to have another way out: somebody is being hunted here.
-const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','照護練習室','會談室'];
+const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','704 住房','照護練習室','會談室'];
 for(const [zoneId,ids] of Object.entries(wanted)){
   const zone=load(zoneId),chairs=[];assert.deepEqual(zone.wingConflicts||[],[]);zone.zoneGroup.traverse(o=>{if(o.name==='Wing_TeaChair')chairs.push(o);}); // before the furniture is drawn together
  assert.deepEqual(zone.wings.map(w=>w.name),NAMES[zoneId]);
@@ -129,7 +129,7 @@ for(const text of [...strings(U.FINDS.map(({title,label,learn,pages})=>({title,l
   for(const name of names)assert(!text.includes(name),'a whole name in: '+text);assert.doesNotMatch(text,/任務|玩家|通關|支線|宿舍|寢室/);
   for(const line of text.split('\n'))if(line&&!/[{}]/.test(line)){assert([...line].length<=62,line);assert(doc.includes(line),'not in the document: '+line);}
 }
-const moments=['UpperMoments','FifthRooms','DialysisUnit','SeventhRooms'].map(n=>readFileSync(new URL(`../src/art/${n}.js`,import.meta.url),'utf8')).join('\n');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
+const moments=['UpperMoments','FifthRooms','DialysisUnit','SeventhRooms','SeventhDining','SeventhHall'].map(n=>readFileSync(new URL(`../src/art/${n}.js`,import.meta.url),'utf8')).join('\n');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
 // The residents have their own names: none of the staff's, none of the patients on the dialysis board.
 for(const n of Object.values(U.SURNAMES))assert(!names.some(name=>name.startsWith(n)),n+' is somebody else already');assert.equal(new Set(Object.values(U.SURNAMES)).size,4);
 const roles=['ZHANG','LI','ZHOU','CHEN'];assert.deepEqual(Object.keys(U.UPPER_TEXT.mine).sort(),[...roles].sort());

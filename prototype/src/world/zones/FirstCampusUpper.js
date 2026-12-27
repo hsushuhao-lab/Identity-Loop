@@ -5,6 +5,7 @@ import {PlanWalls} from '../shared/PlanArchitecture.js';
 import {SKELETON} from '../shared/FloorSkeleton.js';
 import {soundManager} from '../../audio/SoundManager.js';
 import {glideSound} from '../../audio/RoomSounds.js';
+import {GARDEN_WINDOWS} from '../../art/SeventhDining.js';
 export {SKELETON};
 
 /** Fifth and seventh floor of the first campus. What a visitor knows from every other floor is where it always
@@ -17,11 +18,11 @@ export {SKELETON};
                                                         with its light well; bedrooms behind it on a passage of
       +------------ back corridor -------------+        their own, wet rooms west, garden east:
       |recovery=ICU            |linen|weigh|water+------+        | 702 |hall| 703 |
-      | OR 2   | beds round    |stock|dialysis   |seats |   train|-701-|    |quiet|activity|guest|
+      | OR 2   | beds round    |stock|dialysis   |seats |   train|-701-|    | 704 |activity|guest|hall|
       | OR 1   | the post      |talk |hall, nurses' by  | laundry|  day room      |  terrace, vegetables
-      |prepare |[gowns]        |=====|desk       |window|    bath|  with the well |--[    ]--+
-      +--------+----[ICU]------+-----+--[  ]----[ ]-----+    +---+                +          |
-      | change [   foyer, lifts      ] reception [lounge|    |duty[ lifts         ]  pantry  |                 */
+      |prepare |[gowns]        |=====|desk       |window|    bath|  with the well |--[  windows  ]--+
+      +--------+----[ICU]------+-----+--[  ]----[ ]-----+    +---+                +             |
+      | change [   foyer, lifts      ] reception [lounge|    |duty[ lifts         ] pantry, tables |            */
 export class FirstCampusUpper {
   constructor(scene,gf,{floor=5}={}){
     Object.assign(this,{scene,gf,floor,campus:'first'});this.colliders=[];this.walkables=[];this.interactables=[];this.roomAreas=[];this.workstations=[];this.clinicalProps=[];this.accessDoors={};this.keyedDoors={};
@@ -69,12 +70,13 @@ export class FirstCampusUpper {
   home(walls){
     const {gf,zoneGroup:root}=this,W=-14.31,E=14.31,FAR=31.51;
     this.slab(-1.6,-21.6,.6,-12.12,gf.materials.floorWood);
-    walls.line('x',0,W-.11,-8);walls.line('x',0,7,16.42);walls.line('z',-8,-21.71,0);walls.line('z',7,-21.71,0);walls.line('x',-12.1,-8,7);walls.line('x',-21.71,-8.11,7.11);
+    walls.line('x',0,W-.11,-8);walls.line('x',0,7,FAR+.11);for(const [mid,long] of GARDEN_WINDOWS)walls.cut('x',0,mid,long);walls.line('z',-8,-21.71,0);walls.line('z',7,-21.71,0);walls.line('x',-12.1,-8,7);walls.line('x',-21.71,-8.11,7.11);
     walls.line('z',-1.71,-21.71,-12.1);walls.line('z',.71,-21.71,-12.1);walls.line('x',-16.71,-8,-1.71);walls.line('x',-16.71,.71,7);
-    // West: bath, laundry, practice room. East: activity room, the room for a guest, and before both the terrace.
+    // West: bath, laundry, practice room. East: activity room, the room for a guest, the Buddhist hall, and before them
+    // the terrace; the dining room looks out on it.
     walls.line('z',W,-15.91,.11);walls.line('x',-15.91,W-.11,-8);walls.line('x',-5.11,W,-8);walls.line('x',-10.41,W,-8);
-    walls.line('z',E,-15.91,-8.29);walls.line('z',21.71,-15.91,-8.29);walls.line('x',-15.91,7,21.82);walls.line('x',-8.29,7,FAR);
-    walls.build();
+    walls.line('z',E,-15.91,-8.29);walls.line('z',21.71,-15.91,-8.29);walls.line('x',-15.91,7,FAR+.11);walls.line('z',FAR,-15.91,-8.18);walls.line('x',-8.29,7,FAR);
+    walls.build();for(const [mid,long] of GARDEN_WINDOWS)this.windowIn('x',0,mid-long/2,mid+long/2,{sill:1.06,head:2.3});
     for(const [x,z,turned] of [[-3.8,1],[4.4,1],[-.5,-14.4,true],[-.5,-19,true]])gf.buildCeilingLight(root,x,3.15,z,.7,8,0xffe9c4,turned);
   }
   setWardGateClosed(v){this.wardDoor?.setClosed(v);this.wardGateClosed=v;}
