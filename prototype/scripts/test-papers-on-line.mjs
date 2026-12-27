@@ -17,7 +17,7 @@ const {FPSController}=await import('../src/player/FPSController.js');
 // light: a lamp, nothing to read. paper: everything else, and at most six of those a floor.
 const MOST_PAPERS=6;
 const PAPERS={
-  first_campus_1f:{'1F_INFO_MAP':'way',X17_ticket:'thread','1F_PLAY_BOOK':'thread','1F_RECORDS_INDEX':'evidence',X1_LOST:'lock',FOUND_ITEM_first_campus_1f:'thread',OPD_NIGHT_DISPENSER:'thread',X1_RADIO:'thread','call:desk':'thread','call:bag':'thread',
+  first_campus_1f:{'1F_INFO_MAP':'way',X17_ticket:'thread','1F_RECORDS_INDEX':'evidence',X1_LOST:'lock',FOUND_ITEM_first_campus_1f:'thread',OPD_NIGHT_DISPENSER:'thread',X1_RADIO:'thread','call:desk':'thread','call:bag':'thread',
     '1F_DOCTOR_ROSTER':'paper','1F_SHOP_TAB':'paper','1F_BLANK_LAMP':'paper','1F_PRAYER_BOOK':'paper',X1_OPERATOR:'paper',X1_REPLY:'paper'},
   first_campus_2f:{WING_2F_WRISTBAND:'evidence',X17_photo:'thread',X2_KEYS:'lock',X2_LAMP:'light','call:first_campus_2f':'thread',
     WING_2F_FILM:'paper',WING_2F_FILMLOG:'paper',WING_2F_QUEUE:'paper',ERA_POSTER_poster_08_er_jane_doe_triage:'paper',X2_NAMELESS:'paper'},

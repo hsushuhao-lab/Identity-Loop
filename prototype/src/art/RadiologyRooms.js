@@ -59,7 +59,6 @@ export const filmJacket=s=>{s.of('plain');s.box(0,0,0,.044,.40,.34,0xc9b27a);s.o
 const lightTable=s=>{
   s.of('metal');for(const x of [-.62,.62])for(const z of [-.27,.27])s.box(x,.40,z,.04,.80,.04,iron);s.box(0,.26,0,1.24,.02,.52,steel);
   s.of('wood');s.rounded(0,.83,0,1.40,.07,.66,.014,oak);s.of('lamp');s.box(-.24,.868,.0,.72,.006,.44,0xcfe0d8);
-  s.of('plain');for(const [x,z,r] of [[-.42,.02,.05],[-.12,-.03,-.10]]){s.box(x,.8725,z,.25,.002,.31,0x1b2b29,0,r);s.box(x,.874,z,.15,.001,.22,0x577370,0,r);}
   s.of('metal');s.ring(-.20,.892,.15,.040,.007,chrome,H);s.tube([[-.16,.892,.15],[-.06,.880,.19]],.007,walnut,1);
   s.of('plain');for(let i=0;i<5;i++)s.box(-.30,.285+i*.014,0,.44,.012,.36,[0xb79f6d,0xc2ac7c][i%2],0,.04*i);s.of();
 };

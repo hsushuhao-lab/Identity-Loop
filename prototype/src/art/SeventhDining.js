@@ -33,7 +33,7 @@ const servingCounter=(w=4)=>s=>{
   s.of('plain');for(let i=0;i<7;i++)s.rounded(w/2-.42,.942+i*.018,-.02,.46,.014,.34,.006,i%2?0x8a9c8c:0x9caa98);for(let k=0;k<4;k++)bowl(s,w/2-.92,.933+k*.026,-.06,k%2?0xb9c3bb:0xc9b99a);
   s.of('metal');s.cylinder(w/2-.90,1.00,.17,.045,.042,.13,0x8d958e,0,0,14);s.of('wood');for(let i=0;i<11;i++)s.cylinder(w/2-.90+.022*sin(i*2),1.07,.17+.022*cos(i*2),.0028,.0028,.20,0x8a6236,.06*(i%3-1),.05*(i%4-1.5),4);s.of('cloth');s.rounded(w/2-1.16,.945,.14,.20,.022,.14,.008,0x8fa39a);s.of();
 };
-/** The round table for all of them. What stands on the turning plate is a piece of its own. */
+/** The round table for all of them. The turning plate with the seven bowls stands on it (YellowTag.js). */
 const greatTable=s=>{
   s.of('wood');s.cylinder(0,.715,0,.98,.98,.04,TEAK,0,0,44);s.cylinder(0,.66,0,.80,.86,.07,DEEP,0,0,36);s.lathe(0,0,0,[[.46,0],[.44,.04],[.14,.12],[.10,.30],[.13,.52],[.34,.63]],DEEP,undefined,22);
   s.of('cloth');s.cylinder(0,.738,0,1.0,1.0,.008,0x8d3b30,0,0,44);s.lathe(0,0,0,[[1.0,.742],[1.012,.70],[1.02,.60]],0x8d3b30,(x,y,z)=>.80+.20*Math.abs(sin(Math.atan2(z,x)*11)),44);s.lathe(0,0,0,[[1.02,.62],[1.024,.60]],0xb39245,undefined,28);
@@ -43,13 +43,6 @@ const greatTable=s=>{
   }s.of();
 };
 /** The plate that turns: a fish somebody has started, greens, a pot of soup, and one bowl nobody has touched. */
-const turning=s=>{
-  s.of('metal');s.cylinder(0,.758,0,.16,.20,.030,brass,0,0,24);s.of('plain');s.cylinder(0,.782,0,.52,.52,.014,0x7f9a94,0,0,44);s.of('metal');s.ring(0,.782,0,.52,.008,chrome,H);
-  s.of('paint');s.lathe(-.22,.790,-.16,[[.10,0],[.17,.014],[.19,.030],[.17,.026],[.09,.010],[0,.010]],0xc3c0b0,undefined,22);s.of('plain');s.oval(-.22,.812,-.16,.125,.022,.046,0x6f7a78);s.oval(-.11,.812,-.16,.030,.024,.030,0x5f6a68);s.of('leaf');for(let i=0;i<4;i++)s.blade(-.30+i*.05,.832,-.16,.07,.03,i*1.3,.1,.2,0x5b7a4c,2);
-  s.of('paint');s.lathe(.20,.790,-.22,[[.07,0],[.12,.02],[.13,.045],[.115,.040],[.06,.012],[0,.012]],0xb9c3bb,undefined,20);s.of('leaf');for(let i=0;i<9;i++)s.blade(.20,.812,-.22,.10,.05,i*.7,.35,.5,i%2?0x4f6d42:0x68835a,2);
-  s.of('metal');s.lathe(-.12,.790,.20,[[.11,0],[.13,.02],[.13,.12],[.14,.128],[.12,.126],[.115,.03],[0,.02]],0x9aa29b,undefined,22);s.of('plain');s.cylinder(-.12,.898,.20,.118,.118,.004,0xa9925c,0,0,20);s.of('metal');s.tube([[-.06,.90,.20],[.04,.99,.20],[.08,1.03,.21]],.007,chrome,6);
-  bowl(s,.22,.790,.32,0xe0dccb);s.of('plain');s.box(.22,.792,.455,.075,.0016,.05,white,0,.1);s.of();
-};
 /** For two or three, by the window: a cloth, the salt, cups turned over for the morning. */
 const smallTable=(seed=0)=>s=>{
   s.of('wood');s.cylinder(0,.71,0,.54,.54,.035,TEAK,0,0,28);s.lathe(0,0,0,[[.26,0],[.25,.03],[.06,.10],[.05,.62],[.20,.69]],DEEP,undefined,14);s.of('cloth');s.cylinder(0,.733,0,.57,.57,.008,seed%2?0x8f9a86:0xb09a7a,0,0,28);s.lathe(0,0,0,[[.57,.737],[.578,.70],[.585,.60]],seed%2?0x8f9a86:0xb09a7a,(x,y,z)=>.80+.20*Math.abs(sin(Math.atan2(z,x)*7)),28);
@@ -137,9 +130,7 @@ export function pantryRoom(zone){
 /** What answers in it (RoomMoments.js). */
 export const diningMoments=({piece,glow,lit,ramp},S)=>({
   '7f_pantry'(w,m){
-    const pot=w.group.getObjectByName('Seventh_RiceCooker'),table=w.group.getObjectByName('Seventh_GreatTable');if(!pot||!table)return;const lamp=glow(pot,'pot-lamp',40,24,c=>{c.fillStyle='#ff8a3c';c.fillRect(0,0,40,24);},.050,.026,0,.098,.1765),key=piece(pot,'pot-key',s=>{s.of('rubber');s.rounded(0,0,0,.044,.020,.016,.005,0x1b201e);s.of();},0,.052,.186);
+    const pot=w.group.getObjectByName('Seventh_RiceCooker');if(!pot)return;const lamp=glow(pot,'pot-lamp',40,24,c=>{c.fillStyle='#ff8a3c';c.fillRect(0,0,40,24);},.050,.026,0,.098,.1765),key=piece(pot,'pot-key',s=>{s.of('rubber');s.rounded(0,0,0,.044,.020,.016,.005,0x1b201e);s.of();},0,.052,.186);
     m.add(pot,{id:'HOME_RICE',label:'看看電鍋的燈',long:6.4,hold:2.2,when:1.7,say:['鍵自己跳上來，燈換到保溫。飯盛了七碗，住這裡的只有六位。','又跳了一次。第七碗沒有湯匙，旁邊壓著一張白卡。'],sound:(s,p)=>{S.clickSound(s,p);S.knockSound(s,p,[.5],240);},play:t=>{key.position.y=.052+.020*(ramp(t,.45,.55)-ramp(t,5.4,6.0));lit(lamp,(t>.55?1:0)*(1-ramp(t,5.0,6.2)));}});
-    const plate=piece(table,'turning-plate',turning,0,0,0);
-    m.add(table,{id:'HOME_TABLE',label:'轉一下圓桌的轉盤',long:7.4,hold:2.6,when:4.6,say:['轉盤慢慢停下來。那只空碗，停在沒有名條的椅子前面。','再轉一次，還是停在那裡。六張椅子有名條，這一張沒有。'],sound:(s,p)=>S.slideSound(s,p,3.8),play:t=>{plate.rotation.y=t>0&&t<7.4?P*4*(1-(1-Math.min(1,t/4.6))**2.4):0;}});
   }
 });

@@ -10,11 +10,12 @@ const say=console.log;console.log=console.info=console.warn=()=>{};
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{TAG_PLACES}=await import('../src/art/TagPlaces.js'),{showWings}=await import('../src/world/shared/FloorWings.js');
 const {STOPS,YELLOW,looseWindow,stopById}=await import('../src/story/YellowTags.js'),{IdentityManager}=await import('../src/core/IdentityManager.js');
 const LIFT={first_campus_1f:[-8,13.5],first_campus_2f:[-8,9],first_campus_3f:[-8,9],first_campus_4f:[0,7.5],first_campus_5f:[0,7.5],first_campus_7f:[0,7.5],first_campus_8f:[-11,11],second_campus_1f:[72,7.5],second_campus_2f:[72,10],second_campus_5f:[72,7.5]};
-const V=THREE.Vector3,s=.25,key=(i,j)=>i+','+j,waiting=[];let stops=0,things=0;
+const V=THREE.Vector3,s=.25,key=(i,j)=>i+','+j; let stops=0,things=0;
+const only=process.argv[2]?.split(',');for(const id of only||[])assert(TAG_PLACES[id],id+' is no floor of the tags');
 for(const [zoneId,lines] of Object.entries(TAG_PLACES)){
-  if(process.argv[2]&&process.argv[2]!==zoneId)continue;
+  if(only&&!only.includes(zoneId))continue;
   const item=STOPS.find(other=>other.zone===zoneId);assert(item,zoneId+' is no floor of the tags');
-  if(!lines.length){waiting.push(item.floor);continue;}
+  assert(lines.length,item.floor+' has no place yet');
   const camera=new THREE.PerspectiveCamera(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),camera,controller),zone=router.loadZone(zoneId),room=zone.yellow;
   assert(lines.some(([id])=>id===item.id),`${item.floor}: the tag itself has no place`);zone.zoneGroup.updateMatrixWorld(true);
   const door=o=>{o.setClosed?.(false);};for(const o of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])door(o);
@@ -42,4 +43,4 @@ for(const [zoneId,lines] of Object.entries(TAG_PLACES)){
   let lamps=0;zone.zoneGroup.traverse(o=>{if(o.isPointLight)lamps++;});assert(lamps<=12,`${item.floor} has ${lamps} lamps`);
   for(const id of room.objects.keys())assert.equal(zone.interactables.filter(o=>(o.userData||o).id===id).length,1,item.floor+': '+id+' is there twice');stops++;
 }
-say(`PASS ${stops} floors, ${things} things in their places${waiting.length?'; no place yet: '+waiting.join('、'):''}`);process.exit(0);
+say(`PASS ${stops} floors, ${things} things in their places`);process.exit(0);

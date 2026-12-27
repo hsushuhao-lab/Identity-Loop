@@ -6,6 +6,7 @@ import * as K from './WingKit.js';
 import {beast} from './ClinicKit.js';
 import {nightPane,paneFrame} from './UpperParts.js';
 import {aged,pen} from './FittedPieces.js';
+import {YELLOW} from '../story/YellowTags.js';
 
 const H=Math.PI/2,P=Math.PI,{sin,cos}=Math,loose={solid:false},{words,printed}=K,{walnut,oak,brass,steel,chrome,iron,cream,white,dark}=K.C;
 const rnd=n=>{const v=sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v);};
@@ -173,9 +174,7 @@ export function playRoom(zone){
       w.paper(porch(),1.9,1.07,x2-.022,1.72,-9.95,-H,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('sash-1.9-1.07',paneFrame(1.9,1.07),x2-.024,-9.95,-H,{y:1.72,solid:false});
       w.put('armchair-play',s=>K.armchair(s,0x6a5a3c),-3.98,-11.78,-H+.3);w.put('play-lamp',floorLamp,-3.70,-11.12);
       w.put('play-signin',signIn,-10.55,z2-.24,P,{name:'Wing_SignIn'});
-      w.paper(page(),.34,.24,-10.55,.905,z2-.262,P,{pitch:-1.30,name:'Wing_SignInPage',data:{id:'1F_PLAY_BOOK',type:'archive_document',label:'翻看遊戲室的簽到簿',documentTitle:'兒童遊戲室　／　簽到簿',
-        pages:['一行一個孩子：幾點進來、在等誰、誰來接走。大人的簽名各式各樣，都在。\n\n十月十二日最後一行沒有寫名字，只寫號碼：017。20:15，等爸爸。',
-          '「誰來接走」那一格是空的。\n\n旁邊有大人的字：「九點要關門了，她說再等一下。燈先不要關。」']}});
+      w.paper(page(),.34,.24,-10.55,.905,z2-.262,P,{pitch:-1.30,name:'Wing_SignInPage',data:{id:'1F_PLAY_BOOK'}});
       w.paper(notice(),.72,.34,-10.55,1.55,z2-.012,P,{name:'WingPaper_Play'});
       w.put('play-pegs',pegs,-4.46,z2-.004,P,loose);
       for(const [i,[x,z]] of [[-11.6,-12.3],[-7.0,-11.8],[-9.2,-10.6]].entries())w.put('play-mobile-'+i,mobile(i),x,z,i*.7,loose);
@@ -206,7 +205,7 @@ export const playMoments=({piece,glow,lit,ramp,swell},S)=>({
     m.add(cord,{id:'PLAY_THEATRE',label:'拉一下紙劇場的繩子',long:9,hold:4.2,when:3.6,say:['大的紙人走到一半就停住。小的那個一直在等，沒有人叫她的名字。','又演一次。大的還是只走到一半。燈暗了，小的沒有走。'],sound:(s,p)=>{S.clickSound(s,p);S.slideSound(s,p,2.8);},
       play:t=>{const come=ramp(t,.5,3.4)-ramp(t,6.4,8.4);big.position.x=tx+.62-.52*come;big.position.y=.94+.012*Math.abs(Math.sin(come*14));small.rotation.z=.10*Math.sin(t*3.2)*swell(t,1,1.6,5.4,6.2);lit(warm,swell(t,.1,.5,5.4,6.6)*.9);}});
     const [hx,hz]=PLAY.horse,pony=piece(w.group,'play-horse',horse,hx,0,hz,H+.5);pony.rotation.order='YXZ';w.solid(hx,hz,.80,.62,.9);
-    m.add(pony,{id:'PLAY_HORSE',label:'扶一下木馬',long:6.5,hold:1.2,when:2.2,say:['木馬自己又搖了幾下才停。座墊上貼著一張號碼：017。','它記得有人坐過的重量。號碼貼得很用力，撕不下來。'],sound:(s,p)=>S.knockSound(s,p,[.3,1.1,1.95,2.85,3.8],96),
+    m.add(pony,{id:'PLAY_HORSE',label:'扶一下木馬',long:6.5,hold:1.2,when:2.2,say:[...YELLOW.horse],sound:(s,p)=>S.knockSound(s,p,[.3,1.1,1.95,2.85,3.8],96),
       play:t=>{const a=.15*Math.sin(t*3.6)*(1-ramp(t,.6,6.2))*ramp(t,0,.25);pony.rotation.x=a;pony.position.y=.0+.035*Math.abs(a);}});
   }
 });
