@@ -32,11 +32,15 @@ try{
     assert.equal(await page.locator('button[data-floor*="6f"]').count(),0);
     assert.match(await page.locator('button[data-floor="first_campus_5f"]').innerText(),/5F[\s\S]*手術・加護・洗腎/);assert.match(await page.locator('button[data-floor="first_campus_7f"]').innerText(),/7F[\s\S]*老人安養中心/);await page.screenshot({path:`${out}/lift-${mobile?'phone':'desk'}.png`});await page.keyboard.press('Escape');
     await lift('first_campus_5f');await page.screenshot({path:`${out}/five-${mobile?'phone':'desk'}.png`});
-    // Gate, then one door to each department: shut until it is pressed, and one can walk through afterwards.
+    // One door to each department on the lift hall: shut until it is pressed, and one can walk through afterwards.
     const shutAt=(x,z)=>page.evaluate(([x,z])=>window.__storyQA.controller.checkCollision(x,z),[x,z]);
-    for(const [door,x,z] of [['fifth_gate',0,2],['icu_door',0,0],['theatre_door',-7,.8]]){assert(await shutAt(x,z),door+' stands open');await free();await use(door+'_leaf_-1');await page.waitForFunction(([x,z])=>!window.__storyQA.controller.checkCollision(x,z),[x,z]);}
-    assert.equal(await shutAt(9.7,0),false,'dialysis is open to whoever waits');
-    for(const [name,x,z,tx,tz] of [['theatre',-7.6,.8,-13,-1.6],['icu',0,-3.6,.4,-10],['dialysis',9.7,-.9,12,-9]]){await page.evaluate(([x,z,tx,tz])=>{const q=window.__storyQA,c=q.controller;c.teleport(x,1.7,z,Math.atan2(x-tx,z-tz));},[x,z,tx,tz]);assert.equal(await shutAt(x,z),false,name);await page.waitForTimeout(400);await page.screenshot({path:`${out}/five-${name}-${mobile?'phone':'desk'}.png`});}
+    for(const [door,x,z] of [['icu_door',0,0],['theatre_door',-8,6]]){assert(await shutAt(x,z),door+' stands open');await free();await use(door+'_leaf_-1');await page.waitForFunction(([x,z])=>!window.__storyQA.controller.checkCollision(x,z),[x,z]);}
+    for(const [x,z] of [[8.1,5.25],[14.2,0],[12.2,-1.2],[7,-1.2]])assert.equal(await shutAt(x,z),false,`dialysis is open to whoever waits, and from there the way to the beds: ${x},${z}`);
+    // The electric one between recovery and the beds needs no finger: one comes near, and it opens; one goes, and it shuts.
+    assert(await shutAt(-6.2,-16.8),'the electric door stands open');await free();
+    await page.evaluate(()=>window.__storyQA.controller.teleport(-7.4,1.7,-16.8,-Math.PI/2));await page.waitForFunction(()=>!window.__storyQA.controller.checkCollision(-6.2,-16.8));await page.waitForTimeout(900);await page.screenshot({path:`${out}/five-electric-${mobile?'phone':'desk'}.png`});
+    await page.evaluate(()=>window.__storyQA.controller.teleport(-2.6,1.7,-16.8,Math.PI/2));await page.waitForFunction(()=>window.__storyQA.controller.checkCollision(-6.2,-16.8));
+    for(const [name,x,z,tx,tz] of [['change',-9.2,6,-13.4,4],['theatre',-11.6,1.2,-9,-3],['icu',0,-3.6,.4,-10],['reception',9.2,5.2,14.4,1],['dialysis',14.2,-.9,16.5,-9]]){await page.evaluate(([x,z,tx,tz])=>{const q=window.__storyQA,c=q.controller;c.teleport(x,1.7,z,Math.atan2(x-tx,z-tz));},[x,z,tx,tz]);assert.equal(await shutAt(x,z),false,name);await page.waitForTimeout(400);await page.screenshot({path:`${out}/five-${name}-${mobile?'phone':'desk'}.png`});}
     for(const id of ['BOARD','CHAIR','TAG']){await free();await use('UPPER_'+id);await page.locator('#archive-modal.active').waitFor();await closePaper();}
     await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);await listen();
     assert((await evidence()).includes('upper:together'),'the three do not come to anything: '+await evidence());

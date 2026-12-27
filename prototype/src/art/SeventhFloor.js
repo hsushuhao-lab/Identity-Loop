@@ -1,7 +1,8 @@
-// SeventhFloor.js - the home for old people on the seventh floor. From the lifts one walks straight into the day
-// room; four chairs in front of the light well face the door. The bedrooms, two beds each, lie behind it on a
+// SeventhFloor.js - the home for old people on the seventh floor. Nothing is shut here: from the lifts one is in the
+// day room already; four chairs in front of the light well face whoever comes. The bedrooms, two beds each, lie behind it on a
 // passage of their own with the quiet room; bath, laundry and practice room west, garden and activity room east,
-// each group joined behind so that there is a second way out. The walls stand already
+// each group joined behind so that there is a second way out. Left and right of the lifts, where the ward has its
+// duty room and its pantry, the home has them too (SeventhRooms.js). The walls stand already
 // (world/zones/FirstCampusUpper.js); what can be read, and the four name cards, are in story/UpperFloors.js.
 import {addWing} from '../world/shared/FloorWings.js';
 import {written,aged,pen} from './FittedPieces.js';
@@ -14,11 +15,12 @@ import {register} from './IcuKit.js';
 import {sky} from './ActivityRooms.js';
 import {BED_SIGNS,UPPER_TEXT} from '../story/UpperFloors.js';
 import {ALL,board,hang,loose,nightPane,on,paneFrame,plate,read,stand,whiteboard} from './UpperParts.js';
+import {dutyRoom,guestRoom,pantryRoom,vegetableGarden} from './SeventhRooms.js';
 
 const H=Math.PI/2,P=Math.PI,{words}=K;
 const DADO=0x7a6248,DOOR=0x4a3528,INK='#5b4632';
-/** Seen from the cross corridor through its windows. */
-const LOBBY=[-7,-.1,12,2.1];
+/** The day room is seen from the whole of the lift hall. */
+const LOBBY=[-8,-.1,8,10];
 export const WELL=Object.freeze([-2.4,-9.6,1.4,-6.4]);
 const bed=id=>({id:'UPPER_BED_'+id,type:'upper_bed',bed:id,label:BED_SIGNS[id].label});
 
@@ -60,9 +62,10 @@ function place(w,x,north,{tone,what='',seed,id,card=true}){
 }
 
 export function seventhFloor(zone){
+  pantryRoom(zone);
   // ---- the day room -------------------------------------------------------------------------------------------
-  addWing(zone,{id:'7f_day',name:'交誼廳',rect:[-7.89,-11.99,6.89,-.11],shared:ALL,through:LOBBY,floor:'floor',dado:DADO,casing:DOOR,
-    openings:[{axis:'x',at:0,center:0,width:3.2},{axis:'x',at:-12.1,center:-.5,width:2,sign:{title:'交誼廳',width:1.5}}],sign:{title:'交誼廳',width:1.8},point:[0,1.7,-2.6],tubeColor:0xffe9c4,
+  addWing(zone,{id:'7f_day',name:'交誼廳',rect:[-7.89,-11.99,6.89,0],shared:['north','west','east'],free:['south'],through:LOBBY,floor:'floor',dado:DADO,casing:DOOR,
+    openings:[{axis:'x',at:0,center:-.5,width:14.7},{axis:'x',at:-12.1,center:-.5,width:2,sign:{title:'交誼廳',width:1.5}}],point:[0,1.7,-2.6],tubeColor:0xffe9c4,
     lamps:[{x:-4.6,z:-4.6,color:0xffd9a4,power:17,reach:10,y:2.6},{x:3.6,z:-6.2,color:0xffdcae,power:15,reach:9.5,y:2.6}],tubes:[[-5.0,-3.4],[-5.0,-9.0],[3.8,-5.2],[3.8,-10.4]],
     cells:[[-8,-6,-.5,0],[-.5,-6,7,0],[-8,-12.1,-.5,-6],[-.5,-12.1,7,-6]],
     furnish(w){
@@ -86,7 +89,7 @@ export function seventhFloor(zone){
       w.put('bookcase-7',s=>K.bookcase(s,1.8,false,5),-2.75,-11.80);w.put('sink-unit-18',s=>K.sinkUnit(s,1.8),2.35,-11.70);w.put('fridge',K.fridge,3.85,-11.62);w.paper(birthdays(),1.14,.72,-5.6,1.62,-11.975,0,{name:'Upper_Birthdays'});
       w.paper(calendar(),.36,.50,6.875,1.62,-6.3,-H);w.paper(picture(1),.62,.44,-7.875,1.68,-6.1,H);w.paper(picture(3),.62,.44,-7.875,1.68,-9.7,H);
       for(const [z,l] of [[-5.75,2.0],[-9.45,1.8]])w.put('hand-rail-'+l,s=>E.handRail(s,l),-7.885,z,H,loose);for(const [z,l] of [[-7.6,2.6]])w.put('hand-rail-'+l,s=>E.handRail(s,l),6.885,z,-H,loose);
-      w.put('walker-a',E.walker(0x5f7a73),-7.55,-9.1,H);w.put('walker-b',E.walker(0x7a5a5a),-7.55,-5.35,H);w.put('plant-tall-7',K.plantTall('monstera',3),6.35,-8.75);w.put('plant-tall-7b',K.plantTall('money',6),-7.1,-.68);w.put('fish-tank',E.fishTank,-2.55,-.38,P);w.put('rug-tea',E.rug(4.2,1.9),-.5,-5.15,0,{solid:false,name:'Upper_Rug_floor'});w.put('rug-tv',E.rug(2.6,2.5,0x55604a),-6.1,-1.75,0,{solid:false,name:'Upper_Rug_floor'});for(const [x,z] of [[-5.2,-6.4],[4.1,-5.9]])w.put('ceiling-fan',E.ceilingFan,x,z,0,loose);w.put('coat-stand',K.coatStand,2.3,-.62);
+      w.put('walker-a',E.walker(0x5f7a73),-7.55,-9.1,H);w.put('walker-b',E.walker(0x7a5a5a),-7.55,-5.35,H);w.put('plant-tall-7',K.plantTall('monstera',3),6.35,-8.75);w.put('plant-tall-7b',K.plantTall('money',6),-7.4,-.42);w.put('rug-tea',E.rug(4.2,1.9),-.5,-5.15,0,{solid:false,name:'Upper_Rug_floor'});w.put('rug-tv',E.rug(2.6,2.5,0x55604a),-6.1,-1.75,0,{solid:false,name:'Upper_Rug_floor'});for(const [x,z] of [[-5.2,-6.4],[4.1,-5.9]])w.put('ceiling-fan',E.ceilingFan,x,z,0,loose);w.put('coat-stand',K.coatStand,2.3,-.62);
     }});
 
   // ---- the bedrooms and the quiet room --------------------------------------------------------------------------
@@ -126,11 +129,11 @@ export function seventhFloor(zone){
     }});
 
   // ---- west: bath, laundry, practice --------------------------------------------------------------------------------
-  addWing(zone,{id:'7f_bath',name:'助浴室',rect:[-14.2,-5,-8.11,-.11],shared:ALL,parent:'7f_day',through:[-14.3,-10.4,-8,-5],dado:null,casing:DOOR,
+  addWing(zone,{id:'7f_bath',name:'助浴室',rect:[-14.2,-5,-8.11,-.11],shared:ALL,parent:'7f_day',through:[[-14.3,-10.4,-8,-5],[-14,.1,-8,10]],dado:null,casing:DOOR,
     openings:[{axis:'z',at:-8,center:-3.85,width:1.4}],sign:{title:'助浴室',width:1.4},point:[-9.4,1.7,-3.7],
     lamps:[{x:-11.4,z:-2.4,color:0xd6e6e2,power:14,reach:8}],tubes:[[-11.4,-2.6]],
     furnish(w){
-      for(const [z,l] of [[-2.55,4.7]])w.put('tiled-'+l,s=>E.tiledWall(s,l),-14.195,z,H,loose);w.put('tiled-60',s=>E.tiledWall(s,6.0),-11.16,-.115,P,loose);
+      for(const [z,l] of [[-2.55,4.7]])w.put('tiled-'+l,s=>E.tiledWall(s,l),-14.195,z,H,loose);w.put('tiled-30',s=>E.tiledWall(s,3.0),-12.66,-.115,P,loose);w.put('tiled-14',s=>E.tiledWall(s,1.4),-8.86,-.115,P,loose);
       w.put('high-tub',E.highTub,-12.3,-1.75);w.put('curtain-bath',s=>K.curtain(s,1.1,2.6,0xa9b8b0),-12.1,-2.85,0,loose);
       w.put('shower-chair',E.showerChair,-9.0,-.75,P);w.put('curtain-shower',s=>K.curtain(s,.7,1.5,0xa9b8b0),-9.0,-1.45,P,loose);w.put('grab-rail',s=>E.grabRail(s,.7),-9.0,-.13,P,loose);w.put('shower-head',s=>{s.of('metal');s.tube([[0,1.05,.01],[0,1.06,.06],[.02,1.45,.05],[0,1.95,.03],[0,2.02,.12]],.010,0xa9b1ab,14);s.cylinder(0,2.0,.14,.05,.03,.03,0xa9b1ab,.4);for(const e of [-1,1])s.cylinder(e*.07,1.05,.04,.022,.022,.04,0xa9b1ab,H);s.of();},-8.6,-.13,P,loose);
       w.put('sink-unit-20',s=>K.sinkUnit(s,2.0),-10.45,-4.72);w.paper(mirror(560,220),1.9,.62,-10.45,1.82,-4.985,0,{name:'Upper_BathMirror'});w.put('towel-shelf',s=>K.stockShelf(s,1.5),-13.95,-4.1,H);w.put('bins',bins,-8.4,-2.45,-H);
@@ -153,11 +156,12 @@ export function seventhFloor(zone){
     }});
 
   // ---- east: garden, activity room ------------------------------------------------------------------------------------
-  addWing(zone,{id:'7f_terrace',name:'露台花園',rect:[7.11,-8.18,14.2,-.11],shared:['north','south','west'],parent:'7f_day',through:[7,-15.9,14.3,-8.2],parapet:['east'],sky:sky(),dado:null,casing:DOOR,
+  // Garden first, then the vegetables, as far as the building goes.
+  addWing(zone,{id:'7f_terrace',name:'露台花園',rect:[7.11,-8.18,31.4,-.11],shared:['north','south','west'],parent:'7f_day',through:[[7,-15.9,21.7,-8.2],[8.4,.1,16.2,10.7]],parapet:[['south',16.42,31.62],'east'],sky:sky(),mass:[[-14.3,-21.7,16.35,10.85],[14.3,-15.9,21.75,-8.2]],beside:[['z',16.435,.12,10.91]],dado:null,casing:DOOR,
     openings:[{axis:'z',at:7,center:-5.0,width:1.5},{axis:'x',at:0,center:10.3,width:1.5,sign:{title:'露台花園',width:1.5}}],sign:{title:'露台花園',width:1.5},point:[8.4,1.7,-5],
-    lamps:[{x:9.0,z:-4.6,y:2.4,color:0xb8cfe0,power:12,reach:9.5}],borrow:['7f_702'],
+    lamps:[{x:9.0,z:-4.6,y:2.4,color:0xb8cfe0,power:12,reach:9.5},{x:25.2,z:-6.2,y:2.3,color:0xffdca0,power:13,reach:10}],borrow:['7f_702','7f_bath'],cells:[[7,-8.3,14.6,0],[14.6,-8.3,22,0],[22,-8.3,31.6,0]],
     furnish(w){
-      w.put('planter-22',s=>K.planterBox(s,2.2),13.85,-2.3,-H);w.put('planter-22',s=>K.planterBox(s,2.2),13.85,-5.9,-H);w.put('planter-18',s=>K.planterBox(s,1.8),7.45,-1.75,H);w.put('garden-bench',gardenBench,9.0,-7.78);w.put('plant-tall-g1',K.plantTall('monstera',9),13.75,-7.65);w.put('plant-tall-g2',K.plantTall('money',11),13.62,-.68);
+      vegetableGarden(w);w.put('planter-18',s=>K.planterBox(s,1.8),7.45,-1.75,H);w.put('garden-bench',gardenBench,9.0,-7.78);w.put('plant-tall-g1',K.plantTall('monstera',9),10.85,-7.68);w.put('plant-tall-g2',K.plantTall('money',11),12.9,-.62);
       w.put('sheet-line-2',s=>U.sheetLine(s,3.0,2),11.0,-3.55,0,{solid:false,name:'Upper_SheetLine'});w.put('sheet-line-3',s=>U.sheetLine(s,3.0,3),11.0,-5.0,0,{solid:false,name:'Upper_SheetLine'});for(const z of [-3.55,-5.0])for(const e of [-1,1])w.solid(11.0+e*1.62,z,.14,.14,2.0);
       w.put('loop-path',s=>{s.of('paint');const ring=(x,z,l,d)=>s.box(x,.004,z,l,.003,d,0x9c8450);ring(11,-1.75,4.4,.07);ring(11,-6.8,4.4,.07);ring(8.8,-4.27,.07,5.05);ring(13.2,-4.27,.07,5.05);for(const [x,z,a] of [[10,-1.75,0],[13.2,-3.2,H],[12,-6.8,P],[8.8,-5.4,-H]]){s.box(x+.06*Math.cos(a)+.05*Math.sin(a),.005,z-.06*Math.sin(a)+.05*Math.cos(a),.22,.003,.05,0xb9a26a,0,a-.6);s.box(x+.06*Math.cos(a)-.05*Math.sin(a),.005,z-.06*Math.sin(a)-.05*Math.cos(a),.22,.003,.05,0xb9a26a,0,a+.6);}s.of();},0,0,0,{solid:false,name:'Upper_LoopPath_floor'});
       w.paper(board('散步道','跟著線走，一圈四十步。\n走完會回到原來的地方。',INK),.86,.41,7.125,1.62,-7.35,H);
@@ -172,15 +176,21 @@ export function seventhFloor(zone){
       w.paper(whiteboard('本週活動',[['一','剪紙花'],['二','慶生會　（評鑑，改期）','cut'],['三','唱歌'],['四','點名遊戲　盧老師','late'],['五','家屬探訪']],INK),1.9,1.06,14.185,1.66,-14.35,-H);
     }});
 
-  // ---- the passage and the cross corridor -------------------------------------------------------------------------------
+  dutyRoom(zone);guestRoom(zone);
+
+  // ---- the passage, and the hall one comes out into ----------------------------------------------------------------------
   hang(zone,reminder(),.42,.56,-1.595,1.52,-15.75,H,{name:'Upper_Rules',data:read('rules')});
   hang(zone,nightPane(3),1.02,1.0,-.5,1.72,-21.585);stand(zone,'pane-frame-7',paneFrame(1.02,1.0),-.5,-21.59,0,{y:1.72,solid:false});
   stand(zone,'card-stand',s=>{s.of('wood');s.rounded(0,.70,0,.60,.03,.34,.010,0x76543b);for(const x of [-.26,.26])for(const z of [-.13,.13])s.box(x,.34,z,.035,.68,.035,0x4a3528);s.box(0,.20,0,.52,.02,.28,0x4a3528);s.of('metal');s.box(0,.755,0,.30,.075,.20,0x59645d);s.shell(0,.79,-.10,[[0,0],[.02,.19],[.005,.195],[-.012,.005]],.30,0x6b7770);s.of('plain');for(let i=0;i<4;i++)s.box(-.10+i*.066,.798,0,.055,.010,.15,0xe2dcc6,0,.05*(i-1));s.of();},-.5,-21.38,0,{name:'Upper_CardBox',data:{id:'UPPER_CARDS',type:'upper_cards',label:UPPER_TEXT.box.label}});
   stand(zone,'runner-7',s=>{s.of('cloth');s.box(0,.006,0,1.0,.010,7.6,0x5d4034);s.box(0,.008,0,.86,.010,7.46,0x6d4c3c);for(let i=0;i<9;i++)s.box(0,.0095,-3.3+i*.82,.30,.010,.30,0x8a6d4b,0,Math.PI/4);s.of();},-.5,-16.6,0,{solid:false,name:'Upper_Runner_floor'});
   for(const [x,z,l,yaw] of [[-1.595,-15.75,2.2,H],[.595,-15.75,2.2,-H]])stand(zone,'hand-rail-22',s=>E.handRail(s,2.2),x,z,yaw,{solid:false});
   stand(zone,'photo-wall-hall',E.photoWall(5),.595,-15.75,-H,{y:1.60,solid:false});stand(zone,'home-chair-hall',E.homeChair(0x7a4f4a),.33,-16.4,-H);stand(zone,'plant-hall-7',s=>K.plantTall('money',8)(s),.22,-19.75);
-  hang(zone,words(900,150,c=>{c.fillStyle='#5b4632';c.fillRect(0,0,900,150);c.fillStyle='#ede4c6';c.font='bold 74px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('青嶺老人安養中心',450,78);}),2.9,.44,-4.95,2.62,.125);
-  hang(zone,visitors(),.62,.46,-2.5,1.72,.125);
-  stand(zone,'hand-rail-28',s=>E.handRail(s,2.8),7.65,.115,0,{solid:false});hang(zone,picture(5),.62,.44,6.9,1.62,.125);hang(zone,picture(7),.62,.44,8.4,1.62,.125);stand(zone,'plant-lobby-7',K.plantTall('money',5),11.42,1.35);stand(zone,'shoe-shelf-7',s=>K.bookcase(s,1.3,false,8),-6.1,1.72,P);stand(zone,'basin-7',basin,-6.70,.85,H);
+  // The name of the house hangs where the floor changes: one is in already.
+  stand(zone,'home-name',s=>{s.of('wood');s.rounded(0,0,0,3.06,.56,.06,.014,DOOR);s.of('metal');for(const x of [-1.2,1.2])s.cylinder(x,.42,0,.009,.009,.32,0x59645d);s.of();},-.5,-.06,0,{y:2.62,solid:false});
+  const name=words(900,150,c=>{c.fillStyle='#5b4632';c.fillRect(0,0,900,150);c.fillStyle='#ede4c6';c.font='bold 74px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('青嶺老人安養中心',450,78);});
+  hang(zone,name,2.9,.44,-.5,2.62,-.028);hang(zone,words(900,150,c=>{c.fillStyle='#5b4632';c.fillRect(0,0,900,150);c.fillStyle='#ede4c6';c.font='bold 70px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('電　梯　↑',450,78);}),2.9,.44,-.5,2.62,-.092,P);
+  // Along the west wall of the hall: the fish, a basin for the hands, shoes; along the east wall two pictures and a rail.
+  stand(zone,'fish-tank-7',E.fishTank,-7.62,.78,H);stand(zone,'basin-7',basin,-7.66,2.15,H);stand(zone,'shoe-shelf-7',s=>K.bookcase(s,1.3,false,8),-7.69,3.45,H);hang(zone,visitors(),.62,.46,7.875,1.72,2.25,-H);
+  hang(zone,picture(7),.62,.44,7.875,1.76,3.15,-H);
 }
 const visitors=()=>words(420,310,c=>{aged(c,420,310,'#d8cda8');pen(c,'訪客登記',210,54,36,'#3a2f22',{align:'center'});['看誰　＿＿＿＿＿','您是　＿＿＿＿＿'].forEach((t,i)=>pen(c,t,40,118+i*56,30,'#26332d'));pen(c,'請先到照護站說一聲',40,252,28,'#8d3b30');});

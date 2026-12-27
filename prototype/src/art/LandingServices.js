@@ -84,7 +84,8 @@ function rack(s,kind){
 }
 
 /** Where the rack stands on the floors that have no wall in front of the lifts. */
-const RACKS={first_campus_3f:[-7.25,-5.43,0],first_campus_8f:[7.58,-3.85,-Math.PI/2]};
+const RACKS={first_campus_3f:[-7.25,-5.43,0],first_campus_5f:[7.58,-3.55,-Math.PI/2],first_campus_7f:[7.58,3.35,-Math.PI/2],first_campus_8f:[7.58,-3.85,-Math.PI/2]};
+const BINS={first_campus_5f:[-7.62,-2.75,Math.PI/2],first_campus_7f:[-6.95,3.55,Math.PI]};
 export function landingFurniture(zone,id,root){
   function place(name,kind,build,x,z,yaw=0){
     const mesh=addModel(root,kind,build);
@@ -96,7 +97,7 @@ export function landingFurniture(zone,id,root){
   const compact=id==='second_campus_2f',service=id==='b1_dispatch_hub',open=foyerDepth(id);
   const bin=service?place('LandingWaste','hospital-waste',waste,2.19,-.22,Math.PI):
     id==='phantom_6f'?place('LandingWaste','hospital-waste',waste,-2.68,1.53,Math.PI):
-    place('LandingWaste','hospital-waste',waste,compact?3.06:open?-5.2:-4.91,-3.45-open);
+    place('LandingWaste','hospital-waste',waste,...(compact?[3.06,-3.45]:BINS[id]||[open?-5.2:-4.91,-3.45-open]));
   if(zone.verticalCore&&!compact){
     const kind=zone.wardDoor||id.endsWith('2f')?'linen':id.endsWith('1f')?'rain':'reading';
     const [x,z,yaw]=RACKS[id]||[zone.wardDoor?-6.35:5.12,-3.43,0];

@@ -53,7 +53,7 @@ for(const zoneId of Object.keys(router.zones)){
     const sides=[-1,1].filter(side=>[.75,1.3].some(far=>{const p=door.root.localToWorld(new V(0,0,side*(.05+far)));c.position.y=1.7;return stands(p.x,p.z);}));
     assert(sides.length>=1,door.id);
     pressed(`${zoneId} ${door.id}`,door.root,door.width,.05,sides,mine);
-    assert.equal(door.leaves[0].userData.label,door.usesReader?'刷卡開門':'用鑰匙開門');
+    assert.equal(door.leaves[0].userData.label,door.motion?'開電動門':door.usesReader?'刷卡開門':'用鑰匙開門');
     // The same press on glass: a finger on the leaf walks up to it and means the door.
     for(const side of sides){
       const eye=[1.3,.75,2.1].map(far=>door.root.localToWorld(new V(0,0,side*(.05+far)))).find(p=>stands(p.x,p.z));
@@ -68,7 +68,7 @@ for(const zoneId of Object.keys(router.zones)){
       assert(!mine(found),`${zoneId} ${door.id} is open and still takes the press meant for what is behind it`);
     }
     // And it can be shut again, at the reader at the latest.
-    assert(door.leaves.concat(door.readers).some(part=>part.userData.interactable&&part.userData.label==='關門'));
+    assert(door.leaves.concat(door.readers).some(part=>part.userData.interactable&&part.userData.label===(door.motion?'關電動門':'關門')));
     door.setClosed(!door.standsOpen);
   }
   const core=zone.verticalCore;

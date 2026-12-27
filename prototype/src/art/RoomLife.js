@@ -154,7 +154,9 @@ export class RoomLife{
   centipede(opts){
     const from=this.spot(opts,n=>n.wall);if(!from)return false;
     const along=new V(from.out[1],0,-from.out[0]),out=new V(from.out[0],0,from.out[1]),base=new V(from.x-out.x*.045,0,from.z-out.z*.045),p=new V();
-    const walls=this.zone.colliders.filter(b=>b?.isBox3&&b.min.x<base.x+2&&b.max.x>base.x-2&&b.min.z<base.z+2&&b.max.z>base.z-2);
+    // A door that is shut is no wall either.
+    const leaves=new Set([...Object.values(this.zone.accessDoors||{}),...Object.values(this.zone.keyedDoors||{})].map(d=>d.closedBox));
+    const walls=this.zone.colliders.filter(b=>b?.isBox3&&!leaves.has(b)&&b.min.x<base.x+2&&b.max.x>base.x-2&&b.min.z<base.z+2&&b.max.z>base.z-2);
     // Only where there is wall behind it all the way up, never across a doorway or a window.
     let path=null;const lean=(chance(this.seed+'sway')-.5)*1.4;
     for(const sway of [lean,-lean,lean*.3,-lean*.3,0]){

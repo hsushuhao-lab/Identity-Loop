@@ -105,7 +105,7 @@ export const sky=()=>night??=Object.assign(printed(2048,1024,c=>{
   for(let i=0;i<34;i++){c.fillStyle='#f0c070';c.globalAlpha=.7;c.fillRect(900+i*21,742+18*Math.sin(i*.35),2.6,2.4);}c.globalAlpha=1;
 }),{userData:{sharedAsset:true}});
 export function roofGarden(zone){
-  addWing(zone,{id:'8f_garden',name:'空中花園',shift:[-3,-9.3],mass:[[-16.3,12.4,6,24]],rect:GARDEN.rect,openings:[{axis:'z',at:-16,center:6.6,width:1.7}],parapet:['west','south'],sky:sky(),
+  addWing(zone,{id:'8f_garden',name:'空中花園',shift:[-3,-9.3],mass:[[-16.05,12.4,6,22.85]],rect:GARDEN.rect,openings:[{axis:'z',at:-16,center:6.6,width:1.7}],parapet:['west','south'],sky:sky(),
     sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,6.6],cells:[[-28.6,3.5,-22.3,13.2],[-22.3,3.5,-16,13.2]],lamps:GARDEN.lamps,furnish:w=>furnishGarden(w,sky())});
 }
 

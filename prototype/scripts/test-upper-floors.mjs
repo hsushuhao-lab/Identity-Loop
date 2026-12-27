@@ -1,6 +1,6 @@
-// The fifth and the seventh floor of the first campus. What every floor of the building has in the same place is
-// there: lifts, gate, cross corridor, the size of the whole. Behind it they are two buildings of their own: three
-// departments with a door each, and a home round a day room. Every room can be walked into without squeezing, the
+// The fifth and the seventh floor of the first campus. What the ward on the fourth floor has round its lifts they have
+// in the same place, a door on the left, a door on the right, and the outline of the whole is one. The rest is two
+// buildings of their own: three departments with a door each on the lift hall, and a home where nothing is shut. Every room can be walked into without squeezing, the
 // larger ones can be left by a second way, everything that can be read or pressed is within reach, and two stories
 // can be worked out from what stands there. Nothing of it is needed to hand over.
 // node scripts/test-upper-floors.mjs
@@ -10,7 +10,7 @@ import * as THREE from 'three';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=()=>{};
-const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{CORE_ORIGINS}=await import('../src/world/shared/VerticalCore.js'),{SKELETON}=await import('../src/world/zones/FirstCampusUpper.js');
+const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{CORE_ORIGINS}=await import('../src/world/shared/VerticalCore.js'),{BESIDE,OUTLINE,SKELETON}=await import('../src/world/shared/FloorSkeleton.js');
 const U=await import('../src/story/UpperFloors.js'),{IdentityManager}=await import('../src/core/IdentityManager.js'),{CANDIDATES,STAFF}=await import('../src/story/CaseNotes.js'),{caseStatus}=await import('../src/story/CaseStatus.js'),{showWings}=await import('../src/world/shared/FloorWings.js');
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),V=THREE.Vector3,B=THREE.Box3;
 const load=id=>{const zone=router.loadZone(id);for(const d of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])d.setClosed?.(false);scene.updateMatrixWorld(true);return zone;};
@@ -18,22 +18,28 @@ const solidAt=(x,z)=>router.activeZoneInstance.colliders.some(b=>b?.isBox3&&!b.i
 const FIVE='first_campus_5f',SEVEN='first_campus_7f';
 
 // ---- what all floors share -------------------------------------------------------------------------------
-const [lx0,lz0,lx1,lz1]=SKELETON.lobby,[hx0,hz0,hx1]=SKELETON.hall,[bx0,bz0,bx1]=SKELETON.box;
-const shared=id=>{
-  load(id);const seen=[];
-  // The wall towards the lifts with the gate in it, straight in front of them; the way from the lift through it; the corridor behind.
-  for(const x of [-6.4,-5,-3,-1.8,1.8,3,5,7.6])seen.push(solidAt(x,lz1));for(const x of [-1,0,1])seen.push(solidAt(x,lz1)?'shut':'gate');
-  for(const [x,z] of [[0,8],[0,5],[0,3],[0,1],[-3.4,1],[3.6,1.1],[6,1]])seen.push(c.checkCollision(x,z)?'shut':'open');return seen;
+// The lifts; the door of the duty room on the left and of the pantry on the right of them, and how far those two rooms
+// go; the outline of the whole storey. Only the ward has two locked doors and a corridor behind them.
+const [hx0,hz0,hx1]=SKELETON.hall,[bx0,bz0,bx1]=SKELETON.box;
+const measure=id=>{
+  const zone=load(id),box=new B(),floors=zone.walkables.map(m=>new B().setFromObject(m));let area=0;for(const f of floors)box.union(f);
+  for(let x=box.min.x+.125;x<box.max.x;x+=.25)for(let z=box.min.z+.125;z<box.max.z;z+=.25)if(floors.some(f=>x>f.min.x&&x<f.max.x&&z>f.min.z&&z<f.max.z))area+=.0625;
+  const door=x=>{let a=null,b=null;for(let z=2.2;z<9.8;z+=.05)if(!solidAt(x,z)){a??=z;b=z;}return a===null?null:(a+b)/2;};
+  const covers=([x1,z1,x2,z2])=>{for(let x=x1+.35;x<x2-.2;x+=.4)for(let z=z1+.35;z<z2-.2;z+=.4)if(!floors.some(f=>x>f.min.x&&x<f.max.x&&z>f.min.z&&z<f.max.z))return false;return true;};
+  return {outline:[box.min.x,box.min.z,box.max.x,box.max.z],area,west:door(-8),east:door(8.1),rooms:Object.values(BESIDE).map(covers),
+    // Straight on from the lifts, and across: walls or not.
+    ahead:[[0,8],[0,5],[0,3],[0,2],[0,1],[-6.4,2],[-5,2],[-3,2],[3,2],[5,2],[6.4,2]].map(([x,z])=>solidAt(x,z)||c.checkCollision(x,z)?'shut':'open')};
 };
-const size=id=>{const zone=load(id),box=new B(),floors=zone.walkables.map(m=>new B().setFromObject(m));let area=0;for(const f of floors)box.union(f);for(let x=box.min.x+.125;x<box.max.x;x+=.25)for(let z=box.min.z+.125;z<box.max.z;z+=.25)if(floors.some(f=>x>f.min.x&&x<f.max.x&&z>f.min.z&&z<f.max.z))area+=.0625;return {box,area};};
 assert.deepEqual(['first_campus_4f',FIVE,SEVEN].map(id=>CORE_ORIGINS[id]),[[0,6],[0,6],[0,6]],'one lift shaft');
-const fourth=shared('first_campus_4f');assert(fourth.slice(0,8).every(Boolean)&&fourth.slice(8,11).every(v=>v==='gate')&&fourth.slice(11).every(v=>v==='open'),'the fourth floor itself: '+fourth);
+const fourth=measure('first_campus_4f'),text=v=>v.map(n=>n.toFixed(1)).join(', ');
+fourth.outline.forEach((v,i)=>assert(Math.abs(v-OUTLINE[i])<.15,'the fourth floor itself: '+text(fourth.outline)));assert(fourth.rooms.every(Boolean)&&fourth.west&&fourth.east,'its duty room and its pantry');
+assert(fourth.ahead.slice(5).every(v=>v==='shut'),'the ward keeps its wall and its gate');
 for(const id of [FIVE,SEVEN]){
-  assert.deepEqual(shared(id),fourth,id+': lifts, gate and cross corridor are not where the fourth floor has them');
-  assert(solidAt(lx0,.03)&&solidAt(lx1,1),id+': the cross corridor has other ends');
-  // What the two floors measured before they were rebuilt, wall to wall, and what one can stand on.
-  const {box,area}=size(id);assert(box.min.x>-14.8&&box.min.x<-13.9&&box.max.x>14&&box.max.x<15.1&&Math.abs(box.min.z+21.6)<.1&&Math.abs(box.max.z-10)<.2,`${id} is another size: ${[...box.min.toArray(),...box.max.toArray()].map(v=>v.toFixed(1))}`);
-  assert(area>680&&area<830,`${id}: ${area.toFixed(0)} m² of floor`);
+  const here=measure(id);here.outline.forEach((v,i)=>assert(Math.abs(v-OUTLINE[i])<.65,`${id} is another size than the fourth floor: ${text(here.outline)} and ${text(OUTLINE)}`));
+  for(const side of ['west','east'])assert(Math.abs(here[side]-fourth[side])<.12,`${id}: the ${side} door of the lift hall is at ${here[side]?.toFixed(2)}, on the fourth floor at ${fourth[side].toFixed(2)}`);
+  assert(here.rooms.every(Boolean),`${id}: no room over the ${here.rooms[0]?'pantry':'duty room'} of the fourth floor`);
+  assert(here.ahead.every(v=>v==='open'),`${id}: something shuts the lift hall off: ${here.ahead}`);
+  assert(Math.abs(here.area/fourth.area-1)<.12,`${id}: ${here.area.toFixed(0)} m² of floor, the fourth floor has ${fourth.area.toFixed(0)}`);
 }
 // ---- and what they do not share ---------------------------------------------------------------------------
 const walls=id=>{load(id);const set=[];for(let x=hx0+.25;x<hx1;x+=.5)for(let z=hz0+.25;z<0;z+=.5)set.push(solidAt(x,z)||solidAt(x+.2,z)||solidAt(x,z+.2)?1:0);return set;};
@@ -43,16 +49,16 @@ for(const id of [FIVE,SEVEN]){load(id);assert(![[bx0,-3],[bx0,-7],[bx1,-3],[bx1,
 
 // ---- every room, everything in it ---------------------------------------------------------------------------
 const wanted={[FIVE]:['board','chair','tag','schedule','check','vigil','rounds','visit'],[SEVEN]:['rules','night','gallery','stand']};let rooms=0,things=0;
-const NAMES={[FIVE]:['手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎準備區','水處理室'],[SEVEN]:['交誼廳','701 住房','702 住房','703 住房','佛堂','助浴室','洗衣間','照護練習室','露台花園','活動室']};
+const NAMES={[FIVE]:['更衣間','手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎準備區','水處理室','洗腎報到處','會談室','器材室','被服間','設備平台'],[SEVEN]:['七樓配膳間','交誼廳','701 住房','702 住房','703 住房','佛堂','助浴室','洗衣間','照護練習室','露台花園','活動室','照服員值班室','家屬陪宿室']};
 // Small rooms with one door. Everything else has to have another way out: somebody is being hunted here.
-const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','照護練習室'];
+const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','照護練習室','會談室'];
 for(const [zoneId,ids] of Object.entries(wanted)){
   const zone=load(zoneId),chairs=[];assert.deepEqual(zone.wingConflicts||[],[]);zone.zoneGroup.traverse(o=>{if(o.name==='Wing_TeaChair')chairs.push(o);}); // before the furniture is drawn together
  assert.deepEqual(zone.wings.map(w=>w.name),NAMES[zoneId]);
   const s=.25,key=(i,j)=>i+','+j,start=[Math.round(c.position.x/s),Math.round(c.position.z/s)];
   const flood=stop=>{const seen=new Set([key(...start)]),queue=[start];while(queue.length){const [i,j]=queue.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(seen.has(k)||stop((i+a)*s,(j+b)*s)||c.supportedHeight((i+a)*s,(j+b)*s)===null)continue;seen.add(k);queue.push([i+a,j+b]);}}return seen;};
   const seen=flood((x,z)=>c.checkCollision(x,z)),spots=[...seen].map(k=>k.split(',').map(n=>n*s));
-  assert(spots.every(([x,z])=>x>-16&&x<16&&z>-23&&z<11),'one can walk out of '+zoneId);
+  assert(spots.every(([x,z])=>x>-16&&x<32&&z>-23&&z<11),'one can walk out of '+zoneId);
   // Fifty-eight centimetres to either side, from the lift, through every door, to the middle of every room.
   const boxes=zone.colliders.filter(b=>b?.isBox3&&!b.isEmpty()&&b.min.y<1.7&&b.max.y>.36),near=(x,z,r)=>boxes.some(b=>Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z))<r),has=(set,[x,,z])=>[-1,0,1].some(a=>[-1,0,1].some(b=>set.has(key(Math.round(x/s)+a,Math.round(z/s)+b))));
   {const t=.1,at=(x,z)=>Math.round(x/t)+','+Math.round(z/t),known=new Set([at(0,7.5)]),queue=[[0,7.5]];while(queue.length){const [x,z]=queue.pop();for(const [a,b] of [[t,0],[-t,0],[0,t],[0,-t]]){const k=at(x+a,z+b);if(known.has(k)||near(x+a,z+b,.58)||c.supportedHeight(x+a,z+b)===null)continue;known.add(k);queue.push([x+a,z+b]);}}
@@ -84,12 +90,19 @@ for(const [zoneId,ids] of Object.entries(wanted)){
     assert(from>=3,`${thing.userData.id} can be pressed from ${from} places`);assert([...thing.userData.label].length<=14,thing.userData.label);things++;
   }
   if(zoneId===FIVE){
-    // Three departments, three doors on the one corridor, each with its name over it, none of them the way to another.
-    const fronts=[['5f_prep','手術室'],['5f_icu','加護病房'],['5f_dialysis','洗腎室']].map(([id])=>zone.wings.find(w=>w.id===id).openings.find(o=>o.corridor[2]>lz0&&o.corridor[2]<lz1&&o.corridor[0]>lx0&&o.corridor[0]<lx1));
-    assert(fronts.every(Boolean),'a department has no door on the cross corridor');for(const w of ['5f_prep','5f_icu','5f_dialysis'])assert(zone.wings.find(q=>q.id===w).group.getObjectByName('WingSign'),w+' has no name over its door');
+    // Three departments, three doors on the lift hall, each with its name over it: from the lifts one is at any of them without going through another.
+    const wingOf=id=>zone.wings.find(w=>w.id===id),hall=(x,z)=>x>-8&&x<8.3&&z>-.2&&z<10,start5=flood((x,z)=>!hall(x,z)||c.checkCollision(x,z));
+    for(const id of ['5f_change','5f_icu','5f_reception']){const door=wingOf(id).openings.find(o=>hall(o.corridor[0],o.corridor[2]));assert(door,id+' has no door on the lift hall');assert(has(start5,door.corridor),id+' cannot be reached straight from the lifts');assert(wingOf(id).group.getObjectByName('WingSign'),id+' has no name over its door');}
+    // Over the duty room one changes for the theatres, over the pantry one is received for the dialysis.
+    for(const [id,[x1,z1,x2,z2]] of [['5f_change',BESIDE.west],['5f_reception',BESIDE.east]]){const r=wingOf(id).rect,mx=(x1+x2)/2,mz=(z1+z2)/2;assert(mx>r[0]&&mx<r[2]&&mz>r[1]&&mz<r[3],id+' is not over the room of the fourth floor');}
+    // Changing room, preparation, the taps, the theatres, recovery, and through the electric door into the intensive care: never by way of the lift hall.
+    const order=['5f_change','5f_prep','5f_scrub','5f_or1','5f_or2','5f_recovery','5f_icu'],inner=(from,to)=>{const at=wingOf(from).point,seen=new Set([key(Math.round(at[0]/s),Math.round(at[2]/s))]),queue=[[Math.round(at[0]/s),Math.round(at[2]/s)]];while(queue.length){const [i,j]=queue.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(seen.has(k)||hall((i+a)*s,(j+b)*s)||c.checkCollision((i+a)*s,(j+b)*s)||c.supportedHeight((i+a)*s,(j+b)*s)===null)continue;seen.add(k);queue.push([i+a,j+b]);}}return has(seen,wingOf(to).point);};
+    for(let i=1;i<order.length;i++)assert(inner(order[i-1],order[i]),`no way from ${order[i-1]} to ${order[i]} inside`);
+    assert(inner('5f_reception','5f_dialysis')&&inner('5f_dialysis','5f_icu'),'no way from the dialysis to the intensive care inside');
+    const door=zone.electricDoor,[ex,ez]=[door?.root.position.x,door?.root.position.z],rec=wingOf('5f_recovery').rect,icu=wingOf('5f_icu').rect;assert(door&&ex>rec[2]-.2&&ex<icu[0]+.2&&ez>rec[1]&&ez<rec[3],'the electric door is not between recovery and intensive care');
     const at=zone.wings.filter(w=>['5f_prep','5f_icu','5f_dialysis'].includes(w.id)).map(w=>w.rect);for(const [i,j] of [[0,1],[1,2],[0,2]])assert(at[i][2]<=at[j][0]+.01,'two departments share their ground');
     // The bed that is kept is made and watched; the other five are not. The post repeats it.
-    assert(zone.zoneGroup.getObjectByName('Upper_SixthScreen'));assert.equal([1,2,3,4,5,6].filter(n=>zone.zoneGroup.getObjectByName('Upper_PostScreen_'+n)).length,6);
+    assert(zone.zoneGroup.getObjectByName('Upper_SixthScreen'));assert(zone.zoneGroup.getObjectByName('Upper_PostScreen_6'));assert.equal(zone.zoneGroup.getObjectByName('Upper_PostScreens').geometry.attributes.position.count,20,'five more screens, nothing on them');
   }else{
     // Two beds to a room; the four without a name are in the two rooms at the back. The chairs look at the lifts.
     const room=id=>zone.wings.find(w=>w.id===id).rect,of=thing=>{const p=thing.getWorldPosition(new V());return ['7f_702','7f_703'].find(id=>{const [a,b,d,e]=room(id);return p.x>a&&p.x<d&&p.z>b&&p.z<e;});};
@@ -106,7 +119,7 @@ for(const text of [...strings(U.FINDS.map(({title,label,learn,pages})=>({title,l
   for(const name of names)assert(!text.includes(name),'a whole name in: '+text);assert.doesNotMatch(text,/任務|玩家|通關|支線|宿舍|寢室/);
   for(const line of text.split('\n'))if(line&&!/[{}]/.test(line)){assert([...line].length<=62,line);assert(doc.includes(line),'not in the document: '+line);}
 }
-const moments=readFileSync(new URL('../src/art/UpperMoments.js',import.meta.url),'utf8');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
+const moments=['UpperMoments','FifthRooms','SeventhRooms'].map(n=>readFileSync(new URL(`../src/art/${n}.js`,import.meta.url),'utf8')).join('\n');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
 // The residents have their own names: none of the staff's, none of the patients on the dialysis board.
 for(const n of Object.values(U.SURNAMES))assert(!names.some(name=>name.startsWith(n)),n+' is somebody else already');assert.equal(new Set(Object.values(U.SURNAMES)).size,4);
 const roles=['ZHANG','LI','ZHOU','CHEN'];assert.deepEqual(Object.keys(U.UPPER_TEXT.mine).sort(),[...roles].sort());

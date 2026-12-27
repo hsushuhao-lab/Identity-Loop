@@ -13,7 +13,7 @@ const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js');
 const {installHidingSpots}=await import('../src/art/HidingSpots.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js');
 
-const WANT={first_campus_1f:6,first_campus_2f:4,first_campus_3f:3,first_campus_4f:3,first_campus_5f:10,first_campus_7f:10,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
+const WANT={first_campus_1f:6,first_campus_2f:4,first_campus_3f:3,first_campus_4f:3,first_campus_5f:16,first_campus_7f:13,first_campus_8f:3,skybridge:1,second_campus_1f:4,second_campus_2f:1,
   second_campus_5f:1,phantom_6f:1,b1_dispatch_hub:2,b2_archive:1,ward_service_annex:1};
 const HIDING=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const only=process.argv[2]?.split(',');
@@ -56,7 +56,7 @@ for(const zoneId of Object.keys(WANT)){
   });
   check(`${zoneId}: no notice, poster or bench stands or hangs across a new doorway, its frame or its sign`,()=>{
     const bad=[];
-    for(const wing of wings)for(const o of wing.openings){
+    for(const wing of wings)for(const o of wing.openings.filter(o=>!o.free)){ // where there is no wall there is no doorway
       const along=o.axis==='x',u=along?'x':'z',half=o.width/2+.05,h=o.height??2.4,face=o.outer-o.inside*.1;
       const box=(a,b,y1,y2,w1,w2)=>along?new B(new V(a,y1,Math.min(w1,w2)),new V(b,y2,Math.max(w1,w2))):new B(new V(Math.min(w1,w2),y1,a),new V(Math.max(w1,w2),y2,b));
       const signed=wing.group.getObjectByName('WingSign'),volumes=[['doorway',box(o.center-half,o.center+half,.09,h+.05,face,o.outer+o.inside*.2)]];
@@ -168,8 +168,9 @@ for(const zoneId of Object.keys(WANT)){
       const o=wing.openings[0];
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});assert(wing.group.visible);
       showWings(zone,{x:o.corridor[0],y:1.7,z:o.corridor[2]});assert(wing.group.visible);
-      const away=o.outer+o.inside*300,both=wing.openings.some(q=>q.axis===o.axis&&q.inside!==o.inside); // doors on two sides: look from beside them
-      showWings(zone,o.axis==='x'?both?{x:o.center+300,y:1.7,z:wing.point[2]}:{x:o.center,y:1.7,z:away}:both?{x:wing.point[0],y:1.7,z:o.center+300}:{x:away,y:1.7,z:o.center});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible));
+      // Behind a wall it has no door in, it is not drawn. A room with doors on all four sides has no such wall.
+      const side=['north','south','west','east'].find(name=>!wing.openings.some(q=>q.side===name)),off={north:[0,-300],south:[0,300],west:[-300,0],east:[300,0]}[side];
+      if(off){showWings(zone,{x:wing.point[0]+off[0],y:1.7,z:wing.point[2]+off[1]});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible),'drawn from behind its '+side+' wall');}
       let draws=0,triangles=0;wing.group.traverse(m=>{if(m.isMesh){draws++;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
       assert(draws<=75&&triangles<60000,`${draws} draws, ${Math.round(triangles)} triangles`);
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});

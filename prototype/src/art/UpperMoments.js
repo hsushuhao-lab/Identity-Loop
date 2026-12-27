@@ -2,6 +2,8 @@
 // rules: one press, one line, a few seconds, and everything lies as it did).
 import {doorLamp} from './IcuKit.js';
 import {hoistSeat} from './CareHomeKit.js';
+import {fifthMoments} from './FifthRooms.js';
+import {scarecrowMoment,seventhMoments} from './SeventhRooms.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -12,6 +14,7 @@ const pool=(c,n)=>{const g=c.createRadialGradient(n/2,n/2,n*.06,n/2,n/2,n/2);g?.
 const pedal=s=>{s.of('metal');s.rounded(0,.03,0,.34,.05,.24,.012,0x59645d);s.block(0,.075,.02,.26,.025,.18,.008,0x8d958e,-.12);s.of('rubber');for(let i=0;i<4;i++)s.box(0,.092+i*.004,-.04+i*.04,.22,.006,.012,0x1b201e);s.of();};
 
 export const upperMoments=({piece,glow,lit,ramp,swell})=>({
+  ...fifthMoments({piece,glow,lit,ramp,swell},S),...seventhMoments({piece,glow,lit,ramp,swell},S),
   '5f_prep'(w,m){
     // The box over the way in. It is on for as long as somebody lies in there.
     const box=piece(w.group,'theatre-sign',doorLamp,-9.56,2.52,-2.92),on=glow(w.group,'theatre-words',420,120,c=>{c.fillStyle='#b8402c';c.fillRect(0,0,420,120);c.fillStyle='#ffe9c4';c.font='bold 78px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('手術中',210,63);},.80,.21,-9.56,2.52,-2.845);
@@ -129,6 +132,7 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
     m.add(cart,{id:'RESCUE_BAG',label:'壓一下急救球',long:6.4,hold:1.0,when:1.6,say:['球癟下去，又自己鼓起來。鼓起來的聲音像有人吸了一口氣。','這一次我沒有壓，它先癟了。'],sound:(s,p)=>S.spraySound(s,p,.8),play:t=>{const k=swell(t,.1,.6,1.4,2.4)+swell(t,3.2,3.7,4.4,5.8);bag.scale.y=1-.55*k;bag.scale.z=1+.18*k;}});
   },
   '7f_terrace'(w,m){
+    scarecrowMoment(w,m,{ramp,swell},S);
     let line=null;w.group.traverse(o=>{if(o.name==='Upper_SheetLine'&&Math.abs(o.position.z+5.0)<.05)line=o;});if(!line)return;
     const who=glow(w.group,'terrace-shadow',256,400,c=>soft(c,()=>figure(c,128,232,1.18,'#141d20'),7),.98,1.52,10.22,1.18,-4.92);
     m.add(line,{id:'TERRACE_SHEET',label:'撥一下床單',long:7.4,hold:3,when:2.0,say:['床單後面站著一個人的影子，跟我一樣高，手也抬著。','我再撥一次。後面只有欄杆，跟四樓窗口的燈。'],sound:(s,p)=>S.flutter(s,p),play:(t,n)=>lit(who,(n%2?.85:.45)*swell(t,.5,1.6,4.2,5.4))});
