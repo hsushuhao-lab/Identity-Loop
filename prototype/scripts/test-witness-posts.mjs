@@ -11,7 +11,7 @@ const floors={
  first_campus_2f:[12.2,-5.5,'ER_DOCTOR_CHARTING',13,-6.64],
  first_campus_3f:[16,-.2,'316_SPARE_KEY',19,.12],
  first_campus_4f:[.5,-3.2,'IDENTITY_4F_NURSE_STATION',-3.35,-4],
- first_campus_8f:[-5.2,-13.7,'IDENTITY_HISTORY_GROUP_PHOTO',-5.2,-16.55],
+ first_campus_8f:[-5.2,-16.7,'IDENTITY_HISTORY_GROUP_PHOTO',-5.2,-16.55],
  second_campus_1f:[75.24,-3.15,'IDENTITY_SECOND_GUARD_LOGBOOK',75,-3.1],
  second_campus_5f:[66.5,-18.6,'SECOND_CHEST_PATIENT',67.9,-18.6]
 };

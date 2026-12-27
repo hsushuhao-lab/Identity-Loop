@@ -83,6 +83,8 @@ export const rounds={
  er:[[1.05,.42],[-.68,.75],[.2,-.77]],cleaner:[[1.29,0],[.28,-.81]],
  // Never before the call plate under the glass.
  lin:[[.10,-1.35],[.62,-.55]],history:[[-1.2,.3],[0,-.9],[1.2,.3]],
+ // Beside the group photograph she only steps forward and back: nobody walks across that picture.
+ 'history:post':[[0,.45]],
  triage:[[.48,.22],[-.5,.14]],ward5:[[.28,-1.18],[.48,.35]],
  mother:[[.43,-.43],[-.36,-.23]],
  watch:[[.35,-1.12],[.98,.62]],patient:[[0,1.12],[.15,-.61]],
@@ -366,7 +368,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  if(body)body.person=true;
  if(pose.pushing)Object.assign(pose,{root,body});
  const home=root.position.clone();
- const stroll=patrol(zone,id,home,body,yaw);
+ const stroll=patrol(zone,interview&&rounds[id+':post']?id+':post':id,home,body,yaw);
  const canRush=interview&&['cleaner','history','er'].includes(id);
  let lane;
  const expression=fitWitnessFace(rig.head,id,faceId,pose.onFaceReady);
