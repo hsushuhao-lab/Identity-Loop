@@ -16,7 +16,7 @@ const report={source,mode,shots:[],errors:[]};
 const detailedViews=[
   ['8F-heritage','first_campus_8f',[-5.2,-14.1],[-5.2,1.62,-18.36]],
   ['1F-desk','first_campus_1f',[1.9,-4.90],[2,1.2,-1.41]],
-  ['1F-waiting','first_campus_1f',[8.65,-2.32],[12.5,.87,.65]],
+  ['1F-waiting','first_campus_1f',[8.05,-2.32],[11.9,.87,.65]],
   ['ER-exam','first_campus_2f',[3.47,5.49],[3.46,1.44,8.23]],
   ['ER-office','first_campus_2f',[11.28,-6.65],[13,1.22,-8.62]],
   ['ER-treatment','first_campus_2f',[4.94,-7.91],[3.5,1.18,-9]],

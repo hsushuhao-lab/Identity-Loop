@@ -30,7 +30,7 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
   },
   '5f_or1'(w,m){
     const step=piece(w.group,'lamp-pedal',pedal,-11.05,0,-4.85,-.5);
-    const spot=glow(w.group,'theatre-pool',192,192,c=>pool(c,192),1.9,1.15,-11.68,.905,-5.7,0,-H);
+    const spot=glow(w.group,'theatre-pool',192,192,c=>pool(c,192),1.9,1.15,-11.66,.905,-5.7,0,-H);
     m.add(step,{id:'THEATRE_LAMP',label:'踩一下無影燈',long:7.4,hold:3,when:1.5,say:['燈打下來，檯子是空的。器械排好了，紗布點過了，只差一個有名字的人。','又亮了。綠布中間凹下去一塊，是人躺過的形狀。'],sound:(s,p)=>S.lampSound(s,p,true),
       play:t=>lit(spot,(t>.25&&t<.38||t>.55?1:0)*(1-ramp(t,5.8,7.2)))});
   },

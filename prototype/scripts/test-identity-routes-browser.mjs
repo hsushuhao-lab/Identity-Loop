@@ -216,7 +216,7 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
           return {center,frame:frame?.position.toArray(),loaded:!!image&&image.width>0,view,ray};
         });
         assert.ok(photo,'the opening group photo must be mounted in the 8F world');
-        assert.ok(Math.abs(photo.frame[0]+18.86)<0.02,'the group photo must be on the end wall of the long gallery');
+        assert.ok(Math.abs(photo.frame[0]+5.2)<0.02&&Math.abs(photo.frame[2]+18.36)<0.02,'the group photo must be on the end wall of the long gallery');
         assert.equal(photo.loaded,true,'the archival photo texture must load');
         assert.equal(photo.ray.current,'IDENTITY_HISTORY_GROUP_PHOTO','the photo surface must be the E-key target');
         assert.ok(photo.view.rect.width>100&&photo.view.rect.height>80,'the group photo must be plainly visible down the gallery');

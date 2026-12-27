@@ -190,7 +190,7 @@ const furnishingViews={
   b2_archive:{eye:[-1.97,-.77],aim:[-2.95,1.32,1.82]},
   b1_dispatch_hub:{eye:[6.96,-14.35],aim:[8.80,1.50,-13.75]},
   first_campus_4f:{eye:[-3.15,1.35],aim:[-3.15,1.62,.13]},
-  first_campus_1f:{eye:[14.95,-.76],aim:[17.75,1.65,-.72]},
+  first_campus_1f:{eye:[12.45,-.76],aim:[15.25,1.65,-.72]},
   skybridge:{eye:[6.08,.15],aim:[6.95,.68,1.68]}
 };
 
