@@ -194,6 +194,7 @@ jobs:
           node scripts/test-people-skin.mjs
           node scripts/test-shadow-head.mjs
           node scripts/test-child-figure.mjs
+          node scripts/test-frights-on-floors.mjs
           node scripts/test-call-panels.mjs
           node scripts/test-trolleys-stand-free.mjs
           node scripts/test-never-at-their-back.mjs
