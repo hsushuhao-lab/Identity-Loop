@@ -4,11 +4,11 @@ export const clinicStaff={
  pharmacist:{name:'何素芬',job:'門診藥師',color:0xe1e5d9,at:[20.9,-3.78,Math.PI/2],
    opening:'「今晚有幾張處方是手寫的。藥都領走了，開的人電腦裡查不到。」',
    ask:'「那孩子來裝過熱水。她說爸爸在院裡修東西，修好就來接她。後來瓶子忘在大廳了，在電梯廳的失物匣裡。」',
-   found:'「這個瓶子我裝過水，晚上八點十分。那時候急診在廣播，找『不詳男』的家屬。她聽見了，沒有站起來。」\n何素芬在領回單旁邊寫下 20:10，蓋了章。'},
+   found:'「這個瓶子我裝過水，晚上八點二十分。那時候急診在廣播，找『不詳男』的家屬。她聽見了，沒有站起來。」\n何素芬在領回單旁邊寫下 20:20，蓋了章。'},
  outpatient:{name:'羅明遠',job:'門診醫師',color:0xdedfd2,at:[21.07,-14.0,2.73], // in 05, by the desk, turned to the door
    opening:'「有個孩子坐在門外寫功課。我問她等誰，她說等爸爸下班。」',
    ask:'「單子上寫她已經被接走了。我沒有看見誰來接。大廳的失物匣裡有一只保溫瓶，你拿來，我認得。」',
-   found:'「蓋子上的 017 是我幫她刻的，七點五十分。她說爸爸有暗號，一長一短，聽見了才可以跟人走。」\n羅明遠在領回單上寫：「末診以後，孩子還在候診。」'}
+   found:'「蓋子上的 017 是我幫她刻的，八點零五分。她說爸爸有暗號，一長一短，聽見了才可以跟人走。」\n羅明遠在領回單上寫：「末診以後，孩子還在候診。」'}
 };
 const both=e=>e['clinic:pharmacist']&&e['clinic:outpatient'];
 export function clinicConversation(id,e){
@@ -43,7 +43,7 @@ export function conversation(zone,run){
  const ally=e['ally:'+id];
  const options=[['談今晚的名冊與證物','case']];
  const checked=id==='clerk'&&both(e);
- const found=checked?'「七點五十還在候診，八點十分還在裝水。那這張『已接回』，是誰簽的？」\n方秀蘭劃掉「已接回」，在旁邊寫上「仍在等」。'
+ const found=checked?'「八點零五還在候診，八點二十還在裝水。那這張『已接回』，是誰簽的？」\n方秀蘭劃掉「已接回」，在旁邊寫上「仍在等」。'
    :'「單子寫她被接走了，簽的是『值班醫師』，沒有名字。你去問藥師和門診醫師，醫師在 05 診間。把他們看見她的時間帶來，我才能改。」';
  if(id==='clerk'&&e['found:'+zone])options.push([checked?'拿出兩個時間，請她改領回單':'拿出失物匣裡的保溫瓶','found']);
  options.push(['先讓對方休息','leave']);

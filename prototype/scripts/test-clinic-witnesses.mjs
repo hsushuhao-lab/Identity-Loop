@@ -28,9 +28,9 @@ for(const ids of [Object.keys(clinicStaff),Object.keys(clinicStaff).reverse()]){
    showBottle(id,m);
    assert(!has(clinicConversation(id,evidence),'found'));
  }
- assert.match(clerk().found,/七點五十.*八點十分[\s\S]*仍在等/);
+ assert.match(clerk().found,/八點零五.*八點二十[\s\S]*仍在等/);
  // The two hours are the ones the staff gave, and the child is the engineer's.
- assert.match(evidence['clinic:pharmacist'].visibleText,/20:10/);
+ assert.match(evidence['clinic:pharmacist'].visibleText,/20:20/);
  assert.match(evidence['clinic:pharmacist'].visibleText,/不詳男/);
  assert.match(evidence['clinic:outpatient'].visibleText,/一長一短/);
  // The old ward can no longer be asked about; a promise already made is still kept.
