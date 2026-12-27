@@ -83,11 +83,17 @@ export function standBefore(page){
     if(state.interactable===false||!state.layers||state.hidden.length)throw Error('the story waits for something nobody can press: '+JSON.stringify(state));
     zone.zoneGroup.updateMatrixWorld(true);
     const at=o.getWorldPosition(c.position.clone());
-    for(const up of [0,.3,-.3,.6])for(const far of [1.2,1.6,.8,2.1,2.8,3.5])for(let turn=0;turn<24;turn++){
+    // Everywhere the player can get to on foot from where they are: nobody is put into a corner that has no way in.
+    const size=.2,key=(x,z)=>Math.round(x/size)+','+Math.round(z/size),free=(x,z)=>c.supportedHeight(x,z)!==null&&!c.checkCollision(x,z),reached=new Set(),next=[[c.position.x,c.position.z]];reached.add(key(...next[0]));
+    for(let n=0;n<next.length&&n<60000;n++){const [x,z]=next[n];for(const [dx,dz] of [[size,0],[-size,0],[0,size],[0,-size]]){const X=x+dx,Z=z+dz,k=key(X,Z);if(!reached.has(k)&&free(X,Z)&&free(x+dx/2,z+dz/2)){reached.add(k);next.push([X,Z]);}}}
+    const onFoot=(x,z)=>[-1,0,1].some(i=>[-1,0,1].some(j=>reached.has(key(x+i*size,z+j*size))));
+    // A door the story keeps shut may lie in between; then any place in front of the thing has to do.
+    for(const walked of [true,false])for(const up of [0,.3,-.3,.6])for(const far of [1.2,1.6,.8,2.1,2.8,3.5])for(let turn=0;turn<24;turn++){
       const x=at.x+far*Math.cos(turn*Math.PI/12),z=at.z+far*Math.sin(turn*Math.PI/12);
+      if(walked&&!onFoot(x,z))continue;
       c.teleport(x,1.7,z);
       if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;
-      if(q.lookAt([at.x,at.y+up,at.z]).current===id)return id;
+      if(q.lookAt([at.x,at.y+up,at.z]).current===id){if(!walked)(window.__notOnFoot??=[]).push(q.worldRouter.activeZoneId+' '+id);return id;}
     }
     throw Error('nowhere to stand and press '+id+' at '+at.toArray().map(v=>v.toFixed(2)));
   });
