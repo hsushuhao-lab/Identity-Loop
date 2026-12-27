@@ -49,7 +49,7 @@ for(const id of [FIVE,SEVEN]){load(id);assert(![[bx0,-3],[bx0,-7],[bx1,-3],[bx1,
 
 // ---- every room, everything in it ---------------------------------------------------------------------------
 const wanted={[FIVE]:['board','chair','tag','schedule','check','vigil','rounds','visit'],[SEVEN]:['rules','night','gallery','stand']};let rooms=0,things=0;
-const NAMES={[FIVE]:['更衣間','手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎準備區','水處理室','洗腎報到處','會談室','器材室','被服間','設備平台'],[SEVEN]:['七樓配膳間','交誼廳','701 住房','702 住房','703 住房','佛堂','助浴室','洗衣間','照護練習室','露台花園','活動室','照服員值班室','家屬陪宿室']};
+const NAMES={[FIVE]:['更衣間','手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎等候區','洗腎準備區','水處理室','洗腎報到處','會談室','器材室','被服間','家屬休息室'],[SEVEN]:['七樓配膳間','交誼廳','701 住房','702 住房','703 住房','佛堂','助浴室','洗衣間','照護練習室','露台花園','活動室','照服員值班室','家屬陪宿室']};
 // Small rooms with one door. Everything else has to have another way out: somebody is being hunted here.
 const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','照護練習室','會談室'];
 for(const [zoneId,ids] of Object.entries(wanted)){
@@ -101,6 +101,16 @@ for(const [zoneId,ids] of Object.entries(wanted)){
     assert(inner('5f_reception','5f_dialysis')&&inner('5f_dialysis','5f_icu'),'no way from the dialysis to the intensive care inside');
     const door=zone.electricDoor,[ex,ez]=[door?.root.position.x,door?.root.position.z],rec=wingOf('5f_recovery').rect,icu=wingOf('5f_icu').rect;assert(door&&ex>rec[2]-.2&&ex<icu[0]+.2&&ez>rec[1]&&ez<rec[3],'the electric door is not between recovery and intensive care');
     const at=zone.wings.filter(w=>['5f_prep','5f_icu','5f_dialysis'].includes(w.id)).map(w=>w.rect);for(const [i,j] of [[0,1],[1,2],[0,2]])assert(at[i][2]<=at[j][0]+.01,'two departments share their ground');
+    // The hall goes on to the outer wall, and the relatives have one door to it and one to the reception.
+    const seats=wingOf('5f_windows').rect,lounge=wingOf('5f_lounge');assert(Math.abs(wingOf('5f_dialysis').rect[2]-seats[0])<.02&&seats[2]>31.2&&lounge.rect[2]>31.2,'something is left between the dialysis and the outer wall');
+    assert(inner('5f_reception','5f_lounge')&&inner('5f_lounge','5f_dialysis')&&inner('5f_dialysis','5f_windows'));for(const o of lounge.openings)assert(has(seen,o.door)&&has(seen,o.corridor));
+    // Through every pane of the outer wall there is the night, however one stands before it, and none of it hangs in a room.
+    const night=zone.zoneGroup.getObjectByName('WingNight'),panes=[];zone.zoneGroup.traverse(m=>{if(m.name==='WingPane'&&m.getWorldPosition(new V()).x>31.4)panes.push(m);});assert(night&&panes.length>=7,panes.length+' windows to the east');
+    assert(new B().setFromObject(night).min.x>31.6,'the night hangs in a room');const sill=new V();
+    for(const m of panes){const box=new B().setFromObject(m);for(const back of [.5,2,6])for(const side of [-3,0,3])for(const u of [.1,.5,.9])for(const h of [.04,.96]){
+      const eye=new V(31.3-back,1.7,(box.min.z+box.max.z)/2+side);sill.set(31.51,box.min.y+(box.max.y-box.min.y)*h,box.min.z+(box.max.z-box.min.z)*u);
+      assert(new THREE.Raycaster(eye,sill.sub(eye).normalize(),0,90).intersectObject(night).length,`nothing outside the window at ${u} from ${eye.toArray().map(v=>v.toFixed(1))}`);
+    }}
     // The bed that is kept is made and watched; the other five are not. The post repeats it.
     assert(zone.zoneGroup.getObjectByName('Upper_SixthScreen'));assert(zone.zoneGroup.getObjectByName('Upper_PostScreen_6'));assert.equal(zone.zoneGroup.getObjectByName('Upper_PostScreens').geometry.attributes.position.count,20,'five more screens, nothing on them');
   }else{
@@ -119,7 +129,7 @@ for(const text of [...strings(U.FINDS.map(({title,label,learn,pages})=>({title,l
   for(const name of names)assert(!text.includes(name),'a whole name in: '+text);assert.doesNotMatch(text,/任務|玩家|通關|支線|宿舍|寢室/);
   for(const line of text.split('\n'))if(line&&!/[{}]/.test(line)){assert([...line].length<=62,line);assert(doc.includes(line),'not in the document: '+line);}
 }
-const moments=['UpperMoments','FifthRooms','SeventhRooms'].map(n=>readFileSync(new URL(`../src/art/${n}.js`,import.meta.url),'utf8')).join('\n');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
+const moments=['UpperMoments','FifthRooms','DialysisUnit','SeventhRooms'].map(n=>readFileSync(new URL(`../src/art/${n}.js`,import.meta.url),'utf8')).join('\n');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
 // The residents have their own names: none of the staff's, none of the patients on the dialysis board.
 for(const n of Object.values(U.SURNAMES))assert(!names.some(name=>name.startsWith(n)),n+' is somebody else already');assert.equal(new Set(Object.values(U.SURNAMES)).size,4);
 const roles=['ZHANG','LI','ZHOU','CHEN'];assert.deepEqual(Object.keys(U.UPPER_TEXT.mine).sort(),[...roles].sort());

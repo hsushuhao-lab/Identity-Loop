@@ -56,7 +56,9 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'t5_curtain',kind:'curtain',x:6.47,z:-3.35,yaw:-Math.PI/2,wing:true},
     {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:-13.77,z:-15.32,yaw:Math.PI/2},
     {id:'t5_locker_dialysis',...cupboard('更衣櫃','enamel'),x:15.28,z:-18.5,yaw:-Math.PI/2},
-    {id:'t5_change_locker',kind:'locker',x:-8.42,z:9.35,yaw:-Math.PI/2},
+    {id:'t5_dialysis_curtain',kind:'curtain',x:30.25,z:-.56,yaw:Math.PI,wing:true},
+    {id:'t5_lounge_cupboard',...cupboard('被毯櫃','wood'),x:27.3,z:.45,yaw:0},
+    {id:'t5_change_locker',kind:'locker',x:-8.42,z:9.04,yaw:-Math.PI/2},
     {id:'t5_gurney',kind:'gurney',x:5.6,z:-21.18,yaw:0}
   ],
   first_campus_7f:[

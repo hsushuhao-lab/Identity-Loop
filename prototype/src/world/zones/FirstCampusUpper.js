@@ -10,17 +10,18 @@ export {SKELETON};
 /** Fifth and seventh floor of the first campus. What a visitor knows from every other floor is where it always
     is: the lifts, on their left the place of the ward's duty room, on their right that of its pantry, and how far the
     whole reaches. After that each floor is a building of its own. Here are the slabs that are always there and every
-    wall between two rooms; the rooms themselves are art/FifthFloor.js, art/FifthRooms.js and art/SeventhFloor.js.
+    wall between two rooms; the rooms themselves are art/FifthFloor.js, art/FifthRooms.js, art/DialysisUnit.js and
+    art/SeventhFloor.js.
 
     5F, three departments, three doors on the foyer:    7F, a home. No wall between the lifts and the day room
                                                         with its light well; bedrooms behind it on a passage of
-      +------------ back corridor ------------+         their own, wet rooms west, garden east:
-      |recovery=ICU            |linen|weigh|water|              | 702 |hall| 703 |
-      | OR 2   | beds round    |stock|dialysis   |-deck    train|-701-|    |quiet|activity|guest|
-      | OR 1   | the post      |talk |hall       |       laundry|  day room      |  terrace, vegetables
-      |prepare |[gowns]        |=====|           |          bath|  with the well |--[    ]--+
-      +--------+----[ICU]------+-----+--[     ]--+          +---+                +          |
-      | change [   foyer, lifts      ] reception |          |duty[ lifts         ]  pantry  |                 */
+      +------------ back corridor -------------+        their own, wet rooms west, garden east:
+      |recovery=ICU            |linen|weigh|water+------+        | 702 |hall| 703 |
+      | OR 2   | beds round    |stock|dialysis   |seats |   train|-701-|    |quiet|activity|guest|
+      | OR 1   | the post      |talk |hall, nurses' by  | laundry|  day room      |  terrace, vegetables
+      |prepare |[gowns]        |=====|desk       |window|    bath|  with the well |--[    ]--+
+      +--------+----[ICU]------+-----+--[  ]----[ ]-----+    +---+                +          |
+      | change [   foyer, lifts      ] reception [lounge|    |duty[ lifts         ]  pantry  |                 */
 export class FirstCampusUpper {
   constructor(scene,gf,{floor=5}={}){
     Object.assign(this,{scene,gf,floor,campus:'first'});this.colliders=[];this.walkables=[];this.interactables=[];this.roomAreas=[];this.workstations=[];this.clinicalProps=[];this.accessDoors={};this.keyedDoors={};
@@ -47,19 +48,19 @@ export class FirstCampusUpper {
     root.updateWorldMatrix(true,true);return this;
   }
   /** Theatres west, intensive care in the middle, dialysis east; between those two a strip of small rooms with the
-      way from one to the other. Over the ward's duty room one changes for the theatres, over its pantry one is
-      received for dialysis (both are rooms of their own, art/FifthRooms.js). */
+      way from one to the other. The dialysis hall goes on to the outer wall. Over the ward's duty room one changes for the theatres, over its pantry one is
+      received for dialysis (both are rooms of their own, art/FifthRooms.js); the relatives wait east of that. */
   departments(walls){
-    const {gf,zoneGroup:root}=this,[W,E,N]=[-14.21,20.21,-21.71];
+    const {gf,zoneGroup:root}=this,[W,E,N,FAR]=[-14.21,20.21,-21.71,31.62];
     this.slab(-14.1,-21.6,20.1,-19.42);this.slab(7.11,-2.3,12.09,-.11);
-    walls.line('x',2,W-.11,-6.89);walls.line('z',W,N-.11,2.11);walls.line('z',E,N-.11,1.91);walls.line('x',N,W-.11,E+.11);walls.line('x',-19.31,W,E);
-    walls.line('x',0,-7.11,E+.11);walls.cut('x',0,4.2,3);
+    walls.line('x',2,W-.11,-6.89);walls.line('z',W,N-.11,2.11);walls.line('z',E,N-.11,-14.2);walls.line('x',N,W-.11,E+.11);walls.line('x',-19.31,W,E);
+    walls.line('x',0,-7.11,FAR);walls.cut('x',0,4.2,3);
     walls.line('z',-7,-3.11,2);walls.line('z',-6.2,-19.31,0);walls.line('z',7,-19.31,0);
     // The operating suite: prepare, scrub, two theatres, stores, recovery.
     walls.line('x',-3.11,W,-6.2);walls.line('x',-8.71,W,-8.89);walls.line('x',-14.31,W,-6.2);walls.line('z',-8.89,-14.31,-3.11);walls.cut('z',-8.89,-7.72,1.3);walls.line('z',-11,-19.31,-14.31);
     // The strip: the way through, a room to talk in, machines, linen. Dialysis: hall, weighing, water.
     walls.line('z',12.2,-19.31,0);for(const z of [-2.41,-7.7])walls.line('x',z,7,12.2);
-    walls.line('x',-14.31,7,E);walls.line('z',15.71,-19.31,-14.31);
+    walls.line('x',-14.31,7,FAR);walls.line('z',15.71,-19.31,-14.31);
     walls.build();this.windowIn('x',0,2.7,5.7);this.windowIn('z',-8.89,-8.37,-7.07,{sill:1.1,head:2.05});
     for(const [x,z,turned] of [[-3.6,1],[3.6,1],[9.6,-1.2,true],[-11,-20.5],[-2,-20.5],[7,-20.5],[15.5,-20.5]])gf.buildCeilingLight(root,x,3.15,z,.7,8,undefined,turned);
     // The doors of the departments are hung when the rooms behind them stand (art/FifthFloor.js).
