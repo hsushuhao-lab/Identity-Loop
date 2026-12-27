@@ -8,7 +8,7 @@ import {steriliser} from './ClinicKit.js';
 import {galleryHall} from './GalleryHall.js';
 import {glasshouse,historyRoom,oldHall} from './EighthRooms.js';
 import {passageDutyRoom} from './DutyRooms.js';
-import {groundPassage} from './SecondRooms.js';
+import {entranceHall} from './SecondRooms.js';
 import {emergencyDuty,drugRoom} from './EmergencyRooms.js';
 import {adminHall} from './AdminHall.js';
 import {emergencyHall} from './EmergencyHall.js';
@@ -23,6 +23,7 @@ import {salon} from './Salon.js';
 import {court,kitchen,musalla,readingRoom,roofGarden,therapyRooms} from './ActivityRooms.js';
 import {groundClinics,upperClinics} from './ClinicRooms.js';
 import {classroomBack,libraryDoor} from './TeachingRooms.js';
+import {gownHooks} from './UpperKit.js';
 import {fifthFloor} from './FifthFloor.js';
 import {seventhFloor} from './SeventhFloor.js';
 
@@ -284,19 +285,23 @@ function handoverFloor(zone){
       for(const [i,z] of [-4.2,-1.2].entries())window_(w,1.75,1.0,60.135,z,H,1+i,false);
       w.paper(notice('候車請先登記','姓名、單位、去哪裡。'),.62,.44,65.755,1.65,-.4,-H);
     }});
-  addWing(zone,{id:'s1_laundry',name:'洗衣房',rect:[78.22,-7.8,87.2,1.78],openings:[{axis:'z',at:78,center:-2.3,width:1.45}],
-    sign:{title:'洗衣房',width:1.35},dado:0x4d6a70,lamps:[{x:82.7,z:-3.2,color:0xd3e4e2,power:16,reach:9}],tubes:[[80.6,-3.2,true],[84.6,-3.2,true]],point:[79.6,1.7,-2.3],
+  // One long room along the outer wall. What stands in its middle can be walked round on both sides: nobody is caught at the
+  // far end, and there is a stretcher to crawl under.
+  addWing(zone,{id:'s1_laundry',name:'洗衣房',rect:[88.62,-7.8,92.7,9.9],openings:[{axis:'z',at:88.51,center:-3.2,width:1.4}],
+    sign:{title:'洗衣房',width:1.35},dado:0x4d6a70,lamps:[{x:90.3,z:-3.6,color:0xd3e4e2,power:14,reach:8.5},{x:90.3,z:5.0,color:0xe6dfc6,power:13,reach:8.5}],tubes:[[90.5,-5.4,true],[90.3,1.0,true],[90.3,6.4,true]],point:[89.7,1.7,-3.2],
     furnish(w){
-      for(const x of [80.0,81.25,82.5,83.75])w.put('washer',K.washer,x,-7.25);
-      w.put('ironer',K.ironer,86.7,-5.2,-H);w.put('folding-table',K.foldingTable,83.2,-3.1);
-      w.put('coat-rail-8',s=>K.coatRail(s,8),82.4,1.2,0,{name:'Wing_CoatRail',data:doc('S1_COATS','翻看待領的白袍','待領的白袍',
+      for(const z of [-6.35,-5.1,-3.85,-2.6])w.put('washer',K.washer,92.18,z,-H);
+      w.put('pipes-54',s=>K.pipeRun(s,5.4),92.52,-4.5,-H,loose);w.put('sink-unit',s=>K.sinkUnit(s),92.40,-1.15,-H);
+      w.put('stock-shelf',s=>K.stockShelf(s,1.5),90.15,-7.52);w.put('soap-drums',K.soapDrums,91.42,-7.42);
+      w.put('linen-cart',K.linenCart,89.02,-6.7,H);w.put('linen-cart',K.linenCart,89.02,-5.35,H);
+      for(const z of [.95,3.2]){w.put('ironer',K.ironer,92.30,z,-H);window_(w,1.75,1.0,92.675,z,-H,z>2?6:3,z>2);}
+      w.put('folding-table',K.foldingTable,90.2,.9,H);w.put('linen-chute',K.linenChute,92.36,5.45,-H,{name:'Wing_LinenChute'});w.put('stock-shelf-4',s=>K.stockShelf(s,1.5,19),92.42,6.85,-H);
+      w.put('coat-rail-8',s=>K.coatRail(s,8),90.3,4.15,H,{name:'Wing_CoatRail',data:doc('S1_COATS','翻看待領的白袍','待領的白袍',
         '洗好的白袍掛了一排，領口縫著布條，布條上只有編號。\n\n洗衣房不認名字，只認編號。拿編號來，就給你衣服。',
         '最後一個衣架是空的。單子上寫：「已領。」\n\n旁邊那一格問「是不是本人」，沒有人填。')});
-      
-      w.put('stock-shelf-4',s=>K.stockShelf(s,1.5,19),84.4,1.52,P);
-      w.put('linen-cart',K.linenCart,79.2,-4.9,H);w.put('linen-cart',K.linenCart,86.6,-2.6,H);
-      w.put('sink-unit',s=>K.sinkUnit(s),85.5,-7.52);w.put('stock-shelf',s=>K.stockShelf(s,1.5),78.5,.6,H);
-      w.put('pipes-9',s=>K.pipeRun(s,8.8),82.7,-7.6,0,loose);
+      w.put('coat-rail-6',s=>K.coatRail(s,6),90.3,6.4,H,{name:'Wing_CoatRailBack'});
+      w.put('gown-hooks',s=>{s.of();gownHooks(s);},88.66,5.6,H,loose);w.put('bin',K.binSmall,88.95,3.4);w.put('stool',K.stool,89.0,9.45,0,loose);
+      w.paper(notice('領衣報編號','不必報名字。'),.62,.44,88.645,1.65,2.0,H);
     }});
 }
 function laboratory(zone){
@@ -450,7 +455,7 @@ const floors={
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[15.7,0,23.3,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(18.7,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
   },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
-  second_campus_1f:zone=>{groundPassage(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{laboratory(zone);passageDutyRoom(zone);},second_campus_5f:dayRoom,second_campus_std:dayRoom,
+  second_campus_1f:zone=>{entranceHall(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{laboratory(zone);passageDutyRoom(zone);},second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };
 

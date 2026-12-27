@@ -122,6 +122,13 @@ export const ballCart=s=>{
   s.of('metal');for(const x of [-.5,.5])for(const z of [-.24,.24]){s.cylinder(x,.55,z,.014,.014,.98,chrome);s.cylinder(x,.04,z,.04,.04,.03,rubber,0,Q);}for(const y of [.20,.58,.98])for(const z of [-.24,.24])s.box(0,y,z,1.0,.02,.02,chrome);for(const y of [.20,.58])for(const x of [-.5,-.16,.16,.5])s.box(x,y,0,.02,.02,.48,chrome);
   s.of('rubber');[[-.33,.33,0x8a4a28],[0,.33,0x8a4a28],[.33,.33,0x3f6473],[-.33,.71,0x8a4a28],[.0,.71,0xb7b19a],[.33,.71,0x8a4a28]].forEach(([x,y,c])=>s.oval(x,y,0,.12,.12,.12,c));s.of();
 };
+/** A table for table tennis on its castors, the net slack, two bats and one ball left on it. */
+export const tableTennis=s=>{
+  s.of('paint');for(const e of [-1,1])s.rounded(e*.687,.745,0,1.365,.030,1.525,.006,0x2f4d46);s.of('plain');for(const e of [-1,1]){s.box(e*1.36,.7608,0,.020,.001,1.52,0xb9b5a2);for(const z of [-.752,.752])s.box(e*.687,.7608,z,1.365,.001,.020,0xb9b5a2);s.box(e*.687,.7608,0,1.365,.001,.006,0xb9b5a2);}
+  s.of('metal');for(const e of [-1,1]){for(const z of [-.62,.62]){s.tube([[e*.18,.72,z],[e*.18,.10,z]],.016,0x59655f,1);s.tube([[e*1.05,.72,z],[e*.95,.02,z]],.016,0x59655f,1);}s.tube([[e*.18,.30,-.62],[e*.18,.30,.62]],.012,0x59655f,1);s.tube([[e*.99,.32,-.62],[e*.99,.32,.62]],.012,0x59655f,1);s.box(e*.687,.70,.70,1.30,.05,.02,0x3b4743);s.box(e*.687,.70,-.70,1.30,.05,.02,0x3b4743);for(const z of [-.62,.62]){s.of('rubber');s.cylinder(e*.18,.05,z,.05,.05,.03,0x191d1b,0,Math.PI/2);s.of('metal');}}
+  for(const z of [-.80,.80])s.cylinder(0,.835,z,.010,.010,.19,0x98a19b);s.of('cloth');for(let i=0;i<=20;i++)s.box(0,.835-.012*Math.sin(i*Math.PI/20),-.79+i*.079,.003,.13,.003,0x25302c);for(let i=0;i<5;i++)s.tube([[0,.775+i*.030,-.79],[0,.768+i*.028,0],[0,.775+i*.030,.79]],.0016,0x25302c,4);s.tube([[0,.912,-.80],[0,.896,0],[0,.912,.80]],.008,0xb9b5a2,6);
+  for(const [x,z,c,a] of [[.95,.22,0x7d3b31,.5],[-1.0,-.30,0x1b201e,2.2]]){s.of('rubber');s.cylinder(x,.772,z,.078,.078,.014,c,0,0,18);s.of('wood');s.box(x+Math.sin(a)*.115,.772,z+Math.cos(a)*.115,.028,.020,.11,0x8a6d4b,0,a);}s.of('plain');s.oval(-.52,.780,.31,.020,.020,.020,0xd2d1c5);s.of();
+};
 export const basketball=s=>{s.of('rubber');s.oval(0,0,0,.12,.12,.12,0x8f4c28);s.ring(0,0,0,.1195,.0025,0x1b1512);s.ring(0,0,0,.1195,.0025,0x1b1512,Q);s.ring(0,0,.055,.105,.0025,0x1b1512);s.ring(0,0,-.055,.105,.0025,0x1b1512);s.of();};
 /** High windows of a hall, night behind them: only the bars and the ledge are real. */
 export const highBars=(s,w=2.6,h=1.1)=>{s.of('metal');for(let i=0;i<=4;i++)s.box(-w/2+i*w/4,0,.012,.026,h,.022,iron);for(const y of [-h/2,h/2])s.box(0,y,.012,w+.08,.05,.04,0x59655f);s.box(0,0,.012,w,.022,.022,0x59655f);for(const x of [-w/2-.02,w/2+.02])s.box(x,0,.02,.05,h+.06,.05,0x59655f);s.of();};

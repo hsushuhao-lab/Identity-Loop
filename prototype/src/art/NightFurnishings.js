@@ -36,7 +36,7 @@ const arrangements = {
     ['gauge',52.9,-1.80,0,'東端風雨尺']
   ],
   second_campus_1f: [
-    ['rain',77.8,-.55,-1,'山側值勤雨具'],
+    ['rain',85.4,-7.8,0,'山側值勤雨具'],
     ['files',69.0,-7.80,0,'訪客簿留存']
   ],
   second_campus_2f: [

@@ -76,11 +76,12 @@ for(const zoneId of Object.keys(PAPERS)){
 
 // ── printed on walls, doors, boards and things ───────────────────────
 const SIGNS=[
-  ['room names, numbers and directions',/^(\d{3}|[A-Z]{0,3}\d?[A-Z-]*\d*)?(病房|護理站|儲藏室|感應|天橋感應門|第[一二]院區感應門|急診留觀區|留觀區感應玻璃門|急診山側感應門|山側封閉門|2F急診$)|[↑↓←→↖↗↘↙◀▶]|電梯|樓層|門診區|往第[一二]院區|第[一二]院區|院區平面圖|跨院天橋|8F院史展|查哨點|大廳西側|急診夜間出入口|醫師值班室|房間|撥0轉總機/],
+  ['room names, numbers and directions',/^(\d{3}|[A-Z]{0,3}\d?[A-Z-]*\d*)?(病房|護理站|儲藏室|感應|天橋感應門|第[一二]院區感應門|急診留觀區|留觀區感應玻璃門|急診山側感應門|2F急診$)|[↑↓←→↖↗↘↙◀▶]|電梯|樓層|門診區|往第[一二]院區|第[一二]院區|院區平面圖|跨院天橋|8F院史展|查哨點|大廳西側|急診夜間出入口|醫師值班室|房間|撥0轉總機/],
   ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|急診等候區|醫學圖書室|晨會教室|復健室・配藥室|配膳間.*|配膳區配膳間・餐具清洗|餐具清洗間餐盤請分類放|家屬等候區.*|院史館|舊禮堂|觀景平台|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|機房|血庫|備藥室|急診值班室|護理站員工出入|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
   ['the numbered consulting rooms: every plate, and the last number each lamp called',/^門診(診間)?\d{2,3}–\d{2,3}$|^02內科03外科04骨科05小兒科201家庭醫學科202眼科203耳鼻喉科205牙科[0-9]+$/],
   ['the numbers of the observation beds, on the plates and on the floor',/^((0[1-9]|1\d|2[0-4])(留觀床|重症床)(0[1-9]|1\d|2[0-4]))+$/],
   ['the badges of the two who are up in the open ward',/^青嶺醫療中心(阿坤工務|老蔡推床員)$/],
+  ['the hall of the second campus: the plate of the way out, the last bus, the shelf for what is left at the desk',/^(山側平台|跨院接駁今晚末班094已到院下一班停駛←候車室|代領物品請登記全名。沒有寫名字的，先放格子裡。)$/],
   ['the salon: whose turn it was that afternoon, one of them only 「醫師」, and her badge',/^14:30洗＋剪507阿嬤15:10剪洗衣房16:05剪「醫師」16:40剃頭＿＿＿$|^青嶺醫療中心寶珠姨理髮部$/],
   ['what number seventeen left on the walls (Xiaoman.js)',/^(過號未領017|十分鐘|四歲五歲六歲七歲劉小滿)$/],
   ['the page for four hands and the plate on the grand (FourHands.js)',/^院慶四手聯彈[\di]+$|^院慶紀念夜班全體同仁合送$/],

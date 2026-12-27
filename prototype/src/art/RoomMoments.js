@@ -12,6 +12,8 @@ import {printed} from './LiftLanding.js';
 import * as A from './ActivityKit.js';
 import {GARDEN,flowerRings} from './RoofGarden.js';
 import {chairSeat,cuttings} from './Salon.js';
+import {PARCEL_WALL} from './SecondRooms.js';
+import {PARCELS} from './WingKit.js';
 import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
 import {eighthMoments} from './EighthRooms.js';
@@ -209,12 +211,18 @@ const ROOMS={
       }});
   },
   's1_laundry'(w,m){
-    const washer=near(w,'Wing_washer',82.5,-7.25);if(!washer)return;
-    const drum=piece(w.group,'drum',s=>{s.of('rubber');s.cylinder(0,0,0,.275,.275,.012,0x141a19,H,0,28);s.of('metal');for(let i=0;i<14;i++){const a=i*.4488;s.oval(Math.cos(a)*.24,Math.sin(a)*.24,.007,.009,.009,.003,0x4a5451);}s.of('cloth');s.rounded(-.04,-.12,.012,.34,.17,.02,.05,0xd2d1c5);s.rounded(.10,-.04,.014,.16,.24,.02,.04,0xc6c5b8,0);s.box(-.03,-.10,.024,.012,.15,.004,0x8c9088,.3);for(let i=0;i<3;i++)s.oval(-.01+i*.006,-.05-i*.045,.026,.008,.008,.004,0x59625c);s.box(.09,-.02,.026,.07,.05,.004,0xb0b3a4,.1);s.of();},82.5,.86,-6.768);
+    const washer=near(w,'Wing_washer',92.18,-3.85);if(!washer)return;
+    const drum=piece(w.group,'drum',s=>{s.of('rubber');s.cylinder(0,0,0,.275,.275,.012,0x141a19,H,0,28);s.of('metal');for(let i=0;i<14;i++){const a=i*.4488;s.oval(Math.cos(a)*.24,Math.sin(a)*.24,.007,.009,.009,.003,0x4a5451);}s.of('cloth');s.rounded(-.04,-.12,.012,.34,.17,.02,.05,0xd2d1c5);s.rounded(.10,-.04,.014,.16,.24,.02,.04,0xc6c5b8,0);s.box(-.03,-.10,.024,.012,.15,.004,0x8c9088,.3);for(let i=0;i<3;i++)s.oval(-.01+i*.006,-.05-i*.045,.026,.008,.008,.004,0x59625c);s.box(.09,-.02,.026,.07,.05,.004,0xb0b3a4,.1);s.of();},91.698,.86,-3.85,-H);
     m.add(washer,{id:'LAUNDRY_DRUM',label:'敲一下洗衣機的圓窗',long:5.4,hold:2.4,when:3.0,say:['滾筒自己轉了兩圈才停。裡面是一件白袍，沒有名牌。','那件白袍翻過來了。口袋裡有四下敲擊的聲音。'],sound:(s,p)=>S.motorSound(s,p,3.4),play:t=>{drum.rotation.z=P*4*ramp(t,.2,3.4);}});
+    // The chute: something is sent down from the wards.
+    const root=new THREE.Group();root.position.set(92.36,0,5.45);root.rotation.y=-H;w.group.add(root);
+    const flap=piece(root,'chute-flap',s=>{s.of('metal');s.box(0,-.245,0,.57,.48,.016,0x7d8883);s.box(0,-.245,.010,.47,.38,.006,0x8d958e);s.tube([[-.11,-.42,.012],[-.11,-.42,.045],[.11,-.42,.045],[.11,-.42,.012]],.010,0xa9b1ab,8,.2);s.cylinder(0,0,0,.014,.014,.60,0x59625c,0,H);s.of();},0,1.385,.150);
+    const bundle=piece(root,'chute-bundle',s=>{s.of('cloth');s.rounded(0,0,0,.40,.20,.30,.075,0xd2d1c5);s.rounded(.05,.07,.02,.26,.14,.22,.06,0xb0b3a4);s.box(-.05,.0,.152,.05,.21,.006,0x8c9088,.12);s.of('plain');s.box(.09,.02,.154,.10,.045,.004,0xd8ccaa,.1);s.box(.09,.02,.157,.06,.008,.001,0x7a3328,.1);s.of();},0,1.1,-.10);
+    m.add(flap,{id:'LAUNDRY_CHUTE',label:'打開布巾滑道',long:7.4,hold:3.2,when:2.2,say:['五樓丟了一包下來。布條上寫名字的地方，寫著「不詳」。','又一包，很輕。裡面只有一條手圈，沒有寫字。'],sound:(s,p)=>{S.clickSound(s,p);S.knockSound(s,p,[.9,1.1,1.3,1.75],150);},
+      play:t=>{flap.rotation.x=-1.15*swell(t,.15,.7,6.2,6.9);const fall=ramp(t,1.2,1.75);bundle.visible=t>.9&&t<6.0;bundle.position.set(0,1.12-.38*fall*fall,-.10+.30*Math.min(1,fall*1.6));bundle.rotation.x=.7*fall;}});
   },
   's1_court'(w,m){
-    const ball=piece(w.group,'court-ball',A.basketball,66.3,.13,15.0),score=glow(w.group,'score',512,208,c=>{c.fillStyle='#120b08';c.fillRect(0,0,512,208);c.fillStyle='#ff7a4c';c.font='bold 170px monospace';c.textAlign='center';c.fillText('02',126,164);c.fillText('17',386,164);c.fillRect(248,66,16,16);c.fillRect(248,120,16,16);c.textAlign='left';},2.3,.93,70.9,3.7,10.382);
+    const ball=piece(w.group,'court-ball',A.basketball,66.3,.13,13.4),score=glow(w.group,'score',512,208,c=>{c.fillStyle='#120b08';c.fillRect(0,0,512,208);c.fillStyle='#ff7a4c';c.font='bold 170px monospace';c.textAlign='center';c.fillText('02',126,164);c.fillText('17',386,164);c.fillRect(248,66,16,16);c.fillRect(248,120,16,16);c.textAlign='left';},2.3,.93,70.9,3.7,8.172);
     m.add(ball,{id:'COURT_BALL',label:'把球推出去',long:9.4,hold:7.4,when:5.6,say:['球滾進暗的那頭，停一下，又滾回來。記分板亮了：02、17。','又滾回來了。那一頭沒有人，記分板還是 02、17。'],sound:(s,p)=>S.ballSound(s,p,[0,.5,.85,1.1,1.3,5.3]),play:t=>{const u=ramp(t,.05,3)-ramp(t,3.8,6.6);ball.position.x=66.3+10.6*u;ball.position.y=.13+(t<1.5?Math.abs(Math.sin(t*P/.5))*.26*Math.max(0,1-t/1.5):0);ball.rotation.z=-10.6*u/.12;lit(score,swell(t,5.3,5.5,8.4,9.2));}});
   },
   's2_lab'(w,m){
@@ -301,6 +309,16 @@ const PLACES={
     const panel=piece(root,'lift-panel',s=>{s.of('metal');s.box(0,0,0,.22,.52,.05,0x59645d);s.of('rubber');s.cylinder(0,-.16,.03,.034,.034,.02,0x1b201e,H);s.of('plain');for(let i=0;i<4;i++)s.box(0,-.05+i*.08,.027,.10,.06,.002,0x1b2422);s.of();},8.45,1.34,9.55,H);
     const lamps=['1','2','3','4'].map((n,i)=>glow(root,'lift-'+n,64,40,c=>{c.fillStyle='#20120a';c.fillRect(0,0,64,40);c.fillStyle='#ffb45e';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(n,32,32);c.textAlign='left';},.10,.06,8.4795,1.29+i*.08,9.55,H));
     m.add(panel,{id:'PANTRY_LIFT',label:'按一下送餐貨梯',long:7,hold:4.6,when:4.0,say:['燈從 1 走到 4，停住。門沒有開，裡面有碗在碰。','又上來一次。門縫飄出飯的味道。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3.8);S.bellSound(s,p,990,1.2);},play:t=>lamps.forEach((lamp,i)=>lit(lamp,i<3?swell(t,.3+i*1.1,.4+i*1.1,1.3+i*1.1,1.4+i*1.1):swell(t,3.6,3.7,6.2,6.8)))});
+  },
+  // The pigeonhole behind the second counter of the hall.
+  second_campus_1f(zone,m){
+    const [x,z,yaw]=PARCEL_WALL,{pitch,rise,base,open:[col,row]}=PARCELS,cx=(col-2)*pitch,y=base+.016+row*rise;
+    const root=new THREE.Group();root.name='RoomMoments_Parcel';root.position.set(x,0,z);root.rotation.y=yaw;zone.zoneGroup.add(root);
+    const leaf=piece(root,'parcel-door',s=>{const w=pitch-.045,h=rise-.05;s.of('wood');s.box(w/2,0,0,w,h,.018,0x6f553e);s.box(w/2,0,.010,w-.09,h-.09,.004,0x7d6248);s.of('metal');s.cylinder(w-.05,0,.018,.013,.013,.020,0x9c8450,H);s.of('plain');s.box(w/2,.09,.0135,.13,.055,.002,0xd8ccaa);s.of();},cx-pitch/2+.022,y+rise/2-.02,.206);
+    const parcel=piece(root,'parcel',s=>{s.of('plain');s.rounded(0,.12,0,.34,.24,.24,.018,0x8b7a58);s.box(0,.242,0,.012,.004,.245,0xc4bda6);s.box(0,.12,.1225,.012,.242,.004,0xc4bda6);s.box(-.06,.13,.124,.17,.10,.003,0xd8ccaa);for(let i=0;i<2;i++)s.box(-.10,.155-i*.035,.1262,.045,.006,.001,0x4b4a40);s.box(-.045,.120,.1262,.10,.0025,.001,0x7a3328);s.of();},cx,y,-.02);
+    const slip=piece(root,'parcel-slip',s=>{s.of('plain');s.box(0,0,0,.15,.10,.002,0xe0dccb,.08);s.box(-.01,.02,.0018,.07,.012,.001,0x7a3328,.08);s.box(0,-.02,.0018,.11,.003,.001,0x4b4a40,.08);s.of();},cx,y+.09,-.06);
+    m.add(leaf,{id:'HALL_PARCEL',label:'看看沒人領的包裹',long:6.6,hold:3.2,when:1.4,say:['格門自己彈開。包裹上收件人那一格，是空白的。','又彈開了。包裹不在，只剩一張條子：「已領」。沒有簽名。'],sound:(s,p)=>S.clickSound(s,p),
+      play:(t,n)=>{const k=swell(t,.1,.7,5.4,6.3),gone=n%2===0&&n>0&&k>.02;leaf.rotation.y=-1.75*k;parcel.visible=!gone;slip.visible=gone;}});
   },
   // The fan of the smoking room, on its cord.
   second_campus_2f(zone,m){

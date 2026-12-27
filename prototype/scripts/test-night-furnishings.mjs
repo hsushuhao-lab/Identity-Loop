@@ -110,7 +110,7 @@ const oldPlacements={
   ward_service_annex:['peg',-5.89,5.7,1,o=>o.name==='WallSound_Notice'],
   first_campus_3f:['files',-21.89,8.9,1,o=>o.name==='MemoryEvidenceFace/M1_ADMIN_DUTY_PHOTO'],
   first_campus_4f:['files',-11.89,1,1,o=>o.parent.children.some(n=>n.userData.id==='HOSPITAL_ANNEX_ENTRY')],
-  second_campus_1f:['files',75.95,-9.92,0,o=>o.parent.name==='Plaque_EXIT_山側環山步道出口']
+  second_campus_1f:['files',84.75,-7.62,0,o=>o.parent.name==='Plaque_EXIT_山側環山步道出口']
 };
 let itemCount=0,faceCount=0,wearCount=0,scrapCount=0;
 const wallDisplays={};

@@ -188,7 +188,7 @@ export const DEBUG_SPAWN_POINTS = {
   'm10_second_campus_1f': {
     zoneId: 'second_campus_1f',
     name: '第二院區 1F 山側後門出入口',
-    pos: [72.0, 1.7, -4.0],
+    pos: [83.3, 1.7, -5.4],
     yaw: 0.0,
     pitch: 0.0,
     milestone: 'M10'
