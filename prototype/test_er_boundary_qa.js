@@ -6,10 +6,8 @@ import { GeometryFactory } from './src/world/shared/GeometryFactory.js';
 global.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }) }) }) };
 const zone = new FirstCampus2FER(new THREE.Scene(), new GeometryFactory()).build();
 const gaps = [
-  { name: 'south arrival return', min: -4, max: 0, z: -3.5 },
-  { name: 'north arrival return', min: -4, max: 0, z: 3.5 },
   { name: 'south treatment-charting junction', min: 7, max: 9, z: -3.5 },
-  { name: 'north triage-observation junction', min: 7, max: 9, z: 3.5 },
+  { name: 'front of the nurses\' station beside its door', min: 7, max: 8, z: 3.5 },
 ];
 const failures = [];
 for (const gap of gaps) {
@@ -27,7 +25,7 @@ for (const gap of gaps) {
     console.error(`FAIL ${gap.name}: ${error.message}`);
   }
 }
-for (const [name, start, end] of [['observation west return', 3.5, 9.5], ['charting west return', -9.5, -3.5]]) {
+for (const [name, start, end, at] of [['observation west return', 3.5, 8.5, 8], ['charting west return', -10, -3.5, 8.2], ['gate wall north', -3.5, -1, 0], ['gate wall south', 1, 3.5, 0]]) {
   try {
     for(let z=start+.25;z<end;z+=.25) {
       // Explicitly authorized staff-to-beds glass link replaces only this wall aperture.
@@ -40,19 +38,19 @@ for (const [name, start, end] of [['observation west return', 3.5, 9.5], ['chart
         }
         continue;
       }
-      const probe=new THREE.Box3(new THREE.Vector3(8.85,.15,z-.1),new THREE.Vector3(9.15,1.9,z+.1));
-      assert(zone.colliders.some(box=>box.intersectsBox(probe)), 'No west return collision at x=9, z='+z);
-      const ray=new THREE.Raycaster(new THREE.Vector3(9.8,1.6,z),new THREE.Vector3(-1,0,0),0,1.1);
+      const probe=new THREE.Box3(new THREE.Vector3(at-.15,.15,z-.1),new THREE.Vector3(at+.15,1.9,z+.1));
+      assert(zone.colliders.some(box=>box.intersectsBox(probe)), 'No west return collision at x='+at+', z='+z);
+      const ray=new THREE.Raycaster(new THREE.Vector3(at+.8,1.6,z),new THREE.Vector3(-1,0,0),0,1.1);
       zone.zoneGroup.updateMatrixWorld(true);
-      assert(ray.intersectObjects(zone.zoneGroup.children,true).some(hit=>hit.object.geometry?.parameters?.height>=3.2), 'No visible west return at x=9, z='+z);
+      assert(ray.intersectObjects(zone.zoneGroup.children,true).some(hit=>hit.object.geometry?.parameters?.height>=3.2), 'No visible west return at x='+at+', z='+z);
     }
     console.log('PASS '+name);
   } catch(error) { failures.push(name+': '+error.message); console.error('FAIL '+name+': '+error.message); }
 }
 // The corridor is part of the ward from x 9 on: its shell is the back wall, the hillside wall and the added room.
 for (const [name, probes] of [
-  ['ward back wall', Array.from({length: 51}, (_, i) => [[9.25 + i * .25, 7.9], [0, 1], 9.5])],
-  ['ward hillside wall', Array.from({length: 23}, (_, i) => [[20.9, 3.75 + i * .25], [1, 0], 22])],
+  ['ward back wall', Array.from({length: 51}, (_, i) => [[9.75 + i * .25, 10.2], [0, 1], 12.3])],
+  ['ward hillside wall', Array.from({length: 23}, (_, i) => [[22.4, 3.75 + i * .25], [1, 0], 23.5])],
   ['columns beside the opening of the added room', [16.25, 21.85].map(x => [[x, -1], [0, -1], -3.5])]
 ]) {
   try {
