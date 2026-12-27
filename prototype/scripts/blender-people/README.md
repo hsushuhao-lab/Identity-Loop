@@ -44,4 +44,21 @@ BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh li
 
 加一個人：在 `people.py` 加一筆（414 px 頭像上的座標），再寫一份或沿用一份制服。遊戲裡由 `src/art/PeopleSkin.js` 讓模型跟著原有的關節動作走，關節名稱要留著。新人物要列進 `NightWitnesses.js` 的 `MODELLED`。
 
+## 只有一顆頭的那一位
+
+`shadow_rush`（`src/art/ScareStagings.js`）衝到面前的黑影，臉是依 `public/assets/characters/xiaoman.webp` 做的：小孩的頭，睜大的眼睛、一直不收的笑、貼在臉上的濕髮。沒有身體，下巴以下就沒入黑裡。
+
+```sh
+BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-child.sh
+```
+
+| 檔案 | 做什麼 |
+|---|---|
+| `child_face.py` | 把畫轉正，在畫上標出眼瞼、鼻、嘴唇四條邊與下巴；先把大人的比例換成小孩的（`child`），再讓 MakeHuman 的小孩頭型、五官與表情對上去；嘴角揉開，不留銳角 |
+| `child_paint.py` | 把畫投到頭上：拿掉垂在臉上的髮絲、淚滴和畫裡的燈光，被頭髮蓋住的半邊用另一半補，再退掉血色。牙齒取自畫，眼球另外畫 |
+| `child_hair.py` | 濕髮：一束一束貼著頭再垂下來，另有幾根沿著畫裡的位置橫過臉 |
+| `child_build.py`、`child_export.py` | 組裝、每一點看得見多少空間（鼻孔、嘴角、眼瞼的陰影）、圓滑與減面；寫成五個零件（皮膚、牙齒、頭髮、兩顆各自會轉的眼睛）的 glTF，再經 `slim.py` |
+
+加上 `child_build.py <圖檔>` 會多算一張正面照。遊戲裡由 `src/art/ShadowHead.js` 打光：光算在她自己的著色器裡，不加樓層的燈；三公尺外全黑，最後幾步臉才從黑裡出來，眼睛一直對著玩家，不眨。檔案還沒到時用原來畫的那張臉。`scripts/test-shadow-head.mjs` 核對。
+
 `slim.py`：匯出的最後一步。貼圖轉 WebP，網格用 EXT_meshopt_compression 打包（解碼器是 three.js 內附、遊戲本來就用來讀樹的那一個）。座標照匯出時的 1/8192 公尺格點存，逐一比對沒有誤差；`src/art/ModelUnits.js` 讀進遊戲時換回公尺。一個人約 0.35–0.52 MB。

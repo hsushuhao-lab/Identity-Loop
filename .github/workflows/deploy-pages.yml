@@ -189,6 +189,7 @@ jobs:
           node scripts/test-who-is-where.mjs
           node scripts/test-guard-rounds.mjs
           node scripts/test-people-skin.mjs
+          node scripts/test-shadow-head.mjs
           node scripts/test-call-panels.mjs
           node scripts/test-trolleys-stand-free.mjs
           node scripts/test-never-at-their-back.mjs
