@@ -10,7 +10,7 @@ const {WorldRouter}=await import('../src/world/WorldRouter.js');
 const {FPSController}=await import('../src/player/FPSController.js');
 const {CORE_ORIGINS}=await import('../src/world/shared/VerticalCore.js');
 const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js');
-const {installHidingSpots}=await import('../src/art/HidingSpots.js');
+const {HIDING_SPOTS,installHidingSpots}=await import('../src/art/HidingSpots.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js');
 
 const WANT={first_campus_1f:9,first_campus_2f:9,first_campus_3f:3,first_campus_4f:5,first_campus_5f:17,first_campus_7f:14,first_campus_8f:5,skybridge:1,second_campus_1f:4,second_campus_2f:5,
@@ -190,6 +190,8 @@ for(const zoneId of Object.keys(WANT)){
   });
   if(HIDING.includes(zoneId))check(`${zoneId}: a new room has a place to hide`,()=>{
     const there=zone.hidingSpots.filter(s=>wings.some(({rect:[a,b,c,d]})=>s.position.x>a&&s.position.x<c&&s.position.z>b&&s.position.z<d));
+    // Whatever was planned for a room is really set up there: a place that does not fit is left out without a word.
+    for(const spot of HIDING_SPOTS[zoneId])if(spot.wing)assert(zone.hidingSpots.some(s=>s.id===spot.id),`${spot.id} does not fit where it was planned`);
     assert(there.length>=1);for(const spot of there)assert(walk.has(spot.front.x,spot.front.z),spot.id);
     // The rooms where people do something are the large ones: each has a place of its own. The prayer room has none, on purpose.
     const inside=wing=>there.filter(s=>s.position.x>wing.rect[0]&&s.position.x<wing.rect[2]&&s.position.z>wing.rect[1]&&s.position.z<wing.rect[3]);

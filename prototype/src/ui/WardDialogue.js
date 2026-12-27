@@ -240,7 +240,7 @@ export function talkToSecretary(manager,state,objective,sound){
      const issued=borrowArchiveKey(manager,state);
      if(issued)playCue(sound,'playKeyPickup');
      reply=(issued?'林佩文把一把黃銅鑰匙放進你手裡。\n「借用簿先別簽。你看，今晚這一欄……已經有你的筆跡了。」':'「鑰匙在你身上，別再借第二次了。」')+
-       '\n「經過 316 往東走。走廊盡頭，查哨點正對面那扇門就是文史館。」';
+       '\n「經過 316 往東走。走到查哨點，夜間聯絡板再過去那扇門就是文史館。」';
    }else if(choice==='next')reply='「我幫你看過班表了。先辦這件事。」\n'+next;
    else reply=secretaryReply(manager,state,next,true);
    playCue(sound,'playPaperSign');
