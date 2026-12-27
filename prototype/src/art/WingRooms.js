@@ -99,7 +99,7 @@ const deskWith=(w,x,z,yaw,seat=0x526b67)=>{
 function waitingRoom(zone){
   addWing(zone,{id:'2f_waiting',name:'急診候診室',rect:[-12.52,-7.02,-3.48,1.42],shared:['north','south','west','east'],through:[-16.2,-14.8,.2,3.6],
     openings:[{axis:'x',at:1.5,center:-8,width:2.4}],sign:{title:'急診候診室',width:1.7},dado:0x4d6a70,
-    lamps:[{x:-8,z:-5.2,color:0xcfe4e6,power:13,reach:8},{x:-8,z:-.8,color:0xe6dfc6,power:10,reach:7}],tubes:[[-10.4,-3.0],[-5.6,-3.0]],point:[-8,1.7,.4],
+    lamps:[{x:-8,z:-5.2,color:0xcfe4e6,power:13,reach:8},{x:-8,z:-.8,color:0xe6dfc6,power:10,reach:7}],borrow:['2f_clinics','2f_clinics'],tubes:[[-10.4,-3.0],[-5.6,-3.0]],point:[-8,1.7,.4],
     furnish(w){
       for(const z of [-3.9,-2.5,-1.1])for(const [x,n] of [[-10.55,4],[-5.55,3]])w.put('row-er-'+n,s=>K.seatRow(s,n,0x3f625b),x,z,P);
       w.paper(words(1024,460,c=>{
@@ -487,7 +487,7 @@ const floors={
     installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{waitingRoom(zone);radiology(zone);upperClinics(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);galleryHall(zone);},skybridge:lookout,
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);galleryHall(zone);},skybridge:lookout,
   second_campus_1f:zone=>{handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

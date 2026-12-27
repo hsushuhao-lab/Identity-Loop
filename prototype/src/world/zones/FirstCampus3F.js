@@ -61,7 +61,10 @@ export class FirstCampus3F {
     // The classroom has one wall of stone, for the blackboard.
     walls.line('z',ox+SKELETON.box[2],oz+SKELETON.box[1]-.08,oz+.08);
     walls.line('z',ox+8,oz+.9,oz+2.11);
+    // The door of 302 is in the north wall, masonry over it.
+    walls.cut('x',oz-16,-9.5,1);
     walls.build();
+    this.gf.buildWall(this.zoneGroup,this.colliders,-9.5,2.8,oz-16,1,.8,.22);
     glassBox(this,{at,gaps:{south:[-1.2,1.2]},solid:['east']});
     this.gf.buildFloor(this.zoneGroup,this.walkables,-.5,0,-.5,1,4,this.gf.materials.floorTile);
     this.gf.buildCeiling(this.zoneGroup,-.5,3.2,-.5,1,4);

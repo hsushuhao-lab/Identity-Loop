@@ -95,7 +95,7 @@ await test('The 2F painting hangs on the east wall without a note, and travel me
 await test('ER approach has an existing photographic source and plant clear of the walkway',()=>{
  const z=r.loadZone('first_campus_2f'),photo=z.zoneGroup.getObjectByName('ER_ArrivalPhoto'),plant=z.zoneGroup.getObjectByName('ER_ArrivalPlant');assert(photo);assert(plant);
  const face=z.interactables.find(o=>o.userData?.id==='ER_ARRIVAL_PHOTO');assert.equal(face.userData.type,'identity_photo');assert.equal(face.userData.photoKey,'er');
- c.teleport(-8,1.7,0);c.moveWithCollision(6,0);assert(Math.abs(c.position.x+2)<.05,'entrance scenery blocks path');
+ c.teleport(-8,1.7,2.5);c.moveWithCollision(6,0);assert(Math.abs(c.position.x+2)<.05,'entrance scenery blocks path');c.moveWithCollision(0,-2.5);assert(Math.abs(c.position.z)<.05,'the way round to the gate is blocked');
 });
 await test('The nameless-patient notice is the only poster in the emergency hall and clears the medical headwall',()=>{
  const z=r.loadZone('first_campus_2f');
