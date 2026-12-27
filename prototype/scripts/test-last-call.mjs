@@ -39,7 +39,7 @@ for(const id of [...Object.keys(CORE_ORIGINS).filter(id=>id!=='second_campus_std
       if(mesh)assert(!path.intersectsBox(new THREE.Box3().setFromObject(mesh)),id+' '+item);
     }
     sight(zone,id+'_elevator',[x+1.65,1.7,z+2.25]);
-    if(['first_campus_4f','first_campus_2f','second_campus_5f'].includes(id))sight(zone,'call:'+id,[x-3,1.7,z-1.87]);
+    if(['first_campus_4f','first_campus_2f','second_campus_5f'].includes(id)){const from=[x-(id==='first_campus_2f'?5:3),1.7,z-1.87];assert(!c.checkCollision(from[0],from[2])&&c.supportedHeight(from[0],from[2])!==null,id+': nobody can stand before the bench');sight(zone,'call:'+id,from);} // on 2F the bench stands two metres further west, by the wall
   }
   if(id==='first_campus_1f'){
     for(const name of ['BillingWindows','WaitingBoard','ClinicPrioritySeats'])assert(zone.zoneGroup.getObjectByName(name),name);
