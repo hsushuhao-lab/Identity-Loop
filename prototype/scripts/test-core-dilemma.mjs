@@ -27,6 +27,6 @@ for(const role of ROLES){
   const m=shift(role);assert.deepEqual(D.minutesOf(m),{});m.metaSave.completedGoodEnds=[role,'nobody'];assert.deepEqual(D.minutesOf(m),{[role]:own.minute});
 }
 // It speaks after the signature, never before: the minute and the verdict say who the player is.
-const panel=readFileSync(new URL('../src/ui/SignOutPanel.js',import.meta.url),'utf8'),sign=panel.slice(panel.indexOf('  sign(){'),panel.indexOf('  // The shift is over and saved.'));
-assert(sign.indexOf("this.judge().code!=='OK'")<sign.indexOf('verdictOf('));assert.equal(panel.split('verdictOf(').length,2);
+const panel=readFileSync(new URL('../src/ui/SignOutPanel.js',import.meta.url),'utf8'),sign=panel.slice(panel.indexOf('  sign(){'),panel.indexOf("  // Somebody else's name:")),gate=sign.indexOf("this.step!=='sign'");
+assert(gate>0&&gate<sign.indexOf('verdictOf('));assert.equal(panel.split('verdictOf(').length,2);
 console.log=say;console.log('PASS four shifts, four questions, eight ways to answer, one minute told four times');process.exit(0);
