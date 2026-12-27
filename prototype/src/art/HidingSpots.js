@@ -48,13 +48,16 @@ export const HIDING_SPOTS=Object.freeze({
   ],
   first_campus_5f:[
     {id:'t5_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
-    {id:'t5_curtain',kind:'curtain',x:-5.4,z:-15.5,yaw:0},
-    {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:-14.2,z:-6.35,yaw:Math.PI/2}
+    {id:'t5_curtain',kind:'curtain',x:6.47,z:-2.3,yaw:-Math.PI/2,wing:true},
+    {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:-14.28,z:-15.32,yaw:Math.PI/2},
+    {id:'t5_locker_dialysis',...cupboard('更衣櫃','enamel'),x:10.08,z:-18.5,yaw:-Math.PI/2},
+    {id:'t5_gurney',kind:'gurney',x:5.6,z:-21.18,yaw:0}
   ],
   first_campus_7f:[
     {id:'r7_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
-    {id:'r7_linen',...cupboard('棉被櫃','wood'),x:-5.4,z:-15.6,yaw:0},
-    {id:'r7_study_cupboard',...cupboard('書櫃','wood'),x:12.9,z:-15.75,yaw:0}
+    {id:'r7_wardrobe',...cupboard('棉被櫃','wood'),x:-5.02,z:-12.53,yaw:Math.PI},
+    {id:'r7_laundry',...cupboard('被單櫃','enamel'),x:-8.43,z:-8.98,yaw:-Math.PI/2},
+    {id:'r7_craft',...cupboard('材料櫃','wood'),x:12.1,z:-15.48,yaw:0}
   ],
   second_campus_5f:[
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},

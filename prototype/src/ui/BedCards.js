@@ -14,7 +14,7 @@ export function placeCards(manager){
   return new Promise(resolve=>{
     const state=upperState(manager?.runSave),seen=new Set(manager?state.beds:BEDS),cards={...(manager?.upperCards||{})};let held=null;
     const status=el('p',{class:'bc-status',role:'status','aria-live':'polite'});
-    const tray=el('div',{class:'bc-tray'},...['LI','CHEN','ZHANG','ZHOU'].map(id=>el('button',{type:'button',class:'bc-card','data-card':id,'aria-pressed':'false',text:SURNAMES[id],onclick:()=>{soundManager.playClick?.();held=held===id?null:id;draw();}})));
+    const tray=el('div',{class:'bc-tray'},...['LU','JIAN','TU','LIAN'].map(id=>el('button',{type:'button',class:'bc-card','data-card':id,'aria-pressed':'false',text:SURNAMES[id],onclick:()=>{soundManager.playClick?.();held=held===id?null:id;draw();}})));
     const rows=BEDS.map(id=>{
       const spot=el('b',{class:'bc-slot'}),row=el('button',{type:'button',class:'bc-bed','data-bed':id,onclick:()=>{
         if(!held){if(cards[id]){soundManager.playPaperSign?.();held=cards[id];delete cards[id];draw();}return;}
@@ -22,7 +22,7 @@ export function placeCards(manager){
       }},spot,el('span',{text:seen.has(id)?BED_SIGNS[id].see:TEXT.unseen}));
       row.dataset.seen=String(seen.has(id));return {id,row,spot};
     });
-    const rules=state.finds.includes('rules')||!manager?el('div',{class:'bc-rules'},...FIND_BY_ID.rules.pages.join('\n').split('\n').filter(line=>/^[一二三四]、/.test(line)).map(line=>el('p',{text:line}))):el('p',{class:'bc-rules',text:UPPER_TEXT.leads.rules+'。門後貼著公約。'});
+    const rules=state.finds.includes('rules')||!manager?el('div',{class:'bc-rules'},...FIND_BY_ID.rules.pages.join('\n').split('\n').filter(line=>/^[一二三四]、/.test(line)).map(line=>el('p',{text:line}))):el('p',{class:'bc-rules',text:UPPER_TEXT.leads.rules+'。'+TEXT.where});
     const root=el('div',{class:'modal-overlay active',id:'bed-cards',role:'dialog','aria-modal':'true','aria-label':TEXT.title},el('section',{},
       el('h2',{class:'il-title',text:TEXT.title}),el('p',{text:TEXT.lead}),rules,el('p',{class:'bc-ask',text:TEXT.ask}),tray,el('div',{class:'bc-beds'},...rows.map(r=>r.row)),status,
       el('footer',{},el('button',{type:'button',class:'il-btn bc-leave',text:TEXT.leave,onclick:()=>close(false)}),el('button',{type:'button',class:'il-btn bc-done',text:TEXT.done,onclick:()=>{

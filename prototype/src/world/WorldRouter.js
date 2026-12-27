@@ -68,8 +68,8 @@ export class WorldRouter {
     this.zoneLabels = {
       'first_campus_3f': '第一院區 3F 行政辦公室與文史館',
       'first_campus_4f': '第一院區 4F 病房',
-      'first_campus_5f': '第一院區 5F 手術室與洗腎室',
-      'first_campus_7f': '第一院區 7F 住院醫師宿舍',
+      'first_campus_5f': '第一院區 5F 手術室、加護病房與洗腎室',
+      'first_campus_7f': '第一院區 7F 老人安養中心',
       'first_campus_2f': '第一院區 2F 急診與門診',
       'first_campus_1f': '第一院區 1F 公共服務大廳',
       'first_campus_8f': '第一院區 8F 院史展與天橋前廳',
@@ -370,8 +370,8 @@ export class WorldRouter {
         else if (f === 2) label = '2F 急診';
         else if (f === 3) label = '3F 醫師行政區';
         else if (f === 4) label = '4F 病房';
-        else if (f === 5) label = '5F 手術室・洗腎室';
-        else if (f === 7) label = '7F 住院醫師宿舍';
+        else if (f === 5) label = '5F 手術室・加護病房・洗腎室';
+        else if (f === 7) label = '7F 老人安養中心';
         else if (f === 8) label = '8F 院史展天橋';
       } else {
         if (f === 1) label = '1F 警衛台出入口';

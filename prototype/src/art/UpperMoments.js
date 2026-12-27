@@ -1,7 +1,7 @@
 // UpperMoments.js - what answers in the rooms of the fifth and the seventh floor (RoomMoments.js has the
 // rules: one press, one line, a few seconds, and everything lies as it did).
-import * as K from './WingKit.js';
-import {coatHung} from './FinishPieces.js';
+import {doorLamp} from './IcuKit.js';
+import {hoistSeat} from './CareHomeKit.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -12,22 +12,22 @@ const pool=(c,n)=>{const g=c.createRadialGradient(n/2,n/2,n*.06,n/2,n/2,n/2);g?.
 const pedal=s=>{s.of('metal');s.rounded(0,.03,0,.34,.05,.24,.012,0x59645d);s.block(0,.075,.02,.26,.025,.18,.008,0x8d958e,-.12);s.of('rubber');for(let i=0;i<4;i++)s.box(0,.092+i*.004,-.04+i*.04,.22,.006,.012,0x1b201e);s.of();};
 
 export const upperMoments=({piece,glow,lit,ramp,swell})=>({
-  '5f_dialysis'(w,m){
-    // The one machine that is on.
-    const set=named(w,'dialysis-machine-on');if(!set)return;
-    const wheels=[-.11,.12].map((x,i)=>piece(set,'pump-wheel-'+i,s=>{s.of('metal');s.box(0,0,0,.125,.026,.014,0x23292a);s.cylinder(0,0,.004,.020,.020,.022,0xa9b1ab,H);for(const e of [-1,1])s.cylinder(e*.055,0,.006,.014,.014,.024,0xc6ccc6,H);s.of();},x,1.27,.226));
-    m.add(set,{id:'DIALYSIS_PUMP',label:'看一下 5 號機',long:7,hold:3,when:1.4,say:['轉子轉了一圈又一圈，管子裡沒有血。螢幕從 20:00 一直數到現在。','又轉起來了。沒有人來按結束，姓名那一格只寫「小朋友」。'],sound:(s,p)=>S.motorSound(s,p,5.6),
-      play:t=>wheels.forEach((wheel,i)=>{wheel.rotation.z=(i?-1:1)*P*6*ramp(t,.2,6.6)*(t>=7?0:1);})});
+  '5f_prep'(w,m){
+    // The box over the way in. It is on for as long as somebody lies in there.
+    const box=piece(w.group,'theatre-sign',doorLamp,-9.56,2.52,-2.92),on=glow(w.group,'theatre-words',420,120,c=>{c.fillStyle='#b8402c';c.fillRect(0,0,420,120);c.fillStyle='#ffe9c4';c.font='bold 78px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('手術中',210,63);},.80,.21,-9.56,2.52,-2.845);
+    m.add(box,{id:'THEATRE_SIGN',label:'看看手術中的燈',long:7.2,hold:3,when:1.6,say:['「手術中」亮了。裡面沒有人，刀已經取消了。','又亮起來。它在等那個沒有名字的人出來。'],sound:(s,p)=>S.lampSound(s,p,true),
+      play:t=>lit(on,(t>.25&&t<.36||t>.55?.95:0)*(1-ramp(t,5.6,7))*(t>3.2&&t<3.3?.3:1))});
   },
-  '5f_water'(w,m){
-    const board=piece(w.group,'gauge-board',s=>{s.of('metal');s.box(0,0,0,1.12,.26,.03,0x59645d);for(let i=0;i<4;i++){s.cylinder(-.40+i*.267,0,.02,.09,.09,.03,0xa9b1ab,H,0,24);s.of('plain');s.cylinder(-.40+i*.267,0,.037,.078,.078,.006,0xd2d1c5,H,0,24);s.of('metal');}s.box(.40,-.105,.018,.12,.03,.006,0x6a4c86);s.of();},12.6,1.62,-21.0);
-    const needles=[0,1,2,3].map(i=>piece(w.group,'gauge-needle-'+i,s=>{s.of('plain');s.box(0,.030,0,.007,.066,.004,0x7d3b31);s.of();},12.6-.40+i*.267,1.62,-21.0+.044));
-    m.add(board,{id:'WATER_GAUGES',label:'敲一下壓力錶',long:6.4,hold:2.4,when:1.8,say:['三個錶一起掉到零。只有貼紫色膠帶的那個沒有動。','又掉了。底下有鉛筆字：「02:17 四個一起掉。」'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3);},
-      play:t=>needles.forEach((n,i)=>{n.rotation.z=.7-(i<3?1.55*swell(t,.2+i*.18,1.1+i*.18,3.6,6):.10*Math.sin(t*14)*swell(t,.2,.4,5,6.2))-(t>0&&t<6.4?.0:0);})});
+  '5f_scrub'(w,m){
+    const plate=piece(w.group,'scrub-pedal',pedal,-7.2,0,-6.5,-H),runs=[-.9,0,.9].map((z,i)=>piece(w.group,'scrub-water-'+i,s=>{s.of('plain');s.cylinder(0,-.13,0,.009,.012,.26,0xb7cdd0);s.of();},-6.67,1.16,-6.5+z));
+    const other=glow(w.group,'scrub-other',192,256,c=>soft(c,()=>figure(c,96,176,.95,'#16211f'),6),.34,.40,-6.845,1.67,-5.9,-H);
+    for(const run of runs)run.visible=false;
+    m.add(plate,{id:'SCRUB_WATER',label:'踩一下水閥',long:7.6,hold:4,when:3.4,say:['三個水龍頭一起開。鏡子裡，我旁邊還有一個人在刷手。','水又開了。旁邊那個人刷得很慢，像在等人念名字。'],sound:(s,p)=>S.waterSound(s,p),
+      play:t=>{for(const run of runs)run.visible=t>.3&&t<6.6;lit(other,.8*swell(t,2.2,3.4,5,6.2));}});
   },
   '5f_or1'(w,m){
-    const step=piece(w.group,'lamp-pedal',pedal,-10.7,0,-2.75,-.5);
-    const spot=glow(w.group,'theatre-pool',192,192,c=>pool(c,192),1.9,1.15,-11.5,.905,-3.6,0,-H);
+    const step=piece(w.group,'lamp-pedal',pedal,-11.05,0,-4.85,-.5);
+    const spot=glow(w.group,'theatre-pool',192,192,c=>pool(c,192),1.9,1.15,-11.85,.905,-5.7,0,-H);
     m.add(step,{id:'THEATRE_LAMP',label:'踩一下無影燈',long:7.4,hold:3,when:1.5,say:['燈打下來，檯子是空的。器械排好了，紗布點過了，只差一個有名字的人。','又亮了。綠布中間凹下去一塊，是人躺過的形狀。'],sound:(s,p)=>S.lampSound(s,p,true),
       play:t=>lit(spot,(t>.25&&t<.38||t>.55?1:0)*(1-ramp(t,5.8,7.2)))});
   },
@@ -37,59 +37,106 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
     m.add(set,{id:'THEATRE_BELLOWS',label:'打開麻醉機',long:8.4,hold:1.4,when:2.2,say:['風箱起來，又下去。面罩那一頭，沒有接人。','它還在替一個人呼吸。單子上寫：不詳男。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,7);},
       play:t=>{bag.scale.y=1-.62*(t>0&&t<8.4?Math.sin(Math.min(P,(t%2.1)/2.1*P))**2:0);}});
   },
-  '5f_scrub'(w,m){
-    const plate=piece(w.group,'scrub-pedal',pedal,-13.72,0,-9.35,H),runs=[-.9,0,.9].map((z,i)=>piece(w.group,'scrub-water-'+i,s=>{s.of('plain');s.cylinder(0,-.13,0,.009,.012,.26,0xb7cdd0);s.of();},-14.25,1.16,-9.35+z));
-    const other=glow(w.group,'scrub-other',192,256,c=>soft(c,()=>figure(c,96,176,.95,'#16211f'),6),.34,.40,-14.075,1.67,-9.95,H);
-    for(const run of runs)run.visible=false;
-    m.add(plate,{id:'SCRUB_WATER',label:'踩一下水閥',long:7.6,hold:4,when:3.4,say:['三個水龍頭一起開。鏡子裡，我旁邊還有一個人在刷手。','水又開了。旁邊那個人刷得很慢，像在等人念名字。'],sound:(s,p)=>S.waterSound(s,p),
-      play:t=>{for(const run of runs)run.visible=t>.3&&t<6.6;lit(other,.8*swell(t,2.2,3.4,5,6.2));}});
-  },
-  '5f_recovery'(w,m){
-    const cloth=piece(w.group,'recovery-sheet',s=>{s.of('cloth');s.sheet(0,0,0,.74,1.30,0x9fb0a4,0,(x,z)=>.10*Math.exp(-(x*x*9+z*z*1.8))+.008*Math.sin(z*17+x*9));s.of();},-4.3,.665,-20.25);
-    m.add(cloth,{id:'RECOVERY_BED',label:'看看中間那張床',long:7.2,hold:2.6,when:2.4,say:['薄被慢慢塌下去，又鼓起來。底下沒有人。','又鼓起來一次。床尾掛著牌子：「醒來先問一句，您叫什麼名字。」'],sound:(s,p)=>S.slideSound(s,p,1.8),
-      play:t=>{cloth.scale.y=1-.82*swell(t,.4,2.2,3.6,6.4);}});
-  },
   '5f_sterile'(w,m){
     const set=named(w,'steriliser');if(!set)return;
     const steam=[0,1,2].map(i=>glow(set,'steam',96,96,c=>{const g=c.createRadialGradient(48,48,4,48,48,46);g?.addColorStop?.(0,'rgba(214,226,222,.62)');g?.addColorStop?.(1,'rgba(214,226,222,0)');c.fillStyle=g||'#d6e2de';c.fillRect(0,0,96,96);},.62,.62,-.06+i*.07,1.42+i*.18,.05*i));
     m.add(set,{id:'STERILISER',label:'轉開滅菌鍋',long:6.4,hold:2.2,when:1.8,say:['蒸氣散掉，裡面只有一包器械。籤條寫著：10/12，不詳男。','同一包。沒有人來領，它就再煮一次。'],sound:(s,p)=>S.spraySound(s,p,3.4),
       play:t=>steam.forEach((puff,i)=>{lit(puff,.85*swell(t,.2+i*.25,.9+i*.25,2.4+i*.3,5.6));puff.position.y=1.42+i*.18+.22*ramp(t,.2,5.6)*(t>=6.4?0:1);})});
   },
-  '7f_dorm'(w,m){
-    const box=named(w,'dorm-lockers');if(!box)return;
-    const hung=piece(box,'locker-inside',s=>{s.of('plain');s.box(0,0,0,.40,1.70,.004,0x101614);s.of();for(let i=0;i<4;i++)coatHung(s,-.12+i*.08,.62,.03+.012*i,[0xc6c8bc,0xbfc1b4,0xc6c8bc,0xb4b6aa][i],1.25,.72);s.of();},.23,1.0,.232);
-    const leaf=piece(box,'locker-door',s=>{s.of('paint');s.rounded(.2175,0,0,.435,1.82,.018,.006,0x66756c);for(let k=0;k<4;k++)s.box(.2175,.68+k*.035,.0105,.20,.010,.003,0x2b3532);s.of('metal');s.box(.3675,.02,.017,.022,.12,.020,0xa9b1ab);s.of('plain');s.box(.2175,.52,.0115,.15,.055,.003,0xa49a7c);s.of();},.0125,1.0,.246);
-    hung.visible=false;
-    m.add(leaf,{id:'DORM_LOCKER',label:'拉開第三格衣櫃',long:7.6,hold:3,when:1.6,say:['四件白袍掛在同一格，一樣的尺寸。胸口的名牌都拆掉了。','還是四件。最裡面那一件，袖口是燒過的。'],sound:(s,p)=>S.slideSound(s,p,.9),
-      play:t=>{const k=swell(t,.2,1.4,5.4,7.2);leaf.rotation.y=-1.9*k;hung.visible=k>.02;}});
+  '5f_recovery'(w,m){
+    const cloth=piece(w.group,'recovery-sheet',s=>{s.of('cloth');s.sheet(0,0,0,.74,1.30,0x9fb0a4,0,(x,z)=>.10*Math.exp(-(x*x*9+z*z*1.8))+.008*Math.sin(z*17+x*9));s.of();},-9.62,.665,-18.45,H);
+    m.add(cloth,{id:'RECOVERY_BED',label:'看看裡面那張床',long:7.2,hold:2.6,when:2.4,say:['薄被慢慢塌下去，又鼓起來。底下沒有人。','又鼓起來一次。床尾掛著牌子：「醒來先問一句，您叫什麼名字。」'],sound:(s,p)=>S.slideSound(s,p,1.8),
+      play:t=>{cloth.scale.y=1-.82*swell(t,.4,2.2,3.6,6.4);}});
   },
-  '7f_wash'(w,m){
-    const glass=w.group.getObjectByName('Upper_Mirror');if(!glass)return;
-    const fog=glow(w.group,'wash-fog',640,240,c=>{const g=c.createLinearGradient(0,0,0,240);g?.addColorStop?.(0,'rgba(196,208,202,.52)');g?.addColorStop?.(1,'rgba(196,208,202,.80)');c.fillStyle=g||'#c4d0ca';c.fillRect(0,0,640,240);c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.strokeStyle='#000';c.lineWidth=11;c.lineCap='round';c.font='bold 92px cursive';c.textAlign='center';c.fillText('換你了',330,150);for(const x of [236,330,424]){c.beginPath();c.moveTo(x,160);c.lineTo(x+3,206+x%17);c.lineWidth=5;c.stroke();}c.globalCompositeOperation='source-over';},2.28,.61,-11.4,1.82,-11.578);
-    m.add(glass,{id:'WASH_MIRROR',label:'看看鏡子',long:7.6,hold:3.6,when:2.2,say:['鏡子起了一層霧。有人用手指寫：「換你了。」','霧又上來了。字還在，寫字的人沒有名字。'],sound:(s,p)=>S.waterSound(s,p),play:t=>lit(fog,swell(t,.4,2.4,5.2,7.2))});
+  '5f_icu'(w,m){
+    // The one screen that is on, over the bed with nobody in it.
+    const screen=w.group.getObjectByName('Upper_SixthScreen');if(!screen)return;
+    const {x,y,z}=screen.position,flat=glow(w.group,'icu-flat',360,280,c=>{c.fillStyle='#160b0a';c.fillRect(0,0,360,280);c.strokeStyle='#e0563c';c.lineWidth=5;c.strokeRect(5,5,350,270);c.lineWidth=4;for(const v of [96,170,240]){c.beginPath();c.moveTo(14,v);c.lineTo(262,v);c.stroke();}c.fillStyle='#e0563c';c.font='bold 40px monospace';c.textAlign='right';for(const v of [104,178,250])c.fillText('0',346,v);c.textAlign='left';},.28,.225,x+.003,y,z,H);
+    m.add(screen,{id:'ICU_ALARM',label:'按掉六床的警報',long:7.4,hold:2.2,when:4.0,say:['線平了，過三秒，又自己跳起來。床上沒有人。','又平了，又跳起來。呼吸那一格一直寫著十六。'],sound:(s,p)=>{S.clickSound(s,p);S.beatSound(s,p,[.1,.5,.9,3.9,4.7,5.5,6.3]);},play:t=>lit(flat,t>.15&&t<3.7?1:0)});
+    // Isolation: the ribbons in the grille show which way the air goes.
+    const grille=piece(w.group,'air-grille',s=>{s.of('metal');s.rounded(0,0,0,.46,.26,.05,.010,0x7f8a85);s.of('plain');s.box(0,0,.026,.40,.20,.003,0x131a1a);s.of('metal');for(let i=0;i<6;i++)s.box(0,-.08+i*.032,.030,.40,.008,.012,0x98a19b,0,0,.5);s.of();},6.1,2.26,-14.89);
+    const ribbons=piece(w.group,'air-ribbons',s=>{s.of('plain');for(let i=0;i<4;i++)s.box(-.14+i*.093,-.13,.0,.014,.27,.002,[0xd2d1c5,0xa04a44][i%2]);s.of();},6.1,2.32,-14.85);
+    m.add(grille,{id:'ISOLATION_AIR',label:'看看通風口的紙條',long:8,hold:1.6,when:2.4,say:['紙條飄起來，又貼回去。一下進，一下出，像呼吸。','又飄了一次。隔離室裡的床墊是捲起來的，沒有人躺。'],sound:(s,p)=>S.spraySound(s,p,1.4),
+      play:t=>{ribbons.rotation.x=-1.15*(swell(t,.2,1.4,1.8,3.0)+swell(t,3.4,4.6,5.0,6.2)*.8+swell(t,6.4,6.9,7.2,7.9)*.4);}});
+  },
+  '5f_dialysis'(w,m){
+    // The one machine that is on.
+    const set=named(w,'dialysis-machine-on');if(!set)return;
+    const wheels=[-.11,.12].map((x,i)=>piece(set,'pump-wheel-'+i,s=>{s.of('metal');s.box(0,0,0,.125,.026,.014,0x23292a);s.cylinder(0,0,.004,.020,.020,.022,0xa9b1ab,H);for(const e of [-1,1])s.cylinder(e*.055,0,.006,.014,.014,.024,0xc6ccc6,H);s.of();},x,1.27,.226));
+    m.add(set,{id:'DIALYSIS_PUMP',label:'看一下 5 號機',long:7,hold:3,when:1.4,say:['轉子轉了一圈又一圈，管子裡沒有血。螢幕從 20:00 一直數到現在。','又轉起來了。沒有人來按結束，姓名那一格只寫「小朋友」。'],sound:(s,p)=>S.motorSound(s,p,5.6),
+      play:t=>wheels.forEach((wheel,i)=>{wheel.rotation.z=(i?-1:1)*P*6*ramp(t,.2,6.6)*(t>=7?0:1);})});
+  },
+  '5f_weigh'(w,m){
+    const set=named(w,'scale');if(!set)return;
+    const needle=piece(set,'scale-needle',s=>{s.of('plain');s.box(0,.050,0,.008,.115,.003,0x8d3b30);s.cylinder(0,0,.002,.012,.012,.006,0x2b3230,H);s.of();},0,1.41,-.229);
+    m.add(set,{id:'DIALYSIS_SCALE',label:'站上體重秤',long:7.6,hold:4,when:3.0,say:['指針過了我的體重，又退回來，停在二十一公斤。','又是二十一。牆上的體重表，第五格每次都寫這個數字。'],sound:(s,p)=>{S.slideSound(s,p,.5);S.clickSound(s,p);},
+      play:t=>{needle.rotation.z=2.51-3.1*swell(t,.2,1.3,1.7,2.6)-1.15*swell(t,1.8,2.7,6.2,7.4);}});
+  },
+  '5f_water'(w,m){
+    const board=piece(w.group,'gauge-board',s=>{s.of('metal');s.box(0,0,0,1.12,.26,.03,0x59645d);for(let i=0;i<4;i++){s.cylinder(-.40+i*.267,0,.02,.09,.09,.03,0xa9b1ab,H,0,24);s.of('plain');s.cylinder(-.40+i*.267,0,.037,.078,.078,.006,0xd2d1c5,H,0,24);s.of('metal');}s.box(.40,-.105,.018,.12,.03,.006,0x6a4c86);s.of();},13.25,1.62,-18.60);
+    const needles=[0,1,2,3].map(i=>piece(w.group,'gauge-needle-'+i,s=>{s.of('plain');s.box(0,.030,0,.007,.066,.004,0x7d3b31);s.of();},13.25-.40+i*.267,1.62,-18.60+.044));
+    m.add(board,{id:'WATER_GAUGES',label:'敲一下壓力錶',long:6.4,hold:2.4,when:1.8,say:['三個錶一起掉到零。只有貼紫色膠帶的那個沒有動。','又掉了。底下有鉛筆字：「02:17 四個一起掉。」'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3);},
+      play:t=>needles.forEach((n,i)=>{n.rotation.z=.7-(i<3?1.55*swell(t,.2+i*.18,1.1+i*.18,3.6,6):.10*Math.sin(t*14)*swell(t,.2,.4,5,6.2))-(t>0&&t<6.4?.0:0);})});
+  },
+  '7f_day'(w,m){
+    const set=named(w,'television');if(set){
+      const show=(key,people)=>glow(set,key,320,250,c=>{c.fillStyle='#1c2621';c.fillRect(0,0,320,250);c.fillStyle='#31413a';c.fillRect(0,150,320,100);c.fillStyle='#8a6a40';c.fillRect(96,38,128,70);c.fillStyle='#141c18';for(const x of [138,182])c.fillRect(x,38,5,70);for(let i=0;i<4;i++){const x=70+i*60;c.fillStyle='#4a5a50';c.fillRect(x-17,112,34,52);c.fillRect(x-20,160,40,8);if(people)figure(c,x,150,.42,'#0c1412');}c.fillStyle='#a9b8a8';c.fillRect(54,196,212,9);for(let i=0;i<4;i++)c.fillRect(72+i*58,186,9,10);c.fillStyle='rgba(190,214,196,.10)';for(let y=0;y<250;y+=5)c.fillRect(0,y,320,2);c.fillStyle='#b9cfc0';c.font='bold 22px monospace';c.fillText('7F',14,30);},.435,.335,-.08,.895,.2125);
+      const full=show('tv-four',true),none=show('tv-none',false);
+      m.add(set,{id:'DAYROOM_TV',label:'打開電視',long:8,hold:2.4,when:2.0,say:['畫面是這間交誼廳。四張椅子都有人坐，背對著鏡頭。','同一個畫面。椅子空了，茶還在。'],sound:(s,p)=>S.staticSound(s,p,3),
+        play:(t,n)=>{const on=(t>.25&&t<.4||t>.6?.92:0)*(1-ramp(t,6.6,7.8));lit(full,n%2?on:0);lit(none,n%2?0:on);}});
+    }
+    const table=w.group.getObjectByName('Upper_Mahjong');if(!table)return;
+    const tile=piece(table,'blank-tile',s=>{s.of('plain');s.box(0,.002,0,.036,.018,.050,0xe6e0cc);s.box(0,-.0095,0,.0365,.006,.0505,0x3f6a55);s.box(0,.0113,0,.027,.0006,.040,0x495f6b);s.box(0,.0117,0,.022,.0006,.035,0xe6e0cc);s.of();},.20,.748,.10);
+    m.add(table,{id:'MAHJONG_TILE',label:'翻開一張牌',long:6.4,hold:2.8,when:1.6,say:['我翻開一張牌，是白板。上面什麼字也沒有。','再翻一張，還是白板。四個人都不要的那一張。'],sound:(s,p)=>S.clickSound(s,p),
+      play:t=>{const k=swell(t,.2,1.0,4.8,6.0);tile.rotation.z=P*(1-k);tile.position.y=.748+.09*Math.sin(P*k)+.004*k;}});
+  },
+  '7f_701'(w,m){
+    const chest=named(w,'care-chest-0');if(!chest)return;
+    const dial=glow(chest,'radio-dial',96,40,c=>{c.fillStyle='#ffcf7a';c.fillRect(0,0,96,40);c.fillStyle='#5a2a18';for(let i=0;i<9;i++)c.fillRect(8+i*10,8,2,i%2?10:18);c.fillStyle='#c0402c';c.fillRect(56,2,3,36);},.062,.032,.15,.77,.0135);
+    m.add(chest,{id:'BEDSIDE_RADIO',label:'轉一下收音機',long:8,hold:3,when:2.0,say:['收音機在播尋人：「不詳男的家屬，請到一樓批價窗口。」','又播了一次。後面多一句：「無人回應。」'],sound:(s,p)=>S.staticSound(s,p,5),play:t=>lit(dial,(t>.2?1:0)*(.75+.25*Math.sin(t*9))*(1-ramp(t,6.6,7.8)))});
+  },
+  '7f_702'(w,m){
+    // Down the pipe beside the bed of the man who used to sit at a telegraph.
+    const pipe=piece(w.group,'riser',s=>{s.of('metal');s.cylinder(0,1.6,0,.035,.035,3.18,0x7d8883,0,0,12);for(const y of [.35,1.95,2.85])s.box(0,y,-.05,.12,.03,.10,0x59645d);s.cylinder(0,1.12,0,.055,.055,.12,0x9c8450);s.cylinder(0,1.12,.075,.018,.018,.09,0x9c8450,H);s.ring(0,1.12,.125,.095,.012,0x7d3b31);for(let i=0;i<2;i++)s.box(0,1.12,.125,.18,.014,.010,0x7d3b31,i*H);s.of();},-2.02,0,-21.42),beats=[...[0,1,2,3].map(i=>.5+i*.36),...Array.from({length:9},(_,i)=>2.9+i*.36)];
+    m.add(pipe,{id:'RISER_KNOCK',label:'摸一下水管',long:7.4,hold:.52,when:2.4,say:['水管在響。四下，停一下，又九下。從底下傳上來的。','又是四下、九下。小本子的最後一頁，也是這樣畫的。'],sound:(s,p)=>S.knockSound(s,p,beats,310),
+      play:t=>{let k=0;for(const at of beats)if(t>at&&t<at+.16)k=1-(t-at)/.16;pipe.position.x=-2.02+.014*k*Math.sin(t*120+1);pipe.rotation.z=.006*k;}});
+  },
+  '7f_703'(w,m){
+    const pile=named(w,'named-clothes');if(!pile)return;
+    const collar=piece(pile,'white-collar',s=>{s.of('cloth');s.box(0,.006,.085,.34,.012,.17,0xe0dfd3);s.box(0,.013,.11,.18,.006,.07,0xd2d1c5);s.of('plain');s.box(0,.0175,.12,.12,.002,.030,0xf4eed8);s.of('metal');s.cylinder(.075,.020,.12,.0016,.0016,.05,0xa9b1ab,H,.4,4);s.of();},0,.362,-.02);
+    m.add(pile,{id:'BLANK_LABEL',label:'翻開白袍的領口',long:7,hold:3,when:1.8,say:['名條縫得很整齊，上面沒有字。','針還別在旁邊，線也穿好了。她在等那個人來講名字。'],sound:(s,p)=>S.flutter(s,p),play:t=>{collar.rotation.x=-1.15*swell(t,.3,1.5,4.9,6.6);}});
+  },
+  '7f_quiet'(w,m){
+    const set=w.group.getObjectByName('Upper_Altar');if(!set)return;
+    // Two halves of one shape; both flat sides up is a laugh, not an answer.
+    const half=s=>{s.of('wood');for(let i=0;i<7;i++){const a=(i-3)*.36;s.block(Math.sin(a)*.052,.010,Math.cos(a)*.052-.030,.030-.003*Math.abs(i-3),.022,.034,.008,0x9a3a2a,0,a);}s.box(0,.0215,.014,.050,.001,.018,0xc98a5a);s.of();},rest=[[-.30,.830,.50],[-.22,.830,.47]],fall=[[-.42,.022,1.18],[.16,.022,1.34]],blocks=[0,1].map(i=>piece(set,'moon-block',half,...rest[i]));
+    m.add(set,{id:'MOON_BLOCKS',label:'擲一次筊',long:8,hold:3.4,when:2.0,say:['兩片都是平的那一面朝上，笑筊。沒有答應，也沒有說不。','我問：他叫什麼名字。又是笑筊。'],sound:(s,p)=>S.ballSound(s,p,[1.05,1.22,1.33]),
+      play:t=>blocks.forEach((b,i)=>{const up=ramp(t,.2,.7),down=ramp(t,.7,1.15),back=ramp(t,6.4,7.7),k=down*(1-back),[x,y,z]=rest[i],[u,v,q]=fall[i];b.position.set(x+(u-x)*k,y+(v-y)*k+.24*(up*(1-down)+Math.sin(P*back)*(back<1?1:0)),z+(q-z)*k);b.rotation.set(t>0&&t<8?P*6*down*(1-down):0,(1.4+i*1.9)*k,0);})});
+  },
+  '7f_bath'(w,m){
+    const tub=named(w,'high-tub');if(!tub)return;
+    const chair=piece(tub,'hoist-seat',hoistSeat,-.72,1.36,0);
+    m.add(tub,{id:'BATH_HOIST',label:'按下升降椅',long:8.6,hold:4,when:3.0,say:['椅子自己降下去，停在水面的高度，等了一下，再升上來。','又降了一次。帶子是扣好的，裡面沒有人。'],sound:(s,p)=>S.motorSound(s,p,7),play:t=>{chair.position.y=1.36-.62*swell(t,.4,3.2,4.8,8.2);}});
   },
   '7f_laundry'(w,m){
-    let set=null;w.group.traverse(o=>{if(o.name==='Wing_washer'&&Math.abs(o.position.z+1.95)<.05)set=o;});if(!set)return;
+    let set=null;w.group.traverse(o=>{if(o.name==='Wing_washer'&&Math.abs(o.position.z+8.45)<.05)set=o;});if(!set)return;
     const drum=piece(set,'washer-drum',s=>{s.of('cloth');for(let i=0;i<3;i++){const a=i*2.09;s.rounded(Math.cos(a)*.10,Math.sin(a)*.10,0,.19,.12,.03,.03,i?0xb9bdb0:0xd2d1c5);}s.box(.04,-.02,.018,.30,.05,.012,0xd2d1c5,.6);s.of('plain');s.box(-.07,.08,.020,.07,.035,.004,0x9c5a30,.4);s.of();},0,.86,.492);
     m.add(set,{id:'LAUNDRY_DRUM',label:'按一下洗衣機',long:8,hold:2.5,when:2.4,say:['一件白袍貼著玻璃轉過去。袖口焦了一圈，洗不掉。','又轉過來。口袋裡掉出一張手圈，姓名是空的。'],sound:(s,p)=>S.motorSound(s,p,6.4),play:t=>{drum.rotation.z=P*10*ramp(t,.2,7.6)*(t>=8?0:1);}});
   },
-  '7f_gallery'(w,m){
-    const set=named(w,'projector');if(!set)return;
-    const slide=glow(w.group,'gallery-slide',480,320,c=>{c.fillStyle='#d8c48f';c.fillRect(0,0,480,320);c.fillStyle='#b9a26c';c.fillRect(0,214,480,106);c.fillStyle='#5a4a30';c.fillRect(120,196,240,16);c.fillRect(128,212,10,60);c.fillRect(342,212,10,60);c.fillStyle='#efe6c8';c.fillRect(126,182,228,16);soft(c,()=>{for(const [x,y,k] of [[92,190,.95],[390,186,1.0],[438,196,.92]])figure(c,x,y,k,'#3f3320');c.fillStyle='#3f3320';c.beginPath();c.ellipse(158,172,20,14,0,0,7);c.fill();c.beginPath();c.ellipse(244,176,74,15,0,0,7);c.fill();},2);},2.1,1.4,-7.882,1.72,-19.3,H);
-    m.add(set,{id:'GALLERY_SLIDE',label:'打開投影機',long:8,hold:3.4,when:1.8,say:['牆上亮出一張幻燈片：三個人站著，一個躺在床上，扮「不詳男」。','同一張。躺著的那個人，剛才頭是朝另一邊的。'],sound:(s,p)=>S.lampSound(s,p,true),play:t=>lit(slide,(t>.3&&t<.42||t>.62?.92:0)*(1-ramp(t,6.4,7.8)))});
-  },
   '7f_props'(w,m){
-    const cart=named(w,'trolley');if(!cart)return;
+    const cart=w.group.getObjectByName('Wing_PracticeTrolley');if(!cart)return;
     const bag=piece(cart,'rescue-bag',s=>{s.of('rubber');s.oval(0,0,0,.13,.072,.072,0x4b6b7a);s.cylinder(.15,0,0,.022,.030,.05,0x2b3532,0,H);s.cylinder(-.15,0,0,.030,.022,.05,0x2b3532,0,H);s.lathe(.235,-.02,0,[[.055,0],[.062,.02],[.03,.05],[.018,.07]],0x8fae9c,undefined,14);s.of();},-.02,.985,.02);
     m.add(cart,{id:'RESCUE_BAG',label:'壓一下急救球',long:6.4,hold:1.0,when:1.6,say:['球癟下去，又自己鼓起來。鼓起來的聲音像有人吸了一口氣。','這一次我沒有壓，它先癟了。'],sound:(s,p)=>S.spraySound(s,p,.8),play:t=>{const k=swell(t,.1,.6,1.4,2.4)+swell(t,3.2,3.7,4.4,5.8);bag.scale.y=1-.55*k;bag.scale.z=1+.18*k;}});
   },
-  '7f_study'(w,m){
-    const seat=piece(w.group,'study-chair',K.chair,11.0,0,-13.35);
-    m.add(seat,{id:'STUDY_CHAIR',label:'看看中間那張椅子',long:7,hold:2.6,when:1.8,say:['椅子自己拉開，像有人站起來要報告。白板第一題寫著：不詳男。','又拉開了。沒有人出聲，題目還是空著。'],sound:(s,p)=>S.chairSound(s,p),play:t=>{const k=swell(t,.3,1.5,4.6,6.4);seat.position.z=-13.35-.55*k;seat.rotation.y=.35*k;}});
-  },
   '7f_terrace'(w,m){
-    let line=null;w.group.traverse(o=>{if(o.name==='Upper_SheetLine'&&Math.abs(o.position.z+4.6)<.05)line=o;});if(!line)return;
-    const who=glow(w.group,'terrace-shadow',256,400,c=>soft(c,()=>figure(c,128,232,1.18,'#141d20'),7),.98,1.52,10.62,1.18,-4.52);
+    let line=null;w.group.traverse(o=>{if(o.name==='Upper_SheetLine'&&Math.abs(o.position.z+5.0)<.05)line=o;});if(!line)return;
+    const who=glow(w.group,'terrace-shadow',256,400,c=>soft(c,()=>figure(c,128,232,1.18,'#141d20'),7),.98,1.52,10.22,1.18,-4.92);
     m.add(line,{id:'TERRACE_SHEET',label:'撥一下床單',long:7.4,hold:3,when:2.0,say:['床單後面站著一個人的影子，跟我一樣高，手也抬著。','我再撥一次。後面只有欄杆，跟四樓窗口的燈。'],sound:(s,p)=>S.flutter(s,p),play:(t,n)=>lit(who,(n%2?.85:.45)*swell(t,.5,1.6,4.2,5.4))});
+  },
+  '7f_activity'(w,m){
+    const set=named(w,'sewing-machine');if(!set)return;
+    const wheel=piece(set,'sewing-wheel',s=>{s.of('metal');s.ring(0,0,0,.062,.012,0x98a19b,0,H);for(let i=0;i<2;i++)s.box(0,0,0,.010,.110,.012,0x7f8a85,0,0,i*H);s.oval(.018,.052,0,.012,.012,.012,0x2b3230);s.of();},.315,1.03,0),needle=piece(set,'sewing-needle',s=>{s.of('metal');s.cylinder(0,-.02,0,.0042,.0042,.09,0xc6ccc6,0,0,8);s.box(0,.022,.012,.026,.020,.020,0xa9b1ab);s.of();},-.17,.865,.045);
+    m.add(set,{id:'SEWING_MACHINE',label:'看看裁縫車',long:7.6,hold:2.1,when:2.6,say:['踏板自己動了。針走了一排，布上沒有線。','又走了一排。針孔排成四個，空一格，九個。'],sound:(s,p)=>S.motorSound(s,p,5.4),
+      play:t=>{const k=t>0&&t<7.6?ramp(t,.3,1.2)*(1-ramp(t,5.6,7.0)):0;wheel.rotation.x=P*14*ramp(t,.3,7.0)*(t>=7.6?0:1);needle.position.y=.865-.028*k*Math.abs(Math.sin(t*11));}});
   }
 });

@@ -1,10 +1,11 @@
-// UpperKit.js - what stands on the fifth and the seventh floor: an operating theatre that is ready, eight
-// chairs with their machines, and the room four residents shared. As in WingKit.js every piece is one mesh,
-// origin on the floor, front towards +Z, metres.
+// UpperKit.js - an operating theatre that is ready, eight chairs with their machines, and what the two floors
+// above it dry, fold and practise with. The beds of intensive care are in IcuKit.js, the furniture of the home
+// on the seventh floor in CareHomeKit.js. As in WingKit.js every piece is one mesh, origin on the floor, front
+// towards +Z, metres.
 import {C} from './WingKit.js';
-import {books,coatHung,linens,mug,papers} from './FinishPieces.js';
+import {coatHung,linens} from './FinishPieces.js';
 
-const {enamel,pale,cream,bone,oak,walnut,brass,steel,chrome,iron,red,wine,navy,linen,mustard,rubber,white}=C,H=Math.PI/2;
+const {cream,bone,oak,walnut,steel,chrome,iron,red,wine,linen,mustard,rubber,white}=C,H=Math.PI/2;
 const green=0x4d6a5a,deep=0x35524a,vinyl=0x5a4a42;
 const wheel=(s,x,z)=>{s.of('rubber');s.cylinder(x,.05,z,.05,.05,.034,rubber,0,H);s.of('metal');s.box(x,.105,z,.032,.05,.032,steel);};
 
@@ -99,33 +100,7 @@ export const osmosis=s=>{
   s.of('rubber');for(const [a,b] of [[-.95,-.35],[-.35,.15]])s.tube([[a,1.79,0],[a+.05,1.96,-.04],[b-.05,1.96,-.04],[b,b>.1?1.2:1.79,-.04]],.022,0x7d8d95,18);s.of();
 };
 
-// ---- the room of four ---------------------------------------------------------------------------------
-/** Head at -x. made: nobody has slept in it. */
-export const dormBed=(tone=0x51605a,made=false)=>s=>{
-  s.of('metal');for(const x of [-1.0,1.0]){for(const z of [-.42,.42])s.cylinder(x,x<0?.52:.40,z,.020,.020,x<0?1.04:.80,0x59645d);s.box(x,x<0?1.03:.79,0,.035,.035,.88,0x59645d);for(let i=0;i<5;i++)s.box(x,x<0?.76:.60,-.28+i*.14,.012,x<0?.50:.34,.012,0x59645d);}
-  for(const z of [-.42,.42])s.box(0,.40,z,2.0,.05,.03,0x59645d);
-  s.of('cloth');s.rounded(0,.50,0,1.94,.16,.84,.05,0xb7b19a);s.rounded(-.74,.62,0,.36,.11,.60,.045,0xc6c0a8);
-  if(made){s.rounded(.20,.595,0,1.46,.035,.88,.015,tone);s.rounded(-.46,.615,0,.16,.030,.885,.012,white);for(const z of [-.44,.44])s.drape(.20,.60,z,1.46,.34,5,.010,tone);}
-  else{s.sheet(.34,.595,.03,1.20,.90,tone,.10,(x,z)=>.030+.045*Math.sin(x*7+z*5)+.030*Math.cos(z*13-x*4));s.rounded(-.10,.625,-.12,.52,.09,.44,.045,tone);s.drape(.40,.60,.45,.95,.22,4,.028,tone);}
-  s.of();
-};
-/** Four tall doors, one a hand open. */
-export const dormLockers=s=>{
-  s.of('paint');s.box(0,.98,-.02,1.84,1.90,.46,0x4c5b55);s.of('metal');s.box(0,.04,0,1.80,.08,.42,iron);
-  for(let i=0;i<4;i++){const x=-.69+i*.46;s.of('paint');s.rounded(x,1.0,.215,.435,1.82,.018,.006,[0x66756c,0x5f6f67,0x66756c,0x6b7a70][i]);for(let k=0;k<4;k++)s.box(x,1.68+k*.035,.2255,.20,.010,.003,0x2b3532);s.of('metal');s.box(x+.15,1.02,.232,.022,.12,.020,chrome);s.of('plain');s.box(x,1.52,.2265,.15,.055,.003,0xa49a7c);s.box(x,1.52,.2285,.14,.018,.002,0x8d8468,.04);}
-  s.of('cloth');s.rounded(-.55,1.985,-.02,.62,.10,.34,.04,0x57382a);s.of('paint');s.rounded(.38,2.02,-.02,.50,.17,.36,.02,0x9b7f52);s.of();
-};
-/** A small desk with a lamp and what is left on it. seed 0..3: whose it is. */
-export const dormDesk=seed=>s=>{
-  s.of('wood');s.rounded(0,.72,0,.94,.035,.52,.010,oak);for(const x of [-.43,.43])for(const z of [-.21,.21])s.box(x,.35,z,.045,.70,.045,walnut);s.box(.22,.61,.02,.42,.15,.44,walnut);s.of('metal');s.box(.22,.62,.246,.10,.014,.014,brass);
-  s.of('metal');s.lathe(-.36,.738,-.14,[[.07,0],[.07,.008],[.012,.03]],iron,undefined,16);s.tube([[-.36,.76,-.14],[-.36,1.02,-.16],[-.30,1.12,-.08]],.008,brass,9);s.of('paint');s.lathe(-.28,1.03,-.05,[[.08,0],[.05,.07],[.016,.09]],[green,wine,iron,navy][seed%4],undefined,16);
-  books(s,.20,.738,-.15,.40,.2,seed*7+3,.2,1);
-  if(seed===0){mug(s,-.10,.738,.10,0x23292a);papers(s,.12,.738,.10,.05,3);}
-  if(seed===1){s.of('plain');s.box(.04,.744,.10,.34,.010,.24,white,0,.02);s.box(.04,.751,.10,.28,.002,.006,red);s.cylinder(.27,.748,.10,.006,.006,.15,red,H);}
-  if(seed===2){s.of('rubber');s.rounded(-.06,.79,.09,.15,.10,.07,.012,0x23292a);s.cylinder(-.06,.79,.14,.036,.036,.05,0x23292a,H);s.of('plain');for(let i=0;i<4;i++)s.cylinder(.12+i*.05,.762,.14-.03*(i%2),.017,.017,.048,i%2?mustard:iron);}
-  if(seed===3){s.of('plain');for(let i=0;i<4;i++)s.box(.06+i*.012,.742+i*.004,.10,.30,.004,.20,i%2?cream:0xc99a8a,0,.05*i);s.of('metal');s.ring(.30,.746,.14,.026,.003,brass,H);s.box(.30,.744,.19,.010,.003,.06,brass);}
-  s.of();
-};
+// ---- linen, practice, slippers ---------------------------------------------------------------------------
 /** Bed linen on a line, w wide along x. */
 export const sheetLine=(s,w=3.6,seed=1)=>{
   s.of('metal');for(const e of [-1,1]){s.cylinder(e*(w/2+.12),1.02,0,.026,.026,2.04,0x7d8883);s.cylinder(e*(w/2+.12),.03,0,.20,.22,.06,iron);s.box(e*(w/2+.12),1.98,0,.03,.03,.40,0x7d8883);}
@@ -138,10 +113,6 @@ export const figureStand=s=>{
   s.of('metal');s.rounded(0,.03,0,.72,.06,.60,.02,iron);s.box(0,.95,-.16,.07,1.84,.07,0x7d8883);s.rounded(0,.60,.04,.36,.04,.34,.012,steel);s.rounded(0,1.24,-.11,.36,.46,.03,.012,steel);
   for(const e of [-1,1]){s.tube([[e*.17,1.38,-.10],[e*.25,1.38,.02],[e*.22,1.36,.16]],.012,chrome,9);s.of('cloth');s.box(e*.20,1.13,-.085,.05,.28,.012,0x6a5d49);s.of('metal');}
   s.ring(0,1.72,-.10,.075,.010,chrome,H);s.of('plain');s.box(0,1.86,-.115,.30,.09,.006,white);s.of();
-};
-/** Three steps to sit on in the dark, along x. */
-export const risers=(s,w=6.4)=>{
-  for(let i=0;i<2;i++){const y=.22+i*.22,z=.30-i*.62;s.of('wood');s.box(0,y/2,z,w,y,.62,walnut);s.box(0,y+.012,z,w,.024,.63,oak);s.of('metal');s.box(0,y+.02,z+.31,w,.014,.012,brass);}s.of();
 };
 export const slippers=s=>{for(const [x,z,r,c] of [[-.42,0,.05,0x57382a],[-.14,.03,-.10,0x3f5a63],[.14,-.01,.02,0x59645d],[.42,.02,.16,0x6a4038]])for(const e of [-1,1]){s.of('cloth');s.rounded(x+e*.055,.018,z,.085,.022,.25,.010,c);s.block(x+e*.055,.045,z+.05,.088,.045,.09,.018,c,0,r);}s.of();};
 export const gownHooks=s=>{s.of('wood');s.box(0,1.72,0,1.9,.10,.03,walnut);for(let i=0;i<4;i++)coatHung(s,-.72+i*.48,1.66,.07,[0x7f9a88,0x7f9a88,0x9ba39a,0x7f9a88][i],.05*(i-1),.86);s.of();};
