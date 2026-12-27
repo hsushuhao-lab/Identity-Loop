@@ -65,8 +65,8 @@ try{
  assert.match(await page.locator('#subtitle-portrait').getAttribute('src'),/witnesses\/watch.webp$/);
  console.log('PASS second campus lobby, portrait, radio');
  await visit('second_campus_2f');
- await face('LI_GUARD_LOUNGE_CCTV_CLUE',[65.28,-7.33],.91);
- await face('staff:log',[67.24,-7.57],1.16);
+ await face('LI_GUARD_LOUNGE_CCTV_CLUE',[63.0,-7.45],.91);
+ await face('staff:log',[67.24,-9.27],1.16);
  await shot('rest');await key('e');await verifyPortrait('log');
  await shot('rest-card');await key('2');
  assert.match(await dialog.innerText(),/第三下/);

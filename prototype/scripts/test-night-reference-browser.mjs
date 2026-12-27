@@ -26,7 +26,7 @@ const detailedViews=[
   ['4F-duty','first_campus_4f',[-9.83,6.49],[-11.73,.76,8.02]],
   ['5F-duty','second_campus_5f',[82.89,7.97],[81.86,.67,9.30]],
   ['5F-ward','second_campus_5f',[66.52,-18.96],[65.1,.66,-20.24]],
-  ['secondary-201','second_campus_2f',[65.28,-7.76],[65.805,.86,-8.672]]
+  ['secondary-201','second_campus_2f',[63.0,-7.6],[63.245,.86,-8.692]]
 ];
 const documents=[
   ['first_campus_4f','WING_4F_WHEELCHAIR',[15.6,-1.42],[17.09,1.62,-1.42],/輪椅/]

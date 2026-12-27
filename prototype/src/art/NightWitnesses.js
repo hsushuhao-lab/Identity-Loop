@@ -146,7 +146,7 @@ function printBadge(badge,job,name,color){
 }
 
 export function addRestingGuard(zone){
- const tick=addStaff(zone,['log','陳國安','休班警衛',67.29,-9.54,Math.PI,0x35495a],false,0,{seated:true});
+ const tick=addStaff(zone,['log','陳國安','休班警衛',67.29,-11.24,Math.PI,0x35495a],false,0,{seated:true});
  const guard=zone.interactables.at(-1);
  guard.userData.type='rest_guard';
  guard.userData.label='輕聲叫醒警衛・陳國安';

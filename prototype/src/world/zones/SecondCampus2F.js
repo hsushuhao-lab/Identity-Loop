@@ -10,7 +10,10 @@ import { Doorway } from '../shared/Doorway.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
 import {buildDeskCluster,buildSupplyCabinet} from '../../art/ClinicalDressing.js';
-import {dressGuardBreakRoom,dressSecurityControlRoom} from '../../art/SecurityRooms.js';
+import {GUARD_TABLE,dressGuardBreakRoom,dressSecurityControlRoom} from '../../art/SecurityRooms.js';
+import {stand,hang} from '../../art/CorridorKit.js';
+import {bookcase,chair,controlDesk,plantTall,stool,television,words} from '../../art/WingKit.js';
+import {guardLockers,roundsTable} from '../../art/NorthRooms.js';
 import { gameState } from '../../core/GameState.js';
 
 export class SecondCampus2F {
@@ -42,12 +45,14 @@ export class SecondCampus2F {
     for (const [x, width] of [[62.65,5.3],[68.35,3.3],[71.65,3.3],[77.35,5.3]]) {
       this.gf.buildWall(this.zoneGroup, this.colliders, x, 1.6, -4.5, width, 3.2, .4);
     }
+    // North of the hall, up to the outer wall: 201 and 202, and behind each of them one more room (art/NorthRooms.js).
+    // These three walls run through; what is behind 202 and the hall on the other side is the laboratory's.
+    for(const at of [60,70,80])for(const [from,to] of [[-12.1,-4.5],[-19.62,-12.1]])this.gf.buildWall(this.zoneGroup,this.colliders,at,1.6,(from+to)/2,.4,3.2,to-from);
     for (const [index, x] of [66,74].entries()) {
-      this.gf.buildFloor(this.zoneGroup, this.walkables, x, 0, -7.5, 8.04, 6.04);
-      this.gf.buildCeiling(this.zoneGroup, x, 3.2, -7.5, 8, 6);
-      this.gf.buildWall(this.zoneGroup, this.colliders, x, 1.6, -10.5, 8, 3.2, .4);
-      // The partition at x=70 serves both rooms.
-      for(const side of (index===0?[-1,1]:[1]))this.gf.buildWall(this.zoneGroup, this.colliders, x+side*4, 1.6, -7.5, .4, 3.2, 6);
+      const middle=[65,75][index]; // the doors stand where they always stood, the rooms are ten metres wide
+      this.gf.buildFloor(this.zoneGroup, this.walkables, middle, 0, -8.3, 10.04, 7.64);
+      this.gf.buildCeiling(this.zoneGroup, middle, 3.2, -8.3, 10, 7.6);
+      this.gf.buildWall(this.zoneGroup, this.colliders, middle, 1.6, -12.1, 9.6, 3.2, .2);
       Doorway.build({scene:this.zoneGroup,colliders:this.colliders,x,z:-4.5,width:1.4,height:2.4,wallHeight:3.2,isAlongX:true,isOpen:true,doorMaterial:this.gf.materials.doorWood});
       const code = index === 0 ? '201' : '202';
       const label = index === 0 ? '警衛休息室' : '監控室';
@@ -55,19 +60,19 @@ export class SecondCampus2F {
       if(index===0){
         dressGuardBreakRoom(this);
         const tapeShell=new THREE.MeshStandardMaterial({color:0x272b28,roughness:.65});
-        const vhs=solid(this.art,tapeShell,[x-.72,.86,-8.56],[.34,.055,.22]);
+        const [tableX,tableZ]=GUARD_TABLE,vhs=solid(this.art,tapeShell,[tableX-.03,.86,tableZ+.02],[.34,.055,.22]);
         vhs.name='LI_GuardLounge_CCTV_Tape';
-        const tapeLabel=solid(this.art,this.gf.materials.bedSheet,[x-.72,.889,-8.49],[.24,.003,.035]);
+        const tapeLabel=solid(this.art,this.gf.materials.bedSheet,[tableX-.03,.889,tableZ+.09],[.24,.003,.035]);
         tapeLabel.name='LI_GuardLounge_CCTV_Tape_Label';
         for(const dx of [-.089,.089]){
           const reel=new THREE.Mesh(new THREE.RingGeometry(.020,.043,20),this.gf.materials.stainless);
-          reel.rotation.x=-Math.PI/2;reel.position.set(x-.72+dx,.888,-8.585);this.art.add(reel);
+          reel.rotation.x=-Math.PI/2;reel.position.set(tableX-.03+dx,.888,tableZ-.005);this.art.add(reel);
         }
         const clueHit=new THREE.Mesh(
           new THREE.BoxGeometry(.78,.62,.72),
           new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
         );
-        clueHit.position.set(x-.72,1.02,-8.56);
+        clueHit.position.set(tableX-.03,1.02,tableZ+.02);
         clueHit.userData={
           interactable:true,
           id:'LI_GUARD_LOUNGE_CCTV_CLUE',
@@ -83,7 +88,7 @@ export class SecondCampus2F {
           new THREE.BoxGeometry(3.2,2.0,1.2),
           new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
         );
-        archiveWallHit.position.set(x,1.55,-9.75);
+        archiveWallHit.position.set(x,1.55,-11.45);
         archiveWallHit.userData={
           interactable:true,
           id:'SECOND_2F_CCTV_ARCHIVE_WALL',
@@ -105,7 +110,7 @@ export class SecondCampus2F {
           new THREE.BoxGeometry(1.45,.95,1.10),
           new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
         );
-        cctvDeskHit.position.set(x-1.0,1.22,-8.72);
+        cctvDeskHit.position.set(x-1.0,1.22,-10.42);
         cctvDeskHit.userData={
           interactable:gameState.getFlag('ZHANG_CCTV_HINT_RECEIVED')===true,
           id:'SECOND_2F_CCTV_DESK',
@@ -120,11 +125,11 @@ export class SecondCampus2F {
         const cctvPhone=new THREE.Group();
         cctvPhone.name='Second2F_CCTV_Phone';
         const phoneDesk=new THREE.Group();phoneDesk.name='Second2F_CCTV_PhoneDesk';
-        phoneDesk.position.set(x+2.4,0,-6.45);this.art.add(phoneDesk);
+        phoneDesk.position.set(79.12,0,-6.05);this.art.add(phoneDesk);
         const phoneTop=solid(phoneDesk,this.gf.materials.doorWood,[0,.77,0],[1.18,.06,.68]);
         phoneTop.name='CCTVPhoneDeskTop';
         for(const dx of [-.49,.49])for(const dz of [-.25,.25])solid(phoneDesk,this.gf.materials.stainless,[dx,.37,dz],[.04,.74,.04]);
-        CollisionFactory.addBox(this.colliders,x+2.4,.4,-6.45,1.18,.8,.68);
+        CollisionFactory.addBox(this.colliders,79.12,.4,-6.05,1.18,.8,.68);
         cctvPhone.position.set(0,.8,0);phoneDesk.add(cctvPhone);
         cctvPhone.userData={surface:'Second2F_CCTV_PhoneDesk'};
         this.lineLamp=hospitalPhone(cctvPhone,'202').lamp;
@@ -144,8 +149,24 @@ export class SecondCampus2F {
         this.interactables.push(cctvPhoneHit);
         this.identityCctvPhone=cctvPhoneHit;
       }
-      this.gf.buildCeilingLight(this.zoneGroup,x,3.15,-7.5,.75,7,index===0?0xffdab2:0xc1dadc);
+      this.gf.buildCeilingLight(this.zoneGroup,middle,3.15,-8.3,.75,7,index===0?0xffdab2:0xc1dadc);
       this.roomAreas.push({id:code,label,point:[x,1.7,-7.5],door:[x,1.7,-4.5],corridor:[x,1.7,0]});
+    }
+    {
+      const P=Math.PI,H=P/2;
+      // 201: chairs at the table, a television that shows the lift hall of the other house, a plant for the draught.
+      stand(this,'chair-guard',s=>chair(s,0x5a4632),GUARD_TABLE[0]-.55,GUARD_TABLE[1]+.85,P-.2);stand(this,'chair-guard',s=>chair(s,0x5a4632),GUARD_TABLE[0]+.30,GUARD_TABLE[1]-.83,.1);
+      stand(this,'television',television,61.35,-5.06,P);stand(this,'plant-guard',plantTall('dracaena',9),69.35,-5.2);
+      stand(this,'shelf-guard',s=>bookcase(s,1.8,false,41),63.55,-4.92,P);
+      // 202: the second seat, and over it which camera hangs where. The numbers are those on the tapes behind the wall.
+      stand(this,'second-seat',controlDesk,70.56,-7.45,H);stand(this,'chair-seat',s=>chair(s,0x495f6b),71.35,-7.45,-H);
+      stand(this,'lockers-202',guardLockers(4,1),71.55,-4.95,P);stand(this,'rounds-table',roundsTable,77.15,-8.35);stand(this,'stool',stool,76.85,-9.15);
+      hang(this,words(760,470,c=>{
+        c.fillStyle='#1f3f49';c.fillRect(0,0,760,64);c.fillStyle='#e9e2ca';c.font='bold 36px serif';c.fillText('鏡頭位置　兩院區',24,46);
+        c.strokeStyle='#5d6b62';c.lineWidth=5;c.strokeRect(36,104,240,300);c.strokeRect(484,104,240,300);c.beginPath();c.moveTo(276,180);c.lineTo(484,180);c.moveTo(276,212);c.lineTo(484,212);c.stroke();
+        c.fillStyle='#3a3a30';c.font='bold 25px sans-serif';c.fillText('第一院區',52,140);c.fillText('第二院區',500,140);c.fillText('天橋',354,168);
+        for(const [n,x,y,t] of [['01',78,250,'一樓大廳'],['02',380,196,'天橋'],['03',78,320,'急診'],['04',526,236,'二樓連通口'],['05',526,300,'五樓病房'],['06',526,364,'一樓警衛台']]){c.fillStyle=n==='02'?'#a03c2c':'#33565f';c.beginPath();c.arc(x,y,19,0,7);c.fill();c.fillStyle='#f0e9d2';c.font='bold 20px monospace';c.fillText(n,x-12,y+7);c.fillStyle='#3a3a30';c.font='23px sans-serif';if(n!=='02')c.fillText(t,x+30,y+8,170);}
+      }),1.42,.88,70.225,1.86,-9.35,H,{name:'Second2F_CameraPlan'});
     }
     // The lift hall behind the opening in the south wall, x 64 to 80, is that of every floor (VerticalCore.js); right of
     // it, where the fifth floor has its duty room, lies 203 (art/DutyRooms.js).

@@ -16,6 +16,9 @@ import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
 import {eighthMoments} from './EighthRooms.js';
 import {emergencyMoments} from './EmergencyRooms.js';
+import {northMoments} from './NorthRooms.js';
+import {mealMoments} from './MealCorner.js';
+import {wetCoat} from './DutyRooms.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -84,6 +87,8 @@ const ROOMS={
   ...upperMoments({piece,glow,lit,ramp,swell}),
   ...eighthMoments({piece,glow,lit,ramp,swell},S),
   ...emergencyMoments({piece,glow,lit,ramp,swell},S),
+  ...northMoments({piece,glow,lit,ramp,swell},S),
+  ...mealMoments({piece,glow,lit,swell},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
@@ -222,6 +227,8 @@ const ROOMS={
     m.add(body,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
   },
   's2_duty'(w,m){
+    const coat=piece(w.group,'duty-coat',wetCoat,84.75,1.79,12.27,P);
+    m.add(coat,{id:'DUTY_COAT',label:'摸摸晾著的白袍',long:3.6,hold:.9,when:.8,say:['白袍只濕到膝蓋。別名牌的地方有兩個小洞，名牌不在。','還是濕的。口袋裡有張捏過的紙條：「借躺十分鐘。」沒有名字。'],sound:(s,p)=>S.flutter(s,p),play:t=>{coat.rotation.z=.10*Math.sin(t*4.2)*swell(t,0,.25,.9,3.5);}});
     // The board over the desk, where whoever sleeps here is meant to write his whole name.
     const board=w.group.getObjectByName('DutyRoom203_Board');if(!board)return;
     const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,82.30,1.452,4.7475),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');

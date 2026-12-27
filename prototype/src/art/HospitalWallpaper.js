@@ -203,7 +203,7 @@ export function paperWall(mesh,zoneId){
     if(bridgeWindow&&(n.z*centre.z>.9||Math.abs(n.y)>.8))return base;
     if(officeWindow&&(n.z<-.8||Math.abs(n.y)>.8))return base;
     p.copy(centre).addScaledVector(n,.25);
-    const room=zoneId==='second_campus_2f'&&p.z<-4.5&&p.z>-10.9&&p.x>61.7&&p.x<78.3;
+    const room=zoneId==='second_campus_2f'&&p.z<-4.5&&p.x>60&&p.x<80;
     const stock=room?finish(p.x<70?'linen':'clinic'):common;
     for(let j=group.start;j<group.start+group.count;j++){
       const i=geometry.index?geometry.index.getX(j):j;
