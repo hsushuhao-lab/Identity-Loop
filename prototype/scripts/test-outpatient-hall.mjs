@@ -59,7 +59,7 @@ for(const [prefix,x,z] of [
   }else assert.equal(hit?.object?.userData.id,id,id+' obstructed by '+hit?.hit?.object.name);
 }
 // Inactive story hit boxes must be in front of the door/phone, without triggering the story.
-for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_PHONE',-10.26,1.64]]){
+for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-13.0,-6.4],['IDENTITY_GUARD_PHONE',-10.04,-4.41]]){
   clear(id,x,z);
   const target=zone.interactables.find(item=>item.userData.id===id);
   const eye=new THREE.Vector3(x,1.7,z);
@@ -71,8 +71,10 @@ for(const [id,x,z] of [['1F_HIDDEN_SERVICE_DOOR',-12.37,4.54],['IDENTITY_GUARD_P
 // Optional exploration props: each needs a free standing spot in front of it and
 // must be the first thing a ray from that spot meets.
 for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace','piano'].includes(item.userData.type))){
-  const {id,type}=o.userData,w=o.getWorldPosition(new THREE.Vector3()),entry=o.userData.entry||{x:w.x-(type==='piano'?1.0:0),z:w.z+(type==='piano'?.1:0),yaw:o.rotation.y};
-  const x=entry.x+Math.sin(entry.yaw)*.95,z=entry.z+Math.cos(entry.yaw)*.95;
+  const {id,type}=o.userData,w=o.getWorldPosition(new THREE.Vector3()),entry=o.userData.entry||{x:w.x,z:w.z,yaw:o.rotation.y};
+  // Beside the stool of the piano, whichever way it is turned.
+  const beside=type==='piano'?new THREE.Vector3(1,0,1.05).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())):new THREE.Vector3(Math.sin(entry.yaw)*.95,0,Math.cos(entry.yaw)*.95);
+  const x=entry.x+beside.x,z=entry.z+beside.z;
   clear(id+' viewing area',x,z);
   const eye=new THREE.Vector3(x,1.7,z),box=new THREE.Box3().setFromObject(o),aim=new THREE.Vector3();
   let seen=false;

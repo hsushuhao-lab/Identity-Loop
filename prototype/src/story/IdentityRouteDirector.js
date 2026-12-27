@@ -55,7 +55,7 @@ const DIRECTIONS=Object.freeze({
   workstation:'316 裡左側的白色螢幕。',
   locker_316:'316 牆角的黑櫃，正面有一顆燈。',
   '316_PHONE':'桌燈旁、靠桌沿的深綠色電話。',
-  GUARD_SIGN_2117:'從電梯直走，對準白色「夜間聯絡」板按 E。也可沿長廊到查哨點。',
+  GUARD_SIGN_2117:'從電梯廳繞過玻璃教室，走到後面的走廊，對準牆上白色的「夜間聯絡」板按 E。也可沿 316 門口的長廊到查哨點。',
   '4F_DUTY_PHONE':'進入值班室，電腦右側、靠牆的深綠色電話。',
   ARCHIVE_HISTORY_PHOTO_WALL:'經過 316 往查哨點走，對面就是文史館。',
   CHEN_5042_LOCKBOX:'從護理站回電梯間，長椅旁的木門是醫師值班室。看桌下。',
@@ -990,7 +990,7 @@ export class IdentityRouteDirector {
     if(away){
       if(away==='phantom_6f')return this.manager.currentIdentity==='ZHOU'?'回到電梯廳，搭一般電梯到四樓。':'回到電梯廳，搭一般電梯到一樓。';
       if(here==='first_campus_4f'&&away==='first_campus_2f')return '從值班室出門左轉，或從護理站穿過雙扇門。搭電梯到二樓急診。';
-      if(here==='first_campus_3f'&&away==='first_campus_4f')return '電梯在白色「夜間聯絡」板對面。對著電梯門按 E，選四樓。';
+      if(here==='first_campus_3f'&&away==='first_campus_4f')return '沿走廊往回走，過了玻璃教室的轉角，左手邊就是電梯廳。對著電梯門按 E，選四樓。';
       if(here==='phantom_6f')return '回到入口電梯按 E。';
       if(here==='first_campus_4f'||here==='second_campus_5f')return '從護理站穿過櫃台後方的雙扇門就到電梯。若還在病房外，先從藥車旁的玻璃門回站。';
       if(here==='skybridge')return '走向第一院區。出天橋左轉，走到橫走廊，電梯廳在右前方。';
