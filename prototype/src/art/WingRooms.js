@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
+import {galleryHall} from './GalleryHall.js';
 import {wardNorth} from './OpenWard.js';
 import {installLobbyWings} from './LobbyWings.js';
 import {wreath} from './Greenery.js';
@@ -219,37 +220,39 @@ function therapy(zone){
 }
 
 function gallery(zone){
-  addWing(zone,{id:'8f_history',name:'院史展示廳',rect:[-21.8,-3.5,-12.22,3.28],openings:[{axis:'z',at:-12,center:2.4,width:1.3}],
-    sign:{title:'院史展示廳',width:1.35},floor:'floor',dado:0x5d2f2c,
-    lamps:[{x:-15.2,z:-.2,y:2.5,color:0xffd7a0,power:13,reach:7.5},{x:-19.4,z:-.2,y:2.5,color:0xffd7a0,power:13,reach:7.5}],
-    tubes:[[-14.2,1.6],[-18.4,1.6]],point:[-14.4,1.7,2.0],
+  addWing(zone,{id:'8f_history',name:'院史展示廳',rect:[-15.52,-4.98,-6.48,3.42],shared:['north','south','west','east'],through:[-19.4,-12.9,1.2,5.6],
+    // The glass box in the middle of the floor: straight in from the lifts, out at the back into the gallery.
+    openings:[{axis:'x',at:3.5,center:-11,width:2.4},{axis:'x',at:-5.1,center:-7.5,width:1.3,sign:{title:'院史展示廳',width:1.35}}],
+    sign:{title:'院史展示廳',width:1.7},floor:'floor',dado:0x5d2f2c,
+    lamps:[{x:-13.0,z:-1.9,y:2.5,color:0xffd7a0,power:13,reach:7.5},{x:-9.0,z:-.6,y:2.5,color:0xffd7a0,power:13,reach:7.5}],
+    tubes:[[-13.2,1.2],[-8.8,1.2]],point:[-11,1.7,2.2],
     furnish(w){
       const plates=doc('8F_PLATES','看看玻璃櫃裡的八塊名牌','玻璃櫃裡的名牌','八塊名牌排成兩排。前七塊的字都被刮掉，刮的人很用力，銅屑還留在絨布上。',
         '第八塊不一樣。它沒有刮痕，從來沒有刻過字。\n\n說明卡寫：「職員七名。另一名，身分不明。」');
-      for(const x of [-14.7,-17.3,-19.9]){
-        w.put('vitrine',s=>K.vitrine(s,1.5,.75),x,-.35,0,x<-19?{name:'Wing_NamePlates',data:plates}:{});
-        const pane=w.paper(printed(64,32,c=>{c.fillStyle='#cfe3da18';c.fillRect(0,0,64,32);}),1.46,.56,x,1.13,.02,0,{glow:true,name:'WingPane'});
+      for(const x of [-14.3,-12.0,-9.7]){
+        w.put('vitrine',s=>K.vitrine(s,1.5,.75),x,-2.2,0,x>-10?{name:'Wing_NamePlates',data:plates}:{});
+        const pane=w.paper(printed(64,32,c=>{c.fillStyle='#cfe3da18';c.fillRect(0,0,64,32);}),1.46,.56,x,1.13,-1.83,0,{glow:true,name:'WingPane'});
         pane.material.transparent=true;pane.material.depthWrite=false;pane.raycast=()=>{};
       }
       w.put('exhibit-tools',s=>{
         s.ring(-.35,.02,0,.13,.012,0x1d2422,H);s.box(-.2,.02,.1,.2,.012,.012,0x1d2422,0,.5);s.cylinder(-.1,.02,.16,.035,.035,.02,0xb9c2bc);
         s.box(.2,.05,0,.34,.1,.2,0x4c3527);for(let i=0;i<5;i++)s.box(.08+i*.06,.11,0,.012,.02,.16,0xb9c2bc);s.box(.5,.02,.05,.2,.03,.14,0xd8ccaa,0,.2);
-      },-14.7,-.35,0,{y:.856,solid:false});
+      },-14.3,-2.2,0,{y:.856,solid:false});
       w.put('exhibit-typewriter',s=>{
         s.rounded(0,.08,0,.44,.16,.36,.03,0x1d2422);for(let r=0;r<3;r++)for(let i=0;i<9;i++)s.cylinder(-.16+i*.04,.125+.022*(2-r),.06+r*.045,.014,.014,.014,0xd8ccaa);
         s.cylinder(0,.2,-.1,.035,.035,.5,0x2c3532,0,H);s.box(0,.3,-.12,.3,.2,.006,0xd9d8c9,0,0,-.15);s.box(-.55,.02,.02,.24,.03,.3,0x8d3b30,0,.15);
-      },-17.3,-.35,0,{y:.856,solid:false});
+      },-12.0,-2.2,0,{y:.856,solid:false});
       w.put('exhibit-plates',s=>{
         for(let i=0;i<8;i++){const x=-.45+(i%4)*.3,z=i<4?-.13:.13;s.box(x,.016,z,.24,.022,.1,i===7?0x98a49e:0xb69961);if(i<7)for(let k=0;k<4;k++)s.box(x-.06+k*.04,.029,z,.028,.004,.05,0x6d5c36,0,.3*k);}
-      },-19.9,-.35,0,{y:.856,solid:false});
-      w.put('coat-dummy',K.mannequinCoat,-20.95,2.2,P*.75);w.put('rope-posts',s=>K.ropePost(s,3,.85),-19.85,2.25,H);
-      w.paper(words(360,150,c=>{c.fillStyle='#3a3a30';c.font='bold 28px serif';c.fillText('夜班醫師制服　1998',18,48);c.font='24px serif';c.fillText('使用人：',18,96);c.fillStyle='#a49a7c';c.fillRect(112,100,220,3);}),.5,.21,-21.775,1.35,1.25,H);
-      [['夜班人員','一人一塊名牌\n簽到寫全名\n職稱不算'],['跨院天橋','夜間推床過橋\n警衛登記\n人數與姓名'],['評鑑年度','床數三十二\n手冊第三版\n待核']].forEach(([t,b],i)=>w.paper(panel(t,b),1.35,1.01,-14.6-i*2.2,1.72,3.255,P));
-      w.paper(panel('那一年的夜班','合照洗了兩張\n一張在走廊\n一張找不到','#3a2a22'),1.35,1.01,-21.775,1.72,-1.0,H);
-      w.put('gallery-seat',s=>{s.rounded(0,.42,0,1.6,.09,.46,.02,0x76543b);for(const x of [-.65,.65])s.box(x,.18,0,.08,.36,.4,0x2c3532);},-13.6,-3.15);
-      w.put('plant-tall-monstera-3',K.plantTall('monstera',3),-12.65,-1.0);
+      },-9.7,-2.2,0,{y:.856,solid:false});
+      w.put('coat-dummy',K.mannequinCoat,-14.75,2.3,P*.75);w.put('rope-posts',s=>K.ropePost(s,3,.85),-13.6,2.2,H);
+      w.paper(words(360,150,c=>{c.fillStyle='#3a3a30';c.font='bold 28px serif';c.fillText('夜班醫師制服　1998',18,48);c.font='24px serif';c.fillText('使用人：',18,96);c.fillStyle='#a49a7c';c.fillRect(112,100,220,3);}),.5,.21,-15.50,.66,1.2,H);
+      [['夜班人員','一人一塊名牌\n簽到寫全名\n職稱不算'],['跨院天橋','夜間推床過橋\n警衛登記\n人數與姓名'],['評鑑年度','床數三十二\n手冊第三版\n待核']].forEach(([t,b],i)=>w.paper(panel(t,b),1.35,1.01,-14.55+i*1.62,1.72,-4.965,0));
+      w.paper(panel('那一年的夜班','合照洗了兩張\n一張在走廊\n一張找不到','#3a2a22'),1.35,1.01,-9.69,1.72,-4.965,0);
+      w.put('gallery-seat',s=>{s.rounded(0,.42,0,1.6,.09,.46,.02,0x76543b);for(const x of [-.65,.65])s.box(x,.18,0,.08,.36,.4,0x2c3532);},-8.7,.6);
+      w.put('plant-tall-monstera-3',K.plantTall('monstera',3),-7.05,2.8);
     }});
-  addWing(zone,{id:'8f_auditorium',name:'舊禮堂',parent:'8f_history',rect:[-21.8,-11.8,-12.22,-3.72],shared:['south'],
+  addWing(zone,{id:'8f_auditorium',name:'舊禮堂',shift:[2.8,-8.9],rect:[-21.8,-11.8,-12.22,-3.72],shared:['south'],
     openings:[{axis:'x',at:-3.61,center:-17.2,width:1.7}],sign:{title:'舊禮堂',width:1.35},floor:'floor',dado:0x5d2f2c,
     lamps:[{x:-18.4,z:-7.8,y:2.8,color:0xffd3a0,power:21,reach:10.5}],tubes:[[-15.6,-7.8,true]],point:[-17.2,1.7,-4.6],
     furnish(w){
@@ -465,7 +468,7 @@ const floors={
     installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);},skybridge:lookout,
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);},first_campus_3f:teachingFloor,first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:theatreFloor,first_campus_7f:residentsFloor,first_campus_8f:zone=>{gallery(zone);roofGarden(zone);galleryHall(zone);},skybridge:lookout,
   second_campus_1f:zone=>{handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:laboratory,second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

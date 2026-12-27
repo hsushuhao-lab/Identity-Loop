@@ -11,7 +11,7 @@ const words=[];const context=new Proxy({measureText:t=>({width:t.length*20}),fil
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=()=>{};
 const {SCARE_CATALOG}=await import('../src/art/ScareLibrary.js'),{BehindGuardStalker,NightScareDirector}=await import('../src/art/NightScareDirector.js');
-const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{SHARED_MEDIA,sharedMedia}=await import('../src/story/SharedMedia.js').then(m=>({SHARED_MEDIA:m.SHARED_MEDIA,sharedMedia:m}));
+const {PHOTO_AT}=await import('../src/world/zones/FirstCampus8FBridgeEntry.js'),{WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{SHARED_MEDIA,sharedMedia}=await import('../src/story/SharedMedia.js').then(m=>({SHARED_MEDIA:m.SHARED_MEDIA,sharedMedia:m}));
 const {IDENTITY_ROUTES}=await import('../src/story/IdentityRoutes.js'),{getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js'),{StalkerEncounters}=await import('../src/story/StalkerEncounters.js');
 const read=p=>readFileSync(new URL('../'+p,import.meta.url)),seeded=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
 
@@ -27,7 +27,9 @@ assert.equal(createHash('sha256').update(read('public/assets/identity-v03/histor
 assert.match(read('src/story/SharedMedia.js').toString(),/夜班合照',caption:'八個人，三個蹲著。後排最右邊那一個，臉被刮掉了，刮到相紙發白。/);
 {
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(68,1.6,.1,200),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),zone=router.loadZone('first_campus_8f');scene.updateMatrixWorld(true);
-  const photo=zone.zoneGroup.getObjectByName('IdentityHistoryGroupPhoto');assert(photo,'the group photo is gone');const at=photo.getWorldPosition(new THREE.Vector3());assert(at.distanceTo(new THREE.Vector3(-11.77,1.62,0))<.3,'the group photo hangs elsewhere: '+at.toArray());
+  const photo=zone.zoneGroup.getObjectByName('IdentityHistoryGroupPhoto');assert(photo,'the group photo is gone');const at=photo.getWorldPosition(new THREE.Vector3());assert(at.distanceTo(new THREE.Vector3(...PHOTO_AT))<.3,'the group photo hangs elsewhere: '+at.toArray());
+  // At the end of the long gallery: from its other end one looks straight at it, and nothing stands between.
+  for(let x=at.x+.6;x<at.x+13.4;x+=.2)for(const z of [-1.1,0,1.1])assert(!zone.colliders.some(b=>b.max.y>.5&&x>b.min.x&&x<b.max.x&&at.z+z>b.min.z&&at.z+z<b.max.z),`something stands in the gallery at ${x.toFixed(1)}`);
   const scraped=[1,2,3,4].map(n=>zone.zoneGroup.getObjectByName('VestibulePortrait_'+n));assert(scraped.every(Boolean),'four portraits');assert(words.filter(t=>String(t).includes('姓名已刮去')).length>=4,'their names are scraped off');
   const d=new StalkerEncounters({controller:c,identityManager:{runSave:{currentRouteStep:3,evidence:{},stalker:{glimpsed:true,seen:{},scratches:0,escapes:0}},save(){}},audio:new Proxy({},{get:()=>()=>true}),doc:globalThis.document,random:seeded(5),isTorchOn:()=>true,routeProgress:()=>({index:3,length:16})});
   c.teleport(at.x+1.6,1.7,at.z,Math.PI/2);for(let t=0;t<1.5;t+=.1)d.update(.1,zone,'first_campus_8f',camera);void d.cues.play('reflection',{surface:'photo',round:1});assert(zone.zoneGroup.getObjectByName('Stalker_Reflection'),'nobody stands in the glass of the photo');

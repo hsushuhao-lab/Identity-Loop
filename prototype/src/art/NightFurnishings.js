@@ -29,7 +29,7 @@ const arrangements = {
     ['coat',-7.7,-6.2,1,'住院醫師衣鉤']
   ],
   first_campus_8f: [
-    ['archive',-6.6,-3.3,0,'展廊寄存']
+    ['archive',-12.0,-12.38,0,'展廊寄存']
   ],
   skybridge: [
     ['gauge',6.95,1.80,2,'西端伸縮縫'],

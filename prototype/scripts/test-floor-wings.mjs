@@ -145,7 +145,7 @@ for(const zoneId of Object.keys(WANT)){
       assert.deepEqual(bad,[]);
     });
     check(`${label}: walls, floor and ceiling have no hole to the outside`,()=>{
-      const ray=new THREE.Raycaster(),room=new B(new V(x1,0,z1),new V(x2,(wing.height||3.2)+.1,z2)),near=[];
+      const ray=new THREE.Raycaster(),[a1,b1,a2,b2]=wing.through||wing.rect,room=new B(new V(a1,0,b1),new V(a2,(wing.height||3.2)+.1,b2)),near=[]; // over walls of glass one sees the corridor
       zone.zoneGroup.traverse(o=>{if(o.isMesh&&!/ExteriorCampus|Hillside/.test(chain(o,zone.zoneGroup))&&new B().setFromObject(o).expandByScalar(.6).intersectsBox(room))near.push(o);});
       const spots=walk.list.filter(([x,z])=>x>x1+.3&&x<x2-.3&&z>z1+.3&&z<z2-.3),every=Math.max(1,Math.floor(spots.length/12));
       for(const spot of spots.filter((_,i)=>i%every===0))for(let a=0;a<36;a++)for(const pitch of [-.45,0,.28,.8]){
@@ -164,7 +164,8 @@ for(const zoneId of Object.keys(WANT)){
       const o=wing.openings[0];
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});assert(wing.group.visible);
       showWings(zone,{x:o.corridor[0],y:1.7,z:o.corridor[2]});assert(wing.group.visible);
-      const away=o.outer+o.inside*300;showWings(zone,o.axis==='x'?{x:o.center,y:1.7,z:away}:{x:away,y:1.7,z:o.center});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible));
+      const away=o.outer+o.inside*300,both=wing.openings.some(q=>q.axis===o.axis&&q.inside!==o.inside); // doors on two sides: look from beside them
+      showWings(zone,o.axis==='x'?both?{x:o.center+300,y:1.7,z:wing.point[2]}:{x:o.center,y:1.7,z:away}:both?{x:wing.point[0],y:1.7,z:o.center+300}:{x:away,y:1.7,z:o.center});assert(!wing.group.visible||wings.some(w=>w.parent===wing.id&&w.group.visible));
       let draws=0,triangles=0;wing.group.traverse(m=>{if(m.isMesh){draws++;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;}});
       assert(draws<=75&&triangles<60000,`${draws} draws, ${Math.round(triangles)} triangles`);
       showWings(zone,{x:wing.point[0],y:1.7,z:wing.point[2]});

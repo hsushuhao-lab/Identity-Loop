@@ -11,8 +11,8 @@ export const FLOOR_CORNERS=Object.freeze({first_campus_1f:[-8,6],first_campus_2f
 export function corridorPlan(zone,{at:[ox,oz]=[0,0],lobby=[-7,12],west=[-16.11,.11],north=[-8.11,7.11],east=[-16.31,.11],hollow=false,floor}={}){
   const {gf,zoneGroup:root}=zone,m=gf.materials,tile=floor||m.floorTile,walls=new PlanWalls(zone),[bx1,bz1,bx2]=SKELETON.box;
   const slab=(x1,z1,x2,z2)=>{gf.buildFloor(root,zone.walkables,ox+(x1+x2)/2,0,oz+(z1+z2)/2,x2-x1,z2-z1,tile);gf.buildCeiling(root,ox+(x1+x2)/2,3.2,oz+(z1+z2)/2,x2-x1,z2-z1);};
-  // hollow: the box is a room of its own, with its own floor and ceiling.
-  if(hollow){slab(-8,-16,7,bz1);slab(-8,bz1,bx1,0);slab(bx2,bz1,7,0);}else slab(-8,-16,7,0);
+  // hollow: the box is a room of its own, with its own floor and ceiling inside its walls.
+  if(hollow){slab(-8,-16,7,bz1+.12);slab(-8,bz1+.12,bx1+.08,0);slab(bx2-.08,bz1+.12,7,0);slab(bx1+.08,-.08,bx2-.08,0);}else slab(-8,-16,7,0);
   slab(lobby[0],0,lobby[1],2);
   if(west)walls.line('z',ox-8,oz+west[0],oz+west[1]);if(east)walls.line('z',ox+7,oz+east[0],oz+east[1]);if(north)walls.line('x',oz-16,ox+north[0],ox+north[1]);
   walls.line('x',oz,ox-8.11,ox+bx1);walls.line('x',oz,ox+bx2,ox+7.11);walls.cut('x',oz,ox+SKELETON.bypass,1.4);

@@ -56,7 +56,9 @@ export const NIGHT_DEPTH = {
   first_campus_8f: {
     fill: .39, sky: 0xb7c4cd, ground: 0x9a8775,
     lamps: [
-      { at: [-8, 3.05, 0], target: [-10.8, 1.46, 0], tone: 0xd9e2e4, intensity: 4.1, size: [2.2, .91] },
+      { at: [-15.4, 3.05, -8.8], target: [-18.7, 1.5, -8.8], tone: 0xd9e2e4, intensity: 4.4, size: [2.2, .91] },
+      { at: [-8.2, 3.05, -9.2], tone: 0xd9d6c4, intensity: 3.4, size: [2.2, .91] },
+      { at: [-11, 3.05, 4.5], tone: 0xd6e0dc, intensity: 3.2, size: [2.0, .8] },
       { guide: true, passing: true, at: [-2, 3.05, 0], target: [-1.57, 1.34, 1.45], tone: 0xffcf92, intensity: 4.6, size: [1.65, .9] }
     ],
     haze: [{ at: [-2, 3.08, 0], color: 0xffe0b0, drop: 1.65, width: 1.25, amount: .085 }]

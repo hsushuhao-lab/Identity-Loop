@@ -6,7 +6,7 @@ import {buildNightNoteBay} from './NightNoteBay.js';
 
 // Per-campus local layout is identical on every floor; offsets attach it to existing lobbies.
 export const CORE_ORIGINS={
- first_campus_1f:[-8,12],first_campus_2f:[-8,7.5],first_campus_3f:[-8,7.5],first_campus_4f:[0,6],first_campus_5f:[0,6],first_campus_7f:[0,6],first_campus_8f:[-8,7.5],
+ first_campus_1f:[-8,12],first_campus_2f:[-8,7.5],first_campus_3f:[-8,7.5],first_campus_4f:[0,6],first_campus_5f:[0,6],first_campus_7f:[0,6],first_campus_8f:[-11,9.5],
  second_campus_1f:[72,6],second_campus_2f:[72,8.5],second_campus_5f:[72,6],second_campus_4f_story:[72,6],second_campus_std:[72,6]
 };
 export function corePoint(zoneId,x,z){const p=CORE_ORIGINS[zoneId];return [p[0]+x,1.7,p[1]+z];}

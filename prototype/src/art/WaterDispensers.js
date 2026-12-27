@@ -65,7 +65,7 @@ let card;const cupPaper=()=>{card??=new THREE.MeshStandardMaterial({color:0xc9c6
 export const DISPENSERS=Object.freeze({
   first_campus_1f:[[-13.8,6.62,1,'1F_LOBBY']],first_campus_2f:[[-0.2,6.75,3,'2F_LIFT']],first_campus_3f:[[-10.08,11.39,2,'3F_LIFT']],first_campus_4f:[[-2.08,9.89,2,'4F_LIFT'],[5.13,1.89,2,'4F_WARD'],[11.43,4.83,3,'4F_FAMILY']],
   first_campus_5f:[[-2.08,9.89,2,'5F_LIFT']],first_campus_7f:[[-2.08,9.89,2,'7F_LIFT']],
-  first_campus_8f:[[-10.08,11.39,2,'8F_LIFT']],second_campus_1f:[[69.9,9.89,2,'S1_LIFT']],second_campus_2f:[[69.9,12.39,2,'S2_LIFT']],
+  first_campus_8f:[[-13.08,13.39,2,'8F_LIFT']],second_campus_1f:[[69.9,9.89,2,'S1_LIFT']],second_campus_2f:[[69.9,12.39,2,'S2_LIFT']],
   second_campus_5f:[[69.9,9.89,2,'S5_LIFT'],[77.13,1.89,2,'S5_WARD']],second_campus_std:[[69.9,9.89,2,'SS_LIFT'],[77.13,1.89,2,'SS_WARD']],second_campus_4f_story:[[69.9,9.89,2,'S4_LIFT'],[77.13,1.89,2,'S4_WARD']],
   b1_dispatch_hub:[[-7.0,2.85,2,'B1']]
 });
