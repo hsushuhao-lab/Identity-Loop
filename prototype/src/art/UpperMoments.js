@@ -113,8 +113,8 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
   },
   '7f_704'(w,m){
     const chest=w.group.getObjectByName('Seventh_SeventhLamp');if(!chest)return;
-    const warm=glow(chest,'bed-lamp',128,128,c=>pool(c,128),.62,.62,-.13,.86,.05),shine=glow(chest,'bed-pool',128,128,c=>pool(c,128),.44,.34,-.02,.668,.02,0,-H);
-    m.add(chest,{id:'SEVENTH_LAMP',label:'看看床頭那盞燈',long:7.6,hold:3.2,when:1.8,say:['燈自己亮了。床是鋪好的，名牌是一張白卡，還沒有人來寫。','又亮了。六位住民輪流來點，怕他找不到房間。'],sound:(s,p)=>S.lampSound(s,p,true),play:t=>{const k=(t>.35&&t<.48||t>.7?1:0)*(1-ramp(t,6.0,7.4));lit(warm,.8*k);lit(shine,.7*k);}});
+    const warm=glow(chest,'bed-lamp',128,128,c=>pool(c,128),.44,.40,-.13,.85,.05),shine=glow(chest,'bed-pool',128,128,c=>pool(c,128),.44,.34,-.02,.668,.02,0,-H);
+    m.add(chest,{id:'SEVENTH_LAMP',label:'看看床頭那盞燈',long:7.6,hold:3.2,when:1.8,say:['燈自己亮了。床是鋪好的，名牌是一張白卡，還沒有人來寫。','又亮了。六位住民輪流來點，怕他找不到房間。'],sound:(s,p)=>S.lampSound(s,p,true),play:t=>{const k=(t>.35&&t<.48||t>.7?1:0)*(1-ramp(t,6.0,7.4));lit(warm,.5*k);lit(shine,.6*k);}});
   },
   '7f_bath'(w,m){
     const tub=named(w,'high-tub');if(!tub)return;
