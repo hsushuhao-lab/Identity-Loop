@@ -58,6 +58,9 @@ export function preloadRemaster(keys, patience = 9000) {
   return Promise.race([Promise.all(keys.map(fetchOnce)), new Promise(resolve => setTimeout(resolve, patience))]);
 }
 
+/** What has been brought in already, as it was read: whoever takes it puts his own copy up. */
+export const fetchedRemaster = key => here.get(key) ?? null;
+
 /** The model at once, if it has been brought in already; otherwise nothing. */
 export function takeRemaster(parent, key, onReady) {
   return here.has(key) ? put(parent, key, here.get(key), onReady) : null;

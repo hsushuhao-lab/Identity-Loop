@@ -1,6 +1,7 @@
 // The black one that runs at you. Seen from afar it is only the shape of somebody, with no light on it at
-// all; four drawings of a run, seen from the front. Up close there is a face after all.
-// Everything is painted into canvases when the scares are warmed up; nothing is downloaded.
+// all; four drawings of a run, seen from the front. Up close there is a face after all: ShadowHead.js has it,
+// modelled, and drawShadowMantle is the black it looks out of. drawShadowFace is there until the model has come.
+// What is here is painted into canvases when the scares are warmed up.
 const {sin,cos,PI,hypot,min,max}=Math,rnd=n=>{const v=sin(n*91.7+4.3)*43758.5453;return v-Math.floor(v);};
 const INK='#040506';
 
@@ -37,12 +38,14 @@ export function drawShadow(c,w,h,step=-1){
   // arms
   for(const side of [-1,1]){
     if(still)limb(c,[[X+side*37,sh+8],[X+side*46,sh+82],[X+side*43,sh+172]],[13,9,6]);
-    else{const f=sin(a+(side>0?PI:0)),out=36+22*max(0,f);limb(c,[[X+side*37,sh+8],[X+side*(out+22),sh+50-20*f],[X+side*(out+4),sh+(f>0?-6:96)]],[14,11,8+4*max(0,f)]);}
-    const hx=X+side*(still?43:(40+22*max(0,sin(a+(side>0?PI:0))))),hy=still?sh+174:sh+(sin(a+(side>0?PI:0))>0?-8:98);
-    for(let k=0;k<5;k++){const b=(still?PI/2:sin(a+(side>0?PI:0))>0?-PI/2:PI/2)+(k-2)*.30;limb(c,[[hx,hy],[hx+cos(b)*(still?26:23),hy+sin(b)*(still?26:23)]],[4.2,1.3]);}
+    else{const f=sin(a+(side>0?PI:0)),out=36+22*max(0,f);limb(c,[[X+side*37,sh+8],[X+side*(out+20),sh+56-10*f],[X+side*(out-8*max(0,f)),sh+(f>0?46:96)]],[14,11,8+4*max(0,f)]);}
+    const hx=X+side*(still?43:(40+10*max(0,sin(a+(side>0?PI:0))))),fore=!still&&sin(a+(side>0?PI:0))>0,hy=still?sh+174:sh+(fore?46:98);
+    for(let k=0;k<5;k++){const b=(fore?PI/2+side*.75:PI/2)+(k-2)*(fore?.42:.30),l=still?26:fore?19:23;limb(c,[[hx,hy],[hx+cos(b)*l,hy+sin(b)*l]],[fore?5.4:4.2,1.3]);}
   }
   // head: a little too low between the shoulders, a little on one side
-  c.save();c.translate(X+(still?5:0),top+22);c.rotate(still?.20:.10*sin(a));c.beginPath();c.ellipse(0,0,18,25,0,0,PI*2);c.fill();limb(c,[[0,18],[-1,42]],[10,13]);rags(c,0,-14,18,70,30,step*13+3);c.restore();
+  c.save();c.translate(X+(still?5:0),top+22);c.rotate(still?.20:.10*sin(a));c.beginPath();c.ellipse(0,0,18,25,0,0,PI*2);c.fill();limb(c,[[0,18],[-1,42]],[10,13]);rags(c,0,-14,18,70,30,step*13+3);
+  // Wet hair to the shoulders and past them: the head has no outline of its own, and nothing between it and the coat.
+  for(const s of [-1,1])rags(c,s*15,-10,9,104,16,step*23+s*31+60,s*.16);c.restore();
   rags(c,X,sh+40,40,110,34,step*17+40);rags(c,X,hip-8,30,96,26,step*19+90);
   c.restore();
   // The least light along its edge, from one side, or a dark hall would swallow it.
@@ -55,6 +58,21 @@ export function drawShadow(c,w,h,step=-1){
       }
     }
   }
+}
+/** 512 x 512, her head goes before the middle of it: shoulders that are only darkness, and hair and rags that come off
+    it on every side. It has no edge, and under the chin there is no neck to be seen. */
+export function drawShadowMantle(c,w,h){
+  c.clearRect(0,0,w,h);c.save();c.scale(w/512,h/512);
+  const blot=(x,y,rx,ry,a,hard)=>{c.save();c.translate(x,y);c.scale(1,ry/rx);const q=c.createRadialGradient(0,0,rx*hard,0,0,rx);for(const [k,v] of [[0,1],[.35,.80],[.7,.30],[1,0]])q?.addColorStop?.(k,`rgba(2,3,3,${a*v})`);c.fillStyle=q||INK;c.fillRect(-rx,-rx,rx*2,rx*2);c.restore();};
+  blot(256,236,205,232,1,.52);blot(256,250,250,256,.72,.38);blot(256,470,256,150,1,.42);blot(150,452,140,92,.9,.3);blot(362,452,140,92,.9,.3);
+  // Locks that stand off the head, wet and heavy, and end in points; then what drifts from the shoulders.
+  c.lineCap='round';
+  for(let i=0;i<210;i++){
+    const s=i%2?1:-1,u=rnd(i*3),x=256+s*(58+96*u),y=70+70*u*u+20*rnd(i*5),l=(210+190*rnd(i*7))*(1-.25*u),out=s*(10+44*rnd(i*11)),a=.35+.6*rnd(i*13);
+    for(let k=0;k<3;k++){c.strokeStyle=`rgba(${rnd(i)>.9?'20,26,26':'2,3,3'},${a})`;c.lineWidth=(3.4-1.2*k)*(.4+rnd(i*17));c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+out*.9,y+l*.3,x+out*.6+8*sin(i),y+l*(.55+.1*k),x+out*(.4+.5*rnd(i*19)),y+l*(.72+.14*k));c.stroke();}
+  }
+  for(let i=0;i<90;i++){const s=i%2?1:-1,x=256+s*(40+200*rnd(i*23)),y=372+90*rnd(i*29),l=40+90*rnd(i*31);c.strokeStyle=`rgba(2,3,3,${.2+.5*rnd(i*37)})`;c.lineWidth=1+4*rnd(i*41);c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+s*(18+40*rnd(i)),y-l*.4,x+s*(30+60*rnd(i*3)),y-l*(.2+.8*rnd(i*7)));c.stroke();}
+  c.restore();
 }
 /** 512 x 512: what is in front of you. Hardly more than the shape of a skull in the dark, and that it looks. */
 export function drawShadowFace(c,w,h){
