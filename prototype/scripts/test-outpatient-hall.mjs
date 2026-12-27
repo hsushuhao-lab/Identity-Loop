@@ -40,7 +40,7 @@ const surface=(origin,target)=>{
 const checked=new Set();
 for(const [prefix,x,z] of [
   ['1F_MAIN_DOOR',1,-6.5],['1F_DOCTOR_ROSTER',6.4,-5.9],['1F_SHOP_TAB',15.2,13.4],['1F_BLANK_LAMP',3.7,10.1],['1F_PRAYER_BOOK',7.1,9.1],['1F_RECORDS_INDEX',-17.95,-3.6],['call:desk',3,4],
-  ['call:bag',9.9,-1.42],['OPD_NIGHT_DISPENSER',6.72,4.22],['1F_INFO_MAP',1.59,-1.8],['staff:volunteer',1.24,-1.13],
+  ['call:bag',8.85,-.3],['OPD_NIGHT_DISPENSER',6.72,4.22],['1F_INFO_MAP',1.59,-1.8],['staff:volunteer',1.24,-1.13],
   ['IDENTITY_GUARD_REFLECTION_PHOTO',-13.9,-3.6],['OLD_GUARD_POST',-10.2,-3.2],
   ['MEMORY_M7_GUARD_0217',-14.45,-2.35],
   ['first_campus_1f_elevator',-6.35,14.3],['first_campus_1f_elevator_leaf_-1',-8.56,13.8],['first_campus_1f_elevator_leaf_1',-7.44,13.8],
