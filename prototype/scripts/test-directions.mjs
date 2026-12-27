@@ -84,7 +84,7 @@ floor('first_campus_3f');points('316・文史館　↑','↑','ARCHIVE_HISTORY_P
 floor('first_campus_5f');points('←　手術','←',door('更衣間'));points('洗腎　→','→',door('洗腎報到處'));points('加護病房　　洗腎','↑',door('加護病房'));
 floor('first_campus_7f');points('←　值班室','←',door('照服員值班室'));points('配膳間　→','→',door('七樓配膳間'));points('交誼廳','↑',door('交誼廳'));
 floor('first_campus_8f');points('←　院史館','←',door('院史館'));points('空中花園　→','→',door('空中花園'));points('↑　舊禮堂','↑',door('舊禮堂'));
-{const mouth=door('天橋走道'),to=[mouth[0]+.1,mouth[1]];points('跨院天橋　→','→',to);points('←　跨院天橋','←',to);points('↑　跨院天橋','↑','BRIDGE_ACCESS_leaf_1');points('↑　院史長廊・電梯','↑',mouth);}
+{const mouth=door('天橋走道');points('跨院天橋　→','→','BRIDGE_ACCESS_leaf_1');points('←　跨院天橋','←','BRIDGE_ACCESS_leaf_1');points('↑　跨院天橋','↑','BRIDGE_ACCESS_leaf_1');points('↑　院史長廊・電梯','↑',mouth);}
 floor('second_campus_1f');points('警衛台　→','→','IDENTITY_SECOND_GUARD_LOGBOOK');points('↑　運動場','↑',door('運動場'));points('↑　電梯','↑',lift());
 for(const name of Object.keys(CORE_ORIGINS).filter(n=>/campus/.test(n))){floor(name);points('電 梯　↑','↑',lift());}
 say(`PASS ${told} directions and ${arrows} arrows agree with the floors`);process.exit(0);

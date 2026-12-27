@@ -117,7 +117,7 @@ export function passageOutside(w){
 }
 const facade=s=>{
   const z=Z2+T+.02;s.of('plain');s.box(HALF,.40,z,LONG+.5,1.04,.12,0x454f4a);s.box(HALF,2.96,z,LONG+.5,.54,.12,0x454f4a);s.box(HALF,3.30,MID,LONG+.7,.14,5.0,0x2f3834);
-  for(let k=0;k<=6;k++)s.box(rib(k),1.60,z+.05,.24,3.36,.10,0x505b55);
+  for(let k=0;k<=6;k++){s.box(rib(k),.42,z+.05,.24,.96,.10,0x505b55);s.box(rib(k),2.98,z+.05,.24,.56,.10,0x505b55);}
   s.of('metal');for(const y of [.93,2.68])s.box(HALF,y,z+.062,LONG,.045,.04,0x6a746c);s.of();
 };
 const facadeWindows=()=>words(2048,146,c=>{
@@ -126,6 +126,7 @@ const facadeWindows=()=>words(2048,146,c=>{
   c.fillStyle='rgba(240,242,214,.75)';for(const b of [.5,2.5,5.5])c.fillRect(u(rib(b))-56,6,112,7);
   c.fillStyle='#1c2724';for(let b=0;b<6;b++)c.fillRect(u(rib(b)+2.02)-3,0,6,146);
   c.fillStyle='#262e2b';SOUTH.forEach((open,b)=>{if(!open)c.fillRect(u(rib(b)),0,(rib(1)-rib(0))*k,146);});
+  c.fillStyle='#343f3a';for(let b=0;b<=6;b++)c.fillRect(u(rib(b))-10,0,20,146);
   // Somebody in a white coat, not walking.
   const x=u(18.1);c.fillStyle='#1a211f';c.beginPath();c.arc(x,52,10,0,7);c.fill();c.fillStyle='#97a398';c.beginPath();c.moveTo(x-18,146);c.lineTo(x-15,80);c.quadraticCurveTo(x,62,x+15,80);c.lineTo(x+19,146);c.fill();c.fillStyle='#4a564f';c.fillRect(x-1.5,74,3,72);
 });
