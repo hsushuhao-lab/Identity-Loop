@@ -22,6 +22,9 @@ import {passageMoments} from './BridgePassage.js';
 import {emergencyMoments} from './EmergencyRooms.js';
 import {fridgeDoor} from './WardPantry.js';
 import {drawPerson,recorder,reel} from './SpeechRoom.js';
+import {playMoments} from './PlayRoom.js';
+import {ARCHIVE_BOX,DEPOT_RACK} from './LobbyWings.js';
+import {boneArm,skull} from './ClinicKit.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -91,6 +94,7 @@ const ROOMS={
   ...eighthMoments({piece,glow,lit,ramp,swell},S),
   ...passageMoments({piece,glow,lit,ramp,swell},S),
   ...emergencyMoments({piece,glow,lit,ramp,swell},S),
+  ...playMoments({piece,glow,lit,ramp,swell},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
@@ -116,6 +120,20 @@ const ROOMS={
   '1f_records'(w,m){
     const shelf=near(w,'RecordsShelf',-20.35,-3.3);if(!shelf)return;const home=shelf.position.z;
     m.add(shelf,{id:'RECORDS_SHELF',label:'轉一下密集櫃的手輪',long:6.5,hold:3,when:1.7,say:['櫃子自己滑開一掌寬，停在 0217 那一格。那一格是空的。','同一格。灰塵上有個四方的印子，病歷被抽走了。'],sound:(s,p)=>S.slideSound(s,p,1.6),play:t=>{shelf.position.z=home-.17*(ramp(t,.1,1.7)-ramp(t,4.8,6.4));}});
+  },
+  '1f_depot'(w,m){
+    const [x,z]=DEPOT_RACK,box=piece(w.group,'depot-box',s=>{ARCHIVE_BOX(s,0,0,0,2);s.of();},x+.40,1.072,z);
+    m.add(box,{id:'DEPOT_BOX',label:'把凸出來的紙盒推回去',long:5.4,hold:2.6,when:1.8,say:['盒子自己又滑出半截。標籤寫「不詳」，裡面是空的。','推回去，又滑出來。標籤朝著我：「不詳，一本，已調出」。'],sound:(s,p)=>S.slideSound(s,p,1.5),play:t=>{box.position.z=z+.05-.05*ramp(t,0,.5)+.21*(ramp(t,.9,1.9)-ramp(t,4.2,5.3))+.05*ramp(t,4.2,5.3);}});
+  },
+  '1f_clinics'(w,m){
+    const cart=w.group.getObjectByName('Wing_Tracer'),{x,z}=cart.position,strip=piece(w.group,'tracer-strip',s=>{s.of('plain');s.box(0,-.17,0,.064,.34,.0016,0xd8c9b4);for(let i=0;i<8;i++)s.box(0,-.02-i*.042,.0012,.060,.001,.0004,0xa8685c);s.box(.004,-.17,.0014,.0024,.33,.0004,0x26302d);s.box(-.018,-.30,.0014,.016,.030,.0004,0x26302d);s.of();},x+.10,.885,z+.178);
+    m.add(cart,{id:'TRACER_02',label:'按一下心電圖機',long:7,hold:3.2,when:2.4,say:['紙自己走出來，一條平線。印姓名的地方是空白。','又走了一段。線動了四下，停住，再動九下。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3);},play:t=>{const k=ramp(t,.3,3.2)-ramp(t,5.6,6.9);strip.visible=k>.01;strip.scale.y=Math.max(.02,k);}});
+  },
+  '1f_clinics_east'(w,m){
+    const stand=w.group.getObjectByName('Wing_Skeleton'),{x,z}=stand.position,yaw=stand.rotation.y,frame=new THREE.Group();frame.name='Moment_Skeleton';frame.position.set(x,0,z);frame.rotation.y=yaw;w.group.add(frame);
+    const head=piece(frame,'skull',skull,0,1.535,-.01),arm=piece(frame,'bone-arm',boneArm,-.175,1.425,.01);
+    m.add(stand,{id:'SKELETON_04',label:'碰一下骨架的手',long:6,hold:2,when:1.4,say:['手臂晃了幾下。頭轉過來，像在等我先說名字。','它的頭又轉過來。胸前的吊牌只寫：不詳。'],sound:(s,p)=>S.knockSound(s,p,[.1,.32,.5,.72,.9],820),
+      play:t=>{const swing=.42*Math.sin(t*5.2)*(1-ramp(t,.2,3.6))*ramp(t,0,.12);arm.rotation.x=swing;head.rotation.y=.75*(ramp(t,.5,1.8)-ramp(t,4.4,5.8));}});
   },
   '2f_radiology'(w,m){
     const desk=w.group.getObjectByName('Wing_control-desk');if(!desk||desk.userData.interactable)return;

@@ -1,6 +1,6 @@
 // The numbered consulting rooms: a lamp with the last number called over each door, a plate beside it. On the ground
-// floor they lie on both sides of a corridor and some doors are shut; on the second floor there are four in a row along the
-// outer wall, each with its door to the hall. The rooms are ordinary wings (world/shared/FloorWings.js); what is in them is
+// floor there are four behind one corridor beside the porch; on the second floor four in a row along the outer wall, each
+// with its door to the hall. The rooms are ordinary wings (world/shared/FloorWings.js); what is in them is
 // drawn in ClinicKit.js and WingKit.js.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -12,16 +12,17 @@ import * as D from './ClinicKit.js';
 import {addPotted} from './Greenery.js';
 import {addDispenser} from './WaterDispensers.js';
 import {nightPane,paneFrame} from './UpperParts.js';
+import {chart,heart,spine} from './TeachingRooms.js';
 
 const H=Math.PI/2,P=Math.PI,loose={solid:false};
 /** Every consulting room there is, in the order of the numbers. queue: the number still on its lamp. */
 export const CLINICS=Object.freeze([
-  ['1f','02','內科','024'],['1f','03','外科','011'],['1f','04','骨科','--'],['1f','05','小兒科','009'],
+  ['1f','02','內科','024'],['1f','03','外科','011'],['1f','04','骨科','015'],['1f','05','小兒科','009'],
   ['2f','201','家庭醫學科','037'],['2f','202','眼科','038'],['2f','203','耳鼻喉科','016'],['2f','205','牙科','007']
 ].map(([floor,number,name,queue])=>Object.freeze({floor,number,name,queue})));
 
-// ---- one printed sheet for all plates, numbers and panes -------------------------------------------
-const SHEET=1024,cell={plate:i=>[(i%4)*256,Math.floor(i/4)*104,256,104],lamp:i=>[(i%8)*128,416+Math.floor(i/8)*52,128,52],pane:i=>[i*128,528,128,496]};
+// ---- one printed sheet for all plates and numbers -------------------------------------------
+const SHEET=1024,cell={plate:i=>[(i%4)*256,Math.floor(i/4)*104,256,104],lamp:i=>[(i%8)*128,416+Math.floor(i/8)*52,128,52]};
 let sheet;
 function atlas(){
   if(sheet)return sheet;
@@ -35,15 +36,7 @@ function atlas(){
     });
     CLINICS.forEach(({queue},i)=>{
       const [x,y,w,h]=cell.lamp(i);c.fillStyle='#130b08';c.fillRect(x,y,w,h);c.textAlign='center';c.font='bold 46px monospace';
-      if(queue!=='--'){c.fillStyle='#ff7a4c';c.shadowColor='#ff5522';c.shadowBlur=7;c.fillText(queue,x+w/2,y+h/2+2,112);c.shadowBlur=0;}
-      else{c.fillStyle='#3a1a12';c.fillText('000',x+w/2,y+h/2+2,112);}
-    });
-    // Panes: a lamp left on, a greenish tube further in, dark, and dark with a chair against the light.
-    [['#d9b878','#7d5a2c'],['#a9bda0','#3d5548'],['#16211f','#0a1211'],['#c4a468','#5b4322']].forEach(([near,far],i)=>{
-      const [x,y,w,h]=cell.pane(i),g=c.createLinearGradient(0,y,0,y+h);g?.addColorStop?.(0,near);g?.addColorStop?.(1,far);c.fillStyle=g||near;c.fillRect(x,y,w,h);
-      c.fillStyle=i===2?'rgba(150,180,170,.05)':'rgba(255,255,240,.09)';for(let k=0;k<150;k++)c.fillRect(x+(k*53+i*17)%w,y+(k*97)%h,2+k%3,1+k%2);
-      if(i===3){c.fillStyle='rgba(46,32,16,.62)';c.beginPath();c.ellipse(x+58,y+236,24,30,0,0,7);c.fill();c.beginPath();c.ellipse(x+58,y+348,46,88,0,0,7);c.fill();c.fillRect(x+10,y+400,100,96);}
-      if(i<2){c.fillStyle='rgba(40,30,18,.32)';c.fillRect(x,y+h*.72,w,7);c.fillRect(x+w*.18,y+h*.72,8,h*.28);}
+      c.fillStyle='#ff7a4c';c.shadowColor='#ff5522';c.shadowBlur=7;c.fillText(queue,x+w/2,y+h/2+2,112);c.shadowBlur=0;
     });
   });
   sheet.userData.sharedAsset=true;return sheet;
@@ -63,14 +56,13 @@ function signage(wing){
   const flat=[],lit=[],out=(x,z,yaw,side,off)=>[x+Math.cos(yaw)*side+Math.sin(yaw)*off,z-Math.sin(yaw)*side+Math.cos(yaw)*off];
   return {
     /** Plate beside the door on its handle side, number over it. x,z is the middle of the door on the wall. */
-    room(number,x,z,yaw,{pane=null,side=-.93}={}){
+    room(number,x,z,yaw,{side=-.93}={}){
       const i=CLINICS.findIndex(c=>c.number===number&&c.floor===wing.id.split('_')[0]);
       const p=out(x,z,yaw,side,.018),l=out(x,z,yaw,0,.112);
       flat.push(cutout(cell.plate(i),.58,.236,p[0],1.72,p[1],yaw));lit.push(cutout(cell.lamp(i),.50,.19,l[0],2.43,l[1],yaw));
       const box=addModel(wing.group,'clinic-callbox',D.callBox),b=out(x,z,yaw,0,.055);box.position.set(b[0],2.43,b[1]);box.rotation.y=yaw;box.name='ClinicCallBox';
       const back=addModel(wing.group,'clinic-plate-back',s=>{s.of('metal');s.rounded(0,0,0,.61,.265,.022,.006,0x2c3532);for(const e of [-.28,.28])s.cylinder(e,.10,.012,.006,.006,.004,0xa18452,H);s.of();}),q=out(x,z,yaw,side,.004);back.position.set(q[0],1.72,q[1]);back.rotation.y=yaw;back.name='ClinicPlate';
-      if(pane!==null){const g=out(x,z,yaw,.25,.048);lit.push(cutout(cell.pane(pane),.27,.97,g[0],1.42,g[1],yaw));}
-      (wing.clinics??=[]).push({number,name:CLINICS[i].name,x,z,yaw,open:pane===null});
+      (wing.clinics??=[]).push({number,name:CLINICS[i].name,x,z,yaw,open:true});
     },
     /** A lit picture on a viewing box, hidden until it is switched on. */
     done(){
@@ -81,7 +73,6 @@ function signage(wing){
 }
 /** Something to try, that answers with a sound and one line (Fixtures.js). */
 const thing=(id,label,act)=>({id:'CLINIC_'+id,type:'room_fixture',label,act});
-const shut=(w,signs,number,x,z,yaw,pane,tone)=>{w.put('clinic-door-'+(tone||'green'),D.door(tone),x,z,yaw,{name:'ClinicDoor',solid:false});w.solid(x,z,Math.abs(Math.cos(yaw))*1.1+.12,Math.abs(Math.sin(yaw))*1.1+.12,2.2);signs.room(number,x,z,yaw,{pane});};
 const leaf=(w,x,z,yaw,tone)=>w.put('clinic-leaf-'+(tone||'green'),D.openLeaf(tone),x,z,yaw,{name:'ClinicDoorOpen'});
 const desk=(w,x,z,yaw,seed,stool=1)=>{
   w.put('doctor-desk-'+seed,D.doctorDesk(seed),x,z,yaw);
@@ -90,9 +81,9 @@ const desk=(w,x,z,yaw,seed,stool=1)=>{
 };
 const wallBasin=(w,x,z,yaw)=>w.put('clinic-basin',D.basin,x+Math.sin(yaw)*.175,z+Math.cos(yaw)*.175,yaw,{name:'Wing_ClinicBasin'});
 /** A viewing box: act 'viewer' lights it. */
-function lightBox(w,id,x,y,z,yaw,wide=.86){
+function lightBox(w,id,x,y,z,yaw,wide=.86,picture=chest){
   w.put('clinic-viewer-'+wide,D.viewer(wide),x+Math.sin(yaw)*.05,z+Math.cos(yaw)*.05,yaw,{y,solid:false,name:'Wing_Viewer',data:thing(id,'打開看片燈','viewer')});
-  const film=new THREE.Mesh(new THREE.PlaneGeometry(wide-.07,.455),new THREE.MeshBasicMaterial({map:chest()}));film.position.set(x+Math.sin(yaw)*.102,y+.01,z+Math.cos(yaw)*.102);film.rotation.y=yaw;film.name='ClinicFilm_'+id;film.visible=false;w.group.add(film);
+  const film=new THREE.Mesh(new THREE.PlaneGeometry(wide-.07,.455),new THREE.MeshBasicMaterial({map:picture()}));film.position.set(x+Math.sin(yaw)*.102,y+.01,z+Math.cos(yaw)*.102);film.rotation.y=yaw;film.name='ClinicFilm_'+id;film.visible=false;w.group.add(film);
 }
 let film;
 function chest(){
@@ -107,44 +98,92 @@ function chest(){
   });
   film.userData.sharedAsset=true;return film;
 }
+let broken;
+/** A forearm and a hand, and a shin with a plate screwed to it. */
+function bones(){
+  broken??=printed(384,208,c=>{
+    c.fillStyle='#d3e2da';c.fillRect(0,0,384,208);for(const x of [14,200]){const g=c.createRadialGradient(x+85,104,8,x+85,104,120);g?.addColorStop?.(0,'#3f5a57');g?.addColorStop?.(1,'#0b1514');c.fillStyle=g||'#16221f';c.fillRect(x,8,170,192);}
+    c.strokeStyle='#c9ddd5';c.lineCap='round';c.globalAlpha=.62;const line=(w,...p)=>{c.lineWidth=w;c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke();};
+    line(13,86,192,88,128);line(13,94,124,92,100);line(9,108,192,106,102);for(let i=0;i<4;i++){const x=78+i*13;line(6,x,84,x-5+i*3,58);line(5,x-6+i*3,52,x-10+i*5,26+3*Math.abs(i-1));}line(6,70,92,54,72,48,56);c.globalAlpha=.4;for(let i=0;i<7;i++){c.beginPath();c.arc(80+(i%4)*11,92+Math.floor(i/4)*8,6,0,7);c.fillStyle='#c9ddd5';c.fill();}
+    c.globalAlpha=.6;line(20,276,20,280,104);line(20,285,110,284,192);line(8,306,24,304,190);c.globalAlpha=1;c.strokeStyle='#f2faf5';line(6,266,66,270,150);c.fillStyle='#f2faf5';for(let i=0;i<5;i++)c.fillRect(264,72+i*17,26,4);
+  });
+  broken.userData.sharedAsset=true;return broken;
+}
 const bench=(w,n,x,z,yaw)=>w.put('clinic-bench-'+n,s=>K.seatRow(s,n,0x3f625b),x,z,yaw);
 const plant=(w,kind,seed,x,z,yaw,reach,k=1)=>{const root=new THREE.Group();root.name='Garden_'+kind;root.position.set(x,0,z);root.rotation.y=yaw;w.group.add(root);addPotted(root,kind,seed,{reach,k});root.userData.footprint=w.solid(x,z,.44,.44,.62);};
 
-// ---- first campus, ground floor: 02–05, off the lobby -----------------------------------------------------
+// ---- first campus, ground floor: 02 to 05, off the lobby ---------------------------------------------------
+/** A window in the outer wall or at an end of the corridor. */
+const outside=(w,x,z,yaw,seed,wide=1.5,tall=1.05)=>{w.paper(nightPane(seed),wide,tall,x+Math.sin(yaw)*.022,1.78,z+Math.cos(yaw)*.022,yaw,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put(`sash-${wide}-${tall}`,paneFrame(wide,tall),x+Math.sin(yaw)*.024,z+Math.cos(yaw)*.024,yaw,{y:1.78,solid:false});};
+/** From the porch to the outer wall in the east: the corridor along the wall of the hall, four rooms behind it. Two wings of
+    two rooms each; the corridor goes through from one to the other. */
+export const GROUND=Object.freeze({west:4.6,middle:14,east:23.4,north:-15.9,south:-8.2,wall:-11.48,doors:Object.freeze({'02':8.0,'03':10.58,'04':17.48,'05':19.98}),walls:Object.freeze([9.3,18.7])});
 export function groundClinics(zone){
-  // Drawn with the corridor to the east and the way in from the south; it lies along the front of the house, turned: the
-  // corridor behind the wall of the hall, both rooms on the outer wall with their windows, a shut door at either end.
-  addWing(zone,{id:'1f_clinics',name:'門診診間',turn:3,shift:[1.0,1.51],rect:[5.1,-18.9,12.8,-8.22],blind:{north:[11.2],south:[11.2]},cells:[[9.52,-19,12.9,-8.1],[5,-13.58,9.52,-8.1],[5,-19,9.52,-13.58]],shared:['east'],point:[11.1,1.7,-14.61],dado:0x3f625b,
-    openings:[{axis:'z',at:13.0,center:-14.61,width:2.0}],sign:{title:'門診診間　02–05',width:2.1},casing:0x4a3b2c,
-    lamps:[{x:11.2,z:-12.6,color:0xdfe6cf,power:13,reach:8.5},{x:7.2,z:-10.7,color:0xf0dcb4,power:12,reach:6.5},{x:7.2,z:-16.2,color:0xe9dcbc,power:12,reach:6.5}],
-    // The lobby already has as many lamps as the shaders have places: these three are lent.
-    borrow:['1f_prayer','1f_records','1f_records'],
-    tubes:[[11.2,-10.4],[11.2,-17.0],[7.2,-10.7,true],[7.2,-16.2,true]],
+  const {west,middle,east,north,south,wall,doors,walls}=GROUND,back=wall-.08,front=wall+.08;
+  /** Skirting and painted wall along a partition, as the wing gives its outer walls: [axis, face, from, to, the way it looks]. */
+  const painted=(w,key,runs)=>w.put('clinic-dado-'+key,s=>{for(const [axis,at,a,b,way] of runs)for(const [y,tall,thick,c] of [[.07,.14,.03,0x2f3a35],[.55,.82,.008,0x3f625b],[.98,.045,.034,0x8a7a58],[1.012,.014,.05,0xa99a76]])axis==='x'?s.box((a+b)/2,y,at+way*thick/2,b-a,tall,thick,c):s.box(at+way*thick/2,y,(a+b)/2,thick,tall,b-a,c);},0,0,0,{solid:false,name:'WingLining'});
+  const pair=(w,from,to,between,[a,b])=>{
+    const gap=n=>[doors[n]-.63,doors[n]+.63];
+    for(const [face,way] of [[front,1],[back,-1]])painted(w,a+way,[[from,gap(a)[0]],...(way>0?[[gap(a)[1],gap(b)[0]]]:[[gap(a)[1],between-.08],[between+.08,gap(b)[0]]]),[gap(b)[1],to]].map(([p,q])=>['x',face,p,q,way]));
+    painted(w,a+'side',[['z',between-.08,north,back,-1],['z',between+.08,north,back,1]]);
+    w.wall(from,wall,between,wall,{gap:[doors[a],1.12]});w.wall(between,wall,to,wall,{gap:[doors[b],1.12]});w.wall(between,north,between,back);
+    const signs=signage(w);signs.room(a,doors[a],front,0,{side:.93});signs.room(b,doors[b],front,0,{side:-.93});signs.done();
+    leaf(w,doors[a]+.54,back-.02,H+.04,a==='02'?0x5a6470:undefined);leaf(w,doors[b]-.54,back-.02,H-.04,b==='05'?0x8a7a4b:undefined);
+  };
+  addWing(zone,{id:'1f_clinics',name:'門診診間',rect:[west,north,middle+.01,south],shared:['south'],free:['east'],point:[11,1.7,-10],dado:0x3f625b,casing:0x4a3b2c,
+    cells:[[4.4,-11.5,14.1,-8.1],[4.4,-16,9.3,-11.5],[9.3,-16,14.1,-11.5]],
+    openings:[{axis:'x',at:-8,center:11,width:2.0}],sign:{title:'門診診間　02–05',width:2.1},
+    lamps:[{x:7.0,z:-13.0,color:0xf0dcb4,power:12,reach:7},{x:12.0,z:-13.4,color:0xe9dcbc,power:12,reach:7},{x:11.0,z:-9.7,color:0xdfe6cf,power:15,reach:11}],
+    // The lobby already has as many lamps as the shaders have places: these are lent.
+    borrow:['1f_records','1f_records','1f_prayer'],
+    tubes:[[7.4,-9.8],[11.0,-9.8],[7.0,-13.6,true],[11.8,-13.6,true]],
     furnish(w){
-      const signs=signage(w),outside=(z,seed)=>{w.paper(nightPane(seed),1.5,1.05,5.122,1.78,z,H,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('sash-1.5-1.05',paneFrame(1.5,1.05),5.124,z,H,{y:1.78,solid:false});};
-      w.wall(9.52,-18.9,9.52,-13.58,{gap:[-15.0,1.12]});w.wall(9.52,-13.58,9.52,-8.22,{gap:[-12.2,1.12]});w.wall(5.1,-13.58,9.44,-13.58);
+      pair(w,west,middle,walls[0],['02','03']);w.wall(middle,north,middle,back);painted(w,'middle',[['z',middle-.08,north,back,-1]]);
       // corridor
-      shut(w,signs,'02',11.2,-8.22,P,0);shut(w,signs,'04',11.2,-18.9,0,2);signs.room('03',9.60,-12.2,H,{side:.93});signs.room('05',9.60,-15.0,H,{side:-.93});
-      bench(w,3,12.44,-11.9,-H);bench(w,3,12.44,-17.4,-H);bench(w,2,9.96,-9.9,H);
-      plant(w,'dracaena',1,10.0,-18.45,0,[.4,.6,.4,.5],.92);addDispenser(w.group,zone,12.79,-9.9,-H,{id:'1F_CLINICS'});
+      bench(w,3,8.29,-8.56,P);bench(w,2,12.75,front+.36,0);w.paper(ask(),.60,.80,12.75,1.72,front+.012,0,{name:'WingPaper_Ask'});addDispenser(w.group,zone,6.29,-8.21,P,{id:'1F_CLINICS'});outside(w,west,-9.8,H,1);plant(w,'dracaena',1,5.0,-11.0,0,[.3,.5,.3,.5],.92);
+      // 02 內科
+      outside(w,5.95,north,0,3);desk(w,5.95,-15.45,0,3);
+      w.put('clinic-couch-blue',D.couch(0x44606a),8.86,-14.42,-H,{pad:0});w.put('clinic-tracer',D.tracer,7.72,-15.56,0,{name:'Wing_Tracer'});
+      w.put('clinic-physic',D.physicShelf,4.80,-13.15,H);wallBasin(w,west,-14.35,H);w.put('clinic-bins',D.bins,8.98,-12.98,-H);
+      w.paper(chart('心臟',heart),.62,.88,walls[0]-.105,1.95,-14.1,-H);
       // 03 外科
-      leaf(w,9.42,-12.74,P+.04);outside(-9.6,2);
-      desk(w,5.55,-9.6,H,1);w.put('clinic-couch-green',D.couch(0x3f5a52),6.55,-13.12,0,{pad:0});w.put('clinic-screen',D.screen(),6.45,-11.85,.12,loose);
-      w.put('clinic-dressing',D.dressing,8.35,-13.18,0);w.put('clinic-standlamp',D.standLamp,7.95,-12.35,-H-.25,loose);w.put('clinic-steriliser',D.steriliser,9.08,-9.6,-H);
-      w.put('cabinet-glass-4',s=>K.cabinetGlass(s,4),7.9,-8.48,P);wallBasin(w,6.35,-8.22,P);w.put('clinic-bins',D.bins,8.95,-8.55,P);
-      lightBox(w,'VIEWER_03',5.15,1.62,-11.5,H);
-      // 05 小兒科
-      leaf(w,9.42,-14.46,P-.04,0x8a7a4b);outside(-17.3,4);
-      desk(w,5.55,-17.3,H,2);w.put('clinic-babyscale',D.babyScale,6.75,-18.6);w.put('clinic-couch-blue',D.couch(0x44606a),6.5,-14.02,P);w.put('clinic-play',D.playCorner,7.85,-17.35,-.12,loose);w.solid(7.85,-17.35,.7,.7,.42);
-      w.put('clinic-toys',D.toyShelf,8.6,-18.66,0,{data:thing('XYLOPHONE_05','敲一下玩具木琴','xylophone')});w.put('clinic-giraffe',D.giraffe,9.425,-17.5,-H,{solid:false,name:'Wing_Giraffe'});wallBasin(w,5.1,-15.55,H);w.put('clinic-scale',D.heightScale,8.3,-13.92,P);
-      signs.done();
+      outside(w,12.35,north,0,2);desk(w,12.35,-15.45,0,1);
+      w.put('clinic-couch-green',D.couch(0x3f5a52),9.77,-14.42,-H,{pad:0});w.put('clinic-screen',D.screen(),11.05,-14.35,H+.12,loose);
+      w.put('clinic-dressing',D.dressing,9.66,-12.75,H);w.put('clinic-standlamp',D.standLamp,10.28,-15.45,.5,loose);w.put('clinic-steriliser',D.steriliser,12.55,back-.29,P);
+      w.put('cabinet-glass-4',s=>K.cabinetGlass(s,4),13.66,-13.2,-H);wallBasin(w,middle-.08,-14.6,-H);w.put('clinic-bins',D.bins,13.5,back-.20,P);
+      lightBox(w,'VIEWER_03',10.92,1.62,north+.02,0);
     }});
+  addWing(zone,{id:'1f_clinics_east',name:'門診 04・05',parent:'1f_clinics',rect:[middle,north,east,south],shared:['south'],free:['west'],openings:[{axis:'z',at:middle,center:(front+south)/2,width:south-front}],
+    through:[[west-.1,front,middle+.1,south+.1],[2,south,12.2,1]],point:[18.6,1.7,-9.8],dado:0x3f625b,casing:0x4a3b2c,
+    cells:[[13.9,-11.5,23.5,-8.1],[13.9,-16,18.7,-11.5],[18.7,-16,23.5,-11.5]],
+    lamps:[{x:16.7,z:-12.3,color:0xe6e2c8,power:18,reach:9},{x:21.0,z:-12.3,color:0xf0dcb4,power:18,reach:9}],borrow:['1f_shop','1f_prayer'],
+    tubes:[[16.6,-9.8],[21.0,-9.8],[16.3,-13.6,true],[21.2,-13.6,true]],
+    furnish(w){
+      // The wall of the hall ends where the pharmacy begins, whose wall stands a little further back.
+      w.wall(15.5,south+.08,east,south+.08);
+      pair(w,middle,east,walls[1],['04','05']);painted(w,'east-middle',[['z',middle+.08,north,back,1]]);
+      // corridor
+      bench(w,3,20.4,-8.56,P);outside(w,east,-9.8,-H,5);plant(w,'money',2,23.0,-8.62,0,[.3,.5,.4,.3],.92);
+      // 04 骨科
+      outside(w,15.45,north,0,6);desk(w,15.45,-15.45,0,2);
+      w.put('clinic-couch-grey',D.couch(0x59625c),18.24,-14.42,-H,{pad:0});lightBox(w,'VIEWER_04',17.02,1.62,north+.02,0,.86,bones);
+      w.put('clinic-crutches',D.crutches,middle+.09,-13.0,H,{name:'Wing_Crutches'});wallBasin(w,middle+.08,-14.55,H);
+      w.put('clinic-skeleton',D.skeleton,14.62,back-.42,P-.75,{name:'Wing_Skeleton'});w.put('clinic-plaster',D.plasterCart,15.98,back-.30,P);
+      w.paper(chart('脊椎',spine),.62,.88,walls[1]-.105,1.95,-14.1,-H);
+      // 05 小兒科
+      outside(w,21.95,north,0,4);desk(w,21.95,-15.45,0,2);
+      w.put('clinic-couch-blue',D.couch(0x44606a),19.17,-14.42,-H,{pad:0});w.put('clinic-scale',D.heightScale,19.08,-12.72,H);wallBasin(w,20.42,north,0);
+      w.put('clinic-babyscale',D.babyScale,23.10,-14.2,-H);w.put('clinic-toys',D.toyShelf,23.22,-12.75,-H,{data:thing('XYLOPHONE_05','敲一下玩具木琴','xylophone')});
+      w.put('clinic-play',D.playCorner,21.95,-13.0,-.12-H,loose);w.solid(21.95,-13.0,.7,.7,.42);w.put('clinic-giraffe',D.giraffe,21.75,back-.012,P,{solid:false,name:'Wing_Giraffe'});
+    }});
+  // Not the lamp of the prayer room that the other pair has, but the one beside it.
+  const pairEast=zone.wings.at(-1);pairEast.bias=0;pairEast.borrowed[1].nth=1;
 }
 // ---- first campus, second floor: 201, 202, 203 and 205 along the west side of the hall ------------------------------
 /** Where the doors are: x of the wall towards the hall, z of each. Four rooms on the outer wall, where the ward two floors
     higher has 401 to 403. */
 export const HALL_DOORS=Object.freeze({x:-16,west:-21.89,rooms:Object.freeze({201:1.2,202:-3.35,203:-7.85,205:-12.3}),walls:Object.freeze([-1.1,-5.6,-10.1])});
-const chart=(w,h,lines)=>printed(w,h,c=>{
+const eyeChart=(w,h,lines)=>printed(w,h,c=>{
   c.fillStyle='#efe9d2';c.fillRect(0,0,w,h);c.fillStyle='#203837';
   lines.forEach((size,row)=>{const n=Math.min(row+1,5),y=[62,146,214,270,316,352,382][row];for(let i=0;i<n;i++){c.save();c.translate(w/2+(i-(n-1)/2)*size*1.7,y);c.rotate((i*7+row*3+i*row)*Math.PI/2);c.fillRect(-size/2,-size/2,size/5,size);for(const t of [-.5,-.1,.3])c.fillRect(-size/2,size*t,size,size/5);c.restore();}});
   c.textAlign='center';c.fillStyle='#165959';c.font='bold 22px sans-serif';c.fillText('遠 距 視 力 表',w/2,h-52,w-20);c.fillStyle='#803e32';c.font='bold 16px sans-serif';c.fillText('青嶺醫療中心　／　眼科',w/2,h-24,w-20);
@@ -171,7 +210,7 @@ export function upperClinics(zone){
       w.paper(ask(),.60,.80,-20.75,1.66,3.375,P,{name:'WingPaper_Ask'});
       // 202 眼科: read from the yellow line by the door, the chart hangs at the far wall
       leaf(w,-16.15,rooms[202]+.63,P-.04);
-      w.put('clinic-chart',D.chartBox(),west+.05,-3.35,H,{y:1.80,solid:false,name:'Wing_ChartBox'});w.paper(chart(260,460,[62,42,30,22,16,12,9]),.56,.99,west+.104,1.80,-3.35,H,{glow:true,name:'Wing_EyeChart'}).material.color.setHex(0xb9b49e);
+      w.put('clinic-chart',D.chartBox(),west+.05,-3.35,H,{y:1.80,solid:false,name:'Wing_ChartBox'});w.paper(eyeChart(260,460,[62,42,30,22,16,12,9]),.56,.99,west+.104,1.80,-3.35,H,{glow:true,name:'Wing_EyeChart'}).material.color.setHex(0xb9b49e);
       w.put('five-metres',s=>{s.of('plain');s.box(0,.004,0,.06,.004,1.5,0xb0913c);s.of();},-16.95,-3.35,0,{solid:false,name:'Wing_FiveMetres_floor'});
       w.put('clinic-slit',D.slitLamp,-19.9,-4.62,-H);w.put('patient-stool-blue',D.patientStool(0x44606a),-20.72,-4.62,0,loose);w.put('patient-stool',D.patientStool(),-19.12,-4.50,0,loose);
       desk(w,-21.44,-1.98,H,3,0);w.put('clinic-lenses',D.lensCase,-19.2,-1.42,0);w.put('cabinet-glass-7',s=>K.cabinetGlass(s,7),-17.85,-1.46);
