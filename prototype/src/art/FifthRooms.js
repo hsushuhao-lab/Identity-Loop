@@ -1,22 +1,21 @@
 // FifthRooms.js - the rooms of the fifth floor that the other floors have a counterpart for, and what lies between
 // the departments. West of the lifts, where the ward has its duty room, one changes before the theatres. East of
 // them, over the ward's pantry, one is received for dialysis. Between dialysis and intensive care runs the inner
-// way, with a room to talk in, the machines and the linen beside it; past the hall, out in the open on the roof of
-// the floor below, stands what keeps the air cold.
+// way, with a room to talk in, the machines and the linen beside it.
 import {addWing} from '../world/shared/FloorWings.js';
 import {written,aged,pen} from './FittedPieces.js';
 import * as K from './WingKit.js';
 import * as U from './UpperKit.js';
 import * as I from './IcuKit.js';
 import {basin,bins} from './ClinicKit.js';
-import {coatHung,linens,mug,papers} from './FinishPieces.js';
-import {sky} from './ActivityRooms.js';
+import {linens,mug,papers} from './FinishPieces.js';
 import {ALL,board,loose,plate,seat} from './UpperParts.js';
+import {overDoor} from './DialysisUnit.js';
 
 const H=Math.PI/2,P=Math.PI,{words}=K,{sin,cos}=Math;
 const {iron,steel,chrome,cream,white,oak,walnut,brass,rubber}=K.C;
 const GREEN=0x4d6a5a,OCHRE=0x7a6238;
-/** Where the inner way runs, and the hall of the dialysis unit it leads to. */
+/** Where the inner way runs, and how far east of it weighing and water stand from where they are drawn. */
 export const INNER=[7.11,-2.3,12.09,-.11],HALL_SHIFT=[5.2,0];
 
 // ---- things nobody else has ---------------------------------------------------------------------------------
@@ -69,19 +68,6 @@ export const shrouded=s=>{
 /** A steel flap in the wall and the frame round it: down there everything arrives sooner or later. */
 export const chuteFrame=s=>{s.of('metal');for(const e of [-1,1]){s.box(e*.36,0,.02,.08,.88,.07,0x8d968d);s.box(0,e*.42,.02,.80,.08,.07,0x8d968d);}s.of('plain');s.box(0,0,-.004,.66,.78,.010,0x0b0f0e);s.box(0,.545,.012,.46,.12,.006,0x2f5c54);s.box(0,.545,.0165,.34,.030,.001,cream);s.of();};
 export const chuteFlap=s=>{s.of('metal');s.rounded(0,.36,0,.62,.72,.024,.006,0xa3aca5);for(let i=0;i<3;i++)s.box(0,.20+i*.17,.0135,.50,.010,.004,0x7f8a85);s.tube([[-.16,.60,.012],[-.16,.60,.055],[.16,.60,.055],[.16,.60,.012]],.011,chrome,8,.2);for(const e of [-.22,.22])s.cylinder(e,.0,.004,.012,.012,.10,steel,0,H);s.of();};
-/** Cooling towers: a drum with louvres, on legs, open at the top where the fan turns. */
-export const coolingTower=s=>{
-  s.of('metal');for(let i=0;i<4;i++){const a=i*H+.785;s.box(cos(a)*.78,.26,sin(a)*.78,.10,.52,.10,0x59645d);}s.cylinder(0,.56,0,1.06,1.0,.10,0x59645d,0,0,32);
-  s.of('paint');s.lathe(0,.60,0,[[1.02,0],[1.04,.10],[.98,.90],[.82,1.30],[.80,1.46],[.84,1.50],[.78,1.50],[.76,1.30],[.70,1.20]],0x6f8a86,(x,y,z)=>.80+.14*sin(Math.atan2(z,x)*13)*cos(y*5)+.06*sin(y*31),36);
-  s.of('metal');for(let k=0;k<5;k++)s.ring(0,.72+k*.13,0,1.035-.012*k,.010,0x4c5c58,H);s.cylinder(0,1.93,0,.05,.05,.10,iron);for(let i=0;i<3;i++)s.box(0,1.90,0,1.56,.030,.030,iron,0,i*1.047);
-  s.tube([[1.0,.70,.2],[1.32,.70,.2],[1.40,.50,.2],[1.40,.10,.2]],.060,0x74452f,12,.3);s.tube([[1.0,.92,-.2],[1.42,.92,-.2],[1.50,.70,-.2],[1.50,.10,-.2]],.050,0x495f6b,12,.3);
-  for(let i=0;i<9;i++)s.box(-1.03,.35+i*.21,.0,.012,.018,.32,chrome);for(const e of [-.16,.16])s.box(-1.05,1.15,e,.02,1.9,.02,chrome);s.of();
-};
-export const fanBlades=s=>{s.of('paint');for(let i=0;i<4;i++)s.box(cos(i*H)*.36,0,sin(i*H)*.36,.56,.014,.17,0x8c9c94,0,-i*H,.42);s.of('metal');s.cylinder(0,.02,0,.10,.10,.09,iron,0,0,18);s.of();};
-/** Outside units on their rail, three in a row, the cages dented. */
-export const condensers=s=>{for(let i=0;i<3;i++){const x=-1.05+i*1.05;s.of('metal');for(const e of [-.36,.36])s.box(x+e,.08,0,.06,.16,.50,iron);s.of('paint');s.rounded(x,.60,0,.92,.88,.40,.02,i===1?0xa39e88:0xaaa892);s.of('plain');s.cylinder(x-.12,.60,.202,.31,.31,.006,0x1b2422,H,0,28);s.of('metal');for(let r=1;r<5;r++)s.ring(x-.12,.60,.210,.07*r,.004,0x6d7871);for(let k=0;k<4;k++)s.box(x-.12,.60,.212,.62,.006,.006,0x6d7871,k*.785);s.of('plain');s.box(x+.33,.72,.2015,.16,.10,.002,cream);s.of('paint');for(let k=0;k<5;k++)s.box(x+.33,.42+k*.03,.2015,.16,.010,.002,0x7f7c6a);}s.of('metal');s.tube([[-1.5,.18,-.26],[1.5,.18,-.26]],.026,0x9c5a30,2);s.tube([[1.45,.18,-.26],[1.62,.30,-.26],[1.62,1.4,-.26]],.026,0x9c5a30,8,.3);s.of();};
-/** What two people made of it who are not supposed to be out here. */
-export const breakCorner=s=>{s.of('wood');s.rounded(-.10,.43,0,1.5,.05,.38,.012,0x6b5238);for(const x of [-.70,.50]){s.of('plain');s.box(x,.20,0,.36,.40,.18,0x8b8f86);}s.of('metal');s.lathe(.86,0,.10,[[.14,0],[.145,.30],[.15,.31],[.13,.30]],0x74452f,undefined,16);s.of('plain');s.cylinder(.86,.27,.10,.125,.125,.01,0x4a4336);for(let i=0;i<7;i++)s.cylinder(.80+.03*(i%4),.285,.06+.025*(i%3),.004,.004,.045,i%2?0xc9a26a:white,.5*sin(i),.4*cos(i));mug(s,-.30,.456,.06,0x7a4d3f);s.of('cloth');s.rounded(.24,.475,-.02,.34,.05,.26,.02,0x4d6a5a);s.of();};
 
 // ---- the rooms ----------------------------------------------------------------------------------------------
 /** Stands before the room behind it is cut into its wall. */
@@ -95,15 +81,15 @@ export function changingRoom(zone){
       // Whoever goes on steps over: street shoes stay on this side of the bench.
       w.put('shoe-bench-20',s=>I.shoeBench(s,2.0),-9.42,3.62,0);w.put('line-red-w',s=>{s.of('paint');s.box(0,.003,0,5.6,.004,.09,0x8d3b30);s.of();},-11.0,3.05,0,{solid:false,name:'Upper_RedLine_floor'});
       w.put('screen-gown',s=>K.gownRack(s),-9.2,2.24,0,loose);w.put('hamper',hamper(),-8.52,4.55);w.put('hamper-2',hamper(0x5a6b74),-8.52,7.45);
-      w.put('basin',basin,-9.4,9.62,P);w.put('mirror-basin',s=>{s.of('metal');s.box(0,0,0,.62,.80,.02,chrome);s.of('lamp');s.box(0,0,.012,.56,.74,.004,0x6f8783);s.of();},-9.4,9.86,P,{y:1.60,solid:false});
-      w.put('curtain-cubicle',s=>K.curtain(s,1.1,1.75,0x8fa79b),-12.35,8.62,0,loose);w.put('stool',K.stool,-12.75,9.35,0,loose);w.put('bins',bins,-10.75,9.62,P);
+      w.put('basin',basin,-10.5,9.62,P);w.put('mirror-basin',s=>{s.of('metal');s.box(0,0,0,.62,.80,.02,chrome);s.of('lamp');s.box(0,0,.012,.56,.74,.004,0x6f8783);s.of();},-10.5,9.86,P,{y:1.60,solid:false});
+      w.put('curtain-cubicle',s=>K.curtain(s,1.1,1.75,0x8fa79b),-12.35,8.62,0,loose);w.put('stool',K.stool,-12.75,9.35,0,loose);w.put('bins',bins,-11.45,9.62,P);
       w.paper(board('紅線以內','換鞋，戴帽，說出名字。','#6b332b'),.74,.35,-13.0,1.72,2.125,0);
-      w.paper(written(420,560,(c,W,Y)=>{aged(c,W,Y,'#d8cda8');pen(c,'更衣櫃　十月',W/2,52,34,'#3a2f22',{align:'center'});['一　林','二　麻醉科','三　流動','四　刷手'].forEach((t,i)=>pen(c,t,44,116+i*56,28,'#26332d'));for(let i=4;i<7;i++){c.fillStyle='rgba(70,60,44,.35)';c.fillRect(96,104+i*56,210,3);pen(c,['五','六','七'][i-4],44,116+i*56,28,'#26332d');}pen(c,'七號：誰的？',W-40,Y-40,28,'#8d3b30',{align:'right'});}),.40,.53,-8.125,1.55,8.55,-H);
+      w.paper(written(420,560,(c,W,Y)=>{aged(c,W,Y,'#d8cda8');pen(c,'更衣櫃　十月',W/2,52,34,'#3a2f22',{align:'center'});['一　林','二　麻醉科','三　流動','四　刷手'].forEach((t,i)=>pen(c,t,44,116+i*56,28,'#26332d'));for(let i=4;i<7;i++){c.fillStyle='rgba(70,60,44,.35)';c.fillRect(96,104+i*56,210,3);pen(c,['五','六','七'][i-4],44,116+i*56,28,'#26332d');}pen(c,'七號：誰的？',W-40,Y-40,28,'#8d3b30',{align:'right'});}),.40,.53,-8.125,1.55,8.33,-H);
     }});
 }
 export function fifthRooms(zone){
   addWing(zone,{id:'5f_reception',name:'洗腎報到處',rect:[8.41,.11,16.19,10.69],shared:['north'],through:[[4.5,.2,8.3,10],[11.9,-6,20.2,.2]],dado:0x6f6244,casing:0x55483a,
-    openings:[{axis:'z',at:8.1,center:5.25,width:1.3},{axis:'x',at:0,center:14.2,width:1.7,sign:{title:'洗腎室',width:1.6}}],sign:{title:'洗腎室　報到',width:1.5},point:[9.6,1.7,4.6],
+    openings:[{axis:'z',at:8.1,center:5.25,width:1.3},{axis:'x',at:0,center:14.2,width:1.7,sign:{title:'報到處',width:1.6}}],sign:{title:'洗腎室　報到',width:1.5},point:[9.6,1.7,4.6],
     lamps:[{x:11.4,z:5.6,color:0xe9e2c8,power:15,reach:9.5}],borrow:['5f_or2'],tubes:[[10.6,3.0,true],[10.6,7.8,true],[14.6,5.3,true]],
     furnish(w){
       w.put('reception-30',reception(3.0),12.9,5.35,-H);w.put('chair',K.chair,13.75,5.0,-H,loose);w.put('file-shelf',s=>K.bookcase(s,2.4,false,23),15.96,5.3,-H);
@@ -113,10 +99,10 @@ export function fifthRooms(zone){
       // First the scale, chair and all; then the locker; then through.
       w.put('ramp-scale',rampScale,9.55,1.02);w.put('small-lockers',I.smallLockers,11.35,.36);w.put('low-seat-r',s=>{s.of('wood');s.rounded(0,.42,0,1.4,.05,.36,.012,0x76543b);for(const x of [-.55,.55])s.box(x,.20,0,.06,.40,.30,walnut);s.of();},11.35,1.45,0);
       for(const [x,z,yaw] of [[10.45,7.55,P],[10.45,8.35,0]])w.put('row-family-4',seat(4,0x6f6244),x,z,yaw);w.put('row-family-4',seat(4,0x6f6244),10.45,10.35,P);
-      w.put('wheelchairs-r',s=>K.wheelchairBay(s,1,3),14.7,10.12,P);w.put('magazines',magazines,12.75,10.45,P);w.put('plant-tall-r1',K.plantTall('money',7),8.86,2.75);w.put('plant-tall-r2',K.plantTall('dracaena',8),15.75,8.1);w.put('ceiling-tv',I.ceilingTv,10.45,5.75,P,loose);w.put('bin',K.binSmall,12.75,3.35);w.put('coat-stand',K.coatStand,15.75,.62);
+      w.put('wheelchairs-r',s=>K.wheelchairBay(s,1,3),14.7,10.12,P);w.put('magazines',magazines,12.75,10.45,P);w.put('plant-tall-r1',K.plantTall('money',7),8.86,2.75);w.put('plant-tall-r2',K.plantTall('dracaena',8),8.86,9.3);w.put('ceiling-tv',I.ceilingTv,10.45,5.75,P,loose);w.put('bin',K.binSmall,12.75,3.35);w.put('coat-stand',K.coatStand,15.75,.62);
       w.paper(board('上機以前','量體重，連輪椅一起量。\n再說一次自己的名字。','#6a552c'),.92,.44,9.55,1.86,.125,0);
       w.paper(words(520,700,c=>{aged(c,520,700,'#dcd5bb');c.fillStyle='#6a552c';c.fillRect(0,0,520,92);c.fillStyle='#efe6cb';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText('洗腎時段',260,62);c.textAlign='left';[['一、三、五','早　午　夜'],['二、四、六','早　午'],['夜班','17:00 – 21:00']].forEach(([a,b],i)=>{const y=126+i*112;c.fillStyle=i%2?'#cfc7aa':'#e3dcc4';c.fillRect(28,y,464,96);c.fillStyle='#3a3a30';c.font='bold 34px sans-serif';c.fillText(a,48,y+60);c.font='32px sans-serif';c.fillText(b,250,y+60);});c.fillStyle='#8d3b30';c.font='bold 32px sans-serif';c.fillText('下機後請等家屬來接。',48,520);c.font='26px serif';c.fillStyle='#5d5846';c.fillText('沒有人來的，請先到一樓大廳等。',48,570);}),.62,.835,16.175,1.62,3.0,-H);
-      w.paper(...plate('5',.46,.30,'#3a1f12'),12.05,2.44,.128,0,{name:'Fifth_CallLamp'});
+      w.paper(...plate('5',.46,.30,'#3a1f12'),12.05,2.44,.128,0,{name:'Fifth_CallLamp'});overDoor(w,'洗腎室',14.2,.11,0);
       w.put('line-ochre-r',s=>{s.of('paint');s.box(-2.72,.004,0,5.4,.003,.12,0xb58f3c);s.box(0,.004,-2.55,.12,.003,5.1,0xb58f3c);s.of();},14.2,2.55,0,{solid:false,name:'Upper_Lines_floor'});
     }});
 
@@ -151,18 +137,6 @@ export function fifthRooms(zone){
       w.put('chute-frame',chuteFrame,12.075,-16.95,-H,{y:1.18,solid:false,name:'Fifth_ChuteFrame'});
       w.paper(board('污衣投入口','口袋先翻一遍。\n名牌要拿下來。','#3a453f'),.70,.33,12.075,2.02,-16.95,-H);
     }});
-
-  // On the roof of the therapy rooms: machines, a rail, and the lights of the other campus.
-  addWing(zone,{id:'5f_deck',name:'設備平台',rect:[20.42,-9.1,31.4,1.8],shared:['west'],parapet:['north','south','east'],sky:sky(),mass:[[8.2,-19.3,20.25,.05],[8.2,0,16.35,10.85]],beside:[['z',16.435,.12,10.91]],through:[12.2,-14.3,20.4,0],dado:null,floor:'floorTile',
-    openings:[{axis:'z',at:20.21,center:-1.05,width:1.3},{axis:'z',at:20.21,center:-7.75,width:1.3}],sign:{title:'設備平台',subtitle:'非工作人員請勿進入',width:1.6},point:[21.9,1.7,-1.05],
-    lamps:[{x:24.6,z:-3.4,y:2.5,color:0xb8cfe0,power:12,reach:10}],borrow:['5f_or1'],
-    furnish(w){
-      w.put('cooling-tower',coolingTower,24.2,-6.35,0,{name:'Fifth_Tower'});w.put('cooling-tower',coolingTower,27.35,-6.35,0);w.put('condensers',condensers,27.4,1.38,P);w.put('condensers',condensers,30.95,-1.6,-H);
-      w.put('pipe-rack',s=>{s.of('metal');for(const x of [-3.2,-1.1,1.1,3.2])for(const z of [-.18,.18])s.box(x,.16,z,.05,.32,.05,iron);for(const [z,r,c] of [[-.14,.07,0x74452f],[.0,.05,0x495f6b],[.14,.045,0x7d8078]])s.cylinder(0,.36+r,z,r,r,6.9,c,0,H);for(const x of [-2,0.4,2.4])s.ring(x,.52,-.14,.085,.012,0x8d3b30,0,H);s.of();},26.4,-3.05,0);
-      w.put('break-corner',breakCorner,22.2,1.42,P);w.put('water-tank',K.waterTank,30.25,-7.9);w.put('hatch',s=>{s.of('metal');s.rounded(0,.25,0,.92,.50,.92,.02,0x6d7871);s.box(0,.53,0,.98,.05,.98,0x8d968d);s.tube([[-.2,.56,.36],[-.2,.62,.40],[.2,.62,.40],[.2,.56,.36]],.012,chrome,8,.2);s.of();},30.55,-4.6);
-      w.put('yellow-edge',s=>{s.of('paint');for(const [x,z,l,d] of [[25.9,-4.75,10.6,.09],[25.9,-1.75,10.6,.09]])s.box(x,.004,z,l,.003,d,0xb0913c);s.of();},0,0,0,{solid:false,name:'Fifth_Way_floor'});
-      w.paper(board('設備平台','送風機夜間不停。\n出去請把門帶上。','#3a453f'),.86,.41,20.435,1.70,-4.4,H);
-    }});
 }
 
 /** What answers in them (RoomMoments.js). */
@@ -189,9 +163,5 @@ export const fifthMoments=({piece,glow,lit,ramp,swell},S)=>({
   '5f_linen'(w,m){
     const frame=w.group.getObjectByName('Fifth_ChuteFrame');if(!frame)return;const flap=piece(frame,'chute-flap',chuteFlap,0,-.36,.045);
     m.add(flap,{id:'LINEN_CHUTE',label:'拉開污衣投入口',long:9,hold:2,when:4.4,say:['有東西滑下去，過了很久才落地。底下有人把它接住了。','這次什麼都沒有丟。底下還是傳來落地的聲音。'],sound:(s,p)=>{S.slideSound(s,p,2.6);S.knockSound(s,{x:p.x,y:.1,z:p.z},[4.0],72);},play:t=>{flap.rotation.x=.95*(ramp(t,.1,.7)-ramp(t,6.6,7.6))+.05*swell(t,7.6,7.7,7.7,7.95);}});
-  },
-  '5f_deck'(w,m){
-    const tower=w.group.getObjectByName('Fifth_Tower');if(!tower)return;const fan=piece(tower,'tower-fan',fanBlades,0,1.99,0);
-    m.add(tower,{id:'DECK_FAN',label:'拍一下冷卻水塔',long:8.6,hold:3,when:2.8,say:['風扇轉了幾圈，慢慢停住。對面那棟樓，還有一扇窗亮著。','又轉起來。風是熱的，帶一點焦味。'],sound:(s,p)=>{S.knockSound(s,p,[0],120);S.motorSound(s,p,6.8);},play:t=>{fan.rotation.y=P*14*ramp(t,.2,8.4)*(t>=8.6?0:1);}});
   }
 });

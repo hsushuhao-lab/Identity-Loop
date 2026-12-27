@@ -3,6 +3,7 @@
 import {doorLamp} from './IcuKit.js';
 import {hoistSeat} from './CareHomeKit.js';
 import {fifthMoments} from './FifthRooms.js';
+import {dialysisMoments} from './DialysisUnit.js';
 import {scarecrowMoment,seventhMoments} from './SeventhRooms.js';
 import * as S from '../audio/RoomSounds.js';
 
@@ -14,7 +15,7 @@ const pool=(c,n)=>{const g=c.createRadialGradient(n/2,n/2,n*.06,n/2,n/2,n/2);g?.
 const pedal=s=>{s.of('metal');s.rounded(0,.03,0,.34,.05,.24,.012,0x59645d);s.block(0,.075,.02,.26,.025,.18,.008,0x8d958e,-.12);s.of('rubber');for(let i=0;i<4;i++)s.box(0,.092+i*.004,-.04+i*.04,.22,.006,.012,0x1b201e);s.of();};
 
 export const upperMoments=({piece,glow,lit,ramp,swell})=>({
-  ...fifthMoments({piece,glow,lit,ramp,swell},S),...seventhMoments({piece,glow,lit,ramp,swell},S),
+  ...fifthMoments({piece,glow,lit,ramp,swell},S),...dialysisMoments({piece,ramp,swell},S),...seventhMoments({piece,glow,lit,ramp,swell},S),
   '5f_prep'(w,m){
     // The box over the way in. It is on for as long as somebody lies in there.
     const box=piece(w.group,'theatre-sign',doorLamp,-9.56,2.52,-2.92),on=glow(w.group,'theatre-words',420,120,c=>{c.fillStyle='#b8402c';c.fillRect(0,0,420,120);c.fillStyle='#ffe9c4';c.font='bold 78px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('手術中',210,63);},.80,.21,-9.56,2.52,-2.845);
@@ -61,13 +62,6 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
     const ribbons=piece(w.group,'air-ribbons',s=>{s.of('plain');for(let i=0;i<4;i++)s.box(-.14+i*.093,-.13,.0,.014,.27,.002,[0xd2d1c5,0xa04a44][i%2]);s.of();},6.1,2.32,-14.85);
     m.add(grille,{id:'ISOLATION_AIR',label:'看看通風口的紙條',long:8,hold:1.6,when:2.4,say:['紙條飄起來，又貼回去。一下進，一下出，像呼吸。','又飄了一次。隔離室裡的床墊是捲起來的，沒有人躺。'],sound:(s,p)=>S.spraySound(s,p,1.4),
       play:t=>{ribbons.rotation.x=-1.15*(swell(t,.2,1.4,1.8,3.0)+swell(t,3.4,4.6,5.0,6.2)*.8+swell(t,6.4,6.9,7.2,7.9)*.4);}});
-  },
-  '5f_dialysis'(w,m){
-    // The one machine that is on.
-    const set=named(w,'dialysis-machine-on');if(!set)return;
-    const wheels=[-.11,.12].map((x,i)=>piece(set,'pump-wheel-'+i,s=>{s.of('metal');s.box(0,0,0,.125,.026,.014,0x23292a);s.cylinder(0,0,.004,.020,.020,.022,0xa9b1ab,H);for(const e of [-1,1])s.cylinder(e*.055,0,.006,.014,.014,.024,0xc6ccc6,H);s.of();},x,1.27,.226));
-    m.add(set,{id:'DIALYSIS_PUMP',label:'看一下 5 號機',long:7,hold:3,when:1.4,say:['轉子轉了一圈又一圈，管子裡沒有血。螢幕從 20:00 一直數到現在。','又轉起來了。沒有人來按結束，姓名那一格只寫「小朋友」。'],sound:(s,p)=>S.motorSound(s,p,5.6),
-      play:t=>wheels.forEach((wheel,i)=>{wheel.rotation.z=(i?-1:1)*P*6*ramp(t,.2,6.6)*(t>=7?0:1);})});
   },
   '5f_weigh'(w,m){
     const set=named(w,'scale');if(!set)return;

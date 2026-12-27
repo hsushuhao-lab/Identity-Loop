@@ -2,8 +2,8 @@
 // suite (change, scrub, two theatres, recovery, and from there an electric door to intensive care), straight ahead
 // intensive care, on the right dialysis, with an inner way to intensive care. A line on the floor leads to each. The
 // walls stand already (world/zones/FirstCampusUpper.js); a service corridor along the back joins the three again, so
-// that nobody can be driven into a department and find only one way out. The rooms in front, in between and outside
-// are in FifthRooms.js. What can be read is in story/UpperFloors.js.
+// that nobody can be driven into a department and find only one way out. The rooms in front and in between are in
+// FifthRooms.js, the hall with the eight chairs and the relatives' room in DialysisUnit.js. What can be read is in story/UpperFloors.js.
 import {addWing} from '../world/shared/FloorWings.js';
 import {AccessDoor} from '../world/shared/AccessDoor.js';
 import {PlaneGeometry} from 'three';
@@ -16,13 +16,13 @@ import {viewer,steriliser,dressing,basin,doctorChair,bins} from './ClinicKit.js'
 import {kettle} from './ActivityKit.js';
 import {ALL,board,hang,loose,nightPane,on,pane,paneFrame,plate,read,seat,stand,whiteboard} from './UpperParts.js';
 import {changingRoom,fifthRooms,HALL_SHIFT,INNER} from './FifthRooms.js';
+import {dialysisHall,relativesRoom} from './DialysisUnit.js';
 
 const H=Math.PI/2,P=Math.PI,{words}=K;
 const GREEN=0x4d6a5a,BLUE=0x4f6a7a,OCHRE=0x7a6238;
 /** Inside a department all of it is drawn: its rooms look into one another. */
-const SUITE=[-14.8,-19.4,-6.2,2.1],DIALYSIS=[12.2,-19.4,20.2,.1],BACK=[-14.8,-21.7,20.2,-19.2],FOYER=[-8,0,8,10];
+const SUITE=[-14.8,-19.4,-6.2,2.1],DIALYSIS=[12.2,-19.4,31.5,.1],BACK=[-14.8,-21.7,20.2,-19.2],FOYER=[-8,0,8,10];
 
-const running=()=>words(360,180,c=>{c.fillStyle='#0e3a33';c.fillRect(0,0,360,180);c.fillStyle='#9ff0c4';c.font='bold 44px monospace';c.fillText('05',20,54);c.font='bold 30px monospace';c.fillText('RUN',250,50);c.strokeStyle='#9ff0c4';c.lineWidth=5;c.beginPath();c.moveTo(16,122);for(let x=16;x<346;x+=6)c.lineTo(x,122-(x%84<18?34*Math.sin(x%84/18*Math.PI):0));c.stroke();c.fillStyle='#e8c25a';c.font='bold 26px monospace';c.fillText('00:00',20,162);});
 /** What the bedside screen of the sixth bed shows, and the tube at the post that repeats it. */
 export const vitals=(name='6')=>words(360,280,c=>{
   c.fillStyle='#0a1512';c.fillRect(0,0,360,280);c.fillStyle='#d8dccb';c.font='bold 30px sans-serif';c.fillText(name,14,36);c.fillStyle='#8c9a90';c.font='20px sans-serif';c.fillText('姓名　＿＿＿',70,33);
@@ -135,24 +135,7 @@ export function fifthFloor(zone){
     }});
 
   // ---- dialysis -----------------------------------------------------------------------------------------------
-  addWing(zone,{id:'5f_dialysis',name:'洗腎室',shift:HALL_SHIFT,rect:[7.11,-14.2,14.9,-.11],shared:ALL,through:[DIALYSIS,[8.4,.1,16.2,10.7],INNER,[20.2,-9.3,31.4,1.9]],dado:0x6f6244,casing:0x55483a,
-    openings:[{axis:'z',at:7,center:-1.2,width:1.5,sign:{title:'洗腎室',width:1.5}}],point:[9.7,1.7,-2.2],
-    lamps:[{x:11.0,z:-4.2,color:0xd6e6e2,power:14,reach:9},{x:11.0,z:-10.8,color:0xe9e2c8,power:14,reach:9}],tubes:[[10.6,-3.2],[10.6,-7.6],[10.6,-12]],
-    furnish(w){
-      // Four chairs to a side; the fifth, the small one, is the one nearest to the nurse.
-      const places=[[13.95,-3.5,-H],[13.95,-5.75,-H],[13.95,-10.2,-H],[13.95,-12.55,-H],[8.06,-11.0,H],[8.06,-8.75,H],[8.06,-6.5,H],[8.06,-4.25,H]];
-      places.forEach(([x,z,yaw],i)=>{
-        const child=i===4,side=yaw<0?1:-1;
-        w.put(child?'dialysis-chair-small':'dialysis-chair-'+i%2,U.dialysisChair([0x5a4a42,0x4b5a54][i%2],child),x-(yaw<0?.10:-.10),z,yaw,child?{name:'Upper_FifthChair',data:read('chair')}:{});
-        w.put(child?'dialysis-machine-on':'dialysis-machine',U.dialysisMachine(child),x+(yaw<0?.45:-.45),z+side*1.0,yaw);
-        w.paper(...plate(String(i+1),.30,.15,'#6a552c'),yaw<0?14.885:7.125,2.05,z,yaw);
-        if(child)w.paper(running(),.36,.18,x+(yaw<0?.45-.142:-.45+.142),1.56,z+side*1.0,yaw,{glow:true,name:'Upper_FifthScreen'});
-      });
-      w.put('desk-nurse',s=>K.desk(s,1.4),10.72,-13.8);w.put('desk-set',K.deskSet,10.72,-13.8,0,{y:.775,solid:false});w.put('chair',K.chair,10.45,-13.05,P,loose);
-      w.paper(whiteboard('洗腎室　一、三、五　夜班',[['1','林○○　✓'],['2','高○○　✓'],['3','吳○○　✓'],['4','蔡○○　✓'],['5','小朋友（爸爸在院內）　✓　20:00 下機','late'],['6','鄭○○　✓'],['7','王○○　✓'],['8','何○○　✓']],'#6a552c'),1.62,1.0,10.72,1.72,-14.185,0,{name:'Upper_DialysisBoard',data:read('board')});
-      w.put('trolley-dressing',dressing,11.0,-3.9,H);w.put('steel-table-14',s=>K.steelTable(s,1.4,.66),11.0,-8.6,H);w.put('jug-row',I.jugs,11.0,-8.6,H,{y:.885,solid:false});w.put('row-family-3',seat(2,0x6f6244),11.0,-6.1,H);w.put('ceiling-tv',I.ceilingTv,11.0,-6.6,0,loose);w.put('bin',K.binSmall,14.55,-2.05);
-      w.put('line-ochre-h',s=>{s.of('paint');s.box(0,.004,-.62,.12,.003,1.24,0xb58f3c);s.box(-.95,.004,-1.2,2.0,.003,.12,0x4a86a6);s.of();},9.0,-.1,0,{solid:false,name:'Upper_Lines_floor'});
-    }});
+  dialysisHall(zone,INNER);
   addWing(zone,{id:'5f_weigh',name:'洗腎準備區',shift:HALL_SHIFT,rect:[7.11,-19.2,10.4,-14.42],shared:ALL,through:[DIALYSIS,BACK],parent:'5f_dialysis',dado:0x6f6244,casing:0x55483a,
     openings:[{axis:'x',at:-14.31,center:8.7,width:1.5},{axis:'x',at:-19.31,center:8.7,width:1.5,sign:{title:'洗腎室',width:1.35}}],sign:{title:'洗腎準備區',width:1.6},point:[8.7,1.7,-15.7],
     lamps:[{x:8.8,z:-16.8,color:0xe6dcc0,power:10,reach:6.5}],borrow:['5f_recovery'],tubes:[[8.8,-16.8,true]],
@@ -173,7 +156,7 @@ export function fifthFloor(zone){
       w.put('salt',s=>{for(let i=0;i<5;i++){s.of('cloth');s.rounded((i%2)*.42-.2,.12+Math.floor(i/2)*.19,.03*(i%3),.44,.19,.56,.07,i%2?0xb9b7a6:0xa9aa98);s.of('plain');s.box((i%2)*.42-.2,.12+Math.floor(i/2)*.19,.03*(i%3)+.282,.22,.08,.002,0x4d6878);}s.of();},11.0,-16.6,H);
     }});
 
-  fifthRooms(zone);
+  fifthRooms(zone);relativesRoom(zone);
 
   // The doors themselves, once the masonry is cut: steel before the theatres, glass before the beds. Out of recovery
   // the bed is pushed with both hands: that door sees it coming.

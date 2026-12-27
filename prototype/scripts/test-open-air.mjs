@@ -6,7 +6,7 @@ const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]|
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 console.info=console.warn=()=>{};const quiet=console.log;console.log=()=>{};
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{showWings}=await import('../src/world/shared/FloorWings.js');
-const FLOORS=process.argv[2]?[process.argv[2]]:['first_campus_5f','first_campus_7f','first_campus_8f'],PITCH=[-24,-12,-4,1,6,14,30];
+const FLOORS=process.argv[2]?[process.argv[2]]:['first_campus_7f','first_campus_8f'],PITCH=[-24,-12,-4,1,6,14,30];
 let places=0,looks=0;const size=new THREE.Vector3();
 for(const id of FLOORS){
   const scene=new THREE.Scene(),router=new WorldRouter(scene,new THREE.PerspectiveCamera(),null),zone=router.loadZone(id),open=zone.wings.filter(w=>w.open);
