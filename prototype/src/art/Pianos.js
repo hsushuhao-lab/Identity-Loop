@@ -6,7 +6,7 @@ import {applyMetricSurfaceUVs} from './MetricSurfaceUVs.js';
 import {Fitted,aged,pen,written} from './FittedPieces.js';
 import {PIANO_TEXT,PIANOS,TUNE} from '../story/FourHands.js';
 
-export const PIANO_PLACES=Object.freeze({lobby:Object.freeze({x:-7.35,z:-4.05,yaw:Math.PI/2}),hall:Object.freeze({x:-16.2,z:-12.96,yaw:Math.PI})});
+export const PIANO_PLACES=Object.freeze({lobby:Object.freeze({x:-7.35,z:-4.05,yaw:Math.PI/2}),hall:Object.freeze({x:-9.42,z:-13.96,yaw:0})});
 const BLACK=0x17130f,IVORY=0xe6dfc9,BRASS=0xb79a56,LINEN=0xd9d6ca;
 /** Seven octaves and a bit, front edge at z. */
 function keys(k,y,z,width=1.23){

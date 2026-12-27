@@ -14,7 +14,7 @@ const base=server?'http://127.0.0.1:'+server.httpServer.address().port+'/':sourc
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const report={source,mode,shots:[],errors:[]};
 const detailedViews=[
-  ['8F-heritage','first_campus_8f',[-14.6,-8.8],[-18.86,1.62,-8.8]],
+  ['8F-heritage','first_campus_8f',[-5.2,-14.1],[-5.2,1.62,-18.36]],
   ['1F-desk','first_campus_1f',[1.9,-4.90],[2,1.2,-1.41]],
   ['1F-waiting','first_campus_1f',[8.65,-2.32],[12.5,.87,.65]],
   ['ER-exam','first_campus_2f',[3.47,5.49],[3.46,1.44,8.23]],

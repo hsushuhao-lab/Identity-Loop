@@ -14,7 +14,7 @@ try{
     ['LI','room316',[2.4,1.63,2.46],[2.1,1.7,.4]],
     ['ZHANG','station4',[4.568,1.93,-3.63],[1.6,1.7,-3]],
     ['CHEN','bridgeWatch',[38,1.73,-1.946],[36,1.7,0]],
-    ['ZHOU','gallery8',[-11.735,1.62,0],[-8,1.7,0]]
+    ['ZHOU','gallery8',[-5.2,1.62,-18.33],[-5.2,1.7,-14.6]]
   ]){
     const touch=id==='ZHANG'||id==='CHEN';
     const page=await browser.newPage({viewport:touch?{width:844,height:390}:{width:1120,height:700},

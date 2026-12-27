@@ -210,7 +210,7 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
           if(!object)return null;
           const center=object.getWorldPosition(qa.controller.camera.position.clone()).toArray();
           const frame=zone.zoneGroup.getObjectByName('IdentityHistoryGroupPhoto_Frame');
-          const view=qa.captureView({position:[-14.4,1.7,-8.8],target:center,anchorName:'IdentityHistoryGroupPhoto'});
+          const view=qa.captureView({position:[-5.2,1.7,-13.9],target:center,anchorName:'IdentityHistoryGroupPhoto'});
           const ray=qa.lookAt(center);
           const image=object.material?.map?.image;
           return {center,frame:frame?.position.toArray(),loaded:!!image&&image.width>0,view,ray};

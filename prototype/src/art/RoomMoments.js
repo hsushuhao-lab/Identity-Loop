@@ -14,6 +14,7 @@ import {GARDEN,flowerRings} from './RoofGarden.js';
 import {chairSeat,cuttings} from './Salon.js';
 import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
+import {eighthMoments} from './EighthRooms.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -80,6 +81,7 @@ const bedPicture=(c,w,h)=>{
 // ---- the rooms, by the id of the wing -----------------------------------------------------------------------
 const ROOMS={
   ...upperMoments({piece,glow,lit,ramp,swell}),
+  ...eighthMoments({piece,glow,lit,ramp,swell},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
@@ -144,16 +146,6 @@ const ROOMS={
     const tray=w.group.getObjectByName('Wing_SandTray');
     const figures=['0','2','1','7'].map((n,i)=>glow(w.group,'sand-'+n,96,144,c=>{c.lineCap='round';c.font='bold 124px serif';c.textAlign='center';c.fillStyle='rgba(74,58,34,.55)';c.fillText(n,50,116);c.fillStyle='rgba(58,44,24,.85)';c.fillText(n,48,113);c.textAlign='left';},.20,.30,14.2,.8335,-11.2+.36-i*.24,H,-H));
     m.add(tray,{id:'OT_SAND',label:'把練字的沙盤抹平',long:8,hold:4.4,when:3.0,say:['沙上自己凹出四個數字：0217。沒有人教他寫名字。','我抹平，它又寫了一次。寫到最後一筆，停很久。'],sound:(s,p)=>S.slideSound(s,p,.5),play:t=>figures.forEach((mesh,i)=>lit(mesh,swell(t,.9+i*.6,1.5+i*.6,6.2,7.8)))});
-  },
-  '8f_history'(w,m){
-    const machine=w.group.getObjectByName('Wing_exhibit-typewriter');if(!machine)return;const x=machine.position.x,z=machine.position.z,y=machine.position.y;
-    const keys=[0,1,2].map(i=>piece(w.group,'type-key',s=>{s.of('metal');s.cylinder(0,0,0,.0155,.0155,.018,0xd9d8c9,0,0,12);s.of();},x-.12+i*.08,y+.166,z+.105)),roll=piece(w.group,'type-roll',s=>{s.of('rubber');s.cylinder(0,0,0,.039,.039,.42,0x1d2422,0,H,16);s.of('metal');for(const e of [-1,1])s.cylinder(e*.235,0,0,.03,.03,.03,0xa9b1ab,0,H,12);s.of();},x,y+.2,z-.1);
-    m.add(machine,{id:'HISTORY_TYPEWRITER',label:'看著那台打字機',long:4.6,hold:2.2,when:2.0,say:['鍵自己壓下去三次。紙上打著「不詳男」，後面空了一格。','又打了三個字。那一格還是空的，它在等。'],sound:(s,p)=>S.typeSound(s,p,[.3,.9,1.5]),play:t=>{keys.forEach((key,i)=>{key.position.y=y+.166-.014*swell(t,.25+i*.6,.32+i*.6,.36+i*.6,.5+i*.6);});roll.position.x=x-.018*(ramp(t,.35,.45)+ramp(t,.95,1.05)+ramp(t,1.55,1.65))+.054*ramp(t,3.8,4.4);}});
-  },
-  '8f_auditorium'(w,m){
-    const desk=w.group.getObjectByName('Wing_lectern');if(!desk)return;
-    const lamp=glow(desk,'lectern-lamp',48,48,c=>{const g=c.createRadialGradient(24,24,2,24,24,23);g?.addColorStop?.(0,'#ff9a78');g?.addColorStop?.(.3,'#e0452c');g?.addColorStop?.(1,'rgba(160,30,20,0)');c.fillStyle=g||'#e0452c';c.fillRect(0,0,48,48);},.15,.15,.22,1.40,-.125);
-    m.add(desk,{id:'HALL_MICROPHONE',label:'試一下麥克風',long:6.8,hold:2.4,when:2.0,say:['喇叭嗡了一聲，念出七個名字。念到第八個，只剩雜音。','又念了一次，還是停在第七個。台下第八張椅子是空的。'],sound:(s,p)=>S.staticSound(s,p,3.4),play:t=>lit(lamp,(.7+.3*Math.sin(t*9))*swell(t,.1,.3,5.6,6.6))});
   },
   '2f_critical'(w,m){
     // The bed is empty and nothing is plugged into anybody. It counts all the same.

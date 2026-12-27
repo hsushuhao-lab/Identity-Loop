@@ -25,6 +25,7 @@
 //     cells:[[x1,z1,x2,z2],...],                  // furniture is drawn together, one mesh for each part of the room
 //     turn:2, shift:[dx,dz],                      // the whole room, drawn above where it was planned, is turned by that many
 //                                                 // quarter turns about its own middle and then moved; through is given as it stands
+//     mirror:true,                                // left and right change places first; what is written in it stays readable
 //     through:[x1,z1,x2,z2],                      // walls of glass: drawn from anywhere in this part of the floor;
 //                                                 // or a list of such parts
 //     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
@@ -244,16 +245,16 @@ const SIDES={north:['x',1,0,2],south:['x',3,0,2],west:['z',0,1,3],east:['z',2,1,
 const gaps=(a,b,holes)=>holes.reduce((runs,[l,r])=>runs.flatMap(([p,q])=>r<=p||l>=q?[[p,q]]:[[p,Math.max(p,l)],[Math.min(q,r),q]].filter(([m,n])=>n-m>.02)),[[a,b]]);
 
 /** Where a room stands that was drawn somewhere else: turned about its own middle, then moved. at(x,z) of what was drawn. */
-export function standing({rect:[x1,z1,x2,z2],turn=0,shift:[sx,sz]=[0,0]}){
-  const n=((turn%4)+4)%4,cx=(x1+x2)/2,cz=(z1+z2)/2,spin=(x,z)=>n===1?[z,-x]:n===2?[-x,-z]:n===3?[-z,x]:[x,z];
-  const at=(x,z)=>{const [a,b]=spin(x-cx,z-cz);return [a+cx+sx,b+cz+sz];};
+export function standing({rect:[x1,z1,x2,z2],turn=0,mirror=false,shift:[sx,sz]=[0,0]}){
+  const n=((turn%4)+4)%4,side=mirror?-1:1,cx=(x1+x2)/2,cz=(z1+z2)/2,spin=(x,z)=>n===1?[z,-x]:n===2?[-x,-z]:n===3?[-z,x]:[x,z];
+  const at=(x,z)=>{const [a,b]=spin((x-cx)*side,z-cz);return [a+cx+sx,b+cz+sz];};
   return {
-    n,at,still:!n&&!sx&&!sz,
+    n,side,at,still:!n&&!mirror&&!sx&&!sz,
     point:p=>{const [x,z]=at(p[0],p[2]);return [x,p[1],z];},
     rect:([a,b,c,d])=>{const [p,q]=at(a,b),[r,t]=at(c,d);return [Math.min(p,r),Math.min(q,t),Math.max(p,r),Math.max(q,t)];},
     opening(o){const along=o.axis==='x',[x,z]=at(along?o.center:o.at,along?o.at:o.center),now=n%2?!along:along;return {...o,axis:now?'x':'z',at:now?z:x,center:now?x:z};},
     // Whether across a wall that runs along this axis one still counts the same way.
-    across:axis=>{const [a,b]=axis==='x'?spin(0,1):spin(1,0);return a+b;}
+    across:axis=>{const [a,b]=axis==='x'?spin(0,1):spin(side,0);return a+b;}
   };
 }
 
@@ -269,7 +270,7 @@ export function addWing(zone,spec){
   const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
   gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
   for(const [axis,at,a,b] of spec.beside||[]){const mid=(a+b)/2,long=b-a;gf.buildWall(group,[],axis==='x'?mid:at,height/2,axis==='x'?at:mid,axis==='x'?long:.03,height,axis==='x'?.03:long);}
-  if(sky)nightSky(group,sky,rect,[...parapet,...free],spec.mass||[],spec.horizon||rect,place.n);else if(!spec.under)gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
+  if(sky)nightSky(group,sky,rect,[...parapet,...free],spec.mass||[],spec.horizon||rect,place);else if(!spec.under)gf.buildCeiling(group,cx,height,cz,x2-x1,z2-z1,m[ceiling]);
 
   const holes={north:[],south:[],west:[],east:[]},cuts={north:[],south:[],west:[],east:[]};
   for(const [nth,opening] of openings.entries()){
@@ -304,7 +305,7 @@ export function addWing(zone,spec){
       const words=opening.sign||sign,wide=words.width||Math.min(2.1,Math.max(1.35,opening.width+.1)),tall=.38,y=Math.min(height-.22,topped+.31);
       const yaw=along?(inside>0?Math.PI:0):inside>0?-Math.PI/2:Math.PI/2,d=.03*-inside,at=along?[opening.center,y,outer+d]:[outer+d,y,opening.center];
       const plate=addModel(group,`wing-sign-${wide}`,s=>{s.box(0,0,0,wide,tall,.05,0x2c3532);s.box(0,-tall/2+.012,.008,wide,.02,.055,0xa18452);});
-      plate.position.set(...at);plate.rotation.y=yaw;plate.name='WingSign';
+      plate.position.set(...at);plate.rotation.y=yaw;plate.scale.x=place.side;plate.name='WingSign';
       stick(plate,printed(512,Math.round(512*(tall-.06)/(wide-.05)),c=>{
         const h=Math.round(512*(tall-.06)/(wide-.05)),sub=words.subtitle;
         c.fillStyle='#17403b';c.fillRect(0,0,512,h);c.fillStyle='#ede4c6';c.textAlign='center';c.textBaseline='middle';
@@ -389,7 +390,7 @@ export function addWing(zone,spec){
   wing.paper=(map,w,h,x,y,z,yaw=0,{data,glow=false,pitch=0,name='WingPaper',roll=0}={})=>{
     const material=glow?new THREE.MeshBasicMaterial({map}):new THREE.MeshStandardMaterial({map,roughness:.86});
     const sheet=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);
-    sheet.position.set(x,y,z);sheet.rotation.set(pitch,yaw,roll,'YXZ');sheet.name=name;group.add(sheet);
+    sheet.position.set(x,y,z);sheet.rotation.set(pitch,yaw,roll,'YXZ');sheet.scale.x=place.side;sheet.name=name;group.add(sheet);
     if(data)offer(sheet,data);
     return sheet;
   };
@@ -430,10 +431,10 @@ export function addWing(zone,spec){
 /** The finished room to where it stands. What is added to its group later may still be given in the drawn places. */
 function move(wing,place,boxes){
   const [ox,oz]=place.at(0,0),spot=v=>{const [x,z]=place.at(v.x,v.z);v.x=x;v.z=z;};
-  wing.group.rotation.y=place.n*Math.PI/2;wing.group.position.set(ox,0,oz);wing.group.updateMatrixWorld(true);
+  wing.group.scale.x=place.side;wing.group.rotation.y=place.n*Math.PI/2;wing.group.position.set(ox,0,oz);wing.group.updateMatrixWorld(true);
   for(const box of boxes){const [a,b,c,d]=place.rect([box.min.x,box.min.z,box.max.x,box.max.z]);box.min.x=a;box.min.z=b;box.max.x=c;box.max.z=d;}
   wing.drawn=wing.rect;wing.rect=place.rect(wing.rect);wing.point=place.point(wing.point);wing.place=place;
-  for(const room of wing.clinics||[]){spot(room);room.yaw=(room.yaw||0)+place.n*Math.PI/2;}
+  for(const room of wing.clinics||[]){spot(room);room.yaw=place.side*(room.yaw||0)+place.n*Math.PI/2;}
   for(const o of wing.openings){
     const real=place.opening(o),sign=place.across(o.axis);
     o.outer=real.at+sign*(o.outer-o.at);o.inside*=sign;o.corridor=place.point(o.corridor);o.door=place.point(o.door);
@@ -526,7 +527,7 @@ const apart=([x1,z1,x2,z2],eye)=>Math.hypot(Math.max(x1-eye.x,0,eye.x-x2),Math.m
 // once round from west to west, and from 40 degrees below the horizon to straight overhead.
 // What would stand inside the building, below its roof, is left out.
 // The compass of the map is that of the building, however often the room was turned.
-function nightSky(group,map,[x1,z1,x2,z2],air,mass,[h1,h2,h3,h4],turned){
+function nightSky(group,map,[x1,z1,x2,z2],air,mass,[h1,h2,h3,h4],{n:turned,side}){
   const R=Math.max(17,Math.hypot(h3-h1,h4-h2)/2+8),cx=(h1+h3)/2,cz=(h2+h4)/2,cy=1.6,low=-40,turns=44,rows=32,position=[],uv=[],far=1e3;
   // Where the building stands, from the floor to the eaves, there is no night: it would hang in the rooms.
   const shut=side=>!air.some(p=>p===side||p[0]===side),west=shut('west')?-far:x1-.3,east=shut('east')?far:x2+.3,north=shut('north')?-far:z1-.3,south=shut('south')?far:z2+.3;
@@ -550,7 +551,7 @@ function nightSky(group,map,[x1,z1,x2,z2],air,mass,[h1,h2,h3,h4],turned){
   };
   for(let j=0;j<rows;j++)for(let i=0;i<turns;i++)for(const corners of [[[i,j],[i,j+1],[i+1,j+1]],[[i,j],[i+1,j+1],[i+1,j]]]){
     let pieces=[corners.map(c=>point(...c))];for(const faces of solids)pieces=pieces.flatMap(piece=>without(piece,faces));
-    for(const piece of pieces)for(let n=2;n<piece.length;n++)for(const p of [piece[0],piece[n-1],piece[n]]){position.push(p[0],p[1],p[2]);uv.push(p[3]+turned/4,p[4]);}
+    for(const piece of pieces)for(let n=2;n<piece.length;n++)for(const p of [piece[0],piece[n-1],piece[n]]){position.push(p[0],p[1],p[2]);uv.push(side*p[3]+turned/4,p[4]);}
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map}));mesh.name='WingSky';group.add(mesh);

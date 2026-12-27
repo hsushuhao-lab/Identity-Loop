@@ -9,12 +9,13 @@ import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { Doorway } from '../shared/Doorway.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
-import { FLOOR_CORNERS, SKELETON, corridorPlan, glassBox } from '../shared/FloorSkeleton.js';
+import { FLOOR_CORNERS, OUTLINE, SKELETON, corridorPlan } from '../shared/FloorSkeleton.js';
+import { GALLERY, PHOTO_AT } from '../shared/GalleryPlan.js';
+import { foldNotes } from '../../art/GalleryHall.js';
 import { attachRemaster } from '../../art/RemasterAsset.js';
 import { gameState } from '../../core/GameState.js';
 
-/** The group photograph: the end wall of the long gallery, seen down its whole length. */
-export const PHOTO_AT=Object.freeze([-18.86,1.62,-8.8]);
+export { PHOTO_AT };
 
 export class FirstCampus8FBridgeEntry {
   constructor(scene, geometryFactory) {
@@ -31,19 +32,28 @@ export class FirstCampus8FBridgeEntry {
     this.scene.add(this.zoneGroup);
 
     // ==========================================
-    // 1. THE PLAN OF EVERY FLOOR (FloorSkeleton.js): cross corridor, corridor round the glass exhibition room.
-    //    The bridge leaves on the east side; the long gallery is the north side, the photograph at its end.
+    // 1. THE PLAN OF EVERY FLOOR (FloorSkeleton.js). The old hall takes the west side, from the lifts to the last wall;
+    //    its door is opposite the lifts. Beside it, where the corridor of the ward runs, the gallery leads past the
+    //    bridge to the photograph on its end wall. Museum and garden lie left and right of the lift hall.
     // ==========================================
-    const at=FLOOR_CORNERS.first_campus_8f,[ox,oz]=at;
-    const walls=corridorPlan(this,{at,hollow:true,lobby:[-8,8],west:[-16.11,2]});walls.line('z',ox+8,oz-.11,oz+2);
-    walls.cut('z',ox+7,0,3.6);
-    // Behind the exhibition room stands a wall, so that pictures can hang on both its sides.
-    walls.line('x',oz+SKELETON.box[1],ox+SKELETON.box[0]-.08,ox+SKELETON.box[2]+.08);
+    const at=FLOOR_CORNERS.first_campus_8f,[ox,oz]=at,{west,east,niche,end,out,cases,wide,sill,head}=GALLERY,middle=(west+east)/2;
+    const walls=corridorPlan(this,{at,hollow:[OUTLINE[0],OUTLINE[1],SKELETON.box[2]],lobby:[-8,8],west:null,north:null,east:[niche-oz,.11]});
+    walls.cut('z',east,0,3.6);
+    // The front of the hall, up to the gallery, which is open in its whole width.
+    walls.line('x',oz,ox-8.11,west+.11);walls.cut('x',oz,middle,east-west-.22);
+    // West wall of the gallery, with openings for the glass cases; at the end it steps back on both sides.
+    walls.line('z',west,niche,oz+.11);for(const z of cases)walls.cut('z',west,z,wide);
+    walls.line('x',niche,out[0]+.05,west+.11);walls.line('x',niche,east-.11,out[1]+.11);walls.line('z',out[1],end-.11,niche+.11);walls.line('x',end,out[0]+.05,out[1]+.11);
     walls.build();
-    glassBox(this,{at,gaps:{south:[-1.2,1.2]},solid:['north']});
+    const m=this.gf.materials,slab=(x1,z1,x2,z2)=>{this.gf.buildFloor(this.zoneGroup,this.walkables,(x1+x2)/2,0,(z1+z2)/2,x2-x1,z2-z1,m.floorTile);this.gf.buildCeiling(this.zoneGroup,(x1+x2)/2,3.2,(z1+z2)/2,x2-x1,z2-z1);};
+    slab(west-.08,niche,east,oz-16);slab(out[0]+.05,end,out[1],niche);
+    for(const z of cases){
+      this.gf.buildWall(this.zoneGroup,this.colliders,west,sill/2,z,.22,sill,wide);this.gf.buildWall(this.zoneGroup,this.colliders,west,(head+3.2)/2,z,.22,3.2-head,wide);
+      solid(this.zoneGroup,m.wallDark,[west,.07,z],[.245,.14,wide]);this.colliders.push(new THREE.Box3(new THREE.Vector3(west-.11,sill,z-wide/2),new THREE.Vector3(west+.11,head,z+wide/2)));
+    }
     this.planOrigin=ox;this.vestibulePoint=[ox,1.7,oz+1];
-    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:ox+5.8,y:2.72,z:oz-.9,ceilingY:3.2,width:2.0,height:.44,rotationY:0,text:'跨院天橋　｜　院史長廊',reverseText:'電梯　｜　空中花園'});
-    for(const [x,z] of [[0,1],[0,-12.3],[-6.3,-4],[5.8,-4]])this.gf.buildCeilingLight(this.zoneGroup,ox+x,3.15,oz+z,.7,8);
+    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:middle,y:2.72,z:oz-.9,ceilingY:3.2,width:2.0,height:.44,rotationY:0,text:'跨院天橋　｜　院史長廊',reverseText:'電梯　｜　空中花園'});
+    this.gf.buildCeilingLight(this.zoneGroup,ox,3.15,oz+1,.7,8);for(const z of [-3.2,-8.8,-14.4])this.gf.buildCeilingLight(this.zoneGroup,middle,3.15,z,.7,8);
 
     // ==========================================
     // 2. ENCLOSED BRIDGE VESTIBULE (x: -4 to 0, z: -2.0 to 2.0)
@@ -171,8 +181,6 @@ export class FirstCampus8FBridgeEntry {
     }
     solid(art,this.gf.materials.wall,[20,1.6,0],[.3,3.2,4]).userData.wallpaper=true;
     for(const x of [5,12,18])solid(art,this.gf.materials.lightWarm,[x,3.10,0],[1.2,.04,.35]);
-    // Keep the 8F transfer lobby and bridge approach clear of loose seating/furniture.
-    asset(art,'plant',[-4.55,0,-11.95]);
 
     // Identy Loop: Zhou's opening clue is a real wall-mounted archival group photo
     // at the far end of the long gallery. The photographer remains outside the frame.
@@ -184,7 +192,6 @@ export class FirstCampus8FBridgeEntry {
     const historyFrame=new THREE.Group();
     historyFrame.name='IdentityHistoryGroupPhoto_Frame';
     historyFrame.position.set(...PHOTO_AT);
-    historyFrame.rotation.y=Math.PI/2;
     const historyBacking=new THREE.Mesh(
       new THREE.BoxGeometry(2.62,1.82,.055),
       new THREE.MeshStandardMaterial({color:0x2a2118,roughness:.78})
@@ -218,8 +225,9 @@ export class FirstCampus8FBridgeEntry {
         panel.position.set(0,0,0);panel.rotation.y=Math.PI;
         gate.leaves[i].add(panel);
       }
-      // The frame, its lamps and its plate were made for the place the photograph had before.
-      root.getObjectByName('Heritage8').position.add(new THREE.Vector3(PHOTO_AT[0]+11.77,0,PHOTO_AT[2]));
+      // The frame, its lamps and its plate were made for a place where the photograph looked east; now it looks south.
+      const heritage=root.getObjectByName('Heritage8'),up=new THREE.Vector3(0,1,0);
+      heritage.position.sub(new THREE.Vector3(-11.77,0,0)).applyAxisAngle(up,-Math.PI/2).add(new THREE.Vector3(PHOTO_AT[0],0,PHOTO_AT[2]));heritage.rotateOnWorldAxis(up,-Math.PI/2);foldNotes(heritage);
       vitrineBase.visible=false;
       gate.root.getObjectByName('Plaque__天橋感應門').visible=false;
       vitrineGlass.material=new THREE.MeshBasicMaterial({visible:false});

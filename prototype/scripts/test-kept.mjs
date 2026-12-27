@@ -29,10 +29,11 @@ assert.match(read('src/story/SharedMedia.js').toString(),/夜班合照',caption:
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(68,1.6,.1,200),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c),zone=router.loadZone('first_campus_8f');scene.updateMatrixWorld(true);
   const photo=zone.zoneGroup.getObjectByName('IdentityHistoryGroupPhoto');assert(photo,'the group photo is gone');const at=photo.getWorldPosition(new THREE.Vector3());assert(at.distanceTo(new THREE.Vector3(...PHOTO_AT))<.3,'the group photo hangs elsewhere: '+at.toArray());
   // At the end of the long gallery: from its other end one looks straight at it, and nothing stands between.
-  for(let x=at.x+.6;x<at.x+13.4;x+=.2)for(const z of [-1.1,0,1.1])assert(!zone.colliders.some(b=>b.max.y>.5&&x>b.min.x&&x<b.max.x&&at.z+z>b.min.z&&at.z+z<b.max.z),`something stands in the gallery at ${x.toFixed(1)}`);
+  const out=new THREE.Vector3(0,0,1).transformDirection(photo.matrixWorld);
+  for(let d=.6;d<13.4;d+=.2)for(const o of [-1,0,1]){const x=at.x+out.x*d+out.z*o,z=at.z+out.z*d-out.x*o;assert(!zone.colliders.some(b=>b.max.y>.5&&x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z),`something stands in the gallery ${d.toFixed(1)} m before the photograph`);}
   const scraped=[1,2,3,4].map(n=>zone.zoneGroup.getObjectByName('VestibulePortrait_'+n));assert(scraped.every(Boolean),'four portraits');assert(words.filter(t=>String(t).includes('姓名已刮去')).length>=4,'their names are scraped off');
   const d=new StalkerEncounters({controller:c,identityManager:{runSave:{currentRouteStep:3,evidence:{},stalker:{glimpsed:true,seen:{},scratches:0,escapes:0}},save(){}},audio:new Proxy({},{get:()=>()=>true}),doc:globalThis.document,random:seeded(5),isTorchOn:()=>true,routeProgress:()=>({index:3,length:16})});
-  c.teleport(at.x+1.6,1.7,at.z,Math.PI/2);for(let t=0;t<1.5;t+=.1)d.update(.1,zone,'first_campus_8f',camera);void d.cues.play('reflection',{surface:'photo',round:1});assert(zone.zoneGroup.getObjectByName('Stalker_Reflection'),'nobody stands in the glass of the photo');
+  c.teleport(at.x+out.x*1.6,1.7,at.z+out.z*1.6,Math.atan2(out.x,out.z));for(let t=0;t<1.5;t+=.1)d.update(.1,zone,'first_campus_8f',camera);void d.cues.play('reflection',{surface:'photo',round:1});assert(zone.zoneGroup.getObjectByName('Stalker_Reflection'),'nobody stands in the glass of the photo');
 }
 // He is not only in two scenes of two routes: whoever looks at the photograph for a moment finds him, on every route,
 // every night, every time they come back; not with the frights switched off, and never while a page is open.

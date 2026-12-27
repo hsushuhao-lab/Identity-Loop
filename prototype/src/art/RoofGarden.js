@@ -1,8 +1,9 @@
 // RoofGarden.js - the garden on the eighth floor, at night: flagstones, a pond that carries the sky,
 // a bougainvillea over timber and a string of bulbs. What stands still is drawn into a few meshes
 // (NightFurnishings.js) in the building's own finish; only the water, the fish, the swing seat and
-// the fireflies move, and they rest when motion is reduced. Metres, seen from the door: the pond
-// lies in the middle, the pergola in the far right corner, beds run along the parapet.
+// the fireflies move, and they rest when motion is reduced. Metres, as it was drawn, seen from the door: the
+// pond lies in the middle, the pergola in the far right corner, beds run along the parapets. On the floor left and
+// right have changed places (ActivityRooms.js), and it goes on behind the pergola, up to the glasshouse.
 import * as THREE from 'three';
 import * as K from './WingKit.js';
 import * as A from './ActivityKit.js';
@@ -22,10 +23,10 @@ const onLawn=(x,z,grow=0)=>(abs((x-LAWN.x)/(LAWN.a+grow))**2.6+abs((z-LAWN.z)/(L
 const DECK=[-28.2,3.92,-23.65,7.05];
 const TREE=[-19.95,9.55],PINE=[-25.15,9.5];
 /** The wire with the bulbs: from the pergola to two poles and back. */
-const POLES=[[-17.05,8.35,2.75],[-19.55,12.3,2.75]],WIRES=[[[-24.05,2.62,6.75],[-17.05,2.72,8.35]],[[-17.05,2.72,8.35],[-19.55,2.72,12.3]],[[-19.55,2.72,12.3],[-25.6,2.62,6.75]]];
+const POLES=[[-17.05,9.12,2.75],[-19.55,12.3,2.75]],WIRES=[[[-24.05,2.62,6.75],[-17.05,2.72,9.12]],[[-17.05,2.72,9.12],[-19.55,2.72,12.3]],[[-19.55,2.72,12.3],[-25.6,2.62,6.75]]];
 const hang=([a,b],t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t)-.46*4*t*(1-t)*Math.hypot(b[0]-a[0],b[2]-a[2])/7.2,mix(a[2],b[2],t)];
 const BULBS=WIRES.flatMap(w=>{const n=Math.round(Math.hypot(w[1][0]-w[0][0],w[1][2]-w[0][2])/.62);return Array.from({length:n-1},(_,i)=>hang(w,(i+1)/n));});
-const LANTERNS=[[-17.55,5.45],[-21.05,5.45],[-25.55,11.35],[-19.0,7.95]];
+const LANTERNS=[[-17.55,5.45],[-21.05,5.45],[-25.55,11.35],[-18.95,6.15]];
 
 // ---- shapes used many times --------------------------------------------------------------------------
 const stone=(seed,flat,fine=1)=>()=>{
@@ -42,8 +43,9 @@ const rock=(s,x,y,z,size,i,c=STONES[i%6],flat=.68)=>{const fine=size>.33?2:1;s.f
 
 
 // ---- the ground --------------------------------------------------------------------------------------------
-/** Flagstones over the whole roof, cut round the lawn and the deck; moss and dark earth in the joints. */
-const paving=([x1,z1,x2,z2])=>s=>{
+/** Flagstones over the whole roof, moss and dark earth in the joints. bare(x,z): where none lie, here the lawn and the deck. */
+const grown=(x,z)=>onLawn(x,z,-.02)||x<DECK[2]+.05&&z<DECK[3]+.05&&z>DECK[1]-.05;
+export const paving=([x1,z1,x2,z2],bare=grown)=>s=>{
   const cx=(x1+x2)/2,cz=(z1+z2)/2;
   s.of('leaf');s.box(0,.003,0,x2-x1,.006,z2-z1,0x2d3428);s.of('plain');
   let row=0;
@@ -51,7 +53,7 @@ const paving=([x1,z1,x2,z2])=>s=>{
     const deep=min(z2-z,.62+.18*rnd(row*7));let x=x1-(row%2)*.31;
     for(let i=0;x<x2;i++){
       const wide=.56+.52*rnd(row*31+i*5),a=max(x,x1),b=min(x2,x+wide),mx=(a+b)/2,mz=z+deep/2;x+=wide;
-      if(b-a<.12||onLawn(mx,mz,-.02)||mx<DECK[2]+.05&&mz<DECK[3]+.05)continue;
+      if(b-a<.12||bare(mx,mz))continue;
       const n=row*17+i,worn=rnd(n)*.006;
       s.box(mx-cx,.010+worn/2,mz-cz,b-a-.026,.016+worn,deep-.026,STONES[(i*3+row*2)%6],0,(rnd(n*3)-.5)*.012);
     }
@@ -96,14 +98,15 @@ const spout=s=>{
   s.of('wood');s.tube([[.62,.60,-.42],[.30,.565,-.20],[0,.52,0]],.030,0x8b8050,6);s.ring(.30,.565,-.20,.031,.004,0x5f5633,0,.98,3);s.cylinder(.60,.34,-.40,.036,.040,.66,0x7d7347);s.cylinder(.60,.675,-.40,.030,.036,.02,0x4d4629);s.ring(.60,.52,-.40,.040,.004,0x5f5633,H,0,3);
   s.of('cloth');for(let i=0;i<2;i++)s.ring(.575,.58+i*.018,-.385,.047,.008,0x4b3a2a,H,0,3);s.of();
 };
+/** What shines in the pond: three lanterns, some of the bulbs, the lamp in the pergola; last where the water drops in. */
+const SHINING=[...LANTERNS.slice(0,3).map(([x,z])=>[x,1.28,z]),...[4,8,12,17,21,26,31].map(i=>BULBS[i%BULBS.length]),[-25.9,2.05,5.5]],DROP=[POND.x+1.02,0,POND.z-.42];
 let water;
 /** Still water: the night over the garden comes back out of it, broken by small rings. */
 function waterMaterial(sky){
   if(water)return water;
-  const lamps=[...LANTERNS.slice(0,3).map(([x,z])=>[x,1.28,z]),...[4,8,12,17,21,26,31].map(i=>BULBS[i%BULBS.length]),[-25.9,2.05,5.5]];
-  water=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sky:{value:sky},time:{value:0},lamps:{value:lamps.map(p=>new THREE.Vector3(...p))},drop:{value:new THREE.Vector2(POND.x+1.02,POND.z-.42)}},
+  water=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sky:{value:sky},time:{value:0},lamps:{value:SHINING.map(p=>new THREE.Vector3(...p))},drop:{value:new THREE.Vector2(DROP[0],DROP[2])}},
     vertexShader:`varying vec3 at;void main(){vec4 w=modelMatrix*vec4(position,1.);at=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:`uniform sampler2D sky;uniform float time;uniform vec3 lamps[${lamps.length}];uniform vec2 drop;varying vec3 at;
+    fragmentShader:`uniform sampler2D sky;uniform float time;uniform vec3 lamps[${SHINING.length}];uniform vec2 drop;varying vec3 at;
       float swell(vec2 p){
         float r=length(p-drop),ring=sin(r*34.-time*6.2)*exp(-r*1.9)*.0040;
         return ring+.0011*sin(p.x*9.+time*.9)*sin(p.y*11.-time*.7)+.0006*sin(p.x*23.-p.y*19.+time*1.3);
@@ -116,7 +119,7 @@ function waterMaterial(sky){
         vec3 night=textureLod(sky,vec2(turn,(degrees(asin(clamp(r.y,0.,1.)))+40.)/130.),1.).rgb;
         float glance=.10+.90*pow(1.-max(0.,dot(v,n)),4.);
         vec3 c=vec3(.010,.022,.020)+night*(.35+1.1*glance);
-        for(int i=0;i<${lamps.length};i++){float d=max(0.,dot(r,normalize(lamps[i]-at)));c+=vec3(1.,.66,.30)*(pow(d,700.)*1.3+pow(d,70.)*.08);}
+        for(int i=0;i<${SHINING.length};i++){float d=max(0.,dot(r,normalize(lamps[i]-at)));c+=vec3(1.,.66,.30)*(pow(d,700.)*1.3+pow(d,70.)*.08);}
         gl_FragColor=vec4(c,mix(.62,.97,glance));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -149,7 +152,7 @@ const frangipani=seed=>{
     // The scars of old leaves, and a knuckle where it forks.
     const [x,y,z]=path.at(-1);if(level<3)s.oval(x,y,z,r*1.12,r*1.0,r*1.12,[0x6d6656,0x757060,0x7a7663,0x808068][level]);}s.of();}};
 };
-const ringBed=(r,h)=>s=>{const n=Math.round(r*TAU/.26);s.of('plain');for(let i=0;i<n;i++){const a=i*TAU/n;s.box(sin(a)*r,h/2,cos(a)*r,.235,h-.01*rnd(i),.15,STONES[(i*2+1)%6],0,a);}s.of('rubber');s.cylinder(0,h-.05,0,r-.04,r-.04,.04,GREEN.soil);s.of();};
+export const ringBed=(r,h)=>s=>{const n=Math.round(r*TAU/.26);s.of('plain');for(let i=0;i<n;i++){const a=i*TAU/n;s.box(sin(a)*r,h/2,cos(a)*r,.235,h-.01*rnd(i),.15,STONES[(i*2+1)%6],0,a);}s.of('rubber');s.cylinder(0,h-.05,0,r-.04,r-.04,.04,GREEN.soil);s.of();};
 /** 羅漢松: an old one, bent by the wind up here and kept in clouds by somebody with scissors. */
 const CLOUDS=[[.44,.74,.16,.30],[-.52,.98,-.10,.34],[.42,1.24,-.22,.29],[-.30,1.42,.24,.27],[.10,1.80,.02,.31],[-.04,1.10,.40,.22]];
 const cloudPine=s=>{
@@ -176,7 +179,7 @@ const timbers=(w,d)=>s=>{
   s.of('metal');s.cylinder(0,2.33,0,.006,.006,.34,iron);s.lathe(0,2.06,0,[[.17,0],[.15,.03],[.05,.10],[0,.13]],0x33433f,undefined,16);s.of('lamp');s.oval(0,2.045,0,.055,.055,.055,0xf3cf8a);s.of();
 };
 /** A raised bed of dry stone w by d. */
-const bed=(w,d,h)=>s=>{
+export const bed=(w,d,h)=>s=>{
   s.of('plain');
   for(let r=0;r<2;r++){const y=h*(r+.5)/2,n=max(2,Math.round(w/.44)),m=max(1,Math.round(d/.40));
     for(let i=0;i<n;i++)for(const z of [-d/2+.05,d/2-.05])s.box(-w/2+(i+.5+(r?.12:-.06))*w/n*.98,y,z,w/n-.014,h/2-.010,.10,STONES[(i*2+r*3)%6]);
@@ -198,7 +201,7 @@ export const flowerRings=()=>[
   ['cereus-mid',1,g=>{G.cereusRing(g,11,{long:.140,wide:.046,lift:.66,curl:-.62});G.cereusRing(g,10,{long:.132,wide:.044,lift:.86,curl:-.50,o:.5});}],
   ['cereus-inner',.96,g=>{G.cereusRing(g,8,{long:.118,wide:.044,lift:1.08,curl:-.30,o:.3,tone:[1.03,1.03,1.02]});}]
 ].map(([name,size,draw])=>{const g=new G.Growth();draw(g);const m=g.mesh('Moment_piece_'+name);m.geometry.userData.sharedAsset=true;return [m,size];});
-const lantern=s=>{ // stone foot, bronze cap, frosted glass
+export const lantern=s=>{ // stone foot, bronze cap, frosted glass
   s.of('plain');s.box(0,.06,0,.30,.12,.30,0x73776f);s.box(0,.145,0,.22,.05,.22,0x7f8379);s.of('metal');s.cylinder(0,.62,0,.024,.032,.92,0x33433f);s.ring(0,.78,0,.030,.006,brass,H,0,4);s.box(0,1.10,0,.23,.022,.23,0x2b3834);
   for(const x of [-.098,.098])for(const z of [-.098,.098])s.box(x,1.255,z,.014,.30,.014,0x2b3834);for(const y of [1.19,1.32]){s.box(0,y,.100,.19,.008,.006,0x2b3834);s.box(0,y,-.100,.19,.008,.006,0x2b3834);}
   s.lathe(0,1.40,0,[[.205,0],[.195,.018],[.09,.095],[.03,.125],[.026,.155],[0,.165]],0x33433f,undefined,4);s.of('lamp');s.box(0,1.255,0,.165,.275,.165,0xe9b566);s.of();
@@ -242,27 +245,13 @@ const swing=s=>{
   s.of('wood');for(let i=0;i<4;i++)s.box(0,-2.04,-.165+i*.108,1.20,.028,.098,i%2?0x7a6042:0x6d553a);for(const x of [-.52,.52]){s.box(x,-2.065,0,.05,.03,.44,walnut);s.box(x,-1.80,-.205,.04,.50,.035,walnut);}
   for(let i=0;i<3;i++)s.box(0,-1.90+i*.12,-.215,1.16,.085,.022,i%2?0x6d553a:0x7a6042);s.of('cloth');s.rounded(-.16,-1.99,.0,.44,.07,.36,.03,0x5d6f63);s.of();
 };
-const facade=s=>{
-  s.of('metal');s.cylinder(-3.15,1.6,.08,.05,.05,3.2,0x5d6a66);for(const y of [.5,1.6,2.7])s.box(-3.15,y,.05,.16,.04,.08,0x2b3230);
-  // Two windows with their sills, a cooling unit that drips.
-  for(const x of [-1.55,.55]){s.of('paint');for(const [dx,dy,w,h] of [[0,.60,1.12,.06],[0,-.60,1.12,.06],[-.53,0,.06,1.2],[.53,0,.06,1.2],[0,0,.04,1.16]])s.box(x+dx,1.72+dy,.035,w,h,.07,0x8a8f84);s.of('plain');s.box(x,1.07,.09,1.24,.05,.20,0x7d8078);
-    s.of('metal');for(let i=0;i<7;i++)s.box(x-.45+i*.15,1.72,.085,.012,1.14,.012,0x3b4743);}
-  s.of('paint');s.rounded(2.35,2.55,.20,.82,.56,.32,.03,0x9a9c90);s.of('metal');for(const q of [.09,.20])s.ring(2.20,2.55,.365,q,.007,0x3b4743,0,0,3);s.box(2.35,2.24,.18,.86,.03,.30,iron);s.tube([[2.72,2.36,.12],[2.80,1.9,.07],[2.78,.10,.07]],.012,0x8a8f84,8);
-  s.of();
-};
-const lit=seed=>printed(256,280,c=>{
-  const g=c.createLinearGradient(0,0,0,280);g?.addColorStop?.(0,'#c79a55');g?.addColorStop?.(1,'#8f6a3a');c.fillStyle=g||'#ad8347';c.fillRect(0,0,256,280);
-  for(let x=0;x<256;x++){const f=.5+.5*sin(x*.21+seed+1.3*sin(x*.047));c.fillStyle=`rgba(58,36,18,${(.10+.30*f*(abs(x-128)<34+seed*9?.35:1)).toFixed(3)})`;c.fillRect(x,0,1,280);}
-  c.fillStyle='rgba(30,20,14,.72)';if(seed===1){c.fillRect(92,214,72,66);c.beginPath();c.ellipse(128,206,30,14,0,0,7);c.fill();for(let i=0;i<11;i++){const a=-1.25+i*.25;c.save();c.translate(128,204);c.rotate(a);c.beginPath();c.ellipse(0,-44-(i%3)*9,6,44,0,0,7);c.fill();c.restore();}}
-  else{c.fillRect(196,40,4,240);c.fillRect(182,40,32,4);c.beginPath();c.ellipse(186,74,11,20,0,0,7);c.fill();}
-});
 const halo=()=>printed(64,64,c=>{const g=c.createRadialGradient(32,32,1,32,32,31);for(const [k,a] of [[0,1],[.16,.52],[.42,.15],[1,0]])g?.addColorStop?.(k,`rgba(255,255,255,${a})`);c.fillStyle=g||'rgba(255,255,255,.2)';c.fillRect(0,0,64,64);});
 let haze;
 const glowOf=(more={})=>{haze??=Object.assign(halo(),{userData:{sharedAsset:true}});return {map:haze,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,...more};};
 
 // ---- putting it up --------------------------------------------------------------------------------------------------------------
 export const GARDEN=Object.freeze({
-  rect:[-28.4,3.74,-16.22,13.0],
+  rect:[-28.4,2.61,-16.22,13.0],
   lamps:[{x:-18.4,z:5.6,y:2.0,color:0xffcf8a,power:11,reach:7},{x:-25.9,z:5.7,y:1.95,color:0xffbd70,power:11,reach:6.5},{x:-21.4,z:9.4,y:2.45,color:0xffdca6,power:10,reach:7.5},{x:-24.8,z:11.2,y:3.1,color:0xa9c6e6,power:14,reach:10}],
   heads:[[-19.35,6.75],[-24.4,11.0],[-26.7,8.1]],flower:[-22.98,4.72],shade:[-25.95,5.45]
 });
@@ -281,16 +270,13 @@ export function furnishGarden(w,sky){
   // Trees
   w.put('garden-ring-6',ringBed(.60,.26),...TREE,0,{name:'Wing_TreeBed'});w.put('garden-frangipani',tree().wood,...TREE,0,over('Frangipani'));
   w.put('garden-ring-5',ringBed(.52,.24),...PINE,0,{name:'Wing_PineBed'});w.put('garden-pine',cloudPine,...PINE,.5,over('Pine'));
-  // Beds along the parapet and under the windows
+  // Beds along the parapets
   for(const [wide,deep,x,z,yaw] of BEDS)w.put(`garden-bed-${wide}-${deep}`,bed(wide,deep,.36),x,z,yaw,{name:'Wing_Bed'});
   w.group.add(greenery());
-  // The wall of the building
-  w.put('garden-facade',facade,cx,z1,0,over('Facade'));for(const [i,x] of [-1.55,.55].entries())w.paper(lit(i),1.02,1.14,cx+x,1.72,z1+.012,0,{glow:true,name:'Wing_LitWindow'}).material.transparent=true; // a window behind bars, not a notice
-
   // To sit at, to work at
   w.put('garden-chess',chessTable,-18.55,10.72,0,{name:'Wing_ChessTable'});for(let i=1;i<4;i++){const a=i*H;w.put('garden-drum',drum,-18.55+sin(a)*.82,10.72+cos(a)*.82,0,{name:'Wing_StoneSeat'});}
-  w.put('garden-bench',A.gardenBench,-20.75,12.55,P);w.put('garden-bench',A.gardenBench,-28.0,10.95,H);
-  w.put('garden-stand',stand,-16.80,9.30,-H,{name:'Wing_PotStand'});w.put('garden-potting',pottingBench,-16.52,11.62,-H,{name:'Wing_PottingBench'});
+  w.put('garden-bench',A.gardenBench,-20.75,12.55,P);
+  w.put('garden-stand',stand,-16.80,10.12,-H,{name:'Wing_PotStand'});w.put('garden-potting',pottingBench,-16.52,11.62,-H,{name:'Wing_PottingBench'});
   w.put('water-valve',A.waterValve,-17.15,4.15,0,{name:'Wing_WaterValve'});for(const [x,z] of GARDEN.heads)w.put('garden-sprinkler',A.sprinkler,x,z,0,loose);
   w.put('garden-cereus',cereus,...GARDEN.flower,.5,over('Cereus'));w.solid(...GARDEN.flower,.56,.56,1.3);
   w.paper(words(300,190,c=>{c.fillStyle='#6b5234';c.fillRect(0,0,300,190);c.fillStyle='#efe4c4';c.font='bold 44px serif';c.fillText('曇花　四樓 409',18,68,264);c.font='32px serif';c.fillText('認養人：',18,140,140);c.fillRect(148,146,130,3);}),.20,.127,GARDEN.flower[0]+.17,.31,GARDEN.flower[1]+.235,.62,{name:'Wing_PlantTag',pitch:-.12});
@@ -305,8 +291,8 @@ export function furnishGarden(w,sky){
   live(w,seat);
 }
 // ---- everything green ------------------------------------------------------------------------------------------
-let limbs;const tree=()=>limbs??=frangipani(3);
-const BEDS=[[4.1,.62,-25.75,12.62,P],[2.5,.60,-17.9,12.63,P],[2.2,.56,-28.05,8.55,H],[3.7,.44,-21.95,4.02,0]];
+let limbs;export const tree=()=>limbs??=frangipani(3);
+const BEDS=[[4.1,.62,-25.75,12.62,P],[2.5,.60,-17.9,12.63,P],[2.2,.56,-28.05,8.55,H],[3.7,.44,-21.95,2.87,0]];
 const PLANTED=[ // along each bed: how far from its middle, how far out, and what
   [[-1.70,.02,(g,...p)=>G.azalea(g,...p,.29,1,T.rose)],[-1.06,-.04,(g,...p)=>G.agapanthus(g,...p,.52,2,T.violet)],[-.46,.04,(g,...p)=>G.hydrangea(g,...p,.34,3,[T.blue,T.violet,T.sky])],[.16,-.07,(g,...p)=>G.snake(g,...p,.70,4,14)],[.60,.05,(g,...p)=>G.azalea(g,...p,.26,5,T.cream)],[1.12,-.02,(g,...p)=>G.fern(g,...p,.36,7)],[1.68,.02,(g,...p)=>G.hydrangea(g,...p,.30,8,[T.rose,T.violet,T.pale])]],
   [[-.92,.0,(g,...p)=>G.nestFern(g,...p,.46,2)],[-.32,.03,(g,...p)=>G.azalea(g,...p,.28,3,T.cream)],[.18,-.05,(g,...p)=>G.agapanthus(g,...p,.54,9,T.pale)],[.80,.02,(g,...p)=>G.hydrangea(g,...p,.33,6,[T.violet,T.rose,T.sky])]],
@@ -348,7 +334,7 @@ function greenery(){
     for(const [k,[x,z]] of POLES.entries())G.fern(g,x,.27,z,.24,k*3+2,16);
     // 曇花, and the pots on their stand (it is turned with its back to the wall).
     for(let i=0;i<17;i++){const a=i*2.39996,[x,z]=GARDEN.flower;G.flatStem(g,[x+sin(a)*.085,.41,z+cos(a)*.085],a,1.50-.26*rnd(i),.62+.52*rnd(i*3),i+1);}
-    for(const [x,step,,,draw] of POTTED){const lz=.22-step*.22;draw(g,-16.80-lz,.262+step*.26+.142,9.30+x);}
+    for(const [x,step,,,draw] of POTTED){const lz=.22-step*.22;draw(g,-16.80-lz,.262+step*.26+.142,10.12+x);}
     green=g.mesh('Wing_over_Greenery').geometry;green.userData.sharedAsset=true;
   }
   const m=new THREE.Mesh(green,G.leafMaterial());m.name='Wing_over_Greenery';m.castShadow=m.receiveShadow=true;m.raycast=()=>{};return m;
@@ -372,10 +358,12 @@ function live(w,seat){
     p.needsUpdate=c.needsUpdate=true;water.uniforms.time.value=time;seat.rotation.x=.085*sway*sin(time*1.55);
   };
   pose();
+  // The garden stands somewhere else than where it was drawn: the water is told where its lamps are now.
+  let settled=false;const real=p=>w.group.localToWorld(new THREE.Vector3(...p)),settle=()=>{settled=true;const at=real(DROP);water.uniforms.drop.value.set(at.x,at.z);water.uniforms.lamps.value=SHINING.map(real);};
   /** The seat goes to and fro as long as nobody is near it. */
   const swing=new THREE.Vector3();
   w.tick=(dt,{eye,calm=false}={})=>{
-    const alone=!eye||(seat.getWorldPosition(swing),Math.hypot(eye.x-swing.x,eye.z-swing.z)>2.7);
+    if(!settled)settle();const alone=!eye||(seat.getWorldPosition(swing),Math.hypot(eye.x-swing.x,eye.z-swing.z)>2.7);
     sway=THREE.MathUtils.damp(sway,calm?0:alone?1:0,alone?.5:1.6,dt);if(!calm)time+=dt;pose();
   };
 }

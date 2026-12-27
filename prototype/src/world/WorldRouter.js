@@ -72,7 +72,7 @@ export class WorldRouter {
       'first_campus_7f': '第一院區 7F 老人安養中心',
       'first_campus_2f': '第一院區 2F 急診與門診',
       'first_campus_1f': '第一院區 1F 公共服務大廳',
-      'first_campus_8f': '第一院區 8F 院史展與天橋前廳',
+      'first_campus_8f': '第一院區 8F 禮堂、院史館與天橋前廳',
       'skybridge': '跨院區封閉連通道',
       'second_campus_2f': '第二院區 2F 連通道管制台',
       'second_campus_4f_story': '第二院區 4F 劇情專用場景（一般電梯不顯示）',
@@ -165,7 +165,7 @@ export class WorldRouter {
     if(zoneId==='first_campus_3f')this.windowTrace=watchedGlass(root,new THREE.Vector3(7.06,1.978,-2.214),0,'window');
     if(zoneId==='skybridge')this.windowTrace=watchedGlass(root,new THREE.Vector3(12.32,1.86,1.946),Math.PI,'window');
     if(zoneId==='first_campus_4f')this.afterimage=watchedGlass(root,new THREE.Vector3(4.568,1.93,-3.63),-Math.PI/2,'station');
-    if(zoneId==='first_campus_8f')this.afterimage=watchedGlass(root,new THREE.Vector3(-18.825,1.62,-8.8),Math.PI/2,'gallery');
+    if(zoneId==='first_campus_8f')this.afterimage=watchedGlass(root,new THREE.Vector3(-5.2,1.62,-18.325),0,'gallery');
     if(zoneId==='skybridge')this.afterimage=bridgeTraces(this.activeZoneInstance);
     if (this.hospitalSimulation) installHospitalSystems(this.activeZoneInstance, zoneId, this.hospitalSimulation);
     if(zoneId==='first_campus_4f')annexDoor(this.activeZoneInstance,[-11.82,0,1],Math.PI/2,'HOSPITAL_ANNEX_ENTRY','enter');

@@ -8,7 +8,7 @@ const add=(id,zoneId,pos,yaw,name)=>{WORLD_SPAWNS[id]={zoneId,pos,yaw,name,miles
 // SECOND_FLOORS and LIFT_PANELS, so players never see a 4F button.
 add('second_4f_story','second_campus_4f_story',corePoint('second_campus_4f_story',0,1.5),0,'第二院區 4F 劇情專用場景');
 add('first_bridge_return','first_campus_8f',[-1.6,1.7,0],Math.PI/2,'返回第一院區 8F');
-add('zhou_gallery_photo','first_campus_8f',[-15.1,1.7,-8.8],Math.PI/2,'院史長廊合照前');
+add('zhou_gallery_photo','first_campus_8f',[-5.2,1.7,-14.6],0,'院史長廊合照前');
 add('bridge_from_first','skybridge',[1.6,1.7,0],-Math.PI/2,'天橋第一院區端');
 add('bridge_from_second','skybridge',[58.4,1.7,0],Math.PI/2,'天橋第二院區端');
 add('second_bridge_return','second_campus_2f',[61.6,1.7,0],-Math.PI/2,'第二院區 2F 連通口');

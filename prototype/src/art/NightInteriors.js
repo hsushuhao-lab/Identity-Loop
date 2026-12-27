@@ -32,8 +32,8 @@ const rooms={
     {x:3.65,z:8.27,yaw:pi,w:4.1,sill:.86}
   ],
   first_campus_8f:[
-    {x:-9.9,z:-5.22,yaw:pi,w:3.0,prints:[1]},
-    {x:-13.6,z:-5.22,yaw:pi,w:3.4,prints:[0]},
+    {x:-4.13,z:-9.55,yaw:-pi/2,w:14.6},
+    {x:-6.27,z:-4.45,yaw:pi/2,w:15.4,sill:.80},
     {x:-2,z:-1.78,yaw:0,w:3.82,sill:.96},
     {x:-2,z:1.78,yaw:pi,w:3.82,sill:.96},
     {x:10,z:-1.81,yaw:0,w:19.5,sill:.72},
