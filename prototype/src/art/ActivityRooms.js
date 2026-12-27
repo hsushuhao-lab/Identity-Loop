@@ -22,41 +22,43 @@ const nightPane=seed=>printed(512,220,c=>{
 
 // ---- first campus, ground floor: the kitchen behind the canteen ---------------------------------------
 export function kitchen(zone){
-  addWing(zone,{id:'1f_kitchen',name:'中央廚房',parent:'1f_shop',rect:[17.94,8.44,28.2,16.6],openings:[{axis:'z',at:17.81,center:10.2,width:1.4}],
-    sign:{title:'中央廚房',width:1.35},dado:0x5a6f6a,point:[19.2,1.7,10.4],
+  // Beside the lifts, where the pantry is on the ward floor: the lift for the meals goes straight up to it.
+  addWing(zone,{id:'1f_kitchen',name:'中央廚房',shift:[-17.6,0],rect:[17.94,8.44,28.2,16.6],openings:[{axis:'z',at:17.6,center:11.25,width:1.3}],
+    sign:{title:'中央廚房',width:1.35},dado:0x5a6f6a,point:[19.4,1.7,11.25],
     lamps:[{x:20.6,z:11.4,color:0xe2ead8,power:15,reach:8},{x:25.6,z:12.8,color:0xffdcae,power:15,reach:8}],borrow:['1f_records','1f_records'],
     tubes:[[20.6,11.0],[20.6,14.4],[25.4,11.0],[25.4,14.4]],
     furnish(w){
       // Along the south wall what is hot, under one hood; on the east what is washed.
-      for(const x of [22.3,24.35])w.put('kitchen-range',K.kitchenRange,x,16.2,P);w.put('soup-kettle',A.kettle,20.3,15.68,P);w.put('kitchen-hood',s=>A.hood(s,4.6),23.3,16.12,P,loose);
+      for(const x of [22.75,24.8])w.put('kitchen-range',K.kitchenRange,x,16.2,P);w.put('soup-kettle',A.kettle,21.12,15.68,P);w.put('kitchen-hood',s=>A.hood(s,4.6),23.6,16.12,P,loose);
       w.put('tray-line',s=>A.trayLine(s,5),23.4,12.35,0,{name:'Wing_TrayLine'});w.put('pot-rack',A.potRack,23.4,14.05,0,loose);
       w.put('steel-table',s=>K.steelTable(s,2.2,.8),23.4,14.25);w.put('rice-cookers',A.riceCookers,26.1,8.85);
       w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),27.88,14.9,-H);w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),27.88,13.15,-H);w.put('stock-shelf',s=>K.stockShelf(s,1.5),27.92,11.1,-H);
-      w.put('fridge',K.fridge,18.95,16.2,P);w.put('fridge',K.fridge,18.34,14.6,H);
+      w.put('fridge',K.fridge,18.55,8.84,0);w.put('fridge',K.fridge,19.52,8.84,0);
       w.put('food-cart',s=>K.foodCart(s),21.85,8.86,0);w.put('food-cart',s=>K.foodCart(s),22.78,8.86,0);w.put('stock-shelf-2',s=>K.stockShelf(s,2.0,8),24.35,8.76);
-      w.put('goods-lift',A.goodsLift,19.55,8.52,0,{name:'Wing_GoodsLift'});
-      w.paper(board('送餐貨梯','往四樓配膳間'),.62,.30,20.86,1.72,8.46,0);
-      w.paper(board('配膳三核對','床號、姓名、飲食別。'),.72,.34,18.0,1.66,12.4,H);
+      w.put('goods-lift',A.goodsLift,19.51,16.52,P,{name:'Wing_GoodsLift'});
+      w.paper(board('送餐貨梯','往四樓配膳間'),.62,.30,18.30,1.72,16.58,P);
+      w.paper(board('配膳三核對','床號、姓名、飲食別。'),.72,.34,17.96,1.66,12.75,H);
       w.put('floor-drain',s=>{for(const [x,z] of [[21.2,13.3],[25.6,15.2]]){s.box(x-23,.006,z-13,.42,.008,.42,0x8d958e);for(let i=0;i<6;i++)s.box(x-23-.15+i*.06,.011,z-13,.022,.003,.36,0x1b201e);}},23,13,0,loose);
-      w.put('bin',K.binSmall,26.9,16.3);
+      w.put('bin',K.binSmall,27.45,16.3);
     }});
 }
 
-// ---- first campus, ground floor: beside the other prayer room, on the lift hall ----------------------
+// ---- first campus, ground floor: west of the lifts, where the ward floor has its duty room ----------------------
 export function musalla(zone){
-  addWing(zone,{id:'1f_musalla',name:'伊斯蘭祈禱室',rect:[-8.6,16.22,.6,22.2],openings:[{axis:'x',at:16,center:-3.3,width:1.25}],
-    sign:{title:'伊斯蘭祈禱室',width:1.45},dado:0x35564b,floor:'floorTile',point:[-3.1,1.7,17.1],
-    lamps:[{x:-5.6,z:20.0,color:0xffdcaa,power:14,reach:7.5,y:2.5},{x:-1.2,z:18.0,color:0xf3e2bd,power:9,reach:6}],borrow:['1f_records','1f_records'],
+  addWing(zone,{id:'1f_musalla',name:'伊斯蘭祈禱室',rect:[-21.89,8.2,-16.11,16.6],shared:['east'],openings:[{axis:'z',at:-16,center:12,width:1.4}],
+    sign:{title:'伊斯蘭祈禱室',width:1.45},dado:0x35564b,floor:'floorTile',point:[-16.9,1.7,12],
+    lamps:[{x:-19.9,z:12.6,color:0xffdcaa,power:15,reach:7.5,y:2.5},{x:-17.2,z:9.8,color:0xf3e2bd,power:9,reach:6}],borrow:['1f_records','1f_records'],
     tubes:[],furnish(w){
+      // The wall of the lift hall ends before this room does.
+      w.wall(-16.03,15.92,-16.03,16.62);
       // Shoes stay on the tiles by the door; everybody on the carpet faces the arch in the west wall.
-      w.put('prayer-rows',s=>A.prayerCarpet(s,5,1.24,4.0),-5.35,20.1,0,{solid:false,name:'Wing_PrayerRows_floor'});
-      w.put('mihrab',A.mihrab,-8.54,20.1,H,{name:'Wing_Mihrab'});w.put('quiet-shelf',A.quietShelf,-7.75,16.42,0,{name:'Wing_QuietShelf'});
-      w.put('quiet-shelf',A.quietShelf,-6.4,16.42,0,{name:'Wing_QuietShelf'});
-      w.put('prayer-shoe-rack',A.shoeRack,-1.2,16.44,0,{name:'Wing_ShoeRack'});
-      w.put('foot-basin',A.footBasin,.30,18.25,-H,{name:'Wing_FootBasin'});for(const z of [17.8,18.7])w.put('low-stool',A.lowStool,-.32,z,H);
-      w.put('prayer-curtain',s=>K.curtain(s,1.9,2.0),-2.1,20.5,H,loose);w.solid(-2.1,20.5,.12,1.9,2.2);w.put('low-bench',s=>{s.of('wood');s.rounded(0,.40,0,1.5,.045,.36,.012,0x76543b);for(const x of [-.6,.6])s.box(x,.19,0,.06,.38,.30,0x4a3528);s.of();},-.25,21.85,P);
-      for(const x of [-6.9,-4.0])w.put('hanging-lamp',A.hangingLamp,x,20.1,0,loose);w.put('hanging-lamp',A.hangingLamp,-1.6,18.4,0,loose);
-      w.paper(board('請脫鞋入內','鞋子放架上。','#35564b'),.62,.30,-1.2,1.42,16.24,0);
+      w.put('prayer-rows',s=>A.prayerCarpet(s,3,1.24,6.0),-19.92,12.7,0,{solid:false,name:'Wing_PrayerRows_floor'});
+      w.put('mihrab',A.mihrab,-21.83,12.7,H,{name:'Wing_Mihrab'});for(const x of [-21.05,-19.7])w.put('quiet-shelf',A.quietShelf,x,16.38,P,{name:'Wing_QuietShelf'});
+      w.put('prayer-shoe-rack',A.shoeRack,-18.55,8.42,0,{name:'Wing_ShoeRack'});
+      w.put('foot-basin',A.footBasin,-16.41,9.45,-H,{name:'Wing_FootBasin'});for(const z of [9.0,9.9])w.put('low-stool',A.lowStool,-17.03,z,H);
+      w.put('prayer-curtain',s=>K.curtain(s,1.9,2.0),-18.95,14.55,0,loose);w.solid(-18.95,14.55,1.9,.12,2.2);w.put('low-bench',s=>{s.of('wood');s.rounded(0,.40,0,1.5,.045,.36,.012,0x76543b);for(const x of [-.6,.6])s.box(x,.19,0,.06,.38,.30,0x4a3528);s.of();},-16.36,14.6,-H);
+      for(const z of [11.2,14.2])w.put('hanging-lamp',A.hangingLamp,-20.0,z,0,loose);w.put('hanging-lamp',A.hangingLamp,-17.3,10.4,0,loose);
+      w.paper(board('請脫鞋入內','鞋子放架上。','#35564b'),.62,.30,-18.55,1.42,8.225,0);
     }});
 }
 

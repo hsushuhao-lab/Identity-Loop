@@ -64,8 +64,8 @@ const FLOORS={
   first_campus_2f:{area:[23.5,-4,31.5,4],lamps:[[26.1,.9,.42,4.5,7]],things:[
     ['ug-ambulance',s=>K.ambulance(s),28.1,-2.98,H],['ug-cot',s=>K.cot(s),26.9,3.22,.05],['ug-seatRow',s=>K.seatRow(s),29.75,3.46,P],['ug-crates',K.crateStack,24.25,3.35,.15],['ug-bin',K.binSmall,28.25,3.5,0],
     ['ug-ivPole',K.ivPole,25.5,3.2,.4]]},
-  first_campus_1f:{area:[18,0,26,7.7],lamps:[],things:[
-    ['ug-foldSeats',s=>K.foldSeats(s),25.42,1.62,-H],['ug-gownRack',s=>K.gownRack(s),18.21,6.32,H,{solid:false}]]}
+  first_campus_1f:{area:[15.5,0,23.5,7.7],lamps:[],things:[
+    ['ug-foldSeats',s=>K.foldSeats(s),22.92,1.62,-H],['ug-gownRack',s=>K.gownRack(s),15.71,6.32,H,{solid:false}]]}
 };
 export const sparePlaces=Object.keys(FLOORS);
 /** The part of the floor that is meant, where it is not the whole of it. */

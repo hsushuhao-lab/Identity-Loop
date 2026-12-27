@@ -193,3 +193,16 @@ export function coatHung(s,x,top,z,c=white,yaw=0,long=.92){
 }
 /** Folded linen in a pile n high. */
 export const linens=(s,x,y,z,w,d,n,seed=1)=>{s.of('cloth');for(let i=0;i<n;i++)s.rounded(x+.008*(rnd(seed+i)-.5),y+.026+i*.05,z+.01*(rnd(seed*2+i)-.5),w*(.96+.04*rnd(seed*3+i)),.05,d,.02,[white,linen,0x93a39c,bone][Math.floor(rnd(seed*5+i)*4)]);s.of();};
+
+/** A shut door: frame, leaf, a tall pane, lever, kick plate with years of shoes on it. */
+export const door=(tone=0x5c7069)=>s=>{
+  const {iron,steel,chrome,brass}=T;
+  s.of('wood');for(const x of [-.535,.535])s.box(x,1.06,0,.09,2.12,.17,0x57432f);s.box(0,2.155,0,1.16,.09,.17,0x57432f);
+  s.of('paint');s.box(0,1.045,.022,.975,2.075,.045,tone);
+  s.of('wood');for(const x of [.115,.385])s.box(x,1.42,.05,.022,.98,.016,0x57432f);for(const y of [.925,1.915])s.box(.25,y,.05,.292,.022,.016,0x57432f);
+  s.of('metal');s.box(0,.155,.0465,.90,.25,.004,0x8b938d);for(const x of [-.43,.43])for(const y of [.05,.26])s.cylinder(x,y,.05,.006,.006,.004,iron,Q);
+  s.rounded(-.405,1.0,.05,.05,.21,.012,.005,chrome);s.tube([[-.405,1.035,.05],[-.405,1.035,.095],[-.30,1.032,.10]],.0095,chrome,8,.2);s.cylinder(-.405,.945,.058,.011,.011,.006,brass,Q);
+  s.tube([[-.25,2.0,.055],[-.05,2.03,.13],[.18,2.0,.055]],.009,steel,6);s.box(-.02,2.0,.062,.30,.055,.045,steel);
+  // Folder pocket for the next patient's papers, nothing in it.
+  s.of('plain');s.box(-.20,1.30,.056,.25,.18,.018,0x8d8f82);s.box(-.20,1.335,.067,.235,.13,.004,0x5d6660);s.of();
+};

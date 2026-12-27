@@ -47,12 +47,12 @@ function icuPlace(w,n,x,z,side,state){
 export function fifthFloor(zone){
   changingRoom(zone);
   // ---- the operating suite -------------------------------------------------------------------------------
-  addWing(zone,{id:'5f_prep',name:'手術準備區',rect:[-14.6,-3,-7.11,1.89],shared:ALL,through:[SUITE,[-14,2,-8,10]],dado:GREEN,casing:0x3f5248,
+  addWing(zone,{id:'5f_prep',name:'手術準備區',rect:[-14.1,-3,-7.11,1.89],shared:ALL,through:[SUITE,[-14,2,-8,10]],dado:GREEN,casing:0x3f5248,
     openings:[{axis:'x',at:2,center:-11.6,width:1.4}],sign:{title:'刷手・開刀房',width:1.7},point:[-11.6,1.7,.4],
     lamps:[{x:-11.4,z:-.6,color:0xe2ead8,power:13,reach:8.5}],tubes:[[-9.2,-.6,true],[-12.6,-.6,true]],
     furnish(w){
-      w.put('cot-holding',s=>K.cot(s,0x7f9a88),-13.35,1.35);w.put('curtain-holding',s=>K.curtain(s,1.0,2.6,0x8fa79b),-13.25,.62,0,loose);
-      w.put('cot-holding',s=>K.cot(s,0x7f9a88),-13.35,-.55);w.put('trolley-green',s=>K.trolley(s,GREEN),-11.75,-.55,H);w.put('row-holding',seat(2,GREEN),-9.35,1.48,P);
+      w.put('cot-holding',s=>K.cot(s,0x7f9a88),-13.68,.74,H);w.put('curtain-holding',s=>K.curtain(s,1.0,2.4,0x8fa79b),-12.86,-.52,0,loose);
+      w.put('cot-holding',s=>K.cot(s,0x7f9a88),-12.98,-1.22);w.put('trolley-green',s=>K.trolley(s,GREEN),-11.4,-1.22,H);w.put('row-holding',seat(2,GREEN),-9.35,1.48,P);
       w.put('ask-desk',I.askDesk,-7.44,-.62,-H);w.put('chair',K.chair,-8.0,-.55,H,loose);
       w.paper(board('推床在這裡等','護理師念一次名字，\n病人自己再說一次。','#4d6a5a'),.74,.35,-7.125,1.72,-.62,-H);
       w.paper(whiteboard('手術排程　10/12　夜間',[['19:10','第二室　疝氣　完成'],['20:30','第一室　灼傷清創　不詳男','cut'],['','取消：同意書無姓名','late']],'#4d6a5a'),1.5,.93,-12.55,1.62,-2.985,0,{name:'Upper_TheatreSchedule',data:read('schedule')});
@@ -65,28 +65,28 @@ export function fifthFloor(zone){
       w.put('scrub-trough',s=>U.scrubTrough(s,2.7),-6.6,-6.5,-H);w.put('sterile-shelf',U.sterileShelf,-6.56,-9.6,-H);w.put('gown-hooks',U.gownHooks,-6.42,-12.3,-H,loose);w.put('bin',K.binSmall,-6.56,-13.75);
       w.paper(board('刷手三分鐘','先看時鐘，再開水。\n念出病人的名字。'),.74,.35,-6.325,2.02,-4.35,-H);
     }});
-  addWing(zone,{id:'5f_or1',name:'第一手術室',rect:[-14.6,-8.6,-9,-3.22],shared:ALL,through:SUITE,parent:'5f_scrub',dado:GREEN,casing:0x3f5248,
+  addWing(zone,{id:'5f_or1',name:'第一手術室',rect:[-14.1,-8.6,-9,-3.22],shared:ALL,through:SUITE,parent:'5f_scrub',dado:GREEN,casing:0x3f5248,
     openings:[{axis:'z',at:-8.89,center:-5.8,width:1.5}],sign:{title:'第一手術室',width:1.6},point:[-9.9,1.7,-5.8],
-    lamps:[{x:-11.85,z:-5.7,y:2.0,color:0xf2ecd2,power:15,reach:6.5}],tubes:[[-13.8,-4.2],[-10.2,-7.4]],
+    lamps:[{x:-11.68,z:-5.7,y:2.0,color:0xf2ecd2,power:15,reach:6.5}],tubes:[[-13.8,-4.2],[-10.2,-7.4]],
     furnish(w){
-      w.put('or-table',U.orTable,-11.85,-5.7);w.put('or-lamp',U.orLamp,-11.85,-5.7,0,{...loose,name:'Upper_TheatreLamp'});w.put('anaesthesia',U.anaesthesia,-13.95,-6.75,H*.8);
-      w.put('theatre-instruments',U.instrumentTable,-11.25,-7.95);w.put('stool',K.stool,-12.5,-7.9,0,loose);w.put('iv',K.ivPole,-13.0,-4.55,0,loose);
-      w.put('viewer-86',viewer(.86),-11.5,-3.28,P,{y:1.62,solid:false});w.put('cabinet-glass',s=>K.cabinetGlass(s,2),-13.75,-3.5,P);
+      w.put('or-table',U.orTable,-11.68,-5.7);w.put('or-lamp',U.orLamp,-11.68,-5.7,0,{...loose,name:'Upper_TheatreLamp'});w.put('anaesthesia',U.anaesthesia,-13.56,-6.75,H*.8);
+      w.put('theatre-instruments',U.instrumentTable,-11.2,-7.95);w.put('stool',K.stool,-12.2,-7.9,0,loose);w.put('iv',K.ivPole,-12.65,-4.55,0,loose);
+      w.put('viewer-86',viewer(.86),-11.5,-3.28,P,{y:1.62,solid:false});w.put('cabinet-glass',s=>K.cabinetGlass(s,2),-13.44,-3.5,P);
       w.put('buckets',s=>{for(const x of [-.32,.32]){s.of('metal');s.lathe(x,.10,0,[[0,0],[.13,0],[.17,.26],[.18,.27],[.16,.26]],0xa9b1ab,undefined,18);s.ring(x,.08,0,.17,.012,0x59645d,H);}s.of();},-10.0,-8.1,0,loose);
     }});
-  addWing(zone,{id:'5f_or2',name:'第二手術室',rect:[-14.6,-14.2,-9,-8.82],shared:ALL,through:SUITE,parent:'5f_scrub',dado:GREEN,casing:0x3f5248,
+  addWing(zone,{id:'5f_or2',name:'第二手術室',rect:[-14.1,-14.2,-9,-8.82],shared:ALL,through:SUITE,parent:'5f_scrub',dado:GREEN,casing:0x3f5248,
     openings:[{axis:'z',at:-8.89,center:-11.5,width:1.5}],sign:{title:'第二手術室',width:1.6},point:[-9.9,1.7,-11.5],
-    lamps:[{x:-11.85,z:-11.3,y:2.0,color:0xe8e4cc,power:10,reach:6.5}],tubes:[[-10.2,-9.8]],
+    lamps:[{x:-11.68,z:-11.3,y:2.0,color:0xe8e4cc,power:10,reach:6.5}],tubes:[[-10.2,-9.8]],
     furnish(w){
-      w.put('or-table',U.orTable,-11.85,-11.3);w.put('or-lamp',U.orLamp,-11.85,-11.3,0,loose);w.put('anaesthesia',U.anaesthesia,-13.95,-12.35,H*.8);w.put('theatre-instruments',U.instrumentTable,-10.35,-13.75);
-      w.put('crates',K.crateStack,-14.15,-9.2,0);w.put('screen-gown',s=>K.gownRack(s),-10.1,-8.9,P);w.put('cabinet-glass-s3',s=>K.cabinetGlass(s,3),-12.6,-9.08,P);
+      w.put('or-table',U.orTable,-11.68,-11.3);w.put('or-lamp',U.orLamp,-11.68,-11.3,0,loose);w.put('anaesthesia',U.anaesthesia,-13.56,-11.35,H*.8);w.put('theatre-instruments',U.instrumentTable,-10.35,-13.75);
+      w.put('crates',K.crateStack,-13.68,-9.2,0);w.put('screen-gown',s=>K.gownRack(s),-10.1,-8.9,P);w.put('cabinet-glass-s3',s=>K.cabinetGlass(s,3),-12.6,-9.08,P);
     }});
-  addWing(zone,{id:'5f_sterile',name:'器械室',rect:[-14.6,-19.2,-11.11,-14.42],shared:ALL,through:SUITE,parent:'5f_or2',dado:0x4f6b60,casing:0x3f5248,
+  addWing(zone,{id:'5f_sterile',name:'器械室',rect:[-14.1,-19.2,-11.11,-14.42],shared:ALL,through:SUITE,parent:'5f_or2',dado:0x4f6b60,casing:0x3f5248,
     openings:[{axis:'x',at:-14.31,center:-12.6,width:1.3}],sign:{title:'器械室',width:1.35},point:[-12.6,1.7,-15.6],
     lamps:[{x:-12.8,z:-16.8,color:0xdfe8d8,power:11,reach:7}],borrow:['5f_icu'],tubes:[[-12.8,-16.8]],
     furnish(w){
-      w.put('steriliser',steriliser,-14.15,-18.8);w.put('steel-table-19',s=>K.steelTable(s,1.9,.72),-12.3,-18.78);w.put('kettle',kettle,-12.7,-18.75,0,{y:.9,solid:false,scale:.55});w.put('linen-stack',U.linenStack,-11.75,-18.78,.05,{y:.88,solid:false});
-      w.put('sterile-shelf',U.sterileShelf,-14.33,-16.7,H);w.put('trolley-green',s=>K.trolley(s,GREEN),-13.05,-17.3,.2);
+      w.put('steriliser',steriliser,-13.66,-18.8);w.put('steel-table-19',s=>K.steelTable(s,1.9,.72),-12.12,-18.78);w.put('kettle',kettle,-12.7,-18.75,0,{y:.9,solid:false,scale:.55});w.put('linen-stack',U.linenStack,-11.75,-18.78,.05,{y:.88,solid:false});
+      w.put('sterile-shelf',U.sterileShelf,-13.83,-16.7,H);w.put('trolley-green',s=>K.trolley(s,GREEN),-13.05,-17.3,.2);
     }});
   addWing(zone,{id:'5f_recovery',name:'恢復室',rect:[-10.89,-19.2,-6.31,-14.42],shared:ALL,through:[SUITE,BACK,[-6.2,-19.3,-1.5,-13.4]],parent:'5f_scrub',dado:0x4f6b60,casing:0x3f5248,
     openings:[{axis:'x',at:-14.31,center:-7.55,width:1.4,sign:{title:'恢復室',width:1.35}},{axis:'z',at:-11,center:-16.75,width:1.3},{axis:'x',at:-19.31,center:-7.55,width:1.5,sign:{title:'手術室',width:1.35}}],point:[-7.6,1.7,-15.6],

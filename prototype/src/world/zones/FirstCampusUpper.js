@@ -50,8 +50,8 @@ export class FirstCampusUpper {
       way from one to the other. Over the ward's duty room one changes for the theatres, over its pantry one is
       received for dialysis (both are rooms of their own, art/FifthRooms.js). */
   departments(walls){
-    const {gf,zoneGroup:root}=this,[W,E,N]=[-14.71,20.21,-21.71];
-    this.slab(-14.6,-21.6,20.1,-19.42);this.slab(7.11,-2.3,12.09,-.11);
+    const {gf,zoneGroup:root}=this,[W,E,N]=[-14.21,20.21,-21.71];
+    this.slab(-14.1,-21.6,20.1,-19.42);this.slab(7.11,-2.3,12.09,-.11);
     walls.line('x',2,W-.11,-6.89);walls.line('z',W,N-.11,2.11);walls.line('z',E,N-.11,1.91);walls.line('x',N,W-.11,E+.11);walls.line('x',-19.31,W,E);
     walls.line('x',0,-7.11,E+.11);walls.cut('x',0,4.2,3);
     walls.line('z',-7,-3.11,2);walls.line('z',-6.2,-19.31,0);walls.line('z',7,-19.31,0);

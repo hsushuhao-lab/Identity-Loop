@@ -6,7 +6,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 // Anchors are on the room side of the masonry. Yaw is in quarter turns.
 const arrangements = {
   first_campus_1f: [
-    ['queue',17.8,-1.55,-1,'夜間候位'],
+    ['queue',15.3,-1.55,-1,'夜間候位'],
     ['rain',-15.8,-.95,1,'訪客寄傘處']
   ],
   first_campus_2f: [

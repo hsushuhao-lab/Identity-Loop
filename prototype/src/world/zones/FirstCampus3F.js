@@ -221,10 +221,11 @@ export class FirstCampus3F {
       bounds:[-22,3.5,-16,11.5],door:[-16,1.7,7.5],doorId:'3F_ADMIN_OFFICE_DOOR',
       taskId:'3F_ADMIN_ROSTER_TASK',relativeTo4FDutyRoom:true,coreOrigin:[-8,7.5]
     };
-    this.gf.buildFloor(this.zoneGroup,this.walkables,20,0,0,8,3.6,m.floor);
-    this.gf.buildCeiling(this.zoneGroup,20,3.2,0,8,3.6);
-    this.gf.buildWall(this.zoneGroup,this.colliders,20,1.6,1.8,8,3.2,.2);
-    this.gf.buildWall(this.zoneGroup,this.colliders,24,1.6,0,.2,3.2,3.6);
+    // It ends at the outer wall, x 23.5 on this floor.
+    this.gf.buildFloor(this.zoneGroup,this.walkables,19.75,0,0,7.5,3.6,m.floor);
+    this.gf.buildCeiling(this.zoneGroup,19.75,3.2,0,7.5,3.6);
+    this.gf.buildWall(this.zoneGroup,this.colliders,19.75,1.6,1.8,7.5,3.2,.2);
+    this.gf.buildWall(this.zoneGroup,this.colliders,23.5,1.6,0,.2,3.2,3.6);
     this.gf.buildWall(this.zoneGroup,this.colliders,17.1,1.6,-1.8,2.2,3.2,.2);
     this.gf.buildWall(this.zoneGroup,this.colliders,21.9,1.6,-1.8,4.2,3.2,.2);
     this.gf.buildCeilingLight(this.zoneGroup,20,3.15,0,.7,6);

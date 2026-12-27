@@ -116,6 +116,7 @@ jobs:
           node scripts/test-eyes-need-ceiling.mjs
           node scripts/test-lift-numbers.mjs
           node scripts/test-grounds-outside.mjs
+          node scripts/test-one-building.mjs
           node scripts/test-staff-patrols.mjs
           node scripts/test-scare-reuse.mjs
           node scripts/test-glass-invitation.mjs

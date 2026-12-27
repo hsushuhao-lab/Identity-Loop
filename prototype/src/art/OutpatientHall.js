@@ -48,7 +48,7 @@ function makeBoard(parent){
     for(const y of [-.548,.548])s.box(0,y,0,3.81,.038,.221,edge);
     for(const x of [-1.48,1.48])s.box(x,.946,0,.038,.778,.036,steel);
   });
-  board.name='WaitingBoard';board.position.set(12,2.665,-5.71);
+  board.name='WaitingBoard';board.position.set(waitingRowsAt,2.665,-5.71);
   const map=printed(1024,276,()=>{});
   face(board,map,3.632,.977,0,0,.1);
   return state=>{
@@ -75,7 +75,9 @@ function register(zone,mesh,part,label){
   zone.interactables.push(mesh);
 }
 
-export const waitingRowPitch=1.85;
+export const waitingRowPitch=1.85,waitingRowsAt=11.4;
+/** Pharmacy and check-ups were drawn from x 18 to 26; they stand this much further west, inside the outer wall. */
+const ROOMS=-2.5;
 
 function informationDesk(zone,art){
   const desk=addModel(art,'opd-information',s=>{
@@ -164,14 +166,14 @@ function evidenceBay(zone,room,pharmacy){
     }
     type(c,'L',40,341,23,'#cae1df');
   }),.893,1.096,.769,1.717,-.109);
-  zone.colliders.push(new THREE.Box3(new THREE.Vector3(18.67,0,room.position.z-3.89),new THREE.Vector3(21.63,2.6,room.position.z-3.12)));
+  zone.colliders.push(new THREE.Box3(new THREE.Vector3(18.67+ROOMS,0,room.position.z-3.89),new THREE.Vector3(21.63+ROOMS,2.6,room.position.z-3.12)));
 }
 
 function serviceRoom(zone,art,z){
   const pharmacy=z<0;
   const room=new THREE.Group();
   room.name=pharmacy?'NightPharmacy':'OutpatientClinic';
-  room.position.z=z;
+  room.position.set(ROOMS,0,z);
   art.add(room);
   evidenceBay(zone,room,pharmacy);
   const paint=pharmacy?teal:oak;
@@ -274,7 +276,7 @@ function serviceRoom(zone,art,z){
   monitor(room,zone.gf.materials,22.46,surface,pharmacy?-1.152:-1.064,Math.PI/2);
   service.name=room.name+'Counter';
   const obstacle=(x,dz,w,d,h)=>zone.colliders.push(new THREE.Box3(
-    new THREE.Vector3(x-w/2,0,z+dz-d/2),new THREE.Vector3(x+w/2,h,z+dz+d/2)));
+    new THREE.Vector3(x+ROOMS-w/2,0,z+dz-d/2),new THREE.Vector3(x+ROOMS+w/2,h,z+dz+d/2)));
   if(pharmacy){
     obstacle(19.715,3.36,1.78,.57,.96);
     obstacle(22.4,.87,.93,5.07,1.06);
@@ -315,7 +317,7 @@ function checkUp(zone,art){
     return o;
   };
   const solid=o=>{const b=new THREE.Box3().setFromObject(o);b.min.y=0;zone.colliders.push(b);};
-  solid(place('scale',heightScale,25.47,3.9,-Math.PI/2,{id:'CHECKUP_SCALE',act:'scale',label:'站上身高體重計'}));
+  solid(place('scale',heightScale,25.47+ROOMS,3.9,-Math.PI/2,{id:'CHECKUP_SCALE',act:'scale',label:'站上身高體重計'}));
   solid(place('blood',s=>{
     // Table with a padded arm rest, tubes in their rack, tourniquet, sharps box.
     for(const x of [-.46,.46])for(const z of [-.19,.19])s.cylinder(x,.36,z,.016,.016,.72,steel);
@@ -325,7 +327,7 @@ function checkUp(zone,art){
     for(let i=0;i<7;i++){const x=.12+i*.04;s.cylinder(x,.835,-.10,.0085,.0085,.10,i<3?0x6a1f1c:0xb9c2b4);s.cylinder(x,.893,-.10,.0105,.0105,.022,[0x8d2f2b,0x6a4a7a,0x3f6f8a][i%3]);}
     s.rounded(.40,.83,.13,.13,.15,.13,.012,0xb08a2e);s.box(.40,.907,.13,.07,.006,.05,ink);
     s.ring(.10,.77,.14,.05,.009,0x9a6a3a,Math.PI/2);s.rounded(.22,.775,.13,.11,.02,.08,.006,ivory);
-  },18.56,2.15,Math.PI/2));
+  },18.56+ROOMS,2.15,Math.PI/2));
   // The chart, and the line to stand on.
   const chart=face(art,printed(320,640,c=>{
     c.fillStyle='#ece6d2';c.fillRect(0,0,320,640);c.strokeStyle='#23453f';c.lineWidth=6;c.strokeRect(8,8,304,624);
@@ -337,16 +339,16 @@ function checkUp(zone,art){
       return y+size+24;
     },78);
     type(c,'0　2　1　7',160,602,22,'#1d2220');
-  }),.52,1.04,20.75,1.72,7.76,Math.PI);
+  }),.52,1.04,20.75+ROOMS,1.72,7.76,Math.PI);
   chart.name='CheckUp_EyeChart';chart.userData={interactable:true,type:'room_fixture',id:'CHECKUP_EYES',act:'eyes',label:'唸視力表最下面一行'};zone.interactables.push(chart);
-  addModel(art,'checkup-lines',s=>{s.box(20.75,.006,5.62,.62,.006,.06,0xb08a2e);s.box(24.86,.006,3.9,.06,.006,.62,teal);}).name='CheckUp_FloorLines';
+  addModel(art,'checkup-lines',s=>{s.box(20.75+ROOMS,.006,5.62,.62,.006,.06,0xb08a2e);s.box(24.86+ROOMS,.006,3.9,.06,.006,.62,teal);}).name='CheckUp_FloorLines';
 }
 
 export function furnishOutpatients(zone,art){
   informationDesk(zone,art);
   for(const z of [-4,4])serviceRoom(zone,art,z);
   checkUp(zone,art);
-  for(const row of art.children)if(row.name==='First1F_WaitingSeatRow')row.position.z=Math.sign(row.position.z)*waitingRowPitch;
+  for(const row of art.children)if(row.name==='First1F_WaitingSeatRow'){row.position.x=waitingRowsAt;row.position.z=Math.sign(row.position.z)*waitingRowPitch;}
   const directory=addModel(art,'opd-directory',s=>{
     s.box(0,0,0,4.46,1.546,.099,ink);
     for(const y of [-.775,.775])s.box(0,y,.018,4.53,.04,.134,edge);
@@ -450,13 +452,13 @@ export function furnishOutpatients(zone,art){
 
   const seats=addModel(art,'opd-priority',s=>{
     for(const z of [-waitingRowPitch,0,waitingRowPitch]){
-      for(const x of [13.061,14.122]){
+      for(const x of [waitingRowsAt+1.061,waitingRowsAt+2.122]){
         s.rounded(x,.462,z-.055,.916,.043,.498,.016,0xab703c,-.06);
         s.rounded(x,.735,z+.222,.916,.392,.092,.039,0xb17a43,-.17);
         s.box(x,.927,z+.257,.776,.018,.092,edge);
       }
     }
-    for(let i=0;i<5;i++)s.sheet(10.95,.496+i*.004,waitingRowPitch-.041,.249,.32,i%2?ivory:0x917c5a,.15*i,(x,z)=>.062*z);
+    for(let i=0;i<5;i++)s.sheet(waitingRowsAt-1.05,.496+i*.004,waitingRowPitch-.041,.249,.32,i%2?ivory:0x917c5a,.15*i,(x,z)=>.062*z);
     // Two parallel queue marks and brass stops in front of the cashier.
     for(const x of [.35,2,3.65]){
       for(const side of [-.47,.47])s.box(x+side,.006,2.58,.041,.006,1.956,teal);
@@ -467,7 +469,7 @@ export function furnishOutpatients(zone,art){
   const priority=printed(512,70,c=>{
     c.fillStyle='#7e422c';c.fillRect(0,0,512,70);type(c,'博 愛 座　　 優 先 入 座',256,52,41);
   });
-  for(const z of [-waitingRowPitch,0,waitingRowPitch])face(seats,priority,.821,.113,14.122,.816,z+.292).rotation.x=-.17;
+  for(const z of [-waitingRowPitch,0,waitingRowPitch])face(seats,priority,.821,.113,waitingRowsAt+2.122,.816,z+.292).rotation.x=-.17;
 
   const bag=addModel(art,'opd-satchel',s=>{
     const leather=0x943523;
@@ -483,7 +485,7 @@ export function furnishOutpatients(zone,art){
     s.box(0,.249,-.164,.103,.058,.006,ivory);
     s.sheet(.237,.007,-.022,.173,.22,ivory,-.19,(x,z)=>.06*z+.35*Math.max(0,x-.04));
   });
-  bag.position.set(9.878,.481,-.075);
+  bag.position.set(waitingRowsAt-2.122,.481,-.075);
   register(zone,bag,'bag','翻開候診椅上的紅書包');
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.019,10,8),new THREE.MeshBasicMaterial({color:0xff6638}));
   lamp.position.set(.16,.129,-.069);mic.add(lamp);

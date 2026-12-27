@@ -51,7 +51,7 @@ export const HIDING_SPOTS=Object.freeze({
   first_campus_5f:[
     {id:'t5_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
     {id:'t5_curtain',kind:'curtain',x:6.47,z:-3.35,yaw:-Math.PI/2,wing:true},
-    {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:-14.28,z:-15.32,yaw:Math.PI/2},
+    {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:-13.77,z:-15.32,yaw:Math.PI/2},
     {id:'t5_locker_dialysis',...cupboard('更衣櫃','enamel'),x:15.28,z:-18.5,yaw:-Math.PI/2},
     {id:'t5_change_locker',kind:'locker',x:-8.42,z:9.35,yaw:-Math.PI/2},
     {id:'t5_gurney',kind:'gurney',x:5.6,z:-21.18,yaw:0}
@@ -70,7 +70,7 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'5f_dayroom_curtain',kind:'curtain',x:87.2,z:-6.02,yaw:Math.PI,wing:true}
   ],
   // Floors whose only hiding places are in the added rooms.
-  first_campus_1f:[{id:'1f_kitchen_locker',...cupboard('員工鐵櫃','enamel'),x:26.17,z:16.27,yaw:Math.PI}],
+  first_campus_1f:[{id:'1f_kitchen_locker',...cupboard('員工鐵櫃','enamel'),x:8.86,z:16.27,yaw:Math.PI}],
   first_campus_8f:[
     {id:'8f_hall_curtain',kind:'curtain',x:-9.28,z:-17.94,yaw:0,wing:true},
     {id:'8f_garden_shed',...cupboard('園藝工具櫃','green'),x:11.0,z:4.16,yaw:0}

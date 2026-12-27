@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {trough} from './Greenery.js';
-import {T,carton,clipboard,coatHung,linens,mug,papers,seating,sofa} from './FinishPieces.js';
+import {T,carton,clipboard,coatHung,door,linens,mug,papers,seating,sofa} from './FinishPieces.js';
 
 // What stands in the middle of each lift hall, in the hall's own coordinates:
 // the lift is at +Z, the way out at -Z. The way between the pillars stays clear.
@@ -139,6 +139,14 @@ function numeral(root,floor,color){
   inlay.rotation.set(-Math.PI/2,0,0);inlay.position.set(0,.006,.6);inlay.name='LiftHallNumeral_floor';inlay.receiveShadow=true;root.add(inlay);
 }
 
+/** Every floor has a door on the right of the lifts. On these two it is not for visitors, and it stays shut. */
+const STAFF={first_campus_2f:['護理站','員工出入',.20],first_campus_3f:['機房','',.11]};
+function shutDoor(zone,root,[title,sub,wall]){
+  const x=8-wall-.05,leaf=addModel(root,'lift-shut-door',door(0x5b6a63));leaf.name='LandingShutDoor';leaf.position.set(x,0,-.75);leaf.rotation.y=-Math.PI/2;leaf.updateWorldMatrix(true,false);
+  zone.colliders.push(new THREE.Box3().setFromObject(leaf));
+  const paper=document.createElement('canvas');paper.width=300;paper.height=130;const c=paper.getContext('2d');c.fillStyle='#17403b';c.fillRect(0,0,300,130);c.fillStyle='#ede4c6';c.textAlign='center';c.font=`bold ${sub?48:60}px sans-serif`;c.fillText(title,150,sub?62:86,280);if(sub){c.fillStyle='#d8c48f';c.font='30px sans-serif';c.fillText(sub,150,106,280);}
+  const map=new THREE.CanvasTexture(paper);map.colorSpace=THREE.SRGBColorSpace;const plate=new THREE.Mesh(new THREE.PlaneGeometry(.42,.182),new THREE.MeshStandardMaterial({map,roughness:.8}));plate.name='LandingShutPlate';plate.position.set(8-wall-.012,2.40,-.75);plate.rotation.y=-Math.PI/2;root.add(plate);
+}
 export function furnishLiftHall(zone,id,root){
   const plan=LAYOUT[id];if(!plan)return;
   const palette=id.startsWith('first')?first:second,campus=id.startsWith('first')?'first':'second';
@@ -181,5 +189,6 @@ export function furnishLiftHall(zone,id,root){
       shade.position.set(1.28,1.60,-.78);shade.name='LoungeLampShade';group.add(shade);
     }
   });
+  if(STAFF[id])shutDoor(zone,root,STAFF[id]);
   numeral(root,id.match(/_(\d)f/)[1],campus==='first'?'#2f5c54':'#6e3a2e');
 }

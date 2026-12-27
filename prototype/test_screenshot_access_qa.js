@@ -11,8 +11,8 @@ function walk(a,b){controller.teleport(...a);for(let i=0;i<180;i++)controller.mo
 let zone=router.loadZone('first_campus_1f');
 for(const [z,desk,name] of [[-4,'pharmacy','NightPharmacy'],[4,'clinic','OutpatientClinic']]){
  check(desk+' public entrance, a clear counter and nothing left to read on it',()=>{
-  assert(!controller.checkCollision(18,z));
-  for(const [id,x,dz] of [['opd-docket',21,-.58]]){
+  assert(!controller.checkCollision(15.5,z));
+  for(const [id,x,dz] of [['opd-docket',18.5,-.58]]){
    const record=zone.zoneGroup.getObjectByName(name).getObjectByName(id);
    assert(record,id);
    record.traverse(o=>assert(!zone.interactables.includes(o),id+' still asks to be read'));

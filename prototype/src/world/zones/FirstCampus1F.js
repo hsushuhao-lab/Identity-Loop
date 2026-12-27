@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { addStaff } from '../../art/NightWitnesses.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { artRoot, asset, storageCabinet, solid, monitor, wallTrim } from '../../art/ArtDetails.js';
-import { furnishOutpatients, waitingRowPitch } from '../../art/OutpatientHall.js';
+import { furnishOutpatients, waitingRowPitch, waitingRowsAt } from '../../art/OutpatientHall.js';
 import { furnishLobbyHall } from '../../art/LobbyHall.js';
 import { dressFirstReception } from '../../art/ReceptionEmergencyDecor.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
@@ -19,6 +19,8 @@ import { gameState } from '../../core/GameState.js';
 
 /** The guard's desk in the corner between the records room and the front doors, looking over the hall; behind it,
     on the wall, the panel that is not painted over quite well enough. */
+/** Where the hall ends and the pharmacy and the check-ups begin, and the outer wall behind them, as on every floor. */
+const HALL=15.5,EAST=23.5;
 const GUARD=Object.freeze({x:-11.6,z:-4.85,yaw:.73}),PANEL=Object.freeze({x:-13.0,z:-7.8,yaw:-Math.PI/2});
 
 export class FirstCampus1F {
@@ -38,29 +40,29 @@ export class FirstCampus1F {
     const lobbyHeight = 4.0; // Higher ceiling for public lobby
 
     // ==========================================
-    // 1. GRAND PUBLIC LOBBY FLOOR & CEILING (x: -16 to 18, z: -8 to 8)
+    // 1. GRAND PUBLIC LOBBY FLOOR & CEILING (x: -16 to HALL, z: -8 to 8)
     //    Straight ahead of the lifts, where the floors above have their box, a tree stands in the middle of the
     //    hall (LobbyHall.js), with nothing round it but its bench. To the east one waits.
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, 1, 0, 0, 34, 16, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, 1, lobbyHeight, 0, 34, 16);
+    this.gf.buildFloor(this.zoneGroup, this.walkables, (HALL-16)/2, 0, 0, HALL+16, 16, this.gf.materials.floorTile);
+    this.gf.buildCeiling(this.zoneGroup, (HALL-16)/2, lobbyHeight, 0, HALL+16, 16);
 
     // Two open 3.2 m bays lead to the outpatient wing.
-    this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, -6.8, 0.4, lobbyHeight, 2.4);
-    this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, 0.0, 0.4, lobbyHeight, 4.8);
-    this.gf.buildWall(this.zoneGroup, this.colliders, 18, lobbyHeight / 2, 6.8, 0.4, lobbyHeight, 2.4);
+    this.gf.buildWall(this.zoneGroup, this.colliders, HALL, lobbyHeight / 2, -6.8, 0.4, lobbyHeight, 2.4);
+    this.gf.buildWall(this.zoneGroup, this.colliders, HALL, lobbyHeight / 2, 0.0, 0.4, lobbyHeight, 4.8);
+    this.gf.buildWall(this.zoneGroup, this.colliders, HALL, lobbyHeight / 2, 6.8, 0.4, lobbyHeight, 2.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,-12.8,lobbyHeight/2,8,6.4,lobbyHeight,.4);
-    this.gf.buildWall(this.zoneGroup,this.colliders,5.8,lobbyHeight/2,8,24.4,lobbyHeight,.4);
+    this.gf.buildWall(this.zoneGroup,this.colliders,(HALL-6.4)/2,lobbyHeight/2,8,HALL+6.4,lobbyHeight,.4);
     this.gf.buildWall(this.zoneGroup,this.colliders,-8,3.6,8,3.2,.8,.4);  // North wall
 
     for(const z of [-4,4]){
-      this.gf.buildFloor(this.zoneGroup,this.walkables,22,0,z,8,7.8,this.gf.materials.floorTile);
-      this.gf.buildCeiling(this.zoneGroup,22,lobbyHeight,z,8,7.8);
-      this.gf.buildWall(this.zoneGroup,this.colliders,18,3.4,z,.4,1.2,3.2);
-      this.gf.buildWall(this.zoneGroup,this.colliders,26,2,z,.4,4,8);
-      this.gf.buildCeilingLight(this.zoneGroup,21.5,3.95,z,1.35,7,z<0?0xd4efe8:0xffdfb7);
+      this.gf.buildFloor(this.zoneGroup,this.walkables,HALL+4,0,z,8,7.8,this.gf.materials.floorTile);
+      this.gf.buildCeiling(this.zoneGroup,HALL+4,lobbyHeight,z,8,7.8);
+      this.gf.buildWall(this.zoneGroup,this.colliders,HALL,3.4,z,.4,1.2,3.2);
+      this.gf.buildWall(this.zoneGroup,this.colliders,EAST,2,z,.4,4,8);
+      this.gf.buildCeilingLight(this.zoneGroup,HALL+3.5,3.95,z,1.35,7,z<0?0xd4efe8:0xffdfb7);
     }
-    for(const z of [-7.9,0,7.9])this.gf.buildWall(this.zoneGroup,this.colliders,22,2,z,8,4,.25);
+    for(const z of [-7.9,0,7.9])this.gf.buildWall(this.zoneGroup,this.colliders,HALL+4,2,z,8,4,.25);
 
     // West wall with elevator / stairs core
     this.gf.buildWall(this.zoneGroup, this.colliders, -16, lobbyHeight / 2, 0, 0.4, lobbyHeight, 16);
@@ -79,8 +81,8 @@ export class FirstCampus1F {
     // South wall with main entrance (z = -8)
     // Left wall segment (x: -16 to -1)
     this.gf.buildWall(this.zoneGroup, this.colliders, -8.5, lobbyHeight / 2, -8, 15, lobbyHeight, 0.4);
-    // Right wall segment (x: 3 to 18)
-    this.gf.buildWall(this.zoneGroup, this.colliders, 10.5, lobbyHeight / 2, -8, 15, lobbyHeight, 0.4);
+    // Right wall segment (x: 3 to HALL)
+    this.gf.buildWall(this.zoneGroup, this.colliders, (HALL+3)/2, lobbyHeight / 2, -8, HALL-3, lobbyHeight, 0.4);
 
     // Main entrance doorway (x: -1 to 3, width 4m, height 3m, lintel: 3.0 to 4.0m)
     const mainEntranceDoorway = Doorway.build({
@@ -296,7 +298,7 @@ export class FirstCampus1F {
     // 3. PUBLIC WAITING LOUNGE (x: 8 to 16, z: -5 to 5)
     // ==========================================
     for (let row = -1; row <= 1; row++) {
-      CollisionFactory.addBox(this.colliders, 12.0, 0.35, row * waitingRowPitch, 5.5, 0.7, 0.7);
+      CollisionFactory.addBox(this.colliders, waitingRowsAt, 0.35, row * waitingRowPitch, 5.5, 0.7, 0.7);
     }
 
     // Lobby grand chandelier / ceiling fixtures
@@ -308,8 +310,8 @@ export class FirstCampus1F {
 
     const art = artRoot(this.zoneGroup, 'Lobby');
     dressFirstReception(this,art);
-    asset(art,'plant',[17.45,0,7.2]);
-    for(const [x,z,scale] of [[-3.0,-6.9,.65],[13.0,-7.2,.65],[14.2,-6.8,.7],[7.8,6.8,.7]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
+    asset(art,'plant',[HALL-.55,0,7.2]);
+    for(const [x,z,scale] of [[-3.0,-6.9,.65],[12.3,-7.42,.65]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
     for(const [i,x] of [-6.6,-2,3.95,9.45,13.6].entries()){
       const stand=new THREE.Group();stand.name=`Lobby_PublicInformationStand_${i+1}`;const z=[-6.65,-6.65,-7.5,-6.65,-4.95][i];stand.position.set(x,0,z);art.add(stand);CollisionFactory.addBox(this.colliders,x,.6,z,.40,1.2,.30);
       solid(stand,this.gf.materials.metal,[0,.60,0],[.045,1.20,.045]);
@@ -317,7 +319,7 @@ export class FirstCampus1F {
       solid(stand,this.gf.materials.lightWarm,[0,1.02,-.033],[.69,.42,.012]);
       solid(stand,this.gf.materials.metal,[0,.03,0],[.72,.06,.42]);
     }
-    for(const [x,title,subtitle] of [[-4,'失物招領','請本人簽全名'],[11,'候診區','聽見姓名再起身']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle,header:''});
+    for(const [x,title,subtitle] of [[-4,'失物招領','請本人簽全名'],[8.95,'候診區','聽見姓名再起身']])SignAnchor.buildWallPlaque({scene:art,x,y:2.35,z:7.76,rotationY:Math.PI,width:1.45,height:.48,code:'',title,subtitle,header:''});
     furnishOutpatients(this,art);
     furnishLobbyHall(this,art);
     this.volunteer=addStaff(this,['volunteer','楊阿姨','夜班志工',1.24,.92,0,0xbb573c]);

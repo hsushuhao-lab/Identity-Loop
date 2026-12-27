@@ -66,13 +66,13 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X1_LOST','desk',-2.9,7.53,P,{top:'book',find:'note_1f_lost',label:'翻開失物招領登記簿'}),
     p('X1_OPERATOR','desk',-15.53,3.1,H,{top:'recorder',find:'tape_1f_operator',label:'播放總機留言帶'}),
     p('X1_REPLY','wallbox',-15,8.18,0,{find:'work_1f_reply',label:'抽出信箱裡的報修回條'}),
-    p('X1_RADIO','drawers',19,7.51,P,{top:'radio',toggle:'radio',label:'櫃上的收音機',
+    p('X1_RADIO','drawers',16.5,7.51,P,{top:'radio',toggle:'radio',label:'櫃上的收音機',
       lines:'收到的是院內廣播。「二樓急診有一位不詳男，沒有家屬。認得他的人，請到檢傷櫃台。」沒有報名字，只報了號碼：0217。'}),
     p('X1_VENDING','vending',10.5,7.53,P),
-    p('X1_RAINCOAT','bench',15.25,-7.53,0),
+    p('X1_RAINCOAT','bench',13.05,-7.53,0),
     p('X1_COOLER','cooler',-2.25,15.62,P),
     p('X1_PLANTER','planter',-12.25,15.62,P),
-    p('X1_WET','wetsign',23.25,.4,0)
+    p('X1_WET','wetsign',20.75,.4,0)
   ],
   first_campus_8f:[
     p('X8_FILM','flatfile',-18,13.12,P,{puzzle:'filmcase',label:'攝影社底片櫃'}),

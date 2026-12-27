@@ -64,12 +64,12 @@ export function installPatrolGallery(root, materials) {
   const enamel = new THREE.MeshStandardMaterial({color:0x315950, roughness:.52});
   const brass = new THREE.MeshStandardMaterial({color:0xaf996f, metalness:.56, roughness:.43});
   // Wainscot dies into the existing walls; the public passage and door swings stay clear.
-  trim([19.96,.43,1.685],[7.86,.86,.024],enamel);
-  trim([19.96,.865,1.667],[7.86,.022,.04],brass);
-  trim([23.88,.43,0],[.024,.86,3.36],enamel);
-  trim([23.864,.865,0],[.04,.022,3.36],brass);
-  trim([19.94,.003,1.33],[7.85,.004,.045],enamel);
-  trim([23.73,.003,0],[.045,.004,2.70],enamel);
+  trim([19.71,.43,1.685],[7.36,.86,.024],enamel);
+  trim([19.71,.865,1.667],[7.36,.022,.04],brass);
+  trim([23.38,.43,0],[.024,.86,3.36],enamel);
+  trim([23.364,.865,0],[.04,.022,3.36],brass);
+  trim([19.69,.003,1.33],[7.35,.004,.045],enamel);
+  trim([23.23,.003,0],[.045,.004,2.70],enamel);
   // At 316 the player faces +Z. The east wing is to their left (+X).
   signFace(root, '316_PatrolDirection', [768, 160], [.89, .185], [1.25, 1.55, 2.27], Math.PI, ctx => {
     ctx.fillStyle = '#173d42'; ctx.fillRect(0, 0, 768, 160);
@@ -78,8 +78,8 @@ export function installPatrolGallery(root, materials) {
     ctx.fillStyle = '#fff2d6'; ctx.font = 'bold 58px sans-serif'; ctx.fillText('警衛查哨點', 145, 80);
     ctx.fillStyle = '#d8cfad'; ctx.font = '29px sans-serif'; ctx.fillText('東廊端　／　山景壁畫', 148, 130);
   });
-  trim([23.855, 1.72, 0], [.07, 1.58, 3.14], materials.metal);
-  const mural = signFace(root, 'PatrolRidgeMural', [1024, 512], [3.05, 1.5], [23.815, 1.72, 0], -Math.PI / 2, paintRidges);
+  trim([23.355, 1.72, 0], [.07, 1.58, 3.14], materials.metal);
+  const mural = signFace(root, 'PatrolRidgeMural', [1024, 512], [3.05, 1.5], [23.315, 1.72, 0], -Math.PI / 2, paintRidges);
   // The hospital's single lit window is visible in the glaze until the 21:17 return.
   let illustration, lateShift = false;
   const redrawMural = () => {
@@ -99,8 +99,8 @@ export function installPatrolGallery(root, materials) {
     redrawMural();
   }).catch(() => {});
   const lamp = new THREE.MeshStandardMaterial({color:0xffe6b2, emissive:0xffce87, emissiveIntensity:1.25});
-  trim([23.73,2.63,0],[.26,.08,2.94],brass);
-  trim([23.725,2.58,0],[.18,.018,2.82],lamp);
+  trim([23.23,2.63,0],[.26,.08,2.94],brass);
+  trim([23.225,2.58,0],[.18,.018,2.82],lamp);
   // A projecting enamel blade can be read along the corridor, before turning to the register.
   trim([19, 2.35, 1.35], [.075, .31, .64], materials.metal);
   signFace(root, 'PatrolStationBlade', [420, 200], [.61, .285], [18.955, 2.35, 1.35], -Math.PI / 2, ctx => {

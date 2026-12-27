@@ -100,10 +100,10 @@ const ROOMS={
     m.add(bowl,{id:'PRAYER_BOWL',label:'輕輕敲一下磬',long:5.2,hold:2,when:1.2,say:['聲音很長。沒有名字的那盞燈，晃了一下。','我站到聲音停。那盞燈還亮著。'],sound:(s,p)=>S.bellSound(s,p,523,4.6),play:t=>{lit(flame,swell(t,.9,1.6,3.4,5)*(.75+.25*Math.sin(t*9)));flame.position.x=3.7+.015*Math.sin(t*7)*swell(t,.9,1.6,3.4,5);}});
   },
   '1f_musalla'(w,m){
-    const rack=w.group.getObjectByName('Wing_ShoeRack'),pair=piece(w.group,'shoes',A.shoes,-1.2,0,16.95,P);
+    const rack=w.group.getObjectByName('Wing_ShoeRack'),pair=piece(w.group,'shoes',A.shoes,-18.55,0,8.93,P);
     m.add(rack,{id:'MUSALLA_SHOES',label:'把鞋脫下來，放上架',label2:'把鞋穿回去',long:2.2,hold:2.2,say:['我把鞋放上架。地毯比走廊暖，也安靜。','我把鞋穿好，把架子扶正。'],sound:(s,p)=>S.knockSound(s,p,[.9,1.0],120),
-      play:(t,n)=>{const on=n%2===1,u=n?ramp(t,.1,1.4):0,k=on?u:1-u;pair.visible=n>0&&(on||t<2.1);pair.position.set(-1.2-.18*k,.004+.378*k+.16*Math.sin(P*k),16.95-.51*k);}});
-    const basin=w.group.getObjectByName('Wing_FootBasin'),water=piece(w.group,'water',s=>{s.of('lamp');s.cylinder(0,-.24,0,.010,.007,.48,0x8fb0b2,0,0,8);s.of();},.28,.70,17.8);
+      play:(t,n)=>{const on=n%2===1,u=n?ramp(t,.1,1.4):0,k=on?u:1-u;pair.visible=n>0&&(on||t<2.1);pair.position.set(-18.55-.18*k,.004+.378*k+.16*Math.sin(P*k),8.93-.51*k);}});
+    const basin=w.group.getObjectByName('Wing_FootBasin'),water=piece(w.group,'water',s=>{s.of('lamp');s.cylinder(0,-.24,0,.010,.007,.48,0x8fb0b2,0,0,8);s.of();},-16.43,.70,9.0);
     m.add(basin,{id:'MUSALLA_WATER',label:'開水，把手洗乾淨',long:3.2,hold:1.4,say:['水是溫的。我把手洗乾淨，把水關緊。'],sound:(s,p)=>S.waterSound(s,p,{alone:true}),play:t=>{const k=swell(t,.05,.3,2.6,3);water.visible=k>.02;water.scale.set(k,Math.max(.02,ramp(t,.05,.3)),k);}});
   },
   '1f_records'(w,m){

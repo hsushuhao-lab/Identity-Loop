@@ -229,8 +229,8 @@ function services(zone,art){
     s.of('metal');s.cylinder(-.12,.20,.62,.028,.028,.38,steel);s.cylinder(-.12,.015,.62,.17,.19,.03,ink);s.of('cloth');s.rounded(-.12,.42,.62,.36,.075,.36,.03,0x46493a);
     papers(s,.36,.746,.05,.1);s.of('metal');s.lathe(.36,.746,-.2,[[.04,0],[.045,.11],[.042,.115]],steel,undefined,12);s.of();
   });
-  pressure.name='LobbyBloodPressure';pressure.position.set(17.28,0,1.62);pressure.rotation.y=-Math.PI/2;
-  block(zone,16.44,1.05,17.62,2.2,1.1);
+  pressure.name='LobbyBloodPressure';pressure.position.set(14.78,0,-6.72);pressure.rotation.y=-Math.PI/2;
+  block(zone,13.94,-7.29,15.12,-6.14,1.1);
 }
 
 function doorway(zone,art){
@@ -272,7 +272,7 @@ function floorLines(art){
     // Past the tree they go together, and part in the hall.
     run(0x9d4032,-7.8,7.7,-7.8,6.72,-2.56,6.72,-2.56,4.20,.1,4.20,.1,1.6,-.55,1.6,-.55,-5.1);
     run(0xc99d3f,-7.62,7.7,-7.62,6.90,-2.38,6.90,-2.38,4.38,.2,4.38);
-    run(0x3c7288,-7.44,7.7,-7.44,7.08,-2.92,7.08,-2.92,-3.35,8.9,-3.35,8.9,-3.9,17.6,-3.9);
+    run(0x3c7288,-7.44,7.7,-7.44,7.08,-2.92,7.08,-2.92,-3.35,8.9,-3.35,8.9,-3.9,15.1,-3.9);
     run(0x4f7a52,-7.26,7.7,-7.26,7.26,-2.74,7.26,-2.74,-3.17,9.08,-3.17,9.08,-3.72,11,-3.72,11,-7.7);
   });
   lines.name='LobbyGuideLines_floor';lines.receiveShadow=true;lines.castShadow=false;

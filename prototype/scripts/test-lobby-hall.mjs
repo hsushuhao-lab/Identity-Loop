@@ -19,12 +19,12 @@ while(todo.length){
   const [i,j]=todo.pop();if(reach.has(key(i,j))||!open(i*step,j*step))continue;
   reach.add(key(i,j));for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])todo.push([i+a,j+b]);
 }
-for(const [what,x,z] of [['front doors',1,-6.8],['window 1',4.6,4.4],['window 2',3,4.4],['window 3',1.4,4.4],['volunteer desk',1.2,-1.4],['guard',-9.9,-3.2],['behind the guard',-13,-6.5],['piano',-5.3,-4],['pharmacy',20.4,-4],['clinic',20.4,4],['wheelchairs',-9.0,-6.1],['tree bench',-6.2,1.4],['roster',6.8,-6.4],['kiosks',-1.3,4.5],['lost and found',-2.9,6.6],['fish',-14.2,5]])
+for(const [what,x,z] of [['front doors',1,-6.8],['window 1',4.6,4.4],['window 2',3,4.4],['window 3',1.4,4.4],['volunteer desk',1.2,-1.4],['guard',-9.9,-3.2],['behind the guard',-13,-6.5],['piano',-5.3,-4],['pharmacy',17.9,-4],['clinic',17.9,4],['wheelchairs',-9.0,-6.1],['tree bench',-6.2,1.4],['roster',6.8,-6.4],['kiosks',-1.3,4.5],['lost and found',-2.9,6.6],['fish',-14.2,5]])
   assert([[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>reach.has(key(Math.round(x/step)+a,Math.round(z/step)+b))),'cannot walk to the '+what);
 // The old hall had a bare floor 11 m across. No empty circle wider than 5.2 m may remain.
 let widest=0,where;
-for(let x=-15;x<=17;x+=.5)for(let z=-7;z<=7;z+=.5){
-  let room=Math.min(x+15.8,17.8-x,z+7.8,7.8-z);
+for(let x=-15;x<=14.5;x+=.5)for(let z=-7;z<=7;z+=.5){
+  let room=Math.min(x+15.8,15.3-x,z+7.8,7.8-z);
   for(const b of zone.colliders)if(b.max.y>.3&&b.min.y<1.6)room=Math.min(room,Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z)));
   if(room>widest){widest=room;where=[x,z];}
 }
@@ -37,10 +37,10 @@ for(const x of [0,1,2])for(const u of [-3.5,-2,0,2,3.5]){
   ray.set(eye,target.clone().sub(eye).normalize());ray.far=eye.distanceTo(target)-.1;
   assert.equal(ray.intersectObject(desk,true).length,0,'volunteer sign covers the hospital name');
 }
-// The shop, the prayer room behind it and the records room are entered on foot from the lift.
-for(const [what,x,z] of [['shop',14.8,9.4],['shop till',15.2,13.4],['shop shelves',12.1,10.4],['shop fridge',10.8,13.3],['prayer room',8,12.2],['altar',2.2,11.6],['unnamed lamp',3.7,10],['prayer book',7.2,9.2],['records room',-17,-6.4],['records desk',-18.4,-3.4],['records index',-17.95,-3.6],['records shelves',-22.3,-4.3]])
+// The shop, the kitchen, both prayer rooms, the consulting rooms and the records room are entered on foot from the lift.
+for(const [what,x,z] of [['shop',13.8,9.4],['shop till',13.4,13.4],['shop shelves',16.4,10.4],['shop fridge',17.7,15.2],['kitchen',1.8,11.2],['prayer room',-18.2,.4],['altar',-18.8,6.2],['unnamed lamp',-20.2,4.8],['prayer book',-20.6,1.2],['Muslim prayer room',-17,12],['consulting room 03',7.4,-13],['consulting room 05',12.6,-13],['records room',-17,-6.4],['records desk',-17.6,-3.2],['records index',-17.7,-4.6],['records shelves',-20.6,-4.4]])
   assert([[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>reach.has(key(Math.round(x/step)+a,Math.round(z/step)+b))),'cannot walk to the '+what);
-assert(![...reach].some(k=>{const [i,j]=k.split(',').map(v=>v*step);return i<-24.4||i>(j>8.4&&j<16.6?28.2:26)||j>(i>-8.6&&i<.6?22.2:i>17.9?16.6:16)||j<-8&&!(i>4.6&&i<12.8&&j>-18.9);}),'the player can stand outside the building'); // the consulting rooms lie north of the front wall, the kitchen east of the canteen, the Muslim prayer room behind the lifts
+assert(![...reach].some(k=>{const [i,j]=k.split(',').map(v=>v*step);return i<-22||i>23.5||j>16.8||j<-16||j<-8&&!(i>4.6&&i<15.4);}),'the player can stand outside the building'); // one outer wall, as on every floor of this campus; in front of it only the consulting rooms, beside the porch
 assert(!zone.wingConflicts?.length,'something stands in a new doorway: '+zone.wingConflicts);
 for(const id of ['1F_SHOP_TAB','1F_BLANK_LAMP','1F_PRAYER_BOOK','1F_RECORDS_INDEX'])assert(zone.interactables.some(o=>o.userData.id===id&&o.userData.pages.length===2),id);
 // No notice on the old walls is cut by a new doorway or its frame.
@@ -61,5 +61,5 @@ const tree=root.getObjectByName('LobbyTree').getWorldPosition(new THREE.Vector3(
 // The piano stands before the guard's desk, the timetable is out of the way of everybody who walks through.
 const post=zone.guardPostObject.getWorldPosition(new THREE.Vector3()),grand=root.getObjectByName('LobbyGrand').getWorldPosition(new THREE.Vector3());assert(post.distanceTo(grand)<5,'from the desk to the piano '+post.distanceTo(grand));
 const board=root.getObjectByName('LobbyRosterWall').getWorldPosition(new THREE.Vector3());assert(Math.abs(board.z+7.8)<.4,'the timetable stands against the wall');
-console.log(`PASS lobby: 12 fittings, 28 places reachable, widest bare floor ${(widest*2).toFixed(1)} m`);
+console.log(`PASS lobby: 12 fittings, 32 places reachable, widest bare floor ${(widest*2).toFixed(1)} m`);
 process.exit(0);

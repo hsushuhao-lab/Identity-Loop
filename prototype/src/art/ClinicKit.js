@@ -1,7 +1,7 @@
 // What stands in a doctor's room, drawn like the rest of the furniture (WingKit.js):
 // origin on the floor, front towards +Z, metres. Each speciality has the things only it has.
 import {C} from './WingKit.js';
-import {clipboard,linens,mug,papers} from './FinishPieces.js';
+import {clipboard,door,linens,mug,papers} from './FinishPieces.js';
 
 const {enamel,pale,cream,bone,oak,walnut,brass,steel,chrome,iron,dark,red,wine,blue,navy,linen,mustard,rubber,glass,white}=C;
 const Q=Math.PI/2,TAU=Math.PI*2,{sin,cos}=Math,rnd=n=>{const v=sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v);};
@@ -9,17 +9,7 @@ const castors=(s,points,r=.032)=>{for(const [x,z] of points){s.of('rubber');s.cy
 const star=(s,x,z,r=.24,n=5)=>{for(let i=0;i<n;i++){const a=i*TAU/n+.2;s.of('metal');s.tube([[x,.10,z],[x+sin(a)*r*.6,.085,z+cos(a)*r*.6],[x+sin(a)*r,.065,z+cos(a)*r]],.013,chrome,4);}castors(s,Array.from({length:n},(_,i)=>[x+sin(i*TAU/n+.2)*r,z+cos(i*TAU/n+.2)*r]),.026);};
 
 // ---- the door in the corridor ---------------------------------------------------------------
-/** A shut door: frame, leaf, a tall pane, lever, kick plate with years of shoes on it. */
-export const door=(tone=0x5c7069)=>s=>{
-  s.of('wood');for(const x of [-.535,.535])s.box(x,1.06,0,.09,2.12,.17,0x57432f);s.box(0,2.155,0,1.16,.09,.17,0x57432f);
-  s.of('paint');s.box(0,1.045,.022,.975,2.075,.045,tone);
-  s.of('wood');for(const x of [.115,.385])s.box(x,1.42,.05,.022,.98,.016,0x57432f);for(const y of [.925,1.915])s.box(.25,y,.05,.292,.022,.016,0x57432f);
-  s.of('metal');s.box(0,.155,.0465,.90,.25,.004,0x8b938d);for(const x of [-.43,.43])for(const y of [.05,.26])s.cylinder(x,y,.05,.006,.006,.004,iron,Q);
-  s.rounded(-.405,1.0,.05,.05,.21,.012,.005,chrome);s.tube([[-.405,1.035,.05],[-.405,1.035,.095],[-.30,1.032,.10]],.0095,chrome,8,.2);s.cylinder(-.405,.945,.058,.011,.011,.006,brass,Q);
-  s.tube([[-.25,2.0,.055],[-.05,2.03,.13],[.18,2.0,.055]],.009,steel,6);s.box(-.02,2.0,.062,.30,.055,.045,steel);
-  // Folder pocket for the next patient's papers, nothing in it.
-  s.of('plain');s.box(-.20,1.30,.056,.25,.18,.018,0x8d8f82);s.box(-.20,1.335,.067,.235,.13,.004,0x5d6660);s.of();
-};
+export {door};
 /** The same door standing open against the wall, seen from inside the room. Hinge at the origin. */
 export const openLeaf=(tone=0x5c7069)=>s=>{
   s.of('paint');s.box(.485,1.045,0,.97,2.075,.045,tone);s.of('wood');for(const f of [-1,1]){for(const x of [.60,.87])s.box(x,1.42,f*.028,.022,.98,.012,0x57432f);for(const y of [.925,1.915])s.box(.735,y,f*.028,.292,.022,.012,0x57432f);}

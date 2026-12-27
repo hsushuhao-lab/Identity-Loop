@@ -44,11 +44,11 @@ for(const id of [...Object.keys(CORE_ORIGINS).filter(id=>id!=='second_campus_std
   if(id==='first_campus_1f'){
     for(const name of ['BillingWindows','WaitingBoard','ClinicPrioritySeats'])assert(zone.zoneGroup.getObjectByName(name),name);
     sight(zone,'call:desk',[3,1.7,4]);
-    sight(zone,'call:bag',[9.9,1.7,-1.42]);
+    sight(zone,'call:bag',[9.3,1.7,-1.42]);
     for(const [z,key] of [[-4,'1F_PHARM_GATE'],[4,'1F_OPD_GATE']]){
-      const aisle=new THREE.Box3(new THREE.Vector3(15,.12,z-.6),new THREE.Vector3(21.7,1.9,z+.6));
+      const aisle=new THREE.Box3(new THREE.Vector3(12.5,.12,z-.6),new THREE.Vector3(19.2,1.9,z+.6));
       assert(!zone.colliders.some(box=>box.intersectsBox(aisle)),key+' blocked entrance');
-      assert(zone.walkables.some(floor=>new THREE.Box3().setFromObject(floor).expandByScalar(.001).containsPoint(new THREE.Vector3(21,0,z))),key+' floor');
+      assert(zone.walkables.some(floor=>new THREE.Box3().setFromObject(floor).expandByScalar(.001).containsPoint(new THREE.Vector3(18.5,0,z))),key+' floor');
       for(const id of [key,z<0?'CLINIC_RX':'CLINIC_CHART'])assert(!zone.interactables.some(o=>o.userData?.id===id),id+' tells another story');
     }
     const bag=zone.interactables.find(o=>o.userData?.id==='call:bag');

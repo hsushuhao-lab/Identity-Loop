@@ -112,29 +112,31 @@ const plant=(w,kind,seed,x,z,yaw,reach,k=1)=>{const root=new THREE.Group();root.
 
 // ---- first campus, ground floor: 02–05, off the lobby -----------------------------------------------------
 export function groundClinics(zone){
-  addWing(zone,{id:'1f_clinics',name:'門診診間',rect:[4.6,-18.9,12.8,-8.22],blind:{east:[-15.6,-10.6]},cells:[[9.52,-19,12.9,-8.1],[4.5,-13.58,9.52,-8.1],[4.5,-19,9.52,-13.58]],shared:['south'],point:[11.1,1.7,-12.2],dado:0x3f625b,
-    openings:[{axis:'x',at:-8,center:11.0,width:2.0}],sign:{title:'門診診間　02–05',width:2.1},casing:0x4a3b2c,
-    lamps:[{x:11.2,z:-12.6,color:0xdfe6cf,power:13,reach:8.5},{x:7.0,z:-10.7,color:0xf0dcb4,power:12,reach:6.5},{x:7.0,z:-16.2,color:0xe9dcbc,power:12,reach:6.5}],
+  // Drawn with the corridor to the east and the way in from the south; it lies along the front of the house, turned: the
+  // corridor behind the wall of the hall, both rooms on the outer wall with their windows, a shut door at either end.
+  addWing(zone,{id:'1f_clinics',name:'門診診間',turn:3,shift:[1.0,1.51],rect:[5.1,-18.9,12.8,-8.22],blind:{north:[11.2],south:[11.2]},cells:[[9.52,-19,12.9,-8.1],[5,-13.58,9.52,-8.1],[5,-19,9.52,-13.58]],shared:['east'],point:[11.1,1.7,-14.61],dado:0x3f625b,
+    openings:[{axis:'z',at:13.0,center:-14.61,width:2.0}],sign:{title:'門診診間　02–05',width:2.1},casing:0x4a3b2c,
+    lamps:[{x:11.2,z:-12.6,color:0xdfe6cf,power:13,reach:8.5},{x:7.2,z:-10.7,color:0xf0dcb4,power:12,reach:6.5},{x:7.2,z:-16.2,color:0xe9dcbc,power:12,reach:6.5}],
     // The lobby already has as many lamps as the shaders have places: these three are lent.
     borrow:['1f_prayer','1f_records','1f_records'],
-    tubes:[[11.2,-10.4],[11.2,-14.6],[7.0,-10.7,true],[7.0,-16.2,true]],
+    tubes:[[11.2,-10.4],[11.2,-17.0],[7.2,-10.7,true],[7.2,-16.2,true]],
     furnish(w){
-      const signs=signage(w);
-      w.wall(9.52,-18.9,9.52,-13.58,{gap:[-15.0,1.12]});w.wall(9.52,-13.58,9.52,-8.22,{gap:[-12.2,1.12]});w.wall(4.6,-13.58,9.44,-13.58);
+      const signs=signage(w),outside=(z,seed)=>{w.paper(nightPane(seed),1.5,1.05,5.122,1.78,z,H,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('sash-1.5-1.05',paneFrame(1.5,1.05),5.124,z,H,{y:1.78,solid:false});};
+      w.wall(9.52,-18.9,9.52,-13.58,{gap:[-15.0,1.12]});w.wall(9.52,-13.58,9.52,-8.22,{gap:[-12.2,1.12]});w.wall(5.1,-13.58,9.44,-13.58);
       // corridor
-      shut(w,signs,'02',12.8,-10.6,-H,0);shut(w,signs,'04',12.8,-15.6,-H,2);signs.room('03',9.60,-12.2,H,{side:.93});signs.room('05',9.60,-15.0,H,{side:-.93});
-      bench(w,3,12.44,-13.1,-H);bench(w,3,12.44,-17.75,-H);bench(w,2,9.96,-9.4,H);
-      plant(w,'dracaena',1,10.1,-18.4,0,[.4,.6,.4,.5],.92);addDispenser(w.group,zone,11.2,-18.89,0,{id:'1F_CLINICS'});
+      shut(w,signs,'02',11.2,-8.22,P,0);shut(w,signs,'04',11.2,-18.9,0,2);signs.room('03',9.60,-12.2,H,{side:.93});signs.room('05',9.60,-15.0,H,{side:-.93});
+      bench(w,3,12.44,-11.9,-H);bench(w,3,12.44,-17.4,-H);bench(w,2,9.96,-9.9,H);
+      plant(w,'dracaena',1,10.0,-18.45,0,[.4,.6,.4,.5],.92);addDispenser(w.group,zone,12.79,-9.9,-H,{id:'1F_CLINICS'});
       // 03 外科
-      leaf(w,9.42,-12.74,P+.12);
-      desk(w,5.05,-9.6,H,1);w.put('clinic-couch-green',D.couch(0x3f5a52),6.1,-13.12,0,{pad:0});w.put('clinic-screen',D.screen(),6.0,-11.85,.12,loose);
-      w.put('clinic-dressing',D.dressing,8.1,-13.18,0);w.put('clinic-standlamp',D.standLamp,7.75,-12.35,-H-.25,loose);w.put('clinic-steriliser',D.steriliser,9.08,-9.6,-H);
+      leaf(w,9.42,-12.74,P+.04);outside(-9.6,2);
+      desk(w,5.55,-9.6,H,1);w.put('clinic-couch-green',D.couch(0x3f5a52),6.55,-13.12,0,{pad:0});w.put('clinic-screen',D.screen(),6.45,-11.85,.12,loose);
+      w.put('clinic-dressing',D.dressing,8.35,-13.18,0);w.put('clinic-standlamp',D.standLamp,7.95,-12.35,-H-.25,loose);w.put('clinic-steriliser',D.steriliser,9.08,-9.6,-H);
       w.put('cabinet-glass-4',s=>K.cabinetGlass(s,4),7.9,-8.48,P);wallBasin(w,6.35,-8.22,P);w.put('clinic-bins',D.bins,8.95,-8.55,P);
-      lightBox(w,'VIEWER_03',4.65,1.62,-11.5,H);
+      lightBox(w,'VIEWER_03',5.15,1.62,-11.5,H);
       // 05 小兒科
-      leaf(w,9.42,-14.46,P-.10,0x8a7a4b);
-      desk(w,5.05,-17.3,H,2);w.put('clinic-babyscale',D.babyScale,6.55,-18.6);w.put('clinic-couch-blue',D.couch(0x44606a),6.0,-14.02,P);w.put('clinic-play',D.playCorner,7.85,-17.35,-.12,loose);w.solid(7.85,-17.35,.7,.7,.42);
-      w.put('clinic-toys',D.toyShelf,8.6,-18.66,0,{data:thing('XYLOPHONE_05','敲一下玩具木琴','xylophone')});w.put('clinic-giraffe',D.giraffe,9.425,-17.5,-H,{solid:false,name:'Wing_Giraffe'});wallBasin(w,4.6,-15.55,H);w.put('clinic-scale',D.heightScale,8.0,-13.92,P);
+      leaf(w,9.42,-14.46,P-.04,0x8a7a4b);outside(-17.3,4);
+      desk(w,5.55,-17.3,H,2);w.put('clinic-babyscale',D.babyScale,6.75,-18.6);w.put('clinic-couch-blue',D.couch(0x44606a),6.5,-14.02,P);w.put('clinic-play',D.playCorner,7.85,-17.35,-.12,loose);w.solid(7.85,-17.35,.7,.7,.42);
+      w.put('clinic-toys',D.toyShelf,8.6,-18.66,0,{data:thing('XYLOPHONE_05','敲一下玩具木琴','xylophone')});w.put('clinic-giraffe',D.giraffe,9.425,-17.5,-H,{solid:false,name:'Wing_Giraffe'});wallBasin(w,5.1,-15.55,H);w.put('clinic-scale',D.heightScale,8.3,-13.92,P);
       signs.done();
     }});
 }
