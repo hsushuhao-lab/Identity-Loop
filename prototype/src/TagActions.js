@@ -56,7 +56,9 @@ export function tagActions(runtime){
     if(!shown){await say(lines(YELLOW.ending));if(sayNine(manager))await say(lines(YELLOW.nine));}return '';
   }
   async function hang(manager){
-    const list=hangTags(manager);await happens('hang',list,{sound:soundManager});think(windowsLine(manager));
+    const first=!tagState(manager).hung.length,list=hangTags(manager);await happens('hang',list,{sound:soundManager});think(windowsLine(manager));
+    // What it is good for is said once, and stands on the last page of the lit windows.
+    if(first){await pause(3800);think(YELLOW.picture.safe);}
     // Where the lamps of the room are not told of it, the two last lines come at once.
     if(nineDue(manager)&&!room()?.acts?.ending){await pause(1600);sayNine(manager);await say(lines(YELLOW.nine));}
   }

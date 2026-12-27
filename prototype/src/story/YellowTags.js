@@ -27,7 +27,7 @@ export const YELLOW=F({
     library:'手寫資料不收。請送總務組印製。',machine:'說不出來的，先不要替他說。等十秒。',board:'我的',plug:'評鑑要拍照，線先拔掉。',
     cassette:'一院大廳　10/12　夜　評鑑後洗掉',collar:'無名，不洗。',red:'故障'}),
   garage:'地下車庫',
-  picture:F({label:'看看牆上的蠟筆畫',hang:'把黃牌子掛上去',windows:'看看亮著的窗戶',title:'亮著的窗戶',on:'亮了：{亮}。',off:'還暗著：{暗}。',
+  picture:F({label:'看看牆上的蠟筆畫',hang:'把黃牌子掛上去',windows:'看看亮著的窗戶',title:'亮著的窗戶',on:'亮了：{亮}。',off:'還暗著：{暗}。',safe:'亮著燈的樓層，那個穿白袍的人不會再自己找上來。',
     pages:F(['蠟筆畫的兩棟樓，中間一座橋。一層一扇窗，窗底下有鉤子。六樓她也畫了，沒有鉤子。',
       '只有地下車庫那一扇亮著，鉤子上掛著黃色的牌子。\n旁邊寫：「試過的掛回來，那一層就會亮。爸爸做的。」'])}),
   high:F({label:'按一下舊的開關',say:F(['開關裝得很高，跟我的額頭一樣高。按下去，沒有亮。','又按了一次。底下新裝的那個盒子，線頭露在外面。'])}),
@@ -195,6 +195,10 @@ export function hangTags(manager){
   const {pocket}=tagState(manager),now=NINE.filter(id=>pocket.includes(id));
   if(now.length)change(manager,s=>{s.hung.push(...now);});return now;
 }
+/** Whose window is lit has its lamps mended: the man in the white coat does not come up there on his own any more. Where the story itself calls for him he comes. */
+export function litFloor(manager,zoneId){
+  const item=STOPS.find(stop=>stop.zone===zoneId),s=tagState(manager);return !!item&&(item.id==='1f'?s.lit:s.hung.includes(item.id));
+}
 export function connectWires(manager){const s=tagState(manager);if(s.wired||s.windows<ENOUGH)return false;change(manager,t=>{t.wired=true;});return true;}
 /** The switch has gone down. */
 export function lightRoom(manager){if(!tagState(manager).wired||tagState(manager).lit)return false;change(manager,s=>{s.lit=true;});learn(manager,'1f');return true;}
@@ -262,7 +266,7 @@ export function windowsLine(manager){
 }
 export function windowPages(manager){
   const {hung}=tagState(manager),rows=STOPS.filter(item=>hung.includes(item.id)).map(item=>`${item.floor}：${item.tag.her}`),pages=[];
-  while(rows.length)pages.push(rows.splice(0,3).join('\n'));return pages;
+  while(rows.length)pages.push(rows.splice(0,3).join('\n'));if(pages.length)pages.push(YELLOW.picture.safe);return pages;
 }
 export const bookPages=manager=>[YELLOW.book.first,fatherCame(manager)?YELLOW.book.signed:YELLOW.book.empty];
 /** The book has been opened with his thumb in it: the row in the notebook has said what it had to. */

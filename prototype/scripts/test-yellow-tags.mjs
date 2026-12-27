@@ -90,7 +90,16 @@ const openBell=m=>m.recordEvidence({id:'route:M4:1',category:'route',milestone:'
   assert.deepEqual(T.bookPages(m)[1],YELLOW.book.empty);m.recordEvidence({id:'x17:named',category:'witness',milestone:'M1',visibleText:'x'});assert.equal(T.bookPages(m)[1],YELLOW.book.empty,'he comes to a lit room');assert.deepEqual(T.signOutLines(m),[]);
   assert(!carriedItems(m,game).some(i=>i.id==='yellow-tags'));for(const id of ['s1','2f','7f','3f'])finish(m,id);const item=carriedItems(m,game).find(i=>i.id==='yellow-tags');assert(item.optional);
   assert.deepEqual(itemPages(item,m,game),['2f','7f','3f'].map(id=>`${stopById(id).floor}｜${stopById(id).tag.her}`),'the three that came last');assert.equal(useHint({type:T.TAG_TYPE,id:'PLAY_PICTURE'},m,game),'用黃牌子');assert.equal(useHint({type:T.TAG_TYPE,id:'TAG_1F'},m,game),'');
-  assert.notEqual(memoryOf(m.runSave,'security')?.id,'wang-light');T.hangTags(m);assert(!carriedItems(m,game).some(i=>i.id==='yellow-tags'));assert.equal(T.windowPages(m).length,2);assert.match(T.windowPages(m)[0],/^一院 2F：.*\n一院 3F：.*\n一院 7F：/);
+  assert.notEqual(memoryOf(m.runSave,'security')?.id,'wang-light');T.hangTags(m);assert(!carriedItems(m,game).some(i=>i.id==='yellow-tags'));assert.equal(T.windowPages(m).length,3);assert.equal(T.windowPages(m).at(-1),YELLOW.picture.safe);
+  // What it is good for: on a floor whose window is lit the man in the white coat does not turn up on his own; on the others he does, and where the story calls for him too.
+  {const {StalkerEncounters}=await import('../src/story/StalkerEncounters.js');
+    for(const [zoneId,safe] of [['first_campus_2f',true],['first_campus_3f',true],['first_campus_7f',true],['second_campus_1f',true],['first_campus_4f',false],['first_campus_5f',false],['first_campus_1f',false],['skybridge',false]]){
+      const he=new StalkerEncounters({controller:{position:{x:0,y:1.7,z:0}},identityManager:m,audio:{},doc:null,random:()=>0});he.zoneId=zoneId;he.record().glimpsed=true;
+      he.eligible=id=>id==='hunt';assert.equal(he.pickScene(),safe?null:'hunt',zoneId);he.eligible=id=>id==='er_2f';assert.equal(he.pickScene(),'er_2f','the encounters of the story stay');
+      assert.equal(T.litFloor(m,zoneId),safe);
+    }
+  }
+  assert.match(T.windowPages(m)[0],/^一院 2F：.*\n一院 3F：.*\n一院 7F：/);
   const line=T.windowsLine(m);assert.equal(line,'亮了：地下車庫、一院 2F、3F、7F、二院 1F。還暗著：一院 4F、5F、8F、二院 2F、5F。');assert([...line].length<=62);
   T.connectWires(m);T.lightRoom(m);assert.equal(T.bookPages(m)[1],YELLOW.book.signed);assert.equal(T.signOutLines(m).length,2);assert.equal(tagLead('first_campus_1f',m),stopById('1f').signed);T.seeBook(m);assert.equal(tagLead('first_campus_1f',m),'');
   assert.equal(memoryOf(m.runSave,'security').text,YELLOW.guard);

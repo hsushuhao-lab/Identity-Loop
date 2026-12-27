@@ -10,6 +10,7 @@ import {shiftRound} from './CaseNotes.js';
 import {QUOTED,caughtLine,chaseLines,stalkerVoice} from './EndingScript.js';
 import {StalkerCues,DOORWAY_316} from './StalkerCues.js';
 import {StalkerProps} from './StalkerProps.js';
+import {litFloor} from './YellowTags.js';
 
 // When the other duty doctor walks the floor, what the player is told, and
 // what it costs to be caught. The figure and his decisions live in
@@ -289,7 +290,8 @@ export class StalkerEncounters{
     for(const id of ['ward_4f','er_2f','bridge','ward_5f']){
       if(this.eligible(id,STALKER_SCENES[id],progress,record))return id;
     }
-    if(this.eligible('hunt',STALKER_SCENES.hunt,progress,record)){
+    // On a floor whose lamps the player has seen to (YellowTags.js) he does not turn up on his own.
+    if(!litFloor(this.identityManager,this.zoneId)&&this.eligible('hunt',STALKER_SCENES.hunt,progress,record)){
       // He is not on every floor every time.
       if(this.random()<.45)return 'hunt';
       this.cooldown=between(STALKER_TIMING.afterMiss,this.random());
