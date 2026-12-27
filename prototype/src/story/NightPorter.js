@@ -16,7 +16,7 @@ export const porterStops={
  second_campus_std:{at:[69,6],name:'一張陪病證',
    opening:'「那人跟著我推了整趟車。到這裡，他說得回去，證上只准一個人過夜。」',
    ask:'問他另一個人呢',reply:'「我以為他說的是床上那個。可下車時，背後的腳步跟我一起停了。」'},
- first_campus_8f:{at:[-4,0],name:'跨院的車轍',
+ first_campus_8f:{at:[-7,-8.8],name:'跨院的車轍',
    opening:'「兩道輪痕，去的深，回的淺。交班簿怎麼說兩趟都是空車？」',
    ask:'問推床上有誰',reply:'「我只看見手腕。手環扣反了，名字貼著肉。那人一直用左手摸扣子。」'},
  phantom_6f:{at:[2,-2],name:'示範手環',
