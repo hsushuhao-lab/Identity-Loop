@@ -13,7 +13,7 @@ const {WORLD_SPAWNS}=await import('../src/world/shared/WorldRoutes.js');
 const {installHidingSpots}=await import('../src/art/HidingSpots.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js');
 
-const WANT={first_campus_1f:6,first_campus_2f:7,first_campus_3f:3,first_campus_4f:3,first_campus_5f:16,first_campus_7f:13,first_campus_8f:4,skybridge:1,second_campus_1f:4,second_campus_2f:2,
+const WANT={first_campus_1f:6,first_campus_2f:7,first_campus_3f:3,first_campus_4f:5,first_campus_5f:16,first_campus_7f:13,first_campus_8f:4,skybridge:1,second_campus_1f:4,second_campus_2f:2,
   second_campus_5f:1,phantom_6f:1,b1_dispatch_hub:2,b2_archive:1,ward_service_annex:1};
 const HIDING=['first_campus_1f','first_campus_2f','first_campus_3f','first_campus_4f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f','second_campus_5f'];
 const only=process.argv[2]?.split(',');

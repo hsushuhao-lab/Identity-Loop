@@ -23,12 +23,15 @@ export const HIDING_SPOTS=Object.freeze({
   first_campus_4f:[
     {id:'4f_locker',kind:'locker',x:-7.58,z:7.9,yaw:Math.PI/2},
     {id:'4f_gurney',kind:'gurney',x:-5,z:9.47,yaw:Math.PI},
-    {id:'4f_curtain',kind:'curtain',x:7.45,z:3.9,yaw:-Math.PI/2},
+    {id:'4f_curtain',kind:'curtain',x:7.45,z:3.82,yaw:-Math.PI/2},
     {id:'4f_locker_east',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
     {id:'4f_therapy_curtain',kind:'curtain',x:13.2,z:-8.75,yaw:0,wing:true},
     {id:'4f_pt_curtain',kind:'curtain',x:30.97,z:-5.45,yaw:-Math.PI/2,wing:true},
     {id:'4f_pt_locker',...cupboard('更衣櫃','enamel'),x:22.15,z:-.7,yaw:Math.PI/2},
-    {id:'4f_ot_cupboard',...cupboard('材料櫃','wood'),x:16.6,z:-9.75,yaw:Math.PI}
+    {id:'4f_ot_cupboard',...cupboard('材料櫃','wood'),x:16.6,z:-9.75,yaw:Math.PI},
+    {id:'4f_speech_cupboard',...cupboard('教具櫃','wood'),x:22.15,z:-16.45,yaw:Math.PI/2},
+    {id:'4f_pantry_aprons',...cupboard('圍裙櫃','enamel'),x:8.74,z:8.5,yaw:Math.PI/2},
+    {id:'4f_pantry_cupboard',...cupboard('碗盤櫃','green'),x:26.4,z:10.36,yaw:Math.PI}
   ],
   first_campus_2f:[
     {id:'2f_gurney',kind:'gurney',x:-.62,z:-12.2,yaw:-Math.PI/2},

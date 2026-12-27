@@ -16,6 +16,8 @@ import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
 import {eighthMoments} from './EighthRooms.js';
 import {emergencyMoments} from './EmergencyRooms.js';
+import {fridgeDoor} from './WardPantry.js';
+import {drawPerson,recorder,reel} from './SpeechRoom.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -148,6 +150,25 @@ const ROOMS={
     const tray=w.group.getObjectByName('Wing_SandTray');
     const figures=['0','2','1','7'].map((n,i)=>glow(w.group,'sand-'+n,96,144,c=>{c.lineCap='round';c.font='bold 124px serif';c.textAlign='center';c.fillStyle='rgba(74,58,34,.55)';c.fillText(n,50,116);c.fillStyle='rgba(58,44,24,.85)';c.fillText(n,48,113);c.textAlign='left';},.20,.30,14.2,.8335,-11.2+.36-i*.24,H,-H));
     m.add(tray,{id:'OT_SAND',label:'把練字的沙盤抹平',long:8,hold:4.4,when:3.0,say:['沙上自己凹出四個數字：0217。沒有人教他寫名字。','我抹平，它又寫了一次。寫到最後一筆，停很久。'],sound:(s,p)=>S.slideSound(s,p,.5),play:t=>figures.forEach((mesh,i)=>lit(mesh,swell(t,.9+i*.6,1.5+i*.6,6.2,7.8)))});
+  },
+  '4f_pantry'(w,m){
+    // The lift the meals come up in.
+    const panel=piece(w.group,'lift-panel',s=>{s.of('metal');s.box(0,0,0,.22,.52,.05,0x59645d);s.of('rubber');s.cylinder(0,-.16,.03,.034,.034,.02,0x1b201e,H);s.of('plain');for(let i=0;i<4;i++)s.box(0,-.05+i*.08,.027,.10,.06,.002,0x1b2422);s.of();},8.45,1.34,9.55,H);
+    const lamps=['1','2','3','4'].map((n,i)=>glow(w.group,'lift-'+n,64,40,c=>{c.fillStyle='#20120a';c.fillRect(0,0,64,40);c.fillStyle='#ffb45e';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(n,32,32);c.textAlign='left';},.10,.06,8.4795,1.29+i*.08,9.55,H));
+    m.add(panel,{id:'PANTRY_LIFT',label:'按一下送餐貨梯',long:7,hold:4.6,when:4.0,say:['燈從 1 走到 4，停住。門沒有開，裡面有碗在碰。','又上來一次。門縫飄出飯的味道。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3.8);S.bellSound(s,p,990,1.2);},play:t=>lamps.forEach((lamp,i)=>lit(lamp,i<3?swell(t,.3+i*1.1,.4+i*1.1,1.3+i*1.1,1.4+i*1.1):swell(t,3.6,3.7,6.2,6.8)))});
+    const door=piece(w.group,'fridge-door',fridgeDoor,19.20,.80,2.745);
+    m.add(door,{id:'PANTRY_FRIDGE',label:'打開員工冰箱',long:6.4,hold:3,when:1.6,say:['八個便當盒，七個有名條。沒有名字的那盒，摸起來還是溫的。','又打開一次。那一盒轉了個方向，像有人拿起來過。'],sound:(s,p)=>{S.glideSound(s,p);S.motorSound(s,p,4.2);},play:t=>{door.rotation.y=-1.75*(ramp(t,.1,1.3)-ramp(t,4.9,6.2));}});
+  },
+  '4f_speech'(w,m){
+    const machine=piece(w.group,'recorder',recorder,29.98,.746,-16.80),reels=[-.115,.115].map(x=>piece(machine,'reel',reel,x,.168,-.06));
+    const red=glow(w.group,'recording',48,48,c=>{const g=c.createRadialGradient(24,24,2,24,24,23);g?.addColorStop?.(0,'rgba(255,120,84,1)');g?.addColorStop?.(.4,'rgba(230,60,40,.8)');g?.addColorStop?.(1,'rgba(200,30,20,0)');c.fillStyle=g||'rgba(230,60,40,.7)';c.fillRect(0,0,48,48);},.05,.05,30.19,.930,-16.62,0,-H);
+    m.add(machine,{id:'SPEECH_TAPE',label:'按下錄音機',long:10,hold:4,when:4.4,say:['帶子裡有人慢慢唸：杯子、鑰匙、椅子。問到名字，沒有聲音。','又放一次。最後那一句換了：「你還沒有告訴我，你叫什麼。」'],sound:(s,p)=>{S.clickSound(s,p);S.staticSound(s,p,8.6);S.knockSound(s,p,[1.4,2.4,3.4],160);},
+      play:t=>{const run=ramp(t,.1,.7)*(1-ramp(t,8.9,9.6)),turn=t<=0||t>=10?0:2.2*t;for(const [i,r] of reels.entries())r.rotation.y=-turn*(i?1:.86);lit(red,run);}});
+    // The box the cards are kept in; the last one stands up by itself.
+    const box=piece(w.group,'card-box',s=>{s.of('wood');s.box(0,.012,0,.30,.016,.22,0x76543b);for(const e of [-1,1]){s.box(e*.146,.045,0,.010,.080,.22,0x8a6d4b);s.box(0,.045,e*.106,.30,.080,.010,0x8a6d4b);}s.of('plain');for(let i=0;i<14;i++)s.box(-.118+i*.018,.066,0,.004,.095+.006*(i%3),.176,i%5===4?0xb9a87e:0xe2dcc6,.10);s.of();},26.12,.515,-12.86,.35);
+    const card=piece(w.group,'card-stock',s=>{s.of('plain');s.box(0,0,0,.170,.221,.004,0xe0d8bd);s.of();},26.12,.60,-12.86),front=glow(card,'card-person',200,260,drawPerson,.166,.216,0,0,.0026);front.material.color.setHex(0xc9c2ae);
+    m.add(box,{id:'SPEECH_CARDS',label:'翻一翻那盒圖卡',long:7,hold:3.4,when:2.0,say:['杯子、鑰匙、鞋子，都有字。最後一張是一個人，底下空白。','又是那一張。臉畫得很仔細，沒有人寫過他叫什麼。'],sound:(s,p)=>S.pagesSound(s,p),
+      play:t=>{const u=ramp(t,.4,1.8)*(1-ramp(t,5.6,6.8));card.visible=u>.02;lit(front,u>.02?1:0);card.position.y=.60+.33*u;card.rotation.y=-H-P*2*(1-ramp(t,.4,2.0));}});
   },
   '2f_critical'(w,m){
     // The bed is empty and nothing is plugged into anybody. It counts all the same.
@@ -295,13 +316,6 @@ function isolation(w,m){
 // ---- places that are not wings ------------------------------------------------------------------------------
 const PLACES={
   ...foyerMoments({piece,glow,lit,ramp,swell}),
-  // The lift the meals come up in, beside the ward's pantry.
-  first_campus_4f(zone,m){
-    const root=new THREE.Group();root.name='RoomMoments_Lift';zone.zoneGroup.add(root);
-    const panel=piece(root,'lift-panel',s=>{s.of('metal');s.box(0,0,0,.22,.52,.05,0x59645d);s.of('rubber');s.cylinder(0,-.16,.03,.034,.034,.02,0x1b201e,H);s.of('plain');for(let i=0;i<4;i++)s.box(0,-.05+i*.08,.027,.10,.06,.002,0x1b2422);s.of();},8.45,1.34,9.55,H);
-    const lamps=['1','2','3','4'].map((n,i)=>glow(root,'lift-'+n,64,40,c=>{c.fillStyle='#20120a';c.fillRect(0,0,64,40);c.fillStyle='#ffb45e';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(n,32,32);c.textAlign='left';},.10,.06,8.4795,1.29+i*.08,9.55,H));
-    m.add(panel,{id:'PANTRY_LIFT',label:'按一下送餐貨梯',long:7,hold:4.6,when:4.0,say:['燈從 1 走到 4，停住。門沒有開，裡面有碗在碰。','又上來一次。門縫飄出飯的味道。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3.8);S.bellSound(s,p,990,1.2);},play:t=>lamps.forEach((lamp,i)=>lit(lamp,i<3?swell(t,.3+i*1.1,.4+i*1.1,1.3+i*1.1,1.4+i*1.1):swell(t,3.6,3.7,6.2,6.8)))});
-  },
   // The fan of the smoking room, on its cord.
   second_campus_2f(zone,m){
     const root=new THREE.Group();root.name='RoomMoments_Fan';zone.zoneGroup.add(root);const z=-4.28;

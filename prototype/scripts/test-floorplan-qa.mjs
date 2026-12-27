@@ -74,7 +74,17 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
     table:local(z.zoneGroup.getObjectByName(second?'NightFurnishing_Ward5F_FamilyTea':'NightFurnishing_Ward4F_ActivityTable').getWorldPosition(new THREE.Vector3()).toArray())
   };
   if(!second)firstWard=layout;
-  else check('Ward rooms, 32 beds, workstations, carts and activity table share local positions',()=>assert.deepEqual(layout,firstWard));
+  else{
+    // The rooms on the west side reach the outer wall, two metres further out in the first campus: doors, depth and the
+    // row of every bed are the same, and each bed stands as near its own wall. Everything else is in the same place.
+    const west=[0,1,2],isWest=b=>b[0]<-8,rest=l=>({...l,rooms:l.rooms.filter((_,i)=>!west.includes(i)),beds:l.beds.filter(b=>!isWest(b))});
+    check('Ward rooms, 32 beds, workstations, carts and activity table share local positions',()=>assert.deepEqual(rest(layout),rest(firstWard)));
+    check('Rooms x01 to x03 share doors, depth and rows of beds, up to the outer wall of either campus',()=>{
+      for(const i of west){const [[door,,a],[same,,b]]=[layout.rooms[i],firstWard.rooms[i]];assert.deepEqual(door,same);assert.deepEqual(a.slice(1),b.slice(1));assert.equal(a[0],-12);assert.equal(b[0],-14);}
+      const [a,b]=[layout.beds.filter(isWest),firstWard.beds.filter(isWest)];assert.equal(a.length,12);assert.deepEqual(a.map(p=>p[2]),b.map(p=>p[2]));
+      for(const [beds,edge] of [[a,-12],[b,-14]])for(const [x] of beds){const off=Math.min(x-edge,-8-x);assert(off>.8&&off<1.15,'bed '+x+' stands '+off+' m from its wall');}
+    });
+  }
   check(id+' exact nine V5 perimeter rooms',()=>assert.deepEqual(roomIds,Array.from({length:9},(_,i)=>String((second?500:400)+i+1))));
   check(id+(second?' exactly 36 ward beds':' exactly 32 first-campus ward beds'),()=>{
    assert.equal(z.bedAreas.length,second?36:32);

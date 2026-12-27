@@ -64,11 +64,9 @@ export function musalla(zone){
 
 // ---- first campus, fourth floor: on from the exercise room ------------------------------------------------
 export function therapyRooms(zone){
-  // Two rooms more and no lamp more: the families' side, at the other end of the floor, lends three.
-  const lights=[];zone.zoneGroup.traverse(o=>{if(o.name==='FamilyWingLamp')lights.push(o);});(zone.lenders??=[]).push({id:'4f_family',rect:[8.3,2,16.3,10.8],lights});
   addWing(zone,{id:'4f_pt',name:'物理治療室',parent:'4f_therapy',rect:[21.82,-9.2,31.4,1.78],shared:['west'],openings:[{axis:'z',at:21.72,center:-4.6,width:1.55}],
     sign:{title:'物理治療室',width:1.5},dado:0x4a6470,point:[23.2,1.7,-4.6],
-    lamps:[{x:24.8,z:-4.4,color:0xdfe8dc,power:15,reach:8.5},{x:29.0,z:-3.4,color:0xe9dfc2,power:14,reach:8}],borrow:['4f_family','4f_family'],tubes:[[24.8,-6.6],[24.8,-1.6],[29,-6.6],[29,-1.6]],
+    lamps:[{x:24.8,z:-4.4,color:0xdfe8dc,power:15,reach:8.5},{x:29.0,z:-3.4,color:0xe9dfc2,power:14,reach:8}],tubes:[[24.8,-6.6],[24.8,-1.6],[29,-6.6],[29,-1.6]],
     furnish(w){
       w.put('gait-mat',s=>A.walkway(s,6),24.55,-1.75,H,{solid:false,name:'Wing_GaitMat_floor'});w.solid(24.2,-4.9,.36,.16,1);
       w.put('traction-bed',A.tractionBed,30.6,-7.75);w.put('traction-bed',A.tractionBed,28.7,-7.75);w.put('curtain-pt',s=>K.curtain(s,1.9,2.4),29.65,-8.05,H,loose);
@@ -81,13 +79,13 @@ export function therapyRooms(zone){
     }});
   addWing(zone,{id:'4f_ot',name:'職能復健室',parent:'4f_therapy',rect:[12.4,-17.2,21.6,-9.42],shared:['south'],openings:[{axis:'x',at:-9.31,center:20.75,width:1.3}],
     sign:{title:'職能復健室',width:1.5},dado:0x6a6448,point:[20.4,1.7,-10.6],
-    lamps:[{x:17.2,z:-13.2,color:0xf3dfb6,power:25,reach:10}],borrow:['4f_family'],tubes:[[14.6,-13.2,true],[19.2,-13.2,true]],
+    lamps:[{x:17.2,z:-13.2,color:0xf3dfb6,power:25,reach:10}],borrow:['4f_pantry'],tubes:[[14.6,-13.2,true],[19.2,-13.2,true]],
     furnish(w){
       w.put('hand-table',A.handTable,17.3,-13.1,0,{name:'Wing_HandTable'});for(const [x,z,yaw] of [[16.7,-12.15,P],[17.9,-12.15,P],[16.7,-14.0,0],[17.9,-14.0,0]])w.put('chair-'+0x7a5a3a,s=>K.chair(s,0x7a5a3a),x,z,yaw,loose);
       w.put('sand-tray',A.sandTray,14.2,-11.2,H,{name:'Wing_SandTray'});w.put('stool',K.stool,15.05,-11.2,0,loose);w.put('loom',A.loom,12.8,-13.6,H);w.put('latch-board',A.latchBoard,12.5,-15.4,H);
       // A kitchen to learn to live in again.
       w.put('sink-unit',s=>K.sinkUnit(s),14.3,-16.92);w.put('kitchen-range',K.kitchenRange,16.0,-16.78);w.put('day-table-ot',K.dayTable,20.2,-15.4);w.put('armchair',s=>K.armchair(s),21.05,-15.4,-H);
-      w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),18.4,-16.98);w.put('stock-shelf',s=>K.stockShelf(s,1.5),21.36,-13.2,-H);w.put('plant-tall-monstera-3',K.plantTall('monstera',3),12.9,-9.95);
+      w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),18.4,-16.98);w.put('stock-shelf',s=>K.stockShelf(s,1.5),20.6,-16.95);w.put('plant-tall-monstera-3',K.plantTall('monstera',3),12.9,-9.95);
       w.paper(board('今天做得到的事','扣一顆釦子\n寫自己的名字','#6a5a34'),.76,.36,12.42,1.70,-11.2,H);
     }});
 }

@@ -507,6 +507,8 @@ function furnishBedWalls(zone){
     root.position.set(alongX?(x1+x2)/2:(inward>0?x1+.11:x2-.11),0,alongX?(inward>0?z1+.11:z2-.11):(z1+z2)/2);
     // On an outer wall the middle belongs to the window (WardComfort.js).
     if(alongX&&inward>0)root.position.x-=1.42;
+    // The rooms two metres wider have a cupboard or a basin there; the rack is over the couch (WardComfort.js).
+    if(!alongX&&x2-x1>5.5){root.position.set((x1+x2)/2,0,z2-.11);root.rotation.y=Math.PI;}
     root.name='NightFurnishing_BedRack_'+room.id;root.userData.furnishingKind='bedside';
     const variant=Number(room.id)%3;
     addModel(root,'bedside'+variant,s=>bedsideRack(s,variant));zone.zoneGroup.add(root);
