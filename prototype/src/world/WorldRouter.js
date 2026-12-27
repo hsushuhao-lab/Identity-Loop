@@ -370,7 +370,7 @@ export class WorldRouter {
         else if (f === 2) label = '2F 急診';
         else if (f === 3) label = '3F 醫師行政區';
         else if (f === 4) label = '4F 病房';
-        else if (f === 5) label = '5F 手術室・加護病房・洗腎室';
+        else if (f === 5) label = '5F 手術・加護・洗腎';
         else if (f === 7) label = '7F 老人安養中心';
         else if (f === 8) label = '8F 院史展天橋';
       } else {

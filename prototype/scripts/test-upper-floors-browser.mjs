@@ -30,7 +30,7 @@ try{
     if(!start.startsWith('first')){await page.evaluate(()=>window.__storyQA.enter('first_campus_1f','first_1f_lift'));}
     await free();await use((await page.evaluate(()=>window.__storyQA.worldRouter.activeZoneId))+'_elevator');await page.locator('button[data-floor="first_campus_7f"]').waitFor();
     assert.equal(await page.locator('button[data-floor*="6f"]').count(),0);
-    assert.match(await page.locator('button[data-floor="first_campus_5f"]').innerText(),/5F[\s\S]*手術室・加護病房・洗腎室/);assert.match(await page.locator('button[data-floor="first_campus_7f"]').innerText(),/7F[\s\S]*老人安養中心/);await page.screenshot({path:`${out}/lift-${mobile?'phone':'desk'}.png`});await page.keyboard.press('Escape');
+    assert.match(await page.locator('button[data-floor="first_campus_5f"]').innerText(),/5F[\s\S]*手術・加護・洗腎/);assert.match(await page.locator('button[data-floor="first_campus_7f"]').innerText(),/7F[\s\S]*老人安養中心/);await page.screenshot({path:`${out}/lift-${mobile?'phone':'desk'}.png`});await page.keyboard.press('Escape');
     await lift('first_campus_5f');await page.screenshot({path:`${out}/five-${mobile?'phone':'desk'}.png`});
     // Gate, then one door to each department: shut until it is pressed, and one can walk through afterwards.
     const shutAt=(x,z)=>page.evaluate(([x,z])=>window.__storyQA.controller.checkCollision(x,z),[x,z]);

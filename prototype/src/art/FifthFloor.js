@@ -170,9 +170,13 @@ export function fifthFloor(zone){
 
   // ---- the cross corridor and the way behind --------------------------------------------------------------------
   stand(zone,'floor-lines-5',s=>{
-    s.of('paint');s.box(-3.45,.004,1.28,6.7,.003,.10,GREEN);s.box(-.10,.004,1.62,.10,.003,.78,GREEN);s.box(.06,.004,1.05,.10,.003,1.9,BLUE);s.box(5.0,.004,1.28,9.56,.003,.10,OCHRE);s.box(.22,.004,1.62,.10,.003,.78,OCHRE);s.box(9.73,.004,.72,.10,.003,1.2,OCHRE);s.of();
+    s.of('paint');// Side by side out of the lift hall and through the gate; there they part.
+    s.box(-3.51,.004,.80,6.62,.003,.12,0x4f8f6c);s.box(-.26,.006,3.05,.12,.003,4.62,0x4f8f6c);s.box(0,.006,2.72,.12,.003,5.28,0x4a86a6);s.box(5.0,.004,1.28,9.6,.003,.12,0xb58f3c);s.box(.26,.006,3.29,.12,.003,4.14,0xb58f3c);s.box(9.74,.004,.72,.12,.003,1.2,0xb58f3c);s.of();
   },0,0,0,{solid:false,name:'Upper_Lines_floor'});
   hang(zone,arrow('手術室','#3f5c4d',true),1.12,.26,-4.1,2.16,.125);hang(zone,arrow('洗腎室','#6a552c'),1.12,.26,7.0,2.16,.125);
+  // Beside the gate, before it is opened: three names in the colours of the three lines.
+  stand(zone,'department-board',s=>{s.of('metal');s.rounded(0,0,-.012,1.74,1.13,.03,.010,0x2c3532);for(const y of [-.575,.575])s.box(0,y,.004,1.78,.028,.05,0xa18452);s.of();},-3.62,2.142,0,{y:1.86,solid:false});
+  for(const [i,[name,ink,to]] of [['手術室','#3f6b55','左轉'],['加護病房','#3b6680','直走'],['洗腎室','#8a6a2c','右轉']].entries())hang(zone,words(640,136,c=>{c.fillStyle=ink;c.fillRect(0,0,640,136);c.fillStyle='#efe6cb';c.textBaseline='middle';c.font='bold 76px sans-serif';c.fillText(name,30,72,390);c.font='bold 44px sans-serif';c.textAlign='right';c.fillText(['←　','↑　','→　'][i]+to,612,72);c.textAlign='left';}),1.64,.345,-3.62,2.222-i*.362,2.162,0,{name:'Upper_DepartmentPlate'});
   stand(zone,'family-ledge',s=>I.familyLedge(s,2.6),4.2,.11);
   hang(zone,words(400,520,c=>{aged(c,400,520,'#d8d2b8');c.fillStyle='#2c4a58';c.fillRect(0,0,400,78);pen(c,'探病須知',200,54,40,'#ede4c6',{align:'center'});for(let i=0;i<5;i++){pen(c,['一','二','三','四','五'][i],30,136+i*62,26,'#2b3a4a');c.fillStyle='#5f6a62';c.fillRect(70,124+i*62,290-(i*47)%90,5);c.fillRect(70,142+i*62,210-(i*31)%80,4);}c.strokeStyle='#8d3b30';c.lineWidth=5;c.strokeRect(238,430,130,58);pen(c,'無家屬',303,470,34,'#8d3b30',{align:'center'});}),.56,.73,1.92,1.52,.125,0,{name:'Upper_VisitRules',data:read('visit')});
   stand(zone,'row-lobby-5',seat(3,OCHRE),11.0,1.52,P);stand(zone,'plant-lobby-5',K.plantTall('money',4),11.42,.62);

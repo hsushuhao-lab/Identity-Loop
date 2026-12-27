@@ -164,7 +164,7 @@ export function dressLanding(zone,id){
       });
       board.position.set(3.24,1.786,-3.746);
       face(board,printed(768,386,c=>{
-        const heading=zone.wardDoor?'病房探視須知':id.endsWith('1f')?'夜間門診公告':id.endsWith('2f')?'急診陪病須知':'院內公佈欄';
+        const heading=id==='first_campus_5f'?'手術・探病須知':zone.wardDoor?'病房探視須知':id.endsWith('1f')?'夜間門診公告':id.endsWith('2f')?'急診陪病須知':'院內公佈欄';
         c.font='bold 37px serif';c.fillStyle='#d7cdab';c.fillText(heading,38,48);
         c.fillStyle='#afa477';c.fillRect(37,65,697,2);
         for(const [i,title] of ['值班簽全名','借鑰匙要書面','不詳者協尋'].entries()){
