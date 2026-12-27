@@ -1,6 +1,7 @@
-// The outpatient corridors: numbered consulting rooms on both sides, a lamp with the last
-// number called over each door, benches. Some doors stand open. The rooms are ordinary wings
-// (world/shared/FloorWings.js); what is in them is drawn in ClinicKit.js and WingKit.js.
+// The numbered consulting rooms: a lamp with the last number called over each door, a plate beside it. On the ground
+// floor they lie on both sides of a corridor and some doors are shut; on the second floor there are four in a row along the
+// outer wall, each with its door to the hall. The rooms are ordinary wings (world/shared/FloorWings.js); what is in them is
+// drawn in ClinicKit.js and WingKit.js.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {addWing} from '../world/shared/FloorWings.js';
@@ -10,12 +11,13 @@ import * as K from './WingKit.js';
 import * as D from './ClinicKit.js';
 import {addPotted} from './Greenery.js';
 import {addDispenser} from './WaterDispensers.js';
+import {nightPane,paneFrame} from './UpperParts.js';
 
 const H=Math.PI/2,P=Math.PI,loose={solid:false};
 /** Every consulting room there is, in the order of the numbers. queue: the number still on its lamp. */
 export const CLINICS=Object.freeze([
   ['1f','02','內科','024'],['1f','03','外科','011'],['1f','04','骨科','--'],['1f','05','小兒科','009'],
-  ['2f','203','耳鼻喉科','016'],['2f','204','皮膚科','--'],['2f','205','牙科','007'],['2f','206','泌尿科','013'],['2f','207','婦產科','--'],['2f','208','身心科','017']
+  ['2f','201','家庭醫學科','037'],['2f','202','眼科','038'],['2f','203','耳鼻喉科','016'],['2f','205','牙科','007']
 ].map(([floor,number,name,queue])=>Object.freeze({floor,number,name,queue})));
 
 // ---- one printed sheet for all plates, numbers and panes -------------------------------------------
@@ -28,7 +30,7 @@ function atlas(){
     CLINICS.forEach(({number,name},i)=>{
       const [x,y,w,h]=cell.plate(i);c.fillStyle='#17403b';c.fillRect(x,y,w,h);c.fillStyle='#d8d0b2';c.fillRect(x+4,y+4,w-8,h-8);
       c.fillStyle='#1d4a44';c.fillRect(x+4,y+4,84,h-8);c.fillStyle='#efe6c8';c.textAlign='center';c.font=`bold ${number.length>2?40:50}px sans-serif`;c.fillText(number,x+46,y+h/2+2,78);
-      c.fillStyle='#243b36';c.font='bold 42px sans-serif';c.fillText(name,x+171,y+h/2+2,156);
+      c.fillStyle='#243b36';c.font=`bold ${name.length>4?34:42}px sans-serif`;c.fillText(name,x+171,y+h/2+2,156);
       c.fillStyle='rgba(90,66,40,.25)';for(let k=0;k<9;k++)c.fillRect(x+((k*61+i*37)%240),y+((k*29+i*13)%92),3+k%4,2);
     });
     CLINICS.forEach(({queue},i)=>{
@@ -136,28 +138,56 @@ export function groundClinics(zone){
       signs.done();
     }});
 }
-// ---- first campus, second floor: 203–208, on from 201 and 202 --------------------------------------------------
+// ---- first campus, second floor: 201, 202, 203 and 205 along the west side of the hall ------------------------------
+/** Where the doors are: x of the wall towards the hall, z of each. Four rooms on the outer wall, where the ward two floors
+    higher has 401 to 403. */
+export const HALL_DOORS=Object.freeze({x:-16,west:-21.89,rooms:Object.freeze({201:1.2,202:-3.35,203:-7.85,205:-12.3}),walls:Object.freeze([-1.1,-5.6,-10.1])});
+const chart=(w,h,lines)=>printed(w,h,c=>{
+  c.fillStyle='#efe9d2';c.fillRect(0,0,w,h);c.fillStyle='#203837';
+  lines.forEach((size,row)=>{const n=Math.min(row+1,5),y=[62,146,214,270,316,352,382][row];for(let i=0;i<n;i++){c.save();c.translate(w/2+(i-(n-1)/2)*size*1.7,y);c.rotate((i*7+row*3+i*row)*Math.PI/2);c.fillRect(-size/2,-size/2,size/5,size);for(const t of [-.5,-.1,.3])c.fillRect(-size/2,size*t,size,size/5);c.restore();}});
+  c.textAlign='center';c.fillStyle='#165959';c.font='bold 22px sans-serif';c.fillText('遠 距 視 力 表',w/2,h-52,w-20);c.fillStyle='#803e32';c.font='bold 16px sans-serif';c.fillText('青嶺醫療中心　／　眼科',w/2,h-24,w-20);
+});
+const ask=()=>printed(384,512,c=>{
+  c.fillStyle='#f0e8cf';c.fillRect(0,0,384,512);c.fillStyle='#165959';c.fillRect(0,0,384,82);c.textAlign='center';c.font='bold 38px sans-serif';c.fillStyle='#fff7e5';c.fillText('看 診 核 對',192,55);
+  c.fillStyle='#165959';c.font='bold 62px sans-serif';c.fillText('請本人',192,212);c.fillText('說出姓名',192,296);c.font='bold 27px sans-serif';c.fillText('家屬代答不算核對',192,378);c.fillStyle='#803e32';c.font='bold 23px sans-serif';c.fillText('問不出姓名，請再問一次',192,476);
+});
+const nightWindow=(w,z,seed,wide=1.5,tall=1.05)=>{const {west:x}=HALL_DOORS;w.paper(nightPane(seed),wide,tall,x+.022,1.78,z,H,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put(`sash-${wide}-${tall}`,paneFrame(wide,tall),x+.024,z,H,{y:1.78,solid:false});};
 export function upperClinics(zone){
-  addWing(zone,{id:'2f_clinics',name:'門診西側',shift:[-4,-2],rect:[-36.8,-7.3,-24.24,1.0],blind:{south:[-34.4,-30.6,-26.6],west:[-.55]},cells:[[-36.9,-2.18,-24.1,1.1],[-30.48,-7.4,-24.1,-2.18],[-36.9,-7.4,-30.48,-2.18]],point:[-29.4,1.7,-.5],dado:0x3f625b,
-    openings:[{axis:'z',at:-24,center:-.80,width:1.8}],sign:{title:'門診　203–208',width:1.75},casing:0x4a3b2c,
-    lamps:[{x:-29.6,z:-.5,color:0xd8e4d4,power:13,reach:9},{x:-27.3,z:-4.8,color:0xe6dfc6,power:12,reach:6.5},{x:-33.7,z:-4.8,color:0xcfe0dc,power:12,reach:6.5}],
-    tubes:[[-27.0,-.5,true],[-33.4,-.5,true],[-27.3,-4.8],[-33.7,-4.8]],
+  const {x,west,rooms,walls}=HALL_DOORS,door=n=>({axis:'z',at:x,center:rooms[n],width:1.3});
+  addWing(zone,{id:'2f_clinics',name:'門診 201–203',rect:[west,walls[2]+.08,-16.11,3.39],shared:['east'],openings:[door(201),door(202),door(203)],point:[-17.2,1.7,1.2],dado:0x3f625b,casing:0x4a3b2c,
+    cells:[[-22,walls[0],-15.9,3.5],[-22,walls[1],-15.9,walls[0]],[-22,walls[2],-15.9,walls[1]]],
+    lamps:[{x:-19,z:1.2,color:0xe8e0c6,power:12,reach:6.6},{x:-18.6,z:-3.3,color:0xd3e2dc,power:10,reach:6.2},{x:-19,z:-7.9,color:0xe6dfc6,power:12,reach:6.6}],
+    tubes:[[-19,1.2],[-19,-7.9]],
     furnish(w){
-      const signs=signage(w);
-      w.wall(-30.48,-2.18,-24.24,-2.18,{gap:[-29.4,1.12]});w.wall(-36.8,-2.18,-30.48,-2.18,{gap:[-31.6,1.12]});w.wall(-30.48,-7.3,-30.48,-2.26);
-      signs.room('203',-29.4,-2.10,0,{side:.93});signs.room('205',-31.6,-2.10,0,{side:-.93});
-      shut(w,signs,'204',-26.6,1.0,P,2);shut(w,signs,'206',-30.6,1.0,P,3);shut(w,signs,'208',-34.4,1.0,P,1);shut(w,signs,'207',-36.8,-.55,H,2);
-      bench(w,3,-28.6,.64,P);bench(w,3,-32.5,.64,P);bench(w,2,-34.4,-1.74,0);
-      plant(w,'money',2,-36.4,-1.7,0,[.3,.6,.3,.6],.9);addDispenser(w.group,zone,-25.6,-2.09,0,{id:'2F_CLINICS'});
+      const signs=signage(w),place=(n,side)=>signs.room(String(n),x+.11,rooms[n],H,{side});
+      for(const z of walls.slice(0,2))w.wall(west,z,-16.11,z);
+      place(201,1.03);place(202,-1.03);place(203,1.03);
+      // 201 家庭醫學科
+      leaf(w,-16.15,rooms[201]-.63,P+.04);nightWindow(w,1.75,3);
+      desk(w,-21.44,2.05,H,1);w.put('clinic-couch-green',D.couch(0x3f5a52),-18.75,3.0,P,{pad:0});w.put('clinic-scale',D.heightScale,-21.35,-.62,.35);
+      wallBasin(w,-17.7,-1.02,0);w.put('clinic-bins',D.bins,-18.55,-.80,0);w.put('cabinet-glass-4',s=>K.cabinetGlass(s,4),-19.85,-.76);
+      w.paper(ask(),.60,.80,-20.75,1.66,3.375,P,{name:'WingPaper_Ask'});
+      // 202 眼科: read from the yellow line by the door, the chart hangs at the far wall
+      leaf(w,-16.15,rooms[202]+.63,P-.04);
+      w.put('clinic-chart',D.chartBox(),west+.05,-3.35,H,{y:1.80,solid:false,name:'Wing_ChartBox'});w.paper(chart(260,460,[62,42,30,22,16,12,9]),.56,.99,west+.104,1.80,-3.35,H,{glow:true,name:'Wing_EyeChart'}).material.color.setHex(0xb9b49e);
+      w.put('five-metres',s=>{s.of('plain');s.box(0,.004,0,.06,.004,1.5,0xb0913c);s.of();},-16.95,-3.35,0,{solid:false,name:'Wing_FiveMetres_floor'});
+      w.put('clinic-slit',D.slitLamp,-19.9,-4.62,-H);w.put('patient-stool-blue',D.patientStool(0x44606a),-20.72,-4.62,0,loose);w.put('patient-stool',D.patientStool(),-19.12,-4.50,0,loose);
+      desk(w,-21.44,-1.98,H,3,0);w.put('clinic-lenses',D.lensCase,-19.2,-1.42,0);w.put('cabinet-glass-7',s=>K.cabinetGlass(s,7),-17.85,-1.46);
+      plant(w,'money',2,-21.5,-5.1,0,[.3,.5,.3,.3],.9);
       // 203 耳鼻喉科
-      leaf(w,-29.94,-2.28,H-.12,0x5a6470);
-      w.put('clinic-ent-chair',D.entChair,-26.7,-4.9,.35);w.put('clinic-ent-unit',D.entUnit,-25.35,-5.1,-H+.1,{data:thing('FORK_203','敲一下盤子上的音叉','fork')});w.put('patient-stool-blue',D.patientStool(0x44606a),-26.35,-3.85,0,loose);
-      desk(w,-24.70,-3.1,-H,3,0);w.put('cabinet-glass-7',s=>K.cabinetGlass(s,7),-28.9,-7.02);w.put('clinic-ear-table',s=>K.steelTable(s,.8,.45,.80),-27.55,-7.0);w.put('clinic-ear',D.earModel,-27.55,-7.0,.25,{y:.80,solid:false});
-      wallBasin(w,-30.40,-5.0,H);w.put('clinic-bins',D.bins,-30.18,-6.6,H);lightBox(w,'VIEWER_203',-25.7,1.62,-7.25,0);
-      // 205 牙科
-      leaf(w,-31.06,-2.28,H+.12,0x5a6470);
-      w.put('clinic-dental',D.dentalChair,-33.9,-4.7,-.42,{data:thing('CHAIR_205','踩一下治療椅的踏板','chair')});w.put('patient-stool-dent',D.patientStool(0x47645f),-32.95,-5.4,0,loose);w.put('clinic-casts',D.casts,-32.4,-7.07);
-      w.put('cabinet-glass-2',s=>K.cabinetGlass(s,2),-34.3,-7.02);desk(w,-36.36,-3.6,H,1,0);wallBasin(w,-36.8,-5.6,H);w.put('clinic-bins',D.bins,-31.0,-6.4,-H);w.put('trolley',K.trolley,-31.0,-5.0,-H);
+      leaf(w,-16.15,rooms[203]-.63,P+.04,0x5a6470);nightWindow(w,-7.85,5);
+      w.put('clinic-ent-chair',D.entChair,-19.35,-8.35,H-.35);w.put('clinic-ent-unit',D.entUnit,-19.55,-9.72,0,{data:thing('FORK_203','敲一下盤子上的音叉','fork')});w.put('patient-stool-blue',D.patientStool(0x44606a),-18.35,-8.75,0,loose);
+      desk(w,-21.44,-6.55,H,3,0);w.put('cabinet-glass-7',s=>K.cabinetGlass(s,7),-19.6,-5.96,P);w.put('clinic-ear-table',s=>K.steelTable(s,.8,.45,.80),-21.05,-9.72);w.put('clinic-ear',D.earModel,-21.05,-9.72,.25,{y:.80,solid:false});
+      wallBasin(w,-17.9,-5.68,P);w.put('clinic-bins',D.bins,-17.1,-9.72);lightBox(w,'VIEWER_203',-17.9,1.62,-10.02,0);
+      signs.done();
+    }});
+  addWing(zone,{id:'2f_dental',name:'門診 205',rect:[west,-14.39,-16.11,walls[2]-.08],shared:['east'],openings:[door(205)],point:[-17.2,1.7,-12.3],dado:0x3f625b,casing:0x4a3b2c,
+    lamps:[{x:-19.2,z:-12.3,color:0xcfe0dc,power:12,reach:6.6}],borrow:['2f_critical'],tubes:[[-19,-12.3]],
+    furnish(w){
+      const signs=signage(w);signs.room('205',x+.11,rooms[205],H,{side:-1.03});
+      leaf(w,-16.15,rooms[205]+.63,P-.04,0x5a6470);nightWindow(w,-12.3,7);
+      w.put('clinic-dental',D.dentalChair,-19.35,-12.35,H,{data:thing('CHAIR_205','踩一下治療椅的踏板','chair')});w.put('patient-stool-dent',D.patientStool(0x47645f),-20.35,-13.28,0,loose);w.put('clinic-casts',D.casts,-19.2,-14.16);
+      w.put('cabinet-glass-2',s=>K.cabinetGlass(s,2),-20.75,-14.12);desk(w,-21.44,-10.95,H,1,0);wallBasin(w,-18.2,-10.18,P);w.put('clinic-bins',D.bins,-17.35,-10.42,P);w.put('trolley',K.trolley,-17.75,-14.05,0);
       signs.done();
     }});
 }

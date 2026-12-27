@@ -1,8 +1,8 @@
 import { FLOOR_CORNERS, SKELETON, corridorPlan } from '../shared/FloorSkeleton.js';
-import {furnishOpenWard} from '../../art/OpenWard.js';
+import {furnishOpenWard,BEDS} from '../../art/OpenWard.js';
+import {wardMiddle} from '../../art/EmergencyRooms.js';
 import {hospitalPhone} from '../../art/HospitalPhone.js';
 import {clearDoorways} from '../shared/FloorWings.js';
-import {installClinicWing} from '../../art/ClinicWing.js';
 import {wardrobe} from '../../art/NightCabinets.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 import {worldNarrative,isIdentityRouteMode} from '../../story/IdentityPrivacy.js';
@@ -24,8 +24,8 @@ import {addBedsidePatient} from '../../art/BedsidePatient.js';
 import {dressEmergency} from '../../art/ReceptionEmergencyDecor.js';
 import {attachRemaster} from '../../art/RemasterAsset.js';
 
-/** Where the consulting rooms stand now, from where they were planned. */
-const CLINIC_AT=Object.freeze([-4,-2]);
+/** The outer wall of the building, as on the ward floor: where the ambulances come in, and behind the heads of the beds. */
+const EAST=23.5,SOUTH=12.3;
 
 export class FirstCampus2FER {
   constructor(scene, geometryFactory) {
@@ -49,7 +49,6 @@ export class FirstCampus2FER {
     // ==========================================
     const at=FLOOR_CORNERS.first_campus_2f,[ox,oz]=at,tile=this.gf.materials.floorTile;
     const walls=corridorPlan(this,{at,hollow:true,hall:true,lobby:[-8,8],west:[-16.11,2],east:null,north:[-8.11,8.11]});
-    walls.cut('z',ox-8,CLINIC_AT[1],2.8);
     // One wall stands free behind the chairs, for the numbers that are called.
     walls.line('x',oz+SKELETON.box[1],ox+SKELETON.box[0]-.08,ox+SKELETON.box[2]+.08);
     walls.line('z',0,oz-16.11,-9.6);
@@ -57,8 +56,6 @@ export class FirstCampus2FER {
     SignAnchor.buildHangingSign({scene:this.zoneGroup,x:ox,y:2.74,z:oz-.6,ceilingY:3.2,width:2.3,height:.44,rotationY:0,text:'急診等候區',reverseText:'電梯'});
     this.gf.buildFloor(this.zoneGroup,this.walkables,-.5,0,-6.5,1,16,tile);this.gf.buildCeiling(this.zoneGroup,-.5,3.2,-6.5,1,16);
     for(const [x,z] of [[-8,2.5],[-1.8,-4.8],[-8,-10.8],[-14.3,-4.4]])this.gf.buildCeilingLight(this.zoneGroup,x,3.15,z,.7,8);
-
-    installClinicWing(this,CLINIC_AT);
 
     // Enclosed Acute Ward Gate Partition at x = 0 (separates outer arrival corridor from inner acute ward)
     // South partition wall (z: -3.5 to -1.0)
@@ -105,7 +102,7 @@ export class FirstCampus2FER {
       width: 2.5,
       rotationY: -Math.PI / 2,
       text: '急診檢傷・放射科　↑',
-      reverseText: '↑　門診　201–208'
+      reverseText: '↑　門診　201–205'
     });
     const arrivalPhoto=new THREE.Group();arrivalPhoto.name='ER_ArrivalPhoto';arrivalPhoto.position.set(-4.75,1.75,-6.965);
     const frame=solid(arrivalPhoto,new THREE.MeshStandardMaterial({color:MEDIA_FRAME_COLOR,roughness:.9}),[0,0,0],[.80,1.04,.035]);
@@ -121,18 +118,18 @@ export class FirstCampus2FER {
 
 
     // ==========================================
-    // 2. MAIN ER CORRIDOR (x: 0 to 22, z: -3.5 to 3.5)
+    // 2. MAIN ER CORRIDOR (x: 0 to EAST, z: -3.5 to 3.5)
     // ==========================================
-    this.gf.buildFloor(this.zoneGroup, this.walkables, 11, 0, 0, 22, 7, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, 11, 3.2, 0, 22, 7);
+    this.gf.buildFloor(this.zoneGroup, this.walkables, EAST/2, 0, 0, EAST, 7, this.gf.materials.floorTile);
+    this.gf.buildCeiling(this.zoneGroup, EAST/2, 3.2, 0, EAST, 7);
 
     // Close the reproduced corridor boundary gaps. North of x 9 the corridor is part of the ward.
-    [[8,-3.5,2],[8,3.5,2],[19,-3.5,6]].forEach(([x,z,width]) => {
+    [[8,-3.5,2],[8,3.5,2],[(16+EAST)/2,-3.5,EAST-16]].forEach(([x,z,width]) => {
       this.gf.buildWall(this.zoneGroup, this.colliders, x, 1.6, z, width, 3.2, .4);
     });
 
     // Close the same nonwalkable shaft from the room side; no room/route footprint changes.
-    for(const [z,d] of [[4.3,1.6],[8.25,2.5]])this.gf.buildWall(this.zoneGroup,this.colliders,9,1.6,z,.4,3.2,d);
+    for(const [z,d] of [[4.3,1.6],[(7+SOUTH)/2,SOUTH-7]])this.gf.buildWall(this.zoneGroup,this.colliders,9,1.6,z,.4,3.2,d);
     this.gf.buildWall(this.zoneGroup, this.colliders, 9, 1.6, -6.5, .4, 3.2, 6);
 
     // Corridor handrails
@@ -150,7 +147,7 @@ export class FirstCampus2FER {
     this.gf.buildFloor(this.zoneGroup, this.walkables, 3.5, 0, 6.0, 7, 5, this.gf.materials.floor);
     this.gf.buildCeiling(this.zoneGroup, 3.5, 3.2, 6.0, 7, 5);
 
-    this.gf.buildWall(this.zoneGroup, this.colliders, 3.5, 1.6, 8.5, 7, 3.2, 0.4); // North back wall
+    this.gf.buildWall(this.zoneGroup, this.colliders, 4.5, 1.6, 8.5, 9, 3.2, 0.4); // Back wall, the drug room behind it
     this.gf.buildWall(this.zoneGroup, this.colliders, 0.0, 1.6, 6.0, 0.4, 3.2, 5.0); // West wall
     for(const [z,d] of [[4.3,1.6],[7.7,1.6]])this.gf.buildWall(this.zoneGroup,this.colliders,7,1.6,z,.4,3.2,d); // East wall, one staff-to-beds aperture
 
@@ -193,8 +190,8 @@ export class FirstCampus2FER {
     buildDeskCluster(this.art,this.gf.materials,{x:2.0,z:6.15,yaw:Math.PI,chairs:1,name:'ER_NurseDesk_A'});
     buildDeskCluster(this.art,this.gf.materials,{x:5.1,z:6.15,yaw:Math.PI,chairs:1,name:'ER_NurseDesk_B'});
     buildSupplyCabinet(this.art,this,{x:1.0,z:8.1,name:'ER_MedicationCabinet_A'});
-    buildSupplyCabinet(this.art,this,{x:5.9,z:8.1,name:'ER_RecordCabinet_B'});
-    buildClinicalCart(this.art,this,{x:6.15,z:7.2,yaw:Math.PI/2,name:'ER_MedicationCart'});
+    buildSupplyCabinet(this.art,this,{x:6.6,z:7.6,yaw:-Math.PI/2,name:'ER_RecordCabinet_B'});
+    buildClinicalCart(this.art,this,{x:.62,z:6.72,yaw:Math.PI/2,name:'ER_MedicationCart'});
     const slipCanvas=document.createElement('canvas');slipCanvas.width=512;slipCanvas.height=720;
     const slipContext=slipCanvas.getContext('2d');
     slipContext.fillStyle='#e7e2d3';slipContext.fillRect(0,0,512,720);
@@ -212,13 +209,14 @@ export class FirstCampus2FER {
     asset(this.art,'plant',[.55,0,4.25],[.7,.7,.7]);
 
     // ==========================================
-    // 4. ER ACUTE OBSERVATION BED BAYS (x: 9 to 20, z: 3.5 to 9.5)
+    // 4. ER ACUTE OBSERVATION BED BAYS (x: 9 to EAST, z: 3.5 to SOUTH)
     // ==========================================
     // One open ward with the corridor: no wall towards it, only columns under the old beam (OpenWard.js).
-    this.gf.buildFloor(this.zoneGroup, this.walkables, 15.5, 0, 6.5, 13, 6, this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup, 15.5, 3.2, 6.5, 13, 6);
-    this.gf.buildWall(this.zoneGroup, this.colliders, 15.5, 1.6, 9.5, 13, 3.2, 0.4); // North wall
-    this.gf.buildWall(this.zoneGroup, this.colliders, 22.0, 1.6, 6.6, 0.4, 3.2, 6.2); // East wall
+    {
+      const wide=EAST-9,deep=SOUTH-3.5,cx=(9+EAST)/2,cz=(3.5+SOUTH)/2;
+      this.gf.buildFloor(this.zoneGroup,this.walkables,cx,0,cz,wide,deep,this.gf.materials.floorTile);this.gf.buildCeiling(this.zoneGroup,cx,3.2,cz,wide,deep);
+      this.gf.buildWall(this.zoneGroup,this.colliders,cx,1.6,SOUTH,wide,3.2,.4);this.gf.buildWall(this.zoneGroup,this.colliders,EAST,1.6,cz+.1,.4,3.2,deep+.2);
+    }
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
       x: 14.8,
@@ -359,17 +357,17 @@ export class FirstCampus2FER {
     CollisionFactory.addBox(this.colliders,14.65,.45,-6.2,2.04,.9,1.05);
 
     // ==========================================
-    // 7. HILLSIDE EXTERIOR AMBULANCE ENTRANCE (x = 22, z = 0)
+    // 7. HILLSIDE EXTERIOR AMBULANCE ENTRANCE (x = EAST, z = 0)
     // ==========================================
     // East wall with ambulance doorway
-    this.gf.buildWall(this.zoneGroup, this.colliders, 22.0, 1.6, 2.2, 0.4, 3.2, 2.6);
-    this.gf.buildWall(this.zoneGroup, this.colliders, 22.0, 1.6, -2.2, 0.4, 3.2, 2.6);
+    this.gf.buildWall(this.zoneGroup, this.colliders, EAST, 1.6, 2.2, 0.4, 3.2, 2.6);
+    this.gf.buildWall(this.zoneGroup, this.colliders, EAST, 1.6, -2.2, 0.4, 3.2, 2.6);
 
     // Automatic sliding glass entrance threshold
     Doorway.build({
       scene: this.zoneGroup,
       colliders: this.colliders,
-      x: 22.0,
+      x: EAST,
       y: 0,
       z: 0.0,
       width: 2.4,
@@ -382,22 +380,22 @@ export class FirstCampus2FER {
       frameMaterial: this.gf.materials.stainless
     });
 
-    // Exterior covered ramp / ambulance bay (x: 22 to 30, z: -4 to 4)
-    this.gf.buildFloor(this.zoneGroup, this.walkables, 26.0, 0, 0, 8, 8, this.gf.materials.pathGravel);
-    this.gf.buildCeiling(this.zoneGroup, 26.0, 3.8, 0, 8, 8, this.gf.materials.wallDark);
+    // Exterior covered ramp / ambulance bay (x: EAST to EAST + 8, z: -4 to 4)
+    this.gf.buildFloor(this.zoneGroup, this.walkables, EAST+4, 0, 0, 8, 8, this.gf.materials.pathGravel);
+    this.gf.buildCeiling(this.zoneGroup, EAST+4, 3.8, 0, 8, 8, this.gf.materials.wallDark);
 
     // Exterior support pillars
-    this.gf.buildWall(this.zoneGroup, this.colliders, 30.0, 1.9, 3.8, 0.6, 3.8, 0.6, this.gf.materials.metal);
-    this.gf.buildWall(this.zoneGroup, this.colliders, 30.0, 1.9, -3.8, 0.6, 3.8, 0.6, this.gf.materials.metal);
+    this.gf.buildWall(this.zoneGroup, this.colliders, EAST+8, 1.9, 3.8, 0.6, 3.8, 0.6, this.gf.materials.metal);
+    this.gf.buildWall(this.zoneGroup, this.colliders, EAST+8, 1.9, -3.8, 0.6, 3.8, 0.6, this.gf.materials.metal);
 
     // Exterior boundary containment collider so player cannot fall off the ramp
-    CollisionFactory.addBox(this.colliders, 30.5, 1.0, 0, 0.4, 2.0, 8.0);
-    CollisionFactory.addBox(this.colliders, 26.0, 1.0, 4.2, 8.0, 2.0, 0.4);
-    CollisionFactory.addBox(this.colliders, 26.0, 1.0, -4.2, 8.0, 2.0, 0.4);
+    CollisionFactory.addBox(this.colliders, EAST+8.5, 1.0, 0, 0.4, 2.0, 8.0);
+    CollisionFactory.addBox(this.colliders, EAST+4, 1.0, 4.2, 8.0, 2.0, 0.4);
+    CollisionFactory.addBox(this.colliders, EAST+4, 1.0, -4.2, 8.0, 2.0, 0.4);
 
     SignAnchor.buildHangingSign({
       scene: this.zoneGroup,
-      x: 21.0,
+      x: EAST-1,
       y: 2.931,
       height: .355,
       z: 0,
@@ -413,7 +411,7 @@ export class FirstCampus2FER {
     this.zoneGroup.add(ghostTerminal);this.interactables.push(ghostTerminal);this.ghostRegistrationTerminal=ghostTerminal;
 
     const exitNotice=new THREE.Mesh(new THREE.BoxGeometry(.9,.42,.10),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-    exitNotice.position.set(21.72,1.75,.95);
+    exitNotice.position.set(EAST-.28,1.75,.95);
     exitNotice.userData={interactable:true,id:'ER_EXIT_NOTICE',type:'er_exit_notice',label:'查看急診夜間出入口告示'};
     this.zoneGroup.add(exitNotice);this.interactables.push(exitNotice);
 
@@ -426,9 +424,9 @@ export class FirstCampus2FER {
     // The one way in from triage: glass doors across the corridor. They stand open; the card shuts them.
     const wardDoor=new AccessDoor(this,{id:'ER_BEDS',x:8,z:0,yaw:Math.PI/2,width:2.4,title:'急診留觀區',material:clearGlass,signSide:-1});
     wardDoor.standsOpen=true;wardDoor.setClosed(false);
-    furnishOpenWard(this,clearGlass);
+    furnishOpenWard(this,clearGlass);wardMiddle(this);
     // No generic fixed-open leaf is built at the ambulance entrance.
-    new AccessDoor(this,{id:'ER_HILLSIDE',x:22,z:0,yaw:Math.PI/2,width:1.8,title:'急診山側感應門',signSide:-1,signDepth:.209,signY:2.55});
+    new AccessDoor(this,{id:'ER_HILLSIDE',x:EAST,z:0,yaw:Math.PI/2,width:1.8,title:'急診山側感應門',signSide:-1,signDepth:.209,signY:2.55});
     const exterior=buildCampusBackdrop(this.zoneGroup,{groundView:true});
     exterior.position.y=11.5;
     // Only cached backdrop vegetation intersecting the newly occupied clinical wing is hidden.
@@ -524,7 +522,7 @@ export class FirstCampus2FER {
     wallTrim(this.zoneGroup,m);
     this.janeDoePatient=new THREE.Group();
     this.janeDoePatient.name='ER_UnknownMale_ObservationPatient';this.janeDoePatient.userData.portrait='monitor';
-    this.janeDoePatient.position.set(10.5,.83,7.5);
+    this.janeDoePatient.position.set(BEDS[0][2],.83,BEDS[0][3]);
     this.janeDoePatient.visible=false;
     this.zoneGroup.add(this.janeDoePatient);
     const skin=new THREE.MeshStandardMaterial({color:0xc8b7a7,roughness:.94});
@@ -561,8 +559,8 @@ export class FirstCampus2FER {
     asset(this.art,'printer',[4.15,triageDeskY,3.55],[.8,.8,.8]);
     asset(this.art,'plant',[3.15,triageDeskY,3.55],[.25,.25,.25]);
     // Observation sign is held by a ceiling-fastened beam, above the open route.
-    add(m.wallBumper,[15.45,2.63,3.5],[12.7,.42,.14]);
-    [9.4,12.7,17.6,21.6].forEach(x=>add(m.stainless,[x,2.94,3.5],[.025,.52,.025]));
+    add(m.wallBumper,[(9.1+EAST-.2)/2,2.63,3.5],[EAST-9.3,.42,.14]);
+    [9.4,12.7,17.6,22.9].forEach(x=>add(m.stainless,[x,2.94,3.5],[.025,.52,.025]));
     // Keep the rail beside the wash bench, clear of the readable poster.
     const treatmentRail=new THREE.Group();
     treatmentRail.name='ER_TreatmentWallRail';
@@ -579,10 +577,9 @@ export class FirstCampus2FER {
       add(m.bedSheet,[x,1.66,-9.151],[.06,.15,.005]);
     }
     // Threshold and floor expansion joint details follow the existing exterior slab.
-    add(m.stainless,[CLINIC_AT[0]-12,.008,CLINIC_AT[1]],[.17,.016,2.8]);
-    add(m.stainless,[22,.012,0],[.22,.024,2.32]);
-    [-3.65,3.65].forEach(z=>add(m.metal,[26,.008,z],[7.8,.016,.09]));
-    for(let x=22.2;x<30;x+=.18) {
+    add(m.stainless,[EAST,.012,0],[.22,.024,2.32]);
+    [-3.65,3.65].forEach(z=>add(m.metal,[EAST+4,.008,z],[7.8,.016,.09]));
+    for(let x=EAST+.2;x<EAST+8;x+=.18) {
       [-3.65,3.65].forEach(z=>add(m.wallDark,[x,.018,z],[.008,.006,.07]));
     }
   }

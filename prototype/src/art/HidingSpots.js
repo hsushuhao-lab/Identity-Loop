@@ -32,8 +32,10 @@ export const HIDING_SPOTS=Object.freeze({
   ],
   first_campus_2f:[
     {id:'2f_gurney',kind:'gurney',x:-.62,z:-12.2,yaw:-Math.PI/2},
-    {id:'2f_locker',kind:'locker',x:-15.58,z:7.5,yaw:Math.PI/2},
-    {id:'2f_curtain',kind:'curtain',x:-22.8,z:-3.66,yaw:0},
+    {id:'2f_locker',kind:'locker',x:-16.45,z:9.3,yaw:-Math.PI/2,wing:true},
+    {id:'2f_curtain',kind:'curtain',x:-17.05,z:-5.05,yaw:0,wing:true},
+    {id:'2f_dental_cupboard',...cupboard('器械櫃','enamel'),x:-16.86,z:-14.05,yaw:0},
+    {id:'2f_drugs_cupboard',...cupboard('布單櫃','enamel'),x:8.46,z:11.33,yaw:-Math.PI/2},
     {id:'2f_locker_lobby',kind:'locker',x:-13,z:11.07,yaw:Math.PI},
     {id:'2f_xray_curtain',kind:'curtain',x:-13.08,z:-20.15,yaw:0,wing:true},
     {id:'2f_observation_locker',kind:'locker',x:16.55,z:-6.9,yaw:Math.PI/2,wing:true}

@@ -77,8 +77,8 @@ for(const zoneId of Object.keys(PAPERS)){
 // ── printed on walls, doors, boards and things ───────────────────────
 const SIGNS=[
   ['room names, numbers and directions',/^(\d{3}|[A-Z]{0,3}\d?[A-Z-]*\d*)?(病房|護理站|儲藏室|感應|天橋感應門|第[一二]院區感應門|急診留觀區|留觀區感應玻璃門|急診山側感應門|山側封閉門|2F急診$)|[↑↓←→↖↗↘↙◀▶]|電梯|樓層|門診區|往第[一二]院區|第[一二]院區|院區平面圖|跨院天橋|8F院史展|查哨點|大廳西側|急診夜間出入口|醫師值班室|房間|撥0轉總機/],
-  ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|急診等候區|醫學圖書室|晨會教室|復健室・配藥室|配膳間.*|配膳區配膳間・餐具清洗|餐具清洗間餐盤請分類放|家屬等候區.*|院史館|舊禮堂|觀景平台|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|機房|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
-  ['the numbered consulting rooms: every plate, and the last number each lamp called',/^門診(診間)?\d{2,3}–\d{2,3}$|^02內科03外科04骨科05小兒科203耳鼻喉科204皮膚科205牙科206泌尿科207婦產科208身心科[0-9]+$/],
+  ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|急診等候區|醫學圖書室|晨會教室|復健室・配藥室|配膳間.*|配膳區配膳間・餐具清洗|餐具清洗間餐盤請分類放|家屬等候區.*|院史館|舊禮堂|觀景平台|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|機房|血庫|備藥室|急診值班室|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
+  ['the numbered consulting rooms: every plate, and the last number each lamp called',/^門診(診間)?\d{2,3}–\d{2,3}$|^02內科03外科04骨科05小兒科201家庭醫學科202眼科203耳鼻喉科205牙科[0-9]+$/],
   ['the numbers of the observation beds, on the plates and on the floor',/^((0[1-9]|1\d|2[0-4])(留觀床|重症床)(0[1-9]|1\d|2[0-4]))+$/],
   ['the badges of the two who are up in the open ward',/^青嶺醫療中心(阿坤工務|老蔡推床員)$/],
   ['the salon: whose turn it was that afternoon, one of them only 「醫師」, and her badge',/^14:30洗＋剪507阿嬤15:10剪洗衣房16:05剪「醫師」16:40剃頭＿＿＿$|^青嶺醫療中心寶珠姨理髮部$/],
@@ -89,7 +89,7 @@ const SIGNS=[
   ['the storeys beside the model of the hospital: one of the eight has nothing on it; the plate of the iron lung',/^8F7F5F4F3F2F1F$|^鐵肺民國四十八年小兒麻痺病房停用後移交院史館$/],
   ['the chief residents on the third floor, the last frame without one; the pictures of the eighth floor',/^總醫師民國八十([四五六]年|七年照片未送)$|^(山谷壁畫原稿一樓磁磚牆依此燒製|吊裝天橋開工那一天，到了六個人|舊禮堂坐滿的那一次|水庫黃昏攝於八樓花園|玉蘭病友作品，未署名)$/],
   ['the glass cases of the gallery: seven of something and then one that is missing',/^(護士帽三代最後一頂，沒有繡名字|跨院天橋模型兩院之間，六十公尺|候診號碼牌0217沒有歸還|巡夜燈・手鈴・懷錶錶停在四點零九分|第八件展品出借中借用人：)$|^0201(02(?!17)\d\d){22}$/],
-  ['what writes itself on the board of duty room 203',/^(起來，輪到你了|你叫什麼？)$/],
+  ['what writes itself on the board of duty room 203, and on a pager without a battery',/^(起來，輪到你了|你叫什麼？|我在路上)$/],
   ['the two lines beside the stage of the old hall',/^(視病猶親|守夜如晝)$/],
   ['the third floor: what hangs behind the door of the library, the charts of the classroom',/^圖書室閱覽到晚上九點。夜裡還書，投進箱子。$|^新書架《急性處置手冊》第四版《病歷書寫》《夜班》（已借出）$|^(脊椎|心臟)$/],
   ['which desk does what',/掛號|批價|領藥|門診藥局|門診診間|請先取號|看診中|看診號|自動報到|夜間候位|過號重播|候診|正門|夜間門診|急診檢傷與護理站|急診醫學部|警衛|管制|監控室|總醫師辦公室|行政辦公室|夜間寄物室|寄物卡|家屬等候處|車輛封存區|兩院區地下|臨床技能中心|值勤聯絡|調度室|工務電梯|逃生門|封存|覆核|出院章移交簿|後勤|CHINGLING|急診初診／視檢|到院先報姓名|檢傷櫃台|急診醫師診療研究室|^0\d留觀床$|行政課|值勤名冊|夜班志工|工務專用/],

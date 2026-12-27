@@ -200,14 +200,14 @@ const wardCurtain=(w,tone)=>s=>K.curtain(s,w,1.75,tone);
 // ---- the plan --------------------------------------------------------------------------------------
 // [number, kind, x, z, yaw, pose, look, voice, more]. yaw 0: head towards -z.
 export const BEDS=Object.freeze([
-  [1,'story',10.5,7.5,P],
-  [2,'bed',12.0,7.5,P,'back',0,'bed02',{arm:1}],[3,'bed',13.5,7.5,P,'side',1,null,{flip:-1}],[4,'bed',15.0,7.5,P,'knees',2],[5,'bed',16.5,7.5,P,'back',3,'bed05',{arm:-1,long:true,old:true,band:0xc9a94a}],
-  [6,'bed',18.0,7.5,P,'side',4,null,{turns:true}],[7,'bed',19.5,7.5,P,'thrown'],[8,'bed',21.0,7.5,P,'knees',1,'bed08',{arm:1,old:true}],
+  [1,'story',10.5,10.3,P],
+  [2,'bed',12.0,10.3,P,'back',0,'bed02',{arm:1}],[3,'bed',13.5,10.3,P,'side',1,null,{flip:-1}],[4,'bed',15.0,10.3,P,'knees',2],[5,'bed',16.5,10.3,P,'back',3,'bed05',{arm:-1,long:true,old:true,band:0xc9a94a}],
+  [6,'bed',18.0,10.3,P,'side',4,null,{turns:true}],[7,'bed',19.5,10.3,P,'thrown'],[8,'bed',21.0,10.3,P,'knees',1,'bed08',{arm:1,old:true}],
   [9,'bed',12.0,4.10,0,'back',2,null,{arm:-1,lifts:true,old:true}],[10,'bed',13.49,4.10,0,'knees',0,'bed10',{arm:1}],[11,'bed',16.12,4.10,0,'side',3,null,{long:true}],[12,'bed',17.61,4.10,0,'thrown'],[13,'bed',19.10,4.10,0,'back',4,null,{old:true}],
   [14,'trolley',12.60,2.33,-H,'side',1],[15,'trolley',16.70,2.33,-H,'back',4,null,{arm:1}],[16,'trolley',18.90,2.33,H,'thrown'],
   [17,'trolley',10.20,-2.74,-H,'back',0,'bed17',{arm:-1}],[18,'trolley',14.90,-2.74,H,'thrown'],
   // The four in the critical room: two on the machine, one that is empty, one who can still speak.
-  [19,'bed',17.02,-8.86,0,'back',2,null,{old:true,breathes:1}],[20,'bed',18.42,-8.86,0,'back',1,null,{arm:1,breathes:1}],[21,'bed',19.82,-8.86,0,'thrown'],[22,'bed',21.22,-8.86,0,'back',3,'bed22',{long:true,breathes:-1}]
+  [19,'bed',17.10,-8.86,0,'back',2,null,{old:true,breathes:1}],[20,'bed',18.85,-8.86,0,'back',1,null,{arm:1,breathes:1}],[21,'bed',20.60,-8.86,0,'thrown'],[22,'bed',22.35,-8.86,0,'back',3,'bed22',{long:true,breathes:-1}]
 ].map(b=>Object.freeze(b)));
 
 /** What stands still is joined into one mesh; what moves or answers stays on its own. The ward is the
@@ -266,19 +266,19 @@ const block=(zone,x,z,w,d,h=1)=>zone.colliders.push(new B(new V(x-w/2,0,z-d/2),n
 export function wardNorth(zone,group){
   const f=furnishBeds(zone,group,BEDS.filter(b=>b[0]>=19),'OpenWard_North'),{ward}=f;
   // 重症區: a machine beside each of the three, pumps, a screen over every bed, and the red trolley.
-  const bags=[];for(const [x,z] of [[17.74,-9.50],[19.14,-9.50],[20.50,-9.50]]){f.put('ventilator',ventilator,x,0,z,0);const b=addModel(group,'ward-bellows',bellows);b.position.set(x,1.13,z-.11);b.name='Critical_Bellows';bags.push(b);}
-  for(const [x,z] of [[16.42,-9.62],[17.74,-9.86],[21.82,-9.62]])f.put('pumps',pumps,x,0,z,x>21?-.5:.3);
-  f.put('crash-cart',crashCart,21.70,0,-5.45,-H);block(zone,21.70,-5.45,.5,.72,1.2);
+  const bags=[];for(const [x,z] of [[17.82,-9.50],[19.57,-9.50],[21.30,-9.50]]){f.put('ventilator',ventilator,x,0,z,0);const b=addModel(group,'ward-bellows',bellows);b.position.set(x,1.13,z-.11);b.name='Critical_Bellows';bags.push(b);}
+  for(const [x,z] of [[16.48,-9.62],[18.18,-9.72],[23.0,-9.62]])f.put('pumps',pumps,x,0,z,x>22?-.5:.3);
+  f.put('crash-cart',crashCart,23.10,0,-5.45,-H);block(zone,23.10,-5.45,.5,.72,1.2);
   const at=[],uv=[],index=[];
-  for(const [i,x] of [17.02,18.42,19.82,21.22].entries()){
+  for(const [i,x] of [17.10,18.85,20.60,22.35].entries()){
     f.put('over-bed',overBed,x,1.95,-9.80,0);
     const o=at.length/3,u=(i%2)/2,v=1-Math.floor(i/2)/2;at.push(x-.205,1.825,-9.746,x+.205,1.825,-9.746,x+.205,2.075,-9.746,x-.205,2.075,-9.746);uv.push(u,v-.5,u+.5,v-.5,u+.5,v,u,v);index.push(o,o+1,o+2,o,o+2,o+3);
   }
   // One more on a pole, at the foot of the empty bed (RoomMoments.js).
-  const spare=addModel(group,'ward-monitor',K.monitorPole);spare.position.set(20.52,0,-7.62);spare.name='Critical_EmptyMonitor';block(zone,20.52,-7.62,.34,.34,1.5);
+  const spare=addModel(group,'ward-monitor',K.monitorPole);spare.position.set(21.04,0,-7.50);spare.name='Critical_EmptyMonitor';block(zone,21.04,-7.50,.34,.34,1.5);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(at,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();
   const screens=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:trace()}));screens.name='Critical_Screens';screens.raycast=()=>{};group.add(screens);
-  f.done();rail(group,5.6,19.1,-9.95,0);
+  f.done();rail(group,6.8,19.73,-9.95,0);
   // The machines breathe, all three at once: fourteen times a minute.
   let t=0;(ward.machines??=[]).push(dt=>{t+=dt;const k=(t/4.28)%1,full=step(0,.32,k)*(1-step(.40,.86,k));for(const b of bags)b.scale.y=.55+.45*full;});
 }
@@ -297,21 +297,24 @@ export function furnishOpenWard(zone,glass){
     const pane=new THREE.Mesh(new THREE.PlaneGeometry(long,.6),glass);pane.position.set(x,1.25,2.96);pane.name='OpenWard_Glass';root.add(pane);
   }
   for(const x of [11.18,12.745,16.865,19.84]){put('column',column,x,0,3.5,0);block(zone,x,3.5,.22,.22,3.2);}
-  rail(root,12.0,16.0,9.245,P);
+  rail(root,12.0,15.75,12.045,P);
   // Curtains between beds, half drawn; one of them moves by itself.
-  for(const [x,z,tone] of [[12.75,7.95,pale],[17.25,7.95,0x7d8f92],[20.25,7.95,pale],[18.355,4.0,0x86948a]])put('curtain-'+tone,wardCurtain(.95,tone),x,0,z,z>5?-H:H);
-  const loose=addModel(root,'ward-curtain-loose',wardCurtain(1.05,0x8a9a90));loose.position.set(14.25,0,7.95);loose.rotation.y=-H;loose.name='OpenWard_LooseCurtain';
-  for(const [x,z] of [[12.75,8.98],[15.75,8.98],[18.75,8.98],[18.355,3.22]])put('iv',K.ivPole,x,0,z,z>5?P:0);
-  for(const [x,z] of [[11.25,8.95],[17.25,9.02],[20.25,9.02]])put('monitor',K.monitorPole,x,0,z,P);
-  [[14.25,9.0,0],[15.62,8.55,1],[18.68,8.5,2],[21.68,8.75,1]].forEach(([x,z,k])=>{if(k===1&&x>21||k===0||k===2)put('locker-'+k,locker(k),x,0,z+.02,P).scale.set(.86,1,.86);});
+  for(const [x,z,tone] of [[12.75,10.75,pale],[17.25,10.75,0x7d8f92],[20.25,10.75,pale],[18.355,4.0,0x86948a]])put('curtain-'+tone,wardCurtain(.95,tone),x,0,z,z>5?-H:H);
+  const loose=addModel(root,'ward-curtain-loose',wardCurtain(1.05,0x8a9a90));loose.position.set(14.25,0,10.75);loose.rotation.y=-H;loose.name='OpenWard_LooseCurtain';
+  for(const [x,z] of [[12.75,11.78],[15.75,11.78],[18.75,11.78],[18.355,3.22]])put('iv',K.ivPole,x,0,z,z>5?P:0);
+  for(const [x,z] of [[11.25,11.75],[17.25,11.82],[20.25,11.82]])put('monitor',K.monitorPole,x,0,z,P);
+  [[14.25,11.8,0],[15.62,11.35,1],[18.68,11.3,2],[21.78,11.7,1]].forEach(([x,z,k])=>{if(k===1&&x>21||k===0||k===2)put('locker-'+k,locker(k),x,0,z+.02,P).scale.set(.86,1,.86);});
   // Chairs for whoever came along.
-  for(const [x,z,yaw,coat,bag] of [[21.62,5.76,-H,0x5a4a3c,0],[9.52,7.5,H,0,0x7d3b31],[9.52,8.3,H,0x46586a,0]]){put(`seat-${coat}-${bag}`,seat(coat,bag),x,0,z,yaw);block(zone,x,z,.5,.5,.95);}
+  for(const [x,z,yaw,coat,bag] of [[23.02,5.95,-H,0x5a4a3c,0],[9.52,7.5,H,0,0x7d3b31],[9.52,8.3,H,0x46586a,0]]){put(`seat-${coat}-${bag}`,seat(coat,bag),x,0,z,yaw);block(zone,x,z,.5,.5,.95);}
   put('seat-mate',seat(0,0),9.78,0,3.95,0);
   f.done();
-  // Three lamps over the beds: most of the tubes have been switched off for the night.
-  for(const [x,z,color,power] of [[11.7,5.6,0xdce7da,10],[18.0,5.6,0xe6e3c8,11],[14.6,-.6,0xd6e4e2,9]]){
-    const lamp=new THREE.PointLight(color,power,7.5,2);lamp.position.set(x,2.72,z);lamp.name='OpenWard_Lamp';zone.zoneGroup.add(lamp);
+  // Three lamps over the beds: most of the tubes have been switched off for the night. While somebody is in the hall, at
+  // the other end of the floor, two of them burn there.
+  const lamps=[];
+  for(const [x,z,color,power] of [[11.7,7.4,0xdce7da,12],[18.6,7.4,0xe6e3c8,13],[14.6,-.6,0xd6e4e2,9]]){
+    const lamp=new THREE.PointLight(color,power,z>5?8.6:7.5,2);lamp.position.set(x,2.72,z);lamp.name='OpenWard_Lamp';zone.zoneGroup.add(lamp);lamps.push(lamp);
   }
+  (zone.lenders??=[]).push({id:'er_ward',rect:[8.2,-3.3,23.3,12.1],lights:lamps});
   // Two people who are up. Neither is on the staff of this floor.
   const mate=addStaff(zone,['technician','阿坤','工務',9.78,3.95,P,0x5d665d],false,.8,{seated:true}),porter=addStaff(zone,['rounds','老蔡','推床員',16.28,-2.72,P,0x50737a],false,2.1,{still:true});
   for(const [voice,tick] of [['porter',porter],['mate',mate]]){
@@ -320,7 +323,7 @@ export function furnishOpenWard(zone,glass){
     ward.life.push({voice,tick,at:actor.position});
   }
   // The green dot on a monitor, going round.
-  const blip=new THREE.Mesh(new THREE.PlaneGeometry(.014,.014),new THREE.MeshBasicMaterial({color:0x9dffc4}));blip.name='OpenWard_Blip';blip.position.set(17.25,1.41,9.02-.142);blip.rotation.y=P;blip.raycast=()=>{};root.add(blip);
+  const blip=new THREE.Mesh(new THREE.PlaneGeometry(.014,.014),new THREE.MeshBasicMaterial({color:0x9dffc4}));blip.name='OpenWard_Blip';blip.position.set(17.25,1.41,11.82-.142);blip.rotation.y=P;blip.raycast=()=>{};root.add(blip);
   tend(zone,ward,{loose,blip});
 }
 

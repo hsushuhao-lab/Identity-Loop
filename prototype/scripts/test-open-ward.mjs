@@ -37,7 +37,7 @@ assert(lane.some(([x,z])=>Math.abs(x-12.5)<.2&&z<-3&&z>-3.3),'the way to 208 is 
 const ray=new THREE.Raycaster(),clear=(a,b)=>{const from=new V(...a),d=new V(...b).sub(from);ray.set(from,d.clone().normalize());ray.far=d.length();const hit=ray.intersectObject(root,true).find(h=>h.object.visible&&h.object.material?.opacity!==0&&!h.object.material?.transparent);assert(!hit,`${a} does not see ${b}: ${hit?.object.name} at ${hit?.point.toArray().map(v=>v.toFixed(2))}`);};
 const along=[];for(let x=9.4;x<21.8;x+=.1)if(!root.getObjectByName('x')){const from=new V(x,1.75,0),d=new V(0,0,1);ray.set(from,d);ray.far=5.4;along.push(!ray.intersectObject(root,true).some(h=>h.object.visible&&!h.object.material?.transparent));}
 assert(along.filter(Boolean).length/along.length>.8,'something like a wall stands between corridor and beds: '+(along.filter(Boolean).length/along.length).toFixed(2));
-clear([8.8,1.7,.3],[21.4,1.7,.3]);clear([14.8,1.7,5.7],[19.1,1.7,-6]);clear([10.4,1.7,5.7],[21.4,1.7,5.8]);
+clear([8.8,1.7,.3],[21.4,1.7,.3]);clear([14.8,1.7,5.7],[19.8,1.7,-6]);clear([10.4,1.7,5.7],[21.4,1.7,5.8]);
 // 4. The people: each in front of somebody who can stand there, one exchange, nobody named.
 c.interactables=zone.interactables;const stand=reach([4,0],.3);
 assert.equal(ward.people.length,Object.keys(WARD_VOICES).length);assert(ward.people.length>=5);
@@ -56,7 +56,7 @@ for(const who of ward.people){
 const all=Object.values(WARD_VOICES).flatMap(v=>v.lines).join('');assert.match(all,/0217/);assert.match(all,/409/);assert.match(all,/志遠/);assert.match(all,/白袍，戴口罩/);
 // 5. The evidence and the story bed are where they were promised.
 assert(zone.interactables.some(o=>o.userData?.id==='WING_2F_WRISTBAND'));
-assert(new THREE.Box3().setFromObject(zone.janeDoeHit).getCenter(new V()).distanceTo(new V(10.5,.9,7.5))<.3,'the story patient lies in 01');
+assert(new THREE.Box3().setFromObject(zone.janeDoeHit).getCenter(new V()).distanceTo(new V(10.5,.9,10.3))<.3,'the story patient lies in 01');
 // 6. It lives: heads turn, a hand lifts, somebody turns over, and nothing leaves its bed.
 const eye=new V(14.8,1.7,5.7),before=ward.life.filter(l=>l.face).map(l=>[l,l.face.rotation.z,l.limb?.rotation.x]);let turned=0,lifted=0;
 for(let t=0;t<30;t+=.05){ward.tick(.05,eye);for(const [l,z,x] of before){turned=Math.max(turned,Math.abs(l.face.rotation.z-z));if(l.limb)lifted=Math.max(lifted,Math.abs(l.limb.rotation.x-x));}}

@@ -10,10 +10,10 @@ const say=console.log;console.log=console.info=console.warn=console.error=()=>{}
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{CORE_ORIGINS}=await import('../src/world/shared/VerticalCore.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js'),{CLINICS}=await import('../src/art/ClinicRooms.js'),{useFixture}=await import('../src/art/Fixtures.js'),{LIGHT_SLOTS,LightSlots}=await import('../src/art/LightSlots.js');
 const scene=new THREE.Scene(),controller=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,controller.camera,controller),slots=new LightSlots(scene);
-const floors={'1f':['first_campus_1f','1f_clinics'],'2f':['first_campus_2f','2f_clinics']};
+const floors={'1f':['first_campus_1f','1f_clinics'],'2f':['first_campus_2f','2f_clinics','2f_dental']};
 let open=0,shut=0;
-for(const [floor,[zoneId,wingId]] of Object.entries(floors)){
-  const zone=router.loadZone(zoneId),wing=zone.wings.find(w=>w.id===wingId),rooms=wing.clinics;scene.updateMatrixWorld(true);
+for(const [floor,[zoneId,...wingIds]] of Object.entries(floors)){
+  const zone=router.loadZone(zoneId),wings=wingIds.map(id=>zone.wings.find(w=>w.id===id)),of=r=>wings.find(w=>w.clinics.includes(r)),rooms=wings.flatMap(w=>w.clinics);scene.updateMatrixWorld(true);
   for(const door of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])door.setClosed?.(false);
   assert.deepEqual(rooms.map(r=>r.number).sort(),CLINICS.filter(c=>c.floor===floor).map(c=>c.number).sort(),zoneId+': a number without a door, or a door without its number');
   for(const r of rooms)assert.equal(r.name,CLINICS.find(c=>c.floor===floor&&c.number===r.number).name);
@@ -22,7 +22,7 @@ for(const [floor,[zoneId,wingId]] of Object.entries(floors)){
   for(let n=0;n<queue.length;n++)for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const i=queue[n][0]+a,j=queue[n][1]+b,k=key(i,j);if(!seen.has(k)&&free(i*cell,j*cell)){seen.add(k);queue.push([i,j]);}}
   const reached=(x,z)=>[-1,0,1].some(i=>[-1,0,1].some(j=>seen.has(key(Math.round(x/cell)+i,Math.round(z/cell)+j))));
   for(const r of rooms){
-    const n=[Math.sin(r.yaw),Math.cos(r.yaw)],front=[r.x+n[0]*.8,r.z+n[1]*.8],behind=[r.x-n[0]*1.0,r.z-n[1]*1.0];
+    const wing=of(r),n=[Math.sin(r.yaw),Math.cos(r.yaw)],front=[r.x+n[0]*.8,r.z+n[1]*.8],behind=[r.x-n[0]*1.0,r.z-n[1]*1.0];
     assert(reached(...front),`${zoneId} ${r.number}: nobody can stand before the door`);
     if(r.open){
       open++;assert(reached(...behind),`${zoneId} ${r.number}: the open door leads nowhere`);
@@ -35,11 +35,11 @@ for(const [floor,[zoneId,wingId]] of Object.entries(floors)){
     assert(near(plate[0],1.72)&&near(lamp[0],2.43),r.number+' has no plate or no lamp');
   }
   // Everything that can be tried answers, and the viewing box can be put out again.
-  const things=wing.group;const tried=zone.interactables.map(o=>o.userData||o).filter(d=>d.type==='room_fixture'&&d.id.startsWith('CLINIC_'));assert(tried.length>=2,zoneId);
+  const things=zone.zoneGroup;const tried=zone.interactables.map(o=>o.userData||o).filter(d=>d.type==='room_fixture'&&d.id.startsWith('CLINIC_'));assert(tried.length>=2,zoneId);
   for(const data of tried){const said=[];assert(useFixture(data,zone,{ui:{showSubtitle:(w,t)=>said.push(t)}}).length>4&&said.length===1&&said[0].length<=30,data.id);if(data.act==='viewer'){const film=things.getObjectByName('ClinicFilm_'+data.id.replace('CLINIC_',''));assert(film.visible);assert.equal(data.label,'關掉看片燈');useFixture(data,zone,{});assert(!film.visible);}}
   const real=slots.fill();assert(real.point<=LIGHT_SLOTS.point&&real.rect<=LIGHT_SLOTS.rect,zoneId);
 
-  if(!wing.borrowed)continue;
+  for(const wing of wings){if(!wing.borrowed)continue;
   // Lamps on loan: all here when one is here, all at home when one is there, dark in between.
   const at=(x,z)=>showWings(zone,{x,y:1.7,z}),lights=[...new Set(wing.borrowed.map(l=>{const w=zone.wings.find(v=>v.id===l.from);return w.lights[w.lights.length-1-l.nth];}))];
   assert.equal(lights.length,wing.borrowed.length,'one lamp was promised twice');
@@ -48,8 +48,9 @@ for(const [floor,[zoneId,wingId]] of Object.entries(floors)){
   for(const [i,l] of wing.borrowed.entries()){const w=zone.wings.find(v=>v.id===l.from);at((w.rect[0]+w.rect[2])/2,(w.rect[1]+w.rect[3])/2);assert(lights[i].position.distanceTo(home[i][0])<1e-6);assert(Math.abs(lights[i].intensity-home[i][1])<1e-6,'the lender got its lamp back dimmed');}
   let last=null;
   for(let s=0;s<=600;s++){const t=s/600,x=11+(-18-11)*t,z=-14+(-4+14)*Math.min(1,t*3);at(x,z);const now=lights.map(l=>[l.position.x,l.intensity]);if(last)now.forEach(([px,p],i)=>{if(px!==last[i][0])assert(p<.8&&last[i][1]<.8,'a lamp jumps while it burns');else assert(Math.abs(p-last[i][1])<1.2,'a lamp steps');});last=now;}
+  }
 }
-assert.deepEqual([CLINICS.length,open,shut],[10,4,6],`${open} open, ${shut} shut`);
+assert.deepEqual([CLINICS.length,open,shut],[8,6,2],`${open} open, ${shut} shut`);
 // The second campus sees no outpatients: its ground floor has a 理髮部 where the rooms 11 to 13 used to be.
 {const zone=router.loadZone('second_campus_1f');assert(!zone.wings.some(w=>w.clinics?.length));assert(zone.wings.some(w=>w.id==='s1_salon'));assert(!zone.interactables.some(o=>/^CLINIC_/.test((o.userData||o).id||'')));}
 // The lobby's timetable promises 內科 02, 外科 03, 骨科 04 and 小兒 05.

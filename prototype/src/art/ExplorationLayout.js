@@ -51,14 +51,14 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X4_LINEN','linen',15.92,9.25,-H)
   ],
   first_campus_2f:[
-    p('X2_SEAT','bench',-15.62,7.75,H),
+    p('X2_SEAT','bench',-15.62,9.55,H),
     p('X2_TANK','tankcart',-.47,1.75,-H),
     p('X2_KEYS','drawers',11,-3.97,P,{top:'keys',find:'note_2f_keys',label:'拉開抽屜，拿起那串鑰匙'}),
     p('X2_NAMELESS','notice',.27,-7.75,H,{find:'log_2f_nameless',label:'看牆上的檢傷便條'}),
-    p('X2_LAMP','desk',-16.47,-5,-H,{top:'lamp',toggle:'lamp',label:'檯燈'}),
-    p('X2_VENDING','vending',-27.53,-1.1,H),
-    p('X2_MAGS','shelf',-25.75,-9.88,0),
-    p('X2_LINEN','linen',21.45,-2.35,-H),
+    p('X2_LAMP','desk',-19.15,4.02,0,{top:'lamp',toggle:'lamp',label:'檯燈'}),
+    p('X2_VENDING','vending',-.47,-9.3,-H),
+    p('X2_MAGS','shelf',-17.1,11.17,P),
+    p('X2_LINEN','linen',22.95,-2.35,-H),
     p('X2_PLANTER','planter',-3.5,11.12,P)
   ],
   first_campus_1f:[

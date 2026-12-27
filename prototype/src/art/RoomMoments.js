@@ -15,6 +15,7 @@ import {chairSeat,cuttings} from './Salon.js';
 import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
 import {eighthMoments} from './EighthRooms.js';
+import {emergencyMoments} from './EmergencyRooms.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -82,6 +83,7 @@ const bedPicture=(c,w,h)=>{
 const ROOMS={
   ...upperMoments({piece,glow,lit,ramp,swell}),
   ...eighthMoments({piece,glow,lit,ramp,swell},S),
+  ...emergencyMoments({piece,glow,lit,ramp,swell},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
@@ -150,7 +152,7 @@ const ROOMS={
   '2f_critical'(w,m){
     // The bed is empty and nothing is plugged into anybody. It counts all the same.
     const set=w.group.getObjectByName('Critical_EmptyMonitor');if(!set)return;
-    const beats=[.8,1.3,1.8,2.3,3.7,4.15,4.6,5.05,5.5,5.95,6.4,6.85,7.3],pulse=glow(w.group,'critical-pulse',256,160,c=>{c.fillStyle='#07130f';c.fillRect(0,0,256,160);c.strokeStyle='#a6f7ba';c.lineWidth=5;c.beginPath();for(const [x,y] of [[8,92],[78,92],[92,78],[104,120],[122,18],[140,138],[152,92],[176,80],[196,92],[248,92]])c.lineTo(x,y);c.stroke();},.29,.19,20.52,1.41,-7.62+.149);
+    const beats=[.8,1.3,1.8,2.3,3.7,4.15,4.6,5.05,5.5,5.95,6.4,6.85,7.3],pulse=glow(w.group,'critical-pulse',256,160,c=>{c.fillStyle='#07130f';c.fillRect(0,0,256,160);c.strokeStyle='#a6f7ba';c.lineWidth=5;c.beginPath();for(const [x,y] of [[8,92],[78,92],[92,78],[104,120],[122,18],[140,138],[152,92],[176,80],[196,92],[248,92]])c.lineTo(x,y);c.stroke();},.29,.19,21.04,1.41,-7.50+.149);
     m.add(set,{id:'CRITICAL_MONITOR',label:'看 21 床的監視器',long:9.2,hold:4.6,when:3.0,say:['床是空的，線也沒有接人。螢幕上還有心跳：四下，停，九下。','又是四下，停，九下。床尾的板子寫 0217，姓名空著。'],sound:(s,p)=>S.beatSound(s,p,beats),
       play:t=>{let k=0;for(const at of beats)if(t>=at)k=Math.max(k,Math.exp(-(t-at)*5.5));lit(pulse,t>0&&t<9?.12+.88*k:0);}});
   },

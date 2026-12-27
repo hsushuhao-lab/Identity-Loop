@@ -61,9 +61,9 @@ const FLOORS={
   ward_service_annex:{lamps:[[0,4.75,.74,9,7.5]],things:[
     ['ug-toolBench',s=>K.toolBench(s),-5.38,5.0,H],['ug-ironBed',s=>K.ironBed(s),4.95,6.2,H],['ug-crates',K.crateStack,-1.75,7.1,.3],['ug-records-2',records(2),4.7,2.75,P],['ug-trolley',K.trolley,-4.3,3.05,.3],
     ['ug-pipeRun',s=>K.pipeRun(s),-2.4,7.62,0,{solid:false}],['ug-pipeRun',s=>K.pipeRun(s),2.6,7.62,0,{solid:false}]]},
-  first_campus_2f:{area:[22,-4,30,4],lamps:[[24.6,.9,.42,4.5,7]],things:[
-    ['ug-ambulance',s=>K.ambulance(s),26.6,-2.98,H],['ug-cot',s=>K.cot(s),25.4,3.22,.05],['ug-seatRow',s=>K.seatRow(s),28.25,3.46,P],['ug-crates',K.crateStack,22.75,3.35,.15],['ug-bin',K.binSmall,26.75,3.5,0],
-    ['ug-ivPole',K.ivPole,24.0,3.2,.4]]},
+  first_campus_2f:{area:[23.5,-4,31.5,4],lamps:[[26.1,.9,.42,4.5,7]],things:[
+    ['ug-ambulance',s=>K.ambulance(s),28.1,-2.98,H],['ug-cot',s=>K.cot(s),26.9,3.22,.05],['ug-seatRow',s=>K.seatRow(s),29.75,3.46,P],['ug-crates',K.crateStack,24.25,3.35,.15],['ug-bin',K.binSmall,28.25,3.5,0],
+    ['ug-ivPole',K.ivPole,25.5,3.2,.4]]},
   first_campus_1f:{area:[18,0,26,7.7],lamps:[],things:[
     ['ug-foldSeats',s=>K.foldSeats(s),25.42,1.62,-H],['ug-gownRack',s=>K.gownRack(s),18.21,6.32,H,{solid:false}]]}
 };

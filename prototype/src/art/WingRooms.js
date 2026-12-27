@@ -9,6 +9,7 @@ import {galleryHall} from './GalleryHall.js';
 import {glasshouse,historyRoom,oldHall} from './EighthRooms.js';
 import {passageDutyRoom} from './DutyRooms.js';
 import {groundPassage} from './SecondRooms.js';
+import {emergencyDuty,drugRoom} from './EmergencyRooms.js';
 import {adminHall} from './AdminHall.js';
 import {emergencyHall} from './EmergencyHall.js';
 import {wardNorth} from './OpenWard.js';
@@ -103,9 +104,9 @@ const deskWith=(w,x,z,yaw,seat=0x526b67)=>{
 // ---- first campus -----------------------------------------------------------------------------------
 /** The middle of the second floor: whoever has a number waits here until it is called. Open to the hall on three sides. */
 function waitingRoom(zone){
-  addWing(zone,{id:'2f_waiting',name:'急診等候區',rect:[-12.52,-7.02,-3.48,1.42],shared:['north'],free:['south','west','east'],through:[[-16.2,-14.8,.2,11.7],[0,-3.7,8.2,3.7],[-28.2,-3.8,-16,1.4]],
+  addWing(zone,{id:'2f_waiting',name:'急診等候區',rect:[-12.52,-7.02,-3.48,1.42],shared:['north'],free:['south','west','east'],through:[[-22.1,-14.8,.2,11.7],[0,-3.7,8.2,3.7]],
     openings:[{axis:'x',at:1.5,center:-8,width:9.04}],dado:0x4d6a70,
-    lamps:[{x:-8,z:-5.2,color:0xcfe4e6,power:13,reach:8},{x:-8,z:-.8,color:0xe6dfc6,power:10,reach:7}],borrow:['2f_clinics','2f_clinics'],tubes:[[-10.4,-3.0],[-5.6,-3.0]],point:[-8,1.7,.4],
+    lamps:[{x:-8,z:-5.2,color:0xcfe4e6,power:13,reach:8},{x:-8,z:-.8,color:0xe6dfc6,power:10,reach:7}],borrow:['er_ward','er_ward'],tubes:[[-10.4,-3.0],[-5.6,-3.0]],point:[-8,1.7,.4],
     furnish(w){
       for(const z of [-3.9,-2.5,-1.1])for(const [x,n] of [[-10.55,4],[-5.55,3]])w.put('row-er-'+n,s=>K.seatRow(s,n,0x3f625b),x,z,P);
       w.paper(words(1024,460,c=>{
@@ -142,22 +143,22 @@ function radiology(zone){
       w.put('dark-sink',K.darkSink,-.6,-6.5,-H);w.put('film-line',K.filmLine,-1.85,-9.42,0,loose);
       w.put('enlarger',K.enlarger,-3.14,-5.3,H);w.put('crates',K.crateStack,-1.85,-4.1,P);w.put('stool',K.stool,-1.6,-7.6,0,loose);
     }});
-  addWing(zone,{id:'2f_critical',name:'重症區',rect:[16.22,-10,21.98,-3.72],shared:['south'],
-    openings:[{axis:'x',at:-3.5,center:19.1,width:2.8,height:2.5}],sign:{title:'重症區　19–22 床',width:1.95},dado:0x5b4a4a,
-    lamps:[{x:19.1,z:-6.6,color:0xdbe8e0,power:14,reach:8}],tubes:[[17.8,-6.6],[20.6,-6.6]],point:[19.7,1.7,-5.6],
+  addWing(zone,{id:'2f_critical',name:'重症區',rect:[16.22,-10,23.4,-3.72],shared:['south'],
+    openings:[{axis:'x',at:-3.5,center:19.8,width:2.8,height:2.5}],sign:{title:'重症區　19–22 床',width:1.95},dado:0x5b4a4a,
+    lamps:[{x:19.8,z:-6.6,color:0xdbe8e0,power:15,reach:8.6}],tubes:[[18.0,-6.6],[21.6,-6.6]],point:[20.3,1.7,-5.6],
     furnish(w){
-      wardNorth(zone,w.group);w.put('corner-post',s=>{s.of('paint');s.box(0,1.6,0,.16,3.2,.24,0x7f8a80);s.of();},21.93,-3.745);
+      wardNorth(zone,w.group);w.put('corner-post',s=>{s.of('paint');s.box(0,1.6,0,.16,3.2,.24,0x7f8a80);s.of();},23.35,-3.745);
       deskWith(w,17.4,-5.1,P);
       
-      w.put('instrument-table',s=>K.steelTable(s,.95,.5,.86),21.7,-4.27,-H);
+      w.put('instrument-table',s=>K.steelTable(s,.95,.5,.86),23.12,-4.27,-H);
       w.put('wristbands',s=>{
         s.box(0,.045,0,.3,.09,.2,0x8d3b30);s.box(0,.093,0,.26,.006,.16,0x1d2422);
         for(let i=0;i<7;i++)s.box(-.1+i*.034,.1,0,.022,.012,.17,i===3?0xd8ccaa:0xd9d8c9);
         s.box(.02,.14,.02,.2,.004,.024,0xd9d8c9,.12,.4);
-      },21.68,-4.25,-H+.2,{y:.86,solid:false,name:'Wing_Wristbands',data:doc('2F_WRISTBAND','翻看護理桌上的手圈盒','手圈盒',
+      },23.10,-4.25,-H+.2,{y:.86,solid:false,name:'Wing_Wristbands',data:doc('2F_WRISTBAND','翻看護理桌上的手圈盒','手圈盒',
         '一盒空白手圈，還有半盒沒用完。盒蓋上印著：「先問名字，再上手圈。」',
         '最上面那條已經寫好了，沒有戴過，扣子還是平的。\n\n姓名：不詳男\n編號：0217\n\n「再問一次」那一格，沒有人打勾。')});
-      w.paper(notice('重症區','一次一人，先洗手。\n探視前請核對床號、姓名。','#7a2f24'),.62,.44,21.955,1.65,-6.55,-H);
+      w.paper(notice('重症區','一次一人，先洗手。\n探視前請核對床號、姓名。','#7a2f24'),.62,.44,23.375,1.65,-6.55,-H);
     }});
 }
 
@@ -448,7 +449,7 @@ const floors={
     installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[18.2,0,25.8,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(21.2,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
   second_campus_1f:zone=>{groundPassage(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{laboratory(zone);passageDutyRoom(zone);},second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

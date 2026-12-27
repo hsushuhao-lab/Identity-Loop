@@ -10,7 +10,7 @@ const arrangements = {
     ['rain',-15.8,-.95,1,'訪客寄傘處']
   ],
   first_campus_2f: [
-    ['linen',21.78,4.62,-1,'急診備用毯'],
+    ['linen',23.28,4.62,-1,'急診備用毯'],
     ['tea',9.2,-6.25,1,'值班茶水']
   ],
   first_campus_3f: [

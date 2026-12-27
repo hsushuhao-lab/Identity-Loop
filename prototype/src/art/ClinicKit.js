@@ -176,6 +176,26 @@ export const entUnit=s=>{
 /** A model of the ear, half taken apart, on a shelf bracket. */
 export const earModel=s=>{s.of('wood');s.box(0,.02,0,.30,.035,.20,walnut);s.of('plain');s.oval(-.05,.17,0,.035,.115,.080,0xa07a63);s.ring(-.025,.18,0,.062,.017,0xad8a72,0,Q);s.cylinder(.04,.16,0,.024,.030,.14,0xa07a63,0,Q);s.oval(.115,.16,0,.012,.034,.034,0xb9ae90);for(let i=0;i<5;i++)s.ring(.165+.006*i,.165,.0,.040-.007*i,.010,0x8a4f43,0,Q);for(let i=0;i<3;i++)s.ring(.16,.215,.0,.034,.007,0x8a5f43,i*1.05,i*.9);s.of('metal');s.cylinder(0,.06,0,.006,.006,.09,brass);s.of();};
 
+// ---- 眼科 -------------------------------------------------------------------------------------------
+/** The slit lamp on its table: chin rest towards +Z, where the patient sits, eyepieces towards the doctor. */
+export const slitLamp=s=>{
+  s.of('metal');s.rounded(0,.045,0,.54,.05,.46,.018,steel);castors(s,[[-.22,-.18],[.22,-.18],[-.22,.18],[.22,.18]],.026);s.cylinder(0,.38,0,.040,.052,.62,chrome);s.box(0,.692,0,.98,.022,.46,steel);
+  s.of('plain');s.rounded(0,.722,0,1.02,.038,.50,.014,bone);s.of('metal');for(const x of [-.14,.14])s.tube([[x,.74,.18],[x,1.24,.18]],.009,chrome,1);s.tube([[-.14,1.24,.18],[0,1.27,.16],[.14,1.24,.18]],.009,chrome,8);
+  s.of('rubber');s.rounded(0,1.225,.172,.21,.030,.022,.008,rubber);s.of('plain');s.rounded(0,.985,.165,.090,.022,.065,.009,white);s.of('metal');s.cylinder(0,.915,.17,.008,.008,.13,chrome);
+  s.box(0,.755,-.07,.44,.026,.30,iron);for(const z of [-.18,.04])s.cylinder(0,.775,z,.007,.007,.42,chrome,0,Q);s.cylinder(0,.81,-.07,.046,.060,.075,steel);s.tube([[0,.84,-.07],[0,.98,-.07],[0,1.04,-.11]],.018,steel,8);
+  s.of('paint');s.rounded(0,1.12,-.10,.105,.17,.17,.02,0x9aa39b);s.of('rubber');for(const x of [-.034,.034])s.cylinder(x,1.145,-.215,.017,.021,.09,rubber,Q);s.of('metal');s.cylinder(0,1.12,.0,.028,.036,.06,iron,Q);
+  s.tube([[.07,.84,-.02],[.115,1.0,.02],[.085,1.30,.02]],.012,steel,10);s.of('paint');s.cylinder(.085,1.35,.02,.028,.030,.13,0x9aa39b);s.of('rubber');s.cylinder(.14,.83,-.17,.008,.012,.12,rubber,-.25);s.oval(.14,.892,-.184,.017,.017,.017,rubber);s.of();
+};
+/** The case of trial lenses, open on its chest of drawers: four rows of round glasses and a frame with nobody behind it. */
+export const lensCase=s=>{
+  s.of('wood');s.box(0,.39,0,.66,.78,.42,walnut);for(let i=0;i<4;i++){s.box(0,.14+i*.18,.214,.60,.16,.014,oak);s.of('metal');s.box(0,.15+i*.18,.226,.10,.014,.014,brass);s.of('wood');}
+  s.rounded(0,.815,.0,.62,.07,.38,.012,oak);s.box(0,1.0,-.20,.62,.36,.03,oak,0,0,-.12);s.of('cloth');s.box(0,.852,.0,.57,.006,.33,0x33433f);
+  s.of('metal');for(let r=0;r<4;r++)for(let i=0;i<10;i++)if((r*10+i)%13!==6)s.cylinder(-.245+i*.0545,.866,-.115+r*.074,.019,.019,.005,(i+r)%4?chrome:brass,0,0,10);
+  for(const x of [-.05,.05])s.ring(x,1.0,-.176,.036,.004,iron,-.12);s.box(0,1.0,-.174,.030,.005,.005,iron);s.of();
+};
+/** Housing of the chart that is read from five metres away; the lit sheet is laid over it. */
+export const chartBox=(w=.62,h=1.06)=>s=>{s.of('metal');s.rounded(0,0,0,w,h,.10,.012,iron);s.box(0,h/2+.02,.03,w+.06,.03,.16,0x4a5450);s.cylinder(w/2-.06,-h/2+.035,.055,.012,.012,.012,red,Q);s.of();};
+
 // ---- 牙科 -------------------------------------------------------------------------------------------
 /** Dentist's chair, laid back, along Z: feet to +Z. Tray arm, lamp arm, spittoon. */
 export const dentalChair=s=>{
