@@ -321,7 +321,7 @@ assert.equal(SIGN_OUT_TEXT.where,'02:17，你在哪裡？');assert.equal(SIGN_OU
 assert.equal(SIGN_OUT_TEXT.sign,'簽名');
 assert.deepEqual(CANDIDATES.map(c=>c.name+c.id).sort(),Object.values(IDENTITY_PROFILES).map(p=>p.name+p.employeeId).sort());
 const level3Source=readFileSync(new URL('./src/world/Level3FBlockout.js',import.meta.url),'utf8');
-assert.match(level3Source,/keyGroup\.position\.set\(2\.414,1\.062,7\.55\)/);
+assert.match(level3Source,/keyGroup\.position\.set\(LOCKER_316\[0\]\+\.664,1\.062,LOCKER_316\[1\]\)/);
 assert.match(level3Source,/316_LockerDoor/);
 assert.match(level3Source,/markLockerOpen\(showContents=true\)/);
 assert.doesNotMatch(uiManagerSource,/markTaskComplete\('KEY_PICKUP'\);[\s\S]{0,120}markLockerOpen/);

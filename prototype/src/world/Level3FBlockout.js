@@ -222,7 +222,7 @@ export class Level3FBlockout {
     // Tiny, low-contrast handwritten residue: unreadable from normal gameplay distance.
     ctx.save();ctx.translate(1110,650);ctx.rotate(-.08);ctx.fillStyle='rgba(120,48,38,.30)';ctx.font='18px cursive';ctx.fillText('門禁 3082',0,0);ctx.restore();
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-    const face=new THREE.Mesh(new THREE.PlaneGeometry(3.38,1.55),new THREE.MeshBasicMaterial({map:tex}));
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(3.38,1.55),new THREE.MeshBasicMaterial({map:tex,color:0xa9a799}));
     face.position.set(-6.35,1.73,-3.225);this.scene.add(face);
     const acrylic=new THREE.Mesh(new THREE.PlaneGeometry(3.42,1.59),new THREE.MeshStandardMaterial({color:0xdce6e2,transparent:true,opacity:.17,roughness:.18,metalness:.02}));
     acrylic.position.set(-6.35,1.73,-3.205);this.scene.add(acrylic);
