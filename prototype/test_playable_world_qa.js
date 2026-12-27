@@ -37,7 +37,7 @@ function walk(point){
  throw Error('Route did not terminate');
 }
 const probes={
- first_to_bridge:[[-1.6,1.7,0],[-.6,1.7,0]],bridge_to_first:[[1.6,1.7,0],[.6,1.7,0]],
+ first_to_bridge:[[18.9,1.7,-10],[19.9,1.7,-10]],bridge_to_first:[[1.6,1.7,0],[.6,1.7,0]],
  bridge_to_second:[[58.4,1.7,0],[59.3,1.7,0]],second_to_bridge:[[61.6,1.7,0],[60.7,1.7,0]],
 };
 for(const portal of ROUTE_PORTALS){

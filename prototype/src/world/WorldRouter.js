@@ -72,7 +72,7 @@ export class WorldRouter {
       'first_campus_7f': '第一院區 7F 老人安養中心',
       'first_campus_2f': '第一院區 2F 急診與門診',
       'first_campus_1f': '第一院區 1F 公共服務大廳',
-      'first_campus_8f': '第一院區 8F 禮堂、院史館與天橋前廳',
+      'first_campus_8f': '第一院區 8F 禮堂、院史館與天橋走道',
       'skybridge': '跨院區封閉連通道',
       'second_campus_2f': '第二院區 2F 連通道管制台',
       'second_campus_4f_story': '第二院區 4F 劇情專用場景（一般電梯不顯示）',

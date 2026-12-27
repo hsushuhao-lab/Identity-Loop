@@ -119,9 +119,10 @@ export function verge(which) {
   }else{
     // On the eighth floor the garden reaches out to z 14.2 as far as x 20.4: wires and trunks stand behind it.
     const roof=which==='gallery';line([[-3,roof?18:9,2.7],[16,roof?17.4:8.5,2.85],[34.7,roof?14:10,2.37],[51,9,2.8],[68,11,2.2]]);
-    // On the eighth floor the gallery stands where the first of these poles would be.
-    line([...(roof?[]:[[-8,-10,2.1]]),[8,-9,2.7],[26,-12,2.5],[40.8,-10,2.36],[53.7,-8.9,2.9]]);
-    for(const [x,z,h] of [[roof?4.9:2.8,roof?18.6:8,roof?1.6:3.9],[10,roof?21:15,1.9],[17.6,-8,3.6],[5.6,-11,2.42],[13,roof?19:6.7,roof?1.4:3.4],
+    // On the eighth floor the gallery stands where the first of these poles would be, and the passage to the bridge
+    // where the others would: they stand beyond the outer wall.
+    line([...(roof?[]:[[-8,-10,2.1]]),[8,roof?-23:-9,2.7],[26,roof?-22:-12,2.5],[40.8,roof?-19:-10,2.36],[53.7,-8.9,2.9]]);
+    for(const [x,z,h] of [[roof?4.9:2.8,roof?18.6:8,roof?1.6:3.9],[10,roof?21:15,1.9],[17.6,roof?-23.5:-8,roof?1.5:3.6],[5.6,roof?-24:-11,roof?1.2:2.42],[13,roof?19:6.7,roof?1.4:3.4],
       [23,9,4],[29,-7.9,3.4],[36,13,2.5],[43.7,-9,3.8],[47,7.6,2.6],[56,13,3.6],[51,-15,1.7]]){
       if(which==='bridge'||x<23)pine(x,z,h,2.9);
     }

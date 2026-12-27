@@ -21,6 +21,8 @@ const seen=(from,heading,key)=>{const [a,b]=at(from),[x,z]=at(key),dx=x-a,dz=z-b
 const right=(text,words,from,heading,key)=>{assert(text.includes(words),`${id}: the sentence no longer says 「${words}」: ${text}`);const s=seen(from,heading,key);assert(s.right>.6,`${id}: 「${words}」 but ${key} lies ${(-s.right).toFixed(1)} m to the left`);told++;return s;};
 const left=(text,words,from,heading,key)=>{assert(text.includes(words),`${id}: the sentence no longer says 「${words}」: ${text}`);const s=seen(from,heading,key);assert(s.right<-.6,`${id}: 「${words}」 but ${key} lies ${s.right.toFixed(1)} m to the right`);told++;return s;};
 
+/** Where a room is entered. */
+const door=(name,n=0)=>{const o=zone.wings.find(w=>w.name===name).openings[n];return o.axis==='x'?[o.center,o.at]:[o.at,o.center];};
 floor('first_campus_3f');{
   const t=DIRECTIONS.GUARD_SIGN_2117,office=at('DUTY_LOG'),sign=at('GUARD_SIGN_2117');
   assert(right(t,'出電梯廳沿長廊往右走',lift(),N,'GUARD_SIGN_2117').ahead>5);
@@ -43,9 +45,10 @@ floor('first_campus_4f');{
   const s=right(wayTo(id,'first_campus_2f','LI'),'電梯就在右前方',[-7.6,6],E,lift());assert(s.ahead>4);
 }
 floor('first_campus_8f');{
-  const t=wayTo(id,'second_campus_5f','CHEN'),photo=at('IDENTITY_HISTORY_GROUP_PHOTO'),bridge=[...Object.values(zone.accessDoors||{})].map(d=>d.closedBox).filter(b=>b&&b.min.x>-3.9&&b.max.z<3).map(b=>[(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2])[0];
-  assert(bridge,'the door to the bridge');assert(right(t,'往右前方走進院史長廊',lift(),N,photo).ahead>8);right(t,'天橋入口在右手邊',[photo[0],2.5],N,bridge);
-  const home=wayTo('skybridge','first_campus_3f','CHEN');left(home,'出天橋左轉',[bridge[0]-.8,bridge[1]],W,lift());assert(right(home,'電梯在右前方',[photo[0],3.6],S,lift()).ahead>4);
+  const t=wayTo(id,'second_campus_5f','CHEN'),photo=at('IDENTITY_HISTORY_GROUP_PHOTO'),bridge=[...Object.values(zone.accessDoors||{})].map(d=>d.closedBox).filter(b=>b&&b.min.x>-3.9&&b.max.z<-5).map(b=>[(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2])[0];
+  assert(bridge,'the door to the bridge');assert(right(t,'往右前方走進院史長廊',lift(),N,photo).ahead>8);const passage=zone.wings.find(w=>w.name==='天橋走道'),mouth=door('天橋走道');right(t,'天橋走道在右手邊',[photo[0],2.5],N,mouth);
+  assert(t.includes('走到底就是天橋門')&&Math.abs(bridge[1]-mouth[1])<.3&&Math.abs(bridge[0]-passage.rect[2])<.4,'straight on to its end stands the door');told++;
+  const home=wayTo('skybridge','first_campus_3f','CHEN');assert(home.includes('出天橋門直走到底'));left(home,'左轉沿院史長廊',[photo[0],mouth[1]],W,lift());assert(right(home,'電梯在右前方',[photo[0],3.6],S,lift()).ahead>4);
   assert.doesNotMatch(wayTo(id,'first_campus_3f','ZHOU'),/左|右/,'from the photograph and from the bridge one comes the other way round');told++;
 }
 floor('second_campus_2f');for(const from of ['second_campus_2f','skybridge','first_campus_8f'])right(wayTo(from,'second_campus_5f','CHEN'),'電梯廳在右手邊',[62,0],E,lift());
@@ -65,7 +68,6 @@ floor('first_campus_1f');{
 let arrows=0;
 const signs=()=>{const all=[];zone.zoneGroup.traverse(o=>{for(const m of [].concat(o.material||[])){const words=m?.map?.image?.words;if(!words?.some(w=>/[←→↑↓↗↖↘↙]/.test(w)))continue;
   const p=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()),n=new THREE.Vector3(0,0,1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));all.push({text:words.join(' '),from:[p.x,p.z],heading:[Math.round(-n.x),Math.round(-n.z)]});}});return all;};
-const door=(name,n=0)=>{const o=zone.wings.find(w=>w.name===name).openings[n];return o.axis==='x'?[o.center,o.at]:[o.at,o.center];};
 const RING='↑↗→↘↓↙←↖',apart=(a,b)=>{const d=Math.abs(RING.indexOf(a)-RING.indexOf(b));return Math.min(d,8-d);};
 const points=(words,arrow,to)=>{const found=signs().filter(s=>s.text.includes(words));assert(found.length,`${id}: no sign says 「${words}」`);
   for(const s of found){const real=arrowTo(s.from,s.heading,at(to));assert(apart(arrow,real)<=1,`${id}: the sign 「${words}」 at ${s.from.map(v=>v.toFixed(1))} points ${arrow}, but it lies ${real}`);arrows++;}};
@@ -82,6 +84,7 @@ floor('first_campus_3f');points('316・文史館　↑','↑','ARCHIVE_HISTORY_P
 floor('first_campus_5f');points('←　手術','←',door('更衣間'));points('洗腎　→','→',door('洗腎報到處'));points('加護病房　　洗腎','↑',door('加護病房'));
 floor('first_campus_7f');points('←　值班室','←',door('照服員值班室'));points('配膳間　→','→',door('七樓配膳間'));points('交誼廳','↑',door('交誼廳'));
 floor('first_campus_8f');points('←　院史館','←',door('院史館'));points('空中花園　→','→',door('空中花園'));points('↑　舊禮堂','↑',door('舊禮堂'));
+{const mouth=door('天橋走道'),to=[mouth[0]+.1,mouth[1]];points('跨院天橋　→','→',to);points('←　跨院天橋','←',to);points('↑　跨院天橋','↑','BRIDGE_ACCESS_leaf_1');points('↑　院史長廊・電梯','↑',mouth);}
 floor('second_campus_1f');points('警衛台　→','→','IDENTITY_SECOND_GUARD_LOGBOOK');points('↑　運動場','↑',door('運動場'));points('↑　電梯','↑',lift());
 for(const name of Object.keys(CORE_ORIGINS).filter(n=>/campus/.test(n))){floor(name);points('電 梯　↑','↑',lift());}
 say(`PASS ${told} directions and ${arrows} arrows agree with the floors`);process.exit(0);

@@ -59,9 +59,9 @@ export const NIGHT_DEPTH = {
       { at: [-5.2, 3.05, -15.2], target: [-5.2, 1.5, -18.3], tone: 0xd9e2e4, intensity: 4.4, size: [1.9, .91] },
       { at: [-5.2, 3.05, -6.4], tone: 0xd9d6c4, intensity: 3.6, size: [1.9, .91] },
       { at: [-11, 3.05, 4.5], tone: 0xd6e0dc, intensity: 3.2, size: [2.0, .8] },
-      { guide: true, passing: true, at: [-2, 3.05, 0], target: [-1.57, 1.34, 1.45], tone: 0xffcf92, intensity: 4.6, size: [1.65, .9] }
+      { guide: true, passing: true, at: [18.0, 3.05, -10], target: [20.3, 1.2, -10], tone: 0xffcf92, intensity: 4.6, size: [1.65, .9] }
     ],
-    haze: [{ at: [-2, 3.08, 0], color: 0xffe0b0, drop: 1.65, width: 1.25, amount: .085 }]
+    haze: [{ at: [18.0, 3.08, -10], color: 0xffe0b0, drop: 1.65, width: 1.25, amount: .085 }]
   },
   skybridge: {
     fill: .41, sky: 0x9cb9c9, ground: 0x778882,

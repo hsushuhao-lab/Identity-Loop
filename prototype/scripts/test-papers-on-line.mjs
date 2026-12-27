@@ -25,7 +25,7 @@ const PAPERS={
     '302_CLAIM_SLIP':'paper',ARCHIVE_BUILDING_NOTE:'paper',WING_3F_MANUAL:'paper',ERA_POSTER_poster_06_night_shift_attendance:'paper',X3_ROSTER:'paper',X3_TAPE:'paper'},
   first_campus_4f:{WING_4F_TRAYS:'evidence',X17_game:'thread',X4_LOCKER17:'lock','call:first_campus_4f':'thread',
     WING_4F_WHEELCHAIR:'paper',ERA_POSTER_poster_01_restraint_sop:'paper',X4_CHART:'paper',X4_NOTICE:'paper',X4_PLATE:'paper',X4_SWEATER:'paper'},
-  first_campus_8f:{WING_8F_PLATES:'evidence',X17_plate:'thread',X8_FILM:'lock',X8_LAMP:'light',HERITAGE_CAMERA_8F:'paper',WING_8F_SEATS:'paper',X8_CLUB:'paper',X8_ORAL:'paper'},
+  first_campus_8f:{WING_8F_PLATES:'evidence',X17_plate:'thread',X8_FILM:'lock',X8_LAMP:'light',HERITAGE_CAMERA_8F:'paper',WING_8F_SEATS:'paper',WING_8F_CROSSING:'paper',X8_CLUB:'paper',X8_ORAL:'paper'},
   skybridge:{XB_OPEN:'lock',X17_bridge:'thread',WING_BRIDGE_SCOPE:'paper',XB_RADIO:'paper'},
   second_campus_1f:{IDENTITY_SECOND_GUARD_LOGBOOK:'story',X17_height:'thread',SECOND_GUARD_PHOTO_ALBUM:'story',XS1_LAMP:'light',WING_S1_COATS:'paper',WING_S1_TIMETABLE:'paper'},
   second_campus_2f:{SECOND_2F_CCTV_ARCHIVE_WALL:'way',XS2_LAMP:'light',
@@ -77,7 +77,7 @@ for(const zoneId of Object.keys(PAPERS)){
 // ── printed on walls, doors, boards and things ───────────────────────
 const SIGNS=[
   ['room names, numbers and directions',/^(\d{3}|[A-Z]{0,3}\d?[A-Z-]*\d*)?(病房|護理站|儲藏室|感應|天橋感應門|第[一二]院區感應門|急診留觀區|留觀區感應玻璃門|急診山側感應門|山側封閉門|2F急診$)|[↑↓←→↖↗↘↙◀▶]|電梯|樓層|門診區|往第[一二]院區|第[一二]院區|院區平面圖|跨院天橋|8F院史展|查哨點|大廳西側|急診夜間出入口|醫師值班室|房間|撥0轉總機/],
-  ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|急診等候區|醫學圖書室|晨會教室|復健室・配藥室|配膳間.*|配膳區配膳間・餐具清洗|餐具清洗間餐盤請分類放|家屬等候區.*|院史館|舊禮堂|觀景平台|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|機房|血庫|備藥室|急診值班室|護理站員工出入|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
+  ['the name of a room',/^(重症區19–22床|健康檢查處.*|體檢報到.*|福利社・用餐區|祈禱室|病歷室|放射科.*|急診留觀區|急診等候區|醫學圖書室|晨會教室|復健室・配藥室|配膳間.*|配膳區配膳間・餐具清洗|餐具清洗間餐盤請分類放|家屬等候區.*|院史館|舊禮堂|觀景平台|天橋走道(往第二院區)?|接駁候車室|洗衣房|檢驗科|日光室|觀察室|太平間前室|救護車庫房|舊鍋爐房|水塔機房|中央廚房|送餐貨梯往四樓配膳間|伊斯蘭祈禱室|請脫鞋入內鞋子放架上。|閱覽區|物理治療室|職能復健室|空中花園|運動場住院病友活動用|理髮部洗・剪・燙|機房|血庫|備藥室|急診值班室|護理站員工出入|吸菸室|病友畫廊|家屬室.*|配藥室.*|藥品冰箱停用|貨梯停用|停用請搭客用電梯|器材儲藏室.*|文史館.*|候診區.*|志工服務隊|志工服務台.*|\d{3}|[1-8]F?|409-A|\d)$/],
   ['the numbered consulting rooms: every plate, and the last number each lamp called',/^門診(診間)?\d{2,3}–\d{2,3}$|^02內科03外科04骨科05小兒科201家庭醫學科202眼科203耳鼻喉科205牙科[0-9]+$/],
   ['the numbers of the observation beds, on the plates and on the floor',/^((0[1-9]|1\d|2[0-4])(留觀床|重症床)(0[1-9]|1\d|2[0-4]))+$/],
   ['the badges of the two who are up in the open ward',/^青嶺醫療中心(阿坤工務|老蔡推床員)$/],
@@ -88,6 +88,7 @@ const SIGNS=[
   ['what comes out of it',/^飲水機$/],
   ['the storeys beside the model of the hospital: one of the eight has nothing on it; the plate of the iron lung',/^8F7F5F4F3F2F1F$|^鐵肺民國四十八年小兒麻痺病房停用後移交院史館$/],
   ['the chief residents on the third floor, the last frame without one; the pictures of the eighth floor',/^總醫師民國八十([四五六]年|七年照片未送)$|^(山谷壁畫原稿一樓磁磚牆依此燒製|吊裝天橋開工那一天，到了六個人|舊禮堂坐滿的那一次|水庫黃昏攝於八樓花園|玉蘭病友作品，未署名)$/],
+  ['the way to the bridge: a length of its girder with a hole left open, the washing lines on the roof',/^(天橋鋼樑一截八個孔，七顆鉚釘|屋頂曬衣場天亮以前，請把自己的收走)$/],
   ['the glass cases of the gallery: seven of something and then one that is missing',/^(護士帽三代最後一頂，沒有繡名字|跨院天橋模型兩院之間，六十公尺|候診號碼牌0217沒有歸還|巡夜燈・手鈴・懷錶錶停在四點零九分|第八件展品出借中借用人：)$|^0201(02(?!17)\d\d){22}$/],
   ['what writes itself on the board of duty room 203, and on a pager without a battery',/^(起來，輪到你了|你叫什麼？|我在路上)$/],
   ['the two lines beside the stage of the old hall',/^(視病猶親|守夜如晝)$/],

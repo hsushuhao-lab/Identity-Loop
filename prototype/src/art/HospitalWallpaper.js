@@ -194,13 +194,13 @@ export function paperWall(mesh,zoneId){
   const centre=new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld);
   const common=finish(zoneStock[zoneId],zoneId==='first_campus_1f'?4:3.2),base=mesh.material;
   const faceNormals=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
-  const bridgeWindow=(zoneId==='skybridge'||zoneId==='first_campus_8f')&&Math.abs(centre.z)===2;
+  const side=zoneId==='skybridge'?0:zoneId==='first_campus_8f'?-10:null,bridgeWindow=side!==null&&Math.abs(centre.z-side)===2;
   const officeWindow=zoneId==='first_campus_3f'&&Math.abs(centre.z+2.42)<.013;
   // Return the original exterior finish on window spandrels facing outdoors.
   // Only 2F room partitions need distinct stock on opposite inhabited faces.
   const byFace=geometry.groups.map(group=>{
     n.fromArray(faceNormals[group.materialIndex]).transformDirection(mesh.matrixWorld);
-    if(bridgeWindow&&(n.z*centre.z>.9||Math.abs(n.y)>.8))return base;
+    if(bridgeWindow&&(n.z*Math.sign(centre.z-side)>.9||Math.abs(n.y)>.8))return base;
     if(officeWindow&&(n.z<-.8||Math.abs(n.y)>.8))return base;
     p.copy(centre).addScaledVector(n,.25);
     const room=zoneId==='second_campus_2f'&&p.z<-4.5&&p.z>-10.9&&p.x>61.7&&p.x<78.3;

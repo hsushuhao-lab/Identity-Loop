@@ -116,11 +116,11 @@ function otherHouse(c){
   for(let r=0;r<5;r++)for(let i=0;i<13;i++){const lit=i===6?'#5f8574':r===0&&(i===3||i===4)?'#e0b061':r===3&&i===10?'#9a8a58':null;c.fillStyle=lit||(((i*7+r*5)%9)<2?'#1d3037':'#0a1316');c.fillRect(x+8+i*12.8,top+7+r*storey,7.4,12);}
   c.fillStyle='#d2472f';c.beginPath();c.arc(x+138,top-storey*.8-5,2.2,0,7);c.fill();
 }
-/** Drawn west of a hall, with its door to the east; it stands east of the lifts, left and right changed over, with the
-    bridge along its north side and nothing but the parapet south of it. What lies behind the pergola is the glasshouse
+/** Drawn west of a hall, with its door to the east; it stands east of the lifts, left and right changed over. North of
+    it, beyond the terrace of the floor below, runs the passage to the bridge; south of it is nothing but the parapet. What lies behind the pergola is the glasshouse
     (EighthRooms.js), under the same night. */
 export function roofGarden(zone){
-  addWing(zone,{id:'8f_garden',name:'空中花園',mirror:true,shift:[25.62,1.19],rect:GARDEN.rect,horizon:[-39.4,2.61,-16.22,13],mass:[[-15.1,-19.7,6.2,2.45],[-47.4,-3.4,-15,1.01]],
+  addWing(zone,{id:'8f_garden',name:'空中花園',mirror:true,shift:[25.62,1.19],rect:GARDEN.rect,horizon:[-60,-13.6,-16.22,13],mass:[[-15.1,-19.7,6.2,2.45]],
     openings:[{axis:'z',at:-16,center:7.56,width:1.36},{axis:'z',at:-28.4,center:10.98,width:2.6}],free:['west'],through:[-3.1,3.5,20.6,14.4],parapet:['north','south'],sky:sky(),
     sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,7.56],cells:[[-28.6,2.4,-22.3,13.2],[-22.3,2.4,-16,13.2]],lamps:GARDEN.lamps,furnish:w=>furnishGarden(w,sky())});
 }

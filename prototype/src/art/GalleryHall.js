@@ -80,12 +80,11 @@ export function foldNotes(frame,{side=1.64,middle=.66}={}){
 
 export function galleryHall(zone){
   const {east}=GALLERY;cases.forEach((z,i)=>showcase(zone,z,EXHIBITS[i]));
-  // The wall towards the roof, from the bridge to the photograph: how the house was built, and who sat in its hall.
+  // The wall towards the roofs, before and behind the way to the bridge: what the house had painted, and who sat in its hall.
   const wall=east-.125,picture=(file,z,w,h,options,title,line)=>{framed(zone,file,{x:wall,y:1.80,z,yaw:-H,w,h,...options});hang(zone,caption(title,line),.34,.104,wall+.006,1.80-h/2-.135,z,-H,{name:'Gallery_Caption'});};
-  picture('patrol-ridge',-4.05,1.6,.80,{name:'Gallery_Ridge'},'山谷壁畫　原稿','一樓磁磚牆依此燒製');
-  picture('heritage-portraits',-6.55,.90,.90,{cell:[5,2,7],name:'Gallery_Crane'},'吊裝天橋','開工那一天，到了六個人');
-  picture('heritage-portraits',-8.65,.90,.90,{cell:[5,2,5],name:'Gallery_Hall'},'舊禮堂','坐滿的那一次');
-  picture('reservoir-dusk',-11.05,1.50,.50,{name:'Gallery_Dusk'},'水庫　黃昏','攝於八樓花園');
+  picture('patrol-ridge',.15,1.6,.80,{name:'Gallery_Ridge'},'山谷壁畫　原稿','一樓磁磚牆依此燒製');
+  picture('heritage-portraits',-3.05,.90,.90,{cell:[5,2,5],name:'Gallery_Hall'},'舊禮堂','坐滿的那一次');
+  picture('reservoir-dusk',-6.05,1.50,.50,{name:'Gallery_Dusk'},'水庫　黃昏','攝於八樓花園');
   picture('night-prints',-13.45,.84,.84,{cell:[2,2,3],name:'Gallery_Magnolia'},'玉蘭','病友作品，未署名');
   // Two lamps of the museum shine here while one is in the gallery: from here nobody sees into it.
   const lamp=(nth,z)=>({from:'8f_history',nth,home:null,here:{position:new THREE.Vector3(-4.75,2.72,z),color:new THREE.Color(0xffdcae),power:6.2,reach:7.4}});

@@ -133,8 +133,8 @@ export const DEBUG_SPAWN_POINTS = {
   // M6: First Campus 8F Bridge Entry
   'm6_8f_bridge_entry': {
     zoneId: 'first_campus_8f',
-    name: '8F 空中連通道入口前廳',
-    pos: [-4.0, 1.7, 0.0],
+    name: '8F 天橋走道',
+    pos: [-3.0, 1.7, -10.0],
     yaw: -Math.PI / 2,
     pitch: 0.0,
     milestone: 'M6'

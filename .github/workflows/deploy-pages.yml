@@ -185,6 +185,7 @@ jobs:
           node scripts/test-lift-halls.mjs
           node scripts/test-open-halls.mjs
           node scripts/test-open-air.mjs
+          node scripts/test-bridge-passage.mjs
           node scripts/test-electric-door.mjs
           node scripts/test-floor-wings.mjs
           node scripts/test-clinic-rooms.mjs

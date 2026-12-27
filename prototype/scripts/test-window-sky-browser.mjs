@@ -21,7 +21,7 @@ try{
       ['first_campus_3f',[4.65,1.65,-1.85],[4.65,8,-10]],
       ['first_campus_2f',[27,1.65,2.6],[34,8,12]],
       ['first_campus_1f',[1.65,1.65,-7.2],[1.65,8,-16]],
-      ['first_campus_8f',[12,1.65,1.35],[13,8,10]]]){
+      ['first_campus_8f',[10,1.65,-11.3],[10.5,8,-20]]]){
       await page.goto(url+'?mode=linear&qa=story&zone='+zone,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>{
         const root=window.__storyQA?.worldRouter.activeZoneInstance?.zoneGroup;

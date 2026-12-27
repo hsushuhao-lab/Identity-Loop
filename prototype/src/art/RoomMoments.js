@@ -15,6 +15,7 @@ import {chairSeat,cuttings} from './Salon.js';
 import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
 import {eighthMoments} from './EighthRooms.js';
+import {passageMoments} from './BridgePassage.js';
 import {emergencyMoments} from './EmergencyRooms.js';
 import * as S from '../audio/RoomSounds.js';
 
@@ -83,6 +84,7 @@ const bedPicture=(c,w,h)=>{
 const ROOMS={
   ...upperMoments({piece,glow,lit,ramp,swell}),
   ...eighthMoments({piece,glow,lit,ramp,swell},S),
+  ...passageMoments({piece,glow,lit,ramp,swell},S),
   ...emergencyMoments({piece,glow,lit,ramp,swell},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
