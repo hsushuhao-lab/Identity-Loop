@@ -210,16 +210,16 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
           if(!object)return null;
           const center=object.getWorldPosition(qa.controller.camera.position.clone()).toArray();
           const frame=zone.zoneGroup.getObjectByName('IdentityHistoryGroupPhoto_Frame');
-          const view=qa.captureView({position:[-8,1.7,0],target:center,anchorName:'IdentityHistoryGroupPhoto'});
+          const view=qa.captureView({position:[-14.4,1.7,-8.8],target:center,anchorName:'IdentityHistoryGroupPhoto'});
           const ray=qa.lookAt(center);
           const image=object.material?.map?.image;
           return {center,frame:frame?.position.toArray(),loaded:!!image&&image.width>0,view,ray};
         });
         assert.ok(photo,'the opening group photo must be mounted in the 8F world');
-        assert.ok(Math.abs(photo.frame[0]+11.77)<0.01,'the group photo must be on the pictured lobby wall');
+        assert.ok(Math.abs(photo.frame[0]+18.86)<0.02,'the group photo must be on the end wall of the long gallery');
         assert.equal(photo.loaded,true,'the archival photo texture must load');
         assert.equal(photo.ray.current,'IDENTITY_HISTORY_GROUP_PHOTO','the photo surface must be the E-key target');
-        assert.ok(photo.view.rect.width>100&&photo.view.rect.height>80,'the group photo must be plainly visible from the lobby');
+        assert.ok(photo.view.rect.width>100&&photo.view.rect.height>80,'the group photo must be plainly visible down the gallery');
       }
       await shot(`${identity}${wrong?'-wrong':''}${mobile?'-mobile':''}-${state.step}`);
       console.log(`${identity}: ${state.step}`);
