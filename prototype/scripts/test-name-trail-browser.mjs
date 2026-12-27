@@ -218,7 +218,10 @@ async function terminal(mismatch=false){
    assertRead(read,16);
    assert(![...said].join('').includes('李承禮'));
    // And then the paper lies there again. Nothing of the night is lost.
-   await p.waitForFunction(()=>window.__storyQA?.identityManager.currentRouteStep==='M9'&&!window.__storyQA.identityManager.runSave.runEnded,null,{timeout:120000});
+   await p.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).runSave.runEnded===false,IDENTITY_STORAGE_KEY,{timeout:60000});
+   await p.locator('#shift-continue').tap();
+   await p.waitForFunction(()=>window.worldRouter?.activeZoneInstance&&!document.getElementById('asset-loading-mask'),null,{timeout:120000});
+   assert.equal(await p.evaluate(()=>worldRouter.activeZoneId),'first_campus_3f','the player stands on the floor of the terminal');assert.match(await p.locator('#task-panel').textContent(),/316/);
    const again=await run();assert.deepEqual(again.notes,result.notes);assert.equal(again.m9CommittedChoice,null);
    console.log('PASS touch exclusion and wrong-memory explanation at 316, and the way back to the terminal');
    await p.close();
