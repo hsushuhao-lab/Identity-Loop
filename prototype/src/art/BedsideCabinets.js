@@ -97,6 +97,6 @@ export function installBedsideCabinets(zone,zoneId){
     const print=new THREE.Mesh(face,printFace);print.position.set(0,centerY,wall+.037);
     prop.add(print);
   };
-  bedside('BedsideCabinet_401','ward',-11.65,-3,.69,Math.PI/2,-.24,1);
+  bedside('BedsideCabinet_401','ward',-13.65,-3,.69,Math.PI/2,-.24,1);
   bedside('BedsideCabinet_Duty','duty',-10.42,9.55,.83,Math.PI,-.34,0);
 }

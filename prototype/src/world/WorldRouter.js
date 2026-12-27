@@ -168,7 +168,7 @@ export class WorldRouter {
     if(zoneId==='first_campus_8f')this.afterimage=watchedGlass(root,new THREE.Vector3(-5.2,1.62,-18.325),0,'gallery');
     if(zoneId==='skybridge')this.afterimage=bridgeTraces(this.activeZoneInstance);
     if (this.hospitalSimulation) installHospitalSystems(this.activeZoneInstance, zoneId, this.hospitalSimulation);
-    if(zoneId==='first_campus_4f')annexDoor(this.activeZoneInstance,[-11.82,0,1],Math.PI/2,'HOSPITAL_ANNEX_ENTRY','enter');
+    if(zoneId==='first_campus_4f')annexDoor(this.activeZoneInstance,[-13.82,0,1],Math.PI/2,'HOSPITAL_ANNEX_ENTRY','enter');
     if (zoneId === 'first_campus_4f') batchStaticWardBeds(this.activeZoneInstance);
     installEchoSurveyProps(this.activeZoneInstance,this.echoSurvey,zoneId,this.camera);
     applyExteriorTime(this.activeZoneInstance.zoneGroup,gameState.gameTime);

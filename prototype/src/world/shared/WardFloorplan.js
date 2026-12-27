@@ -46,12 +46,14 @@ export class WardFloorplan {
   }
 
   build(){this.scene.add(this.zoneGroup);const second=this.campus==='second',o=second?72:0,walls=new PlanWalls(this);this.planOrigin=o;
-    this.gf.buildFloor(this.zoneGroup,this.walkables,o,0,-10,24,24,this.gf.materials.floorTile);
-    this.gf.buildCeiling(this.zoneGroup,o,3.2,-10,24,24);
+    // The rooms on the west side reach the outer wall, which is two metres further out in the first campus.
+    const west=second?-12:-14;
+    this.gf.buildFloor(this.zoneGroup,this.walkables,o+(west+12)/2,0,-10,12-west,24,this.gf.materials.floorTile);
+    this.gf.buildCeiling(this.zoneGroup,o+(west+12)/2,3.2,-10,12-west,24);
 
     // V5.1: outer gate -> vestibule. Straight through the inner gate enters the nursing station.
     // From the vestibule, move right then turn left/north through the glass bypass into the ward.
-    walls.rect(o-12,-22,o+12,2);walls.cut('x',2,o,2.4);
+    walls.rect(o+west,-22,o+12,2);walls.cut('x',2,o,2.4);
     // Room/storage walls already cover x<=-7 and x>=7 at z=0.
     // Only bridge the gaps to the glass-box station; keep the station's south face glazed.
     walls.line('x',0,o-7,o-4.6);
@@ -62,9 +64,9 @@ export class WardFloorplan {
 
     // V5 perimeter geometry: 401/501 bottom-left -> 403/503 upper-left,
     // 404/504–406/506 across the top, 407/507 upper-right -> 409/509 bottom-right.
-    room(1,[-12,-6,-8,0],'east',-3);
-    room(2,[-12,-12,-8,-6],'east',-9);
-    room(3,[-12,-22,-8,-12],'east',-13);
+    room(1,[west,-6,-8,0],'east',-3);
+    room(2,[west,-12,-8,-6],'east',-9);
+    room(3,[west,-22,-8,-12],'east',-13);
     room(4,[-8,-22,-3,-16],'south',-5.5);
     room(5,[-3,-22,2,-16],'south',-.5);
     room(6,[2,-22,7,-16],'south',4.5);
@@ -73,7 +75,7 @@ export class WardFloorplan {
     room(9,[7,-6,12,0],'west',-3,'ward',second?undefined:'409 整修封閉');
 
     // Entrance vestibule storage room on the left, plant bay on the right.
-    ordinaryRoom(this,walls,{id:'STORE_ENTRY',label:'儲藏室',rect:[o-12,0,o-7,2],side:'east',door:1,kind:'storage',protectedArea:false,storageLock:'knob'});
+    ordinaryRoom(this,walls,{id:'STORE_ENTRY',label:'儲藏室',rect:[o+west,0,o-7,2],side:'east',door:1,kind:'storage',protectedArea:false,storageLock:'knob'});
 
     if(second&&this.floor===5){
       const annie=createAnnieMannequin(this.zoneGroup,{materials:this.gf.materials,state:ANNIE_STATES.STORAGE_STATIC,position:[o-11,0,1],rotationY:Math.PI/2});

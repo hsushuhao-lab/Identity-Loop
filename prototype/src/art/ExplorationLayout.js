@@ -46,9 +46,10 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('X4_PLATE','cart',4.95,-1.75,H,{top:'folder',find:'log_4f_plate',label:'翻看病歷車上的交班紙'}),
     p('X4_CHART','desk',-13.62,6,H,{top:'recorder',find:'tape_4f_chart',label:'按下值班室錄音機的播放鍵'}),
     p('X4_BOAT','bedside',-2.62,-19,H),
-    p('X4_CRAYON','bedside',-11.62,-13,H),
+    p('X4_STORE','shelf',-11.5,.33,0),
+    p('X4_CRAYON','bedside',-13.62,-13,H),
     p('X4_RADIO','drawers',11.62,-21.25,-H),
-    p('X4_LINEN','linen',15.92,9.25,-H)
+    p('X4_LINEN','linen',-11.0,-12.36,P)
   ],
   first_campus_2f:[
     p('X2_SEAT','bench',-15.62,9.55,H),

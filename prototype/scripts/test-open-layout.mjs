@@ -6,6 +6,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {preloadAssetNames} from '../src/art/AssetRegistry.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
 import {installWitnesses,shoulderTap} from '../src/art/NightWitnesses.js';
+import {installFloorWings} from '../src/art/WingRooms.js';
 import {batchStaticWardBeds} from '../src/art/StaticWardBeds.js';
 import {leads,signals,zones,serviceFloors} from '../src/story/OpenCase.js';
 
@@ -20,14 +21,14 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(),router=new WorldRoute
 for(const [floor,id] of Object.entries(zones)){
   const z=new router.zones[id](scene,router.gf,{floor:Number(floor[1])||5});
   z.build();
-  if(floor==='14')batchStaticWardBeds(z);
+  if(floor==='14'){batchStaticWardBeds(z);installFloorWings(z,id);}
   const blockers=[...z.colliders];
   const tick=installWitnesses(z,floor);
   tick(.016,new T.Vector3());
   if(floor==='14'){
     const batch=z.zoneGroup.getObjectByName('StaticWardBedBatches');
-    // Static building-plan checks only. Keep both thresholds and all three work faces clear.
-    for(const [x,depth,w,d] of [[11.55,3.4,1.3,1.1],[11.55,6.22,1.3,1.1]]){
+    // Static building-plan checks only. Keep the thresholds of the pantry and the speech room and all three work faces clear.
+    for(const [x,depth,w,d] of [[8.2,5.25,1.9,1.1],[21.72,-13.3,1.9,1.1]]){
       const opening=new T.Box3().setFromCenterAndSize(new T.Vector3(x,1,depth),new T.Vector3(w,1.8,d));
       assert(!blockers.some(b=>b.intersectsBox(opening)),'4B threshold obstructed');
     }

@@ -85,7 +85,8 @@ export function ordinaryRoom(zone,walls,{id,label=id+' 病房',rect,side,door,ki
   SignAnchor.buildWallPlaque({scene:zone.zoneGroup,x:plaqueX,y:kind==='storage'?2.62:1.75,z:plaqueZ,rotationY:yaw,width:1,height:.34,code:kind==='storage'?'':id,title:label.replace(id,'').trim(),subtitle:'',header:''});
 
   if(kind==='ward'){
-    const dx=Math.min(1.4,(x2-x1)*.28),dz=Math.min(2.2,(z2-z1)*.28);
+    // Half way to the wall in a narrow room; in a wide one the bed stays near its wall, where its lamp and its bell are.
+    const dx=Math.max(Math.min(1.4,(x2-x1)*.28),(x2-x1)/2-1.1),dz=Math.min(2.2,(z2-z1)*.28);
     const spots=[[cx-dx,cz-dz],[cx+dx,cz-dz],[cx-dx,cz+dz],[cx+dx,cz+dz]];
     const letters=['A','B','C','D'],roomOrdinal=Math.max(1,Number(id)%100);
     zone.bedAreas??=[];

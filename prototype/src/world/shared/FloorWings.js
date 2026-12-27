@@ -605,6 +605,6 @@ export function showWings(zone,eye){
   const open=zone.wings.filter(w=>w.open);
   if(open.length){zone.windowView??=zone.zoneGroup.getObjectByName('ArtRoot_ExteriorCampus');if(zone.windowView)zone.windowView.visible=open.every(w=>apart(w.rect,eye)>3);}
   shareLamps(zone,eye);
-  // A room behind a room: from the inner one the outer one can be seen.
-  for(const wing of zone.wings)if(wing.parent&&wing.group.visible)for(const outer of zone.wings)if(outer.id===wing.parent)outer.group.visible=true;
+  // A room behind a room: from the inner one the outer one can be seen, and what lies before that.
+  for(const wing of zone.wings)if(wing.group.visible)for(let outer=wing;outer=outer.parent&&zone.wings.find(w=>w.id===outer.parent&&!w.group.visible);)outer.group.visible=true;
 }

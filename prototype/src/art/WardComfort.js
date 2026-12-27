@@ -4,6 +4,9 @@
 // (roomAreas, bedAreas); all beds have their heads towards -Z.
 import * as THREE from 'three';
 import * as K from './WingKit.js';
+import {basin} from './ClinicKit.js';
+import {wardrobe} from './CareHomeKit.js';
+import {linens} from './FinishPieces.js';
 import {addModel} from './NightFurnishings.js';
 import {printed} from './LiftLanding.js';
 import {Growth,TONES,azalea,fern,snake} from './GardenPlants.js';
@@ -71,6 +74,13 @@ const bedCurtain=(long,toward,n)=>s=>{
   const wide=.34+.42*rnd(n*3);s.of('cloth');s.drape(toward*(.05+wide/2),2.30,0,wide,.40,5+Math.round(wide*4),.034,tone,.95);s.drape(toward*(long-.15),2.30,0,.26,.40,4,.034,tone,.95);s.of();
 };
 
+/** A couch that is pulled out at night for whoever stays: thin mattress, a blanket folded at one end, a pillow with a dent. */
+const sofaBed=s=>{
+  s.of('metal');for(const x of [-.80,.80]){s.tube([[x,.02,.36],[x,.40,.36],[x,.44,.30],[x,.44,-.30],[x,.02,-.34]],.016,chrome,14,.2);s.tube([[x,.44,.30],[x,.60,.26],[x,.60,-.26],[x,.72,-.34]],.014,chrome,12,.2);}s.box(0,.30,.33,1.62,.04,.03,iron);s.box(0,.30,-.30,1.62,.04,.03,iron);
+  s.of('cloth');for(const x of [-.40,.40])s.rounded(x,.385,.02,.78,.13,.70,.04,0x5c6a5a);s.rounded(0,.66,-.31,1.58,.40,.12,.045,0x53604f,-.16);for(const x of [-.40,.40])s.box(x,.66,-.243,.70,.006,.008,0x6d7b69,0,0,-.16);
+  s.box(0,.455,.03,1.56,.012,.62,0xb9bcaf);linens(s,.52,.462,.04,.42,.46,3,5);s.rounded(-.56,.505,.0,.40,.09,.30,.040,0xc9c6b6,0,(x,y,z)=>1.05-.22*Math.exp(-40*(x*x+z*z)));s.of();
+};
+
 export function furnishWards(zone){
   if(!zone.bedAreas?.length)return null;
   const root=new THREE.Group();root.name='WardComfort';zone.zoneGroup.add(root);const glows=[];let n=0,fitted=[];
@@ -82,11 +92,11 @@ export function furnishWards(zone){
   zone.zoneGroup.updateMatrixWorld(true);
   for(const room of zone.roomAreas){
     const beds=zone.bedAreas.filter(b=>b.roomId===room.id);if(room.kind!=='ward'||!beds.length)continue;
-    const [x1,z1,x2,z2]=room.rect,w=x2-x1,d=z2-z1,cx=(x1+x2)/2,cz=(z1+z2)/2,[dx,,dz]=room.door,number=Number(room.id),seed=number*3+1;
+    const [x1,z1,x2,z2]=room.rect,w=x2-x1,roomy=w>5.5,d=z2-z1,cx=(x1+x2)/2,cz=(z1+z2)/2,[dx,,dz]=room.door,number=Number(room.id),seed=number*3+1;
     const plants=new Growth(),door=dx===x1?{side:'west',at:dz-cz}:dx===x2?{side:'east',at:dz-cz}:dz===z1?{side:'north',at:dx-cx}:{side:'south',at:dx-cx};
     fit('lower-'+w+'-'+d+'-'+door.side+door.at.toFixed(1),lowerWall(w,d,door),cx,cz);
     if(NIGHT.has(room.id)){
-      const wide=w>4.5?1.7:1.5,shut=number%4===1;fit('window-'+wide+'-'+(shut?1:0)+'-'+number%3,window_(wide,shut,number%3),cx,z1+.10);
+      const wide=roomy?2.2:w>4.5?1.7:1.5,shut=number%4===1;fit('window-'+wide+'-'+(shut?1:0)+'-'+number%3,window_(wide,shut,number%3),cx,z1+.10);
       const pane=new THREE.Mesh(new THREE.PlaneGeometry(wide,1.22),new THREE.MeshBasicMaterial({map:outside(),color:0x9fb0b4}));pane.position.set(cx,1.59,z1+.112);pane.name='WardComfort_Night';pane.raycast=()=>{};root.add(pane);
     }
     // Between the two heads at the wall there is room for their lockers.
@@ -97,7 +107,8 @@ export function furnishWards(zone){
       if(bed.id!=='408C'&&bed.id!=='404A'&&n%3)fit('slippers-'+n%4,slippers([0x5f6f7a,0x7a4a44,0x4f6257,0x8a7d62][n%4]),left?bx+.66:bx-.66,bz-.2+.5*rnd(n),(rnd(n*3)-.5)*.8+(left?H:-H));
     }
     const put=(x,z,yaw)=>{if(taken(x,z))return false;const key=seed+n*7;model('locker-'+key%12+'-'+(2+key%2),locker(key%12,2+key%2),x,z,yaw);solid(x,z,.43,.39,.77);n++;return true;};
-    if(near)for(const s of [-1,1])if(put(cx+s*(w>4.5?.56:.23),z1+.32,0)&&(n+number)%3===0){const x=cx+s*(w>4.5?.56:.23);azalea(plants,x-.02,.90,z1+.34,.085,n,pick([TONES.rose,TONES.cream,TONES.salmon],n),1.6);fit('vase',q=>{q.of('plain');q.lathe(0,0,0,[[.030,0],[.042,.02],[.038,.09],[.028,.13],[.034,.145]],0x6f8f97,undefined,14);q.of();},x-.02,z1+.34,0,.755);}
+    const aside=roomy?1.05:w>4.5?.56:.23;
+    if(near)for(const s of [-1,1])if(put(cx+s*aside,z1+.32,0)&&(n+number)%3===0){const x=cx+s*aside;azalea(plants,x-.02,.90,z1+.34,.085,n,pick([TONES.rose,TONES.cream,TONES.salmon],n),1.6);fit('vase',q=>{q.of('plain');q.lathe(0,0,0,[[.030,0],[.042,.02],[.038,.09],[.028,.13],[.034,.145]],0x6f8f97,undefined,14);q.of();},x-.02,z1+.34,0,.755);}
     // The two beds nearer the door: a locker and a curtain behind the head, where no door is.
     for(const bed of beds.filter(q=>Math.abs(q.position[2]-a.position[2])>1||!near)){
       const [bx,,bz]=bed.position,left=bx<cx,wall=left?x1+.10:x2-.10,back=bz-1.02;if(door.side===(left?'west':'east')&&Math.abs(back-.3-dz)<1.15)continue;
@@ -106,10 +117,15 @@ export function furnishWards(zone){
     }
     if(!near){ // the long rooms have a corner for whoever stays the night
       const free=(x,z)=>!taken(x,z),seat=(x,yaw)=>{if(free(x,z1+.60)){model('family-chair',K.chair,x,z1+.60,yaw);solid(x,z1+.60,.46,.46,.9);}};
-      seat(cx-.75,.35);if(number%2)seat(cx+.75,-.35);
-      if(free(cx,z1+.50)){model('family-table',s=>{s.of('wood');s.cylinder(0,.52,0,.27,.27,.03,walnut);s.cylinder(0,.27,0,.022,.030,.50,walnut);s.cylinder(0,.02,0,.17,.19,.03,walnut);s.of();set(s,-.08,.535,.03,.3,THINGS[0]);set(s,.10,.535,.05,.2,THINGS[5]);},cx,z1+.50);solid(cx,z1+.50,.5,.5,.56);}
+      if(roomy)seat(cx-1.62,.35);else{seat(cx-.75,.35);if(number%2)seat(cx+.75,-.35);}
+      const tx=roomy?cx+1.35:cx;if(free(tx,z1+.50)){model('family-table',s=>{s.of('wood');s.cylinder(0,.52,0,.27,.27,.03,walnut);s.cylinder(0,.27,0,.022,.030,.50,walnut);s.cylinder(0,.02,0,.17,.19,.03,walnut);s.of();set(s,-.08,.535,.03,.3,THINGS[0]);set(s,.10,.535,.05,.2,THINGS[5]);},tx,z1+.50);solid(tx,z1+.50,.5,.5,.56);}
       const px=[x2-.42,x1+.42].find(x=>free(x,z1+.42)),pz=z1+.42;
       if(px!==undefined){model('ward-pot',q=>{q.of('paint');q.lathe(0,0,0,[[.11,0],[.12,.01],[.155,.24],[.17,.245],[.17,.29],[.15,.29]],0x7c5138,undefined,16);q.of('rubber');q.cylinder(0,.26,0,.145,.145,.02,0x2a211a);q.of();},px,pz);solid(px,pz,.34,.34,.5);(number%2?fern:snake)(plants,px,.27,pz,number%2?.40:.66,number,number%2?22:12);}
+    }
+    if(roomy){ // the rooms on the west side: a cupboard for four, a basin, and a couch for a relative
+      const stand=(key,draw,x,z,yaw,wide,deep,h)=>{fit(key,draw,x,z,yaw);const turned=Math.abs(sin(yaw))>.5;solid(x,z,turned?deep:wide,turned?wide:deep,h);},cupboard=wardrobe(number%2);
+      if(near){stand('ward-wardrobe',cupboard,cx-.02,z1+.42,0,1.1,.58,2);stand('sofa-bed',sofaBed,cx,z2-.56,PI,1.66,.80,.8);if(!taken(x1+.45,cz))stand('ward-basin',basin,x1+.29,cz,H,1,.5,1);}
+      else{stand('ward-wardrobe',cupboard,x1+.42,cz,H,1.1,.58,2);stand('ward-basin',basin,x2-.29,cz,-H,1,.5,1);stand('sofa-bed',sofaBed,cx-.1,z1+.60,0,1.66,.80,.8);}
     }
     if(plants.index.length)root.add(plants.mesh('WardComfort_Plants_'+room.id));
     const parts=fitted;fitted=[];

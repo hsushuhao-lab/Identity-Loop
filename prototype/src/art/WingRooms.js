@@ -2,7 +2,7 @@
 // themselves (walls, doorway, light) come from world/shared/FloorWings.js, the
 // furniture from WingKit.js. Things to read are ordinary archive documents.
 import * as THREE from 'three';
-import {addWing,openPassage} from '../world/shared/FloorWings.js';
+import {addWing} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import {steriliser} from './ClinicKit.js';
 import {galleryHall} from './GalleryHall.js';
@@ -22,6 +22,8 @@ import {installMoments} from './RoomMoments.js';
 import {salon} from './Salon.js';
 import {court,kitchen,musalla,readingRoom,roofGarden,therapyRooms} from './ActivityRooms.js';
 import {groundClinics,upperClinics} from './ClinicRooms.js';
+import {wardPantry} from './WardPantry.js';
+import {speechRoom} from './SpeechRoom.js';
 import {classroomBack,libraryDoor} from './TeachingRooms.js';
 import {fifthFloor} from './FifthFloor.js';
 import {seventhFloor} from './SeventhFloor.js';
@@ -222,8 +224,6 @@ function teachingFloor(zone){
 }
 
 function therapy(zone){
-  // The families' wing opens on the lift hall, outside the ward gate.
-  openPassage(zone,{axis:'z',at:8.15,center:5.25,width:1.3});
   addWing(zone,{id:'4f_therapy',name:'復健室',rect:[12.22,-9.2,21.6,1.78],openings:[{axis:'z',at:12,center:1.0,width:1.3}],
     sign:{title:'復健室・配藥室',width:1.35},dado:0x4f6b60,
     lamps:[{x:15.6,z:-4.4,color:0xdfe6d6,power:16,reach:9.5},{x:19.4,z:-.4,color:0xffd9a4,power:10,reach:5.5}],
@@ -449,7 +449,7 @@ const floors={
     installLobbyWings(zone);groundClinics(zone);kitchen(zone);musalla(zone);
     // The check-up room is lent the prayer room's candle side: nobody sees both from inside.
     (zone.loans??=[]).push({rect:[15.7,0,23.3,7.7],bias:0,borrowed:[{from:'1f_prayer',nth:1,home:null,here:{position:new THREE.Vector3(18.7,3.1,4),color:new THREE.Color(0xdfe9d8),power:17,reach:9}}]});
-  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{therapy(zone);therapyRooms(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
+  },first_campus_2f:zone=>{radiology(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);},first_campus_4f:zone=>{wardPantry(zone);therapy(zone);therapyRooms(zone);speechRoom(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
   second_campus_1f:zone=>{groundPassage(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{laboratory(zone);passageDutyRoom(zone);},second_campus_5f:dayRoom,second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };

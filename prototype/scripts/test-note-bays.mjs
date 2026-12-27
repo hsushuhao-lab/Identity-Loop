@@ -15,10 +15,10 @@ for(const id of Object.keys(CORE_ORIGINS)){
   assert.equal(zone.interactables.filter(o=>o.userData?.id===id+'_elevator').length,1);
   assert(!zone.zoneGroup.getObjectByName('OpenStairLanding'));
   if(id==='first_campus_4f'){
-    // Families wait before the ward gate: between the two rows of seats, up to the telephone. The meal wing opens on the
-    // same hall, along the painted line, into both side rooms.
+    // Families wait before the ward gate: between the two rows of seats, up to the telephone. The pantry opens on the
+    // same hall: along the painted line to the tables, to the lift, before the sinks on both sides, before the counter.
     assert(zone.colliders.some(b=>b.containsPoint(new THREE.Vector3(9.65,1.2,2))),'the meal wing must not lead past the ward gate');
-    for(const [x1,z1,x2,z2] of [[.15,1,11.6,1],[2.9,3.35,6.9,3.35],[.1,3,.1,9],[5.5,5.25,9.9,5.25],[9.9,3.46,9.9,8.96],[9.9,3.46,14.3,3.46],[9.9,6.3,14.9,6.3],[15.9,1.05,18.4,1.05],[18.4,.45,19.6,.45]]){
+    for(const [x1,z1,x2,z2] of [[.15,1,11.6,1],[2.9,3.35,6.9,3.35],[.1,3,.1,9],[5.5,5.25,20.6,5.25],[9.9,3.46,9.9,8.96],[9.9,3.46,17.2,3.46],[9.9,9.0,18.0,9.0],[20.4,5.25,20.4,9.6],[23.9,3.8,23.9,9.4],[15.9,1.05,18.4,1.05],[18.4,.45,19.6,.45]]){
       const path=new THREE.Box3(new THREE.Vector3(x1-.28,.1,z1-.28),new THREE.Vector3(x2+.28,1.8,z2+.28));
       assert(!zone.colliders.some(b=>b.intersectsBox(path)),'blocked ward aisle '+[x1,z1,x2,z2]);
     }
