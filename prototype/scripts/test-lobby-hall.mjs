@@ -19,7 +19,7 @@ while(todo.length){
   const [i,j]=todo.pop();if(reach.has(key(i,j))||!open(i*step,j*step))continue;
   reach.add(key(i,j));for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])todo.push([i+a,j+b]);
 }
-for(const [what,x,z] of [['front doors',1,-6.8],['window 1',4.6,4.4],['window 2',3,4.4],['window 3',1.4,4.4],['volunteer desk',1.2,-1.4],['guard',-9.9,-3.2],['behind the guard',-13,-6.5],['piano',-5.3,-4],['pharmacy',17.9,-4],['clinic',17.9,4],['wheelchairs',-9.0,-6.1],['tree bench',-6.2,1.4],['roster',6.8,-6.4],['kiosks',-1.3,4.5],['lost and found',-2.9,6.6],['fish',-14.2,5]])
+for(const [what,x,z] of [['front doors',1,-6.8],['window 1',4.6,4.4],['window 2',3,4.4],['window 3',1.4,4.4],['volunteer desk',1.2,-1.4],['guard',-9.9,-3.2],['behind the guard',-13,-6.5],['piano',-5.3,-4],['pharmacy',17.9,-4],['clinic',17.9,4],['wheelchairs',-6.0,-6.1],['tree bench',-6.2,1.4],['roster',6.8,-6.4],['kiosks',-1.3,4.5],['lost and found',-2.9,6.6],['fish',-14.2,5]])
   assert([[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>reach.has(key(Math.round(x/step)+a,Math.round(z/step)+b))),'cannot walk to the '+what);
 // The old hall had a bare floor 11 m across. No empty circle wider than 5.2 m may remain.
 let widest=0,where;
@@ -38,9 +38,9 @@ for(const x of [0,1,2])for(const u of [-3.5,-2,0,2,3.5]){
   assert.equal(ray.intersectObject(desk,true).length,0,'volunteer sign covers the hospital name');
 }
 // The shop, the kitchen, both prayer rooms, the consulting rooms and the records room are entered on foot from the lift.
-for(const [what,x,z] of [['shop',13.8,9.4],['shop till',13.4,13.4],['shop shelves',16.4,10.4],['shop fridge',17.7,15.2],['kitchen',1.8,11.2],['prayer room',-18.2,.4],['altar',-18.8,6.2],['unnamed lamp',-20.2,4.8],['prayer book',-20.6,1.2],['Muslim prayer room',-17,12],['consulting room 03',7.4,-13],['consulting room 05',12.6,-13],['records room',-17,-6.4],['records desk',-17.6,-3.2],['records index',-17.7,-4.6],['records shelves',-20.6,-4.4]])
+for(const [what,x,z] of [['shop',13.8,9.4],['shop till',13.4,13.4],['shop shelves',16.4,10.4],['shop fridge',17.7,15.2],['kitchen',1.8,11.2],['prayer room',-18.2,.4],['altar',-18.8,6.2],['unnamed lamp',-20.2,4.8],['prayer book',-20.6,1.2],['Muslim prayer room',-17,12],['consulting room 02',7.4,-13],['consulting room 03',12.2,-13],['consulting room 04',16.8,-13],['consulting room 05',20.4,-13],['end of the corridor',22.4,-9.8],['play room',-9,-9.6],['paper theatre',-9.2,-12.9],['painted wall',-15.0,-12.4],['slide',-5.4,-12.4],['store of records',-18.1,-9.2],['end of the store',-18.0,-14.6],['tables of the shop',20.1,12.9],['records room',-17,-6.4],['records desk',-17.6,-3.2],['records index',-17.7,-4.6],['records shelves',-20.6,-4.4]])
   assert([[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>reach.has(key(Math.round(x/step)+a,Math.round(z/step)+b))),'cannot walk to the '+what);
-assert(![...reach].some(k=>{const [i,j]=k.split(',').map(v=>v*step);return i<-22||i>23.5||j>16.8||j<-16||j<-8&&!(i>4.6&&i<15.4);}),'the player can stand outside the building'); // one outer wall, as on every floor of this campus; in front of it only the consulting rooms, beside the porch
+assert(![...reach].some(k=>{const [i,j]=k.split(',').map(v=>v*step);return i<-22||i>23.5||j>16.8||j<-16||j<-8&&i>-3.3&&i<4.5;}),'the player can stand outside the building'); // one outer wall, as on every floor of this campus; only the porch between the play room and the consulting rooms is outside
 assert(!zone.wingConflicts?.length,'something stands in a new doorway: '+zone.wingConflicts);
 for(const id of ['1F_SHOP_TAB','1F_BLANK_LAMP','1F_PRAYER_BOOK','1F_RECORDS_INDEX'])assert(zone.interactables.some(o=>o.userData.id===id&&o.userData.pages.length===2),id);
 // No notice on the old walls is cut by a new doorway or its frame.

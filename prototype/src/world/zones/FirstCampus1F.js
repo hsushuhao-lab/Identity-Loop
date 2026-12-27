@@ -313,8 +313,8 @@ export class FirstCampus1F {
     dressFirstReception(this,art);
     asset(art,'plant',[HALL-.55,0,7.2]);
     for(const [x,z,scale] of [[-3.0,-6.9,.65],[12.3,-7.42,.65]])asset(art,'plant',[x,0,z],[scale,scale,scale]);
-    for(const [i,x] of [-6.6,-2,3.95,9.45,13.6].entries()){
-      const stand=new THREE.Group();stand.name=`Lobby_PublicInformationStand_${i+1}`;const z=[-6.65,-6.65,-7.5,-6.65,-4.95][i];stand.position.set(x,0,z);art.add(stand);CollisionFactory.addBox(this.colliders,x,.6,z,.40,1.2,.30);
+    for(const [i,x] of [-10.75,-2,3.95,9.45,13.6].entries()){
+      const stand=new THREE.Group();stand.name=`Lobby_PublicInformationStand_${i+1}`;const z=[-7.5,-6.65,-7.5,-6.65,-4.95][i];stand.position.set(x,0,z);art.add(stand);CollisionFactory.addBox(this.colliders,x,.6,z,.40,1.2,.30);
       solid(stand,this.gf.materials.metal,[0,.60,0],[.045,1.20,.045]);
       solid(stand,this.gf.materials.wallBumper,[0,1.02,0],[.80,.52,.055]);
       solid(stand,this.gf.materials.lightWarm,[0,1.02,-.033],[.69,.42,.012]);

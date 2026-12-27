@@ -112,7 +112,7 @@ function informationDesk(zone,art){
   });
   map.position.set(.59,1.15,-.302);
   map.userData={type:'archive_document',interactable:true,id:'1F_INFO_MAP',label:'查看櫃檯上的門診指南',
-    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是健康檢查處。門診診間 02 到 05，從靠正門那面牆的門進去。\n\n急診在二樓，病房在四樓，電梯廳在大樹後面。']};
+    documentTitle:'一樓大廳　／　門診指南',pages:['從志工台往正門反方向走，靠牆是掛號櫃檯。請先到旁邊的取號機領號碼。01 初診掛號，02 批價，03 住院。\n\n沿候診椅兩旁走到底，綠色招牌是藥局，棕色招牌是健康檢查處。門診診間 02 到 05，從靠正門那面牆的門進去。兒童遊戲室也在那面牆上，警衛台旁邊那扇門。\n\n急診在二樓，病房在四樓，電梯廳在大樹後面。']};
   zone.interactables.push(map);
 }
 
@@ -353,7 +353,8 @@ export function furnishOutpatients(zone,art){
     s.box(0,0,0,4.46,1.546,.099,ink);
     for(const y of [-.775,.775])s.box(0,y,.018,4.53,.04,.134,edge);
   });
-  directory.position.set(-9.57,1.998,-7.735);
+  // On the wall beside the way to the lifts, where one looks who comes in by the front doors.
+  directory.position.set(-12.75,1.998,7.735);directory.rotation.y=Math.PI;
   face(directory,printed(1152,384,c=>{
     c.fillStyle=pine;c.fillRect(0,0,1152,384);
     type(c,'青 嶺 醫 療 中 心　　 門 診 流 程',576,70,47);
@@ -363,7 +364,7 @@ export function furnishOutpatients(zone,art){
       type(c,'0'+(i+1),x+119,162,38,'#835733');
       type(c,title,x+119,246,61,pine);
     }
-    type(c,'急診請至二樓　　　藥局、健檢請沿候診區兩側直行　→',574,351,39,gold);
+    type(c,'←　藥局、健檢請沿候診區兩側直行　　　急診請至二樓',574,351,39,gold);
   }),4.362,1.454,0,0,.052);
   for(const [i,title] of ['夜 間 急 診','正 門 出 口','掛 號 批 價','候 診 區','領 藥 窗 口'].entries()){
     const stand=art.getObjectByName('Lobby_PublicInformationStand_'+(i+1));

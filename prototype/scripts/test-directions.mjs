@@ -57,6 +57,7 @@ floor('first_campus_1f');{
   assert(guide.includes('電梯廳在大樹後面')&&Math.abs(tree[0]-lx)<2.5&&tree[1]<lz-6,'the lifts lie behind the tree');told+=3;
   const bag=at('call:bag');assert(guide.includes('沿候診椅兩旁走到底，綠色招牌是藥局')&&at('NightPharmacy')[0]>bag[0]+8,'the pharmacy is at the end of the rows');told++;
   assert(guide.includes('往正門反方向走，靠牆是掛號櫃檯')&&at('call:desk')[1]>4&&at('1F_MAIN_DOOR')[1]<-6);told++;
+  const play=zone.wings.find(w=>w.id==='1f_play').openings[0],post=at('OLD_GUARD_POST');assert(guide.includes('兒童遊戲室也在那面牆上，警衛台旁邊那扇門')&&play.axis==='x'&&Math.abs(play.at-at('1F_MAIN_DOOR')[1])<1.6&&Math.abs(play.center-post[0])<4,'the play room is beside the guard');told++;
   const clinics=zone.wings.find(w=>/門診/.test(w.name)),door=clinics.openings[0];
   assert(guide.includes('從靠正門那面牆的門進去')&&door.axis==='x'&&Math.abs(door.at-at('1F_MAIN_DOOR')[1])<1.6&&door.center>4,'the consulting rooms are entered beside the main door');told++;
 }
@@ -75,7 +76,7 @@ floor('first_campus_1f');{
   // Twelve lines on four columns, each face with arrows of its own.
   let faces=0;for(const s of signs()){const lines=s.text.split(' ').filter(Boolean);for(let i=0;i+1<lines.length;i++)if(PLACES[lines[i+1]]&&lines[i].length===1){assert.equal(lines[i],arrowTo(s.from,s.heading,PLACES[lines[i+1]]),`${lines[i+1]} on the column at ${s.from.map(v=>v.toFixed(1))}`);faces++;}}
   assert.equal(faces,48);arrows+=faces;
-  points('↑ 電梯 ｜','↑',[lx,7.8]);points('↑　掛號批價','↑','call:desk');points('←　候 診 區','←','call:bag');points('↖　批 價','↖','call:desk');points('正 門 出 口','→','1F_MAIN_DOOR');points('領 藥 窗 口','→','NightPharmacy');points('藥局、健檢請沿候診區兩側直行　→','→','NightPharmacy');points('失 物 招 領　→','→','FOUND_ITEM_first_campus_1f');
+  points('↑ 電梯 ｜','↑',[lx,7.8]);points('↑　掛號批價','↑','call:desk');points('←　候 診 區','←','call:bag');points('↖　批 價','↖','call:desk');points('正 門 出 口','→','1F_MAIN_DOOR');points('領 藥 窗 口','→','NightPharmacy');points('←　藥局、健檢請沿候診區兩側直行','←','NightPharmacy');points('失 物 招 領　→','→','FOUND_ITEM_first_campus_1f');
 }
 floor('first_campus_2f');points('←　放射科','←',door('放射科'));points('急診檢傷　↑','↑','ER_MAIN_front');points('↑　門診','↑',door('門診 201–203'));points('取票後請至檢傷窗口　→','→','ER_MAIN_front');
 floor('first_campus_3f');points('316・文史館　↑','↑','ARCHIVE_HISTORY_PHOTO_WALL');points('圖書室　→','→',door('醫學圖書室'));points('↑　行政辦公室','↑','3F_ADMIN_ROSTER_TASK');points('文史館　↑','↑','ARCHIVE_HISTORY_PHOTO_WALL');points('警衛查哨點','←','GUARD_SIGN_2117');points('備鑰請洽東廊盡頭查哨點 ←','←','GUARD_SIGN_2117');points('316・文史館　→','→','DUTY_LOG');points('↑　晨會教室','↑',door('晨會教室'));

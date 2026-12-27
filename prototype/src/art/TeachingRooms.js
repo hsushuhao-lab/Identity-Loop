@@ -23,12 +23,12 @@ const rollingBoard=s=>{
   s.of('metal');for(const x of [-.95,.95]){s.cylinder(x,.92,0,.018,.018,1.76,chrome);s.box(x,.055,0,.05,.045,.62,steel);for(const z of [-.27,.27])s.cylinder(x,.035,z,.035,.035,.03,0x23282a,H,0,12);}s.box(0,.30,0,1.90,.03,.03,chrome);
   s.rounded(0,1.32,0,1.84,1.10,.035,.010,0x8d958c);s.of('plain');for(const f of [-1,1])s.box(0,1.32,f*.019,1.76,1.02,.004,0xdfe2d8);s.of('metal');s.box(0,.765,-.045,1.0,.018,.07,steel);for(let i=0;i<3;i++)s.cylinder(-.2+i*.16,.785,-.045,.009,.009,.12,[0x2f4a6a,0x8d3b30,0x23292a][i],0,H,8);s.of();
 };
-const chart=(title,draw)=>words(480,680,c=>{
+export const chart=(title,draw)=>words(480,680,c=>{
   aged(c,480,680,'#dcd3b6');c.fillStyle='#33413c';c.fillRect(0,0,480,18);c.fillRect(0,662,480,18);pen(c,title,240,68,38,'#3a2f22',{align:'center'});draw(c);
   c.strokeStyle='#8d8468';c.lineWidth=2;for(let i=0;i<9;i++){const y=140+i*58,left=i%2;c.beginPath();c.moveTo(left?34:446,y);c.lineTo(left?150:330,y+12*((i*3)%4-1));c.stroke();c.fillStyle='#6a5f49';c.fillRect(left?30:376,y+6,74,4);}
 });
-const spine=c=>{c.fillStyle='#b9a785';for(let i=0;i<15;i++){const y=110+i*35,x=240+26*sin(i*.42-.6),w=54+i*2.4;c.beginPath();c.ellipse(x,y+14,w/2,13,0,0,7);c.fill();c.fillRect(x-w*.95,y+9,w*1.9,6);}c.fillStyle='#8f7e60';c.beginPath();c.moveTo(196,622);c.lineTo(286,622);c.lineTo(246,655);c.fill();};
-const heart=c=>{
+export const spine=c=>{c.fillStyle='#b9a785';for(let i=0;i<15;i++){const y=110+i*35,x=240+26*sin(i*.42-.6),w=54+i*2.4;c.beginPath();c.ellipse(x,y+14,w/2,13,0,0,7);c.fill();c.fillRect(x-w*.95,y+9,w*1.9,6);}c.fillStyle='#8f7e60';c.beginPath();c.moveTo(196,622);c.lineTo(286,622);c.lineTo(246,655);c.fill();};
+export const heart=c=>{
   c.fillStyle='#a0564a';c.beginPath();c.moveTo(250,250);c.bezierCurveTo(360,190,410,330,340,440);c.bezierCurveTo(300,510,260,560,232,590);c.bezierCurveTo(180,540,120,460,124,360);c.bezierCurveTo(128,260,200,220,250,250);c.fill();
   c.fillStyle='#7d8fa0';c.fillRect(158,150,44,130);c.fillStyle='#b4604f';c.beginPath();c.moveTo(228,290);c.bezierCurveTo(214,130,330,120,336,240);c.lineTo(300,250);c.bezierCurveTo(296,170,254,176,264,290);c.fill();c.strokeStyle='#5f2f2a';c.lineWidth=7;c.beginPath();c.moveTo(254,300);c.bezierCurveTo(230,380,290,450,238,560);c.stroke();c.lineWidth=4;for(const [x,y] of [[300,390],[190,420],[280,470]]){c.beginPath();c.moveTo(250,360);c.quadraticCurveTo(x,y-40,x+12,y+36);c.stroke();}
 };

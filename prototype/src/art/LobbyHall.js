@@ -93,7 +93,7 @@ function rosterWall(zone,art){
     c.fillStyle='#e4dcc2';c.fillRect(0,0,1536,672);c.fillStyle='#1b3f3a';c.fillRect(0,0,1536,104);
     say(c,'樓 層 導 覽',200,72,56,'#f0dfb1','center','serif');say(c,'第一院區',1370,68,38,gold);
     // The sixth has a strip of its own and nothing on it, as on the panel of the lift.
-    [['８Ｆ','舊禮堂　　院史館　　空中花園　　跨院天橋'],['７Ｆ','老人安養中心'],['',''],['５Ｆ','手術室　　加護病房　　洗腎室'],['４Ｆ','病房 401–409　　復健・物理・職能治療'],['３Ｆ','行政辦公室　　文史館　　圖書室'],['２Ｆ','急診　　放射科　　201–205 門診'],['１Ｆ','掛號批價　藥局　健檢　福利社・廚房　祈禱室']].forEach(([f,t],i)=>{
+    [['８Ｆ','舊禮堂　　院史館　　空中花園　　跨院天橋'],['７Ｆ','老人安養中心'],['',''],['５Ｆ','手術室　　加護病房　　洗腎室'],['４Ｆ','病房 401–409　　復健・物理・職能治療'],['３Ｆ','行政辦公室　　文史館　　圖書室'],['２Ｆ','急診　　放射科　　201–205 門診'],['１Ｆ','掛號批價　藥局　健檢　門診　福利社　兒童遊戲室　祈禱室']].forEach(([f,t],i)=>{
       const y=113+i*69;c.fillStyle=i===7?'#d4b978':i%2?'#d5ccb0':'#dcd4ba';c.fillRect(24,y,1488,62);if(!f)return;
       say(c,f,128,y+47,44,i===7?'#7a2f22':'#1f4a43');say(c,t,268,y+45,36,'#2d3833','left');
     });
@@ -101,7 +101,7 @@ function rosterWall(zone,art){
   const board=face(group,front,4.2,1.84,0,1.62,.05);
   // The guide to the floors hangs on the wall by the front doors, where one comes in.
   const guide=addModel(art,'lobby-guide',s=>{s.box(0,0,0,3.02,1.36,.05,0x2c4b45);for(const y of [-.70,.70])s.box(0,y,.012,3.10,.05,.09,edge);});
-  guide.name='LobbyFloorGuide';guide.position.set(-5.35,2.02,-7.765);face(guide,back,2.92,1.28,0,0,.028);
+  guide.name='LobbyFloorGuide';guide.position.set(-6.0,2.02,-7.765);face(guide,back,2.92,1.28,0,0,.028);
   board.name='LobbyDoctorRoster';
   board.userData={interactable:true,id:'1F_DOCTOR_ROSTER',type:'archive_document',label:'查看今晚的值班名牌',documentTitle:'一樓大廳　／　門診時刻表',
     pages:['每一格都插著醫師的名牌。只有最下面「今晚　第一線值班醫師」那格是空的。\n\n名牌是抽出來的，不是掉的。插槽兩端的灰塵有手指推過的痕跡。',
@@ -211,15 +211,15 @@ function services(zone,art){
   const sign=addModel(art,'lobby-kiosk-sign',s=>{s.box(0,0,0,1.5,.3,.06,ink);for(const x of [-.55,.55])s.box(x,.66,0,.02,1.02,.02,steel);});
   sign.position.set(-1.32,2.5,5.45);
   face(sign,printed(640,120,c=>{c.fillStyle=pine;c.fillRect(0,0,640,120);say(c,'自動報到・繳費',320,80,64);}),1.44,.27,0,0,-.034,Math.PI);
-  // Wheelchairs to borrow, folded against a rail under the outpatient directory.
-  addFurnitureInstances(art,'lobby-folded-chair',s=>wheelchair(s,0,.22,0x3c4d55),[-10.9,-10.35,-9.8,-9.25,-8.7].map(x=>[x,0,-7.02]));
+  // Wheelchairs to borrow, folded against a rail under the guide to the floors.
+  addFurnitureInstances(art,'lobby-folded-chair',s=>wheelchair(s,0,.22,0x3c4d55),[-7.1,-6.55,-6.0,-5.45,-4.9].map(x=>[x,0,-7.02]));
   const rail=addModel(art,'lobby-chair-rail',s=>{
     for(const x of [-1.5,1.5])s.box(x,.55,0,.05,1.1,.05,steel);s.box(0,1.06,0,3.05,.05,.05,edge);
     s.box(1.78,.72,0,.06,1.44,.06,steel);s.box(1.78,1.3,.04,.62,.36,.03,teal);
   });
-  rail.position.set(-9.8,0,-6.62);
+  rail.position.set(-6.0,0,-6.62);
   face(rail,printed(320,180,c=>{c.fillStyle='#1c4b57';c.fillRect(0,0,320,180);say(c,'輪椅借用',160,78,58);say(c,'請向服務台登記',160,140,32,gold);}),.6,.34,1.78,1.3,.058);
-  block(zone,-11.35,-7.5,-7.7,-6.56,1.1);
+  block(zone,-7.55,-7.5,-3.9,-6.56,1.1);
   const pressure=addModel(art,'lobby-pressure',s=>{
     s.of('paint');s.rounded(0,.725,0,1.1,.04,.62,.014,ivory);s.of('metal');for(const x of [-.48,.48]){s.tube([[x,.70,-.24],[x,.03,-.26],[x,.03,.24],[x,.70,.24]],.018,steel,12,.15);}s.tube([[-.48,.16,-.25],[.48,.16,-.25]],.012,steel,1);
     // The arm goes in at the front; the cuff inside is worn shiny.

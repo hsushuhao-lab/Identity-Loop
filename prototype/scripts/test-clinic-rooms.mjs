@@ -1,6 +1,5 @@
-// The outpatient corridors: every number is on a door, the doors that stand open lead into a
-// room one can walk about in, the shut ones are shut, and lending lamps between rooms never
-// shows. Headless. node scripts/test-clinic-rooms.mjs
+// The outpatient corridors: every number is on a door, every door stands open and leads into a
+// room one can walk about in, and lending lamps between rooms never shows. Headless. node scripts/test-clinic-rooms.mjs
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -10,7 +9,7 @@ const say=console.log;console.log=console.info=console.warn=console.error=()=>{}
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{CORE_ORIGINS}=await import('../src/world/shared/VerticalCore.js');
 const {showWings}=await import('../src/world/shared/FloorWings.js'),{CLINICS}=await import('../src/art/ClinicRooms.js'),{useFixture}=await import('../src/art/Fixtures.js'),{LIGHT_SLOTS,LightSlots}=await import('../src/art/LightSlots.js');
 const scene=new THREE.Scene(),controller=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,controller.camera,controller),slots=new LightSlots(scene);
-const floors={'1f':['first_campus_1f','1f_clinics'],'2f':['first_campus_2f','2f_clinics','2f_dental']};
+const floors={'1f':['first_campus_1f','1f_clinics','1f_clinics_east'],'2f':['first_campus_2f','2f_clinics','2f_dental']};
 let open=0,shut=0;
 for(const [floor,[zoneId,...wingIds]] of Object.entries(floors)){
   const zone=router.loadZone(zoneId),wings=wingIds.map(id=>zone.wings.find(w=>w.id===id)),of=r=>wings.find(w=>w.clinics.includes(r)),rooms=wings.flatMap(w=>w.clinics);scene.updateMatrixWorld(true);
@@ -50,7 +49,7 @@ for(const [floor,[zoneId,...wingIds]] of Object.entries(floors)){
   for(let s=0;s<=600;s++){const t=s/600,x=11+(-18-11)*t,z=-14+(-4+14)*Math.min(1,t*3);at(x,z);const now=lights.map(l=>[l.position.x,l.intensity]);if(last)now.forEach(([px,p],i)=>{if(px!==last[i][0])assert(p<.8&&last[i][1]<.8,'a lamp jumps while it burns');else assert(Math.abs(p-last[i][1])<1.2,'a lamp steps');});last=now;}
   }
 }
-assert.deepEqual([CLINICS.length,open,shut],[8,6,2],`${open} open, ${shut} shut`);
+assert.deepEqual([CLINICS.length,open,shut],[8,8,0],`${open} open, ${shut} shut`);
 // The second campus sees no outpatients: its ground floor has a 理髮部 where the rooms 11 to 13 used to be.
 {const zone=router.loadZone('second_campus_1f');assert(!zone.wings.some(w=>w.clinics?.length));assert(zone.wings.some(w=>w.id==='s1_salon'));assert(!zone.interactables.some(o=>/^CLINIC_/.test((o.userData||o).id||'')));}
 // The lobby's timetable promises 內科 02, 外科 03, 骨科 04 and 小兒 05.

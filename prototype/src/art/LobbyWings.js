@@ -3,9 +3,11 @@ import {addWing} from '../world/shared/FloorWings.js';
 import {printed} from './LiftLanding.js';
 import {T,carton,goodsRow,mug,papers,rnd} from './FinishPieces.js';
 import {bunch,wreath} from './Greenery.js';
+import {nightPane,paneFrame} from './UpperParts.js';
+import {playRoom} from './PlayRoom.js';
 
-// Three rooms off the ground-floor hall: the shop that keeps the night staff's
-// tab, a prayer room with a lamp for every patient, and the records room.
+// Off the ground-floor hall: the shop that keeps the night staff's tab, a prayer room
+// with a lamp for every patient, and the records room with the store behind it.
 const {oak,walnut,steel,chrome,iron,brass}=T,edge=0x8a6d4b,ink=0x26302d,teal=0x3f625b,ivory=0xcdc8b6,red=0x7a3d31,yellow=0x9c8450,blue=0x495f6b;
 const paint=(c,w,h,color)=>{c.fillStyle=color;c.fillRect(0,0,w,h);};
 const say=(c,text,x,y,size,color='#efe6c9',align='center',family='sans-serif')=>{c.fillStyle=color;c.font='bold '+size+'px '+family;c.textAlign=align;c.fillText(text,x,y);};
@@ -73,25 +75,56 @@ function table(s){
   s.of('metal');s.box(.02,.768,-.02,.03,.004,.14,steel,0,.3);mug(s,.19,.749,.14);s.of('plain');s.box(.16,.752,-.20,.12,.004,.12,0xc6c3b2,0,.5);s.of();
 }
 
+/** The same goods on one side only, against a wall. */
+function wallGoods(s){
+  s.of('metal');for(const x of [-.98,0,.98])s.box(x,.98,-.19,.035,1.96,.035,steel);s.of('paint');s.box(0,1.0,-.175,1.94,1.86,.016,0x7d857c);s.box(0,1.965,-.02,2.02,.035,.40,0x566c65);s.box(0,.055,.17,1.94,.10,.02,iron);
+  for(let row=0;row<4;row++){const y=.125+row*.46;s.of('metal');s.box(0,y,0,1.94,.018,.35,steel);s.of('plain');s.box(0,y-.004,.178,1.94,.036,.006,0xaeab98);for(let i=0;i<7;i++)s.plate(-.80+i*.26,y-.004,.1825,.055,.026,i%3?ivory:0xb09a62);goodsRow(s,-.92,.93,y+.010,.06,row*23+9,1);}
+  s.of();
+}
+/** The chest for ices: sliding glass on top, frost under it, the price list stuck on its front. */
+function iceChest(s){
+  s.of('paint');s.rounded(0,.46,0,1.5,.80,.68,.04,0xb7bcb0);s.box(0,.035,0,1.42,.07,.60,iron);s.box(0,.52,.342,1.5,.20,.006,0x4b6b72);s.of('metal');for(const z of [-.32,.32])s.box(0,.875,z,1.5,.03,.04,chrome);for(const x of [-.73,.73])s.box(x,.875,0,.04,.03,.68,chrome);
+  s.of('plain');s.box(0,.74,0,1.40,.01,.58,0x9fb0b0);for(let i=0;i<34;i++)s.box(-.62+1.24*rnd(i),.765+.03*rnd(i*3),-.24+.48*rnd(i*7),.13,.03,.055,[0x7a3d31,0x9c8450,0x4b6b5c,0xc6c3b2,0x495f6b][i%5],0,rnd(i*5)*3);
+  s.of('rubber');for(const [x,y] of [[-.36,.872],[.36,.886]])s.box(x,y,0,.70,.006,.58,0x33464a);s.of('metal');for(const x of [-.05,.05])s.box(x,.898,0,.018,.014,.24,chrome);s.of('plain');s.box(.50,.52,.347,.34,.17,.002,ivory);for(let i=0;i<4;i++)s.box(.50,.575-i*.035,.3485,.27-.05*(i%2),.008,.001,i?0x59503f:red);s.of('metal');for(let i=0;i<7;i++)s.box(-.52,.20+i*.03,.342,.30,.008,.006,0x59655f);s.of();
+}
+/** Papers and weeklies, three steps, last week's still at the back. */
+function newsRack(s){
+  s.of('metal');for(const x of [-.60,.60]){s.tube([[x,.02,.22],[x,1.52,-.16],[x,.02,-.20]],.014,steel,8,.1);}
+  for(let r=0;r<4;r++){const y=.24+r*.34,z=.17-r*.095;s.of('metal');s.box(0,y,z,1.22,.012,.12,steel);s.tube([[-.60,y+.07,z+.075],[.60,y+.07,z+.075]],.005,chrome,1);
+    for(let i=0;i<5;i++){if((i*3+r)%7===5)continue;const x=-.47+i*.235,c=[0x7a3d31,ivory,0x495f6b,0x9c8450,0x4b6b5c][(i*2+r)%5];s.of('plain');s.box(x,y+.145,z-.01,.205,.275,.012,c,0,0,-.22);s.box(x,y+.235,z-.022,.17,.045,.002,c===ivory?ink:ivory,0,0,-.22);s.box(x,y+.12,z+.004,.15,.11,.002,[0xa99a78,0x8aa196,0x59503f][(i+r)%3],0,0,-.22);}}
+  s.of();
+}
+/** Bread under a cloth that nobody fetched before closing. */
+function breadStand(s){
+  s.of('wood');for(const x of [-.42,.42])for(const z of [-.24,.24])s.box(x,.36,z,.045,.72,.045,walnut);for(const y of [.24,.72]){s.box(0,y,0,.96,.025,.58,oak);for(const z of [-.28,.28])s.box(0,y+.04,z,.96,.07,.016,walnut);for(const x of [-.47,.47])s.box(x,y+.04,0,.016,.07,.58,walnut);}
+  s.of('cloth');for(let i=0;i<9;i++)s.oval(-.33+(i%5)*.165,.775,-.13+Math.floor(i/5)*.22,.070,.040,.055,i%3?0xa97f48:0x94652f);s.sheet(.24,.835,.08,.46,.40,0xb8b39c,.15,(u,v)=>.02*Math.sin(u*21)+.012*Math.cos(v*19)-.5*Math.max(0,Math.abs(u)-.17));s.of('plain');for(let i=0;i<4;i++)s.box(-.30+i*.2,.29,.02,.16,.08,.36,i%2?0xb09a62:ivory,0,.06*i);s.box(-.30,.80,.295,.16,.09,.004,ivory);s.box(-.30,.81,.298,.11,.012,.001,red);s.of();
+}
+
 function shop(zone){
   addWing(zone,{
-    // It was drawn further west, with the till on the other side: turned over, its door is the last one on this side of the hall.
-    id:'1f_shop',name:'福利社',mirror:true,shift:[1.9,0],point:[14.9,1.7,11.4],rect:[8.9,8.2,17.7,16.6],height:3.2,shared:['north'],dado:0x6b5a3c,
+    // It was drawn further west, with the till on the other side: turned over, its door is the last one on this side of the
+    // hall, and what is drawn at x 5 to 9 is the corner by the outer wall.
+    id:'1f_shop',name:'福利社',mirror:true,shift:[5.7,0],point:[14.9,1.7,11.4],rect:[5.1,8.2,17.7,16.6],height:3.2,shared:['north'],dado:0x6b5a3c,
     openings:[{axis:'x',at:8,center:14.7,width:1.8}],sign:{title:'福利社・用餐區',width:2.1},
-    tubes:[[11.4,10.4],[15.4,10.4],[11.4,14.2],[15.4,14.2]],lamps:[{x:13.4,z:12.2,color:0xffe6b8,power:24,reach:11}],
+    tubes:[[11.4,10.4],[15.4,10.4],[11.4,14.2],[15.4,14.2],[7.2,10.4],[7.2,14.2]],lamps:[{x:13.8,z:12.2,color:0xffe6b8,power:24,reach:11}],
     furnish(wing){
+      // The wall of the hall ends before this room does; the check-ups' stands a little further back.
+      wing.wall(5.1,8.12,13.0,8.12);
       wing.put('shop-goods',goods,11.2,10.5,Math.PI/2,{name:'ShopShelf'});wing.put('shop-goods',goods,12.95,10.5,Math.PI/2,{name:'ShopShelf'});
+      wing.put('shop-wall-goods',wallGoods,8.45,8.40,0,{name:'ShopShelf'});wing.put('shop-ice',iceChest,9.45,10.45,Math.PI/2,{name:'ShopIceChest'});wing.put('shop-news',newsRack,5.36,10.75,Math.PI/2,{name:'ShopNews'});wing.put('shop-bread',breadStand,11.7,13.35,Math.PI/2,{name:'ShopBread'});
       wing.put('shop-fridge',fridge,10.1,16.25,Math.PI);wing.put('shop-fridge',fridge,11.68,16.25,Math.PI);
       wing.put('shop-till',till,16.1,13.05,-Math.PI/2);
-      for(const [x,z] of [[13.3,13.4],[10.7,13.55],[14.55,15.35]])wing.put('shop-table',table,x,z);
+      // Where one eats: the corner under the window.
+      for(const [x,z] of [[6.55,12.85],[8.25,14.65],[6.35,15.35]])wing.put('shop-table',table,x,z);
+      wing.paper(nightPane(5),2.4,1.05,7.0,1.86,16.578,Math.PI,{glow:true,name:'Wing_Night'}).material.transparent=true;wing.put('sash-2.4-1.05',paneFrame(2.4,1.05),7.0,16.576,Math.PI,{y:1.86,solid:false});
       const ledger=wing.put('shop-ledger',s=>{s.box(0,.015,0,.32,.03,.42,red);s.box(.0,.034,0,.29,.012,.39,ivory);for(let i=0;i<9;i++)s.box(0,.042,-.15+i*.037,.24,.002,.006,0x6d6250);s.cylinder(.2,.02,.05,.008,.008,.2,blue);},
         15.98,13.32,-Math.PI/2,{y:1.012,solid:false,name:'ShopLedger',data:{id:'1F_SHOP_TAB',type:'archive_document',label:'翻看櫃檯上的賒帳簿',documentTitle:'福利社　／　夜班賒帳簿',
           pages:['每一行都是科別、品項和金額，姓名寫得很潦草。\n\n十月十二日那一行寫得特別整齊：「第一線　黑咖啡　一杯」。姓名欄是空的。','旁邊有老闆娘用紅筆補的字：\n\n「他說等下班再來結。」\n\n往後翻，這一筆每個月都重抄一次，一直沒有劃掉。']}});
       ledger.castShadow=false;
       wing.paper(printed(768,300,c=>{paint(c,768,300,'#5a2c1f');say(c,'福　利　社',384,104,84,'#f4dda6','center','serif');say(c,'熱食・飲料・日用品　　夜間自助投幣',384,174,34,'#e7cf9a');say(c,'賒帳請寫姓名',384,250,46,'#ffe9b4');}),2.3,.9,17.66,2.25,13.3,-Math.PI/2,{glow:true});
-      wing.paper(printed(512,640,c=>{paint(c,512,640,'#e9dfc3');say(c,'今日餐點',256,86,64,'#6b2c1e','center','serif');[['滷肉飯','35'],['陽春麵','30'],['茶葉蛋','8'],['豆漿','15'],['黑咖啡','25'],['病人流質餐','免費']].forEach(([a,b],i)=>{say(c,a,54,176+i*76,42,'#2d3833','left');say(c,b,460,176+i*76,42,'#94442f','right');});}),.95,1.18,13.55,1.75,14.56,Math.PI);
-      wing.put('shop-stack',s=>{carton(s,0,0,-.23,.44,.24,.40,1);carton(s,.02,0,.22,.42,.26,.38,2);carton(s,-.01,.242,-.2,.40,.22,.38,4,.08);carton(s,.03,.262,.2,.36,.2,.34,5);carton(s,0,.464,-.18,.30,.16,.3,3,-.2);},9.5,8.75,0,{name:'ShopBoxes'});
-      wing.put('shop-water',s=>{s.of('metal');s.rounded(0,.52,0,.42,1.04,.4,.02,steel);for(const x of [-.17,.17])for(const z of [-.15,.15])s.cylinder(x,.0,z,.02,.02,.03,iron);s.box(0,.80,.202,.32,.24,.006,0x7d8883);s.of('plain');s.box(0,.875,.206,.24,.05,.002,0x3a5752);s.of();s.cylinder(-.11,.96,.203,.03,.03,.01,ivory,Math.PI/2);for(const x of [-.08,.08])s.cylinder(x,.7,.25,.014,.014,.09,x<0?red:blue);s.box(0,.55,.26,.3,.03,.12,ink);},13.05,14.33,Math.PI,{name:'ShopHotWater'});
+      wing.paper(printed(512,640,c=>{paint(c,512,640,'#e9dfc3');say(c,'今日餐點',256,86,64,'#6b2c1e','center','serif');[['滷肉飯','35'],['陽春麵','30'],['茶葉蛋','8'],['豆漿','15'],['黑咖啡','25'],['病人流質餐','免費']].forEach(([a,b],i)=>{say(c,a,54,176+i*76,42,'#2d3833','left');say(c,b,460,176+i*76,42,'#94442f','right');});}),.95,1.18,14.55,1.75,16.578,Math.PI);
+      wing.put('shop-stack',s=>{carton(s,0,0,-.23,.44,.24,.40,1);carton(s,.02,0,.22,.42,.26,.38,2);carton(s,-.01,.242,-.2,.40,.22,.38,4,.08);carton(s,.03,.262,.2,.36,.2,.34,5);carton(s,0,.464,-.18,.30,.16,.3,3,-.2);},8.95,16.2,Math.PI/2,{name:'ShopBoxes'});
+      wing.put('shop-water',s=>{s.of('metal');s.rounded(0,.52,0,.42,1.04,.4,.02,steel);for(const x of [-.17,.17])for(const z of [-.15,.15])s.cylinder(x,.0,z,.02,.02,.03,iron);s.box(0,.80,.202,.32,.24,.006,0x7d8883);s.of('plain');s.box(0,.875,.206,.24,.05,.002,0x3a5752);s.of();s.cylinder(-.11,.96,.203,.03,.03,.01,ivory,Math.PI/2);for(const x of [-.08,.08])s.cylinder(x,.7,.25,.014,.014,.09,x<0?red:blue);s.box(0,.55,.26,.3,.03,.12,ink);},13.35,16.36,Math.PI,{name:'ShopHotWater'});
     }
   });
 }
@@ -232,4 +265,40 @@ function records(zone){
   });
 }
 
-export function installLobbyWings(zone){shop(zone);prayer(zone);records(zone);}
+/** Archive boxes on boards against the wall; one place, second board from the top, is left for the box that moves. */
+export const ARCHIVE_BOX=(s,x,y,z,n)=>{
+  const c=[0x8a7450,0x7a6748,0x94805a,0x6f7a6c][n%4];s.of('plain');s.block(x,y+.145,z,.34,.29,.34,.008,c);s.box(x,y+.262,z+.001,.352,.05,.352,c);s.box(x,y+.14,z+.172,.17,.11,.003,ivory);for(let i=0;i<3;i++)s.box(x,y+.168-i*.026,z+.1745,.13-.03*(i%2),.007,.001,i?0x59503f:0x7a3d31);s.of('rubber');s.cylinder(x,y+.225,z+.172,.020,.020,.004,0x1b201e,Math.PI/2);
+};
+function boxRack(s){
+  s.of('metal');for(const x of [-1.0,0,1.0])for(const z of [-.19,.19])s.box(x,1.02,z,.034,2.04,.034,iron);for(let r=0;r<5;r++){const y=.14+r*.46;s.box(0,y,0,2.04,.020,.42,steel);for(const z of [-.205,.205])s.box(0,y-.008,z,2.04,.040,.010,0x59655f);}
+  for(let r=0;r<4;r++)for(let i=0;i<5;i++){if(r===2&&i===3||(i*3+r)%11===7)continue;ARCHIVE_BOX(s,-.80+i*.40,.152+r*.46,.0,i*7+r*3);}
+  s.of('plain');for(let i=0;i<4;i++)s.box(-.55+i*.32,2.02+.022*(i%2),.0,.26,.04,.34,[0x8a7450,ivory,0x7a6748][i%3],0,.1*(i-1));s.of();
+}
+/** Steps for the upper boards, a bundle left on them. */
+function archiveSteps(s){
+  s.of('wood');for(let i=0;i<3;i++){s.box(0,.22+i*.23,.20-i*.20,.46,.028,.22,oak);}for(const x of [-.24,.24]){s.shell(x,0,0,[[.34,0],[.34,.21],[.12,.44],[-.10,.67],[-.30,.67],[-.30,0],[-.24,0],[-.24,.56],[-.10,.56],[.27,.16],[.27,0]],.026,walnut);}
+  s.of('plain');for(let i=0;i<4;i++)s.box(.02,.70+i*.03,-.20,.24,.026,.30,[0xa79b80,0x7f8d80,0x8d7a56,0x7d4c3c][i],0,.08*(i-1));s.of('cloth');s.box(.02,.815,-.20,.012,.005,.30,0x5e342d);s.box(.02,.815,-.20,.24,.005,.012,0x5e342d);s.of();
+}
+/** A sorting table: what came down from the wards and has not been put away. */
+function sortingTable(s){
+  s.of('metal');for(const x of [-.72,.72])for(const z of [-.30,.30])s.box(x,.37,z,.04,.74,.04,iron);s.box(0,.20,0,1.42,.02,.60,steel);s.of('wood');s.rounded(0,.755,0,1.56,.035,.72,.012,oak);
+  s.of('plain');for(let k=0;k<4;k++)for(let i=0;i<4+k%3;i++)s.box(-.56+k*.36+.012*(i%2),.788+i*.027,-.06+.05*(k%2),.24,.024,.32,[0xa79b80,0x8d7a56,0x7f8d80,0x9a8a64,0x7d4c3c][(i*2+k)%5],0,.07*(i%3-1));
+  papers(s,.34,.775,.24,.3,2);ARCHIVE_BOX(s,-.35,.21,.0,1);ARCHIVE_BOX(s,.15,.21,.03,2);
+  s.of('metal');s.lathe(.66,.772,-.24,[[.08,0],[.08,.012],[.02,.03]],brass,undefined,16);s.tube([[.66,.79,-.24],[.66,1.10,-.24],[.60,1.20,-.18]],.008,brass,7);s.of('paint');s.lathe(.56,1.12,-.14,[[.10,0],[.055,.075],[.02,.09]],0x3d7058,undefined,18);s.of('lamp');s.cylinder(.56,1.125,-.14,.075,.075,.004,0xe0c890);s.of();
+}
+export const DEPOT_RACK=Object.freeze([-17.40,-15.66]);
+function depot(zone){
+  addWing(zone,{
+    id:'1f_depot',name:'病歷庫房',parent:'1f_records',point:[-18.1,1.7,-9.2],rect:[-21.89,-15.9,-16.14,-7.92],height:3.2,shared:['south'],dado:0x47605a,
+    openings:[{axis:'x',at:-7.81,center:-18.05,width:1.3}],sign:{title:'病歷庫房',width:1.35},cells:[[-22,-16,-16,-11.9],[-22,-11.9,-16,-7.8]],
+    tubes:[[-18.0,-9.6,true],[-18.0,-13.4,true]],lamps:[{x:-18.1,z:-12.4,color:0xd6e0c8,power:15,reach:8.5}],borrow:['1f_shop'],
+    furnish(wing){
+      for(const z of [-15.42,-14.54,-12.52,-11.64,-9.15])wing.put('records-shelf',rollingShelf,-20.65,z,0,{name:'DepotShelf'});
+      wing.put('depot-rails',s=>{for(const x of [-.8,.8])s.box(x,.006,0,.05,.01,7.7,steel);},-20.65,-11.95,0,{solid:false,name:'DepotRails_floor'});
+      wing.put('depot-rack',boxRack,...DEPOT_RACK,0,{name:'DepotRack'});wing.put('depot-table',sortingTable,-16.52,-12.55,-Math.PI/2,{name:'DepotTable'});wing.put('depot-steps',archiveSteps,-19.05,-13.52,-Math.PI/2+.12,{name:'DepotSteps'});
+      wing.put('records-chair',woodChair,-17.28,-12.35,Math.PI/2+.2,{name:'RecordsChair'});
+    }
+  });
+}
+
+export function installLobbyWings(zone){shop(zone);prayer(zone);records(zone);playRoom(zone);depot(zone);}
