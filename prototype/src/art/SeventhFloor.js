@@ -10,8 +10,9 @@ import * as K from './WingKit.js';
 import * as U from './UpperKit.js';
 import * as E from './CareHomeKit.js';
 import {gardenBench,bicycle} from './ActivityKit.js';
-import {basin,bins} from './ClinicKit.js';
+import {basin,bins,screen} from './ClinicKit.js';
 import {linens} from './FinishPieces.js';
+import {wheelchair} from './FinishPieces.js';
 import {register} from './IcuKit.js';
 import {sky} from './ActivityRooms.js';
 import {BED_SIGNS,UPPER_TEXT} from '../story/UpperFloors.js';
@@ -141,7 +142,7 @@ export function seventhFloor(zone){
     }});
 
   // ---- west: bath, laundry, practice --------------------------------------------------------------------------------
-  addWing(zone,{id:'7f_bath',name:'助浴室',rect:[-14.2,-5,-8.11,-.11],shared:ALL,parent:'7f_day',through:[[-14.3,-10.4,-8,-5],[-14,.1,-8,10]],dado:null,casing:DOOR,
+  addWing(zone,{id:'7f_bath',name:'助浴室',rect:[-14.2,-5,-8.11,-.11],shared:ALL,parent:'7f_day',through:[[-14.3,-10.4,-8,-5],[-9.9,-15.1,-8,-10.4],[-14,.1,-8,10]],dado:null,casing:DOOR,
     openings:[{axis:'z',at:-8,center:-3.85,width:1.4}],sign:{title:'助浴室',width:1.4},point:[-9.4,1.7,-3.7],
     lamps:[{x:-11.4,z:-2.4,color:0xd6e6e2,power:14,reach:8}],tubes:[[-11.4,-2.6]],
     furnish(w){
@@ -151,20 +152,32 @@ export function seventhFloor(zone){
       w.put('sink-unit-20',s=>K.sinkUnit(s,2.0),-10.45,-4.72);w.paper(mirror(560,220),1.9,.62,-10.45,1.82,-4.985,0,{name:'Upper_BathMirror'});w.put('towel-shelf',s=>K.stockShelf(s,1.5),-13.95,-4.1,H);w.put('bins',bins,-8.4,-2.45,-H);
       w.paper(board('先試水溫','手肘先放下去。\n問一聲：「水會不會燙？」'),.74,.35,-14.18,1.86,-1.75,H);
     }});
-  addWing(zone,{id:'7f_laundry',name:'洗衣間',rect:[-14.2,-10.3,-8.11,-5.22],shared:ALL,parent:'7f_day',through:[-14.3,-5.2,-8,0],dado:0x5f6a60,casing:DOOR,
+  addWing(zone,{id:'7f_laundry',name:'洗衣間',rect:[-14.2,-10.3,-8.11,-5.22],shared:ALL,parent:'7f_day',through:[[-14.3,-5.2,-8,0],[-14.3,-21.7,-8,-10.4]],dado:0x5f6a60,casing:DOOR,
     openings:[{axis:'z',at:-8,center:-7.6,width:1.4},{axis:'x',at:-5.11,center:-12.5,width:1.3}],sign:{title:'洗衣間',width:1.4},point:[-9.4,1.7,-7.6],
     lamps:[{x:-11,z:-7.8,color:0xe6e4cc,power:12,reach:7.5}],borrow:['7f_703'],tubes:[[-11,-7.8,true]],
     furnish(w){
       for(const z of [-8.45,-7.25,-6.05])w.put('washer',K.washer,-13.68,z,H);w.put('folding-table',s=>K.foldingTable(s),-11.4,-9.68);w.put('linen-stack',U.linenStack,-11.9,-9.68,.08,{y:.9,solid:false});w.put('linen-cart',s=>K.linenCart(s),-13.45,-9.72);w.put('coat-rail-6',s=>K.coatRail(s,6),-10.05,-5.6,P);
       w.paper(words(520,300,c=>{aged(c,520,300,'#d8cda8');c.fillStyle='#5b4632';c.fillRect(0,0,520,62);pen(c,'衣服要縫名條',260,44,34,'#efe6cb',{align:'center'});['縫在領口，一件一條。','沒有名條的，不洗。','不知道是誰的，問涂奶奶。'].forEach((t,i)=>pen(c,t,34,116+i*62,29,'#3a2f22'));}),.86,.50,-10.6,1.76,-10.285,0);
     }});
-  addWing(zone,{id:'7f_props',name:'照護練習室',rect:[-14.2,-15.8,-8.11,-10.52],shared:ALL,parent:'7f_day',dado:0x4a3f38,casing:DOOR,
-    openings:[{axis:'z',at:-8,center:-11.2,width:1.3}],sign:{title:'照護練習室',width:1.5},point:[-9.3,1.7,-11.4],
-    lamps:[{x:-11,z:-13.2,color:0xe6dcc0,power:12,reach:7.5}],borrow:['7f_activity'],tubes:[[-11,-13.2]],
+  addWing(zone,{id:'7f_props',name:'照護練習室',rect:[-14.2,-21.6,-8.11,-10.52],shared:ALL,parent:'7f_day',dado:0x4a3f38,casing:DOOR,
+    openings:[{axis:'z',at:-8,center:-11.2,width:1.3},{axis:'x',at:-10.41,center:-9.2,width:1.3,sign:{title:'照護練習室',width:1.35}}],sign:{title:'照護練習室',width:1.5},point:[-9.3,1.7,-11.4],
+    lamps:[{x:-11,z:-13.2,color:0xe6dcc0,power:12,reach:7.5},{x:-10.9,z:-18.9,y:2.4,color:0xffdcae,power:13,reach:8.5}],borrow:['7f_activity','7f_703'],tubes:[[-11,-13.2],[-10.9,-18.9,true]],cells:[[-14.2,-15.9,-8.1,-10.5],[-14.2,-21.7,-8.1,-15.9]],
     furnish(w){
       w.put('figure-stand',U.figureStand,-11.1,-15.45,0,{name:'Upper_FigureStand',data:read('stand')});w.paper(words(300,90,c=>{aged(c,300,90,'#e2dcc6');pen(c,'安妮',150,62,46,'#2b2a26',{align:'center'});}),.29,.085,-11.1,1.86,-15.56,0);
-      w.put('practice-bed',s=>K.cot(s,0x8c9c94),-13.05,-12.9,0);w.put('trolley',s=>K.trolley(s),-11.35,-12.6,H,{name:'Wing_PracticeTrolley'});w.put('stock-shelf-2',s=>K.stockShelf(s,2.0,8),-8.42,-13.6,-H);w.put('stock-shelf',s=>K.stockShelf(s,1.5),-13.3,-15.52);w.put('wheelchair-1',s=>K.wheelchairBay(s,-1,1),-9.3,-15.05,P);
+      w.put('practice-bed',s=>K.cot(s,0x8c9c94),-13.05,-12.9,0);w.put('trolley',s=>K.trolley(s),-11.35,-12.6,H,{name:'Wing_PracticeTrolley'});w.put('stock-shelf-2',s=>K.stockShelf(s,2.0,8),-8.42,-13.6,-H);w.put('stock-shelf',s=>K.stockShelf(s,1.5),-13.3,-15.52);
       w.paper(whiteboard('照護練習',[['一','翻身　兩小時一次'],['二','餵飯　先問他要不要'],['三','叫人　叫名字，不叫床號','late'],['四','（人偶外借，暫停）','cut']],INK),1.5,.93,-11.3,1.62,-10.535,P);
+      // Behind the partition everything is as it will be at a bedside: linen and bandages, the bed with its hoist, getting
+      // into the wheelchair, a track to walk along; behind the screen a bathroom to hold on in.
+      w.wall(-14.2,-15.89,-10.35,-15.89,{tall:2.2,thick:.12});w.put('practice-partition',s=>{s.of('wood');s.rounded(0,2.215,0,3.90,.05,.20,.010,DOOR);s.box(1.925,1.10,0,.05,2.20,.17,DOOR);for(const e of [-1,1]){s.of('paint');s.box(0,.55,e*.064,3.84,.82,.008,0x4a3f38);s.box(0,.07,e*.070,3.84,.14,.020,0x2f3a35);s.of('wood');s.box(0,.98,e*.074,3.84,.045,.030,0x8a7a58);}s.of();},-12.275,-15.89,0,loose);
+      w.put('bandage-shelf',E.bandageShelf,-13.1,-16.16,P);w.put('practice-bed-2',s=>K.cot(s,0x7a6a58),-13.13,-18.75);w.put('sling-hoist_over_bed',E.slingHoist,-12.95,-18.10,P,loose);w.solid(-12.95,-17.70,.60,.36,1.9);w.put('care-chest-2',E.bedsideChest(2),-13.93,-19.50);
+      w.put('transfer-marks',E.transferMarks,-9.20,-17.15,0,{solid:false,name:'Upper_Marks_floor'});w.put('home-chair-0',E.homeChair(0x5f6a4c),-8.50,-17.95,-H);w.put('wheelchair-0',s=>wheelchair(s),-9.05,-16.75,P+.35);
+      w.put('walk-track',s=>E.walkTrack(s,4),-10.75,-18.75,0,{solid:false,name:'Upper_Track_floor'});w.put('walker-a',E.walker(0x5f7a73),-10.75,-20.95);
+      w.put('practice-screen',screen(),-13.18,-20.12);for(const [l,x,z,yaw] of [[1.3,-14.145,-20.95,H],[1.4,-13.50,-21.545,0]])w.put('tiled-out-'+l,s=>{s.of('paint');s.box(0,.76,-.0275,l,1.52,.055,0x9ba39a);E.tiledWall(s,l);},x,z,yaw,loose);w.put('grab-rail',s=>E.grabRail(s,.7),-13.55,-21.53,0,loose);w.put('grab-rail',s=>E.grabRail(s,.7),-14.13,-20.95,H,loose);w.put('shower-chair',E.showerChair,-13.55,-21.12);
+      // At the end the window, and beside it the board with the band.
+      w.paper(nightPane(9),1.9,1.1,-10.55,1.72,-21.585);w.put('pane-frame-19',paneFrame(1.9,1.1),-10.55,-21.59,0,{y:1.72,solid:false});w.put('curtain-practice',s=>{for(const e of [-1,1])s.drape(e*1.12,2.42,.08,.42,.88,4,.040,0x8c7a58);s.of('wood');s.box(0,2.45,.08,2.75,.04,.04,DOOR);for(const x of [-.32,.32])s.box(x,1.72,.018,.04,1.1,.03,DOOR);s.box(0,1.95,.018,1.9,.03,.028,DOOR);s.of();},-10.55,-21.58,0,loose);
+      const band=w.put('band-board',E.bandBoard,-12.30,-21.6,0,{y:1.60,solid:false}),face=w.paper(words(480,500,c=>{aged(c,480,500,'#ddd3b0');c.fillStyle=INK;c.fillRect(0,0,480,92);pen(c,'戴手圈',34,64,52,'#efe6cb');['一、先問：您叫什麼名字','二、他自己說了，再寫','三、寫好了，才扣'].forEach((t,i)=>pen(c,t,34,186+i*112,37,i?'#3a2f22':'#8d3b30'));}),.48,.50,0,0,0);
+      band.add(face);face.position.set(-.115,0,.0255);w.put('table-band',s=>K.table(s,.8,.42),-12.30,-21.34);w.put('lamp-desk',K.lampDesk,-12.58,-21.36,0,{y:.755,solid:false});
+      w.paper(board('坐上輪椅','先鎖輪椅，再扶他的腰。\n先叫名字，他點頭才起身。',INK),.80,.38,-8.125,1.66,-17.35,-H);
     }});
 
   // ---- east: garden, activity room ------------------------------------------------------------------------------------
