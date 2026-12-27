@@ -18,7 +18,7 @@ export const TRACE_PLACES=Object.freeze({
 
 const wob=(i,k)=>Math.sin(i*12.9898+k*78.233)*43758.5453%1;
 /** A wax crayon line: several passes that never quite meet, on the tooth of the paper. */
-function crayon(c,points,color,width=7,seed=1){
+export function crayon(c,points,color,width=7,seed=1){
   c.save?.();c.lineCap='round';c.lineJoin='round';c.strokeStyle=color;
   for(let pass=0;pass<3;pass++){
     c.globalAlpha=.42;c.lineWidth=width*(.75+.25*pass);c.beginPath();
@@ -27,9 +27,9 @@ function crayon(c,points,color,width=7,seed=1){
   }
   c.globalAlpha=1;c.restore?.();
 }
-const round=(x,y,rx,ry=rx,n=18,a0=0,a1=Math.PI*2)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return [x+Math.cos(a)*rx,y+Math.sin(a)*ry];});
-const scrawl=(c,text,x,y,size,color='#1d1a17')=>{c.save?.();c.translate?.(x,y);c.rotate?.(-.035);pen(c,text,0,0,size,color,{family:'cursive',weight:'bold'});c.restore?.();};
-function person(c,x,y,s,{coat='#7fa3b8',seed=1,seated=false,face=true,long=0}={}){
+export const round=(x,y,rx,ry=rx,n=18,a0=0,a1=Math.PI*2)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return [x+Math.cos(a)*rx,y+Math.sin(a)*ry];});
+export const scrawl=(c,text,x,y,size,color='#1d1a17')=>{c.save?.();c.translate?.(x,y);c.rotate?.(-.035);pen(c,text,0,0,size,color,{family:'cursive',weight:'bold'});c.restore?.();};
+export function person(c,x,y,s,{coat='#7fa3b8',seed=1,seated=false,face=true,long=0}={}){
   crayon(c,round(x,y-1.5*s,.42*s,.46*s),'#6b4a35',s*.10,seed);
   if(face){crayon(c,[[x-.15*s,y-1.55*s],[x-.14*s,y-1.50*s]],'#2c2a28',s*.09,seed);crayon(c,[[x+.15*s,y-1.55*s],[x+.16*s,y-1.50*s]],'#2c2a28',s*.09,seed);crayon(c,round(x,y-1.42*s,.16*s,.12*s,8,.2,Math.PI-.2),'#b4423a',s*.07,seed);}
   crayon(c,round(x,y-1.9*s,.36*s,.14*s,10,Math.PI,Math.PI*2),'#2c2a28',s*.13,seed+1);
@@ -37,7 +37,7 @@ function person(c,x,y,s,{coat='#7fa3b8',seed=1,seated=false,face=true,long=0}={}
   crayon(c,[[x-.36*s,y-.9*s],[x-.8*s,y-.4*s]],coat,s*.12,seed+3);crayon(c,[[x+.36*s,y-.9*s],[x+.8*s,y-.4*s]],coat,s*.12,seed+4);
   if(!seated)for(const d of [-.2,.2])crayon(c,[[x+d*s,y],[x+d*1.3*s,y+.62*s]],'#4b5566',s*.12,seed+5+d);
 }
-const tape=(c,x,y,turn=0)=>{c.save?.();c.translate?.(x,y);c.rotate?.(turn);c.fillStyle='rgba(214,201,150,.78)';c.fillRect(-38,-13,76,26);c.restore?.();};
+export const tape=(c,x,y,turn=0)=>{c.save?.();c.translate?.(x,y);c.rotate?.(turn);c.fillStyle='rgba(214,201,150,.78)';c.fillRect(-38,-13,76,26);c.restore?.();};
 
 const PAINT={
   ticket(c,w,h){

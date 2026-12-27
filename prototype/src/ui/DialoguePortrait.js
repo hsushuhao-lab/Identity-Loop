@@ -16,6 +16,8 @@ const speakers=[
   // Behind the glass she is a voice; her face is kept for the one time she comes (art/GlassVisitor.js).
   [/^小滿$/,null],
   [/^聲音$|^門裡$|^坐著的人$|^沙啞男聲$|未知|呼叫盤|^護理站的分機$|^(409|316)(・分機| 電話)$|^電話$/,null],
+  // A machine, a card, a screen, and pencil on the front of a sheet: read or heard, nobody's face.
+  [/^(說話機|白卡|畫面|正面的鉛筆字)$/,null],
   [/玩家的嗓子$|^下午的聲音$/,SELF],
   [/林佩文|科秘書/,'witnesses/admin'],
   [/志工|楊阿姨/,'witnesses/volunteer'],

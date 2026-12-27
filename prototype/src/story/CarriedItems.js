@@ -20,6 +20,7 @@ import {journalFinds} from './ExplorationFinds.js';
 import {nightOf} from './NightQuestions.js';
 import {BAND,bandText} from './BedOrders.js';
 import {stalkerScratches} from './CaseNotes.js';
+import {TAG_TYPE,YELLOW,pocketText,tagState} from './YellowTags.js';
 
 const items=new Map();
 export const ICONS=Object.freeze(['key','card','badge','paper','slip','photo','camera','pen','coat','tape']);
@@ -82,6 +83,8 @@ registerItem({id:'badge',name:'空名牌',icon:'badge',from:'別在胸前。上�
   has:manager=>!manager.runSave.runEnded,nights:['M9','ZHOU_1F_PHOTO','ZHOU_SECURITY_TALK']});
 registerItem({id:'band',name:BAND.name,icon:'slip',from:BAND.from,
   text:manager=>bandText(manager.runSave),has:manager=>!!bandText(manager.runSave)});
+registerItem({...YELLOW.item,optional:true,has:manager=>tagState(manager).pocket.length>0,text:manager=>pocketText(manager),
+  usableAt:data=>data.type===TAG_TYPE&&data.id==='PLAY_PICTURE'});
 registerItem({id:'ward-key',name:'病房備用鑰匙',icon:'key',from:'林婉真借我的，四樓護理站。',
   text:'只開四樓的病房。領到自己的鑰匙就要還。',
   has:(m,game)=>!!game?.getFlag('ZHANG_4F_SPARE_KEY_BORROWED'),usableAt:data=>/^room_40[1-8]$/.test(data.doorId||''),nights:['M2']});

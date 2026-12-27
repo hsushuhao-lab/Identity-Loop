@@ -1,5 +1,6 @@
 import { IDENTITY_ROUTES } from '../story/IdentityRoutes.js';
 import { renewNotes } from '../story/UpperFloors.js';
+import { cleanTags, renewTags } from '../story/YellowTags.js';
 import { validateM1Checkpoint } from './M1HandoffCheckpoint.js';
 import { browserStorage } from './SafeStorage.js';
 
@@ -189,7 +190,7 @@ export class IdentityManager{
     metaSave.m10Unlocked=IDENTITIES.every(identity=>metaSave.completedGoodEnds.includes(identity));
     metaSave.lastWrongName=Object.fromEntries(Object.entries(metaSave.lastWrongName).filter(([identity,name])=>validIdentity(identity)&&validIdentity(name)&&name!==identity));
     let runSave={...freshRun(),...parsed.runSave,evidence:{...(parsed.runSave?.evidence||{})}};
-    renewNotes(runSave.evidence);
+    renewNotes(runSave.evidence);renewTags(runSave.evidence);if(metaSave.tags!==undefined)metaSave.tags=cleanTags(metaSave.tags);
     // Saves from the first release have none of these and get the empty ones above.
     runSave.notes=runSave.notes.filter(note=>isRecord(note)&&typeof note.id==='string');
     runSave.signOut={failedPins:Math.max(0,Math.min(4,Math.floor(Number(runSave.signOut.failedPins)||0))),placed:runSave.signOut.placed===true};

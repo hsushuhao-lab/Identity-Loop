@@ -1,6 +1,7 @@
 // WingRooms.js - what the added rooms are and what stands in them. The rooms
 // themselves (walls, doorway, light) come from world/shared/FloorWings.js, the
 // furniture from WingKit.js. Things to read are ordinary archive documents.
+import {installTags} from './YellowTag.js';
 import * as THREE from 'three';
 import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
@@ -456,4 +457,4 @@ const floors={
 
 /** Adds the new rooms of one floor. Call once, after the floor and its fixed
  * furniture stand and before the walls are papered. */
-export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);installMoments(zone,zoneId);zoneParts(zone);}
+export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);installMoments(zone,zoneId);installTags(zone,zoneId);zoneParts(zone);}

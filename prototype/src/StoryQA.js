@@ -1,5 +1,6 @@
 import {getAssetReadiness} from './art/AssetRegistry.js';
 import * as THREE from 'three';
+import {placeStop} from './art/YellowTag.js';
 import { gameState } from './core/GameState.js';
 import { soundManager } from './audio/SoundManager.js';
 import { floorStateManager, GamePhase } from './core/FloorStateManager.js';
@@ -90,6 +91,8 @@ export function installStoryQA(runtime) {
       if(!obj)throw new Error('QA interactable missing '+JSON.stringify(query));
       controller.onInteract(obj.userData||obj);
     },
+    // Sets one of the yellow tags up on the current floor, to look at a place before it is written down: placeTag('5f',{x,y,z,yaw}).
+    placeTag:(id,places={})=>{const zone=worldRouter.activeZoneInstance;placeStop(zone,id,places);zone.yellow.sync(identityManager,true);return [...zone.yellow.objects.keys()];},
     snapshot:()=>({
       zone:worldRouter.activeZoneId,time:gameState.gameTime,
       controllerEnabled:controller.enabled,

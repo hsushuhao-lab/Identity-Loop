@@ -23,6 +23,7 @@ import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { traceLead } from './Xiaoman.js';
 import { pianoLead } from './FourHands.js';
 import { upperLead } from './UpperFloors.js';
+import { tagLead } from './YellowTags.js';
 import { recall } from './TheyRemember.js';
 import { DIRECTIONS, wayTo } from './Directions.js';
 import { WORLD_SPAWNS } from '../world/shared/WorldRoutes.js';
@@ -982,7 +983,7 @@ export class IdentityRouteDirector {
     this.objectiveZone=this.worldRouter.activeZoneId;
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
-    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave),upper=upperLead(this.worldRouter.activeZoneId,this.manager.runSave);
+    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave),upper=upperLead(this.worldRouter.activeZoneId,this.manager.runSave),yellow=tagLead(this.worldRouter.activeZoneId,this.manager);
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;
@@ -1014,6 +1015,7 @@ export class IdentityRouteDirector {
       ...(trace?[{id:'seventeen',state:'optional',text:trace}]:[]),
       ...(piano?[{id:'four-hands',state:'optional',text:piano}]:[]),
       ...(upper?[{id:'upper-floors',state:'optional',text:upper}]:[]),
+      ...(yellow?[{id:'yellow-tags',state:'optional',text:yellow}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])].map(item=>({...item,tie:SIDE_TIES[item.id]||''}))
     ]);
   }
