@@ -94,4 +94,39 @@ if(!only){
   assert.doesNotMatch(ground.list.get('MOMENT_MUSALLA_SHOES').say.join()+ground.list.get('MOMENT_MUSALLA_WATER').say.join(),/0217|409|血|影|敲/);
 }
 assert.doesNotMatch(readFileSync(new URL('../src/art/RoomMoments.js',import.meta.url),'utf8'),/setTimeout|setInterval|requestAnimationFrame/);
-say(`PASS ${rooms} rooms answer, ${moments} moments of at most ${longest} s end where they began, ${thread} of them about the night of 409`);process.exit(0);
+// ---- what begins by itself when somebody comes in ----
+let events=0;
+if(!only||only.includes('second_campus_1f')||only.includes('first_campus_8f')){
+  const BANNED=/李承禮|張守恆|周啟文|陳柏勳|值班醫師|選項|任務|玩家/;
+  const enter=(zoneId,wingId,eventId,walk)=>{
+    const zone=router.loadZone(zoneId),m=zone.moments,wing=zone.wings.find(w=>w.id===wingId),e=m.events.get(eventId),[a,b,c,d]=wing.rect,out=new V(a-3,1.7,b-3),lines=[],ui={showSubtitle:(w,t)=>lines.push(t)};
+    assert(e,eventId);for(const text of [...e.say,...e.later.map(l=>l[1])]){assert(text.length<=62&&!BANNED.test(text),text);}
+    const state=(eye,more)=>({eye,quiet:true,scares:true,sound:null,ui,...more}),run=(s,seconds,step=1/30)=>{for(let t=0;t<seconds;t+=step)m.update(step,s);};
+    run(state(out),2);assert(e.t<0,'nothing happens to somebody outside');
+    const inside=new V(...walk);assert(!controller.checkCollision(inside.x,inside.z),eventId+' is tried where one can stand');
+    run(state(inside,{quiet:false}),1);assert(e.t<0,'it waits while somebody is speaking');
+    m.update(1/30,state(inside));assert(e.t>=0,eventId+' begins as soon as one is in');events++;
+    return {zone,m,wing,e,lines,state,run,inside,out};
+  };
+  if(!only||only.includes('second_campus_1f')){
+    const {m,wing,e,lines,state,run,inside,out}=enter('second_campus_1f','s1_court','EVENT_COURT_THROW',(z=>{const w=z.wings.find(q=>q.id==='s1_court'),o=w.openings[0];return [o.center,1.7,o.at+(o.at<(w.rect[1]+w.rect[3])/2?1.2:-1.2)];})(router.loadZone('second_campus_1f')));
+    const balls=[];wing.group.traverse(o=>{if(o.name==='Moment_court-ball-2')balls.push(o);});assert.equal(balls.length,1);const [ball]=balls,at=new V();let near=99,far=0,speed=0,was=null;
+    while(e.t>=0){m.update(1/60,state(inside));if(e.t<0)break;ball.getWorldPosition(at);const gap=at.distanceTo(new V(inside.x,1.6,inside.z));near=Math.min(near,gap);far=Math.max(far,gap);if(was&&e.t>.6&&e.t<1.3)speed=Math.max(speed,was.distanceTo(at)*60);was=at.clone();
+      assert(at.y>=.12&&at.x>wing.rect[0]&&at.x<wing.rect[2]&&at.z>wing.rect[1]&&at.z<wing.rect[3],`the ball leaves the hall at ${e.t.toFixed(2)}: ${at.toArray().map(v=>v.toFixed(2))}`);}
+    assert(far>8,'it comes from the far end');assert(near>.25&&near<.6,`it passes close, and does not go through him: ${near.toFixed(2)}`);assert(speed>9,'it is thrown');assert.equal(lines.length,1);
+    ball.getWorldPosition(at);assert(ball.visible&&at.y<.14,'and it stays where it came to lie');
+    run(state(inside),60,.25);assert(e.t<0,'once for every time one comes in');run(state(out),20,.25);m.update(.1,state(inside));assert(e.t<0,'not at once again');
+    run(state(out),50,.25);assert(!ball.visible);m.update(.1,state(inside,{scares:false}));assert(e.t<0,'no ball for whoever has switched the frights off');m.update(.1,state(inside,{calm:true}));assert(e.t<0,'nor where nothing may move');m.update(.1,state(inside));assert(e.t>=0,'the next time it comes again');
+  }
+  if(!only||only.includes('first_campus_8f')){
+    const {zone,m,e,lines,state,run,inside}=enter('first_campus_8f','8f_auditorium','EVENT_HALL_FILM',[-11,1.7,2]),one=zone.zoneGroup.getObjectByName('Moment_film-eighth'),p=new V();
+    assert(!one.visible);assert.equal(m.use('MOMENT_HALL_PROJECTOR',{}),'','the machine is running already');run(state(inside),8);assert(!one.visible,'first he is in the film');assert(zone.zoneGroup.getObjectByName('Moment_film-eight').visible);
+    run(state(inside),10);one.getWorldPosition(p);assert(one.visible&&p.y>.5,'then he is on the stage');assert(!zone.zoneGroup.getObjectByName('Moment_film-eight').visible&&zone.zoneGroup.getObjectByName('Moment_film-seven').visible);
+    // The figure looks along its own -Z: whoever sits in the hall sees his front, from every seat.
+    const front=new V(0,0,-1).transformDirection(one.matrixWorld),head=one.getObjectByName('Attendant_Head');for(const [x,z] of [[-20,-11],[-12,-11],[-16,-2],[-11,2]]){const way=new V(x-p.x,0,z-p.z).normalize();assert(front.dot(way)>.5,`he turns his front to the seat at ${x}, ${z}`);}
+    zone.zoneGroup.updateMatrixWorld(true);const look=new V(0,0,-1).transformDirection(head.matrixWorld),way=inside.clone().sub(p).setY(0).normalize();assert(look.setY(0).normalize().dot(way)>.97,'and his face to whoever is there');
+    assert(one.getObjectByName('Eighth_ScrapedFace'));run(state(inside),14);assert(e.t<0&&!one.visible,'when the light goes out he is gone');assert.equal(lines.length,2);
+    const press=m.list.get('MOMENT_HALL_PROJECTOR');m.use(press.id,{});run(state(inside),16);m.use(press.id,{});run(state(inside),8);one.getWorldPosition(p);assert(one.visible&&new V(0,0,-1).transformDirection(one.matrixWorld).z>.9,'pressed twice he comes again, his front to the seats');
+  }
+}
+say(`PASS ${rooms} rooms answer, ${moments} moments of at most ${longest} s end where they began, ${thread} of them about the night of 409, ${events} begin by themselves`);process.exit(0);

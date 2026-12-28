@@ -187,4 +187,17 @@ const rules=U.FIND_BY_ID.rules.pages.join('\n');for(const [id,word] of [['JIAN',
   assert.deepEqual(ids.sort(),['upper:board','upper:gallery','upper:home','upper:rules']);assert(ids.every(k=>!/寢室|觀摩/.test(kept[k].visibleText)),JSON.stringify(kept));
   const state=U.upperState(again.runSave);assert(state.home&&state.finds.includes('rules')&&!state.beds.length);assert.equal(U.upperLead(SEVEN,again.runSave),U.UPPER_TEXT.leads.night);for(const id of U.BEDS)assert(U.seeBed(again,id));
 }
-console.log=say;console.log(`PASS two floors with a plan of their own between the same lifts and walls, ${rooms} rooms, ${things} things to press, two stories that can be worked out`);process.exit(0);
+console.log=say;// Racks for gowns have no feet: every one of them hangs on a wall as high as itself.
+{
+  let racks=0;
+  for(const id of [FIVE,'second_campus_5f','first_campus_3f','first_campus_4f']){
+    const zone=router.loadZone(id);zone.zoneGroup.updateMatrixWorld(true);
+    zone.zoneGroup.traverse(o=>{
+      if(!/screen-gown|gown-rack/.test(o.name)||!o.isObject3D||/screen-gown|gown-rack/.test(o.parent?.name||''))return;racks++;
+      const at=o.getWorldPosition(new THREE.Vector3()),back=new THREE.Vector3(0,0,-1).transformDirection(o.matrixWorld).multiplyScalar(.13).add(at).setY(1.7);
+      assert(zone.colliders.some(b=>b?.isBox3&&b.containsPoint(back)),`${id}: a rack for gowns hangs in the air at ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+    });
+  }
+  assert(racks>=4,'racks: '+racks);
+}
+console.log(`PASS two floors with a plan of their own between the same lifts and walls, ${rooms} rooms, ${things} things to press, two stories that can be worked out`);process.exit(0);

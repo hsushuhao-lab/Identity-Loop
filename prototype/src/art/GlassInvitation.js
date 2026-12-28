@@ -25,6 +25,8 @@ export function onTheGlass(what){
   return sheets.get(what);
 }
 
+/** A pane in the leaf of a door goes with it, and so does what is on it. */
+const moving=o=>{for(let n=o;n;n=n.parent)if(n.userData?.doorLeaf||n.userData?.moves)return true;return false;};
 const shown=o=>{for(let n=o;n;n=n.parent)if(n.visible===false)return false;return true;};
 /** Upright panes one can go up to: [{at, normal, front}]. */
 export function panesOf(zone,controller){
@@ -42,7 +44,7 @@ export function panesOf(zone,controller){
     const y=floor+Math.min(1.22,Math.max(box.min.y-floor+.24,1.12));
     for(let u=-wide/2+.3;u<=wide/2-.24;u+=Math.max(.6,wide/9))for(const s of [1,-1]){
       const nx=alongX?0:s,nz=alongX?s:0,x=centre.x+(alongX?u:nx*(thin/2+.012)),z=centre.z+(alongX?nz*(thin/2+.012):u);
-      if([.7,1.1,1.5].every(d=>stand(x+nx*d,z+nz*d)))list.push({at:new THREE.Vector3(x,y,z),normal:new THREE.Vector3(nx,0,nz),front:{x:x+nx*1.1,z:z+nz*1.1}});
+      if([.7,1.1,1.5].every(d=>stand(x+nx*d,z+nz*d)))list.push({at:new THREE.Vector3(x,y,z),normal:new THREE.Vector3(nx,0,nz),front:{x:x+nx*1.1,z:z+nz*1.1},leaf:moving(mesh)?mesh:null});
     }
   });
   return list;
@@ -66,7 +68,7 @@ export class GlassInvitation{
     if(this.mark?.what===state.hands||this.quiet<(state.fresh?INVITE.soon:INVITE.arrive)||this.wait>0)return null;
     this.wait=INVITE.retry;
     // The second hand goes beside the first if that is still close by.
-    const {zone,controller}=env,p=controller.position,pane=this.mark&&Math.hypot(this.mark.at.x-p.x,this.mark.at.z-p.z)<INVITE.to*.7?this.mark:this.choose(env);
+    const {zone,controller}=env,p=controller.position,pane=this.mark&&Math.hypot(this.mark.at.x-p.x,this.mark.at.z-p.z)<INVITE.to*.7?this.where(this.mark):this.choose(env);
     if(!pane)return null;
     this.wipe(this.mark);this.mark=this.putUp(zone,pane,state.hands);
     if(!state.fresh)return null;
@@ -94,9 +96,14 @@ export class GlassInvitation{
     }
     return false;
   }
-  putUp(zone,{at,normal},what){
+  /** Where it is now: the door it is on may have been opened since. */
+  where(m){
+    if(!m.leaf)return m;
+    m.mesh.updateWorldMatrix(true,false);m.mesh.getWorldPosition(m.at);m.normal.set(0,0,1).transformDirection(m.mesh.matrixWorld);return m;
+  }
+  putUp(zone,{at,normal,leaf},what){
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.50,.50),new THREE.MeshBasicMaterial({map:onTheGlass(what),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));
-    mesh.position.copy(at);mesh.rotation.y=Math.atan2(normal.x,normal.z);mesh.name='Glass_SmallHands';mesh.renderOrder=4;mesh.raycast=()=>{};zone.zoneGroup.add(mesh);
-    return {mesh,at,normal,what,t:0};
+    mesh.position.copy(at);mesh.rotation.y=Math.atan2(normal.x,normal.z);mesh.name='Glass_SmallHands';mesh.renderOrder=4;mesh.raycast=()=>{};zone.zoneGroup.add(mesh);if(leaf){zone.zoneGroup.updateWorldMatrix(true,true);leaf.attach(mesh);}
+    return {mesh,at,normal,leaf,what,t:0};
   }
 }

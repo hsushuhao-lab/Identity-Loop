@@ -307,7 +307,13 @@ export class Skybridge {
     this.zoneGroup.add(bridgeEvent);this.interactables.push(bridgeEvent);
     this.bridgeAnomalyLight=new THREE.PointLight(0x6da28e,0,8,2);this.bridgeAnomalyLight.position.set(30,2.1,0);this.bridgeAnomalyLight.name='Bridge_LocalizedEmergencySpill';this.zoneGroup.add(this.bridgeAnomalyLight);
 
-    new AccessDoor(this,{id:'BRIDGE_FIRST',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'第一院區感應門',portal:'first_bridge_return',portalFace:1});
+    const first=new AccessDoor(this,{id:'BRIDGE_FIRST',x:0,z:0,yaw:Math.PI/2,width:2.4,title:'第一院區感應門',portal:'first_bridge_return',portalFace:1});
+    // One and the same door as seen from the passage of the eighth floor: its two leaves of wood, from their other side.
+    void attachRemaster(this.zoneGroup,'gallery8',root=>{
+      root.removeFromParent();
+      for(const [i,name] of ['GateRight8','GateLeft8'].entries()){const panel=root.getObjectByName(name);panel.position.set(0,0,0);panel.rotation.set(0,0,0);first.leaves[i].add(panel);}
+      first.root.updateWorldMatrix(true,true);
+    });
     new AccessDoor(this,{id:'BRIDGE_SECOND',x:60,z:0,yaw:Math.PI/2,width:2.4,title:'第二院區感應門',portal:'second_bridge_return',portalFace:-1});
     return this;
   }

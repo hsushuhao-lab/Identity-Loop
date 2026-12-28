@@ -53,7 +53,7 @@ export function fifthFloor(zone){
     furnish(w){
       // The gowning lock: wash, gown, then in. Glass, so that whoever waits is seen.
       w.wall(-6.09,-3.2,-2.9,-3.2);w.window(-2.9,-3.2,-.9,-3.2,{sill:1,head:2.35});w.wall(-.9,-3.2,.9,-3.2,{gap:[0,1.6]});w.window(.9,-3.2,2,-3.2,{sill:1,head:2.35});w.window(2,-3.12,2,-.11,{sill:1,head:2.35});
-      w.put('screen-gown',s=>K.gownRack(s),-4.75,-3.02,0,loose);w.put('shoe-bench-20',s=>I.shoeBench(s,2.0),-4.7,-.36,P);w.put('basin',basin,-5.88,-1.75,H);w.put('bins',bins,-2.75,-.33,P);
+      w.put('screen-gown',s=>K.gownRack(s),-4.75,-3.075,0,loose);w.put('shoe-bench-20',s=>I.shoeBench(s,2.0),-4.7,-.36,P);w.put('basin',basin,-5.88,-1.75,H);w.put('bins',bins,-2.75,-.33,P);
       w.paper(board('進去以前','洗手，穿隔離衣。\n說出你要看的人。','#2c4a58'),.70,.33,-3.30,1.72,-3.114,0);
       // Six places, heads to the walls; the numbers run round from the door on the right. In the west there is room left for
       // the door to dialysis, in the east for the one the beds come back through.
@@ -76,7 +76,7 @@ export function fifthFloor(zone){
       w.put('sterile-shelf',U.sterileShelf,-2.86,-18.95);w.put('steel-table-14',s=>K.steelTable(s,1.4,.66),-4.3,-18.8);w.put('linen-stack',U.linenStack,-4.3,-18.8,0,{y:.885,solid:false});w.put('stock-lockers',I.smallLockers,1.6,-18.96);w.put('cot-icu',s=>K.cot(s,0x8c9c94),1.55,-16.7,H);
       w.wall(3.3,-19.2,3.3,-18.0);w.window(3.3,-18.0,3.3,-16.35,{sill:1,head:2.35});w.wall(3.3,-16.35,3.3,-14.92,{gap:[-15.65,1.2]});w.window(3.22,-15,5.3,-15,{sill:1,head:2.35});w.wall(5.3,-15,6.89,-15);
       w.put('icu-bed-bare',I.icuBed('bare'),5.65,-18.0,-H);w.put('pump-pole',I.pumpPole,6.5,-16.75,-H,loose);
-      w.put('screen-gown',s=>K.gownRack(s),6.08,-14.82,0);w.paper(...plate('隔離室',.62,.20,'#2c4a58'),3.205,2.62,-15.65,-H,{name:'Upper_IsolationPlate'});
+      w.put('screen-gown',s=>K.gownRack(s),6.08,-14.875,0);w.paper(...plate('隔離室',.62,.20,'#2c4a58'),3.205,2.62,-15.65,-H,{name:'Upper_IsolationPlate'});
       // By the family window: what is told is told sitting down.
       w.put('row-family',seat(2,0x4f6a7a),4.95,-.46,P);
     }});
