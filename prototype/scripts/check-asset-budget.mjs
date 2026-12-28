@@ -24,7 +24,7 @@ for (const [file, max] of Object.entries(limits)) {
 
 const forbidden = files.filter(x => /^A0[1-8]_.*\.png$/i.test(x.path));
 if (forbidden.length) {
-  throw new Error('Concept reference PNGs must live under docs/art-references/: ' + forbidden.map(x => x.path).join(', '));
+  throw new Error('Concept pictures are not sent to the players: ' + forbidden.map(x => x.path).join(', '));
 }
 
 const total = files.reduce((n,x)=>n+x.size,0);

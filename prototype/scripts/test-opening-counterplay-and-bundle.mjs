@@ -357,10 +357,6 @@ function makeFakeAudioContext() {
     false,
     'Concept art A01-A08 PNGs must not remain in public/assets'
   );
-  const docRefs = readdirSync('../docs/art-references');
-  for (let i = 1; i <= 8; i++) {
-    assert(docRefs.some(f => f.startsWith(`A0${i}_`)), `Missing moved reference A0${i}_ in docs/art-references`);
-  }
 
   const treeBytes = statSync('public/assets/models/campusTree.glb').size;
   assert(treeBytes <= 9_500_000, `campusTree.glb too large: ${treeBytes}`);

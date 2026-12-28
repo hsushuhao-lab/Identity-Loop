@@ -2,7 +2,7 @@
 
 ## Shared rig
 
-The P2 version uses [guard.glb](../../prototype/public/assets/remaster/guard.glb) at Wang's post. [The rig builder](../../prototype/scripts/night-guard-art/rig.js) combines the existing fictional desk portrait and standing reference atlas into a 1024 × 1024 texture. The 23-joint skin has seven clips, including eyelids, a speaking jaw, attention turns and a left-handed reach to the receiver. The player still answers the call. The original standing mesh described below remains available when the GLB cannot load. [Assembly and import notes](../../unity-web-probe/README.md).
+The P2 version uses [guard.glb](../../prototype/public/assets/remaster/guard.glb) at Wang's post. [The rig builder](../../prototype/scripts/night-guard-art/rig.js) combines the existing fictional desk portrait and standing reference atlas into a 1024 × 1024 texture. The 23-joint skin has seven clips, including eyelids, a speaking jaw, attention turns and a left-handed reach to the receiver. The player still answers the call. The original standing mesh described below remains available when the GLB cannot load.
 
 ## Reference views and fallback
 
