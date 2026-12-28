@@ -194,7 +194,7 @@ const ask=()=>printed(384,512,c=>{
 const nightWindow=(w,z,seed,wide=1.5,tall=1.05)=>{const {west:x}=HALL_DOORS;w.paper(nightPane(seed),wide,tall,x+.022,1.78,z,H,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put(`sash-${wide}-${tall}`,paneFrame(wide,tall),x+.024,z,H,{y:1.78,solid:false});};
 export function upperClinics(zone){
   const {x,west,rooms,walls}=HALL_DOORS,door=n=>({axis:'z',at:x,center:rooms[n],width:1.3});
-  addWing(zone,{id:'2f_clinics',name:'門診 201–203',rect:[west,walls[2]+.08,-16.11,3.39],shared:['east'],openings:[door(201),door(202),door(203)],point:[-17.2,1.7,1.2],dado:0x3f625b,casing:0x4a3b2c,
+  addWing(zone,{id:'2f_clinics',name:'門診 201–203',rect:[west,walls[2]+.08,-16.11,3.39],shared:['east'],openings:[door(201),{...door(202),hinge:1},door(203)],point:[-17.2,1.7,1.2],dado:0x3f625b,casing:0x4a3b2c,
     cells:[[-22,walls[0],-15.9,3.5],[-22,walls[1],-15.9,walls[0]],[-22,walls[2],-15.9,walls[1]]],
     lamps:[{x:-19,z:1.2,color:0xe8e0c6,power:12,reach:6.6},{x:-18.6,z:-3.3,color:0xd3e2dc,power:10,reach:6.2},{x:-19,z:-7.9,color:0xe6dfc6,power:12,reach:6.6}],
     tubes:[[-19,1.2],[-19,-7.9]],

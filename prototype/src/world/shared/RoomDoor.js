@@ -111,7 +111,7 @@ const KINDS=[
   [/^1f_clinics$|_(play|critical|garden|glasshouse|icu|recovery|dialysis|windows|reception|prep|scrub|terrace|activity|bath|day|dayroom|salon|lab|shuttle|therapy|pt|ot|library|reading|pantry|passage|weigh|meals)$/,'glass'],
 ];
 /** Rooms somebody has shut behind him: there is nothing in them one has to run to. */
-const LEFT_SHUT=/^(1f_(prayer|musalla|records)|5f_(or1|or2|water|stock|linen|talk)|7f_(701|702|703|bath)|s2_(tapes|cold))$/;
+const LEFT_SHUT=/^(5f_(or1|or2|water|stock|linen|talk)|7f_(701|702|703|bath)|s2_(tapes|cold))$/;
 const kindFor=(wing,opening)=>opening.kind||KINDS.find(([test])=>test.test(wing?.id||''))?.[1]||'wood';
 
 /** What stands in the way of a leaf that swings: tried along the whole quarter circle, from the floor to the head. */
@@ -146,10 +146,10 @@ export function hangRoomDoors(zone){
     const height=o.height??2.4,along=o.axis==='x',mid=(o.near+o.far)/2,spot=along?[o.center,mid]:[mid,o.center];
     const volume=new B(new V(along?o.center-o.width/2+.05:mid-.3,.2,along?mid-.3:o.center-o.width/2+.05),new V(along?o.center+o.width/2-.05:mid+.3,2,along?mid+.3:o.center+o.width/2-.05));
     if(taken.some(b=>b.intersectsBox(volume)))continue;
-    const pair=o.width>1.56,half=pair?o.width/2:o.width,kind=kindFor(o.wing,o),opening={axis:o.axis,center:o.center,width:o.width,height};
+    const pair=o.width>1.56,sides=o.hinge?[o.hinge,-o.hinge]:[-1,1],half=pair?o.width/2:o.width,kind=kindFor(o.wing,o),opening={axis:o.axis,center:o.center,width:o.width,height};
     // Into the room, hinged at either side; into the wall, whole or in halves; at last to the outside.
-    let pick=null;const swing=(into,face)=>{for(const side of pair?[1]:[-1,1])if(swingFree(zone,opening,face,into,side,half,hung)&&(!pair||swingFree(zone,opening,face,into,-1,half,hung))){pick={mode:'swing',side,into,at:face-into*.06-mid};return true;}return false;};
-    const slide=()=>{for(const side of pair?[1]:[-1,1])if(pocketFree(zone,opening,mid,side,half-GRASP)&&(!pair||pocketFree(zone,opening,mid,-1,half-GRASP))){pick={mode:'slide',side,into:1,at:o.slideAt||0};return true;}return false;};
+    let pick=null;const swing=(into,face)=>{for(const side of pair?[1]:sides)if(swingFree(zone,opening,face,into,side,half,hung)&&(!pair||swingFree(zone,opening,face,into,-1,half,hung))){pick={mode:'swing',side,into,at:face-into*.06-mid};return true;}return false;};
+    const slide=()=>{for(const side of pair?[1]:sides)if(pocketFree(zone,opening,mid,side,half-GRASP)&&(!pair||pocketFree(zone,opening,mid,-1,half-GRASP))){pick={mode:'slide',side,into:1,at:o.slideAt||0};return true;}return false;};
     if(o.leaf==='slide'?!slide()&&!swing(o.inside,o.face):kind==='glass'?!slide()&&!swing(o.inside,o.face):!swing(o.inside,o.face)&&!slide())swing(-o.inside,o.inside>0?o.near:o.far);
     if(!pick){(zone.doorConflicts??=[]).push(o.id);pick={mode:'swing',side:-1,into:o.inside,at:o.face-o.inside*.06-mid};}
     // For a wall along z the door is turned: its own z looks along x then, its own x against z.

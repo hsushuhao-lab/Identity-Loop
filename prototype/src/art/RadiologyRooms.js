@@ -81,7 +81,7 @@ export const probe=s=>{s.of('paint');s.rounded(0,0,0,.042,.13,.032,.010,0xb7bdb0
 // ---- the rooms ---------------------------------------------------------------------------------------------------------
 export function radiology(zone){
   addWing(zone,{id:'2f_radiology',name:'放射科',rect:[STORE,NORTH,SONO,SOUTH],shared:['south'],
-    openings:[{axis:'x',at:-14.5,center:-7.5,width:1.5}],sign:{title:'放射科',subtitle:'X 光・超音波・片庫',width:1.6},dado:DADO,
+    openings:[{axis:'x',at:-14.5,center:-7.5,width:1.5,hinge:1}],sign:{title:'放射科',subtitle:'X 光・超音波・片庫',width:1.6},dado:DADO,
     lamps:[{x:-11.0,z:-17.4,color:0xcfe4e6,power:15,reach:8}],tubes:[[-11.7,-16.4],[-7.2,-17.8,true]],point:[-7.4,1.7,-16],
     furnish(w){
       // Lead window between the operator and the table.
@@ -102,7 +102,7 @@ export function radiology(zone){
     openings:[{axis:'z',at:STORE-.11,center:-18.6,width:1.25},{axis:'z',at:STORE-.11,center:-15.9,width:1.25,sign:{title:'片庫',width:1.35}}],sign:{title:'暗房',width:1.35},dado:0x46585a,
     lamps:[{x:-18.6,z:-19.1,y:2.35,color:0xff3c22,power:7.5,reach:5.0}],tubes:[[-18.6,-16.0]],point:[-16.2,1.7,-15.9],
     furnish(w){
-      w.wall(WEST,SPLIT,STORE-.22,SPLIT,{gap:[-20.5,1.25]});
+      w.wall(WEST,SPLIT,STORE-.22,SPLIT,{gap:[-20.5,1.25],hinge:1});
       // Wet on the left, dry on the right.
       w.put('dark-sink',K.darkSink,-20.55,-20.02);w.put('safelight',safelight,-20.55,-20.33,0,{y:2.02,solid:false});
       w.put('film-line',K.filmLine,-18.1,-20.22,0,loose);w.put('film-jugs',jugs,-18.9,-20.1,0,{name:'Wing_FilmJugs'});

@@ -279,7 +279,7 @@ const ROOMS={
     // The board over the desk, where whoever sleeps here is meant to write his whole name.
     // The white ball: pushed, it touches another and comes back of its own accord; the second time the black one goes too.
     const ivory=(s,c)=>{s.of('paint');s.oval(0,0,0,.0285,.0285,.0285,c);s.of();},[from,y]=[.72,POOL.y+.0285],cue=piece(w.group,'pool-white',s=>ivory(s,0xe9e2ce),POOL.x+.06,y,POOL.z+from),black=piece(w.group,'pool-black',s=>ivory(s,0x171b1a),POOL.x+.06,y,POOL.z-.62);
-    m.add(cue,{id:'LOUNGE_POOL',label:'推一下白球',long:7.6,hold:3.6,when:3.0,say:['白球碰了一下黑球，又自己滾回來，停在原來的地方。','黑球掉進袋裡。桌子那一頭，沒有人握著球桿。'],sound:(s,p)=>{S.knockSound(s,p,[.75],1500);S.ballSound(s,p,[4.6]);},play:(t,n)=>{
+    const pool=w.group.getObjectByName('Wing_PoolTable');if(pool)m.add(pool,{id:'LOUNGE_POOL',label:'推一下白球',long:7.6,hold:3.6,when:3.0,say:['白球碰了一下黑球，又自己滾回來，停在原來的地方。','黑球掉進袋裡。桌子那一頭，沒有人握著球桿。'],sound:(s,p)=>{S.knockSound(s,p,[.75],1500);S.ballSound(s,p,[4.6]);},play:(t,n)=>{
       const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);cue.position.z=POOL.z+from-(from+.555)*(go-back);cue.rotation.x=-(from+.555)*(go-back)/.0285;
       if(n%2===0&&n>0||black.userData.sunk){const k=black.userData.sunk?1:ramp(t,.78,2.1);black.position.z=POOL.z-.62-.50*k;black.position.x=POOL.x+.06-.60*k*k;black.position.y=y-.16*ramp(k,.94,1);if(k>=1)black.userData.sunk=true;}else{const k=ramp(t,.78,1.5)-ramp(t,2.2,4.4);black.position.z=POOL.z-.62-.16*k;}
     }});

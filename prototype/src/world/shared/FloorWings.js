@@ -30,7 +30,7 @@
 //                                                 // or a list of such parts
 //     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
 //   Every opening, and every gap in a wall of its own, gets a door (RoomDoor.js): kind:'wood'|'iron'|'glass', leaf:'slide',
-//   shut:true (nobody left it open), bare:true (no door at all: the stage, a curtain).
+//   hinge:-1|1 (at which jamb, when there is room at both), shut:true (nobody left it open), bare:true (no door at all: the stage, a curtain).
 //   });
 //
 // The opening is cut out of whatever stands on that wall line: masonry,
