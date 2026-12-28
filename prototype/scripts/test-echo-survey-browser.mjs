@@ -13,12 +13,12 @@ const server=process.argv[3]?null:await preview({root:fileURLToPath(new URL('..'
 const part=name=>!process.argv[4]||process.argv[4]===name; // one third of it, to run them side by side
 const base=process.argv[3]||'http://127.0.0.1:4273/';
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const report={checks:[],errors:[]};let page,context,touch=false;
+const report={checks:[],errors:[]};let page,context,touch=false,step='';
 const ok=async name=>{report.checks.push(name);await writeFile(out+'/result.json',JSON.stringify(report,null,2));console.log('PASS',name);};
 async function start(identity,viewport={width:1024,height:640},phone=false){
   await context?.close();touch=phone;
   context=await browser.newContext({viewport,hasTouch:phone,isMobile:phone});page=await context.newPage();page.setDefaultTimeout(process.env.CI?120000:45000); // drawn by the processor alone, a floor can take a minute there
-  watchPage(page);
+  step='start '+identity;watchPage(page,{doing:()=>step});
   page.on('pageerror',e=>report.errors.push(e.message));
   await page.goto(base+'?qa=story&identity='+identity,{timeout:120000});
   await page.waitForFunction(()=>{const q=window.__storyQA,d=q?.identityRouteDirector;return q?.worldRouter?.activeZoneInstance&&(!d.busy||q.uiManager.dialogueSequence);},null,{timeout:120000});
@@ -45,10 +45,11 @@ const aim=(id,area=null)=>page.evaluate(([id,area])=>{
   }
   throw Error('Cannot be aimed at from anywhere: '+id);
 },[id,area]);
-const use=async(id,area)=>{const at=await aim(id,area);if(touch)await page.locator('#touch-interact').tap();else await page.keyboard.press('KeyE');return at;};
+const use=async(id,area)=>{step='use '+id;const at=await aim(id,area);if(touch)await page.locator('#touch-interact').tap();else await page.keyboard.press('KeyE');return at;};
 const said=()=>page.evaluate(()=>document.querySelector('#subtitle-text')?.textContent||document.querySelector('#subtitle-box')?.textContent||'');
 /** Reads a conversation to its end; returns all of it. The key that opened it may still be on its way. */
 async function read(){
+  step+=' read';
   await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence);
   const all=await page.evaluate(()=>(window.__storyQA.uiManager.dialogueSequence?.lines||[]).map(l=>l.text));
   for(let n=0;n<40&&await page.evaluate(()=>!!window.__storyQA.uiManager.dialogueSequence);n++){
