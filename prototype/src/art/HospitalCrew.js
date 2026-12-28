@@ -112,7 +112,7 @@ export const CREW=Object.freeze({
   first_campus_8f:{
     folk:[
       ...[[-21.2,-9.33,NAVY,'seated'],[-18.4,-9.33,PLUM,'nap'],[-13.1,-8.25,MOSS,'seated'],[-14.86,-8.25,GREY,'seated'],[-20.1,-6.05,RUST,'nap'],[-12.6,-5.01,SAND,'seated']].map(([x,z,tint,pose],i)=>at('seat'+(i+1),i%2?'visitorf':'visitorm',x,z,0,pose,{tint,seat:.46,solid:false,...(i===3?{voice:'seat4'}:{})})),
-      at('mopping8','crewm',4.20,-9.95,-H+.3,'mop',{tint:GREY,holds:'mop'}),at('glass8','visitorf',10.02,6.40,-H,'seated',{tint:PINK,seat:.45,solid:false,voice:'glass8'}),at('history8','visitorm',-22.0,11.55,P,'arms',{tint:SAND})
+      at('mopping8','crewm',4.60,-11.05,-H+.3,'mop',{tint:GREY,holds:'mop'}),at('glass8','visitorf',10.02,6.40,-H,'seated',{tint:PINK,seat:.45,solid:false,voice:'glass8'}),at('history8','visitorm',-22.0,11.55,P,'arms',{tint:SAND})
     ]
   },
   skybridge:{folk:[at('lookout','visitorm',31.22,5.02,P,'seated',{tint:NAVY,seat:.44,solid:false,voice:'lookout'})]},

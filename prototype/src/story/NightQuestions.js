@@ -130,6 +130,7 @@ export const SIDE_TIES=Object.freeze({
   'night-last-call':'大廳有個孩子等爸爸等了一整晚。沒有人叫對名字。',
   'seventeen':'她在找爸爸。廣播叫了一整晚，沒有叫過他的名字。',
   'upper-floors':'那天晚上，樓上的人也在等。沒有人去問過他們。',
+  'awake-house':'每個人手上都有一件紙上不承認的事。409 也是。',
   'four-hands':'有兩個人一起練過這首曲子。其中一個，也許是我。',
   'yellow-tags':YELLOW.tie,
   'side-order':'那張床是空的，每一張單卻都要我簽。',
