@@ -87,9 +87,11 @@ for(const id of IDS){
   const p=story.extra.root.position;assert(!zone.colliders.some(b=>b.isBox3&&!b.isEmpty()&&!b.person&&b.intersectsBox(new B(new V(p.x-.16,.25,p.z-.16),new V(p.x+.16,1.6,p.z+.16)))),id+': he stands in something');
   const reach=(aim,name)=>{let n=0;for(const far of [1.3,1.8,2.2])for(let k=0;k<24;k++){const x=aim.x+far*Math.sin(k*Math.PI/12),z=aim.z+far*Math.cos(k*Math.PI/12);if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)continue;c.position.set(x,1.7,z);c.camera.position.set(x,1.7,z);c.camera.lookAt(aim);c.camera.updateMatrixWorld(true);c.updateRaycast();if(c.currentInteractable?.id===name)n++;}return n;};
   assert(reach(new V(p.x,1.2,p.z),'CREW_EXTRA')>=6,id+': one cannot speak to him');const seen=reach(story.board.position,'AWAKE_LIST');assert(seen>=5,`${id}: the list can be read from ${seen} places`);
-  { // Behind the list there is a wall and no other paper.
-    const at=story.board.position,face=story.board.getWorldDirection(new V()),side=new V(face.z,0,-face.x),ray=new THREE.Raycaster();ray.far=.30;story.board.visible=false;
-    for(const u of [-.31,-.15,0,.15,.31])for(const v of [-.41,-.2,0,.2,.41]){ray.set(at.clone().addScaledVector(side,u).add(new V(0,v,0)).addScaledVector(face,.12),face.clone().negate());const hit=ray.intersectObjects(zone.zoneGroup.children,true).find(h=>h.object.geometry?.type==='PlaneGeometry'||h.object.geometry?.name==='WingSheet');assert(!hit||hit.object.name==='Awake_List',`${id}: the list hangs over ${hit?.object.name||'a paper'}`);}
+  { // Behind the list there is bare wall and no other paper: everything one would see there lies in one plane.
+    const at=story.board.position,face=story.board.getWorldDirection(new V()),side=new V(face.z,0,-face.x),ray=new THREE.Raycaster(),deep=[];ray.far=.60;story.board.visible=false;
+    const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
+    for(const u of [-.31,-.24,-.15,0,.15,.24,.31])for(const v of [-.41,-.3,-.2,0,.2,.3,.41]){ray.set(at.clone().addScaledVector(side,u).add(new V(0,v,0)).addScaledVector(face,.12),face.clone().negate());const hit=ray.intersectObjects(zone.zoneGroup.children,true).find(h=>shown(h.object)&&!(h.object.material?.opacity<.2));assert(hit,id+': no wall behind the list');deep.push([hit.distance,hit.object.name]);}
+    deep.sort((a,b)=>a[0]-b[0]);assert(deep.at(-1)[0]-deep[0][0]<.006,`${id}: the list hangs over ${deep[0][1]||'something'}, ${((deep.at(-1)[0]-deep[0][0])*1000).toFixed(0)} mm before the wall`);
     story.board.visible=true;
   }
   // Named: he is gone, one can walk there, the answer he gives away is crossed out and the true one is not.

@@ -37,7 +37,7 @@ const listSheet=identity=>written(520,700,(c,w,h)=>{
 /** Where the list hangs and where he stands who is not on it: x, z, yaw of either. He is dressed like the others there. */
 export const PLACE=Object.freeze({
   ZHANG:{board:[88.665,-1.55,H],stands:[90.0,-6.55,P],model:'crewm',tint:0x7e8688},
-  LI:{board:[-5.475,-7.95,-H],stands:[-20.75,-7.55,-H],model:'crewm',tint:0x3f8078},
+  LI:{board:[-5.475,-4.25,-H],stands:[-20.75,-7.55,-H],model:'crewm',tint:0x3f8078},
   ZHOU:{board:[.385,13.75,H],stands:[1.55,14.95,-H],model:'crewm',tint:0xb9bdb6},
   CHEN:{board:[-10.05,-14.68,P],stands:[-6.35,-17.0,H],model:'crewf',tint:0x3f8078}
 });
