@@ -50,7 +50,8 @@ jobs:
           node scripts/test-stalker-fair.mjs first_campus_1f,first_campus_2f,first_campus_3f
           node scripts/test-stalker-fair.mjs first_campus_4f,first_campus_8f,skybridge
           node scripts/test-stalker-fair.mjs second_campus_1f,second_campus_2f,second_campus_5f
-          node scripts/test-stalker-fair.mjs first_campus_5f,first_campus_7f
+          node scripts/test-stalker-fair.mjs first_campus_5f
+          node scripts/test-stalker-fair.mjs first_campus_7f
           node scripts/test-floor-wings.mjs first_campus_5f,first_campus_1f
           node scripts/test-floor-wings.mjs first_campus_7f,first_campus_2f
           node scripts/test-floor-wings.mjs first_campus_4f,first_campus_3f,first_campus_8f,skybridge

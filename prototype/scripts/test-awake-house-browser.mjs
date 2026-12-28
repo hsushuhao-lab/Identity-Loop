@@ -1,11 +1,13 @@
 // The errands of the night and the one who is too many, played in the built game by its own keys: every step is spoken or
 // picked up where it stands, what is carried shows in the pocket, whoever was fetched is where he was needed, the list hangs
 // there, saying so makes him vanish and strikes out one answer, and at 02:17 the monitors show who holds which door. No page error.
-// node scripts/test-awake-house-browser.mjs <url> <out> [identity]
+// node scripts/test-awake-house-browser.mjs [<url>|-] [<out>] [identity]     (-: the build in dist/, served here)
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 import {chromium} from 'playwright';
-const [url,out='qa-results/awake-house',who='ZHANG']=process.argv.slice(2);assert(url,'the address of a build');mkdirSync(out,{recursive:true});
+import {preview} from 'vite';
+let [url='-',out='qa-results/awake-house',who='ZHANG']=process.argv.slice(2),server=null;
+if(url==='-'){server=await preview({preview:{host:'127.0.0.1',port:0}});url=server.resolvedUrls.local[0];}mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),page=await (await browser.newContext({viewport:{width:900,height:560}})).newPage(),errors=[];
 page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));
 await page.goto(url+'?qa=story&identity='+who);await page.waitForFunction(()=>window.__storyQA?.worldRouter.activeZoneInstance&&!document.querySelector('#asset-loading-mask'));

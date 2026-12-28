@@ -132,6 +132,9 @@ jobs:
       - name: Evidence and testimony on desktop and phone
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: node scripts/test-confrontation-browser.mjs qa-results/confrontation
+      - name: The errands of the night and the one who is too many, on two routes
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/test-awake-house-browser.mjs - qa-results/awake-house ZHOU && node scripts/test-awake-house-browser.mjs - qa-results/awake-house CHEN
       - uses: actions/upload-artifact@v4
         if: always()
         with:
