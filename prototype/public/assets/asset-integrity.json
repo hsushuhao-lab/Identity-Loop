@@ -385,8 +385,8 @@
     },
     {
       "file": "remaster/guardDesk.glb",
-      "bytes": 64656,
-      "sha256": "22487fba0a5b3714087cbe68ae20b9717892fb7e8879fcdfbf3644a3f9e2d385"
+      "bytes": 64688,
+      "sha256": "389d8ae88cc6e2c888bf8e06106866823e5adc2d84b7d662aa86baf70efb0fa8"
     },
     {
       "file": "remaster/guard.glb",
@@ -405,8 +405,8 @@
     },
     {
       "file": "remaster/wardRooms.glb",
-      "bytes": 179416,
-      "sha256": "42355eca11fa9c4f25e15c33152c2bc67ffbfb4b926dc242b86f0f8dab62acf4"
+      "bytes": 179448,
+      "sha256": "c9d3ccda6adc5bae1ce7288cba2e447fdf3ae0342d50aac24a68e533bdd2620f"
     },
     {
       "file": "remaster/bridgeWatch.glb",
@@ -592,6 +592,66 @@
       "file": "remaster/person-lab.glb",
       "bytes": 379744,
       "sha256": "89b5fe59cdcdae561fc4838a74d80303463155e5e9b32ceeb522bb64bf19063c"
+    },
+    {
+      "file": "remaster/person-crewm.glb",
+      "bytes": 222564,
+      "sha256": "e12bc815424f9b769c428efd6977e904729269bdbe1f9f7b58d1de46108ed593"
+    },
+    {
+      "file": "remaster/person-crewf.glb",
+      "bytes": 271072,
+      "sha256": "429c732955095d722472730edcccf1d8837fd7f27113c646bb4b497456e509a0"
+    },
+    {
+      "file": "remaster/person-gown.glb",
+      "bytes": 241772,
+      "sha256": "92ffb1ad1d32425fff7affc632afb2d05db8ffffab9bdd25cb14bb5ddd7b22f4"
+    },
+    {
+      "file": "remaster/person-visitorm.glb",
+      "bytes": 310596,
+      "sha256": "47221f9d71eafb9c55743763df829e84c781d8796607fc212ca0fb225b1fa5f6"
+    },
+    {
+      "file": "remaster/person-visitorf.glb",
+      "bytes": 265232,
+      "sha256": "11c1469f9969f47ff9dee5c67e0ec46062eacd9002f16623b7c831beee39d211"
+    },
+    {
+      "file": "remaster/person-porter.glb",
+      "bytes": 419996,
+      "sha256": "c4ea4cb4a5012e87c39c0342065840635397b69e8ec786191102847a278ebdfc"
+    },
+    {
+      "file": "remaster/person-janitor.glb",
+      "bytes": 394512,
+      "sha256": "0541fcc66b72887b9b137674d5b5d8ae226eebe553b19ec800daa2fa7c97adad"
+    },
+    {
+      "file": "remaster/person-shop.glb",
+      "bytes": 422056,
+      "sha256": "eb54c4773654befe106b028c11156b4ef831c7bdf82c65e8529d22113d72b222"
+    },
+    {
+      "file": "remaster/person-launder.glb",
+      "bytes": 404560,
+      "sha256": "0737bcbd853bdc99b72c9b0b929ad3406c9ea35307a30c226443a9eaaef28c8f"
+    },
+    {
+      "file": "remaster/person-tech.glb",
+      "bytes": 356924,
+      "sha256": "c565798a66265a51941d4d691eff7f90a77265ec89fb15f491f1ebe25be0b505"
+    },
+    {
+      "file": "remaster/person-sleeper.glb",
+      "bytes": 279544,
+      "sha256": "3acd97a1db8184f535cf625a2dd0165451ca3e24856f536edbf092d183f7f781"
+    },
+    {
+      "file": "remaster/person-therapist.glb",
+      "bytes": 328212,
+      "sha256": "cfd360533179c2ec4cf9fb19eff8dab946acc1a6ade1b4ce568e0860ed5655c8"
     },
     {
       "file": "remaster/person-xiaoman.glb",

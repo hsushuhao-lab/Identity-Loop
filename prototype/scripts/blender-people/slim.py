@@ -78,7 +78,8 @@ def slim(src,quality=80):
     for t in g.get('textures',[]):
         s=t.get('source')
         if s is not None and g['images'][s]['mimeType']=='image/webp':t['extensions']={'EXT_texture_webp':{'source':s}};del t['source']
-    for k in ('extensionsUsed','extensionsRequired'):g[k]=['EXT_meshopt_compression','EXT_texture_webp','KHR_mesh_quantization']
+    ours=['EXT_meshopt_compression','EXT_texture_webp','KHR_mesh_quantization']
+    for k in ('extensionsUsed','extensionsRequired'):g[k]=ours+[e for e in g.get(k,[]) if e not in ours]
     while len(out)%4:out.append(0)
     g['bufferViews']=new;g['buffers']=[{'byteLength':len(out)},{'byteLength':loose,'extensions':{'EXT_meshopt_compression':{'fallback':True}}}]
     t=json.dumps(g,ensure_ascii=False,separators=(',',':')).encode();t+=b' '*(-len(t)%4)
