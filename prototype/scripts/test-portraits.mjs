@@ -7,7 +7,7 @@ globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElement
 const log=console.log;console.log=console.info=console.warn=()=>{};
 const {portraitFor,setPortrait,SELF,TURNED}=await import('../src/ui/DialoguePortrait.js'),{speakerRole}=await import('../src/ui/AskWitness.js'),{voiceOf}=await import('../src/ui/DialogueStage.js');
 const {IDENTITY_ROUTES}=await import('../src/story/IdentityRoutes.js'),{getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js');
-const {people}=await import('../src/story/NightInterviews.js'),{clinicStaff}=await import('../src/story/WardWitnesses.js'),{SALON_VOICES,WARD_VOICES}=await import('../src/story/WardVoices.js');
+const {people}=await import('../src/story/NightInterviews.js'),{clinicStaff}=await import('../src/story/WardWitnesses.js'),{FOLK_VOICES,SALON_VOICES,WARD_VOICES}=await import('../src/story/WardVoices.js');
 
 // ---- people: picture, what is on it, and every name he speaks under -------------------------------
 const FACES={
@@ -39,6 +39,18 @@ const FACES={
   'witnesses/resident':['張守恆: young, tie and coat',['張守恆','張守恆・分機']],
   'witnesses/bridge':['陳柏勳: long face, grey scrubs',['陳柏勳','陳柏勳・分機']],
   'witnesses/second':['周啟文: young, stethoscope',['周啟文','周啟文・分機']],
+  'witnesses/cook':['tired woman near sixty in a cream shirt, her hair in a cap',['中央廚房・阿鳳姨']],
+  'witnesses/library':['grey-haired man in a brown jacket and a pale shirt',['圖書館・駱先生']],
+  'witnesses/student':['young woman with a bob, navy scrubs',['醫學生・宋以晴']],
+  'witnesses/dialysis':['nurse in plum with a white collar, her hair in a knot',['洗腎室・鄭秋霞']],
+  'witnesses/theatre':['young man with wavy hair, green scrubs',['手術室・邱建成']],
+  'witnesses/waiting':['broad man with short hair in a brown jacket',['家屬・曾先生']],
+  'witnesses/carer':['woman in a green waistcoat with a yellow band',['照服員・秀蓉']],
+  'witnesses/grandpa':['very old man in striped pyjamas, white hair',['住民・余爺爺']],
+  'witnesses/grandma':['grey-haired woman in a dark flowered blouse',['住民・江奶奶']],
+  'witnesses/gardener':['man with a moustache in a khaki shirt',['園藝志工・洪伯']],
+  'witnesses/mail':['broad grizzled man in a green working shirt',['收發室・游伯']],
+  'witnesses/lab':['young woman with a fringe, white coat',['檢驗科・葉佩珊']],
   masked:['a white coat, a surgical mask, no face to be seen',['他']]
 };
 const reviewed=new Map();

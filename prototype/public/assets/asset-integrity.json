@@ -599,6 +599,66 @@
       "sha256": "b5bc4bb07a0e7964688904a108efd4292d2666c57672dfeaa23d13f548d18f22"
     },
     {
+      "file": "remaster/person-cook.glb",
+      "bytes": 447508,
+      "sha256": "ad660bb642ad7d1ac7934bacf1be189e88ff34d8e0d9e3455a3a1d00263a5e6f"
+    },
+    {
+      "file": "remaster/person-library.glb",
+      "bytes": 444640,
+      "sha256": "7a28327931c1fdbe9a3e044caa582dc587478ec71ec0403b47db948558d3fc1d"
+    },
+    {
+      "file": "remaster/person-student.glb",
+      "bytes": 419460,
+      "sha256": "d8b4f5fa8199a9ab59fb9e4f1702837e5283b95fdc7de98423226a518dda74e3"
+    },
+    {
+      "file": "remaster/person-dialysis.glb",
+      "bytes": 447020,
+      "sha256": "9bbd88a7f5a76428e60c0ff4e71ecfe134416f445b67cb598c6950f051e88bcf"
+    },
+    {
+      "file": "remaster/person-theatre.glb",
+      "bytes": 345000,
+      "sha256": "cfc4b92e6968bd6cea768512731c45f78b736c23ad7aa8afe06935247f05e335"
+    },
+    {
+      "file": "remaster/person-waiting.glb",
+      "bytes": 474040,
+      "sha256": "b83aa3be1aeaf756759c250c2536c123e189a0249b92888e0b74f897493020e2"
+    },
+    {
+      "file": "remaster/person-carer.glb",
+      "bytes": 446892,
+      "sha256": "8b452a59864c57c4c18e494dc2372d8a8f5688e5612c5a5883928f9e45688cf8"
+    },
+    {
+      "file": "remaster/person-grandpa.glb",
+      "bytes": 502348,
+      "sha256": "97d1a1964aa3cc5d2e9acdad3d115ff2483837eb01f30fff2d15f7ce27a6043f"
+    },
+    {
+      "file": "remaster/person-grandma.glb",
+      "bytes": 543524,
+      "sha256": "528da0e171d86830e197dd62af7fd7fcdddeddf8fbbbbf799317b0cd8778d413"
+    },
+    {
+      "file": "remaster/person-gardener.glb",
+      "bytes": 468956,
+      "sha256": "3024300acd109795ffd3e824be6abde2a3297129151be0f7f17695887d78e336"
+    },
+    {
+      "file": "remaster/person-mail.glb",
+      "bytes": 507232,
+      "sha256": "6862848cdd7d6ad568684ada2f05a87f4878109ada2218315b1e4ffb29eba039"
+    },
+    {
+      "file": "remaster/person-lab.glb",
+      "bytes": 450632,
+      "sha256": "fb84bcbda328da7c596d4a52dada5fad8ee780563161dd3b367ace6474f0dd44"
+    },
+    {
       "file": "remaster/person-xiaoman.glb",
       "bytes": 264368,
       "sha256": "2a5feb14c0ac81760046f0904eef3e93bb32654a1902f325f9f7f6e81e6c9019"

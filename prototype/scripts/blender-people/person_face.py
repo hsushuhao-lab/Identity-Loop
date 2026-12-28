@@ -52,8 +52,9 @@ def moves():
         if s in('nose-trans-in','nose-trans-out','mouth-trans-in','mouth-trans-out'):continue
         M[n]=[n]+([g+'/r-'+s[2:]] if s.startswith('l-') else [])
     return M
+def marks(who):return np.array(who['eyes']+who['lids']+who['brows']+who['nose']+who['mouth']+who['lobes']+[who['chin']],float)
 def fit_face(who,rounds=7,ridge=2.6):
-    W=macro(who);P0=shape(W);M=moves();names=list(M);ids=[v for g in('eyes','lids','brows','nose','mouth','lobes','chin') for v in MV[g]];Y=np.array(who['eyes']+who['lids']+who['brows']+who['nose']+who['mouth']+who['lobes']+[who['chin']],float);wt=np.array([WT.get(g,1.) for g in('eyes','lids','brows','nose','mouth','lobes','chin') for _ in MV[g]])
+    W=macro(who);P0=shape(W);M=moves();names=list(M);ids=[v for g in('eyes','lids','brows','nose','mouth','lobes','chin') for v in MV[g]];Y=marks(who);wt=np.array([WT.get(g,1.) for g in('eyes','lids','brows','nose','mouth','lobes','chin') for _ in MV[g]])
     Dt=np.zeros((len(names),len(P0),3),'f4')
     for k,n in enumerate(names):
         for t in M[n]:i,d=target(t);Dt[k,i]+=d

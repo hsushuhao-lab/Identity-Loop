@@ -42,6 +42,13 @@ BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh li
 | `person_patrol.py` | 巡夜警衛的制服。只留在這裡：遊戲裡背後那一位維持原樣（`docs/narrative-v3/keep.md`） |
 | `person_build.py`、`person_paint.py`、`person_export.py` | 組裝、上色（皺褶取自一件真的穿過的襯衫）、匯出 |
 
+第三批十二位（阿鳳姨、駱先生、宋以晴、鄭秋霞、邱建成、曾先生、秀蓉、余爺爺、江奶奶、洪伯、游伯、葉佩珊）沒有人畫過頭像。`person_picture.py` 用 `people.py` 的 `MIX` 把兩張現有的頭像依五官位置對齊：頭髮、衣服和光取第一位，眉眼取第二位，鼻、嘴、臉頰取中間，再把衣服染色、頭髮調白或調黑，寫成新的 `witnesses/<id>.webp`；人物再照這張頭像做，步驟跟其他人一樣。素材都是本遊戲的虛構頭像，沒有真人的臉。
+
+```sh
+BODY_DATA=<…> WORK=<…> "$PYTHON" scripts/blender-people/person_picture.py
+BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh cook library student dialysis theatre waiting carer grandpa grandma gardener mail lab
+```
+
 加一個人：在 `people.py` 加一筆（414 px 頭像上的座標），再寫一份或沿用一份制服。遊戲裡由 `src/art/PeopleSkin.js` 讓模型跟著原有的關節動作走，關節名稱要留著。新人物要列進 `NightWitnesses.js` 的 `MODELLED`。
 
 ## 只有一顆頭的那一位

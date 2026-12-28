@@ -8,6 +8,9 @@ const shadows=new Set([SELF,TURNED]);
 // Whose picture goes with whom. Every person has one face, the one his figure in the building wears;
 // scripts/test-portraits.mjs keeps the list. null: heard or read, or nobody has a picture of him.
 const speakers=[
+  // Whoever is awake on the other floors (art/NightFolk.js).
+  [/阿鳳姨/,'witnesses/cook'],[/駱先生/,'witnesses/library'],[/宋以晴/,'witnesses/student'],[/鄭秋霞/,'witnesses/dialysis'],[/邱建成/,'witnesses/theatre'],[/曾先生/,'witnesses/waiting'],
+  [/秀蓉/,'witnesses/carer'],[/余爺爺/,'witnesses/grandpa'],[/江奶奶/,'witnesses/grandma'],[/洪伯/,'witnesses/gardener'],[/游伯/,'witnesses/mail'],[/葉佩珊/,'witnesses/lab'],
   // People lying in the open ward: it is dark and they stay under the blanket.
   [/^(留觀|重症) \d\d 床$/,null],
   // Whoever comes after the player with a knife. A coat and a mask are all anybody can describe.

@@ -1,5 +1,5 @@
 # Chao at the second building's desk: the navy tunic, grey shirt and tie, belt, and the cap with its badge.
-COLOUR=dict(watch=dict(cloth=(.105,.120,.165),shirt=(.36,.37,.40),tie=(.060,.062,.075),trouser=(.095,.105,.140)),log=dict(cloth=(.125,.135,.195),shirt=(.040,.040,.046),tie=(.040,.040,.046),trouser=(.095,.105,.145)),patrol=dict(cloth=(.080,.092,.132),shirt=(.036,.037,.044),tie=(.036,.037,.044),trouser=(.070,.080,.112)))[ID];chest=J('spine01')[2];hz=JN['LegL'][1][2]
+COLOUR=dict(watch=dict(cloth=(.105,.120,.165),shirt=(.36,.37,.40),tie=(.060,.062,.075),trouser=(.095,.105,.140)),log=dict(cloth=(.125,.135,.195),shirt=(.040,.040,.046),tie=(.040,.040,.046),trouser=(.095,.105,.145)),patrol=dict(cloth=(.080,.092,.132),shirt=(.036,.037,.044),tie=(.036,.037,.044),trouser=(.070,.080,.112))).get(ID,{});chest=J('spine01')[2];hz=JN['LegL'][1][2]
 for sg in(-1,1):sew.strap(sg,.092,.190,2,'edge','brass');sew.pocket(sg*.100,chest-.010,.108,.108,True,'cloth','edge','brass',True,str(sg))
 # belt over the tunic
 z=hz+.125;ang=np.linspace(0,2*math.pi,44,endpoint=False);cy=np.mean([sew.on(0,z,f)[0][1] for f in(True,False)])
@@ -16,5 +16,5 @@ for k in range(4):
     q,m=sew.on(-.004,chest-.030-.070*k,off=.004);
     if abs(q[2]-z)>.03:sew.disc(q,m,.0088,.0045,'brass',16,None,'front')
 sew.badge(-.100,chest-.052) if False else None
-if ID!='log':exec(open(HERE+'person_cap.py').read())
-HAIR=dict(watch=((.050,.045,.042),.08,.25),log=((.050,.045,.043),.08,.22),patrol=((.060,.056,.054),.30,.45))[ID]
+if ID not in('log','gardener'):exec(open(HERE+'person_cap.py').read())
+HAIR=dict(watch=((.050,.045,.042),.08,.25),log=((.050,.045,.043),.08,.22),patrol=((.060,.056,.054),.30,.45)).get(ID,{})

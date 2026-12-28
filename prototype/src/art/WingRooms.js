@@ -28,6 +28,7 @@ import {installDispensers} from './WaterDispensers.js';
 import {zoneParts} from './RoomLife.js';
 export {tendRooms} from './RoomLife.js';
 import {installMoments} from './RoomMoments.js';
+import {installFolk} from './NightFolk.js';
 import {salon} from './Salon.js';
 import * as G from './DayRoomGarden.js';
 import {homeChair,rug} from './CareHomeKit.js';
@@ -391,4 +392,4 @@ const floors={
 
 /** Adds the new rooms of one floor. Call once, after the floor and its fixed
  * furniture stand and before the walls are papered. */
-export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);installMoments(zone,zoneId);installTags(zone,zoneId);zoneParts(zone);}
+export function installFloorWings(zone,zoneId){floors[zoneId]?.(zone);installDispensers(zone,zoneId);installMoments(zone,zoneId);installTags(zone,zoneId);installFolk(zone,zoneId);zoneParts(zone);}

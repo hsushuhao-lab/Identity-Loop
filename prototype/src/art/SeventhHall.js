@@ -88,7 +88,7 @@ const roll=()=>written(520,420,(c,w,h)=>{aged(c,w,h,'#ddd3b0');c.fillStyle='#5a3
 /** The last of the three equal parts in the north, up to the outer wall. Two doors, both to the garden. */
 export function prayerHall(zone){
   addWing(zone,{id:'7f_quiet',name:'佛堂',rect:[23.45,-15.8,31.4,-8.4],shared:ALL,parent:'7f_terrace',through:[7,-8.3,31.5,0],floor:'floorWood',dado:0x5a3a30,casing:DOOR,
-    openings:[{axis:'x',at:-8.29,center:25.0,width:1.5},{axis:'x',at:-8.29,center:28.0,width:1.5,sign:{title:'佛堂',width:1.4}}],sign:{title:'佛堂',width:1.4},point:[26.6,1.7,-9.5],
+    openings:[{axis:'x',at:-8.29,center:25.0,width:1.5},{axis:'x',at:-8.29,center:28.0,width:1.5,sign:{title:'佛堂',width:1.4}}],sign:{title:'佛堂',width:1.4},point:[28.0,1.7,-9.8],
     lamps:[{x:27.4,z:-13.0,y:2.35,color:0xffb673,power:23,reach:11}],
     furnish(w){
       const mid=27.42;

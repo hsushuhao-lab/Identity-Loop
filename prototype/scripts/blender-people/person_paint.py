@@ -42,7 +42,7 @@ if 'PRINT' in globals():cloth[:]=PRINT(cloth)
 def box(r,n=N1):u,v,w,h=r;return slice(int((1-v-h)*n),int((1-v)*n)),slice(int(u*n),int((u+w)*n))
 SW_=dict(cloth=(col['cloth'],.88,0),edge=(col['cloth']*1.05,.88,0),lining=((.5,.5,.5),.9,0),leather=((.045,.042,.040),.34,0),brass=((.66,.50,.22),.32,.9),steel=((.60,.61,.62),.26,.95),dark=((.050,.052,.055),.42,0),white=((.80,.80,.76),.62,0),trouser=(col['trouser'],.88,0),tie=(col['tie'],.8,0),band=((.030,.032,.040),.6,0))
 if ID=='stalker':SW_['white']=((.52,.55,.53),.8,0)
-NURSE=ID in('lin','ward5');SW_.update(globals().get('PATCHES',{}))
+NURSE=ID in('lin','ward5','dialysis');SW_.update(globals().get('PATCHES',{}))
 if NURSE:SW_['white']=((.82,.82,.79),.75,0)
 for n,(c,r,m) in SW_.items():
     b=box(PATCH[n]);s=cloth[b].shape;cloth[b]=np.array(c)*np.exp(weave[b]*(.04 if n in('cloth','edge','white','trouser') else .015)+gauss(rng.normal(0,1,s[:2]),4)*.35)[...,None];rough[b]=r;metal[b]=m

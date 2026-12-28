@@ -81,7 +81,7 @@ export function toilets(zone){
       // Three along the far wall, two over against them; between them room to turn. Each has a wide door of its own that
       // runs into the wall: whoever comes in a wheelchair has no leaf in the way.
       for(const x of X.slice(1,3)){w.wall(x,z1,x,FRONT,{thick:.10});w.wall(x,BACK,x,z2,{thick:.10});}
-      MID.forEach((x,i)=>{w.wall(X[i],FRONT,X[i+1],FRONT,{gap:[x+.42,1.25],kind:'wood',leaf:'slide',thick:.12});if(i)w.wall(X[i],BACK,X[i+1],BACK,{gap:[x-.42,1.25],kind:'wood',leaf:'slide',thick:.12});});
+      MID.forEach((x,i)=>{w.wall(X[i],FRONT,X[i+1],FRONT,{gap:[x+.50,1.25],kind:'wood',leaf:'slide',thick:.12});if(i)w.wall(X[i],BACK,X[i+1],BACK,{gap:[x-.50,1.25],kind:'wood',leaf:'slide',thick:.12});});
       const fit=(x,z,yaw,n)=>{const f=yaw?-1:1;w.put('toilet-pan',toiletPan,x-.30*f,z+.02*f,yaw);w.put('low-basin',lowBasin,x+.85*f,z+.02*f,yaw,{solid:true});w.put('tiled-25',s=>E.tiledWall(s,2.5),x,z+.005*f,yaw,loose);w.paper(...plate('♿ '+n,.36,.16,INK),x-.45*f,1.72,(yaw?BACK:FRONT)+(yaw?-.066:.066),yaw?P:0,{name:'WingPaper'});};
       MID.forEach((x,i)=>fit(x,z1,0,i+1));MID.slice(1).forEach((x,i)=>fit(x,z2,P,i+4));
       for(const x of [7.95,8.95])w.put('basin',basin,x,z2-.27,P);w.put('mirror-basin',s=>{s.of('metal');s.box(0,0,0,1.70,.70,.02,chrome);s.of('lamp');s.box(0,0,.012,1.64,.64,.004,0x6f8783);s.of();},8.45,z2-.02,P,{y:1.62,solid:false});w.put('bins',bins,9.45,-10.35,-H);

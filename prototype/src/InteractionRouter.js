@@ -395,7 +395,7 @@ export function installInteractions(runtime,events) {
       return;
     }
     if(interactable.type==='ward_voice'){
-      if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy){controller.cancelAutoMove();controller.resetInput();speakInWard(interactable.voice,uiManager);}
+      if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy){controller.cancelAutoMove();controller.resetInput();speakInWard(interactable.voice,uiManager,identityManager?.runSave);}
       return;
     }
     if(interactable.type==='explore_prop'){exploration.use(interactable);return;}

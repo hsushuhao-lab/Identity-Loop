@@ -363,7 +363,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    root.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});
  }else identify(zone,root,id,name+'・'+job);
  // The sofa already blocks the seat. Only the shins protrude into the aisle.
- const body=pose.apparition?null:pose.pushing&&!zone?new T.Box3():pose.seated?CollisionFactory.addBox(zone.colliders,x,.38,z+.43,.48,.76,.36):
+ const body=pose.apparition?null:pose.pushing&&!zone?new T.Box3():pose.seated?CollisionFactory.addBox(zone.colliders,x-.43*Math.sin(yaw),.38,z-.43*Math.cos(yaw),Math.abs(Math.sin(yaw))>.7?.36:.48,.76,Math.abs(Math.sin(yaw))>.7?.48:.36):
    CollisionFactory.addBox(zone.colliders,x,.9,z,.42,1.8,.36);
  if(body)body.person=true;
  if(pose.pushing)Object.assign(pose,{root,body});
@@ -385,7 +385,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    clerk:[-.024,.48,.04,.94],salon:[-.046,.74,.05,1.02],history:[.03,.12,-.04,.84],cleaner:[-.071,.39,.11,.93],watch:[-.018,.59,-.02,1.02]
  })[id]||[0,0,0,1];
  let time=shift,attention=0,lastBlink=0,tension=0;
- const model=(!pose.apparition||pose.film)&&modelOf(id,faceId,name),person=model?dressAs(root,rig,model,{reach:!!paper||!!pose.pushing,onReady(dressed){
+ const model=(!pose.apparition||pose.film)&&(pose.model?'person-'+pose.model:modelOf(id,faceId,name)),person=model?dressAs(root,rig,model,{reach:!!paper||!!pose.pushing,onReady(dressed){
    if(paper)layInHand(paper,dressed.getObjectByName('WristL'));
    hit.scale.set(1.25,1.9,1.25);hit.position.y=.93;}}):null;
  return (dt,p,speaking,avoiding,flinch=0)=>{
@@ -418,7 +418,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    tension=T.MathUtils.damp(tension,avoiding?1:0,3,dt);
    const phrase=.5+.32*Math.sin(time*2.8)+.18*Math.sin(time*4.13);
    const nod=attention*Math.sin(time*5.2)*phrase;
-   expression[0]=pose.seated?Math.max(blink,1-attention):blink;
+   expression[0]=pose.seated&&!pose.awake?Math.max(blink,1-attention):blink;
    expression[1]=attention*phrase*Math.abs(Math.sin(time*12)+.22*Math.sin(time*19))*.8;
    expression[2]=.14+.54*tension+.3*attention*phrase;
    const reach=Math.sin(Math.PI*flinch/.8)**3;
@@ -475,16 +475,17 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
    if(pose.seated){
      // The settee cushion tops out at .516 m. Bend at hips and knees while
      // keeping both soles on the tiles as the guard stirs.
-     const nap=1-attention;
-     rig.hips.position.y=.595;
+     // seat: how high the one he sits on is; on a lower one the feet come forward.
+     const nap=(1-attention)*(pose.awake?.22:1),low=Math.max(0,.516-(pose.seat??.516)),open=low?Math.acos(1-low/.43)+.09:0;
+     rig.hips.position.y=.595-low;
      rig.torso.rotation.x=-.08-nap*.16+.012*Math.sin(time*1.4);
      rig.head.rotation.x=-nap*(.33+.055*Math.sin(time*.91))+.09*attention;
      rig.head.rotation.z=nap*.14;
      for(let i=0;i<2;i++){
        rig.legs[i].rotation.x=1.36;
-       rig.knees[i].rotation.x=-1.45;
-       rig.feet[i].rotation.x=.09;
-       rig.contacts[i].position.z=-.403;
+       rig.knees[i].rotation.x=-1.45+open;
+       rig.feet[i].rotation.x=.09-open;
+       rig.contacts[i].position.z=-.403-.43*Math.sin(Math.max(0,open-.09));
        rig.arms[i].rotation.x=.57;
        rig.elbows[i].rotation.x=.47;
        rig.elbows[i].rotation.y=i?-.39:.39;
