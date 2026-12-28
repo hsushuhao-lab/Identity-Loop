@@ -1,10 +1,13 @@
 // Runs a list of checks, one command to a line on standard input, several at a time, and says which failed
 // and what they printed. The deployment waits for all of them; none is left out when one fails.
 //   node scripts/run-checks.mjs [how many at once] < list
+// CHECK_PART=2/3: only every third line, beginning with the second, for a machine that shares the list with two others.
+// The list has its longest checks first and side by side, so each machine gets its share of them.
 import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {availableParallelism} from 'node:os';
-const commands=readFileSync(0,'utf8').split('\n').map(line=>line.trim()).filter(line=>line&&!line.startsWith('#')),workers=Math.max(1,Number(process.argv[2])||Math.min(4,availableParallelism()));
+const [part,parts]=(process.env.CHECK_PART||'1/1').split('/').map(Number);if(!(part>=1&&part<=parts)){console.error('CHECK_PART is not a part: '+process.env.CHECK_PART);process.exit(1);}
+const commands=readFileSync(0,'utf8').split('\n').map(line=>line.trim()).filter(line=>line&&!line.startsWith('#')).filter((_,i)=>i%parts===part-1),workers=Math.max(1,Number(process.argv[2])||Math.min(4,availableParallelism()));
 if(!commands.length){console.error('no checks to run');process.exit(1);}
 const failed=[],began=Date.now();let next=0,done=0;
 const run=command=>new Promise(finish=>{

@@ -128,7 +128,8 @@ jobs:
       - id: ready
         run: npm ci && npm run build && npx playwright install --with-deps chromium
       - name: Sign-in roster, guard desk, ER phone, night shelf and the wall tape
-        run: node scripts/test-echo-survey-browser.mjs qa-results/echo-survey
+        # Three parts, each with a page and ten minutes of its own: on a slow machine two of them on one page do not fit.
+        run: for part in sign posts wall; do node scripts/test-echo-survey-browser.mjs "qa-results/echo-survey/$part" '' $part || exit 1; done
       - name: Evidence and testimony on desktop and phone
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: node scripts/test-confrontation-browser.mjs qa-results/confrontation
