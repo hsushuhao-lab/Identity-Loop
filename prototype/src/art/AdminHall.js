@@ -26,7 +26,7 @@ export function adminHall(zone){
     c.fillStyle='#355342';c.fillRect(0,0,640,66);c.fillStyle='#f0ead6';c.font='bold 34px sans-serif';c.fillText('晨會輪值　十月',26,45);
     c.font='26px sans-serif';[['十日','病例報告'],['十一日','文獻選讀'],['十二日','值班報告'],['十三日','']].forEach(([day,what],i)=>{const y=122+i*76;c.fillStyle=i%2?'#ded6bd':'#ece5cf';c.fillRect(24,y-44,592,66);c.fillStyle='#38423a';c.fillText(day,48,y);c.fillText(what,210,y);});
     c.fillStyle='#8d3b30';c.font='24px serif';c.fillText('報告人：未到',416,274);
-  }),1.0,.67,WEST+.008,1.70,-2.85,H,{name:'Admin_Rota'});
+  }),1.0,.67,WEST+.008,1.70,-2.94,H,{name:'Admin_Rota'});
   framed(zone,'patrol-ridge',{x:-9.9,z:3.625,w:1.7,h:.85,name:'Admin_Ridge'});
   framed(zone,'night-prints',{x:EAST,z:-7.95,y:2.12,yaw:-H,w:.62,h:.62,cell:[2,2,1],name:'Admin_Pine'});
   // What is taught with stands in the lift hall, before the wall of the second meeting room.

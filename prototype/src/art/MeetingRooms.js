@@ -75,7 +75,7 @@ export function meetingRooms(zone){
         '黑板上的格式寫得很整齊：床號、主訴、處置。\n\n姓名那一格被手掌抹過，粉筆灰還在上面。',
         '下面有另一行，字比較重：「誰問過本人？」\n\n底下沒有人回答。')});
       w.put('board-frame',s=>{for(const y of [-.53,.53])s.box(0,1.62+y,0,2.35,.05,.05,0x76543b);for(const x of [-1.15,1.15])s.box(x,1.62,0,.05,1.1,.05,0x76543b);s.box(0,1.07,.05,2.3,.025,.1,0x76543b);for(let i=0;i<4;i++)s.box(-.6+i*.13,1.09,.055,.07,.013,.013,i%3?0xd9d8c9:0xb98a52);s.box(.5,1.095,.055,.16,.03,.06,0x35524a);},-21.85,-7.30,H,loose);
-      w.put('lectern',K.lectern,-20.95,-5.75,H);w.paper(board('晨會七點半','報告的人站前面。\n名字要寫，寫全名。','#33413c'),.86,.41,-21.875,1.62,-5.62,H);
+      w.put('lectern',K.lectern,-20.95,-5.75,H);w.paper(board('晨會七點半','報告的人站前面。\n名字要寫，寫全名。','#33413c'),.86,.41,-5.425,1.62,-7.42,-H);
       w.paper(nightPane(),1.5,1.05,-21.875,1.72,-4.18,H);w.put('pane-frame-15',paneFrame(1.5,1.05),-21.88,-4.18,H,{y:1.72,solid:false});w.put('curtain-class',classCurtain,-21.86,-4.18,H,loose);
       // Along the wall of the library what one teaches with, and something to drink.
       w.put('models',cabinetOfModels,-18.7,-8.72,0,{name:'Wing_Models'});w.paper(chart('脊椎',spine),.72,1.02,-19.25,1.92,-8.975,0);w.paper(chart('心臟',heart),.72,1.02,-18.25,1.92,-8.975,0);w.put('ear-model',earModel,-18.07,-8.64,0,{y:.87,solid:false,scale:.8});
@@ -84,7 +84,7 @@ export function meetingRooms(zone){
       w.paper(words(880,510,c=>{c.fillStyle='#dfe2d8';c.fillRect(0,0,880,510);c.fillStyle='rgba(96,110,104,.10)';for(let i=0;i<26;i++)c.fillRect(i*97%820,i*i*23%470,70+i*9%130,10);
         [['晨會之後要做的',46,'#2f4a6a',44],['1　補問 408C 床　夜裡聽到什麼',122,'#26332d',34],['2　院內廣播的稿子　誰寫的',180,'#26332d',34],['3　出院章　為什麼先蓋',238,'#26332d',34]].forEach(([t,y,tone,size])=>pen(c,t,40,y,size,tone));
         pen(c,'負責：＿＿＿＿',40,330,34,'#8d3b30');pen(c,'（沒有人寫名字）',330,330,28,'#8a8f86');c.strokeStyle='#8d3b30';c.lineWidth=4;c.beginPath();c.arc(150,430,38,.3,6.0);c.stroke();}),1.74,1.0,bx,1.32,bz+.024,0,{name:'WingPaper'});
-      w.put('stacked-chairs',stackedChairs,-20.2,-3.42,P);w.put('coat-stand',K.coatStand,-5.85,-8.62,0,{pad:-.05});w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),-21.35,-8.45);
+      w.put('stacked-chairs',stackedChairs,-20.2,-3.42,P);w.put('coat-stand',K.coatStand,-5.85,-8.62,0,{pad:-.05});w.put('plant-tall-dracaena-2',K.plantTall('dracaena',2),-16.0,-8.52);
     }});
   addWing(zone,{id:'3f_meeting',name:'會議室二',rect:[...rooms[1]],shared:ALL,through:[PASSAGE,CORRIDOR,rooms[0]],floor:'floor',dado:GREEN,
     openings:[{axis:'z',at:east,center:doors[1],width:1.4,kind:'wood'}],sign:{title:'會議室二',width:1.5},point:[-6.7,1.7,doors[1]],

@@ -61,9 +61,11 @@ class MinHeap{
 
 export class StalkerNav{
   /** berth: distances to keep from things where there is room to, as [[metres, how much longer a way may be for it]]. */
-  constructor({colliders=[],groundAt=()=>0,cell=.25,radius=.28,floorY=0,bodyMin=.15,bodyMax=1.8,berth=null,opens=false}={}){
+  constructor({colliders=[],groundAt=()=>0,cell=.25,radius=.28,floorY=0,bodyMin=.15,bodyMax=1.8,berth=null,opens=false,climbs=true}={}){
     // opens: a shut door that yields (RoomDoor.js) is on the way, not in the way.
     this.opens=opens;
+    // He goes over the edge of a stage; the player takes the steps, and so do the arrows.
+    this.climbs=climbs;
     this.berth=berth?.length?[...berth].sort((a,b)=>a[0]-b[0]):null;this.tightness=new Map();
     this.colliders=colliders;
     this.groundAt=groundAt;
@@ -129,7 +131,7 @@ export class StalkerNav{
     const y=this.floorY;
     this._body.min.set(x-radius,y+this.bodyMin,z-radius);
     this._body.max.set(x+radius,y+this.bodyMax,z+radius);
-    for(const box of this.colliders)if(box?.isBox3&&!box.isEmpty()&&!box.raised&&!(this.opens&&box.yields)&&box.intersectsBox(this._body))return true;
+    for(const box of this.colliders)if(box?.isBox3&&!box.isEmpty()&&!(this.climbs&&box.raised)&&!(this.opens&&box.yields)&&box.intersectsBox(this._body))return true;
     return false;
   }
 

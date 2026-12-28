@@ -21,7 +21,8 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
  check(id+' open lift landing and unobstructed cross aisle',()=>{
   const at=(u,v)=>[x+u,1.7,z0+v];
   assert(!z.zoneGroup.getObjectByName('LandingScreen'));
-  walk(at(-3,-2),at(3,-2));
+  // On the fifth floor the families sit there, in rows: one crosses before the lifts, and between the rows to the theatres.
+  if(id==='first_campus_5f'){walk(at(-6.6,2.1),at(3,2.1));walk(at(1.4,-.2),at(6.8,-.2));}else walk(at(-3,-2),at(3,-2));
   walk(at(0,1.5),at(1.65,2.6));
   if(id.startsWith('first')){
    const entry=id==='first_campus_2f'?1:0;
@@ -39,7 +40,9 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
   assert(z.zoneGroup.getObjectByName('LiftPaperSeal'));
  });
  // On the seventh floor the post of those who care stands in the middle: one goes in on either side of it.
- for(const u of id==='first_campus_7f'?[-3.65,5.2]:[0])check(id+' core entrance reachable'+(u?' at '+u:''),()=>walk([x+u,1.7,z0+(u?0:1.5)],[x+u,1.7,z0-(z.wardDoor?2.8:4.6)]));
+ // On the third two meeting rooms lie straight ahead: one goes round their corner.
+ if(id==='first_campus_3f')check(id+' core entrance reachable',()=>{for(const [a,b] of [[[0,1.5],[0,-1.6]],[[0,-1.6],[4.8,-1.6]],[[4.8,-1.6],[4.8,-4.6]],[[4.8,-4.6],[4.8,-15]]])walk([x+a[0],1.7,z0+a[1]],[x+b[0],1.7,z0+b[1]]);});
+ else for(const u of id==='first_campus_7f'?[-3.65,5.2]:[0])check(id+' core entrance reachable'+(u?' at '+u:''),()=>walk([x+u,1.7,z0+(u?0:1.5)],[x+u,1.7,z0-(z.wardDoor?2.8:4.6)]));
  for(const [key,spawn] of Object.entries(WORLD_SPAWNS).filter(([,v])=>v.zoneId===id))check(key+' collision and ground',()=>{c.teleport(...spawn.pos);assert(!c.checkCollision(c.position.x,c.position.z));assert.notEqual(c.supportedHeight(c.position.x,c.position.z),null);});
  check(id+' painting mounted on a solid wall, lift travel only',()=>{
   const bay=z.zoneGroup.getObjectByName('NightNoteBay');

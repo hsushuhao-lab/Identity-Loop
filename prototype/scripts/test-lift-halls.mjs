@@ -19,7 +19,10 @@ for(const id of ['first_campus_1f','first_campus_2f','first_campus_3f','first_ca
   assert.equal(sides.length,2,id+' furnishes both sides');
   assert.equal(hall.children.filter(o=>o.name==='LiftHallPillar').length,2,id+' pillars');
   assert(hall.getObjectByName('LiftHallNumeral_floor'),id+' floor number');
-  for(let z=3;z>=-3.3-deep;z-=.1)for(const x of [-.7,0,.7])assert(open(cx+x,cz+z),`${id}: the way out of the lift is blocked at ${x},${z.toFixed(1)}`);
+  // On the third floor the wall of the meeting rooms lies straight ahead; there one goes round its corner, into the passage to the library.
+  const round=id==='first_campus_3f';
+  for(let z=3;z>=-3.3-(round?0:deep);z-=.1)for(const x of [-.7,0,.7])assert(open(cx+x,cz+z),`${id}: the way out of the lift is blocked at ${x},${z.toFixed(1)}`);
+  if(round){for(let x=0;x<=5.5;x+=.1)for(const z of [-1.4,-1.65,-1.9])assert(open(cx+x,cz+z),`${id}: the way to the passage is blocked at ${x.toFixed(1)},${z}`);for(let z=-3;z>=-3.3-deep;z-=.1)for(const x of [4.1,4.8,5.5])assert(open(cx+x,cz+z),`${id}: the passage is blocked at ${x},${z.toFixed(1)}`);}
   // Walk all round both islands and into each corner of the hall.
   const reach=new Set(),todo=[[0,15]],key=(i,j)=>i+','+j;
   while(todo.length){const [i,j]=todo.pop();if(Math.abs(i)>39||j>19||j<-18||reach.has(key(i,j))||!open(cx+i*.2,cz+j*.2))continue;reach.add(key(i,j));for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])todo.push([i+a,j+b]);}

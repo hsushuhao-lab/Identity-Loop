@@ -145,7 +145,7 @@ export function vegetableGarden(w){
   w.put('compost',s=>{s.of('wood');for(let j=0;j<4;j++){for(const z of [-.42,.42])s.box(0,.14+j*.19,z,.92,.13,.025,0x6b5238);for(const x of [-.44,.44])s.box(x,.14+j*.19,0,.025,.13,.86,0x5f4931);}for(const x of [-.44,.44])for(const z of [-.42,.42])s.box(x,.42,z,.06,.84,.06,0x4a3829);s.of('leaf');for(let i=0;i<24;i++)s.blade(-.34+.68*((i*7)%10)/10,.60+.05*(i%3),-.32+.64*((i*3)%8)/8,.16,.09,i*1.7,.3,.5,i%3?0x6b6a3c:0x4f5a34,3);s.of();},16.0,-7.55);
   w.put('garden-path',s=>{s.of('plain');for(let i=0;i<17;i++)s.box(15.2+i*.92,.0045,-6.35+.06*sin(i*2),.80,.005,.62,[0x7d7f72,0x74776b,0x858575][i%3],0,.05*sin(i*3));for(let i=0;i<2;i++)s.box(26.6+.06*i,.0045,-7.20-i*.62,.90,.005,.52,[0x858575,0x74776b][i],0,.04*(i?-1:1));for(let i=0;i<5;i++)s.box(25.55+.05*sin(i*2),.0045,-5.5+i*1.05,.62,.005,.90,[0x74776b,0x858575,0x7d7f72][i%3],0,.05*sin(i*2));s.of();},0,0,0,{solid:false,name:'Seventh_Path_floor'});
   w.put('garden-lamp',s=>{s.of('metal');s.cylinder(0,1.15,0,.030,.040,2.30,0x3b4744);s.lathe(0,2.30,0,[[.05,0],[.19,.03],[.17,.09],[.05,.16],[0,.17]],0x3b4744,undefined,18);s.of('lamp');s.cylinder(0,2.285,0,.13,.13,.05,0xffdf9c,0,0,18);s.of();},26.5,-7.65);
-  w.paper(board('自己的菜自己認','插了名牌才澆水。\n第七畦還沒有人來認。',INK),.86,.41,19.4,1.62,-8.165,0);
+  w.paper(board('自己的菜自己認','插了名牌才澆水。\n第七畦還沒有人來認。',INK),.86,.41,19.4,1.94,-8.165,0);
 }
 
 /** What answers in them (RoomMoments.js). */

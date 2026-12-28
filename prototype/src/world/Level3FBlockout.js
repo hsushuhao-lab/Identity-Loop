@@ -146,7 +146,7 @@ export class Level3FBlockout {
     sctx.fillStyle='#173127';sctx.font='bold 34px sans-serif';sctx.fillText('302 夜間寄物室',28,112);
     sctx.fillStyle='#5b6b62';sctx.font='18px sans-serif';
     const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.44),new THREE.MeshBasicMaterial({map:signTex}));
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.36,.36),new THREE.MeshBasicMaterial({map:signTex}));
     sign.position.set(-9.5,2.68,-3.29);this.scene.add(sign);
 
     // Physical keypad: casing, screen, 12 tactile keys and status LED.

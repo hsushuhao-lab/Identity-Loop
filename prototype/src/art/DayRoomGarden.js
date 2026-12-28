@@ -124,12 +124,7 @@ export const tallCanes=(seed=1)=>s=>{
   });
 };
 
-// ---- the room behind the sealed door ----------------------------------------------------------------------
-/** The same shut door on both sides of the wall. */
-export const sealedDoor=s=>{
-  s.box(0,1.1,0,1.3,2.2,.07,0x8d968d);s.box(0,1.1,.04,1.2,2.1,.01,0x9aa79c);s.box(0,1.62,.05,.42,.5,.012,0x101a19);s.box(.48,1.05,.07,.04,.22,.05,0xb9c2bc);
-  for(const r of [-.5,.5])s.box(0,.95,.06,1.5,.1,.012,0xa98a45,r);
-};
+// ---- the isolation room ----------------------------------------------------------------------
 /** From within the window is only a frame with the blind let down. */
 export const blind=s=>{
   s.of('metal');for(const e of [-1,1]){s.box(e*.87,1.58,.02,.09,1.24,.06,0x8d968d);s.box(0,1.58+e*.60,.02,1.82,.09,.06,0x8d968d);}
