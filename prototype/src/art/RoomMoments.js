@@ -30,7 +30,7 @@ import {radiologyMoments} from './RadiologyRooms.js';
 import {northMoments} from './NorthRooms.js';
 import {mealMoments} from './MealCorner.js';
 import {mailMoments} from './MailRoom.js';
-import {STOVE,kettle,kettleLid,showerJet,POOL,wetCoat} from './DoctorsLounge.js';
+import {BATH,STOVE,kettle,kettleLid,showerJet,POOL,wetCoat} from './DoctorsLounge.js';
 import {DISPENSARY,bell,drugBag} from './Dispensary.js';
 import * as S from '../audio/RoomSounds.js';
 
@@ -325,7 +325,7 @@ const ROOMS={
     m.add(body,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
   },
   's2_lounge'(w,m){
-    const coat=piece(w.group,'duty-coat',wetCoat,84.90,1.79,12.27,P);
+    const coat=piece(w.group,'duty-coat',wetCoat,83.75,1.79,BATH.front-.18,P);
     m.add(coat,{id:'DUTY_COAT',label:'摸摸晾著的白袍',long:3.6,hold:.9,when:.8,say:['白袍只濕到膝蓋。別名牌的地方有兩個小洞，名牌不在。','還是濕的。口袋裡有張捏過的紙條：「借躺十分鐘。」沒有名字。'],sound:(s,p)=>S.flutter(s,p),play:t=>{coat.rotation.z=.10*Math.sin(t*4.2)*swell(t,0,.25,.9,3.5);}});
     // The board over the desk, where whoever sleeps here is meant to write his whole name.
     // The white ball: pushed, it touches another and comes back of its own accord; the second time the black one goes too.
@@ -338,10 +338,17 @@ const ROOMS={
     const pot=piece(w.group,'suite-kettle',kettle,STOVE.x+.17,1.008,STOVE.z+.01,P-.5),lid=piece(pot,'suite-kettle-lid',kettleLid,0,.152,0);
     m.add(pot,{id:'SUITE_KETTLE',label:'看看爐子上的水壺',long:7,hold:3,when:1.6,say:['水壺自己響了起來。爐子沒有開火，壺身是冷的。','又響了。旁邊的兩個杯子，有一個還是濕的。'],sound:(s,p)=>S.spraySound(s,p,2.6),play:t=>{const k=swell(t,.2,1.0,3.6,4.6);lid.position.y=.152+.010*k*Math.abs(Math.sin(t*17));lid.rotation.z=.10*k*Math.sin(t*23);pot.rotation.z=.012*k*Math.sin(t*31);}});
     const basin=w.group.getObjectByName('Wing_SuiteBasin');
-    if(basin){const jet=piece(w.group,'suite-water',showerJet,80.175,0,11.56,P/2);jet.visible=false;jet.raycast=()=>{};
-      m.add(basin,{id:'SUITE_SHOWER',label:'看看洗手台的鏡子',long:7,hold:3,when:2.4,say:['蓮蓬頭自己開了，又關上。地上是乾的，毛巾是濕的。','水又響了。鏡子上的霧，有人從裡面擦過一塊。'],sound:(s,p)=>S.waterSound(s,{x:80.6,y:1.6,z:11.6}),play:t=>{jet.visible=t>.3&&t<3.4;jet.position.y=-.02*((t*40)%2);}});}
+    if(basin){const jet=piece(w.group,'suite-water',showerJet,BATH.closets[2],0,12.33,P);jet.scale.setScalar(.88);jet.visible=false;jet.raycast=()=>{};
+      m.add(basin,{id:'SUITE_SHOWER',label:'看看洗手台的鏡子',long:7,hold:3,when:2.4,say:['蓮蓬頭自己開了，又關上。地上是乾的，毛巾是濕的。','水又響了。鏡子上的霧，有人從裡面擦過一塊。'],sound:(s,p)=>S.waterSound(s,{x:BATH.closets[2],y:1.6,z:11.9}),play:t=>{jet.visible=t>.3&&t<3.4;jet.position.y=-.02*((t*40)%2);}});}
+    // The game asks whether one goes on, and somebody holds the second pad. The roster on the screen finds tonight.
+    const tv=w.group.getObjectByName('Wing_LoungeTv'),game=w.group.getObjectByName('Wing_GameBox');
+    if(tv&&game){const show=(key,draw)=>glow(tv,key,320,250,draw,.435,.335,-.08,.895,.2125),ask=n=>c=>{c.fillStyle='#0c1026';c.fillRect(0,0,320,250);for(let i=0;i<40;i++){c.fillStyle=i%3?'#38406a':'#8a90b8';c.fillRect((i*73)%320,(i*41)%250,2,2);}c.fillStyle='#e8e2c4';c.font='bold 34px monospace';c.textAlign='center';c.fillText('CONTINUE?',160,92);c.fillStyle='#ffb45e';c.font='bold 92px monospace';c.fillText(String(n),160,186);c.textAlign='left';},counts=[3,2,1].map(n=>show('game-'+n,ask(n))),saved=show('game-save',c=>{c.fillStyle='#101a3a';c.fillRect(0,0,320,250);c.strokeStyle='#8a90b8';c.lineWidth=4;c.strokeRect(24,76,272,76);c.fillStyle='#e8e2c4';c.font='bold 24px monospace';c.fillText('FILE 1',38,58);c.fillText('NAME',42,122);c.fillStyle='#ffb45e';c.fillRect(150,132,120,4);});
+      m.add(game,{id:'LOUNGE_GAME',label:'看看那台遊戲機',long:8,hold:3.2,when:2.2,say:['電視自己亮了，畫面在倒數：「CONTINUE?」第二支手把被按了一下。','這次停在存檔畫面。只有一格，名字那一欄是空的。'],sound:(s,p)=>{S.clickSound(s,p);S.beatSound(s,p,[.7,2.2,3.8]);},play:(t,n)=>{const on=(t>.25&&t<.4||t>.6?.95:0)*(1-ramp(t,6.8,7.8)),again=n%2===0&&n>0,k=Math.max(0,Math.min(2,Math.floor((t-.6)/1.6)));counts.forEach((g,i)=>lit(g,!again&&i===k?on:0));lit(saved,again?on:0);}});}
+    const pc=w.group.getObjectByName('Wing_Computer_0');
+    if(pc){const show=(key,late)=>glow(pc,key,300,232,c=>{c.fillStyle='#0f2a24';c.fillRect(0,0,300,232);c.fillStyle='#8fd0b0';c.font='bold 20px monospace';c.fillText(late?'>':'DUTY  10/12',16,30);if(late){c.fillText('我在哪一床？',36,30);c.fillRect(182,16,12,18);}else for(let i=0;i<6;i++){c.fillStyle=i===4?'#1f5a48':'#0f2a24';c.fillRect(10,44+i*30,280,26);c.fillStyle=i===4?'#ffd58a':'#6fae92';c.fillText(['19:00','21:00','23:00','01:00','02:17','04:09'][i],18,64+i*30);if(i!==4)c.fillRect(120,56+i*30,90+(i*23)%60,6);else c.fillRect(120,48+i*30,12,18);}},.290,.224,0,.325,-.0058),list=show('pc-roster',false),line=show('pc-line',true);
+      m.add(pc,{id:'LOUNGE_COMPUTER',label:'看看開著的電腦',long:7.6,hold:3.2,when:2.2,say:['值班表自己往下捲，停在今晚。值班的那一格，游標一直在閃。','有人在打字，打了又刪。最後只留下一句：「我在哪一床？」'],sound:(s,p)=>S.typeSound(s,p,[.6,.8,.95,1.2,1.35,1.6]),play:(t,n)=>{const on=swell(t,.2,.5,6.4,7.4)*(.93+.07*Math.sin(t*31)),again=n%2===0&&n>0;lit(list,again?0:on);lit(line,again?on:0);}});}
     const board=w.group.getObjectByName('Lounge203_Board');if(!board)return;
-    const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,82.30,1.512,4.7535),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');
+    const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,90.80,1.512,4.7535),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');
     m.add(board,{id:'DUTY_BOARD',label:'看看值班白板',long:7.8,hold:3.4,when:2.2,say:['板子上自己多了一行字：「起來，輪到你了。」筆還掛在下面。','那一行擦掉了，換成：「你叫什麼？」棉被底下還是暖的。'],sound:(s,p)=>S.knockSound(s,p,[.5,.8,1.1,1.5,1.8,2.1],950),play:(t,n)=>{const k=swell(t,.4,2.0,5.8,7.4),again=n%2===0&&n>0;lit(first,again?0:k);lit(second,again?k:0);}});
   },
   's5_dayroom'(w,m){
