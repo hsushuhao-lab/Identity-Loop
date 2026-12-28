@@ -82,7 +82,7 @@ for(const [id,fixtures] of Object.entries({
  first_campus_2f:['ER_MedicationCabinet_A','ER_RecordCabinet_B','ER_MedicationCart','ER_TreatmentSupply_A','ER_TreatmentSupply_B','ER_TreatmentCart_A','ER_TreatmentCart_B'],
  first_campus_3f:['ArtAsset/storageCabinet','ArchiveShelf_W1'],
  second_campus_1f:['Second1F_GuardStorage'],
- second_campus_2f:['Second2F_DoctorShelf'],
+ second_campus_2f:['Wing_PoolTable','Wing_LoungeSofa'],
  phantom_6f:['Floor6_MedicationCart','Floor6_CrashCart'],
  b2_archive:['ArtAsset/storageCabinet','B2_ArchiveShelf_A','B2_ArchiveShelf_B']
 })){

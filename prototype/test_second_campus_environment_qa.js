@@ -7,7 +7,7 @@ global.document={querySelector:()=>null,addEventListener(){},createElement:()=>(
 const router=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),null);
 const zone=router.loadZone('second_campus_2f');
 for(const room of ['201','202','203'])assert(zone.roomAreas.some(area=>area.id===room));
-for(const name of ['Second2F_GuardRestDesk','Second2F_SecurityControlDesk','Second2F_CCTVWall','Second2F_DoctorDutyDesk','Second2F_CCTV_PhoneDesk'])assert(zone.zoneGroup.getObjectByName(name),`${name} missing`);
+for(const name of ['Second2F_GuardRestDesk','Second2F_SecurityControlDesk','Second2F_CCTVWall','Lounge203_Board','Wing_LoungeSofa','Wing_PoolTable','Second2F_CCTV_PhoneDesk'])assert(zone.zoneGroup.getObjectByName(name),`${name} missing`);
 assert(zone.accessDoors.BRIDGE_ACCESS,'current bridge access portal exists');
 assert(zone.interactables.some(item=>item.userData?.type==='security_monitor_anomaly'));
 const b2=router.loadZone('b2_archive');

@@ -39,11 +39,16 @@ const level3=readFileSync('./src/world/Level3FBlockout.js','utf8');
 assert(geometryFactory.includes('this.surface(material, Math.max(width, depth), height)'),'shared architectural walls must use dimension-aware repeated PBR materials');
 assert(level3.includes('materialForSurface(materialName,width,height)'),'3F walls must use dimension-aware repeated PBR materials');
 assert(campus.includes('preloadCampusBackdropAssets'),'campus backdrop preload hook missing');
+// What lies outside is loaded behind the player's back, and only for the floors before whose windows it really lies.
+const paint=new Proxy({measureText:text=>({width:text.length*20})},{get:(target,key)=>target[key]||(()=>({addColorStop(){}}))});
+globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({width:0,height:0,style:{},getContext:()=>paint})};
+const THREE=await import('three'),{WorldRouter}=await import('./src/world/WorldRouter.js'),router=new WorldRouter(new THREE.Scene(),new THREE.PerspectiveCamera(),null);
 for (const zone of ['first_campus_3f','first_campus_2f','first_campus_1f','first_campus_8f','skybridge']) {
   const { essential, optional } = zoneAssetManifest[zone];
+  const seen=new Set();router.loadZone(zone).zoneGroup.traverse(object=>{for(const material of [object.material].flat())if(material?.userData?.surface)seen.add(material.userData.surface);});
   for (const surface of ['ground','asphalt']) {
     assert(!essential.surfaces.includes(surface), `${zone}: distant ${surface} must not block entry`);
-    assert(optional.surfaces.includes(surface), `${zone}: distant ${surface} must retain background PBR hydration`);
+    assert.equal(optional.surfaces.includes(surface), seen.has(surface), `${zone}: distant ${surface} must be loaded in the background exactly where it is seen`);
   }
   for (const surface of ['plaster','vinyl','terrazzo','wood'])
     assert(essential.surfaces.includes(surface), `${zone}: core ${surface} must remain essential`);
