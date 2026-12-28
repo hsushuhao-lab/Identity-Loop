@@ -166,4 +166,29 @@ OWN=dict(
  lab=dict(age=31,weight=.42,height=.52,tall=1.62,skin=('young',.75,'middleage'),fair=1.22),
  gardener=dict(age=69,weight=.44,height=.48,tall=1.68,skin=('middleage',.25,'old'),fair=1.02),
  cook=dict(age=57,weight=.66,height=.42,tall=1.57,skin=('middleage',.55,'old'),fair=1.10))
+# The fourth lot: whoever cleans, carries, washes, sells and sleeps at night; and, under caps and masks, the crews one meets in
+# every room. Those are never seen without: they borrow a portrait for the skin round the eyes, and have none themselves.
+MIX.update(
+ porter=dict(a='rounds',b='technician',eyes=.8,mouth=.6,dye=([(60,380),(350,380)],(.25,.36,.50),.16,.05)),
+ janitor=dict(a='volunteer',b='mother',eyes=.8,dye=([(60,360),(355,360)],(.36,.44,.33),.135,.04)),
+ shop=dict(a='clerk',b='lin',eyes=.85,mouth=.4),
+ launder=dict(a='mother',b='salon',mouth=.6,dye=([(60,380),(350,390)],(.34,.42,.50),.24,.06),hair=(-.10,(1,1,1))),
+ tech=dict(a='resident',b='monitor',mouth=.6),
+ sleeper=dict(a='bridge',b='er',eyes=.8,mouth=.5,dye=([(60,390),(360,390)],(.17,.35,.34),.12,.05)),
+ therapist=dict(a='triage',b='pharmacist',eyes=.8,dye=([(60,390),(350,390)],(.24,.48,.44),.20,.05),hair=(-.20,(1,1,1))))
+OWN.update(
+ porter=dict(age=41,weight=.52,height=.54,tall=1.73,skin=('young',.25,'middleage'),fair=1.06),
+ janitor=dict(age=58,weight=.60,height=.40,tall=1.55,skin=('middleage',.55,'old'),fair=1.06),
+ shop=dict(age=46,weight=.56,height=.44,tall=1.58,skin=('young',.2,'middleage'),fair=1.18),
+ launder=dict(age=55,weight=.62,height=.44,tall=1.58,skin=('middleage',.7,'old'),fair=1.10),
+ tech=dict(age=47,weight=.50,height=.56,tall=1.73,skin=('young',.1,'middleage'),fair=1.12),
+ sleeper=dict(age=33,weight=.44,height=.60,tall=1.76,skin=('young',.55,'middleage'),fair=1.12),
+ therapist=dict(age=29,weight=.42,height=.52,tall=1.63,skin=('young',.8,'middleage'),fair=1.24))
 for _i,_m in MIX.items():P[_i]={k:v for k,v in P[_m['a']].items() if k not in('tone','skip')}|between(_m['a'],_m['b'],_m.get('marks',.5))|OWN[_i]
+MASKED=dict(
+ crewm=('bridge',dict(tall=1.73,weight=.50)),
+ crewf=('triage',dict(tall=1.60,weight=.50)),
+ gown=('bridge',dict(tall=1.75,weight=.52)),
+ visitorm=('monitor',dict(tall=1.71,weight=.56)),
+ visitorf=('mother',dict(tall=1.58,weight=.54)))
+for _i,(_p,_o) in MASKED.items():P[_i]=P[_p]|dict(photo=_p)|_o

@@ -29,6 +29,7 @@ export const icuBed=(state='left',tone=0x7d929a)=>s=>{
   s.of('cloth');s.rounded(0,.57,.38,.84,.14,1.26,.045,sea);s.shell(0,0,0,[[-.24,.50],[-.24,.64],[-1.00,.84],[-1.02,.71],[-.34,.50]],.84,sea);
   s.shell(0,0,0,[[-.22,.645],[-1.0,.852],[-1.004,.842],[-.22,.636]],.80,white);
   s.rounded(0,.905,-.83,.50,.11,.32,.05,cream,.26);
+  if(state==='taken'){s.of();return;} // somebody lies in it (Sleepers.js)
   if(state==='made'){
     // Pulled so tight that a hand would leave a mark. The leads lie where a chest would be.
     s.rounded(0,.645,.40,.86,.022,1.24,.010,white);s.rounded(0,.660,.52,.875,.022,1.02,.010,tone);s.rounded(0,.670,.02,.878,.016,.16,.007,white);for(const e of [-1,1])s.drape(e*.44,.665,.52,1.02,.38,5,.008,tone,1,H);

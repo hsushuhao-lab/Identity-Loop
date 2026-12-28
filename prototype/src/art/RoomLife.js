@@ -8,6 +8,7 @@ import {addModel} from './NightFurnishings.js';
 import {skitter,waterSound} from '../audio/RoomSounds.js';
 import {runWater} from './WaterDispensers.js';
 import {moveFolk} from './NightFolk.js';
+import {moveCrew} from './HospitalCrew.js';
 
 const V=THREE.Vector3,TAU=Math.PI*2;
 // large: on terrazzo one of true size cannot be told from the chips in the floor.
@@ -232,7 +233,7 @@ const kept=new Map();
 export function tendRooms(zone,zoneId,dt,{seed,controller,sound,...state}){
   if(!zone?.zoneGroup)return null;
   const turned=controller.yaw||0;zone.moments?.update(dt,{...state,sound,eye:controller.position,look:{x:-Math.sin(turned),z:-Math.cos(turned)},jolt:k=>controller.triggerCameraJolt?.(k)});
-  moveFolk(zone,dt,{eye:controller.position,ui:state.ui});
+  moveFolk(zone,dt,{eye:controller.position,ui:state.ui});moveCrew(zone,dt,{eye:controller.position,ui:state.ui});
   for(const wing of zone.wings||[])if(wing.tick&&wing.group.visible)wing.tick(dt,{eye:controller.position,calm:state.calm});
   if(!kept.has(seed)){kept.clear();kept.set(seed,new Set());}
   zone.life??=new RoomLife(zone,zoneId,{seed,sound,seen:kept.get(seed),stands:(x,z)=>!controller.checkCollision(x,z)&&controller.supportedHeight(x,z)!==null});

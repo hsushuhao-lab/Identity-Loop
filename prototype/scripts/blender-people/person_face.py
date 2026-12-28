@@ -101,7 +101,7 @@ def raster(tuv,vals,R,pad=.03):
     return out,has
 def portrait(who_id,who,V,q,C0,p2,Y,R=2048,sigma=20.):
     """The portrait's skin on the sheet of the body: what is darker or lighter than its surroundings, and the colour of the whole."""
-    H=V[:BODY,2].max();N=normals(V);I=Image.open(GAME+'public/assets/characters/witnesses/'+who_id+'.webp').convert('RGB');I=I if I.width==414 else I.resize((414,414),Image.LANCZOS);img=np.asarray(I).astype(float)/255
+    H=V[:BODY,2].max();N=normals(V);I=Image.open(GAME+'public/assets/characters/witnesses/'+PEOPLE[who_id].get('photo',who_id)+'.webp').convert('RGB');I=I if I.width==414 else I.resize((414,414),Image.LANCZOS);img=np.asarray(I).astype(float)/255
     def poly(pts,f):
         m=Image.new('L',(I.width*4,I.height*4),0);ImageDraw.Draw(m).polygon([(x*4,y*4) for x,y in pts],fill=255);return np.asarray(m.filter(ImageFilter.GaussianBlur(f*4)).resize(I.size,Image.BOX)).astype(float)/255
     s=who['sides'];c=who['chin'];n=who['mouth'];left=[(l+7,y) for y,l,r in s];right=[(r-7,y) for y,l,r in s];low=[(left[-1][0]*.55+c[0]*.45,c[1]-14),(c[0]-14,c[1]-5),(c[0]+14,c[1]-5),(right[-1][0]*.55+c[0]*.45,c[1]-14)];outline=who['top']+right+low[::-1]+left[::-1];face=poly(outline,5)

@@ -3,68 +3,68 @@
   "records": [
     {
       "file": "models/officeChair.glb",
-      "bytes": 200856,
-      "sha256": "f722705350fa526f4f2bb93152289ff785b2d31d8cb5eb19fc40b375cf3205f4",
+      "bytes": 55780,
+      "sha256": "5f04d118b91dd366350235691e6ac7fe3f9a857fd4471dde1db90d8281a426d6",
       "meshes": 19,
       "dimensions": [
-        0.6049999976158142,
-        1.0041428075970016,
-        0.5682993192088112
+        0.60494140625,
+        1.0040604902602366,
+        0.5682320880037328
       ]
     },
     {
       "file": "models/workDesk.glb",
-      "bytes": 455972,
-      "sha256": "c36309f3f1feb955a0d9b07854fce506398551ffa414b94060a1070383feff81",
+      "bytes": 79660,
+      "sha256": "91a0d1229aac51f8354c8b4381f3721c7f976a9a5f3a2915b0e2829822171d0a",
       "meshes": 18,
       "dimensions": [
-        1.4049999713897705,
-        0.7505000005587935,
-        0.7250000238418579
+        1.405029296875,
+        0.7504755859375,
+        0.72509765625
       ]
     },
     {
       "file": "models/storageCabinet.glb",
-      "bytes": 244520,
-      "sha256": "d6c9db58c967340ec51db98b749d3eb2f849598de04829bba756f677aaf24d99",
+      "bytes": 42900,
+      "sha256": "31ab3cc7b86b47c2177aab6bbf8b213fc3080777740e6824093b1feeee638078",
       "meshes": 10,
       "dimensions": [
-        0.8999999761581421,
-        1.7999999970197678,
-        0.5089999944195152
+        0.89990234375,
+        1.800048828125,
+        0.5090322265625
       ]
     },
     {
       "file": "models/hospitalBed.glb",
-      "bytes": 250312,
-      "sha256": "9cb5d84e94ad9bf6c062f8d45343147dfaf024e0c1d69ba99266b55a689d82f7",
+      "bytes": 72936,
+      "sha256": "11c4d8c82b0ce4407b49b90c85b792963aabcdc1b25ac0e5091eb7d31c74e23a",
       "meshes": 26,
       "dimensions": [
-        0.9923359221220016,
-        0.9900000035762786,
-        2.134999999701977
+        0.9922265625,
+        0.9899658203124999,
+        2.134931640625
       ]
     },
     {
       "file": "models/bench.glb",
-      "bytes": 195588,
-      "sha256": "eedcc08e7c8590aa6b90d7eed065c23a0a951d5492af617e887e9a67b73d0ef5",
+      "bytes": 40904,
+      "sha256": "9f0348c1c9e7b6abff2e61b446bc8f4f2c1d7c53e0e0bf437afbef948adc2868",
       "meshes": 11,
       "dimensions": [
-        1.589999990463257,
-        0.8150616425301707,
-        0.512581400181052
+        1.590009765625,
+        0.8151057328286706,
+        0.5125477729444095
       ]
     },
     {
       "file": "models/printer.glb",
-      "bytes": 356364,
-      "sha256": "8c5ce5150a3aa5ba1d1d985630b5c11ed24fe21cf4818406833627aa17de4d5e",
+      "bytes": 57312,
+      "sha256": "7318fda5055996bab6554d92e5f7b529b925a48a7e2127944530020def927be1",
       "meshes": 12,
       "dimensions": [
-        0.47999998927116394,
-        0.3474999998323619,
-        0.5299999995529652
+        0.47998046875,
+        0.34744628906249997,
+        0.53001953125
       ]
     },
     {
@@ -375,43 +375,43 @@
     },
     {
       "file": "remaster/room316.glb",
-      "bytes": 603696,
-      "sha256": "ab252adb64efe6e4d7742184450434178fd32172d867dbe63fbbecfd4a3563f0"
+      "bytes": 237092,
+      "sha256": "fa0df80949675f2f8fe4046f18903e692ae78377c1f7594741d6034ca689d7f3"
     },
     {
       "file": "remaster/station4.glb",
-      "bytes": 736852,
-      "sha256": "c68ec3b3212e7119715b65263175ab7c8b5715c78f82a7232f137129e426cef5"
+      "bytes": 225032,
+      "sha256": "08b76ce818faf78eb60a7eeea83fceb45ae5e7387d98e4c59d03e6f2602c35aa"
     },
     {
       "file": "remaster/guardDesk.glb",
-      "bytes": 190536,
-      "sha256": "ee4619c218345c0dc29f9bf57a4c2d55e29dc87796828100cff07acb2c981b14"
+      "bytes": 64656,
+      "sha256": "22487fba0a5b3714087cbe68ae20b9717892fb7e8879fcdfbf3644a3f9e2d385"
     },
     {
       "file": "remaster/guard.glb",
-      "bytes": 1254500,
-      "sha256": "36dd986e8b9ce3d88e669950b0f2f649ffc209268256b3a2b27e0558a26ab79c"
+      "bytes": 517112,
+      "sha256": "4d9313e90df98813a54df0b3840022f679fa7f53fc9f2d274dd7a35dfe7d8183"
     },
     {
       "file": "remaster/emergency2.glb",
-      "bytes": 485372,
-      "sha256": "1013982a0ec973bf712260f4985a1df6091120be69833e8a7a961fb1cd1dbdbe"
+      "bytes": 156304,
+      "sha256": "9437abc6ec841d1cbc0d33aaef1d7a9484c1f630f226da6ef1698487d6ba0942"
     },
     {
       "file": "remaster/gallery8.glb",
-      "bytes": 439076,
-      "sha256": "7492e9aba6f0034b46e798473f0aab0dba1113c1fdfb11c70ca3072b9d020a67"
+      "bytes": 168704,
+      "sha256": "3a0d4ff2c9bf14e55e1bebda6668543dd43feebbd5f0e2334e75becf6c7edc6f"
     },
     {
       "file": "remaster/wardRooms.glb",
-      "bytes": 480472,
-      "sha256": "89df8642396f6161d62a3c7f1be32150d9da485afaaea7fcc23bbe78baa7929c"
+      "bytes": 179416,
+      "sha256": "42355eca11fa9c4f25e15c33152c2bc67ffbfb4b926dc242b86f0f8dab62acf4"
     },
     {
       "file": "remaster/bridgeWatch.glb",
-      "bytes": 335488,
-      "sha256": "6882ccb5c73c9fb37125244dd9f31639fd35ce3e1b02d1908b9bcaad6346dea4"
+      "bytes": 123292,
+      "sha256": "28e316841c8268c234e7a3b4d4564bc985422f73fae05c09781d966dea9d2fa2"
     },
     {
       "file": "remaster/person-lin.glb",

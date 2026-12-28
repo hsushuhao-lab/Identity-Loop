@@ -7,7 +7,7 @@ ID=sys.argv[1];who=PEOPLE[ID];clean();rng=np.random.default_rng(sum(map(ord,ID))
 W,q,C0,p2,Y=fit_face(who);MOOD={'lin':{'mouth-corner-puller':.12,'eyebrows-left-inner-up':.2,'eyebrows-right-inner-up':.2}}.get(ID,{});P0=shape(W);fl=floor_of(P0);V0=metres(P0,fl);H=V0[:BODY,2].max();D,Wt,pos,tone=portrait(ID,who,V0,q,C0,p2,Y,R)
 if MOOD:
     P1=shape(W|{'expression/units/asian/'+k:v for k,v in MOOD.items()});V0=metres(P1,fl);P0=P1
-DOCTOR=ID in('resident','office','stalker','outpatient','pharmacist','second','er','lab');names,JN,W0,hand,J=skeleton(P0,V0,fl,DOCTOR or ID=='salon',ID=='stalker')
+DOCTOR=ID in('resident','office','stalker','outpatient','pharmacist','second','er','lab','tech');names,JN,W0,hand,J=skeleton(P0,V0,fl,DOCTOR or ID in('salon','gown','shop','launder'),ID=='stalker')
 if ID=='stalker':JN['Mask']=('Head',np.array([0,JN['Head'][1][1],H-.122]))
 only=lambda **k:np.array([k.get(n,0.) for n in names])
 def load(entry,P):

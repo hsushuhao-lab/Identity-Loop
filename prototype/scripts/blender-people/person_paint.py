@@ -86,6 +86,8 @@ hd=np.zeros(len(P0));htree=tree(LV,[f for i,f in enumerate(LF) if lk is None or 
 for v in idx:d=htree.find_nearest(Vector(V0[v]));hd[v]=1 if d[3] is not None and d[3]<.0065 else 0
 hm=V0[TRI][:,:,2].min(1)>H-.26;cv,_=raster(UV[TUV[hm]],np.repeat(hd[TRI[hm]][:,:,None],1,2),R);cv=np.clip((blur2(cv[...,0],9)+blur2(rng.normal(0,1,(R,R)),2.2)*.55-.34)*2.2,0,1)*ok;HC=np.array(HAIR[0]);fz=np.exp(blur2(rng.normal(0,1,(R,R)),1.1)*1.6)[...,None]*(HC*globals().get('ROOTS',1.5)+HAIR[1]*.18);fac=fac*(1-cv*.72)[...,None]+fz*(cv*.72)[...,None]
 seen=~hide[SKF].any(1);a_,b_,_=triangles(SKF[seen].tolist(),SKU[seen].tolist());_,sees=raster(UV[b_],V0[a_],R,.3);fac=np.where(sees[...,None],np.clip(fac,0,1),np.exp(np.median(sk[m],0)))
+if 'GLOVES' in globals(): # drawn over the cuffs, a little shine left out
+    ix=[i for i,n in enumerate(names) if n.startswith(('Wrist','Digit','Thumb'))];w_=W0[:len(P0)][:,ix].sum(1);tm=w_[TRI].max(1)>.02;gl_,_=raster(UV[TUV[tm]],np.repeat(w_[TRI[tm]][:,:,None],1,2),R);k_=np.clip((gl_[...,0]-.40)/.06,0,1)[...,None];fac=fac*(1-k_)+np.array(GLOVES)*np.exp(np.clip(np.log(np.maximum(fac.mean(2,keepdims=True),.02))-np.log(max(float(np.median(fac[k_[...,0]>.5])),.02)),-.5,.25)*.6)*k_
 im(fac,'skin.png');im(cloth,'suit.png');im(np.dstack([np.zeros((N1,N1)),rough,metal]),'suit_r.png')
 # ---- hair
 hi=Image.open(TX+he['material']['diffuse']).convert('RGBA');NH=1024
@@ -120,7 +122,7 @@ def thin(ob,W,ratio,free=None):
         for i,v in enumerate(me.vertices):g.add([i],float(free(v.co)),'REPLACE')
         m.vertex_group='free';m.vertex_group_factor=10
     new=bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()));ob.modifiers.clear();ob.data=new;new.polygons.foreach_set('use_smooth',[True]*len(new.polygons));return W[[old.find(v.co)[1] for v in new.vertices]]
-face_=lambda c:0 if c.z>H-.26 and c.y<J('head')[1]+.004 else 1;keepf=np.mean([all(not face_(skin.data.vertices[v].co) for v in p.vertices) for p in skin.data.polygons]);skinW=thin(skin,skinW,keepf+(1-keepf)*.52,face_);nf=len(suit.data.polygons);suitW=thin(suit,suitW,min(1,5200/(2*nf)));shoesW=thin(shoes,shoesW,.32);eyesW=thin(eyes,eyesW,.42);nh=len(hair.data.polygons);hairW=thin(hair,hairW,min(1,globals().get('HAIRMAX',6400)/(2*nh)))
+face_=lambda c:0 if c.z>H-.26 and c.y<J('head')[1]+.004 else 1;keepf=np.mean([all(not face_(skin.data.vertices[v].co) for v in p.vertices) for p in skin.data.polygons]);CREW='photo' in who;skinW=thin(skin,skinW,.40) if CREW else thin(skin,skinW,keepf+(1-keepf)*.52,face_);nf=len(suit.data.polygons);suitW=thin(suit,suitW,min(1,(3400 if CREW else 5200)/(2*nf)));shoesW=thin(shoes,shoesW,.16 if CREW else .32);eyesW=thin(eyes,eyesW,.24 if CREW else .42);nh=len(hair.data.polygons);hairW=thin(hair,hairW,min(1,(2600 if CREW else globals().get('HAIRMAX',6400))/(2*nh)))
 def dump(ob,W):
     me=ob.data;me.calc_loop_triangles();co=np.array([v.co for v in me.vertices]);no=np.array([n.vector for n in me.corner_normals]);u=np.array([d.uv for d in me.uv_layers[0].data]);t=np.array([l.loops[:] for l in me.loop_triangles]);vi=np.array([l.vertex_index for l in me.loops]);return dict(co=co[vi],no=no,uv=u,tri=t,w=W[vi])
 parts={'skin':[dump(skin,skinW)],'cloth':[dump(suit,suitW),dump(shoes,shoesW)]+[dump(o,w) for o,w,_ in sew.made if not o.name.startswith('coat')],'hair':[dump(hair,hairW)],'eyes':[dump(eyes,eyesW)]}

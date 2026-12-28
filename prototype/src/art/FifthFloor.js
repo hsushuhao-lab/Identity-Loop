@@ -57,7 +57,7 @@ export function fifthFloor(zone){
       w.paper(board('進去以前','洗手，穿隔離衣。\n說出你要看的人。','#2c4a58'),.70,.33,-3.30,1.72,-3.114,0);
       // Six places, heads to the walls; the numbers run round from the door on the right. In the west there is room left for
       // the door to dialysis, in the east for the one the beds come back through.
-      [-5.3,-8.2,-12.7].forEach((z,i)=>icuPlace(w,i+1,6.89,z,-1,['left','bare','left'][i]));[-4.75,-7.5,-10.25].forEach((z,i)=>icuPlace(w,6-i,-6.09,z,1,['made','left','bare'][i]));
+      [-5.3,-8.2,-12.7].forEach((z,i)=>icuPlace(w,i+1,6.89,z,-1,['taken','bare','taken'][i]));[-4.75,-7.5,-10.25].forEach((z,i)=>icuPlace(w,6-i,-6.09,z,1,['made','taken','bare'][i]));
       w.put('curtain-icu',s=>K.curtain(s,.66,2.3,0x8fa3a6),5.68,-6.75,P,loose);for(const z of [-6.2,-8.95])w.put('curtain-icu',s=>K.curtain(s,.66,2.3,0x8fa3a6),-4.88,z,0,loose);
       // The post in the middle: from the chair one sees six tubes, and over them six beds.
       w.put('post-counter-44',s=>I.postCounter(s,4.4),.4,-7.5);w.put('post-frame-44',s=>I.postFrame(s,4.4),.4,-7.5,0,loose);pane(w,4.36,1.0,.4,1.6,-7.3);w.solid(.4,-7.3,4.4,.08,1.05,1.06);

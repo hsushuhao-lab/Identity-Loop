@@ -20,12 +20,9 @@ async function readModel(key) {
 }
 
 async function load(key) {
-  const loader = new GLTFLoader(), bytes = await readModel(key);
-  // The people come packed; the decoder is the one the trees outside use, and is only fetched for them.
-  if (key.startsWith('person-')) {
-    const {MeshoptDecoder} = await import('three/addons/libs/meshopt_decoder.module.js');
-    loader.setMeshoptDecoder(MeshoptDecoder);
-  }
+  // The models come packed (scripts/blender-people/slim.py); the decoder is part of three.js.
+  const loader = new GLTFLoader(), [bytes, {MeshoptDecoder}] = await Promise.all([readModel(key), import('three/addons/libs/meshopt_decoder.module.js')]);
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const asset = await loader.parseAsync(bytes, '');
   inMetres(asset.scene);
   asset.scene.traverse(node => {

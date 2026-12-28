@@ -2,9 +2,9 @@
 # (1/8192 m) and directions as bytes, both exactly as before, and everything of the mesh packed with
 # EXT_meshopt_compression, the published format whose decoder comes with three.js and is in the game for the
 # trees outside. slim.py <in.glb> <out.glb>   art/ModelUnits.js puts the points back into metres (extras: span).
+# The furniture and the rooms' models go the same way; what is wider than four metres gets a grid twice as wide (1/4096 m), and so on.
 import io,json,struct,sys,numpy as np
 from PIL import Image
-SPAN=32767/8192
 KIND={5120:'i1',5121:'u1',5122:'<i2',5123:'<u2',5125:'<u4',5126:'<f4'};N={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 def packed(rows):
     """ATTRIBUTES: every byte of an element by itself, as the step from the element before, sixteen at a time in 0, 2, 4 or 8 bits."""
@@ -50,9 +50,10 @@ def slim(src,quality=80):
         v=views[a['bufferView']];k=N[a['type']];d=np.dtype(KIND[a['componentType']]);at=v.get('byteOffset',0)+a.get('byteOffset',0);step=v.get('byteStride',d.itemsize*k)
         if step==d.itemsize*k:return np.frombuffer(data,d,a['count']*k,at).reshape(-1,k)
         return np.stack([np.frombuffer(data,d,k,at+i*step) for i in range(a['count'])])
-    use={}
+    use={};wide=max(np.abs(read(g['accessors'][q['attributes']['POSITION']])).max() for m in g['meshes'] for q in m['primitives']);grid=8192
+    while wide*grid>=32767:grid//=2
     for m in g['meshes']:
-        assert not any(q.get('targets') for q in m['primitives']);m['extras']={**m.get('extras',{}),'span':SPAN}
+        assert not any(q.get('targets') for q in m['primitives']);m['extras']={**m.get('extras',{}),'span':32767/grid}
         for q in m['primitives']:
             use[q['indices']]='index'
             for name,i in q['attributes'].items():use[i]=name
@@ -60,11 +61,13 @@ def slim(src,quality=80):
         x=read(a);what=use.get(i);a.pop('byteOffset',None)
         if what=='index':a['bufferView']=squeeze(x[:,0].astype('<u2') if a['componentType']==5123 else x[:,0],'INDICES',target=34963)
         elif what=='POSITION':
-            q=np.round(x*8192);assert np.abs(q/8192-x).max()<1e-4 and np.abs(q).max()<32767;w=np.zeros((len(x),4),'<i2');w[:,:3]=q
+            q=np.round(x*grid);assert np.abs(q/grid-x).max()<=.51/grid and np.abs(q).max()<32767;w=np.zeros((len(x),4),'<i2');w[:,:3]=q
             a.update(componentType=5122,normalized=True,min=w[:,:3].min(0).tolist(),max=w[:,:3].max(0).tolist());a['bufferView']=squeeze(w,'ATTRIBUTES',target=34962)
         elif what=='NORMAL':
             w=np.zeros((len(x),4),'i1');w[:,:3]=np.round(x/np.maximum(np.linalg.norm(x,axis=1,keepdims=True),1e-9)*127);a.update(componentType=5120,normalized=True);a.pop('min',None);a.pop('max',None);a['bufferView']=squeeze(w,'ATTRIBUTES',target=34962)
-        elif what:a['bufferView']=squeeze(x,'ATTRIBUTES',target=34962)
+        elif what:
+            spare=-(x.shape[1]*x.itemsize)%4//x.itemsize # every element begins on a multiple of four bytes
+            a['bufferView']=squeeze(np.pad(x,((0,0),(0,spare))) if spare else x,'ATTRIBUTES',target=34962)
         else:a['bufferView']=put(x.tobytes())
     for im in g.get('images',[]):
         v=views[im['bufferView']];b=bytes(data[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']])

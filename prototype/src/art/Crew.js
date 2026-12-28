@@ -1,0 +1,111 @@
+// Crew.js - the many who are at work, waiting or asleep while the night runs. One of them costs little: the joints of the figure
+// that everybody is moved by (EquipmentAttendant.js), a model made in Blender over them (PeopleSkin.js), and a pose that keeps
+// going. Where they are is in HospitalCrew.js, what they say in story/WardVoices.js.
+//
+// The crews under cap and mask have clothes without a colour, dyed here with `tint`; the same model stands in a green theatre and
+// in a white kitchen, and nobody can tell who it is. That is what the one who is too many counts on (story/OneTooMany.js).
+import * as THREE from 'three';
+import {jointedFigure} from './EquipmentAttendant.js';
+import {addModel} from './NightFurnishings.js';
+import {dressAs} from './PeopleSkin.js';
+
+const {damp,clamp,smoothstep}=THREE.MathUtils,sin=Math.sin,P=Math.PI;
+const B=THREE.Box3,V=THREE.Vector3;
+
+// ---- how they stand and what their hands do. a: how much he listens to the player, 0 to 1 ------------------------------
+const limb=(rig,i,forward,out,bend,inward=0,wring=0)=>{const s=i?1:-1;rig.arms[i].rotation.set(forward,0,s*out);rig.elbows[i].rotation.set(bend,wring*-s,-s*inward);};
+const lean=(rig,x,y=0,z=0)=>rig.torso.rotation.set(x,y,z);
+const look=(rig,down,a,side=0)=>{rig.head.rotation.x=-down*(1-.75*a);rig.head.rotation.y=rig.gaze*Math.max(a,.15)+side*(1-a);};
+/** Seated: hips on `seat`, the soles on the floor. */
+const sit=(rig,seat,back=-.06)=>{
+  const low=Math.max(0,.516-seat),open=low?Math.acos(1-low/.43)+.09:0;rig.hips.position.y=.595-low;lean(rig,back);
+  for(let i=0;i<2;i++){rig.legs[i].rotation.set(1.36,0,0);rig.knees[i].rotation.x=-1.45+open;rig.feet[i].rotation.x=.09-open;}
+};
+export const POSES={
+  stand(rig,t,a){lean(rig,-.02+.006*sin(t*1.1),.03*sin(t*.5));limb(rig,0,.04+.02*sin(t*.9),.05,.22);limb(rig,1,.02+.02*sin(t*.8+1),.05,.20+.5*a*(.6+.4*sin(t*2.8)));look(rig,.04,a,.12*sin(t*.37));},
+  /** Both hands low over the table, the head after them. */
+  operate(rig,t,a,k){const w=t*(1.1+.25*k);lean(rig,-.30+.012*sin(t*.9),.05*sin(t*.31+k));limb(rig,0,.62+.05*sin(w),.06,.72+.10*sin(w*1.3+k),.30);limb(rig,1,.64+.06*sin(w*1.1+2),.06,.74+.12*sin(w*.9+k),.32);look(rig,.46,a);},
+  /** Scrubbed, and may touch nothing any more. */
+  scrubbed(rig,t,a){lean(rig,-.01+.008*sin(t*1.05));limb(rig,0,.42,.10,1.92+.02*sin(t*.8),.10);limb(rig,1,.44,.10,1.90+.02*sin(t*.9+1),.10);look(rig,.05,a,.22*sin(t*.23));},
+  wash(rig,t,a){lean(rig,-.24);const r=.10*sin(t*5.2);limb(rig,0,.60,.02,.62+r,.42);limb(rig,1,.60,.02,.62-r,.42);look(rig,.42,a);},
+  write(rig,t,a){lean(rig,-.14);limb(rig,0,.50,.05,.78,.34);limb(rig,1,.52+.02*sin(t*3.1),.06,.80+.04*sin(t*6.3)*(1-a),.30+.05*sin(t*1.3));look(rig,.44,a);},
+  type(rig,t,a){lean(rig,-.08);limb(rig,0,.44,.04,.98+.03*sin(t*7.1)*(1-a),.16);limb(rig,1,.44,.04,.98+.03*sin(t*6.3+1)*(1-a),.16);look(rig,.22,a);},
+  /** One thing after the other from the left hand to the right. */
+  sort(rig,t,a){const s=sin(t*1.25)*(1-a);lean(rig,-.13,.16*s);limb(rig,0,.62+.10*s,.06,.72-.10*s,.24);limb(rig,1,.62-.10*s,.06,.72+.10*s,.24);look(rig,.42,a,.18*s);},
+  fold(rig,t,a){const s=.5+.5*sin(t*1.5),u=s*(1-a);lean(rig,-.10-.05*u);limb(rig,0,.66+.22*u,.30-.24*u,.66,.10+.36*u);limb(rig,1,.66+.22*u,.30-.24*u,.66,.10+.36*u);look(rig,.36,a);},
+  stir(rig,t,a){lean(rig,-.10);limb(rig,0,.50,.10,.70,.10);limb(rig,1,.72+.06*sin(t*2.6),.05,.66+.06*Math.cos(t*2.6),.22+.12*sin(t*2.6));look(rig,.38,a);},
+  /** Both hands on a handle that leans before him; the whole of him goes with it. */
+  mop(rig,t,a){const s=sin(t*1.45)*(1-a);lean(rig,-.17,.24*s);limb(rig,0,.50,.02,1.10,.40);limb(rig,1,.42,.05,.66,.34);look(rig,.42,a,-.10*s);},
+  pushing(rig,t,a){lean(rig,-.105+.014*sin(t*3));limb(rig,0,.84,.07,.69);limb(rig,1,.84,.07,.69);look(rig,.06,a);},
+  /** A chart held before him. */
+  chart(rig,t,a){lean(rig,-.04);limb(rig,0,.42,.05,1.18,.34);limb(rig,1,.46,.05,1.06+.05*sin(t*4.3)*(1-a),.40);look(rig,.34*(.6+.4*sin(t*.42)),a);},
+  arms(rig,t,a){lean(rig,.01+.006*sin(t*1.1));limb(rig,0,.36,.02,1.42,.86);limb(rig,1,.42,.02,1.36,.86);look(rig,.06,a,.16*sin(t*.29));},
+  /** Two bars, and one step that does not come. */
+  bars(rig,t,a){const s=sin(t*.9);lean(rig,-.08,.05*s,.03*s);limb(rig,0,.22+.10*s,.20,.32);limb(rig,1,.22-.10*s,.20,.32);look(rig,.24,a);},
+  seated(rig,t,a,k,seat){sit(rig,seat);limb(rig,0,.57,.02,.47,.18);limb(rig,1,.57,.02,.47,.18);look(rig,.10,a,.20*sin(t*.31+k));},
+  nap(rig,t,a,k,seat){const n=1-a;sit(rig,seat,-.08-.15*n+.012*sin(t*1.4));limb(rig,0,.57,.02,.47,.30);limb(rig,1,.57,.02,.47,.30);look(rig,.56+.05*sin(t*.91),a);rig.head.rotation.z=.15*n;},
+  /** At a table, one hand writing. */
+  study(rig,t,a,k,seat){sit(rig,seat,-.16);limb(rig,0,.74,.10,.74,.40);limb(rig,1,.78,.10,.72+.03*sin(t*5.9+k)*(1-a),.34);look(rig,.46,a);},
+  /** Fallen asleep over the table or over the edge of a bed. */
+  slumped(rig,t,a,k,seat){sit(rig,seat,-.92+.018*sin(t*1.3));limb(rig,0,1.62,.10,1.10,.70);limb(rig,1,1.66,.10,1.06,.66);rig.head.rotation.set(-.30,.42,.10);},
+  /** Leaning back in a chair that goes far back, a hand on either arm of it. */
+  reclined(rig,t,a,k,seat){sit(rig,seat,.50);for(let i=0;i<2;i++){rig.legs[i].rotation.x=1.52;rig.knees[i].rotation.x=-.62;rig.feet[i].rotation.x=-.30;}limb(rig,0,-.10,.16,.86);limb(rig,1,-.10,.16,.86);rig.head.rotation.set(.12-.34*(1-a)+.02*sin(t*.7),.30*sin(k*2.1)*(1-a)+rig.gaze*a,.06);},
+  smoke(rig,t,a){const s=smoothstep(sin(t*.62),.35,.8)*(1-a);lean(rig,.02);limb(rig,0,.30,.02,1.36,.90);limb(rig,1,.30+.55*s,.05,1.15+1.0*s,.40-.10*s);look(rig,.05,a,.10*sin(t*.3));},
+  kneel(rig,t,a){rig.hips.position.y=.452;for(let i=0;i<2;i++){rig.legs[i].rotation.set(.04,0,0);rig.knees[i].rotation.x=-1.60;rig.feet[i].rotation.x=-.05;}lean(rig,-.20+.01*sin(t));limb(rig,0,.70,.02,1.34,.36);limb(rig,1,.70,.02,1.34,.36);look(rig,.40,a);},
+  /** On his back (`flat`). The bed is as high as y. */
+  asleep(rig,t,a){lean(rig,.02+.008*sin(t*1.2));for(let i=0;i<2;i++){rig.legs[i].rotation.set(.02,0,0);rig.knees[i].rotation.x=-.05;rig.feet[i].rotation.x=-.55;}limb(rig,0,.16,.10,.80,.62);limb(rig,1,.10,.14,.16,.10);rig.head.rotation.set(.04-.12*a,.36*(1-a)+rig.gaze*a,.05);}
+};
+const SITS=new Set(['seated','nap','study','slumped','reclined']),SHUT={nap:1,slumped:1,asleep:1,reclined:.8,kneel:1};
+
+// ---- what they hold ---------------------------------------------------------------------------------------------------
+const wood=0x8a6b48,steel=0x9ca49e;
+const HOLDS={
+  mop:s=>{s.of('wood');s.cylinder(0,.72,-.02,.013,.013,1.34,wood,.0,0,8);s.of('metal');s.box(0,.07,-.02,.26,.03,.05,steel);s.of('cloth');for(let i=0;i<9;i++)s.tube([[-.11+i*.0275,.07,-.02],[-.13+i*.033,.03,-.05-.02*(i%3)],[-.16+i*.040,.010,-.10-.03*(i%2)]],.012,0xb9b7a6,4);s.of();},
+  chart:s=>{s.of('wood');s.box(0,0,0,.22,.30,.010,0x76543b);s.of('plain');s.box(0,-.005,.007,.19,.26,.003,0xdcd5bd);for(let i=0;i<7;i++)s.box(-.01,.08-i*.026,.009,.13-(i%3)*.02,.004,.001,0x6b675a);s.of('metal');s.box(0,.140,.008,.07,.03,.014,steel);s.of();},
+  cigarette:s=>{s.of('plain');s.cylinder(0,0,0,.004,.004,.060,0xe8e2d2,0,0,6);s.of('lamp');s.cylinder(0,-.033,0,.0044,.0044,.008,0xff7a3a,0,0,6);s.of();}
+};
+const HELD={ // which hand, or none: before him on the floor
+  mop:root=>{const m=addModel(root,'crew-mop',HOLDS.mop);m.position.set(.02,0,-.42);m.rotation.x=.24;return m;},
+  chart:(root,rig)=>{const m=addModel(rig.hands[0],'crew-chart',HOLDS.chart);m.position.set(.02,-.13,-.02);m.rotation.set(-1.25,.1,.2);return m;},
+  cigarette:(root,rig)=>{const m=addModel(rig.hands[1],'crew-cigarette',HOLDS.cigarette);m.position.set(0,-.10,-.02);m.rotation.set(1.2,0,0);return m;}
+};
+
+let count=0;
+/**
+ * who: {id, model:'crewm', x, z, yaw, y, pose, seat, tint, size:[wide, tall], holds, voice, label, walk:[[x,z],…], solid}
+ * Returns {id, root, tick(dt, {eye, speaking})}. yaw: he looks along -Z at 0.
+ */
+export function addCrew(zone,who,wing=null){
+  const root=new THREE.Group(),{pose='stand',yaw=0,y=0,seat=.47,size=[1,1]}=who,flat=pose==='asleep',k=count++%7;
+  root.name='Crew_'+who.id;root.scale.set(size[0],size[1],size[0]);zone.zoneGroup.add(root);
+  const rig=jointedFigure(root);rig.gaze=0;
+  // Asleep he lies with his crown where he would have looked away from: turned back about the ankles.
+  const place=()=>{root.position.set(who.x,y,who.z);root.rotation.set(flat?P/2:0,yaw,0,'YXZ');};place();
+  if(flat||SITS.has(pose)||pose==='kneel')for(const c of rig.contacts)c.visible=false;
+  const held=who.holds?HELD[who.holds](root,rig):null;
+  const person=dressAs(root,rig,'person-'+who.model,{onReady(model){
+    // rig.hips is what the figure is seen by: here there is nothing but what he holds.
+    rig.hips.visible=true;
+    if(who.tint!==undefined)model.traverse(o=>{const m=o.isMesh&&o.material;if(!m||!/Cloth/.test(m.name))return;m.color.setHex(who.tint).multiplyScalar(1.5);m.emissive.copy(m.color).multiplyScalar(.10);});
+  }});
+  if(who.voice){
+    const high=flat?.5:SITS.has(pose)?1.30:pose==='kneel'?1.25:1.75,hit=new THREE.Mesh(new THREE.BoxGeometry(flat?.6:.52,flat?1.8:high,flat?.45:.46),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+    hit.name='CrewVoice_'+who.id;hit.position.y=flat?.95:high/2;hit.userData={interactable:true,id:'CREW_'+who.id.toUpperCase(),type:'ward_voice',voice:who.voice,label:who.label||'說話'};root.add(hit);zone.interactables.push(hit);
+  }
+  let body=null;
+  if(who.solid!==false&&!flat&&!who.walk){body=new B(new V(who.x-.20,0,who.z-.18),new V(who.x+.20,1.75,who.z+.18));body.person=true;zone.colliders.push(body);}
+  let time=k*1.7+(who.x%1),attention=0,near=0;
+  const one={id:who.id,who,root,rig,person,body,wing,speaker:null,z:who.z,
+    tick(dt,{eye=null,speaking=false}={}){
+      time+=dt;const far=eye?Math.hypot(who.x-eye.x,who.z-eye.z):9;
+      near=damp(near,far<2.6&&!SHUT[pose]?.55:0,3,dt);attention=damp(attention,speaking?1:near,5,dt);
+      if(eye){const to=Math.atan2(root.position.x-eye.x,root.position.z-eye.z)-yaw;rig.gaze=damp(rig.gaze,far<3.2?clamp(Math.atan2(sin(to),Math.cos(to)),-.85,.85):0,4,dt);}
+      rig.update(dt,{z:one.z},null,{heading:yaw});
+      if(!who.walk)place();
+      POSES[pose](rig,time,attention,k,seat);
+      if(held&&who.holds==='mop'){held.position.x=.02+.16*sin(time*1.45)*(1-attention);held.rotation.y=.24*sin(time*1.45)*(1-attention);}
+      const blink=Math.max(0,1-Math.abs((time+k)%4.3-.13)/.12);
+      person.wear(dt,{lids:Math.max(blink,(SHUT[pose]||0)*(1-attention)),jaw:speaking?Math.abs(sin(time*12)+.22*sin(time*19))*.55:0,brow:.14+.3*attention});
+    }};
+  one.tick(0);return one;
+}

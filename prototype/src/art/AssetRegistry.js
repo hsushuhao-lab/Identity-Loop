@@ -4,6 +4,7 @@ import { assetLoadQueue } from './AssetLoadQueue.js';
 import {loadOpeningFile} from './OpeningArtPack.js';
 import { Box3, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { inMetres } from './ModelUnits.js';
 import { getMaterials } from './MaterialRegistry.js';
 
 const root = `${import.meta.env?.BASE_URL ?? '/'}assets/models/`;
@@ -27,15 +28,14 @@ let preload;
 let outdoorPreload;
 
 async function loadAssetEntries(entries) {
-  const loader = new GLTFLoader();
+  // The models come packed (scripts/blender-people/slim.py); the decoder is part of three.js.
+  const loader = new GLTFLoader(), {MeshoptDecoder} = await import('three/addons/libs/meshopt_decoder.module.js');
+  loader.setMeshoptDecoder(MeshoptDecoder);
   return Promise.all(entries.map(async ([name, file]) => {
     const url=root+file;
-    if(name==='campusTree'){
-      const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
-      loader.setMeshoptDecoder(MeshoptDecoder);
-    }
     const gltf = outdoorAssets.has(name)?await loader.loadAsync(url)
       :await loadOpeningFile(url,path=>loader.loadAsync(path),{packed:name==='hospitalBed'||openingCriticalAssets.has(name)});
+    inMetres(gltf.scene);
     const materials = getMaterials();
     if(name==='storageCabinet'&&typeof document!=='undefined')attachSeal(gltf.scene,0,1.23,.263,.123,1.28);
     gltf.scene.traverse(object => {

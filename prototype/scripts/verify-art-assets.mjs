@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Box3, Vector3 } from 'three';
+import { inMetres } from '../src/art/ModelUnits.js';
 import { getMaterials, materialForSurface } from '../src/art/MaterialRegistry.js';
 import { assetManifest, instantiateAsset } from '../src/art/AssetRegistry.js';
 globalThis.ProgressEvent ??= class extends Event { constructor(type, values) { super(type); Object.assign(this, values); } };
@@ -24,8 +25,8 @@ for(const [key,file] of Object.entries(assetManifest)) {
     delete gltf.images;delete gltf.textures;delete gltf.materials;
     for(const mesh of gltf.meshes)for(const primitive of mesh.primitives)delete primitive.material;
     scene=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(JSON.stringify(gltf),'')).scene;
-  } else scene=(await new GLTFLoader().parseAsync(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength),'')).scene;
-  let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++;});
+  } else scene=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength),'')).scene;
+  inMetres(scene);let meshes=0;scene.traverse(o=>{if(o.isMesh)meshes++;});
   if(meshes<(key==='campusTree'?3:10))throw new Error(`Insufficient asset detail ${key}`);
   await record(`models/${file}`,{meshes,dimensions:new Box3().setFromObject(scene).getSize(new Vector3()).toArray()});
  } else throw new Error(`Unexpected model format ${file}`); // leaves are grown in src/art/Greenery.js, not downloaded

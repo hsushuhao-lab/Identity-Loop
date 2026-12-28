@@ -16,8 +16,8 @@ import {printed} from './LiftLanding.js';
 
 const {enamel,pale,cream,bone,oak,steel,chrome,iron,red,linen,rubber,white}=K.C;
 const P=Math.PI,H=P/2,B=THREE.Box3,V=THREE.Vector3;
-const SKIN=[0xb08a70,0x9d7660,0xb9957c,0x8f6b57,0xa98169],HAIR=[0x24201e,0x5d5852,0x8c877d,0x2e2622,0x3b3733];
-const BLANKET=[0x9aa08c,0x7f938c,0x8d8067,0x74868d,0xa39a82],GOWN=[0x7b8d82,0x89a09a,0x6f8390];
+export const SKIN=[0xb08a70,0x9d7660,0xb9957c,0x8f6b57,0xa98169],HAIR=[0x24201e,0x5d5852,0x8c877d,0x2e2622,0x3b3733];
+export const BLANKET=[0x9aa08c,0x7f938c,0x8d8067,0x74868d,0xa39a82],GOWN=[0x7b8d82,0x89a09a,0x6f8390];
 const TOP={bed:.68,trolley:.86};
 export const BED={width:.97,length:2.04};
 
@@ -88,12 +88,12 @@ const strip=(pose,flip)=>{ // the sheet turned back over the edge of the blanket
   for(let j=0;j<3;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;index.push(a,b,a+1,a+1,b,b+1);}
   return {position,index};
 };
-const covering=(pose,flip,seed,tone,top)=>s=>{
+export const covering=(pose,flip,seed,tone,top)=>s=>{
   s.of('cloth');s.form(`ward-cover-${pose}-${flip}-${seed}`,()=>cover(pose,flip,seed),0,top,0,0,0,0,1,tone);
   if(pose!=='thrown')s.form(`ward-sheet-${pose}-${flip}`,()=>strip(pose,flip),0,top,0,0,0,0,1,white);s.of();
 };
 /** A sleeping head, face up, crown towards -z, the neck at the origin of its turn. */
-const head=(skin,hair,old,long)=>s=>{
+export const head=(skin,hair,old,long,cap=null)=>s=>{
   s.of('plain');
   const shade=(x,y,z)=>.80+.24*Math.max(0,y/.1);
   s.oval(0,.005,-.02,.079,.092,.100,skin,shade);s.oval(0,.022,.055,.062,.068,.066,skin,shade);s.oval(0,.030,.098,.034,.040,.026,skin,shade);
@@ -106,18 +106,19 @@ const head=(skin,hair,old,long)=>s=>{
   s.box(0,.090,.069,.036,.004,.0035,0x6d3f38);s.oval(0,.086,.075,.017,.007,.006,0x94625a);s.oval(0,.086,.063,.016,.007,.005,0x94625a);
   if(old)for(const x of [-1,1]){s.box(x*.026,.0905,.052,.0026,.002,.026,0x6d5042,0,x*.42);s.box(x*.030,.089,.016,.022,.002,.0024,0x77594a,0,x*.1);}
   s.cylinder(0,-.018,.15,.046,.053,.13,skin,H);
+  if(cap!==null){s.of('cloth');s.oval(0,-.006,-.050,.098,.100,.098,cap);s.oval(0,.030,-.074,.090,.074,.072,cap);s.of();return;}
   s.of('cloth');s.oval(0,-.022,-.052,.090,.088,.092,hair);s.oval(0,.040,-.088,.074,.052,.045,hair);
   for(let i=0;i<9;i++){const a=-1.25+i*.31;s.oval(Math.sin(a)*.066,.062+.020*Math.cos(a*1.4),-.072-.018*Math.cos(a),.020,.018,.024,hair);}
   if(long)for(let i=0;i<7;i++)s.tube([[-.07+i*.023,-.04,-.10],[-.10+i*.034,-.055,-.17],[-.13+i*.044,-.062,-.20+.05*Math.abs(i-3)]],.013,hair);
   s.of();
 };
-const torso=(gown,skin)=>s=>{
+export const torso=(gown,skin)=>s=>{
   s.of('cloth');s.block(0,.055,-.40,.42,.16,.24,.065,gown);s.oval(-.19,.055,-.38,.075,.075,.10,gown);s.oval(.19,.055,-.38,.075,.075,.10,gown);
   s.tube([[-.075,.115,-.505],[-.03,.142,-.43],[0,.145,-.36]],.008,0xbfc2b4);s.tube([[.075,.115,-.505],[.03,.142,-.43],[0,.145,-.36]],.008,0xbfc2b4);
   s.of('plain');s.oval(0,.085,-.49,.075,.055,.05,skin);s.of();
 };
 /** One arm outside the blanket. Its shoulder is the origin; it lies along +z. */
-const arm=(gown,skin,side,band)=>s=>{
+export const arm=(gown,skin,side,band)=>s=>{
   s.of('cloth');s.tube([[0,0,-.02],[side*.030,.010,.08],[side*.045,.012,.16]],.056,gown);
   s.of('plain');s.tube([[side*.043,.012,.14],[side*.048,.014,.24],[side*.020,.026,.36],[-side*.010,.034,.44]],.034,skin);
   s.oval(-side*.020,.036,.485,.040,.019,.048,skin);
@@ -169,7 +170,7 @@ const ventilator=s=>{
 };
 const bellows=s=>{s.of('rubber');for(let i=0;i<6;i++)s.cylinder(0,.012+i*.026,0,i%2?.050:.062,i%2?.062:.050,.026,0x2f3a37,0,0,12);s.of();};
 /** Mask, strap and the two ribbed hoses that go over to the machine. side: where it stands. */
-const breathing=side=>s=>{
+export const breathing=side=>s=>{
   s.of('plain');s.oval(0,.250,-.592,.034,.024,.042,0xa9c4bd);s.of('cloth');for(const x of [-1,1])s.tube([[x*.03,.245,-.60],[x*.075,.19,-.62],[x*.080,.13,-.66]],.006,0x55685f,4);
   s.of('rubber');for(const o of [0,.030]){const p=[[0,.268,-.590],[side*.10,.335+o,-.52],[side*.30,.30+o,-.50],[side*.50,.235+o,-.62],[side*.66,.18+o,-.70]];s.tube(p,.0145,0x9db7b4,14);for(let i=1;i<9;i++){const t=i/9*4,k=Math.min(3,Math.floor(t)),f=t-k;s.oval(p[k][0]+(p[k+1][0]-p[k][0])*f,p[k][1]+(p[k+1][1]-p[k][1])*f,p[k][2]+(p[k+1][2]-p[k][2])*f,.018,.018,.007,0x7d9793);}}s.of();
 };
@@ -213,7 +214,7 @@ export const BEDS=Object.freeze([
 /** What stands still is joined into one mesh; what moves or answers stays on its own. The ward is the
     same every time somebody comes back to it, so the joined shape is made once. */
 const joined=new Map();
-function join(root,name,list){
+export function join(root,name,list){
   if(!joined.has(name)){
     root.updateWorldMatrix(true,true);
     const back=root.matrixWorld.clone().invert(),parts=list.map(mesh=>mesh.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(back,mesh.matrixWorld)));
