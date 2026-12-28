@@ -11,7 +11,4 @@ The reference sheet is `exec-0cf19aa3-f234-42c2-911b-a31db03ddd43.png`. The crop
 
 The head mesh supplies the profile of the nose, cheek, ear and skull. The gown and the single draped cotton cover use procedural geometry, woven detail and vertex shading. One arm is uncovered so players can inspect the band. The compiled detail module loads when a patient is drawn. It requests that bed's face. Each initial opening can proceed with neither face. The runtime filenames identify the beds and the assessment text retains the speaker displayed by the story.
 
-To verify clinical interaction and photograph the finished model, build the game and run the following from `prototype/`.
-
-```sh
-```
+The patients are pressed, one floor at a time, by `prototype/scripts/test-press-everything-browser.mjs`.
