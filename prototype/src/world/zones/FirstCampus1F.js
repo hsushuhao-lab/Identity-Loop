@@ -327,8 +327,7 @@ export class FirstCampus1F {
     this.interactables.at(-1).userData.type='volunteer';
     // The shared elevator-core opening is clear; no legacy directory board across it.
     wallTrim(this.zoneGroup,this.gf.materials);
-    const exterior=buildCampusBackdrop(this.zoneGroup,{groundView:true});
-    exterior.position.y=11.5;
+    buildCampusBackdrop(this.zoneGroup,'first_campus_1f');
     this.syncStoryState();
     return this;
   }

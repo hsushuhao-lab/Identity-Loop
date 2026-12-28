@@ -9,24 +9,13 @@ import {wardrobe} from './CareHomeKit.js';
 import {linens} from './FinishPieces.js';
 import {addModel} from './NightFurnishings.js';
 import {printed} from './LiftLanding.js';
+import {nightGlass} from './SiteView.js';
 import {Growth,TONES,azalea,fern,snake} from './GardenPlants.js';
 
 const {sin,cos,PI}=Math,H=PI/2,rnd=n=>{const v=sin(n*53.7+9.1)*43758.5453;return v-Math.floor(v);},pick=(list,n)=>list[Math.floor(rnd(n)*list.length)];
 const {iron,oak,walnut,brass,steel,chrome,cream,bone,enamel}=K.C,DADO=0x4c665b;
 /** Wards on an outer wall towards -Z. */
 const NIGHT=new Set(['403','404','405','406','407','503','504','505','506','507']);
-
-let view;
-/** Hills, a few lights and their reflection, seen through a pane nobody has washed. */
-const outside=()=>view??=Object.assign(printed(512,384,c=>{
-  const g=c.createLinearGradient(0,0,0,384);for(const [k,v] of [[0,'#16243a'],[.42,'#2a3d50'],[.60,'#3a4a55'],[1,'#141d22']])g?.addColorStop?.(k,v);c.fillStyle=g||'#22303c';c.fillRect(0,0,512,384);
-  for(const [y,h,tone,s] of [[214,34,'#24343d',1],[236,26,'#1a272d',2.3],[262,22,'#101a1d',3.9]]){c.fillStyle=tone;c.beginPath();c.moveTo(0,384);for(let x=0;x<=512;x+=8)c.lineTo(x,y-h*(.5+.5*sin(x*.013*s+s*2))-h*.3*sin(x*.041+s));c.lineTo(512,384);c.fill();}
-  for(let i=0;i<26;i++){const x=rnd(i)*512,y=250+rnd(i*3)*70;c.fillStyle=i%5?'rgba(226,170,92,.72)':'rgba(170,205,214,.60)';c.fillRect(x,y,2.2,2.2);}
-  for(let i=0;i<34;i++){c.fillStyle=`rgba(214,224,230,${.18+.4*rnd(i*7)})`;c.fillRect(rnd(i*5)*512,rnd(i*9)*150,1.6,1.6);}
-  // Rain that has dried on the glass, and the shine of the room.
-  for(let i=0;i<60;i++){const x=rnd(i*13)*512,y=rnd(i*17)*384;c.strokeStyle='rgba(190,206,206,.10)';c.lineWidth=1+rnd(i)*1.4;c.beginPath();c.moveTo(x,y);c.lineTo(x+rnd(i)*5-2,y+20+rnd(i*3)*70);c.stroke();}
-  c.fillStyle='rgba(216,210,176,.05)';c.beginPath();c.moveTo(40,0);c.lineTo(190,0);c.lineTo(60,384);c.lineTo(0,384);c.fill();
-}),{userData:{sharedAsset:true}});
 
 const set=(s,x,y,z,yaw,draw)=>{const from=s.mark();draw(s);s.turn(from,x,y,z,yaw);};
 // ---- what stands on a locker -------------------------------------------------------------------------------
@@ -97,7 +86,7 @@ export function furnishWards(zone){
     fit('lower-'+w+'-'+d+'-'+door.side+door.at.toFixed(1),lowerWall(w,d,door),cx,cz);
     if(NIGHT.has(room.id)){
       const wide=roomy?2.2:w>4.5?1.7:1.5,shut=number%4===1;fit('window-'+wide+'-'+(shut?1:0)+'-'+number%3,window_(wide,shut,number%3),cx,z1+.10);
-      const pane=new THREE.Mesh(new THREE.PlaneGeometry(wide,1.22),new THREE.MeshBasicMaterial({map:outside(),color:0x9fb0b4}));pane.position.set(cx,1.59,z1+.112);pane.name='WardComfort_Night';pane.raycast=()=>{};root.add(pane);
+      const pane=new THREE.Mesh(new THREE.PlaneGeometry(wide,1.22),new THREE.MeshBasicMaterial({map:nightGlass(),color:0xc3ced0}));pane.position.set(cx,1.59,z1+.112);pane.name='WardComfort_Night';pane.raycast=()=>{};root.add(pane);
     }
     // Between the two heads at the wall there is room for their lockers.
     const [a,b]=[...beds].sort((p,q)=>p.position[2]-q.position[2]||p.position[0]-q.position[0]),near=a.position[2]-1.02-z1<.5;

@@ -421,8 +421,7 @@ export class FirstCampus2FER {
     furnishOpenWard(this,clearGlass);wardMiddle(this);
     // No generic fixed-open leaf is built at the ambulance entrance.
     new AccessDoor(this,{id:'ER_HILLSIDE',x:EAST,z:0,yaw:Math.PI/2,width:1.8,title:'急診山側感應門',signSide:-1,signDepth:.209,signY:2.55});
-    const exterior=buildCampusBackdrop(this.zoneGroup,{groundView:true});
-    exterior.position.y=11.5;
+    const exterior=buildCampusBackdrop(this.zoneGroup,'first_campus_2f');
     // The trees outside reach up to this floor: none of them grows through the building.
     exterior.updateMatrixWorld(true);
     const house=new THREE.Box3(new THREE.Vector3(ox+OUTLINE[0]-.4,0,oz+OUTLINE[1]-.4),new THREE.Vector3(ox+OUTLINE[2]+.4,3.2,oz+OUTLINE[3]+.4));

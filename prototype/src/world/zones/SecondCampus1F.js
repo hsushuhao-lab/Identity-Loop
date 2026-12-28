@@ -96,7 +96,7 @@ export class SecondCampus1F {
     const art=artRoot(this.zoneGroup,'SecondCampus1F');
     // Nothing of the slope may lie where the court stands, x 60 to 78, and nothing behind the hall.
     const slope=new THREE.Group();slope.name='SecondCampus1F_Slope';buildHillsidePreview(slope,{clear:[SLOPE-80,-28,SLOPE-54,-9]});slope.scale.x=-1;slope.position.x=SLOPE;art.add(slope);
-    buildFarShore(this.zoneGroup,[OUT,4,-11],-.9);
+    buildFarShore(this.zoneGroup,'second_campus_1f',{bare:true});
     solid(art, this.gf.materials.doorWood, [74, .55, -4.5], [2.6, 1.1, .8]);
     solid(art, this.gf.materials.floorWood, [74, 1.14, -4.5], [2.7, .08, .9]);
     dressHillsideGuard(this,art);

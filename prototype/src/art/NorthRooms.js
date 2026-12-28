@@ -2,7 +2,7 @@
 // (behind 201), the store of the camera tapes (behind 202) and the cold store of the laboratory.
 // Floor coordinates of the second campus 2F: the outer wall runs along z=-19.5, the wall of 201 and 202 along z=-12.1.
 import * as THREE from 'three';
-import {addWing} from '../world/shared/FloorWings.js';
+import {addWing,openPassage} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
 import {nightWindow} from './WingWindows.js';
 import {carton,clipboard,coatHung,linens,mug,papers,rnd} from './FinishPieces.js';
@@ -171,14 +171,14 @@ export const roundsTable=s=>{
 const plate=(title,sub)=>words(360,200,c=>{c.fillStyle='#1f3f49';c.fillRect(0,0,360,200);c.fillStyle='#ebe4cc';c.font='bold 74px serif';c.textAlign='center';c.fillText(title,180,96);c.font='34px sans-serif';c.fillText(sub,180,158,330);c.textAlign='left';});
 /** Behind 202: every camera of both houses, a month to a rack. One place is empty tonight. */
 export function tapeStore(zone){
-  addWing(zone,{id:'s2_tapes',name:'錄影帶庫',rect:[70.2,-19.4,79.8,-12.2],shared:['west','east','south'],openings:[{axis:'x',at:-12.1,center:76.5,width:1.3}],
+  addWing(zone,{id:'s2_tapes',name:'錄影帶庫',rect:[70.2,-19.4,79.8,-12.2],shared:['west','east','south'],openings:[{axis:'x',at:-12.1,center:76.5,width:1.3,kind:'iron'}],
     sign:{title:'錄影帶庫',width:1.35},dado:0x4d5f66,point:[76.5,1.7,-14.9],tubes:[[73.7,-14.9],[77.6,-15.6,true]],
     lamps:[{x:73.7,z:-16.2,y:2.7,color:0xcfdcd8,power:13,reach:8},{x:77.9,z:-15.8,y:2.6,color:0xd6e0d2,power:12,reach:7.5}],borrow:['s2_lab','s2_lab'],
     furnish(w){
       w.put('tape-wall-1',tapeRack(2.4,false,2,0xa58d6a),70.37,-18.14,H);w.put('tape-wall-2',tapeRack(2.4,false,31,0xa58d6a),70.37,-15.68,H);
       w.put('tape-rack-1',tapeRack(2.7,true,7,0x8fa39c),72.55,-17.98,H);w.put('tape-rack-2',tapeRack(2.7,true,19,0xb3ac95,[4,0,7]),74.85,-17.98,H);
       for(const [x,t,n] of [[72.55,'八月','九月'],[74.85,'九月','十月']])w.paper(plate(t+'・'+n,'兩院區　每日一箱'),.46,.255,x,1.72,-16.585,0,{name:'Wing_RackPlate'});
-      w.paper(plate('七月以前','待消磁'),.46,.255,70.24,1.72,-14.12,H,{name:'Wing_RackPlate'});
+      w.paper(plate('七月以前','待消磁'),.46,.255,70.24,1.72,-14.22,H,{name:'Wing_RackPlate'});
       // The card that stands where a tape is missing, on the side of the last rack that looks at the desk.
       w.paper(words(260,340,c=>{c.fillStyle='#8a3222';c.fillRect(0,0,260,58);c.fillStyle='#f0e6cc';c.font='bold 34px serif';c.fillText('已借出',74,42);c.fillStyle='#34403b';c.font='28px cursive';['CAM 02','十月十二日','在 202 桌上'].forEach((t,i)=>c.fillText(t,28,120+i*62,210));},'#e6dcb8'),.13,.17,75.125,1.40,-16.97,H,{name:'Wing_TapeCard'});
       w.put('desk-tapes',s=>K.desk(s,1.6),79.38,-16.3,-H);w.put('viewing-set',viewingSet,79.40,-16.35,-H,{y:.775,solid:false});w.put('desk-lamp',K.lampDesk,79.52,-15.62,-H,{y:.775,solid:false});
@@ -257,7 +257,7 @@ export function coldStore(zone){
     lamps:[{x:86.4,z:-7.3,y:2.7,color:0xd3e6ea,power:18,reach:9.5}],borrow:['bridge_centre'],
     furnish(w){
       const z=-10.4;
-      w.wall(84.9,z,87.9,z,{gap:[86.4,1.5]});w.window(80.2,z,84.9,z,{sill:.92,head:2.35});w.window(87.9,z,92.69,z,{sill:.92,head:2.35});
+      w.wall(84.9,z,87.9,z,{gap:[86.4,1.5],bare:true});w.window(80.2,z,84.9,z,{sill:.92,head:2.35});w.window(87.9,z,92.69,z,{sill:.92,head:2.35});
       // Strips against the warm air, pushed aside by whoever went through with both hands full.
       w.put('cold-strips',s=>{s.of('metal');s.box(0,2.30,.02,1.46,.035,.03,C.steel);s.of('plain');for(const [x,t] of [[-.69,.02],[-.62,-.05],[-.56,.06],[.70,-.03],[.64,.05]])s.box(x,1.20,.02+.02*t,.066,2.16,.006,0xa9bcbb,0,t*4);s.of();},86.4,z,0,loose);
       w.paper(words(560,170,c=>{c.fillStyle='#1d4a58';c.fillRect(0,0,560,170);c.fillStyle='#e9efe6';c.font='bold 64px serif';c.fillText('4℃',30,88);c.font='bold 40px serif';c.fillText('隨手把簾子拉上',170,78,360);c.font='28px sans-serif';c.fillText('拿出來的，寫名字、寫時間。',170,128,360);}),.92,.28,86.4,2.72,z+.095,0);
@@ -283,6 +283,12 @@ export function coldStore(zone){
   (zone.loans??=[]).push({rect:[80.22,-19.4,92.69,-10.4],bias:0,borrowed:[{from:'bridge_smoking',nth:0,home:null,here:cold(83.6,-14.2,14)},{from:'bridge_bay',nth:0,home:null,here:cold(89.4,-15.6,14)}]});
 }
 
+/** The four rooms of the guards lie round one corner: 201 and 202, the bunks and the tapes. Through the wall that parts
+    them goes a door on either side of that corner. */
+export function guardDoors(zone){
+  openPassage(zone,{id:'s2_between',axis:'z',at:70,center:-6.45,width:1.3,into:1,kind:'iron',title:'201 與 202 之間'});
+  openPassage(zone,{id:'s2_behind',axis:'z',at:70,center:-13.18,width:1.2,into:1,kind:'iron',title:'寢室與錄影帶庫之間'});
+}
 /** What the lamps of the hall are called when they are lent. Call before the rooms that borrow them. */
 export function lendHallLamps(zone){
   const hall=[60,-4.4,80,4.4];

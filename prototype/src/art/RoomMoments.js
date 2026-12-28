@@ -12,7 +12,7 @@ import {printed} from './LiftLanding.js';
 import * as A from './ActivityKit.js';
 import {GARDEN,flowerRings} from './RoofGarden.js';
 import {chairSeat,cuttings} from './Salon.js';
-import {farGarden,layPicture} from './DayRoomGarden.js';
+import {farWindow,layPicture} from './DayRoomGarden.js';
 import {PARCEL_WALL} from './SecondRooms.js';
 import {PARCELS} from './WingKit.js';
 import {upperMoments} from './UpperMoments.js';
@@ -28,7 +28,8 @@ import {boneArm,skull} from './ClinicKit.js';
 import {radiologyMoments} from './RadiologyRooms.js';
 import {northMoments} from './NorthRooms.js';
 import {mealMoments} from './MealCorner.js';
-import {wetCoat} from './DutyRooms.js';
+import {POOL,wetCoat} from './DoctorsLounge.js';
+import {DISPENSARY,bell,drugBag} from './Dispensary.js';
 import * as S from '../audio/RoomSounds.js';
 
 const H=Math.PI/2,P=Math.PI;
@@ -272,12 +273,18 @@ const ROOMS={
     const rotor=piece(w.group,'rotor',s=>{s.of('metal');s.cylinder(0,0,0,.115,.115,.016,0x8d958e,0,0,24);s.cylinder(0,.02,0,.02,.02,.03,0x59625c);for(let i=0;i<4;i++){const a=i*H;s.of('rubber');s.cylinder(Math.cos(a)*.078,.030,Math.sin(a)*.078,.013,.013,.055,i?0x5e2a24:0xc6c3b2,0,0,10);s.of('plain');s.cylinder(Math.cos(a)*.078,.062,Math.sin(a)*.078,.014,.014,.012,i?0x33454d:0xd8a83c,0,0,10);}s.of();},84.82,1.100,-.17),body=piece(w.group,'centrifuge',s=>{s.of('paint');s.lathe(0,0,0,[[.158,0],[.163,.02],[.163,.135],[.150,.172],[.122,.19]],0xb9b5a2,undefined,26);s.of('rubber');s.box(0,.075,.158,.13,.06,.014,0x23282a);s.of('lamp');s.box(-.03,.08,.167,.04,.018,.003,0xd8a83c);s.of('metal');s.cylinder(.035,.075,.168,.013,.013,.012,0xa9b1ab,H);s.of();},84.82,.898,-.17);
     m.add(body,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
   },
-  's2_duty'(w,m){
-    const coat=piece(w.group,'duty-coat',wetCoat,84.75,1.79,12.27,P);
+  's2_lounge'(w,m){
+    const coat=piece(w.group,'duty-coat',wetCoat,84.90,1.79,12.27,P);
     m.add(coat,{id:'DUTY_COAT',label:'摸摸晾著的白袍',long:3.6,hold:.9,when:.8,say:['白袍只濕到膝蓋。別名牌的地方有兩個小洞，名牌不在。','還是濕的。口袋裡有張捏過的紙條：「借躺十分鐘。」沒有名字。'],sound:(s,p)=>S.flutter(s,p),play:t=>{coat.rotation.z=.10*Math.sin(t*4.2)*swell(t,0,.25,.9,3.5);}});
     // The board over the desk, where whoever sleeps here is meant to write his whole name.
-    const board=w.group.getObjectByName('DutyRoom203_Board');if(!board)return;
-    const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,82.30,1.452,4.7475),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');
+    // The white ball: pushed, it touches another and comes back of its own accord; the second time the black one goes too.
+    const ivory=(s,c)=>{s.of('paint');s.oval(0,0,0,.0285,.0285,.0285,c);s.of();},[from,y]=[.72,POOL.y+.0285],cue=piece(w.group,'pool-white',s=>ivory(s,0xe9e2ce),POOL.x+.06,y,POOL.z+from),black=piece(w.group,'pool-black',s=>ivory(s,0x171b1a),POOL.x+.06,y,POOL.z-.62);
+    m.add(cue,{id:'LOUNGE_POOL',label:'推一下白球',long:7.6,hold:3.6,when:3.0,say:['白球碰了一下黑球，又自己滾回來，停在原來的地方。','黑球掉進袋裡。桌子那一頭，沒有人握著球桿。'],sound:(s,p)=>{S.knockSound(s,p,[.75],1500);S.ballSound(s,p,[4.6]);},play:(t,n)=>{
+      const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);cue.position.z=POOL.z+from-(from+.555)*(go-back);cue.rotation.x=-(from+.555)*(go-back)/.0285;
+      if(n%2===0&&n>0||black.userData.sunk){const k=black.userData.sunk?1:ramp(t,.78,2.1);black.position.z=POOL.z-.62-.50*k;black.position.x=POOL.x+.06-.60*k*k;black.position.y=y-.16*ramp(k,.94,1);if(k>=1)black.userData.sunk=true;}else{const k=ramp(t,.78,1.5)-ramp(t,2.2,4.4);black.position.z=POOL.z-.62-.16*k;}
+    }});
+    const board=w.group.getObjectByName('Lounge203_Board');if(!board)return;
+    const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,82.30,1.512,4.7535),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');
     m.add(board,{id:'DUTY_BOARD',label:'看看值班白板',long:7.8,hold:3.4,when:2.2,say:['板子上自己多了一行字：「起來，輪到你了。」筆還掛在下面。','那一行擦掉了，換成：「你叫什麼？」棉被底下還是暖的。'],sound:(s,p)=>S.knockSound(s,p,[.5,.8,1.1,1.5,1.8,2.1],950),play:(t,n)=>{const k=swell(t,.4,2.0,5.8,7.4),again=n%2===0&&n>0;lit(first,again?0:k);lit(second,again?k:0);}});
   },
   's5_dayroom'(w,m){
@@ -285,6 +292,11 @@ const ROOMS={
     if(set){
       const snow=glow(w.group,'tv-snow',160,124,c=>{c.fillStyle='#26302d';c.fillRect(0,0,160,124);grey(c,160,124,900,.55);},.425,.325,91.87,.895,-8.688),scene=glow(w.group,'tv-ward',320,248,c=>{corridorPicture(c,320,248,'409');for(let y=0;y<248;y+=4){c.fillStyle='rgba(0,0,0,.16)';c.fillRect(0,y,320,1.4);}},.425,.325,91.87,.895,-8.686);
       m.add(set,{id:'DAYROOM_TV',label:'打開電視',long:7.6,hold:4,when:2.0,say:['雜訊裡跳出四樓走廊。最裡面那扇門，門縫有光。','畫面沒有變。只有門縫的光，被什麼擋住了一下。'],sound:(s,p)=>S.staticSound(s,p,6.4),play:(t,n)=>{lit(snow,swell(t,.05,.15,6.9,7.4));lit(scene,swell(t,1.5,1.9,6.3,6.8)*(.86+.08*Math.sin(t*23)));}});
+    }
+    // The hatch of the dispensary: nobody behind it, and something is dispensed all the same.
+    {
+      const [x,y,z]=DISPENSARY.bell,ring=piece(w.group,'drug-bell',bell,x,y,z),bag=piece(w.group,'drug-bag',drugBag,x-.42,y,z-.52);
+      m.add(ring,{id:'DAYROOM_HATCH',label:'按一下領藥鈴',long:7.4,hold:3.8,when:2.8,say:['窗口後面沒有人，藥袋自己推出來。床號寫了，姓名是空白。','又推出一包。姓名那一格寫著「值班醫師」，墨水還沒乾。'],sound:(s,p)=>{S.bellSound(s,p);S.slideSound(s,p,1.1);},play:t=>{ring.position.y=y-.004*swell(t,.02,.08,.12,.3);const k=ramp(t,1.4,2.6)-ramp(t,6.0,7.2);bag.position.z=z-.52+.50*k;bag.rotation.y=.22*k;}});
     }
     isolation(w,m);
     // The winter garden behind: a picture that wants to be finished, and somebody who looks back.
@@ -295,8 +307,8 @@ const ROOMS={
         play:t=>{const u=ramp(t,.5,2.2)-ramp(t,5.6,7.6);last.position.set(sx+(hx-sx)*u,.7735+.02*Math.sin(u*P),sz+(hz-sz)*u);last.rotation.y=.7*(1-u);}});
     }
     if(scope){
-      const [seen,empty]=[false,true].map(gone=>glow(w.group,'far-garden-'+gone,256,256,farGarden(gone),.80,.80,88.46,1.98,-21.70));
-      m.add(scope,{id:'DAYROOM_SCOPE',label:'看看窗邊的望遠鏡',long:7.4,hold:3.6,when:1.8,say:['對面八樓的花園裡，有人扶著望遠鏡，正對著這扇窗。','花園沒有人了。那支望遠鏡還是對著我。'],sound:(s,p)=>S.clickSound(s,p),play:(t,n)=>{const k=swell(t,.6,1.6,5.8,7.2),again=n>0&&n%2===0;lit(seen,again?0:k);lit(empty,again?k:0);}});
+      const [seen,empty]=[false,true].map(gone=>glow(w.group,'far-window-'+gone,256,256,farWindow(gone),.80,.80,88.46,1.98,-21.70));
+      m.add(scope,{id:'DAYROOM_SCOPE',label:'看看窗邊的望遠鏡',long:7.4,hold:3.6,when:1.8,say:['湖對岸的窗邊，有人扶著望遠鏡，正對著這扇窗。','窗邊沒有人了。那支望遠鏡還是對著我。'],sound:(s,p)=>S.clickSound(s,p),play:(t,n)=>{const k=swell(t,.6,1.6,5.8,7.2),again=n>0&&n%2===0;lit(seen,again?0:k);lit(empty,again?k:0);}});
     }
   },
   '6f_mirror'(w,m){

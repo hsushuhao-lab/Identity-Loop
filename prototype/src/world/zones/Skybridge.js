@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { worldNarrative } from '../../story/IdentityPrivacy.js';
 import { artRoot, solid, solidGeometry, wallTrim } from '../../art/ArtDetails.js';
 import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
-import { buildDistantNightLandscape } from '../../art/LandscapeArt.js';
+import { SITE } from '../../art/SiteView.js';
 import {updateArchivePrint} from '../../art/ArtPass2Assets.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { CollisionFactory } from '../shared/CollisionFactory.js';
@@ -240,12 +240,8 @@ export class Skybridge {
     });
 
     const art=artRoot(this.zoneGroup,'Bridge');
-    const backdrop=buildCampusBackdrop(art, { landscapeView: true });
+    const backdrop=buildCampusBackdrop(art,'skybridge');
     this.eastBank=backdrop.getObjectByName('Reservoir beyond the windows');
-    this.distantLandscapes = [
-      buildDistantNightLandscape(art, { position: [30, -10, -38] }),
-      buildDistantNightLandscape(art, { position: [30, -10, 38], rotationY: Math.PI })
-    ];
     // What lies behind either door remains visible until the existing portal changes zones: the hall of the second
     // campus, and on this side the glazed passage of the eighth floor, down to the wall of its gallery.
     {
@@ -284,7 +280,7 @@ export class Skybridge {
     // The old survey sight rests on the east handrail. The cut between its
     // two uprights frames the same ward on both crossings.
     const sight=new THREE.Group();sight.name='East bank ward sight';
-    sight.position.set(53.6,1.10,-1.78);sight.rotation.y=-.86;art.add(sight);
+    sight.position.set(53.6,1.10,-1.78);sight.rotation.y=-.087;art.add(sight);
     solid(sight,this.gf.materials.stainless,[0,0,0],[.32,.05,.14]);
     for(const side of [-1,1])solid(sight,this.gf.materials.metal,[side*.045,.075,0],[.034,.12,.035]);
     sight.userData={interactable:true,id:'EAST_BANK_SIGHT',type:'east_bank_sight',label:'沿準星看東岸病房與水面'};
@@ -302,9 +298,9 @@ export class Skybridge {
       this.glassTrace.material.depthWrite=false;
       this.glassTrace.renderOrder=2;
     });
-    // Midpoint between the ward and its reflection on the panorama cylinder.
-    const eastAngle=(464/1920-.5)*Math.PI;
-    this.bankViewPoint=new THREE.Vector3(30-64.5*Math.sin(eastAngle),3,-30*Math.cos(eastAngle));
+    // The lit window of the ward, the place under the water where it is mirrored, and half way between the two.
+    const [wx,wy,wz]=SITE.ward;this.bankPoints={ward:new THREE.Vector3(wx,wy,wz),water:new THREE.Vector3(wx,2*SITE.water-wy,wz)};
+    this.bankViewPoint=new THREE.Vector3(wx,SITE.water,wz);
     const bridgeEvent=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.5,3.2),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
     bridgeEvent.position.set(31,1.2,0);
     bridgeEvent.userData={interactable:gameState.getFlag('M4_CHEST_RESOLVED'),id:'BRIDGE_LOOP_EVENT',type:'bridge_loop_event',label:'停下來聽橋上的輪聲'};
@@ -354,8 +350,6 @@ export class Skybridge {
       this.glassTrace.visible=true;
       this.glassTrace.material.opacity=THREE.MathUtils.smoothstep(this.horrorClock-this.traceAt,0,1.16);
     }
-    const phase = gameState.gameTime >= '03:30' && gameState.gameTime < '17:00' ? 'DAWN' : (gameState.gameTime >= '21:17' || gameState.gameTime < '03:30') ? 'DEEP_NIGHT' : 'DUSK';
-    for (const landscape of this.distantLandscapes || []) landscape.userData.setExteriorPhase?.(phase);
     if(camera.position.x>=55&&gameState.getFlag('M4_CHEST_RESOLVED'))this.returnBridgeActive=true;
     const returnMode=this.returnBridgeActive||gameState.getFlag('M5_BRIDGE_COMMITTED')||gameState.getFlag('M5_BRIDGE_RESOLVED');
     const stage=returnMode?Math.min(3,1+this.lookbackCount):0;

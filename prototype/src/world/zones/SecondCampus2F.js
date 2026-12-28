@@ -3,7 +3,7 @@ import {hospitalPhone} from '../../art/HospitalPhone.js';
 import { AccessDoor } from '../shared/AccessDoor.js';
 // SecondCampus2F.js - Milestone M9: Second Campus 2F Special Bridge Landing & Gallery
 import * as THREE from 'three';
-import {buildFarShore} from '../../art/CampusBackdrop.js';
+import {bridgeSpan,buildFarShore} from '../../art/CampusBackdrop.js';
 import { artRoot, solid, asset, monitor, counterFront, wallTrim } from '../../art/ArtDetails.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { Doorway } from '../shared/Doorway.js';
@@ -53,7 +53,8 @@ export class SecondCampus2F {
       this.gf.buildFloor(this.zoneGroup, this.walkables, middle, 0, -8.3, 10.04, 7.64);
       this.gf.buildCeiling(this.zoneGroup, middle, 3.2, -8.3, 10, 7.6);
       this.gf.buildWall(this.zoneGroup, this.colliders, middle, 1.6, -12.1, 9.6, 3.2, .2);
-      Doorway.build({scene:this.zoneGroup,colliders:this.colliders,x,z:-4.5,width:1.4,height:2.4,wallHeight:3.2,isAlongX:true,isOpen:true,doorMaterial:this.gf.materials.doorWood});
+      Doorway.build({scene:this.zoneGroup,colliders:this.colliders,x,z:-4.5,width:1.4,height:2.4,wallHeight:3.2,isAlongX:true,includeLeaf:false});
+      (this.passages??=[]).push({id:['s2_201','s2_202'][index],axis:'x',at:-4.5,center:x,width:1.3,height:2.36,near:-4.7,far:-4.3,into:-1,kind:['wood','iron'][index],title:['警衛休息室','監控室'][index]});
       const code = index === 0 ? '201' : '202';
       const label = index === 0 ? '警衛休息室' : '監控室';
       SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:x+1.50,y:1.85,z:-4.28,width:1.34,height:.48,rotationY:0,code,title:label,subtitle:index===0?'輪休・茶水':'即時值守・調帶',header:'第二院區 2F'});
@@ -156,10 +157,10 @@ export class SecondCampus2F {
       const P=Math.PI,H=P/2;
       // 201: chairs at the table, a television that shows the lift hall of the other house, a plant for the draught.
       stand(this,'chair-guard',s=>chair(s,0x5a4632),GUARD_TABLE[0]-.55,GUARD_TABLE[1]+.85,P-.2);stand(this,'chair-guard',s=>chair(s,0x5a4632),GUARD_TABLE[0]+.30,GUARD_TABLE[1]-.83,.1);
-      stand(this,'television',television,61.35,-5.06,P);stand(this,'plant-guard',plantTall('dracaena',9),69.35,-5.2);
+      stand(this,'television',television,61.35,-5.06,P);stand(this,'plant-guard',plantTall('dracaena',9),69.32,-9.55);
       stand(this,'shelf-guard',s=>bookcase(s,1.8,false,41),63.55,-4.92,P);
       // 202: the second seat, and over it which camera hangs where. The numbers are those on the tapes behind the wall.
-      stand(this,'second-seat',controlDesk,70.56,-7.45,H);stand(this,'chair-seat',s=>chair(s,0x495f6b),71.35,-7.45,-H);
+      stand(this,'second-seat',controlDesk,70.56,-8.55,H);stand(this,'chair-seat',s=>chair(s,0x495f6b),71.35,-8.55,-H);
       stand(this,'lockers-202',guardLockers(4,1),71.55,-4.95,P);stand(this,'rounds-table',roundsTable,77.15,-8.35);stand(this,'stool',stool,76.85,-9.15);
       hang(this,words(760,470,c=>{
         c.fillStyle='#1f3f49';c.fillRect(0,0,760,64);c.fillStyle='#e9e2ca';c.font='bold 36px serif';c.fillText('鏡頭位置　兩院區',24,46);
@@ -168,8 +169,10 @@ export class SecondCampus2F {
         for(const [n,x,y,t] of [['01',78,250,'一樓大廳'],['02',380,196,'天橋'],['03',78,320,'急診'],['04',526,236,'二樓連通口'],['05',526,300,'五樓病房'],['06',526,364,'一樓警衛台']]){c.fillStyle=n==='02'?'#a03c2c':'#33565f';c.beginPath();c.arc(x,y,19,0,7);c.fill();c.fillStyle='#f0e9d2';c.font='bold 20px monospace';c.fillText(n,x-12,y+7);c.fillStyle='#3a3a30';c.font='23px sans-serif';if(n!=='02')c.fillText(t,x+30,y+8,170);}
       }),1.42,.88,70.225,1.86,-9.35,H,{name:'Second2F_CameraPlan'});
     }
+    // Whoever has the night gets from any of these four rooms into the next without crossing the hall: there is a door in
+    // the wall between 201 and 202, and one between the bunks and the tapes (guardDoors, once those rooms stand).
     // The lift hall behind the opening in the south wall, x 64 to 80, is that of every floor (VerticalCore.js); right of
-    // it, where the fifth floor has its duty room, lies 203 (art/DutyRooms.js).
+    // it, where the fifth floor has its duty room, lies 203 (art/DoctorsLounge.js).
 
     // West wall with bridge entrance portal (at x = 60)
     // Left segment (z: -4.5 to -1.4)
@@ -200,7 +203,7 @@ export class SecondCampus2F {
       z: 0,
       ceilingY: 3.2,
       rotationY: Math.PI / 2,
-      text: '跨院天橋　往第一院區', reverseText: '電梯・203 值班室　直走，右手邊'
+      text: '跨院天橋　往第一院區', reverseText: '電梯・203 醫師交誼廳　直走，右手邊'
     });
 
     // ==========================================
@@ -256,17 +259,12 @@ export class SecondCampus2F {
 
     const art = this.art;
     counterFront(art, this.gf.materials, 67, 2.78, 4.2, 1.1);
-    asset(art, 'bench', [70.72, 0, -3.85]);
     const oldBridgeDoor=this.zoneGroup.getObjectByName('Doorway_60_0');
     for(const leaf of oldBridgeDoor.children)if(leaf.geometry?.parameters.height===2.35||leaf.geometry?.parameters.height===2.45)leaf.visible=false;
     new AccessDoor(this,{id:'BRIDGE_ACCESS',x:60,z:0,yaw:Math.PI/2,width:2.8,title:'天橋感應門',portal:'bridge_from_second',portalFace:1,signDepth:.209});
-    // What the open door shows: the first metres of the bridge, and the water on both sides of it.
-    buildFarShore(this.zoneGroup,[40,3,0],.4);
-    {
-      const m=this.gf.materials,mouth=artRoot(this.zoneGroup,'BridgeMouth'),part=(x,y,z,w,h,d,c)=>solid(mouth,c,[x,y,z],[w,h,d]);
-      part(51.9,-.06,0,15.8,.12,4.2,m.pathGravel);part(51.9,3.12,0,15.8,.14,4.2,m.wallDark);
-      for(const z of [-2.02,2.02]){part(51.9,.46,z,15.8,.92,.14,m.wallDark);part(51.9,.95,z,15.8,.07,.22,m.metal);part(51.9,2.86,z,15.8,.40,.16,m.wallDark);for(let x=45;x<59;x+=2.7)part(x,1.85,z,.16,1.75,.16,m.metal);}
-    }
+    // What the open door shows: the whole bridge, the water on both sides of it, and the first house at the other end.
+    buildFarShore(this.zoneGroup,'second_campus_2f',{bridge:'drawn'});
+    bridgeSpan(artRoot(this.zoneGroup,'BridgeMouth'),this.gf.materials,0,59.8);
     furnishBridgeHall(this);
     wallTrim(this.zoneGroup,this.gf.materials);
     return this;

@@ -4,30 +4,12 @@
 import {printed} from './LiftLanding.js';
 import {T,books,mug,papers,rnd} from './FinishPieces.js';
 import {GREEN,pot} from './Greenery.js';
+import {nightGlass} from './SiteView.js';
 
 const H=Math.PI/2,P=Math.PI,{walnut,oak,brass,chrome,iron,black,linen,white,wine}=T;
 const frame=0x7d6748,cream=0x8f978a;
 
-// ---- the night outside ----------------------------------------------------------------------------------
-// One view for all windows, 1600 wide: hills, the first campus with the garden on its roof, the moon further round.
-const VIEW=[1600,380],HOUSE=[400,132,250];
-function night(c,from,wide){
-  c.save();c.translate(-from,0);
-  const g=c.createLinearGradient(0,0,0,VIEW[1]);g?.addColorStop?.(0,'#0b1722');g?.addColorStop?.(.55,'#1d3743');g?.addColorStop?.(1,'#0a1213');c.fillStyle=g||'#1d3743';c.fillRect(from,0,wide,VIEW[1]);
-  for(let i=0;i<190;i++){c.fillStyle=i%5?'#b9cfd033':'#dfe9e277';c.fillRect(i*197%VIEW[0],i*61%170,i%7?1.5:2.5,i%7?1.5:2.5);}
-  for(const [r,a] of [[92,'10'],[60,'18'],[40,'2c']]){c.fillStyle='#d9e2cf'+a;c.beginPath();c.arc(1130,78,r,0,7);c.fill();}
-  c.fillStyle='#d5d8c2';c.beginPath();c.arc(1130,78,25,0,7);c.fill();c.fillStyle='#b9bda9';for(const [x,y,r] of [[-8,-6,6],[7,4,8],[-4,11,4]]){c.beginPath();c.arc(1130+x,78+y,r,0,7);c.fill();}
-  const hills=(y,k,tone,seed)=>{c.fillStyle=tone;c.beginPath();c.moveTo(from,VIEW[1]);for(let x=from;x<=from+wide;x+=6)c.lineTo(x,y+k*Math.sin(x*.0052+seed)+k*.35*Math.sin(x*.019+seed*3)+k*.08*Math.sin(x*.13+seed));c.lineTo(from+wide,VIEW[1]);c.fill();};
-  hills(188,34,'#132832',1.2);hills(226,24,'#0d1e25',3.4);
-  // Eight storeys; the lamps of the garden on the roof are lit, and one window on the fourth floor.
-  const [x,y,w]=HOUSE,step=(VIEW[1]-y)/9.4;c.fillStyle='#0a1418';c.fillRect(x,y,w,VIEW[1]);c.fillStyle='#16272b';c.fillRect(x-4,y,w+8,5);
-  for(let j=0;j<9;j++)for(let i=0;i<11;i++){const on=j===4&&i===9?'#e9b765':(i*7+j*5)%31===0?'#5d6a58':'#14252a';c.fillStyle=on;c.fillRect(x+11+i*21.5,y+13+j*step,13,14);}
-  c.strokeStyle='#33474a';c.lineWidth=2;c.beginPath();c.moveTo(x+90,y-11);c.lineTo(x+w,y-11);for(let i=0;i<=8;i++){c.moveTo(x+90+i*20,y-11);c.lineTo(x+90+i*20,y);}c.stroke();
-  for(const [u,r] of [[104,10],[132,14],[168,11],[206,15],[232,10]]){c.fillStyle='#10231f';c.beginPath();c.arc(x+u,y-9,r,P,0);c.fill();}
-  for(const u of [118,186]){c.fillStyle='#e2c98a33';c.beginPath();c.arc(x+u,y-22,15,0,7);c.fill();c.fillStyle='#f0dca4';c.beginPath();c.arc(x+u,y-22,3.2,0,7);c.fill();}
-  hills(322,14,'#081011',5.1);c.fillStyle='#060c0c';for(let i=0;i<70;i++){const u=i*23.7,t=16+20*rnd(i);c.beginPath();c.ellipse(u,340-8*rnd(i*3),13+9*rnd(i*5),t,0,0,7);c.fill();}
-  c.restore();
-}
+// ---- the windows ----------------------------------------------------------------------------------------
 const casement=(w,h)=>s=>{
   const low=-h/2,n=Math.max(2,Math.round(w/.7));s.of('paint');
   for(const e of [-1,1])s.box(e*(w/2+.03),0,-.005,.09,h+.15,.13,cream);s.box(0,h/2+.03,-.005,w+.15,.09,.13,cream);s.box(0,low-.02,-.005,w+.15,.07,.13,cream);
@@ -35,10 +17,9 @@ const casement=(w,h)=>s=>{
   s.of('wood');s.rounded(0,low-.045,.10,w+.24,.04,.20,.010,frame);
   s.of('metal');for(let i=0;i<n;i++){const x=-w/2+(i+.5)*w/n+(i%2?-1:1)*(w/n/2-.05);s.box(x,-.12,.050,.016,.12,.016,brass);s.box(x+(i%2?.03:-.03),-.17,.064,.07,.014,.014,brass);}s.of();
 };
-/** A tall window: glass w wide and h high about the height 1.76, from: where on the view it looks. */
-export function tallWindow(w,x,z,yaw,from,wide=1.9,tall=2.25){
-  const px=Math.round(VIEW[1]*wide/tall),map=printed(px,VIEW[1],c=>night(c,from,px));
-  w.paper(map,wide,tall,x,1.76,z,yaw,{glow:true,name:'Wing_Night'}).material.transparent=true;
+/** A tall window: glass w wide and h high about the height 1.76. What lies behind it: SiteView.js. */
+export function tallWindow(w,x,z,yaw,wide=1.9,tall=2.25){
+  w.paper(nightGlass(),wide,tall,x,1.76,z,yaw,{glow:true,name:'Wing_Night'}).material.transparent=true;
   w.put(`casement-${wide}`,casement(wide,tall),x+Math.sin(yaw)*.005,z+Math.cos(yaw)*.005,yaw,{y:1.76,solid:false});
 }
 
@@ -178,13 +159,15 @@ export function layPicture(w,x,y,z){
   const piece=w.paper(last,WIDE/ACROSS*1.04,DEEP/DOWN*1.04,x,y+.004,z,0,{pitch:-H,name:'Moment_puzzle-piece'});
   return {piece,at:[x-WIDE/2+(i+.5)*WIDE/ACROSS,z-DEEP/2+(j+.5)*DEEP/DOWN]};
 }
-/** What the telescope is pointed at: the garden on the other roof, and who stands there. */
-export const farGarden=empty=>c=>{
-  c.save();c.beginPath();c.arc(128,128,122,0,7);c.clip();c.fillStyle='#0b1a22';c.fillRect(0,0,256,256);
-  c.fillStyle='#e2c98a26';c.beginPath();c.arc(186,74,56,0,7);c.fill();c.fillStyle='#f2dfa8';c.beginPath();c.arc(186,74,7,0,7);c.fill();c.fillStyle='#2b3b3a';c.fillRect(184,80,4,110);
-  c.fillStyle='#10261f';for(const [x,y,r] of [[24,172,34],[62,184,24],[214,176,30],[244,160,30]]){c.beginPath();c.arc(x,y,r,0,7);c.fill();}
-  if(!empty){c.fillStyle='#c9cdbf';c.beginPath();c.moveTo(103,122);c.quadraticCurveTo(122,108,141,122);c.lineTo(148,206);c.lineTo(96,206);c.fill();c.fillStyle='#8a7a68';c.beginPath();c.ellipse(122,98,11,14,0,0,7);c.fill();}
-  c.fillStyle='#1b2c33';c.fillRect(116,96,13,13);c.beginPath();c.arc(122,102,9.5,0,7);c.fill();c.fillStyle='#7f98a0';c.beginPath();c.arc(122,102,5,0,7);c.fill();c.fillStyle='#24383c';c.fillRect(119,112,6,94);
-  c.strokeStyle='#4d6364';c.lineWidth=5;c.beginPath();c.moveTo(0,168);c.lineTo(256,168);c.stroke();c.lineWidth=2.5;for(let i=0;i<13;i++){c.beginPath();c.moveTo(8+i*20,168);c.lineTo(8+i*20,214);c.stroke();}
-  c.fillStyle='#0a1417';c.fillRect(0,212,256,50);c.restore();c.strokeStyle='#05090a';c.lineWidth=9;c.beginPath();c.arc(128,128,122,0,7);c.stroke();
+/** What the telescope is pointed at: one window of the old ward across the lake, and who stands there. */
+export const farWindow=empty=>c=>{
+  c.save();c.beginPath();c.arc(128,128,122,0,7);c.clip();c.fillStyle='#0b1418';c.fillRect(0,0,256,256);
+  // Masonry with its courses, the dark windows to the left and right, the lit one in the middle.
+  c.fillStyle='#17252a';c.fillRect(0,18,256,238);c.fillStyle='#101c20';for(let i=0;i<9;i++)c.fillRect(0,30+i*27,256,2);c.fillStyle='#22343a';c.fillRect(0,14,256,7);c.fillRect(0,204,256,6);
+  for(const x of [-34,214]){c.fillStyle='#2a3c41';c.fillRect(x-4,46,78,148);c.fillStyle='#0a1114';c.fillRect(x+2,52,66,136);c.fillStyle='#2a3c41';c.fillRect(x+33,52,4,136);}
+  c.fillStyle='#3a4a48';c.fillRect(66,42,124,156);const g=c.createRadialGradient(150,84,6,132,118,96);g?.addColorStop?.(0,'#f4d893');g?.addColorStop?.(.45,'#c98f48');g?.addColorStop?.(1,'#5d3c1c');c.fillStyle=g||'#c08a48';c.fillRect(72,48,112,144);
+  if(!empty){c.fillStyle='#d9d4bf';c.beginPath();c.moveTo(108,130);c.quadraticCurveTo(128,114,148,130);c.lineTo(156,192);c.lineTo(100,192);c.fill();c.fillStyle='#6f5a45';c.beginPath();c.ellipse(128,104,12,15,0,0,7);c.fill();}
+  c.fillStyle='#1b2529';c.fillRect(121,102,14,14);c.beginPath();c.arc(128,109,10.5,0,7);c.fill();c.fillStyle='#93adb3';c.beginPath();c.arc(128,109,5.4,0,7);c.fill();c.fillStyle='#1f2a2d';c.fillRect(125,119,6,73);
+  c.fillStyle='#33423f';c.fillRect(126,48,4,40);c.fillRect(72,86,112,4);c.fillStyle='#4b5c58';c.fillRect(62,194,132,7);
+  c.restore();c.strokeStyle='#05090a';c.lineWidth=9;c.beginPath();c.arc(128,128,122,0,7);c.stroke();
 };

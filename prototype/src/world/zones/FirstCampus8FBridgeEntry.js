@@ -5,7 +5,7 @@ import {updateArchivePrint} from '../../art/ArtPass2Assets.js';
 import * as THREE from 'three';
 import { worldNarrative } from '../../story/IdentityPrivacy.js';
 import { artRoot, solid, asset, wallTrim } from '../../art/ArtDetails.js';
-import { buildCampusBackdrop } from '../../art/CampusBackdrop.js';
+import { bridgeSpan, buildCampusBackdrop } from '../../art/CampusBackdrop.js';
 import { disposeZoneArt } from '../../art/ArtResources.js';
 import { SignAnchor } from '../shared/SignAnchor.js';
 import { FLOOR_CORNERS, OUTLINE, SKELETON, corridorPlan } from '../shared/FloorSkeleton.js';
@@ -115,20 +115,11 @@ export class FirstCampus8FBridgeEntry {
     this.interactables.push(vitrineGlass);
     this.colliders.push(new THREE.Box3(new THREE.Vector3(cx-.51,0,cz-.225),new THREE.Vector3(cx+.51,1.3,cz+.225)));
 
-    // The first twenty metres of the bridge, seen through its open door and from the garden.
+    // The bridge, seen through its open door and from the garden: all sixty metres of it, to the second house.
     const art=artRoot(this.zoneGroup,'BridgeEntry');
-    buildCampusBackdrop(art);
+    buildCampusBackdrop(art,'first_campus_8f');
     const span=new THREE.Group();span.name='BridgeSpan';span.position.set(door,0,mid);art.add(span);
-    solid(span,this.gf.materials.floorTile,[10,-.08,0],[20,.16,4]);
-    solid(span,this.gf.materials.ceiling,[10,3.2,0],[20,.16,4]);
-    for(const z of [-2,2]) {
-      solid(span,this.gf.materials.wall,[10,.45,z],[20,.9,.35]).userData.wallpaper=true;
-      solid(span,this.gf.materials.wall,[10,2.95,z],[20,.5,.35]).userData.wallpaper=true;
-      solid(span,this.gf.materials.glass,[10,1.8,z],[20,1.8,.025]);
-      for(let x=5;x<=20;x+=5)solid(span,this.gf.materials.metal,[x,1.8,z],[.2,1.8,.35]);
-    }
-    solid(span,this.gf.materials.wall,[20,1.6,0],[.3,3.2,4]).userData.wallpaper=true;
-    for(const x of [5,12,18])solid(span,this.gf.materials.lightWarm,[x,3.10,0],[1.2,.04,.35]);
+    bridgeSpan(span,this.gf.materials,0,60);
 
     // Identy Loop: Zhou's opening clue is a real wall-mounted archival group photo
     // at the far end of the long gallery. The photographer remains outside the frame.

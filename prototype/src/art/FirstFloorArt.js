@@ -95,7 +95,7 @@ export function applyFirstFloorArt(level) {
     }
     box((start+WINDOW_WALL.east)/2,1.83,-2.42,WINDOW_WALL.east-start,1.36,.24,m.wall).userData.wallpaper=true;
     for(const child of level.scene.children)if(child.geometry?.parameters.width===60 && child.geometry?.parameters.height===20)child.visible=false;
-    buildCampusBackdrop(root,{officeView:true});
+    buildCampusBackdrop(root,'first_campus_3f');
     const dripTray=new THREE.Group();
     dripTray.name='AdminWindowRainTray';dripTray.position.set(5.94,1.151,-2.16);root.add(dripTray);
     box(5.94,1.129,-2.23,.70,.044,.37,m.wallDark);

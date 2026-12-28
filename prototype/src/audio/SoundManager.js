@@ -647,6 +647,32 @@ export class SoundManager {
     }catch(e){}
   }
 
+  /** A room's door. kind: 'wood' | 'iron' | 'glass', what: 'open' | 'shut' | 'locked' | 'forced'. */
+  playRoomDoor(kind='wood',what='open',volume=1) {
+    if(!this.isAudioReady())return;
+    try{
+      const ctx=this.ctx,now=ctx.currentTime,out=this.destinationNode;
+      const thud=(t,from,to,level,long=.16,top=620,type='triangle')=>{
+        const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+        osc.type=type;osc.frequency.setValueAtTime(from,t);osc.frequency.exponentialRampToValueAtTime(to,t+long*.8);filter.type='lowpass';filter.frequency.value=top;
+        gain.gain.setValueAtTime(level*volume,t);gain.gain.exponentialRampToValueAtTime(.0008,t+long);osc.connect(filter);filter.connect(gain);gain.connect(out);osc.start(t);osc.stop(t+long+.02);
+      };
+      // Hinges give way in small jerks; a leaf that slides only hums on its rail.
+      const creak=(t,long,pitch,level,q)=>{
+        const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+        osc.type='sawtooth';filter.type='bandpass';filter.frequency.value=pitch*4.2;filter.Q.value=q;gain.gain.setValueAtTime(.0001,t);
+        const n=9;for(let i=0;i<=n;i++){const u=t+long*i/n;osc.frequency.linearRampToValueAtTime(pitch*(1+.22*Math.sin(i*2.1)+.12*(i%2)),u);gain.gain.linearRampToValueAtTime(level*volume*(i%2?.35:1)*Math.sin(Math.PI*Math.min(1,(i+.6)/(n+.6))),u);}
+        gain.gain.linearRampToValueAtTime(.0001,t+long+.05);osc.connect(filter);filter.connect(gain);gain.connect(out);osc.start(t);osc.stop(t+long+.07);
+      };
+      if(what==='locked'){for(const d of [0,.13])thud(now+d,kind==='iron'?260:190,90,.13,.10,1400,'square');return;}
+      if(what==='forced'){thud(now,120,34,.34,.34,900);thud(now+.05,420,120,.12,.14,2600,'square');creak(now+.08,.5,92,.05,5);return;}
+      thud(now,kind==='iron'?310:220,120,.07,.07,2200,'square');
+      if(kind==='glass')creak(now+.10,.55,46,.050,1.2);else creak(now+.12,what==='open'?.62:.45,kind==='iron'?70:104,kind==='iron'?.045:.036,kind==='iron'?7:4.5);
+      if(what==='shut')thud(now+.56,kind==='iron'?118:kind==='glass'?190:140,kind==='iron'?38:58,kind==='iron'?.24:.17,kind==='iron'?.34:.18,kind==='iron'?1100:680);
+      else thud(now+.62,120,70,.035,.09);
+    }catch(e){}
+  }
+
   playWheelchairRattle(volume=.13, clicks=3) {
     if(!this.isAudioReady())return;
     try{

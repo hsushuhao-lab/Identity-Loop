@@ -12,7 +12,7 @@ import * as I from './IcuKit.js';
 import {bins,dressing,giraffe,heightScale,playCorner} from './ClinicKit.js';
 import {fishTank,homeChair,rocker,rug} from './CareHomeKit.js';
 import {linens,mug,papers,sofa} from './FinishPieces.js';
-import {sky} from './ActivityRooms.js';
+import {openNight} from './SiteView.js';
 import {ALL,board,loose,on,pane,paneFrame,plate,read,seat,whiteboard} from './UpperParts.js';
 
 const H=Math.PI/2,P=Math.PI,{words}=K,{sin,cos}=Math;
@@ -127,7 +127,7 @@ function nightOutside(w){
   for(let j=0;j<=rows;j++)for(let i=0;i<=turns;i++){const a=i/turns*P,e=(-78+160*j/rows)*P/180;position.push(EAST+.24+R*cos(e)*sin(a),1.6+R*sin(e),cz+R*cos(e)*cos(a));uv.push(a/P/2,Math.max(0,(e*180/P+40)/130));}
   for(let j=0;j<rows;j++)for(let i=0;i<turns;i++){const a=j*(turns+1)+i,b=a+turns+1;index.push(a,a+1,b,b,a+1,b+1);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();
-  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:sky(),side:THREE.DoubleSide}));mesh.name='WingNight';w.group.add(mesh);
+  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:openNight('first_campus_5f'),side:THREE.DoubleSide}));mesh.name='WingNight';w.group.add(mesh);
 }
 function column(w,x,z,k=.46){w.wall(x-k/2,z,x+k/2,z,{thick:k});w.put('column-'+k,columnDress(k),x,z,0,{...loose,name:'WingLining'});}
 /** Chest high: one sees over it and walks round it. */

@@ -38,6 +38,8 @@ import {installBedsideCabinets} from '../art/BedsideCabinets.js';
 import {annexDoor} from './shared/AnnexDoor.js';
 import {zoneFactories,prepareAllFloors,installFloorWings} from './ZoneModules.js';
 import {showWings} from './shared/FloorWings.js';
+import {hangRoomDoors,showRoomDoors} from './shared/RoomDoor.js';
+import {settlePanes} from '../art/SiteView.js';
 
 // Geometry tests build scenes synchronously outside Vite. Browser QA opts in from main.
 if(import.meta.env?.MODE===undefined)await prepareAllFloors();
@@ -99,6 +101,7 @@ export class WorldRouter {
     if(!zone)return;
     for(const door of Object.values(zone.accessDoors||{}))door.setClosed?.(!door.standsOpen);
     for(const door of Object.values(zone.keyedDoors||{}))if(!door.keepOpen)door.setClosed?.(true);
+    for(const door of Object.values(zone.roomDoors||{}))if(door.closed===door.standsOpen)door.setClosed(!door.standsOpen);
     zone.setDutyDoorClosed?.(true);
     zone.setWardGateClosed?.(true);
     zone.setInnerWardGateClosed?.(true);
@@ -193,6 +196,8 @@ export class WorldRouter {
     hangTraces(this.activeZoneInstance,zoneId);
     installPianos(this.activeZoneInstance,zoneId);
     embodyFurniture(this.activeZoneInstance);
+    hangRoomDoors(this.activeZoneInstance);
+    settlePanes(this.activeZoneInstance,zoneId);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
 
     // The new wards have an authored light plan. Do not multiply shader lights
@@ -329,6 +334,7 @@ export class WorldRouter {
     this.activeZoneInstance?.update?.(this.camera,delta);
     const zone=this.activeZoneInstance;
     if(zone?.wings)showWings(zone,this.camera.position);
+    if(zone?.roomDoors)showRoomDoors(zone,this.camera.position);
     zone?.swim?.(delta);
     zone?.echoSurveyVisual?.update(delta,this.camera);
     if(this.activeZoneId==='first_campus_4f' && !zone.staticBedBatchComplete){

@@ -48,7 +48,7 @@ function directions(zone,pool){
   doorFlag(zone,pool,66,'201','警衛休息室');doorFlag(zone,pool,74,'202','監控室');
   // Before the lift hall, for whoever steps out of it.
   SignAnchor.buildHangingSign({scene:zone.zoneGroup,x:72.1,y:2.78,z:3.0,ceilingY:3.2,width:2.2,height:.42,rotationY:0,
-    text:'◀ 201 警衛休息室・天橋　202 監控室・檢驗科 ▶',reverseText:'▲ 電梯・203 值班室'});
+    text:'◀ 201 警衛休息室・天橋　202 監控室・檢驗科 ▶',reverseText:'▲ 電梯・203 醫師交誼廳'});
 }
 
 function counterTop(zone,pool){
@@ -127,24 +127,27 @@ function ashStand(k,x,z){
   for(let i=0;i<9;i++){const a=i*2.4,r=.03+(i*37%80)*.0011;k.rod('plastic',x+Math.cos(a)*r,.689,z+Math.sin(a)*r,.0042,.0042,.034,i%3?0xb98a52:cream,{rx:(i%4-1.5)*.35,rz:(i%5-2)*.3,seg:8});}
   k.block(x-.15,z-.15,x+.15,z+.15,.7);
 }
+/** 吸菸室: four metres by three between the doors of 201 and 202, glazed up to the ceiling. The door is one of the
+    house's own (RoomDoor.js): it runs behind the front, and is hung with the others. */
+export const SMOKING=Object.freeze({x1:68.55,x2:72.45,zf:-1.35,zb:-4.28,door:71.55,wide:1.12,beam:2.44});
 function smokingRoom(zone,pool){
-  // 吸菸室: a glazed corner, kept east of the way from the lifts to 201.
-  const x1=69.40,x2=71.86,zf=-2.35,zb=-4.28,gap=[70.72,71.76],k=new Fitted(zone,{name:'BridgeHall_SmokingRoom',pool});
+  const {x1,x2,zf,zb,door,wide,beam}=SMOKING,gap=[door-wide/2,door+wide/2],k=new Fitted(zone,{name:'BridgeHall_SmokingRoom',pool}),top=3.17;
   // Years of smoke on the inside of the glass.
   const glass=zone.gf.materials.glass.clone();Object.assign(glass,{side:THREE.DoubleSide,transparent:true,opacity:.24,depthWrite:false});glass.color=new THREE.Color(0xa88f55);
-  const run=(axis,at,a,b,solid=true)=>{
+  const pane=(axis,at,a,b,low,high)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(b-a,high-low),glass),along=axis==='x';p.position.set(along?(a+b)/2:at,(low+high)/2,along?at:(a+b)/2);if(!along)p.rotation.y=Math.PI/2;p.userData.wardPane=true;p.name='BridgeHall_Pane';k.group.add(p);};
+  const run=(axis,at,a,b,{over=false}={})=>{
     const mid=(a+b)/2,long=b-a,along=axis==='x',place=(y,h,t,color,material='enamel')=>along?k.box(material,mid,y,at,long,h,t,color,{r:.006}):k.box(material,at,y,mid,t,h,long,color,{r:.006});
-    place(.46,.92,.055,moss);place(.05,.10,.075,ink);place(.95,.05,.09,0xffffff,'oak');place(2.26,.07,.09,0xffffff,'oak');place(.55,.012,.062,0x4b655a);
-    const bars=Math.max(1,Math.round(long/.8));
-    for(let i=0;i<=bars;i++){const u=a+long*i/bars;along?k.box('oak',u,1.13,at,.055,2.26,.085,0xffffff,{r:.006}):k.box('oak',at,1.13,u,.085,2.26,.055,0xffffff,{r:.006});}
-    const pane=new THREE.Mesh(new THREE.PlaneGeometry(long-.06,1.26),glass);pane.position.set(along?mid:at,1.60,along?at:mid);if(!along)pane.rotation.y=Math.PI/2;pane.userData.wardPane=true;pane.name='BridgeHall_Pane';k.group.add(pane);
-    if(solid)along?k.block(a,at-.05,b,at+.05,2.3):k.block(at-.05,a,at+.05,b,2.3);
+    place(beam,.07,.09,0xffffff,'oak');place(top,.06,.09,0xffffff,'oak');pane(axis,at,a+.03,b-.03,beam+.04,top-.03);
+    if(!over){place(.46,.92,.055,moss);place(.05,.10,.075,ink);place(.95,.05,.09,0xffffff,'oak');place(.55,.012,.062,0x4b655a);pane(axis,at,a+.03,b-.03,.97,beam-.03);}
+    const bars=Math.max(1,Math.round(long/.98)),low=over?beam:0;
+    for(let i=0;i<=bars;i++){const u=a+long*i/bars,h=top-low;along?k.box('oak',u,low+h/2,at,.055,h,.085,0xffffff,{r:.006}):k.box('oak',at,low+h/2,u,.085,h,.055,0xffffff,{r:.006});}
+    if(!over)along?k.block(a,at-.05,b,at+.05,3.2):k.block(at-.05,a,at+.05,b,3.2);
   };
-  run('x',zf,x1,gap[0]);run('z',x1,zb,zf);run('z',x2,zb,zf);
-  k.box('oak',(gap[0]+x2)/2,2.26,zf,x2-gap[0],.07,.09,0xffffff,{r:.006});
-  // A sliding door, pushed right back behind the front: somebody went out for a moment.
-  run('x',zf-.075,gap[0]-1.02,gap[0]-.06,false);k.box('steel',gap[0]-.14,1.12,zf-.125,.03,.26,.03);k.box('steel',(gap[0]-1+x2)/2,2.215,zf-.075,x2-gap[0]+1,.03,.05);
-  k.block(69.91,-4.2,71.53,-3.6,.86);
+  run('x',zf,x1,gap[0]);run('x',zf,gap[1],x2);run('x',zf,...gap,{over:true});run('z',x1,zb,zf);run('z',x2,zb,zf);
+  k.group.updateMatrixWorld(true);zone.colliders.push(new THREE.Box3(new THREE.Vector3(gap[0],beam,zf-.05),new THREE.Vector3(gap[1],3.2,zf+.05)));
+  (zone.passages??=[]).push({id:'s2_smoking',axis:'x',at:zf,center:door,width:wide,height:beam-.03,near:zf-.045,far:zf+.045,into:-1,kind:'glass',slideAt:-.085,title:'吸菸室'});
+  // A bench along the wall, one along the glass, and where the two meet the first of the ashtrays.
+  k.block(69.09,-4.2,70.71,-3.6,.86);k.block(68.66,-3.10,69.32,-1.48,.86);
   // The wall behind the bench has gone brown above head height, darkest round the fan.
   const stain=written(512,384,(c,w,h)=>{c.clearRect(0,0,w,h);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(98,62,20,.62)');g.addColorStop(.55,'rgba(120,82,34,.26)');g.addColorStop(1,'rgba(120,82,34,0)');c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<26;i++){c.fillStyle=`rgba(70,42,14,${.05+i%4*.02})`;c.fillRect((i*97)%w,0,3+i%5*3,90+(i*53)%200);}});
   const wash=k.sheet(stain,x2-x1-.12,1.75,(x1+x2)/2,2.30,zb+.012,0,{name:'BridgeHall_SmokeStain'});wash.material.transparent=true;wash.material.depthWrite=false;wash.receiveShadow=false;
@@ -154,22 +157,27 @@ function smokingRoom(zone,pool){
   for(const r of [.05,.10,.15])k.ring('steel',71.2,2.55,zb+.135,r,.0035);k.rod('steel',71.2,2.55,zb+.13,.022,.022,.02,0xffffff,{rx:Math.PI/2});
   k.pipe('plastic',[[71.0,2.5,zb+.03],[70.93,2.2,zb+.02],[70.95,1.5,zb+.02]],.005,0x5d5a4a);k.box('plastic',70.95,1.45,zb+.02,.07,.10,.03,cream,{r:.006});
   // Two sand ashtrays, one of them burning; what was drunk and lit on the little table.
-  ashStand(k,69.72,-2.78);ashStand(k,71.50,-3.36);
-  k.rod('plastic',71.47,.715,-3.33,.0044,.0044,.062,cream,{rx:.55,rz:.3,seg:8});k.rod('plastic',71.478,.742,-3.314,.0046,.0046,.007,0xe2622c,{rx:.55,rz:.3,seg:8});
-  smoke(k,71.48,.745,-3.31);
-  k.turned('oak',69.80,0,-3.52,[[0,0],[.15,0],[.15,.02],[.03,.05],[.026,.42],[.20,.43],[.205,.455],[0,.46]],0xffffff,26);k.block(69.62,-3.70,69.98,-3.34,.5);
-  k.turned('enamel',69.80,.46,-3.50,[[0,.006],[.06,.006],[.075,.03],[.069,.03],[.056,.012],[0,.012]],0x5f7f86,22);for(let i=0;i<5;i++)k.rod('plastic',69.80+Math.cos(i*1.9)*.03,.482,-3.50+Math.sin(i*1.9)*.03,.004,.004,.03,i%2?0xb98a52:cream,{rx:1.2,rz:i,seg:8});
-  for(const [x,z,color] of [[69.70,-3.60,0x7a3a28],[69.90,-3.60,0x37565c]]){k.rod('steel',x,.522,z,.028,.028,.118,color);k.rod('steel',x,.583,z,.024,.026,.005);}
-  k.box('plastic',69.86,.472,-3.42,.055,.022,.086,0xd8d1b8,{r:.002,ry:.5});k.box('plastic',69.86,.4835,-3.42,.055,.001,.03,0xa23b2c,{r:0,ry:.5});k.box('plastic',69.74,.468,-3.40,.018,.012,.06,0x3f7a6c,{r:.004,ry:-.7});
-  // Butts trodden out on the floor, and a wet umbrella nobody came back for.
-  for(let i=0;i<14;i++)k.rod('plastic',69.75+(i*61%190)*.01,.006,-2.62-(i*37%100)*.01,.0042,.0042,.028,i%3?0xb98a52:0x8f8468,{rz:Math.PI/2,rx:i*.8,seg:6});
-  k.sheet(written(512,128,(c,w,h)=>{c.fillStyle='#204d37';c.fillRect(0,0,w,h);pen(c,'吸 菸 室',w/2-26,84,60,'#e9dfba',{align:'center'});c.fillStyle='#e9dfba';c.fillRect(404,66,62,12);c.fillStyle='#d9703a';c.fillRect(470,66,10,12);c.strokeStyle='#e9dfba';c.lineWidth=5;c.beginPath();c.moveTo(474,56);c.bezierCurveTo(462,44,488,38,474,24);c.stroke();}),.88,.22,70.06,2.06,zf+.052,0,{name:'BridgeHall_SmokingSign'});
-  // On the glass, under the beam: nothing of this room stands higher than the beam.
-  k.box('enamel',70.06,2.06,zf+.035,.94,.27,.03,0x173a30,{r:.006});
+  ashStand(k,68.86,-3.72);ashStand(k,70.98,-3.86);
+  k.rod('plastic',70.95,.715,-3.83,.0044,.0044,.062,cream,{rx:.55,rz:.3,seg:8});k.rod('plastic',70.958,.742,-3.814,.0046,.0046,.007,0xe2622c,{rx:.55,rz:.3,seg:8});
+  smoke(k,70.96,.745,-3.81);
+  const tx=70.02,tz=-2.72;
+  k.turned('oak',tx,0,tz,[[0,0],[.18,0],[.18,.02],[.03,.05],[.026,.42],[.27,.43],[.28,.455],[0,.46]],0xffffff,28);k.block(tx-.24,tz-.24,tx+.24,tz+.24,.5);
+  k.turned('enamel',tx,.46,tz+.02,[[0,.006],[.06,.006],[.075,.03],[.069,.03],[.056,.012],[0,.012]],0x5f7f86,22);for(let i=0;i<5;i++)k.rod('plastic',tx+Math.cos(i*1.9)*.03,.482,tz+.02+Math.sin(i*1.9)*.03,.004,.004,.03,i%2?0xb98a52:cream,{rx:1.2,rz:i,seg:8});
+  for(const [x,z,color] of [[-.12,-.10,0x7a3a28],[.11,-.12,0x37565c]]){k.rod('steel',tx+x,.522,tz+z,.028,.028,.118,color);k.rod('steel',tx+x,.583,tz+z,.024,.026,.005);}
+  k.box('plastic',tx+.10,.472,tz+.12,.055,.022,.086,0xd8d1b8,{r:.002,ry:.5});k.box('plastic',tx+.10,.4835,tz+.12,.055,.001,.03,0xa23b2c,{r:0,ry:.5});k.box('plastic',tx-.10,.468,tz+.14,.018,.012,.06,0x3f7a6c,{r:.004,ry:-.7});
+  // To lean on: a shelf along the glass towards 202, with what the last ones left on it.
+  k.box('oak',x2-.19,1.06,-2.95,.26,.035,1.9,0xffffff,{r:.006});for(const z of [-3.75,-2.95,-2.15])k.pipe('iron',[[x2-.05,.92,z],[x2-.07,.80,z],[x2-.05,.99,z],[x2-.28,1.035,z]],.009,0xffffff);k.block(x2-.32,-3.9,x2-.05,-2.0,1.08);
+  mug(k,x2-.17,1.078,-3.35,0x6b8a86);k.turned('enamel',x2-.19,1.078,-2.70,[[0,.006],[.05,.006],[.064,.026],[.058,.026],[.047,.012],[0,.012]],0x8a5a3a,20);for(let i=0;i<4;i++)k.rod('plastic',x2-.19+Math.cos(i*2.1)*.024,1.096,-2.70+Math.sin(i*2.1)*.024,.004,.004,.028,i%2?0xb98a52:cream,{rx:1.1,rz:i,seg:8});
+  k.box('plastic',x2-.20,1.082,-2.35,.20,.010,.27,0x9d9a86,{r:.002,ry:.24});k.box('plastic',x2-.20,1.088,-2.35,.17,.002,.05,0x5b6660,{r:.0004,ry:.24});
+  // Butts trodden out on the floor.
+  for(let i=0;i<20;i++)k.rod('plastic',68.95+(i*61%300)*.01,.006,-1.75-(i*37%190)*.01,.0042,.0042,.028,i%3?0xb98a52:0x8f8468,{rz:Math.PI/2,rx:i*.8,seg:6});
+  k.sheet(written(512,128,(c,w,h)=>{c.fillStyle='#204d37';c.fillRect(0,0,w,h);pen(c,'吸 菸 室',w/2-26,84,60,'#e9dfba',{align:'center'});c.fillStyle='#e9dfba';c.fillRect(404,66,62,12);c.fillStyle='#d9703a';c.fillRect(470,66,10,12);c.strokeStyle='#e9dfba';c.lineWidth=5;c.beginPath();c.moveTo(474,56);c.bezierCurveTo(462,44,488,38,474,24);c.stroke();}),1.04,.26,69.72,2.22,zf+.052,0,{name:'BridgeHall_SmokingSign'});
+  k.box('enamel',69.72,2.22,zf+.035,1.10,.31,.03,0x173a30,{r:.006});
+  k.sheet(written(360,150,(c,w,h)=>{aged(c,w,h,'#e4dcc3');pen(c,'請隨手關門',w/2,64,46,'#7a3328',{align:'center',family:'serif'});pen(c,'煙會跑進 202',w/2,118,30,'#3a4a44',{align:'center'});}),.36,.15,70.62,1.52,zf+.052,0,{roll:.02,name:'BridgeHall_Notice'});
   k.done();
-  const warm=new THREE.PointLight(0xe8b768,5.6,4.8,2);warm.position.set(70.55,2.15,-3.2);warm.name='BridgeHall_SmokingLamp';zone.zoneGroup.add(warm);
+  const warm=new THREE.PointLight(0xe8b768,8.2,5.6,2);warm.position.set(70.3,2.15,-2.75);warm.name='BridgeHall_SmokingLamp';zone.zoneGroup.add(warm);
   const bulb=new Fitted(zone,{name:'BridgeHall_SmokingPendant',pool});
-  bulb.pipe('iron',[[70.55,3.18,-3.2],[70.55,2.7,-3.2],[70.55,2.42,-3.2]],.006,0xffffff);bulb.turned('enamel',70.55,2.28,-3.2,[[.03,.16],[.05,.13],[.19,.02],[.195,.0],[.18,.012],[.04,.115]],0x6d6a4c,26);bulb.done();
+  bulb.pipe('iron',[[70.3,3.18,-2.75],[70.3,2.7,-2.75],[70.3,2.42,-2.75]],.006,0xffffff);bulb.turned('enamel',70.3,2.28,-2.75,[[.03,.16],[.05,.13],[.19,.02],[.195,.0],[.18,.012],[.04,.115]],0x6d6a4c,26);bulb.done();
 }
 
 function oxygen(k,x,z){
@@ -241,7 +249,7 @@ function washPoint(zone,pool){
 }
 function cleaningCart(zone,pool){
   // Left where the ash gets walked out of the smoking room: wringer bucket, mop, rags, a sack.
-  const k=new Fitted(zone,{name:'BridgeHall_CleaningCart',x:67.62,z:-2.72,yaw:.22,pool});
+  const k=new Fitted(zone,{name:'BridgeHall_CleaningCart',x:67.86,z:-2.85,yaw:Math.PI/2+.08,pool});
   for(const x of [-.36,.36])for(const z of [-.2,.2]){k.ring('plastic',x,.05,z,.036,.015,ink,{ry:Math.PI/2+.4});k.rod('steel',x,.50,z,.012,.012,.84);}
   for(const y of [.13,.52,.90]){k.box('enamel',0,y,0,.78,.022,.46,0x5d7a80,{r:.006});for(const z of [-.225,.225])k.box('steel',0,y+.035,z,.78,.012,.010);}
   // Bucket with its wringer, half full of grey water, and the mop standing in it.
@@ -255,8 +263,8 @@ function cleaningCart(zone,pool){
   k.block(-.42,-.26,.46,.30,1.0);k.done();
 }
 function arrivalSeats(zone,pool){
-  // Seats along the glass of the smoking room.
-  asset(zone.zoneGroup,'bench',[68.92,0,-3.32],[1,1,1],-Math.PI/2);zone.colliders.push(new THREE.Box3(new THREE.Vector3(68.62,0,-4.13),new THREE.Vector3(69.30,.86,-2.51)));
+  // Two in the smoking room, one for those who only want to wait.
+  asset(zone.zoneGroup,'bench',[69.90,0,-3.92],[1,1,1]);asset(zone.zoneGroup,'bench',[68.98,0,-2.29],[1,1,1],Math.PI/2);
   asset(zone.zoneGroup,'bench',[63.55,0,-3.92],[1,1,1]);zone.colliders.push(new THREE.Box3(new THREE.Vector3(62.74,0,-4.2),new THREE.Vector3(64.36,.86,-3.6)));
   // A case of instruments nobody came to collect, tied with bandage.
   const k=new Fitted(zone,{name:'BridgeHall_LeftCase',x:63.05,z:-3.84,yaw:.12,y:.455,pool});

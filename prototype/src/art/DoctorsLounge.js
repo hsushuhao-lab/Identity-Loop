@@ -1,0 +1,132 @@
+// DoctorsLounge.js - second campus, second floor, 203: where the doctors of both houses sit between two calls. Right of
+// the lifts, and as far as the outer wall. Everybody who comes off the bridge sits down here for ten minutes, and on the
+// sofa under the board somebody is always asleep. A television nobody watches, a table for cards, coffee along the
+// windows, and at the far end the billiard table the first class of residents paid for. What answers: RoomMoments.js.
+import {addWing} from '../world/shared/FloorWings.js';
+import * as K from './WingKit.js';
+import {floorLamp,lowTable,recordCabinet} from './DayRoomGarden.js';
+import {nightWindow} from './WingWindows.js';
+import {coatHung,sofa} from './FinishPieces.js';
+import {rug} from './CareHomeKit.js';
+import {framed} from './CorridorKit.js';
+import {Fitted,aged,bookRow,mug,noodleCup,paperStack,pen,slippers,tableLamp,thrownBlanket,written} from './FittedPieces.js';
+
+const H=Math.PI/2,P=Math.PI,{sin,cos}=Math,{iron,steel,chrome,cream,white,oak,walnut,brass,wine}=K.C,ink=0x2c3633,brick=0x8a4a38;
+const hide=0x5b4537,moss=0x5f6a52,loose={solid:false};
+/** The billiard table: middle, half the cloth across and along, how high the cloth lies. */
+export const POOL=Object.freeze({x:90.72,z:8.62,half:Object.freeze([.56,1.12]),y:.815});
+const BALLS=[0xd9b13a,0x2f4d8c,0xa8392c,0x4b3a78,0xc4682a,0x2d6a4a,0x6e2430,0xcf9f2e];
+
+const poolTable=s=>{
+  const [a,b]=POOL.half,y=POOL.y;
+  s.of('wood');for(const x of [-a+.02,a-.02])for(const z of [-b+.05,0,b-.05]){s.lathe(x,0,z,[[.062,0],[.074,.03],[.052,.08],[.060,.30],[.088,.42],[.078,.50],[.095,.60]],walnut,undefined,18);}
+  s.rounded(0,.70,0,2*a+.20,.20,2*b+.20,.020,walnut);for(const e of [-1,1]){s.rounded(e*(a+.085),y+.012,0,.15,.050,2*b+.30,.016,oak);s.rounded(0,y+.012,e*(b+.085),2*a+.30,.050,.15,.016,oak);}
+  s.of('cloth');s.box(0,y-.012,0,2*a+.02,.022,2*b+.02,0x2f6650);for(const e of [-1,1]){for(const k of [-.5,.5])s.rounded(e*(a-.018),y+.010,k*b,.045,.034,b-.16,.012,0x2a5b47);s.rounded(0,y+.010,e*(b-.018),2*a-.18,.034,.045,.012,0x2a5b47);}
+  // Six pockets, their nets, and the marks one aims by.
+  for(const x of [-1,1])for(const z of [-1,0,1]){s.of('rubber');s.cylinder(x*(a+(z?-.004:.022)),y+.006,z*(b-.004),.052,.052,.018,0x0e1412,0,0,20);s.of('cloth');s.lathe(x*(a+.03),y-.20,z*(b+.012),[[.012,0],[.048,.05],[.056,.18]],0x4a4335,undefined,12);}
+  s.of('metal');for(const e of [-1,1])for(const k of [-.75,-.5,-.25,.25,.5,.75])s.cylinder(e*(a+.085),y+.0385,k*b,.007,.007,.002,cream,0,0,8);s.of('plain');s.cylinder(0,y+.0005,-b/2,.012,.012,.002,0xd8d2be,0,0,10);
+  // Broken, and left like that: what is still on the cloth.
+  s.of('lamp');s.of('paint');for(const [i,[u,v]] of [[-.30,.62],[.22,.80],[-.08,-.55],[.36,-.20],[-.40,-.10]].entries())s.oval(u,y+.0285,v,.0285,.0285,.0285,BALLS[i]);
+  // A cue across the corner, chalk on the rail.
+  s.of('wood');s.cylinder(.10,y+.062,.18,.0065,.013,1.42,0xb98a52,H,.62,10);s.of('plain');s.box(a+.085,y+.047,.42,.022,.020,.022,0x4d7fa0);s.of();
+};
+const cueRack=s=>{
+  s.of('wood');s.rounded(0,1.72,.022,.86,.10,.045,.010,walnut);s.rounded(0,.42,.040,.86,.05,.085,.010,walnut);for(const e of [-1,1])s.rounded(e*.41,1.07,.016,.05,1.36,.030,.008,walnut);
+  for(let i=0;i<6;i++){if(i===2)continue;const x=-.31+i*.124;s.of('wood');s.cylinder(x,1.17,.055,.0065,.013,1.42,[0xb98a52,0xa87a48,0,0xc49a62,0xb08050,0x9c7040][i],0,0,10);s.of('cloth');s.cylinder(x,.70,.055,.0138,.0142,.28,ink,0,0,10);}
+  s.of('paint');for(let i=0;i<8;i++)s.oval(-.30+i*.086,1.80,.036,.0285,.0285,.0285,BALLS[i]);s.of('wood');s.box(0,1.768,.036,.80,.010,.055,oak);s.of();
+};
+/** Three shades on a bar over the table. */
+const barLamp=s=>{s.of('metal');s.cylinder(0,0,0,.012,.012,1.7,brass,H,0,10);for(const z of [-.55,.55])s.cylinder(0,.36,z,.005,.005,.72,brass,0,0,8);for(const z of [-.62,0,.62]){s.of('paint');s.lathe(0,-.20,z,[[.19,0],[.17,.03],[.07,.15],[.03,.19]],0x2f5a47,undefined,26);s.of('lamp');s.cylinder(0,-.185,z,.10,.10,.012,0xf6dfa8,0,0,18);}s.of();};
+/** A letter box for everybody who may put orders on paper: four rows of five. */
+const pigeonholes=s=>{
+  const w=1.42,h=.96,y=1.42;s.of('wood');s.box(0,y,.012,w,h,.022,0x5c4029);for(const e of [-1,1])s.box(e*w/2,y,.13,.026,h+.026,.26,walnut);for(let r=0;r<=4;r++)s.box(0,y-h/2+r*h/4,.13,w,.018,.25,r%4?oak:walnut);for(let i=1;i<5;i++)s.box(-w/2+i*w/5,y,.13,.014,h,.25,oak);
+  for(let r=0;r<4;r++)for(let i=0;i<5;i++){
+    const x=-w/2+(i+.5)*w/5,b=y-h/2+r*h/4+.012,n=(r*7+i*3)%4;s.of('plain');s.box(x,b-.004,.262,.17,.026,.004,r===2&&i===1?0x6f6a56:cream);
+    if(r===2&&i===1){for(let k=0;k<7;k++)s.box(x-.01+.003*k,b+.012+k*.013,.13,.19,.011,.21,k%2?0xd2cdbb:0xc3bda8,0,.02*k);continue;}
+    for(let k=0;k<n;k++)s.box(x+.01*k-.02,b+.010+k*.012,.12,.17-.01*k,.009,.20,[0xd6d0bc,0xb7c4bc,0xc9b88a][k%3],0,.06*(k-1));
+  }
+  s.of();
+};
+/** Newspapers on their sticks. */
+const paperRack=s=>{
+  s.of('wood');for(const e of [-1,1]){s.box(e*.40,.52,-.10,.035,1.04,.035,walnut,.10);s.box(e*.40,.52,.12,.035,1.04,.035,walnut,-.10);s.box(e*.40,1.02,.01,.05,.04,.20,walnut);}
+  for(const [y,z] of [[1.00,-.05],[.80,.03],[.60,.10]]){s.cylinder(0,y,z,.011,.011,.92,oak,0,H,10);s.of('cloth');s.drape(0,y-.006,z+.012,.62,.38,2,.012,[0xc6c1ae,0xbdb7a2,0xcac5b4][Math.round(y*5)%3],.6);s.of('wood');}s.of();
+};
+const kettleBar=s=>{
+  s.of('wood');s.box(0,.44,0,1.5,.86,.50,0x5b4130);s.rounded(0,.885,0,1.56,.035,.56,.010,oak);for(const x of [-.5,0,.5]){s.box(x,.46,.254,.46,.72,.012,0x7a5a3f);s.of('metal');s.cylinder(x+.17,.60,.268,.011,.011,.020,brass,H);s.of('wood');}
+  // The big kettle, a jar of coffee, sugar, cups upside down on a cloth.
+  s.of('metal');s.lathe(-.48,.905,-.04,[[.12,0],[.135,.02],[.13,.14],[.09,.21],[.03,.225]],0xb8b2a2,undefined,26);s.tube([[-.36,.98,-.04],[-.29,1.04,-.04],[-.27,1.09,-.04]],.014,0xb8b2a2,8);s.tube([[-.57,1.10,-.04],[-.48,1.22,-.04],[-.39,1.10,-.04]],.009,iron,10);
+  s.of('paint');s.lathe(-.12,.905,-.08,[[.055,0],[.058,.12],[.050,.13]],0x5b3a26,undefined,18);s.cylinder(-.12,1.045,-.08,.054,.054,.022,0xa8392c);s.lathe(.06,.905,-.10,[[.045,0],[.048,.08],[.042,.09]],cream,undefined,18);
+  s.of('cloth');s.box(.46,.906,0,.52,.006,.34,0x8ea59b);s.of('paint');for(let i=0;i<6;i++)s.lathe(.28+(i%3)*.17,.909,-.08+Math.floor(i/3)*.16,[[.038,0],[.030,.075],[.0,.080]],[0xd9d4c2,0x6b8a86,0xd9d4c2,wine,0xd9d4c2,0xc6b98f][i],undefined,16);s.of();
+};
+/** What two people had between two calls, and the cards they did not finish. */
+const supper=s=>{
+  s.of('plain');for(const [x,z,t] of [[-.20,.10,.2],[-.13,.13,.5],[-.05,.12,.9]])s.box(x,.002,z,.058,.0025,.088,0xd2d1c5,0,t);
+  s.of('paint');for(const [x,z,c] of [[.16,-.10,0xb3472f],[-.14,-.18,0x55786d]]){s.lathe(x,0,z,[[0,0],[.036,0],[.049,.095],[.052,.10],[.046,.10],[.034,.012]],c,undefined,18);s.of('wood');s.box(x+.01,.108,z,.19,.006,.006,0xc9a26c,0,.5);s.box(x+.01,.108,z+.014,.19,.006,.006,0xc9a26c,0,.42);s.of('paint');}
+  s.cylinder(.20,.058,.16,.031,.031,.115,0x6b8790,0,0,14);s.of();
+};
+/** Where wet things hang, over a sheet of newspaper. The coat on it is a piece of its own: it answers (RoomMoments.js). */
+const coatRail=s=>{
+  s.of('wood');s.rounded(0,1.80,.012,.96,.09,.026,.006,0x4a3528);for(const x of [-.32,0,.32]){s.of('metal');s.tube([[x,1.82,.03],[x,1.815,.08],[x,1.855,.095]],.007,0x9c8450,5);}
+  s.of('plain');s.box(0,.003,.16,.62,.004,.42,0xb3ad98,0,.08);for(let i=0;i<7;i++)s.box(-.18+i*.06,.0055,.16,.040,.001,.30,0x8d8a7c,0,.08);s.of();
+};
+/** From its hook downwards. The hem is dark: wet as far as the knee. */
+export const wetCoat=s=>{coatHung(s,0,-.02,0,0xd2d1c5,0,.76);s.of('cloth');for(const e of [-1,1])s.drape(0,-.755,e*.054,.495,-1.06,2.4,.026,0x827c69,1.05);s.of();};
+const crate=s=>{s.of('wood');for(let i=0;i<4;i++)for(const z of [-.21,.21])s.box(0,.07+i*.125,z,.46,.085,.014,0xa98a60);for(const x of [-.215,.215])s.box(x,.26,0,.018,.50,.42,0xa98a60);s.box(0,.515,0,.50,.022,.47,0xa98a60);s.of();};
+const clock=s=>{s.of('wood');s.cylinder(0,0,.014,.20,.20,.028,walnut,H,0,30);s.of('plain');s.cylinder(0,0,.030,.175,.175,.004,0xe6e0cc,H,0,30);for(let i=0;i<12;i++){const a=i*P/6;s.box(sin(a)*.148,cos(a)*.148,.0335,i%3?.006:.010,i%3?.018:.030,.002,ink,0,0,-a);}s.box(sin(1.92)*.045,cos(1.92)*.045,.036,.012,.10,.003,ink,0,0,-1.92);s.box(sin(4.19)*.065,cos(4.19)*.065,.038,.008,.14,.003,ink,0,0,-4.19);s.of('metal');s.cylinder(0,0,.040,.010,.010,.008,brass,H,0,10);s.of();};
+const plate=(w,h,draw,ground='#e6dcb8')=>written(w,h,(c,a,b)=>{aged(c,a,b,ground);draw(c,a,b);});
+
+export function doctorsLounge(zone){
+  addWing(zone,{id:'s2_lounge',name:'醫師交誼廳',code:'203',rect:[80.11,4.72,92.68,12.39],shared:['west'],openings:[{axis:'z',at:80,center:8.5,width:1.4,kind:'wood'}],sign:{title:'203　醫師交誼廳',width:1.75},
+    dado:0x5a4636,point:[81.35,1.7,8.5],cells:[[80,4.6,84.6,12.6],[84.6,4.6,89.2,12.6],[89.2,4.6,92.8,12.6]],
+    lamps:[{x:86.2,z:8.0,y:2.7,color:0xf0d6a6,power:18,reach:9.5},{x:84.2,z:5.2,y:1.05,color:0xffc081,power:3.8,reach:3.8},{x:90.72,z:8.62,y:1.95,color:0xffdf9e,power:9,reach:6}],
+    // Two of the laboratory next door and one of the hall come over while somebody is in here.
+    borrow:['s2_lab','s2_lab','bridge_bay'],tubes:[[83.0,9.2]],
+    furnish(w){
+      // Under the board: the sofa nobody admits to sleeping on.
+      w.put('sofa-nap',s=>sofa(s,3,0x5a5148),82.72,5.18,0,{name:'Wing_NapSofa'});w.put('nap-crate',crate,84.18,5.06);
+      // In front of the television, round the low table.
+      w.put('rug-lounge',rug(3.3,2.6,0x6b3f38,0xa9966c),86.95,6.95,0,loose);w.put('television',K.television,86.95,5.02);w.put('low-table',lowTable,86.95,6.72);
+      w.put('sofa-lounge',s=>sofa(s,3,hide),86.95,8.22,P,{name:'Wing_LoungeSofa'});w.put('armchair-lounge',s=>K.armchair(s,moss),85.28,6.70,H);w.put('armchair-lounge',s=>K.armchair(s,moss),88.62,6.70,-H);
+      w.put('record-cabinet',recordCabinet,88.75,5.00);w.put('floor-lamp',floorLamp,85.62,5.08);
+      // Cards, supper, chess: whoever cannot sleep.
+      w.put('day-table',K.dayTable,83.55,10.92);w.put('lounge-supper',supper,83.55,10.92,.2,{y:.742,solid:false});for(const [x,z,yaw,tone] of [[82.55,10.95,H,0x5a4632],[84.50,10.80,-H-.2,0x5a4632],[83.40,9.98,.15,0x526b67]])w.put('chair-'+tone,s=>K.chair(s,tone),x,z,yaw);
+      // By the door, letters and papers; books on the other side of it.
+      w.put('pigeonholes',pigeonholes,80.12,11.30,H,{name:'Wing_Pigeonholes'});w.put('bookcase-lounge',s=>K.bookcase(s,1.35,false,53),80.30,5.62,H);
+      // Along the windows: coffee, a tap, the refrigerator that hums.
+      w.put('kettle-bar',kettleBar,86.55,12.10,P);w.put('sink-unit',s=>K.sinkUnit(s),88.00,12.10,P);w.put('fridge',K.fridge,89.16,12.02,P);w.put('paper-rack',paperRack,81.72,12.08,P);
+      nightWindow(w,1.75,1.05,86.55,12.365,P,41,false);nightWindow(w,1.2,1.05,92.655,7.85,-H,42,true);
+      w.put('coat-rail-duty',coatRail,84.90,12.365,P,loose);
+      // The far end.
+      w.put('pool-table',poolTable,POOL.x,POOL.z,0,{name:'Wing_PoolTable'});w.put('bar-lamp',barLamp,POOL.x,POOL.z,0,{y:2.30,solid:false,name:'Wing_BarLamp'});w.put('cue-rack',cueRack,92.655,9.75,-H,{solid:false,name:'Wing_CueRack'});
+      w.put('stool',K.stool,92.22,6.55);w.put('stool',K.stool,92.25,11.0);w.put('plant-tall-duty',K.plantTall('snake',7),92.15,11.92);w.put('plant-tall-monstera-3',K.plantTall('monstera',3),90.05,5.08);
+      w.paper(plate(560,420,(c,W)=>{c.fillStyle='#4a2f20';c.fillRect(0,0,W,66);pen(c,'交誼廳公約',W/2,48,40,'#efe4c2',{align:'center',family:'serif'});['一、球桿放回架上','二、電視十二點關','三、借躺寫全名','四、有人叫，就去'].forEach((t,i)=>pen(c,t,46,128+i*72,38,'#3a3a30'));},'#e2d6b6'),.80,.60,81.22,1.92,4.742,0,{name:'Lounge203_Rules'});
+      w.paper(plate(520,340,(c,W)=>{pen(c,'撞球　本月積分',W/2,54,36,'#7a3328',{align:'center',family:'serif'});for(let i=0;i<4;i++){c.strokeStyle='#a99a78';c.beginPath();c.moveTo(30,84+i*62);c.lineTo(W-30,84+i*62);c.stroke();}[['內科','七'],['外科','五'],['','十二']].forEach(([a,b],i)=>{pen(c,a,54,130+i*62,34,'#34403b',{family:'cursive'});pen(c,b,380,130+i*62,34,i===2?'#a03c2c':'#34403b',{family:'cursive'});});pen(c,'最後那一格，誰寫的？',54,318,26,'#28536a',{family:'cursive'});}),.62,.405,92.655,1.74,11.05,-H,{name:'Lounge203_Score'});
+      w.put('lounge-clock',clock,80.115,9.98,H,{y:2.28,solid:false,name:'Wing_LoungeClock'});
+      framed(zone,'patrol-ridge',{x:86.95,y:1.92,z:4.735,w:1.7,h:.85,name:'Lounge203_Ridge'});framed(zone,'night-prints',{x:89.35,y:1.86,z:4.735,w:.82,h:.82,cell:[2,2,3],name:'Lounge203_Print'});framed(zone,'night-prints',{x:83.45,y:1.80,z:12.375,yaw:P,w:.82,h:.82,cell:[2,2,1],name:'Lounge203_Print'});
+      lived(zone,w.group);
+    }});
+  zone.wings.at(-1).bias=0;
+}
+/** The small things: whoever was here a moment ago. */
+function lived(zone,parent){
+  const k=new Fitted(zone,{name:'Lounge203_Lived',x:0,z:0,yaw:0,parent});
+  // A blanket that was thrown back, a pillow, shoes that stand where they fell.
+  thrownBlanket(k,83.10,.49,4.98,1.10,.60,0x77858c,{hang:.26,side:1});k.box('cloth',81.98,.565,5.28,.40,.11,.34,white,{r:.045,ry:.16});slippers(k,82.30,5.98,.35);slippers(k,83.55,6.02,-.4,0x7a4a3c);
+  k.at(84.18,.527,5.06,0,s=>{tableLamp(s,-.10,0,-.06,0x8a5a3a);s.rod('enamel',.13,.063,.05,.052,.052,.045,brick,{rx:H});s.rod('plastic',.13,.063,.0745,.045,.045,.003,cream,{rx:H});s.box('plastic',.13,.078,.077,.003,.03,.001,ink,{r:.0002});s.box('plastic',.142,.061,.077,.022,.003,.001,ink,{r:.0002});for(const a of [-1,1])s.rod('steel',.13+a*.033,.125,.05,.017,.017,.012,0xffffff,{rz:a*.5});});
+  k.sheet(written(420,170,(c,w,h)=>{aged(c,w,h,'#e6dcb8');pen(c,'有人在睡',w/2,74,54,'#7a3328',{align:'center',family:'serif'});pen(c,'過橋回來的人請輕聲',w/2,132,28,'#3a4a44',{align:'center'});}),.36,.146,83.62,1.45,4.742,0,{roll:.03,name:'Lounge203_Sleeper'});
+  // Whoever is awake writes it on the board.
+  k.box('oak',82.55,1.78,4.732,1.22,.78,.026,0xffffff,{r:.006});
+  k.sheet(written(768,480,(c,w,h)=>{c.fillStyle='#dfe0d6';c.fillRect(0,0,w,h);for(let i=0;i<40;i++){c.fillStyle='rgba(90,110,120,.05)';c.fillRect((i*97)%w,(i*53)%h,150,14);}
+    pen(c,'誰在睡　寫全名',34,66,40,'#7a3328');[['值班醫師','？'],['值班醫師','？'],['','寫職稱叫不到人']].forEach(([a,b],i)=>{pen(c,a,40,150+i*78,36,'#2f5a73',{family:'cursive'});pen(c,b,i===2?40:220,150+i*78,36,'#2f5a73',{family:'cursive'});});
+    c.fillStyle='rgba(120,130,130,.35)';c.fillRect(420,120,260,56);pen(c,'燈不要全開',430,430,32,'#5a6b62',{family:'cursive'});}),1.14,.70,82.55,1.78,4.747,0,{name:'Lounge203_Board'});
+  k.box('oak',82.55,1.395,4.77,.80,.014,.06,0xffffff,{r:.004});for(let i=0;i<3;i++)k.rod('plastic',82.32+i*.16,1.412,4.775,.008,.008,.12,[brick,0x2f5a73,ink][i],{rz:H,seg:10});
+  // On the low table and round it.
+  mug(k,87.12,.438,6.60,0x6b8a86);paperStack(k,86.80,.438,6.84,3,.4);k.turned('enamel',87.02,.438,6.86,[[0,.006],[.05,.006],[.064,.026],[.058,.026],[.047,.012],[0,.012]],0x5f7f86,20);
+  k.box('cloth',87.55,.53,8.10,.40,.36,.13,wine,{r:.05,rx:-.35,ry:.1});k.box('cloth',86.30,.53,8.10,.38,.34,.12,0x8a7a4b,{r:.05,rx:-.32,ry:-.12});
+  // On the record cabinet, and what somebody reads in the armchair.
+  bookRow(k,88.62,.70,5.02,.30,.17,3);k.box('plastic',88.62,.462,6.72,.17,.016,.24,0x35556a,{r:.003,ry:.5});
+  noodleCup(k,87.02,.905,12.02);noodleCup(k,87.13,.905,12.10,0x55786d);
+  for(let i=0;i<3;i++)k.turned('plastic',85.98+i*.10,.905,12.18,[[0,0],[.030,0],[.032,.15],[.014,.19],[.012,.21],[0,.21]],[0x9fb6b4,0x7f9aa0,0xb6a78a][i],14);
+  k.done?.();
+}

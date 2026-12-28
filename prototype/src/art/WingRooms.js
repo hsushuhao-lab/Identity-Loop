@@ -9,8 +9,9 @@ import {nightWindow as window_} from './WingWindows.js';
 import {steriliser} from './ClinicKit.js';
 import {galleryHall} from './GalleryHall.js';
 import {glasshouse,historyRoom,oldHall} from './EighthRooms.js';
-import {passageDutyRoom} from './DutyRooms.js';
-import {coldStore,guardDormitory,lendHallLamps,tapeStore} from './NorthRooms.js';
+import {doctorsLounge} from './DoctorsLounge.js';
+import {dispensary} from './Dispensary.js';
+import {coldStore,guardDoors,guardDormitory,lendHallLamps,tapeStore} from './NorthRooms.js';
 import {mealCorner} from './MealCorner.js';
 import {entranceHall} from './SecondRooms.js';
 import {radiology} from './RadiologyRooms.js';
@@ -265,13 +266,14 @@ function dayRoom(zone){
   const sage=0x6a7350;
   addWing(zone,{id:'s5_dayroom',name:'日光室',rect:[84.22,-21.9,92.7,1.78],openings:[{axis:'z',at:84,center:1.0,width:1.3}],
     sign:{title:'日光室',width:1.35},dado:sage,
-    lamps:[{x:88.6,z:-1.6,color:0xf5dcae,power:16,reach:9},{x:86.1,z:-7.4,color:0xcfe3dd,power:8,reach:4.6},{x:88.6,z:-13.9,color:0xf1d2a0,power:17,reach:9.5},{x:89.8,z:-19.4,color:0xb7d0da,power:11,reach:8},{x:85.5,z:-20.2,y:1.75,color:0xf3c887,power:5,reach:4.6}],
-    tubes:[[87.2,-1.8],[90.6,-1.8],[86.1,-7.2],[88.6,-14.3],[90.5,-7.9]],point:[86,1.7,.6],
+    lamps:[{x:88.6,z:-1.6,color:0xf5dcae,power:16,reach:9},{x:86.1,z:-7.4,color:0xcfe3dd,power:8,reach:4.6},{x:88.6,z:-13.9,color:0xf1d2a0,power:17,reach:9.5},{x:89.8,z:-19.4,color:0xb7d0da,power:11,reach:8},{x:85.5,z:-20.2,y:1.75,color:0xf3c887,power:5,reach:4.6},{x:86.2,z:-3.5,y:2.65,color:0xe6eee2,power:9,reach:4.8}],
+    tubes:[[86.2,-3.7],[90.6,-1.8],[86.1,-7.2],[88.6,-14.3],[90.5,-7.9]],point:[86,1.7,.6],
     cells:[[84,-9.2,93,2],[84,-16.2,93,-9.2],[84,-22.2,93,-16.2]],
     furnish(w){
       w.wall(84.22,-5.5,88.3,-5.5,{gap:[85.7,1.2]});w.wall(88.3,-11.76,88.3,-5.5,{gap:[-7.3,1.2]});
-      for(const [x,z] of [[86.7,-2.7],[90.7,-3.6],[91.4,-.55]])w.put('day-table',K.dayTable,x,z);
-      for(const [x,z,yaw] of [[85.65,-2.7,H],[87.8,-2.75,-H],[91.75,-3.6,-H],[90.7,-2.55,P],[90.3,-.55,0]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
+      dispensary(w);
+      for(const [x,z] of [[90.7,-3.6],[91.4,-.55]])w.put('day-table',K.dayTable,x,z);
+      for(const [x,z,yaw] of [[91.75,-3.6,-H],[90.7,-2.55,P],[90.3,-.55,0]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
       w.put('armchair-wine',s=>K.armchair(s,0x7a4a3a),90.7,-4.7,0);
       w.paper(sheet(300,'#3a3a30','阿福伯的位子',['請到左邊跟他講話']),.34,.17,90.7,.8,-4.61,0,{pitch:-.12,name:'Wing_ChairNote',data:doc('S5_CHAIR','看看椅背上的紙條','阿福伯的位子',
         '椅墊中間凹下去，坐的人坐了很久。椅背上貼著紙條：「阿福伯的位子。請到左邊跟他講話。」',
@@ -279,7 +281,7 @@ function dayRoom(zone){
       for(const [i,z] of [-7.4,-4.6,-1.8,.55].entries())window_(w,2.1,1.2,92.675,z,-H,7+i,i===2);
       w.put('window-box-24',G.windowBox(2.4,2),92.4,-2.0,-H);
       w.put('television',K.television,91.95,-8.9);w.put('bench-3',row(3),91.7,-6.75,P);
-      w.asset('plant',84.72,-1.0,0,[.72,.72,.72],.62,.62,1);w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),87.6,1.58,P);
+      w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),87.6,1.58,P);
       // Isolation ante-room: one more door nobody opens.
       w.wall(84.22,-9.28,88.22,-9.28);
       w.put('sink-unit',s=>K.sinkUnit(s),84.52,-8.45,H);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,87.95,-8.9);
@@ -298,9 +300,9 @@ function dayRoom(zone){
 function winterGarden(w,sage){
   w.wall(91.1,-9.28,92.7,-9.28,{tall:1.02});w.put('divide_over_',G.lowWallTop(1.6),91.9,-9.28,0,loose);
   w.put('beams_over_',G.beams([['x',-9.28,88.38,92.7,.42,.18],...[-12.9,-15.7,-18.5].map(z=>['x',z,84.22,92.7,.14,.11])]),0,0,0,loose);
-  w.put('wainscot_over_',G.wainscot([['x',-9.2,1,84.22,88.22],['x',-9.2,1,91.1,92.7],['x',-9.36,-1,91.1,92.7],['x',-11.76,-1,84.22,86.63],['x',-11.76,-1,87.97,88.38],['z',88.38,1,-11.76,-7.97],['z',88.38,1,-6.63,-5.42]],sage),0,0,0,loose);
-  for(const [i,x] of [85.95,88.46,90.97].entries())G.tallWindow(w,x,-21.83,0,i*340);
-  for(const [i,z] of [-18.6,-15.8,-13.0,-10.2].entries())G.tallWindow(w,92.63,z,-H,[1230,1260,980,1245][i]);
+  w.put('wainscot_over_',G.wainscot([['x',-9.2,1,84.22,88.22],['x',-9.2,1,91.1,92.7],['x',-9.36,-1,91.1,92.7],['x',-11.76,-1,84.22,86.63],['x',-11.76,-1,87.97,88.38],['z',88.38,1,-11.76,-7.97],['z',88.38,1,-6.63,-3.60],['z',88.38,1,-2.30,-1.67],['x',-1.67,1,84.22,88.38]],sage),0,0,0,loose);
+  for(const x of [85.95,88.46,90.97])G.tallWindow(w,x,-21.83,0);
+  for(const z of [-18.6,-15.8,-13.0,-10.2])G.tallWindow(w,92.63,z,-H);
   // The long table, a picture of a thousand pieces and four chairs, one of them pushed back in a hurry.
   w.put('puzzle-table',G.puzzleTable,87.2,-15.6,0,{name:'Wing_PuzzleTable'});
   for(const [x,z,yaw] of [[86.7,-16.5,0],[87.8,-16.45,0],[87.75,-14.7,P],[86.35,-14.4,P+.5]])w.put('home-chair',homeChair(0x5f6b52),x,z,yaw);
@@ -314,7 +316,7 @@ function winterGarden(w,sage){
     '「借書請寫全名。只寫床號，不算借。」\n\n許阿福，農民曆。底下一行一行都是名字，還書那一欄都有勾。',
     '最後一行，姓名寫的是「值班醫師」，借走一本空白的簿子。\n\n旁邊有人用鉛筆問：「哪一位？」沒有人回答，也沒有人還。')});
   w.put('telescope',K.telescope,88.46,-21.1,P,{name:'Wing_DayTelescope'});
-  for(const x of [85.95,90.97])w.put('window-box-18',G.windowBox(1.8,1),x,-21.58);w.put('window-box-18',G.windowBox(1.8,1),92.42,-10.9,-H);
+  w.put('window-box-18',G.windowBox(1.8,1),90.97,-21.58);
   w.put('tall-canes',G.tallCanes(2),92.1,-17.5);
   w.put('hung_over_',G.hungPlant(1,.94),92.1,-14.4,1,{y:1.98,solid:false});
 }
@@ -424,7 +426,7 @@ const floors={
     const lent=(rect,nth,x,y,z,color,power,reach)=>({rect,bias:0,borrowed:[{from:'1f_prayer',nth,home:null,here:{position:new THREE.Vector3(x,y,z),color:new THREE.Color(color),power,reach}}]});
     (zone.loans??=[]).push(lent([15.7,0,23.3,7.7],1,18.7,3.1,4,0xdfe9d8,17,9),lent([10.8,8.2,23.4,16.6],0,21.4,2.5,14.0,0xffd9a2,12,7));
   },first_campus_2f:zone=>{radiology(zone);criticalRoom(zone);upperClinics(zone);emergencyDuty(zone);drugRoom(zone);zone.wings.at(-1).bias=0;treatmentRooms(zone);waitingRoom(zone);emergencyHall(zone);},first_campus_3f:zone=>{teachingFloor(zone);adminHall(zone);southRooms(zone);},first_campus_4f:zone=>{wardPantry(zone);therapy(zone);therapyRooms(zone);speechRoom(zone);},first_campus_5f:fifthFloor,first_campus_7f:seventhFloor,first_campus_8f:zone=>{galleryHall(zone);bridgePassage(zone);oldHall(zone);historyRoom(zone);roofGarden(zone);glasshouse(zone);},skybridge:lookout,
-  second_campus_1f:zone=>{entranceHall(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{lendHallLamps(zone);laboratory(zone);passageDutyRoom(zone);guardDormitory(zone);tapeStore(zone);coldStore(zone);},second_campus_5f:zone=>{dayRoom(zone);mealCorner(zone);},second_campus_std:dayRoom,
+  second_campus_1f:zone=>{entranceHall(zone);handoverFloor(zone);salon(zone);court(zone);},second_campus_2f:zone=>{lendHallLamps(zone);laboratory(zone);doctorsLounge(zone);guardDormitory(zone);tapeStore(zone);guardDoors(zone);coldStore(zone);},second_campus_5f:zone=>{dayRoom(zone);mealCorner(zone);},second_campus_std:dayRoom,
   phantom_6f:mirrorRoom,b1_dispatch_hub:underground,b2_archive:boilerRoom,ward_service_annex:waterRoom
 };
 

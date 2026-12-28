@@ -48,6 +48,7 @@ const ZONE_LABELS=Object.freeze({
 });
 const NAVIGATION_TYPES = new Set([
   'access_door',
+  'room_door',
   'duty_door',
   'ward_gate',
   'acute_gate',

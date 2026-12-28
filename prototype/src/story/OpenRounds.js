@@ -6,7 +6,7 @@ import {accounts,nextTrace,outcome,endings} from './CarbonCopy.js';
 import {installWitnesses} from '../art/NightWitnesses.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
 
-const physical=new Set(['bathroom_door','access_door','elevator','travel_selector','era_poster','archive_document','identity_floor_photo','identity_photo','memory_evidence','closed_door','exit_door','acute_gate','ward_gate']);
+const physical=new Set(['bathroom_door','room_door','access_door','elevator','travel_selector','era_poster','archive_document','identity_floor_photo','identity_photo','memory_evidence','closed_door','exit_door','acute_gate','ward_gate']);
 const intros={
  ZHANG:'我數了兩次，只有三十二床。林婉真為什麼把紀錄翻過去蓋住？',
  LI:'班表第一線那一格改過。先去看看 316 裡的原件。',

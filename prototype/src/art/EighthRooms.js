@@ -15,6 +15,7 @@ import {passageOutside} from './BridgePassage.js';
 import {wateringCan} from './SeventhRooms.js';
 import {papers,rnd} from './FinishPieces.js';
 import {board,loose,paneFrame} from './UpperParts.js';
+import {nightGlass} from './SiteView.js';
 
 const H=Math.PI/2,P=Math.PI,TAU=P*2,{words,printed}=K,{sin,cos,abs,min,round}=Math,mix=(a,b,t)=>a+(b-a)*t;
 const {iron,steel,chrome,cream,white,oak,walnut,brass}=K.C;
@@ -74,14 +75,6 @@ const panelChairs=s=>{
 const fanMount=s=>{s.of('metal');s.lathe(0,-.10,0,[[.02,0],[.070,.03],[.075,.09],[0,.10]],0xa8a390,undefined,16);s.cylinder(0,-.38,0,.013,.013,.60,0xa8a390);s.lathe(0,-.80,0,[[0,0],[.06,.01],[.125,.04],[.135,.09],[.10,.135],[.03,.16]],0x9a9683,undefined,20);s.of();};
 const fanBlades=s=>{for(let i=0;i<3;i++){const a=i*TAU/3;s.of('paint');s.block(cos(a)*.44,0,-sin(a)*.44,.60,.010,.150,.004,0xb0ab96,.17,a);s.of('metal');s.box(cos(a)*.13,.006,-sin(a)*.13,.14,.012,.050,0x8d8a78,0,a);}s.cylinder(0,-.008,0,.100,.088,.030,0x8d8a78,0,0,18);s.of();};
 const pendant=on=>s=>{s.of('metal');s.cylinder(0,-.42,0,.009,.009,.84,brass,0,0,6);s.lathe(0,-.05,0,[[.065,.05],[.060,.02],[.012,0]],brass,undefined,10);s.lathe(0,-.90,0,[[.075,.06],[.070,.08],[.02,.10]],brass,undefined,12);s.of(on?'lamp':'plain');s.lathe(0,-1.20,0,[[0,0],[.10,.02],[.165,.09],[.180,.17],[.150,.27],[.075,.335]],on?0xf2d49a:0x8f8c7c,undefined,14);s.of();};
-/** The night in a tall window. */
-const tallPane=seed=>printed(256,440,c=>{
-  const g=c.createLinearGradient(0,0,0,440);g?.addColorStop?.(0,'#0c1a26');g?.addColorStop?.(.72,'#27424c');g?.addColorStop?.(1,'#1a2c33');c.fillStyle=g||'#16262f';c.fillRect(0,0,256,440);
-  for(let i=0;i<46;i++){c.fillStyle=`rgba(200,216,214,${.18+.10*(i%5)})`;c.fillRect((i*83+seed*31)%256,(i*47+seed*17)%270,1.6,1.6);}
-  for(const [y,h,tone,k] of [[318,22,'#13242b',1],[352,14,'#0c181d',2]]){c.fillStyle=tone;c.beginPath();c.moveTo(0,440);for(let x=0;x<=256;x+=8)c.lineTo(x,y-h*sin(x*.021+seed*1.7*k)-h*.4*sin(x*.06+seed));c.lineTo(256,440);c.fill();}
-  for(let i=0;i<9;i++){c.fillStyle='#d9a55c';c.globalAlpha=.55;c.fillRect((i*61+seed*43)%256,372+(i*13)%30,2.4,2);}c.globalAlpha=1;
-  c.fillStyle='#2a1f18';for(const x of [0,122,244])c.fillRect(x,0,12,440);for(const y of [0,140,284,428])c.fillRect(0,y,256,y%284?12:9);
-});
 const windowCloth=s=>{s.of('cloth');for(const e of [-1,1])s.drape(e*.93,3.94,0,.46,.16,3,.045,0x3f4a43);s.of('wood');s.rounded(0,3.98,0,2.46,.11,.15,.012,0x4a3528);s.of();};
 /** Moonlight on the boards beside the seats. */
 const moonlight=()=>printed(96,192,c=>{const g=c.createLinearGradient(0,0,0,192);for(const [t,a] of [[0,0],[.10,.50],[.60,.26],[1,0]])g?.addColorStop?.(t,`rgba(122,158,176,${a})`);c.fillStyle=g||'rgba(122,158,176,.2)';c.beginPath();c.moveTo(16,6);c.lineTo(80,6);c.lineTo(92,188);c.lineTo(4,188);c.fill();c.clearRect(45,0,5,192);for(const y of [62,120])c.clearRect(0,y,96,5);});
@@ -125,7 +118,7 @@ export function oldHall(zone){
     cells:[[x1-.4,z1-.4,MID,-12.4],[MID,z1-.4,x2+.4,-12.4],[x1-.4,-12.4,MID,z2+.4],[MID,-12.4,x2+.4,z2+.4]],
     furnish(w){
       // The stage. Behind its wall: on the right a corner one can walk into, on the left scenery to the ceiling.
-      w.wall(x1,WALL,MID+OPEN,WALL,{gap:[MID,2*OPEN],over:TOP,thick:.2});w.wall(MID+OPEN,WALL,x2,WALL,{gap:[-7.86,1.25],thick:.2});
+      w.wall(x1,WALL,MID+OPEN,WALL,{gap:[MID,2*OPEN],over:TOP,thick:.2,bare:true});w.wall(MID+OPEN,WALL,x2,WALL,{gap:[-7.86,1.25],thick:.2});
       w.put('hall-stage',stage,MID,WALL);w.put('hall-arch',arch,MID,WALL+.10,0,over('Arch'));w.put('hall-velvet',velvet,MID,WALL-.36,0,over('Velvet'));w.put('hall-backdrop',backdrop,MID,z1+.22,0,over('Backdrop'));
       w.put('hall-screen',screen,MID,-17.35,0,over('Screen'));w.put('hall-panel',panelChairs,MID,-16.55,0,{y:UP,solid:false,name:'Eighth_PanelChairs'});w.put('lectern',K.lectern,MID-4.35,-13.86,0,{y:UP,solid:false});
       w.put('hall-flats',flats,-23.05,z1+.42,0,over('Flats'));w.solid(-23.16,-16.44,3.44,3.86,1.3);
@@ -136,7 +129,7 @@ export function oldHall(zone){
       w.put('hall-strips',strips,-19.955,ROW_Z(0),P,over('Strips'));w.put('hall-runner',runner,MID,-5.3,0,{solid:false,name:'Wing_Runner_floor'});
       // West: four tall windows, and what the moon makes of them.
       for(const [i,z] of [-11.4,-7.8,-4.2,-.6].entries()){
-        w.paper(tallPane(i+1),1.5,2.58,x1+.018,2.48,z,H,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('hall-sash',paneFrame(1.5,2.58),x1+.012,z,H,{y:2.48,solid:false});w.put('hall-cloth',windowCloth,x1+.10,z,H,over('WindowCloth'));
+        w.paper(nightGlass(),1.5,2.58,x1+.018,2.48,z,H,{glow:true,name:'Wing_Night'}).material.transparent=true;w.put('hall-sash',paneFrame(1.5,2.58),x1+.012,z,H,{y:2.48,solid:false});w.put('hall-cloth',windowCloth,x1+.10,z,H,over('WindowCloth'));
         const light=w.paper(moonlight(),1.35,1.55,-23.98,.012,z+.22,H,{pitch:-H,glow:true,name:'Moonlight'});Object.assign(light.material,{transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});light.raycast=()=>{};
       }
       for(let i=0;i<5;i++)w.put('hall-beam',s=>{s.of('wood');s.box(0,-.13,0,x2-x1,.26,.24,0x4c3b2d);s.box(0,-.27,0,x2-x1,.03,.30,0x5d4836);s.of();},(x1+x2)/2,-12.1+i*3.55,0,{y:TALL,...over('Beam')});

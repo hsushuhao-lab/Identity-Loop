@@ -190,7 +190,7 @@ const camera = new THREE.PerspectiveCamera(
   68,
   window.innerWidth / window.innerHeight,
   0.1,
-  220
+  420 // the far shore of the lake (art/SiteView.js), from the farthest corner of either house
 );
 
 let renderer;

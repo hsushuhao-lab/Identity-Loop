@@ -29,6 +29,8 @@
 //     through:[x1,z1,x2,z2],                      // walls of glass: drawn from anywhere in this part of the floor;
 //                                                 // or a list of such parts
 //     furnish(wing){ wing.put(...); wing.paper(...); wing.wall(...); }
+//   Every opening, and every gap in a wall of its own, gets a door (RoomDoor.js): kind:'wood'|'iron'|'glass', leaf:'slide',
+//   shut:true (nobody left it open), bare:true (no door at all: the stage, a curtain).
 //   });
 //
 // The opening is cut out of whatever stands on that wall line: masonry,
@@ -238,7 +240,12 @@ export function openPassage(zone,opening,paint=0x55483a){
   const group=new THREE.Group();group.name='FloorPassage';zone.zoneGroup.add(group);
   if(axis==='x')zone.gf.buildFloor(group,zone.walkables,center,.001,mid,width,deep,m.floorTile);
   else zone.gf.buildFloor(group,zone.walkables,mid,.001,center,deep,width,m.floorTile);
-  casing(group,opening,depth,paint);(zone.passages??=[]).push(opening);
+  casing(group,opening,depth,paint);(zone.passages??=[]).push({...opening,near:depth.near,far:depth.far});
+  // Through it the rooms on both sides are seen from one another.
+  for(const wing of zone.wings||[]){
+    const [x1,z1,x2,z2]=wing.rect,along=axis==='x',[a,b,c,d]=along?[z1,z2,x1,x2]:[x1,x2,z1,z2];if(center<c||center>d)continue;
+    const inside=Math.abs(a-depth.far)<.35?1:Math.abs(b-depth.near)<.35?-1:0;if(inside)(wing.views??=[]).push({...opening,inside,outer:inside>0?depth.near:depth.far});
+  }
 }
 
 const SIDES={north:['x',1,0,2],south:['x',3,0,2],west:['z',0,1,3],east:['z',2,1,3]};
@@ -266,7 +273,7 @@ export function addWing(zone,spec){
   const depths=openings.map(o=>{if(free.has(sideOf(o)))return {near:o.at,far:o.at};const real=place.opening(o),d=cutOpening(zone,real),sign=place.across(o.axis),back=v=>o.at+sign*(v-real.at);return {near:Math.min(back(d.near),back(d.far)),far:Math.max(back(d.near),back(d.far))};});
   const firstBox=zone.colliders.length;
   const group=new THREE.Group();group.name='FloorWing_'+id;zone.zoneGroup.add(group);
-  const wing={id,name,rect,height,open:!!sky||!!spec.under,group,zone,materials:m,openings:[],door:null,point:spec.point||[cx,1.7,cz],lights:[],beside:spec.beside||[],under:spec.under||null};
+  const wing={id,name,rect,height,open:!!sky||!!spec.under,group,zone,materials:m,openings:[],inner:[],door:null,point:spec.point||[cx,1.7,cz],lights:[],beside:spec.beside||[],under:spec.under||null};
   const paneGlass=Object.assign(m.glass.clone(),{side:THREE.DoubleSide,transparent:true,opacity:.2,depthWrite:false});
   gf.buildFloor(group,zone.walkables,cx,0,cz,x2-x1,z2-z1,m[floor]||m.floorTile);
   for(const [axis,at,a,b] of spec.beside||[]){const mid=(a+b)/2,long=b-a;gf.buildWall(group,[],axis==='x'?mid:at,height/2,axis==='x'?at:mid,axis==='x'?long:.03,height,axis==='x'?.03:long);}
@@ -398,12 +405,13 @@ export function addWing(zone,spec){
   wing.offer=offer;
   wing.asset=(kind,x,z,yaw=0,size=[1,1,1],w=0,d=0,h=1)=>{const model=asset(group,kind,[x,0,z],size,yaw);if(w)wing.solid(x,z,w,d,h);return model;};
   /** A partition inside the room, with an optional gap [centre,width] at door height. */
-  wing.wall=(ax,az,bx,bz,{gap,tall=height,thick=.16,over=2.35}={})=>{
+  wing.wall=(ax,az,bx,bz,{gap,tall=height,thick=.16,over=2.35,...door}={})=>{
     const alongX=az===bz,from=alongX?Math.min(ax,bx):Math.min(az,bz),to=alongX?Math.max(ax,bx):Math.max(az,bz),at=alongX?az:ax;
     const build=(p,q,y,h)=>alongX?gf.buildWall(group,zone.colliders,(p+q)/2,y,at,q-p,h,thick):gf.buildWall(group,zone.colliders,at,y,(p+q)/2,thick,h,q-p);
     for(const [p,q] of gaps(from,to,gap?[[gap[0]-gap[1]/2,gap[0]+gap[1]/2]]:[]))build(p,q,tall/2,tall);
     if(gap&&tall>over)build(gap[0]-gap[1]/2,gap[0]+gap[1]/2,(over+tall)/2,tall-over);
-    if(gap)casing(group,{axis:alongX?'x':'z',center:gap[0],width:gap[1],height:over},{near:at-thick/2,far:at+thick/2},paint);
+    if(!gap)return;const hole={axis:alongX?'x':'z',at,center:gap[0],width:gap[1],height:over};
+    casing(group,hole,{near:at-thick/2,far:at+thick/2},paint);wing.inner.push({...hole,thick,...door});
   };
   /** A partition window: parapet and header are solid, the opening stops everybody. */
   wing.window=(ax,az,bx,bz,{sill=1,head=2.1,thick=.16,tint=true}={})=>{
@@ -441,6 +449,7 @@ function move(wing,place,boxes){
     o.outer=real.at+sign*(o.outer-o.at);o.inside*=sign;o.corridor=place.point(o.corridor);o.door=place.point(o.door);
     o.axis=real.axis;o.at=real.at;o.center=real.center;o.side=o.axis==='x'?(o.inside>0?'north':'south'):o.inside>0?'west':'east';
   }
+  wing.inner=wing.inner.map(o=>place.opening(o));
   wing.beside=wing.beside.map(([axis,at,a,b])=>{const o=place.opening({axis,at,center:(a+b)/2});return [o.axis,o.at,o.center-(b-a)/2,o.center+(b-a)/2];});
   for(const light of wing.lights)spot(light.position);for(const loan of wing.borrowed||[])spot(loan.here.position);
 }
@@ -595,7 +604,7 @@ export function showWings(zone,eye){
     const parts=wing.through?wing.through[0]?.length?wing.through:[wing.through]:[];
     let seen=eye.x>x1-.4&&eye.x<x2+.4&&eye.z>z1-.4&&eye.z<z2+.4||parts.some(([a,b,c,d])=>eye.x>a&&eye.x<c&&eye.z>b&&eye.z<d);
     // Where the floor simply goes on there is no doorway to look through; such a room says itself from where it is seen.
-    for(const o of seen?[]:wing.openings){
+    for(const o of seen?[]:wing.views?[...wing.openings,...wing.views]:wing.openings){
       if(o.free&&wing.through)continue;
       const along=o.axis==='x',far=((along?eye.z:eye.x)-o.outer)*-o.inside,aside=Math.abs((along?eye.x:eye.z)-o.center)-o.width/2;
       if(far>-.5&&aside<.6+Math.max(0,far)*4.6){seen=true;break;}

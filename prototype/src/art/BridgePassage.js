@@ -188,7 +188,7 @@ const plateWords=()=>words(520,260,c=>{c.strokeStyle='#d8dcc8';c.lineWidth=4;c.b
 const paleness=()=>printed(320,240,c=>{c.clearRect(0,0,320,240);c.fillStyle='rgba(206,196,150,.17)';c.fillRect(16,16,288,208);c.strokeStyle='rgba(34,30,20,.34)';c.lineWidth=5;c.strokeRect(14,14,292,212);c.fillStyle='rgba(20,18,14,.8)';for(const x of [92,228]){c.beginPath();c.arc(x,10,4,0,7);c.fill();}});
 
 export function bridgePassage(zone){
-  addWing(zone,{id:'8f_passage',name:'天橋走道',rect:[X1,Z1,X2,Z2],height:TALL,openings:[{axis:'z',at:-4,center:MID,width:MOUTH,height:2.7}],shared:['west','north','south','east'],blind:{east:[MID-.6,MID+.6]},dado:null,sign:{title:'天橋走道',subtitle:'往第二院區',width:1.7},
+  addWing(zone,{id:'8f_passage',name:'天橋走道',rect:[X1,Z1,X2,Z2],height:TALL,openings:[{axis:'z',at:-4,center:MID,width:MOUTH,height:2.7,bare:true}],shared:['west','north','south','east'],blind:{east:[MID-.6,MID+.6]},dado:null,sign:{title:'天橋走道',subtitle:'往第二院區',width:1.7},
     through:[-6.3,-16.9,-4.1,3.6],mass:[[X2,-12.2,41,-7.8]],point:[5.6,1.7,MID],borrow:['8f_garden','8f_garden','8f_garden'],
     lamps:[{x:1.0,z:MID,y:2.72,color:0xc9dadb,power:11,reach:8.5},{x:9.9,z:MID+.2,y:2.72,color:0xffdcae,power:13,reach:9},{x:17.9,z:MID,y:2.72,color:0xd3e2dc,power:14,reach:9}],
     tubes:[[rib(.5),MID],[rib(2.5),MID],[rib(5.5)-.5,MID]],cells:[[X1-.4,Z1-.4,rib(2),Z2+.4],[rib(2),Z1-.4,rib(4),Z2+.4],[rib(4),Z1-.4,X2+.4,Z2+.4]],

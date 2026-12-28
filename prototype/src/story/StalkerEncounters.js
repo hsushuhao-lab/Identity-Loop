@@ -49,6 +49,7 @@ export const STALKER_PROFILE=Object.freeze({
     holdTouch:['他抓住你了','點一下「推開他」，或趕快跑開'],
     broke:['推開了','快跑，跟著黃色箭頭'],
     blocked:['門擋住他了','離門遠一點，別出聲'],
+    door:['他在撞門','門撐不了多久，趁現在躲起來'],
     lost:['他跟丟了','跟著黃色箭頭躲起來，或走遠一點'],
     search:['他在找人','跟著黃色箭頭，去躲起來'],
     searchTouch:['他在找人','跟著黃色箭頭，去躲起來'],
@@ -130,7 +131,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const between=([a,b],r)=>a+(b-a)*r;
 
 function defaultNav(zone,floorY,radius){
-  return new StalkerNav({colliders:zone.colliders||[],groundAt:makeGroundProbe(zone.walkables||[]),floorY,radius});
+  return new StalkerNav({colliders:zone.colliders||[],groundAt:makeGroundProbe(zone.walkables||[]),floorY,radius,opens:true});
 }
 
 /** Doors, lifts and openings of a floor: where somebody can be thought to have gone. */
@@ -553,7 +554,9 @@ export class StalkerEncounters{
           this.speakIn=4;
           break;
         case 'surge':this.audio.surge();this.cue('surge',{autoHideMs:2600});break;
-        case 'blocked':this.cue('blocked');this.doorHeld=true;break;
+        case 'blocked':this.cue(event.door?'door':'blocked');this.doorHeld=!event.door;break;
+        // An ordinary door only holds him for a moment.
+        case 'opens':event.box.door?.setClosed(false);this.nav?.refresh?.();this.soundManager?.playRoomDoor?.(event.box.door?.kind,event.forced?'forced':'open');if(event.forced)this.cue('noticed');break;
         case 'pound':
           this.audio.pound(where);
           if(!this.reducedMotion())this.controller.triggerCameraJolt?.(.018);

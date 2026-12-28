@@ -126,9 +126,8 @@ export function groundClinics(zone){
     const gap=n=>[doors[n]-.63,doors[n]+.63];
     for(const [face,way] of [[front,1],[back,-1]])painted(w,a+way,[[from,gap(a)[0]],...(way>0?[[gap(a)[1],gap(b)[0]]]:[[gap(a)[1],between-.08],[between+.08,gap(b)[0]]]),[gap(b)[1],to]].map(([p,q])=>['x',face,p,q,way]));
     painted(w,a+'side',[['z',between-.08,north,back,-1],['z',between+.08,north,back,1]]);
-    w.wall(from,wall,between,wall,{gap:[doors[a],1.12]});w.wall(between,wall,to,wall,{gap:[doors[b],1.12]});w.wall(between,north,between,back);
+    w.wall(from,wall,between,wall,{gap:[doors[a],1.12],kind:'wood'});w.wall(between,wall,to,wall,{gap:[doors[b],1.12],kind:'wood'});w.wall(between,north,between,back);
     const signs=signage(w);signs.room(a,doors[a],front,0,{side:.93});signs.room(b,doors[b],front,0,{side:-.93});signs.done();
-    leaf(w,doors[a]+.54,back-.02,H+.04,a==='02'?0x5a6470:undefined);leaf(w,doors[b]-.54,back-.02,H-.04,b==='05'?0x8a7a4b:undefined);
   };
   addWing(zone,{id:'1f_clinics',name:'門診診間',rect:[west,north,middle+.01,south],shared:['south'],free:['east'],point:[11,1.7,-10],dado:0x3f625b,casing:0x4a3b2c,
     cells:[[4.4,-11.5,14.1,-8.1],[4.4,-16,9.3,-11.5],[9.3,-16,14.1,-11.5]],
@@ -204,19 +203,18 @@ export function upperClinics(zone){
       for(const z of walls.slice(0,2))w.wall(west,z,-16.11,z);
       place(201,1.03);place(202,-1.03);place(203,1.03);
       // 201 家庭醫學科
-      leaf(w,-16.15,rooms[201]-.63,P+.04);nightWindow(w,1.75,3);
+      nightWindow(w,1.75,3);
       desk(w,-21.44,2.05,H,1);w.put('clinic-couch-green',D.couch(0x3f5a52),-18.75,3.0,P,{pad:0});w.put('clinic-scale',D.heightScale,-21.35,-.62,.35);
       wallBasin(w,-17.7,-1.02,0);w.put('clinic-bins',D.bins,-18.55,-.80,0);w.put('cabinet-glass-4',s=>K.cabinetGlass(s,4),-19.85,-.76);
       w.paper(ask(),.60,.80,-20.75,1.66,3.375,P,{name:'WingPaper_Ask'});
       // 202 眼科: read from the yellow line by the door, the chart hangs at the far wall
-      leaf(w,-16.15,rooms[202]+.63,P-.04);
       w.put('clinic-chart',D.chartBox(),west+.05,-3.35,H,{y:1.80,solid:false,name:'Wing_ChartBox'});w.paper(eyeChart(260,460,[62,42,30,22,16,12,9]),.56,.99,west+.104,1.80,-3.35,H,{glow:true,name:'Wing_EyeChart'}).material.color.setHex(0xb9b49e);
       w.put('five-metres',s=>{s.of('plain');s.box(0,.004,0,.06,.004,1.5,0xb0913c);s.of();},-16.95,-3.35,0,{solid:false,name:'Wing_FiveMetres_floor'});
       w.put('clinic-slit',D.slitLamp,-19.9,-4.62,-H);w.put('patient-stool-blue',D.patientStool(0x44606a),-20.72,-4.62,0,loose);w.put('patient-stool',D.patientStool(),-19.12,-4.50,0,loose);
       desk(w,-21.44,-1.98,H,3,0);w.put('clinic-lenses',D.lensCase,-19.2,-1.42,0);w.put('cabinet-glass-7',s=>K.cabinetGlass(s,7),-17.85,-1.46);
       plant(w,'money',2,-21.5,-5.1,0,[.3,.5,.3,.3],.9);
       // 203 耳鼻喉科
-      leaf(w,-16.15,rooms[203]-.63,P+.04,0x5a6470);nightWindow(w,-7.85,5);
+      nightWindow(w,-7.85,5);
       w.put('clinic-ent-chair',D.entChair,-19.35,-8.35,H-.35);w.put('clinic-ent-unit',D.entUnit,-19.55,-9.72,0,{data:thing('FORK_203','敲一下盤子上的音叉','fork')});w.put('patient-stool-blue',D.patientStool(0x44606a),-18.35,-8.75,0,loose);
       desk(w,-21.44,-6.55,H,3,0);w.put('cabinet-glass-7',s=>K.cabinetGlass(s,7),-19.6,-5.96,P);w.put('clinic-ear-table',s=>K.steelTable(s,.8,.45,.80),-21.05,-9.72);w.put('clinic-ear',D.earModel,-21.05,-9.72,.25,{y:.80,solid:false});
       wallBasin(w,-17.9,-5.68,P);w.put('clinic-bins',D.bins,-17.1,-9.72);lightBox(w,'VIEWER_203',-17.9,1.62,-10.02,0);
@@ -226,7 +224,7 @@ export function upperClinics(zone){
     lamps:[{x:-19.2,z:-12.3,color:0xcfe0dc,power:12,reach:6.6}],borrow:['2f_critical'],tubes:[[-19,-12.3]],
     furnish(w){
       const signs=signage(w);signs.room('205',x+.11,rooms[205],H,{side:-1.03});
-      leaf(w,-16.15,rooms[205]+.63,P-.04,0x5a6470);nightWindow(w,-12.3,7);
+      nightWindow(w,-12.3,7);
       w.put('clinic-dental',D.dentalChair,-19.35,-12.35,H,{data:thing('CHAIR_205','踩一下治療椅的踏板','chair')});w.put('patient-stool-dent',D.patientStool(0x47645f),-20.35,-13.28,0,loose);w.put('clinic-casts',D.casts,-19.2,-14.16);
       w.put('cabinet-glass-2',s=>K.cabinetGlass(s,2),-20.75,-14.12);desk(w,-21.44,-10.95,H,1,0);wallBasin(w,-18.2,-10.18,P);w.put('clinic-bins',D.bins,-17.35,-10.42,P);w.put('trolley',K.trolley,-17.75,-14.05,0);
       signs.done();

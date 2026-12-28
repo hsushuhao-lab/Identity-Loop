@@ -66,7 +66,7 @@ export const MEMORY_SEQUENCES=Object.freeze({
     ])
   }),
   M4_SECOND_DUTY_NOTE:Object.freeze({
-    id:'M4_SECOND_DUTY_NOTE',mode:'ALBUM',title:'未送達的便條｜第二院區值班室',source:'第二院區 2F 醫師值班室',
+    id:'M4_SECOND_DUTY_NOTE',mode:'ALBUM',title:'未送達的便條｜第二院區值班室',source:'第二院區 5F 醫師值班室',
     frames:Object.freeze([
       F('1998.10.12 00:50','寫字','周啟文伏在桌邊急促寫便條。','紙上第一行是「守恆」。',['周啟文'],'duty'),
       F('00:51','等待','張守恆背對鏡頭看向天橋，手邊放著黑咖啡。','他似乎沒有拿到那張紙。',['張守恆'],'duty'),

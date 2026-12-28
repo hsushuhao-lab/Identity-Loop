@@ -14,7 +14,8 @@ export function sign(parent,title,sub,w,x,y,z,yaw=0){
  });
  return face(parent,map,w,w*124/512,x,y,z,yaw);
 }
-function fridge(s){
+/** For drugs that have to be kept cool: this one, and the one upstairs in the other house (Dispensary.js). */
+export function drugFridge(s){
  s.rounded(0,1.01,0,1.2,2.02,.79,.045,green);
  s.rounded(0,1.30,.401,1.10,1.27,.076,.025,ivory);
  s.box(0,1.35,.441,.89,.94,.02,ink);
@@ -89,7 +90,7 @@ export function buildWardArchive(zone,walls){
  const root=new Group();root.name='OldWard4B';g.add(root);
  for(const [id,build,x,z,yaw,w,d,h,title,sub] of [
    ['phone',phone,7.02,2.43,0,1.42,.66,2.24,'家屬電話','撥 0 轉總機'],
-   ['cooler',fridge,21.0,-.40,-Math.PI/2,1.21,1,2.28,'藥品冰箱','停用']
+   ['cooler',drugFridge,21.0,-.40,-Math.PI/2,1.21,1,2.28,'藥品冰箱','停用']
  ]){
    const prop=addModel(root,'old4b-'+id,build);
    prop.position.set(x,0,z);prop.rotation.y=yaw;

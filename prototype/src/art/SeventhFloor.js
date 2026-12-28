@@ -14,7 +14,7 @@ import {basin,bins,screen} from './ClinicKit.js';
 import {linens} from './FinishPieces.js';
 import {wheelchair} from './FinishPieces.js';
 import {register} from './IcuKit.js';
-import {sky} from './ActivityRooms.js';
+import {openNight} from './SiteView.js';
 import {BED_SIGNS,UPPER_TEXT} from '../story/UpperFloors.js';
 import {ALL,board,hang,loose,nightPane,on,paneFrame,plate,read,stand,whiteboard} from './UpperParts.js';
 import {dutyRoom,guestRoom,vegetableGarden} from './SeventhRooms.js';
@@ -182,7 +182,7 @@ export function seventhFloor(zone){
 
   // ---- east: garden, activity room ------------------------------------------------------------------------------------
   // Garden first, then the vegetables, as far as the building goes.
-  addWing(zone,{id:'7f_terrace',name:'露台花園',rect:[7.11,-8.18,31.4,-.11],shared:['north','south','west'],parent:'7f_day',through:[[7,-15.9,31.5,-8.2],[8.4,.1,31.5,10.7]],parapet:['east'],sky:sky(),dado:null,casing:DOOR,
+  addWing(zone,{id:'7f_terrace',name:'露台花園',rect:[7.11,-8.18,31.4,-.11],shared:['north','south','west'],parent:'7f_day',through:[[7,-15.9,31.5,-8.2],[8.4,.1,31.5,10.7]],parapet:['east'],sky:openNight('first_campus_7f'),dado:null,casing:DOOR,
     openings:[{axis:'z',at:7,center:-5.0,width:1.5},{axis:'x',at:0,center:10.3,width:1.5,sign:{title:'露台花園',width:1.5}}],sign:{title:'露台花園',width:1.5},point:[8.4,1.7,-5],
     lamps:[{x:9.0,z:-4.6,y:2.4,color:0xb8cfe0,power:12,reach:9.5},{x:25.2,z:-6.2,y:2.3,color:0xffdca0,power:13,reach:10}],borrow:['7f_702','7f_bath'],cells:[[7,-8.3,14.6,0],[14.6,-8.3,22,0],[22,-8.3,31.6,0]],
     furnish(w){

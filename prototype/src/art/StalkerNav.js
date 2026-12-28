@@ -56,7 +56,9 @@ class MinHeap{
 
 export class StalkerNav{
   /** berth: distances to keep from things where there is room to, as [[metres, how much longer a way may be for it]]. */
-  constructor({colliders=[],groundAt=()=>0,cell=.25,radius=.28,floorY=0,bodyMin=.15,bodyMax=1.8,berth=null}={}){
+  constructor({colliders=[],groundAt=()=>0,cell=.25,radius=.28,floorY=0,bodyMin=.15,bodyMax=1.8,berth=null,opens=false}={}){
+    // opens: a shut door that yields (RoomDoor.js) is on the way, not in the way.
+    this.opens=opens;
     this.berth=berth?.length?[...berth].sort((a,b)=>a[0]-b[0]):null;this.tightness=new Map();
     this.colliders=colliders;
     this.groundAt=groundAt;
@@ -122,8 +124,20 @@ export class StalkerNav{
     const y=this.floorY;
     this._body.min.set(x-radius,y+this.bodyMin,z-radius);
     this._body.max.set(x+radius,y+this.bodyMax,z+radius);
-    for(const box of this.colliders)if(box?.isBox3&&!box.isEmpty()&&box.intersectsBox(this._body))return true;
+    for(const box of this.colliders)if(box?.isBox3&&!box.isEmpty()&&!(this.opens&&box.yields)&&box.intersectsBox(this._body))return true;
     return false;
+  }
+
+  /** The shut door between two points a step apart, which has to be opened first. */
+  doorBetween(a,b){
+    if(!this.opens)return null;
+    const y=this.floorY+1,r=.12;
+    for(const box of this.colliders){
+      if(!box?.yields||box.isEmpty()||y>box.max.y)continue;
+      const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.1));
+      for(let i=0;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(x>box.min.x-r&&x<box.max.x+r&&z>box.min.z-r&&z<box.max.z+r)return box;}
+    }
+    return null;
   }
 
   canStand(x,z){

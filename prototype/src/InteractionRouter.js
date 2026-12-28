@@ -454,6 +454,15 @@ export function installInteractions(runtime,events) {
       if(door?.toggle(controller.position))soundManager.playDoorLockClack();
       return;
     }
+    if(interactable.type==='room_door'){
+      const door=worldRouter.activeZoneInstance?.roomDoors?.[interactable.doorId];
+      if(!door)return;
+      if(door.fixed){soundManager.playRoomDoor(door.kind,'locked');uiManager.showSubtitle('值班醫師',door.fixed,2800);}
+      else if(door.toggle(controller.position))soundManager.playRoomDoor(door.kind,door.closed?'shut':'open');
+      else uiManager.showSubtitle('值班醫師','「我站在門口，關不起來。」',2000);
+      controller.onHoverChange(controller.currentInteractable);
+      return;
+    }
     if (interactable.type === 'access_door') {
       const door=worldRouter.activeZoneInstance.accessDoors?.[interactable.doorId];
       if(!door)return;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
+import {SITE,STAND,ground} from './SiteView.js';
 
-// All distances are world metres. Trunks start at the same level as the
-// courtyard. A moving observer can see between boughs and behind the cables.
+// All distances are world metres. Trunks start on the ground as it lies there (SiteView.js). A moving observer can see between boughs and behind the cables.
 export function verge(which) {
   const vertices=[],colors=[],uvs=[];
   const v=(...xyz)=>new THREE.Vector3(...xyz);
@@ -33,9 +33,11 @@ export function verge(which) {
     }
   }
   const bark=0x283233,iron=0x303e42;
+  // Where the yard, the bank or the slope is under this place, in the measures of the floor.
+  const soil=(x,z)=>which==='ground'?-12:which==='bridge'?ground(x,z):SITE.yard-STAND[which==='office'?'first_campus_3f':'first_campus_8f'][1];
   // Irregular banks of rock and reeds break the waterline at each foothold.
   function footing(x,z,r){
-    const wet=which==='bridge'||which==='office',level=wet?-5.4:-11.96;
+    const wet=which!=='ground',level=soil(x,z)+.04;
     const peak=v(x,level+(wet?.62:.17),z);
     let last;
     for(let i=0;i<=22;i++){
@@ -53,8 +55,8 @@ export function verge(which) {
   }
   function pine(x,z,top,width){
     footing(x,z,which==='ground'?1.14:2.8);
-    const h=top+12;
-    let trunk=v(x,-12,z);
+    const low=soil(x,z),h=top-low;
+    let trunk=v(x,low,z);
     for(let i=0;i<12;i++){
       const node=v(x+Math.sin(i*.48)*.16,top-(11-i)*h/12,z+Math.sin(i*.47)*.18);
       rod(trunk,node,.19-i*.014,.175-i*.014,bark);
@@ -88,7 +90,7 @@ export function verge(which) {
     let previous;
     for(const [x,z,top] of points){
       if(which==='office'||which==='bridge')footing(x,z,2.15);
-      rod(v(x,-12,z),v(x,top,z),.174,.094,0x667472,8);
+      rod(v(x,soil(x,z),z),v(x,top,z),.174,.094,0x667472,8);
       rod(v(x,top-.24,z-.81),v(x,top-.24,z+.81),.066,.066,iron,4);
       for(const side of [-1,1]){
         const a=v(x,top-.21,z+side*.63),b=v(x,top+.05,z+side*.63);
@@ -116,16 +118,17 @@ export function verge(which) {
     // runs behind it. Two small pines stand in the yard before the windows, the others beyond the building.
     line([[-9,-24.6,2.6],[8.6,-23.4,2.8],[27,-22,2.3]]);
     for(const [x,z,h,wide] of [[3.2,-6.1,3.3,1.5],[10.4,-6.0,3.5,1.5],[-5.4,-25.5,1.65,2.6],[14,-26,2.26,2.6],[26.4,-14,4,2.6]])pine(x,z,h,wide);
+  }else if(which==='gallery'){
+    // On the eighth floor the garden reaches out to z 14.2 as far as x 20.4, and the gallery to the north outer wall: masts
+    // and trunks stand behind them, on the bank. From there the lines go over the water to the slope by the second house.
+    line([[-3,18,2.7],[16,17.4,2.85],[74,20.5,3.2]]);line([[8,-23,2.7],[18.6,-22,2.6],[74.5,-31,3]]);
+    for(const [x,z,h] of [[4.9,18.6,1.6],[10,21,1.9],[17.6,-23.5,1.5],[5.6,-24,1.2],[13,19,1.4]])pine(x,z,h,2.9);
   }else{
-    // On the eighth floor the garden reaches out to z 14.2 as far as x 20.4: wires and trunks stand behind it.
-    const roof=which==='gallery';line([[-3,roof?18:9,2.7],[16,roof?17.4:8.5,2.85],[34.7,roof?14:10,2.37],[51,9,2.8],[68,11,2.2]]);
-    // On the eighth floor the gallery stands where the first of these poles would be, and the passage to the bridge
-    // where the others would: they stand beyond the outer wall.
-    line([...(roof?[]:[[-8,-10,2.1]]),[8,roof?-23:-9,2.7],[26,roof?-22:-12,2.5],[40.8,roof?-19:-10,2.36],[53.7,-8.9,2.9]]);
-    for(const [x,z,h] of [[roof?4.9:2.8,roof?18.6:8,roof?1.6:3.9],[10,roof?21:15,1.9],[17.6,roof?-23.5:-8,roof?1.5:3.6],[5.6,roof?-24:-11,roof?1.2:2.42],[13,roof?19:6.7,roof?1.4:3.4],
-      [23,9,4],[29,-7.9,3.4],[36,13,2.5],[43.7,-9,3.8],[47,7.6,2.6],[56,13,3.6],[51,-15,1.7]]){
-      if(which==='bridge'||x<23)pine(x,z,h,2.9);
-    }
+    // The bridge: under it there is water. A mast on the roof of the first house, one on the slope before the second, and
+    // between them the wires, beside the windows all the way. Trees only where there is ground: none on the way one looks
+    // from the sight on the handrail to the ward across the lake.
+    line([[-3,-9.5,2.9],[49.6,-10.4,2.8]]);line([[-3,9.6,2.7],[50.6,9.2,2.8],[57.2,16.6,3.4]]);
+    for(const [x,z,h,wide] of [[47.4,-15.5,-6.5,2.6],[48.8,-25,-3,3],[58.0,-25.5,3.4,2.9],[46.6,7.4,-7.5,2.4],[49.4,14,-3.4,2.8],[54.6,19.5,2.2,2.9],[52.2,27,.4,3],[57.4,24,4.6,2.8]])pine(x,z,h,wide);
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
@@ -179,7 +182,6 @@ export function windowDepth(root,which){
     edge.name='Reservoir service line and pines';
     edge.raycast=()=>{};
     root.add(edge);
-    if(which==='bridge'||which==='office')addWater(root,which==='bridge');
     tintVerge(root,root.userData.exteriorPhase);
   }));
 }
@@ -189,44 +191,5 @@ export function tintVerge(root,phase){
   const factor=phase==='DEEP_NIGHT'?.33:phase==='DAWN'?.96:.81;
   for(const child of root.children){
     if(child.name==='Reservoir service line and pines')child.material.color.setScalar(factor);
-    if(child.name==='Near water')child.material.uniforms.light.value=factor;
   }
-}
-
-function addWater(root,bridge){
-  const material=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,
-    uniforms:{seconds:{value:0},light:{value:1}},
-    vertexShader:`
-      varying vec3 point;
-      void main(){
-        vec4 p=modelMatrix*vec4(position,1.);
-        point=p.xyz;
-        gl_Position=projectionMatrix*viewMatrix*p;
-      }`,
-    fragmentShader:`
-      varying vec3 point;
-      uniform float seconds,light;
-      void main(){
-        vec2 p=point.xz;
-        float distanceToBank=abs(p.y);
-        float fade=1.-smoothstep(15.,26.,distanceToBank);
-        vec3 eye=normalize(cameraPosition-point);
-        float a=sin(17.*p.y+sin(2.*p.x+seconds*.37)*1.4+seconds*.92);
-        float b=sin(27.*p.y+3.*sin(1.5*p.x+1.3*p.y)+seconds*.63);
-        float spec=pow(max(0.,.55*a+.45*b),6.);
-        vec3 col=mix(vec3(.008,.021,.019),vec3(.058,.094,.089),pow(1.-eye.y,2.));
-        col+=vec3(.16,.2,.195)*spec*(.28+.24*sin(p.x*2.+p.y));
-        gl_FragColor=vec4(col*light,fade);
-        #include <colorspace_fragment>
-      }`
-  });
-  const water=new THREE.Mesh(new THREE.PlaneGeometry(bridge?130:68,bridge?54:27),material);
-  water.name='Near water';water.rotation.x=-Math.PI/2;
-  water.renderOrder=-1;
-  water.position.set(bridge?30:6,-5.4,bridge?0:-13.5);
-  water.raycast=()=>{};
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    water.onBeforeRender=()=>{material.uniforms.seconds.value=performance.now()*.001;};
-  root.add(water);
 }

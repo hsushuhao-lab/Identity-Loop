@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
 import {written,pen} from './FittedPieces.js';
 import * as K from './WingKit.js';
+import {nightGlass} from './SiteView.js';
 import {FIND_BY_ID} from '../story/UpperFloors.js';
 
 const {words}=K;
@@ -23,7 +24,7 @@ export const whiteboard=(title,rows,ink)=>written(900,560,(c,w,h)=>{
   rows.forEach(([a,b,off],i)=>{const y=142+i*46;pen(c,a,40,y,30,'#2b3a4a');pen(c,b,170,y,30,off?'#8d3b30':'#26332d');if(off==='cut'){c.strokeStyle='#8d3b30';c.lineWidth=4;c.beginPath();c.moveTo(36,y-10);c.lineTo(w-60,y-16);c.stroke();}c.strokeStyle='rgba(60,72,68,.28)';c.lineWidth=2;c.beginPath();c.moveTo(30,y+13);c.lineTo(w-30,y+13);c.stroke();});
 });
 /** The night behind a window that is not one. */
-export const nightPane=seed=>words(512,340,c=>{const g=c.createLinearGradient(0,0,0,340);g?.addColorStop?.(0,'#0b1722');g?.addColorStop?.(1,'#1d3540');c.fillStyle=g||'#12232d';c.fillRect(0,0,512,340);for(let i=0;i<40;i++){c.fillStyle='#b9cfd066';c.fillRect(i*97%512,(i*53+seed*29)%180,2,2);}c.fillStyle='#0a1619';c.beginPath();c.moveTo(0,340);for(let x=0;x<=512;x+=8)c.lineTo(x,232+20*Math.sin(x*.017+seed)+9*Math.sin(x*.05+seed*2));c.lineTo(512,340);c.fill();c.fillStyle='#0c1417';c.fillRect(250,0,12,340);});
+export const nightPane=()=>nightGlass();
 /** Furniture in the corridor: no room of its own to stand in. */
 export function stand(zone,kind,build,x,z,yaw=0,{y=0,solid=true,data,name}={}){
   const model=addModel(zone.zoneGroup,'upper-'+kind,build);model.name=name||'Upper_'+kind;model.position.set(x,y,z);model.rotation.y=yaw;model.updateWorldMatrix(true,false);

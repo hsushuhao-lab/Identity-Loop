@@ -13,19 +13,20 @@ const clinicalSurfaces = ['plaster', 'vinyl', 'terrazzo', 'wood'];
 const clinicalFurniture = ['officeChair', 'storageCabinet', 'workDesk', 'printer', 'bench'];
 const exteriorModels = ['campusTree'];
 const indoor = models => ({ essential: { models, surfaces: clinicalSurfaces }, optional: { models: [], surfaces: [] } });
-const withExterior = models => ({ essential: { models, surfaces: clinicalSurfaces }, optional: { models: exteriorModels, surfaces: ['ground', 'asphalt'] } });
+// Only the two floors at the level of the yard have trees and gravel before the windows.
+const withYard = models => ({ essential: { models, surfaces: clinicalSurfaces }, optional: { models: exteriorModels, surfaces: ['ground', 'asphalt'] } });
 
 export const zoneAssetManifest = Object.freeze({
-  first_campus_3f: withExterior(clinicalFurniture),
+  first_campus_3f: indoor(clinicalFurniture),
   first_campus_4f: indoor([...clinicalFurniture, 'hospitalBed']),
   ward_service_annex:indoor(['workDesk','storageCabinet']),
-  first_campus_2f: withExterior([...clinicalFurniture, 'hospitalBed']),
-  first_campus_1f: withExterior(clinicalFurniture),
+  first_campus_2f: withYard([...clinicalFurniture, 'hospitalBed']),
+  first_campus_1f: withYard(clinicalFurniture),
   first_campus_5f: indoor([]),
   first_campus_7f: indoor([]),
-  first_campus_8f: withExterior([]),
-  // Skybridge scenery uses procedural distant silhouettes; campusTree is not on the entry path.
-  skybridge: { essential: { models: [], surfaces: clinicalSurfaces }, optional: { models: [], surfaces: ['ground', 'asphalt'] } },
+  first_campus_8f: indoor([]),
+  // What is seen from the bridge is built from the plan of the site (SiteView.js) and waits for nothing.
+  skybridge: indoor([]),
   second_campus_1f: { essential: { models: clinicalFurniture, surfaces: clinicalSurfaces }, optional: { models: [], surfaces: ['ground', 'asphalt'] } },
   second_campus_2f: indoor([...clinicalFurniture, 'hospitalBed']),
   second_campus_4f_story: indoor([...clinicalFurniture, 'hospitalBed']),

@@ -8,6 +8,7 @@ import * as K from './WingKit.js';
 import * as A from './ActivityKit.js';
 import {GARDEN,furnishGarden} from './RoofGarden.js';
 import {pen,written,aged} from './FittedPieces.js';
+import {nightGlass,openNight} from './SiteView.js';
 
 const H=Math.PI/2,P=Math.PI,{words,printed}=K,loose={solid:false};
 const row=(n,tone)=>s=>K.seatRow(s,n,tone);
@@ -15,11 +16,7 @@ const board=(title,sub,ink='#284640')=>words(420,200,c=>{
   c.fillStyle=ink;c.fillRect(0,0,420,74);c.fillStyle='#efe6cb';c.font='bold 36px sans-serif';c.fillText(title,22,51,380);
   c.fillStyle='#3a3a30';c.font='27px sans-serif';sub.split('\n').forEach((line,i)=>c.fillText(line,22,118+i*42,380));
 });
-const nightPane=seed=>printed(512,220,c=>{
-  const g=c.createLinearGradient(0,0,0,220);g?.addColorStop?.(0,'#0b1722');g?.addColorStop?.(1,'#1d3540');c.fillStyle=g||'#12232d';c.fillRect(0,0,512,220);
-  for(let i=0;i<34;i++){c.fillStyle='#b9cfd055';c.fillRect(i*97%512,(i*53+seed*29)%120,2,2);}
-  c.fillStyle='#0a1619';c.beginPath();c.moveTo(0,220);for(let x=0;x<=512;x+=8)c.lineTo(x,150+20*Math.sin(x*.017+seed)+9*Math.sin(x*.05+seed*2));c.lineTo(512,220);c.fill();
-});
+const nightPane=()=>nightGlass();
 
 // ---- first campus, ground floor: the kitchen behind the canteen ---------------------------------------
 export function kitchen(zone){
@@ -92,36 +89,13 @@ export function therapyRooms(zone){
 }
 
 // ---- first campus, eighth floor: out from the lift hall ------------------------------------------------------
-let night;
-export const sky=()=>night??=Object.assign(printed(2048,1024,c=>{
-  // y 0 is overhead, 709 the horizon, 1024 forty degrees below it.
-  const g=c.createLinearGradient(0,0,0,1024),stop=(k,t)=>g?.addColorStop?.(k,t);stop(0,'#0a131f');stop(.45,'#132334');stop(.66,'#24404e');stop(.70,'#1a2f39');stop(1,'#0a1316');c.fillStyle=g||'#122330';c.fillRect(0,0,2048,1024);
-  for(let i=0;i<900;i++){const e=Math.asin(((i*47)%900)/900),y=709-e*451,x=(i*761+i*i*13)%2048,r=(i%43===0?2.2:i%7===0?1.4:.85),wide=Math.min(6,1/Math.max(.16,Math.cos(e)));c.fillStyle=['#dfe8e6','#c9d7e2','#f0dcb4'][i%3];c.globalAlpha=(.28+.6*((i*17)%10)/10)*Math.min(1,(709-y)/90);c.beginPath();c.ellipse(x,y,r*wide,r,0,0,7);c.fill();}
-  c.globalAlpha=.05;c.fillStyle='#cfe0ea';for(let i=0;i<90;i++){c.beginPath();c.ellipse(500+i*9,250+i*3+22*Math.sin(i*.7),46,15+7*Math.sin(i*1.9),.3,0,7);c.fill();}
-  // A thin moon over the reservoir, its light on the haze
-  c.globalAlpha=1;const m=c.createRadialGradient(1330,470,6,1330,470,120);m?.addColorStop?.(0,'rgba(214,222,206,.30)');m?.addColorStop?.(1,'rgba(214,222,206,0)');c.fillStyle=m||'rgba(214,222,206,.05)';c.fillRect(1200,340,260,260);
-  c.fillStyle='#ece5c8';c.beginPath();c.moveTo(1330,455);c.arc(1330,470,15,-Math.PI/2,Math.PI/2);c.quadraticCurveTo(1343,470,1330,455);c.fill();
-  // Ridges all the way round, the town at their foot, single lamps along a road
-  for(const [y,h,tone,k] of [[668,30,'#162c35',1],[692,20,'#0f2027',2],[722,12,'#0a1619',3]]){c.fillStyle=tone;c.beginPath();c.moveTo(0,1024);for(let x=0;x<=2048;x+=8){const a=x/2048*Math.PI*2;c.lineTo(x,y-h*(.5*Math.sin(a*3+k)+.35*Math.sin(a*7+k*2)+.18*Math.sin(a*17+k)+.07*Math.sin(a*61)));}c.lineTo(2048,1024);c.fill();}
-  for(let i=0;i<260;i++){const x=(i*127+i*i*3)%2048,dense=.5+.5*Math.sin(x/2048*Math.PI*4+1);if((i*7)%10/10>dense)continue;c.fillStyle=i%6?'#e3a95a':'#d6e2d8';c.globalAlpha=.35+.06*(i%9);c.fillRect(x,714+(i*29)%44,2.2,1.8);}
-  for(let i=0;i<34;i++){c.fillStyle='#f0c070';c.globalAlpha=.7;c.fillRect(900+i*21,742+18*Math.sin(i*.35),2.6,2.4);}c.globalAlpha=1;
-  otherHouse(c);
-}),{userData:{sharedAsset:true},wrapS:THREE.RepeatWrapping});
-/** East, a quarter of the way round: the second campus, five storeys on the hillside, nearly all of it dark. */
-function otherHouse(c){
-  const x=424,w=176,storey=26,ground=735,top=ground-storey*5;
-  c.fillStyle='#0b161a';c.beginPath();c.moveTo(x-60,ground+16);c.lineTo(x-20,ground-4);c.lineTo(x+w+30,ground-4);c.lineTo(x+w+90,ground+22);c.fill();
-  c.fillStyle='#101d22';c.fillRect(x,top,w,storey*5+6);c.fillStyle='#16262c';c.fillRect(x+118,top-storey*.8,40,storey*.8);c.fillStyle='#1f3239';c.fillRect(x-3,top-3,w+6,4);
-  for(let r=0;r<5;r++)for(let i=0;i<13;i++){const lit=i===6?'#5f8574':r===0&&(i===3||i===4)?'#e0b061':r===3&&i===10?'#9a8a58':null;c.fillStyle=lit||(((i*7+r*5)%9)<2?'#1d3037':'#0a1316');c.fillRect(x+8+i*12.8,top+7+r*storey,7.4,12);}
-  c.fillStyle='#d2472f';c.beginPath();c.arc(x+138,top-storey*.8-5,2.2,0,7);c.fill();
-}
 /** Drawn west of a hall, with its door to the east; it stands east of the lifts, left and right changed over. North of
     it, beyond the terrace of the floor below, runs the passage to the bridge; south of it is nothing but the parapet. What lies behind the pergola is the glasshouse
     (EighthRooms.js), under the same night. */
 export function roofGarden(zone){
   addWing(zone,{id:'8f_garden',name:'空中花園',mirror:true,shift:[25.62,1.19],rect:GARDEN.rect,horizon:[-60,-13.6,-16.22,13],mass:[[-15.1,-19.7,6.2,2.45]],
-    openings:[{axis:'z',at:-16,center:7.56,width:1.36},{axis:'z',at:-28.4,center:10.98,width:2.6}],free:['west'],through:[-3.1,3.5,20.6,14.4],parapet:['north','south'],sky:sky(),
-    sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,7.56],cells:[[-28.6,2.4,-22.3,13.2],[-22.3,2.4,-16,13.2]],lamps:GARDEN.lamps,furnish:w=>furnishGarden(w,sky())});
+    openings:[{axis:'z',at:-16,center:7.56,width:1.36},{axis:'z',at:-28.4,center:10.98,width:2.6}],free:['west'],through:[-3.1,3.5,20.6,14.4],parapet:['north','south'],sky:openNight('first_campus_8f'),
+    sign:{title:'空中花園',width:1.4},dado:null,point:[-17.6,1.7,7.56],cells:[[-28.6,2.4,-22.3,13.2],[-22.3,2.4,-16,13.2]],lamps:GARDEN.lamps,furnish:w=>furnishGarden(w,openNight('first_campus_8f'))});
 }
 
 // ---- second campus, ground floor: at the north end ----------------------------------------------------------

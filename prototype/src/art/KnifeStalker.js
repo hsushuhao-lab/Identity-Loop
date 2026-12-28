@@ -50,6 +50,9 @@ export const STALKER_TUNING=Object.freeze({
   chaseLimit:18,
   searchLimit:12,
   poundTime:4.2,
+  // An ordinary door that was shut in his face: how long it holds him the first time, and after that. Hunting nobody he just opens it.
+  forceTime:[3.6,2.4],
+  openTime:.55,
   lurkLimit:7,
   lurkSeen:1.2,
   glimpseLimit:10,
@@ -134,7 +137,7 @@ export class StalkerBrain{
     this.chaseTime=0;
     this.holds=0;
     this.tried=[];this.unwatched=0;this.turned=this.passing=false;this.planned=0;this.hurry=0;this.cornered=0;
-    this.windedSent=false;
+    this.windedSent=false;this.door=null;this.forced=0;
     this.noticeFor=mode==='pursuit'?this.tuning.closeNotice:this.tuning.noticeTime;
     this.waypoints=[];
     this.events=[];
@@ -194,6 +197,7 @@ export class StalkerBrain{
   walk(dt,speed){
     this.speed=0;
     if(!this.path||this.pathIndex>=this.path.points.length)return true;
+    if(this.atDoor(dt))return false;
     let budget=speed*dt;
     const start={x:this.position.x,z:this.position.z};
     while(budget>1e-5&&this.pathIndex<this.path.points.length){
@@ -215,6 +219,22 @@ export class StalkerBrain{
       this.heading+=THREE.MathUtils.clamp(wrap(want-this.heading),-7*dt,7*dt);
     }
     return !this.path||this.pathIndex>=this.path.points.length;
+  }
+
+  /** Stops in front of a door that is shut on his way, and gets it open. True while he is at it. */
+  atDoor(dt){
+    const next=this.path.points[this.pathIndex],left=distance(this.position,next),k=left>.01?Math.min(1,.62/left):0;
+    let box=this.nav.doorBetween?.(this.position,{x:this.position.x+(next.x-this.position.x)*k,z:this.position.z+(next.z-this.position.z)*k});
+    // The next corner of his way may lie in the doorway itself.
+    if(!box&&left<.62&&this.path.points[this.pathIndex+1])box=this.nav.doorBetween?.(this.position,this.path.points[this.pathIndex+1]);
+    if(box&&left<.62&&!(this.position.x>box.min.x-.62&&this.position.x<box.max.x+.62&&this.position.z>box.min.z-.62&&this.position.z<box.max.z+.62))box=null;
+    if(!box){this.door=null;return false;}
+    if(this.door!==box){this.door=box;this.doorFor=0;this.knocks=0;if(this.state==='chase')this.emit('blocked',{door:true});}
+    this.doorFor+=dt;this.face({x:(box.min.x+box.max.x)/2,z:(box.min.z+box.max.z)/2},dt,8);
+    const hunts=this.state==='chase',held=this.tuning.forceTime||[3.6],long=hunts?held[Math.min(this.forced||0,held.length-1)]:this.tuning.openTime??.55;
+    if(hunts&&Math.floor(this.doorFor/1.15)>=this.knocks&&this.doorFor<long-.2){this.knocks++;this.emit('pound',{beat:this.knocks});}
+    if(this.doorFor>=long){if(hunts)this.forced=(this.forced||0)+1;this.door=null;this.emit('opens',{box,forced:hunts});}
+    return true;
   }
 
   route(target,force=false){
