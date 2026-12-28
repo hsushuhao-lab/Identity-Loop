@@ -120,7 +120,7 @@ Godot 4 可作單執行緒 Web 備選，需評估 Compatibility 渲染與腳本�
 
 - 資料判定覆蓋 64 個路線位置、每節恢復、16 種「實際身分 × 選擇姓名」、錯選、延後、重複提交、四個好結局和 M10。先用 `npm run test:identity` 固定結果，再於候選引擎跑相同輸入與預期輸出。
 - 實際操作覆蓋照片、文件、兩聯紙、316 回電、醫囑、B-Panel、天橋、輪椅及側邊站位。沿用 [護理站支撐檢查](../prototype/scripts/test-station-prop-support.mjs)、[手機導航](../prototype/scripts/test-mobile-navigation-browser.mjs) 和 [關卡巡查](../prototype/scripts/test-playable-walkthrough.mjs) 的案例。Unity 需重建依賴 Three.js 內部物件的測試入口。
-- 完整版候選從空進度出發，以鍵鼠和手機模擬各走完四條路線，共八次。只在起點固定身分，途中全靠遊戲內正常操作。章節跳轉測試、連續遊玩、真人初玩分開記錄。每個缺陷附版本、地點、身分、操作、預期、實際和修復後證據。[既有發布驗收規範](PLAYABLE_RELEASE_GATES.md)
+- 完整版候選從空進度出發，以鍵鼠和手機模擬各走完四條路線，共八次。只在起點固定身分，途中全靠遊戲內正常操作。章節跳轉測試、連續遊玩、真人初玩分開記錄。每個缺陷附版本、地點、身分、操作、預期、實際和修復後證據。
 
 ## 七、存檔、建置與回退
 

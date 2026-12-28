@@ -183,9 +183,8 @@ Identity-Loop/
 │   │   └── ui/                     # 對話、文件、相簿與選項
 │   ├── scripts/                    # 建置、瀏覽器與發布驗證
 │   └── test_*.js                   # 回歸與結構測試
-├── docs/                           # 設計規範、版本說明與歷史參照
+├── docs/                           # 劇本、設計規範與素材製作說明（含劇透）
 ├── .github/workflows/               # 部署與驗收
-├── DESIGN.md
 └── run-prototype.cmd
 ```
 
@@ -236,7 +235,7 @@ node scripts/test-first-duty-bathroom-browser.mjs qa-results/clinical-v2/first-b
 
 不要以過期 feature/fix 分支、舊建置檔、舊截圖或 UE5／Act 1 交班封包作為當前實作基底。需追溯舊資料時使用 Git 歷史，不要把舊封包還原進工作分支。
 
-測試產生的截圖、走查錄影、一次性比較資料與 QA 證據應存為 GitHub Actions artifacts，不回填到正式原始碼樹。`node_modules`、`dist` 與暫存修補檔也不應混入來源提交。較早的設計參考圖不是目前遊戲畫面的證明。
+測試產生的截圖、走查錄影、一次性比較資料與 QA 證據應存為 GitHub Actions artifacts，不回填到正式原始碼樹。`node_modules`、`dist` 與暫存修補檔也不應混入來源提交。已移除的舊文件與比較圖都在 Git 歷史裡。
 
 ### 仍保留的驗收限制
 

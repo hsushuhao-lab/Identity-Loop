@@ -2,9 +2,9 @@
 
 ## Authority
 
-The current authority is [`docs/20260925_v2_upgrade/README.md`](docs/20260925_v2_upgrade/README.md), including its fixed M1–M9 walkthrough, enclosed-world rules, V2 art direction, Annie identity, and screenshot/release gates. This file summarizes the presentation rules for implementation. Historical Act 1 and M1–M9 documents do not define current scope. In particular, old statements that Bed 33 or 6F were not implemented must never be used to remove current story content.
+What the game does is decided by `prototype/`. What it says is written in [`docs/narrative-v3/`](narrative-v3/shared.md); what must never be taken out is listed in [`keep.md`](narrative-v3/keep.md). This file holds the rules of presentation: materials, light, set dressing and the look of the interface. Older specifications were removed from the tree and remain in the Git history.
 
-The player is an on-call physician in a fictional Taiwanese psychiatric hospital. The fixed story moves from an ordinary shift through 409A/Bed 33, 21:17, 00:33, 316 identity evidence, the second campus, Annie and its two routes, elevator-only 6F, 02:17/B2, identity takeover, and the real 316 handoff. Preserve the established story; improve the production quality and horror progression around it.
+The player is on call for one night in a fictional Taiwanese hospital with two buildings and a bridge between them.
 
 ## Material and signage
 
@@ -14,7 +14,7 @@ Use Traditional Chinese system sans-serif with restrained English secondary text
 
 ## Spatial composition and set dressing
 
-The production world is indoor-only. The enclosed skybridge is the only inter-campus route in either direction. Hillside and ecology source modules can remain for historical geometry tests, but production routes, choices, tasks, and selectors must not lead outdoors. 6F is reachable only through the story elevator hijack and never appears as an ordinary floor or pre-event task.
+Play stays inside the two buildings, the enclosed bridge that is the only way between them, and the open terraces that belong to a floor (the roof garden, the terrace of the care home). There is no way out into the hills.
 
 Build believable room shells, door frames, baseboards, wall rails, ceiling grids, notices, and furniture silhouettes before small props. Dress work areas with plausible whiteboards, acrylic notices, logbooks, binders, pens, tissues, lamps, phones, printers, carts, and clinical supplies. Every prop must rest on a surface or a mount. Keep door swings, desk/chair pullout, and patient circulation clear. Put the 4F duty desk, chair, and extension phone beside the bed; maintain at least 0.8m of clear circulation. Fix geometry and camera defects directly; never hide them with fog, darkness, or props.
 
@@ -39,7 +39,7 @@ Use bounded local lights and stable exposure. Keep material detail visible in hi
 
 Keep the existing HUD and HIS implementation tokens unless a concrete V2 readability issue requires a targeted change: HUD background `rgba(24,31,28,.65)`, text `#f3f1e9`, sage `#b4c7b8`, border `#658b76`; 12px body/14px location, 8px/12px padding, 16px screen margin, 288px task width. HIS title `#355342`, header `#e1e8e3`, table heading `#cfdbd3`, 13px operational type, 2px corners. Small-screen HIS scrolls while keeping its footer accessible.
 
-Production labels contain no debug/milestone metadata. Screenshot timeouts, missing files, browser errors, and off-frame QA anchors are hard failures. Follow `docs/20260925_v2_upgrade/QA_V2.md` for the exact local/public screenshot and release contract; state-machine tests alone cannot establish visual acceptance.
+Production labels contain no debug/milestone metadata. Screenshot timeouts, missing files, browser errors, and off-frame QA anchors are hard failures. The list of checks before a release is `.github/workflows/deploy-pages.yml`.
 
 ## Identy Loop V2 extension
 

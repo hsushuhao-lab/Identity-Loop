@@ -11,7 +11,7 @@ Asset directory: `prototype/public/assets/identity-v03/` (served as `public/asse
 | `history-group.png` | `history_group_1998`: 8F historical corridor group photo | PNG / 1536 × 1024 | 2,242,061 | `e10b816c73a8d9cc3b353cce63b6ebffe6dcb3a1be2c8f904c3a55562b9843b3` |
 | `history-reflection.png` | `guard_reflection_1998`: first-campus 1F equipment/guard reflection photo | PNG / 1536 × 1024 | 2,299,519 | `d6d9487759668ed17f5e00d7307673f2d7e74c46b786775478288a387cf71eff` |
 
-[IdentityRouteScenes.js](../../prototype/src/story/IdentityRouteScenes.js) assigns the photo IDs to the opening group-photo beat and later reflection-photo beat. [IdentityRouteDirector.js](../../prototype/src/story/IdentityRouteDirector.js) maps them to the filenames above and prefixes runtime URLs with `import.meta.env.BASE_URL`. The same files supply a scene texture and the inspected panel image.
+[IdentityRouteScenes.js](../prototype/src/story/IdentityRouteScenes.js) assigns the photo IDs to the opening group-photo beat and later reflection-photo beat. [IdentityRouteDirector.js](../prototype/src/story/IdentityRouteDirector.js) maps them to the filenames above and prefixes runtime URLs with `import.meta.env.BASE_URL`. The same files supply a scene texture and the inspected panel image.
 
 ## Anonymous visual contract
 
