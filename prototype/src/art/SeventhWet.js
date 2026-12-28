@@ -61,7 +61,7 @@ export function showerRoom(zone,mirror){
     furnish(w){
       // Five places along the wall, a curtain before each: tiles, a tray, a rail, a stool for whoever cannot stand.
       w.put('tiled-9',s=>E.tiledWall(s,9.2,2.0),-14.195,-16.95,H,loose);
-      stalls.forEach((z,i)=>{if(i)w.wall(-14.2,z,X,z,{tall:2.1,thick:.08});if(i>4)return;const mid=(z+stalls[i+1])/2;w.put('shower-place',showerPlace,-14.18,mid,H,loose);w.put('curtain-stall',s=>K.curtain(s,i===2?1.62:.62,1.76,0xa9b8b0),X+.02,mid,-H,loose);if(i!==3)w.put('shower-chair',E.showerChair,-13.35,mid+.35,H+.2*(i%3-1),loose);w.paper(...plate(String(i+1),.24,.12,INK),X+.075,2.30,mid,H,{name:'WingPaper'});});
+      stalls.forEach((z,i)=>{if(i)w.wall(-14.2,z,X,z,{tall:2.1,thick:.08});if(i>4)return;const mid=(z+stalls[i+1])/2;w.put('shower-place',showerPlace,-14.18,mid,H,loose);w.put('curtain-stall',s=>K.curtain(s,i===2?1.62:.62,1.76,0xa9b8b0),X+.02,mid,-H,loose);if(i!==3)w.put('shower-chair',E.showerChair,-13.35,mid+.35,H+.2*(i%3-1),loose);w.paper(...plate(String(i+1),.24,.12,INK),-14.172,2.12,mid,H,{name:'WingPaper'});});
       w.put('stall-rail',s=>{s.of('metal');s.box(0,2.24,0,9.25,.05,.05,chrome);s.of();},X,-16.975,H,loose);
       // Where one undresses: benches in the middle, hooks and lockers on the wall, the basins by the door.
       for(const z of [-19.6,-16.6])w.put('change-bench-7',changeBench(2.2),-10.15,z,H);w.put('towel-row',towelRow(1.8),-8.125,-17.2,-H,{y:1.62,solid:false});for(const z of [-20.65,-19.25])w.put('small-lockers',I.smallLockers,-8.36,z,-H);

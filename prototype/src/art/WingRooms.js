@@ -238,7 +238,7 @@ function dayRoom(zone){
       for(const [x,z] of [[90.7,-3.6],[91.4,-.55]])w.put('day-table',K.dayTable,x,z);
       for(const [x,z,yaw] of [[91.75,-3.6,-H],[90.7,-2.55,P],[90.3,-.55,0]])w.put('armchair',s=>K.armchair(s),x,z,yaw);
       w.put('armchair-wine',s=>K.armchair(s,0x7a4a3a),90.7,-4.7,0);
-      w.paper(sheet(300,'#3a3a30','阿福伯的位子',['請到左邊跟他講話']),.34,.17,90.7,.8,-4.61,0,{pitch:-.12,name:'Wing_ChairNote',data:doc('S5_CHAIR','看看椅背上的紙條','阿福伯的位子',
+      w.paper(sheet(300,'#3a3a30','阿福伯的位子',['請到左邊跟他講話']),.34,.17,90.7,.8,-4.947,0,{pitch:-.17,name:'Wing_ChairNote',data:doc('S5_CHAIR','看看椅背上的紙條','阿福伯的位子',
         '椅墊中間凹下去，坐的人坐了很久。椅背上貼著紙條：「阿福伯的位子。請到左邊跟他講話。」',
         '紙條背面是另一個人的字：「他不是不應，是聽不到。問他叫什麼，要蹲下來問。」\n\n椅子對著門口。他在等他女兒。')});
       for(const [i,z] of [-7.4,-4.6,-1.8,.55].entries())window_(w,2.1,1.2,92.675,z,-H,7+i,i===2);

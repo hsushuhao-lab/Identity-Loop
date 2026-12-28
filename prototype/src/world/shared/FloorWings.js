@@ -404,7 +404,7 @@ export function addWing(zone,spec){
   wing.paper=(map,w,h,x,y,z,yaw=0,{data,glow=false,pitch=0,name='WingPaper',roll=0}={})=>{
     const material=glow?new THREE.MeshBasicMaterial({map}):new THREE.MeshStandardMaterial({map,roughness:.86});
     const sheet=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);
-    sheet.position.set(x,y,z);sheet.rotation.set(pitch,yaw,roll,'YXZ');sheet.scale.x=place.side;sheet.name=name;group.add(sheet);
+    sheet.position.set(x,y,z);sheet.rotation.set(pitch,yaw,roll,'YXZ');sheet.scale.x=place.side;sheet.name=name;sheet.geometry.name='WingSheet';group.add(sheet);
     if(data)offer(sheet,data);
     return sheet;
   };

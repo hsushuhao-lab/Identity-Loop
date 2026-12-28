@@ -194,7 +194,7 @@ function prayer(zone){
       const flames=new THREE.InstancedMesh(new THREE.LatheGeometry([[0,-.018],[.008,-.012],[.0105,-.002],[.007,.014],[0,.036]].map(p=>new THREE.Vector2(...p)),7),new THREE.MeshBasicMaterial({color:0xffb04e}),98),matrix=new THREE.Matrix4();let n=0;
       for(const x of [2.1,3.7])for(let r=0;r<7;r++)for(let i=0;i<7;i++)if((i*5+r*3+(x>3?2:0))%6)flames.setMatrixAt(n++,matrix.makeTranslation(x-.6+i*.2,.537+r*.29,8.95));
       flames.count=n;flames.name='PrayerFlames';flames.computeBoundingSphere();wing.group.add(flames);
-      const card=wing.paper(printed(256,176,c=>{paint(c,256,176,'#eadfc0');c.strokeStyle='#8a4a32';c.lineWidth=4;c.strokeRect(8,8,240,160);say(c,'姓名',128,52,28,'#8a4a32');c.strokeStyle='#a99a78';c.beginPath();c.moveTo(46,112);c.lineTo(210,112);c.stroke();}),.34,.235,3.7,.72,9.31,0,{pitch:-.18,name:'PrayerBlankCard',
+      const card=wing.paper(printed(256,176,c=>{paint(c,256,176,'#eadfc0');c.strokeStyle='#8a4a32';c.lineWidth=4;c.strokeRect(8,8,240,160);say(c,'姓名',128,52,28,'#8a4a32');c.strokeStyle='#a99a78';c.beginPath();c.moveTo(46,112);c.lineTo(210,112);c.stroke();}),.34,.235,3.7,.437,9.060,0,{pitch:-.41,name:'PrayerBlankCard',
         data:{id:'1F_BLANK_LAMP',type:'archive_document',label:'看看那盞沒有名字的平安燈',documentTitle:'祈禱室　／　平安燈',
           pages:['每盞燈前都貼著病人的名字和床號。只有這一盞，姓名欄是空的，燈卻一直亮著。','名條背面有一行很小的字：\n\n「不知道你叫什麼，先替你點著。等有人說出你的名字，再寫上去。」']}});
       card.renderOrder=2;

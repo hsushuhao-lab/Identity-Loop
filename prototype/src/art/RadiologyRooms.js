@@ -94,8 +94,8 @@ export function radiology(zone){
       w.paper(printed(768,320,film),1.44,.6,-7.0,1.78,-20.375,0,{glow:true,name:'Wing_LightBox',data:doc('2F_FILM','看看燈箱上的片子','燈箱上的片子',
         '三張片子還夾在燈箱上，燈沒有人關。\n\n最左邊那張拍得很清楚，肋骨一根一根數得出來。右上角該貼姓名的地方，貼的是一張小紙條：「0217」。',
         '拍片的人在封套上寫：「姓名補來再發報告。」\n\n報告沒有發。')});
-      w.paper(board('請先核對姓名','無手圈者，請先問本人。\n問不出來，不照。'),.72,.34,-8.79,1.66,-16.22,H);
-      w.paper(board('曝光中請勿進入','紅燈亮時，門請關上。','#7a2f24'),.72,.34,-8.79,1.66,-17.22,H);
+      w.paper(board('請先核對姓名','無手圈者，請先問本人。\n問不出來，不照。'),.72,.34,-8.79,1.92,-17.18,H);
+      w.paper(board('曝光中請勿進入','紅燈亮時，門請關上。','#7a2f24'),.72,.34,-8.79,1.52,-17.18,H);
     }});
   // From the X-ray room: the dark room behind the first door, the films behind the second, and a door between the two.
   addWing(zone,{id:'2f_film',name:'暗房・片庫',parent:'2f_radiology',rect:[WEST,NORTH,STORE-.22,SOUTH],shared:['east'],
