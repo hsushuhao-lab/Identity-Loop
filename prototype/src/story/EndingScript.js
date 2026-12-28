@@ -12,6 +12,7 @@
 //   corner  the "next entry" clock at the top right of the screen
 import {SHARED} from './script/endings.js';
 import {statementPage,witnessesNow} from './Confrontation.js';
+import {arrivalPages} from './AwakeHouse.js';
 import {CANDIDATES,badgeRadical,candidate,lastWrongName,shiftRound,stalkerScratches} from './CaseNotes.js';
 import {storyFlag} from './StoryState.js';
 
@@ -69,7 +70,7 @@ export function readSection(id){
 /** The parts of the text one shift can change. */
 export function endingContext(manager,identity=manager?.currentIdentity){
   const done=new Set([...(manager?.metaSave?.completedGoodEnds||[]),...(identity?[identity]:[])]);
-  return {identity,round:shiftRound(manager),scars:stalkerScratches(manager?.runSave),left:4-done.size,witnesses:witnessesNow(manager?.runSave),flag:id=>storyFlag(manager,id)};
+  return {identity,round:shiftRound(manager),scars:stalkerScratches(manager?.runSave),left:4-done.size,witnesses:witnessesNow(manager?.runSave),arrived:arrivalPages(manager?.runSave),flag:id=>storyFlag(manager,id)};
 }
 
 const CHOICES={
@@ -240,6 +241,8 @@ export function goodEndingPages(identity,context){
   return [{who:'他',text:stalkerShared('簽對'),shot:staging.start},...staged(pages,staging).map(page=>page.act&&!page.text?{...page,shot:staging.act}:page),
     // Whoever told the truth when a paper was put in front of them (story/Confrontation.js).
     ...(statementPage(c.witnesses)?[{who:'內心',text:statementPage(c.witnesses),shot:'end'}]:[]),
+    // Whoever was helped tonight has come (story/AwakeHouse.js).
+    ...(c.arrived||[]).map(page=>({...page,shot:'end'})),
     {who:last.who,text,shot:'end',corner:''}];
 }
 

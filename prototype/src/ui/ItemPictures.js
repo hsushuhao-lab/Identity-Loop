@@ -11,6 +11,9 @@ const PICTURES={
   pen:'<path d="m4 20 1.2-4.6L16.6 4l3.4 3.4L8.6 18.8z"/><path d="m14.4 6.2 3.4 3.4M5.2 15.4l3.4 3.4"/>',
   coat:'<path d="M8.6 3 4 6v15h4.6V11m6.8 10H20V6l-4.6-3M8.6 3 12 8.4 15.4 3M8.6 21h6.8V11M12 8.4V21"/>',
   tape:'<rect x="2.6" y="5.6" width="18.8" height="12.8" rx="1.6"/><circle cx="8.4" cy="11.4" r="2.2"/><circle cx="15.6" cy="11.4" r="2.2"/><path d="M8.4 13.6h7.2M6.6 18.4l1.2-2.2h8.4l1.2 2.2"/>',
+  gauze:'<path d="M4 6.4 18.6 4l1.6 13.4L6 20z"/><path d="m4.6 10 14.6-2.2M5.2 14l14.6-2.2M9 5.6l1.8 13.6M14 4.8l1.8 13.4"/>',
+  tray:'<path d="M2.6 13h18.8l-2 5.4H4.6z"/><path d="M5 13a7 5.6 0 0 1 14 0M12 7.4V6m-7.4 14.4h14.8"/>',
+  milk:'<path d="M8 9.4 9.4 6h5.2L16 9.4V21H8z"/><path d="M9.4 6V3.4h5.2V6M8 12.4h8M8 17h8m-2.4-13.600 2.600-1.400"/>',
   more:'<path d="M4 8.4h16l-1.4 11H5.4z"/><path d="M8.6 8.4V6a3.4 3.4 0 0 1 6.8 0v2.4"/>'
 };
 export const picture=icon=>`<svg viewBox="0 0 24 24" aria-hidden="true" ${line}>${PICTURES[icon]||PICTURES.paper}</svg>`;

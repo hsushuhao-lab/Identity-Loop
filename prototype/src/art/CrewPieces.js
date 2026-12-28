@@ -1,5 +1,7 @@
 // CrewPieces.js - what belongs to the people of HospitalCrew.js and to nobody else.
+import * as THREE from 'three';
 import {addModel} from './NightFurnishings.js';
+import {covering} from './OpenWard.js';
 import * as K from './WingKit.js';
 
 const {chrome,steel}=K.C,H=Math.PI/2;
@@ -21,3 +23,10 @@ const field=alone=>s=>{
 };
 /** x, z: the middle of the operating table. */
 export function theatreField(zone,x,z,alone){const m=addModel(zone.zoneGroup,'crew-field-'+(alone?'alone':'at-work'),field(alone));m.position.set(x,.86,z);m.name='Crew_Field'+(alone?'_alone':'');m.castShadow=false;return m;}
+/** A chair for whoever sits by a bed; yaw is where he looks. */
+export function seat(zone,x,z,yaw){
+  const m=addModel(zone.zoneGroup,'chair',K.chair);m.position.set(x,0,z);m.rotation.y=yaw+Math.PI;m.name='Crew_Chair';m.updateWorldMatrix(true,false);
+  const box=new THREE.Box3().setFromObject(m);box.min.y=0;zone.colliders.push(box);return m;
+}
+/** The blanket of somebody who is not one of the drawn patients: x, z the middle of the bed, y its top. */
+export function bedCover(zone,x,y,z,tone){const m=addModel(zone.zoneGroup,'ward-cover-back-1-0-'+tone,covering('back',1,0,tone,0));m.position.set(x,y,z);m.scale.set(1,1.55,1);m.castShadow=false;m.name='Crew_Blanket';return m;}

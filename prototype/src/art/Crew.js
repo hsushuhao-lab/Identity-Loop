@@ -54,7 +54,7 @@ export const POSES={
   smoke(rig,t,a){const s=smoothstep(sin(t*.62),.35,.8)*(1-a);lean(rig,.02);limb(rig,0,.30,.02,1.36,.90);limb(rig,1,.30+.55*s,.05,1.15+1.0*s,.40-.10*s);look(rig,.05,a,.10*sin(t*.3));},
   kneel(rig,t,a){rig.hips.position.y=.452;for(let i=0;i<2;i++){rig.legs[i].rotation.set(.04,0,0);rig.knees[i].rotation.x=-1.60;rig.feet[i].rotation.x=-.05;}lean(rig,-.20+.01*sin(t));limb(rig,0,.70,.02,1.34,.36);limb(rig,1,.70,.02,1.34,.36);look(rig,.40,a);},
   /** On his back (`flat`). The bed is as high as y. */
-  asleep(rig,t,a){lean(rig,.02+.008*sin(t*1.2));for(let i=0;i<2;i++){rig.legs[i].rotation.set(.02,0,0);rig.knees[i].rotation.x=-.05;rig.feet[i].rotation.x=-.55;}limb(rig,0,.16,.10,.80,.62);limb(rig,1,.10,.14,.16,.10);rig.head.rotation.set(.04-.12*a,.36*(1-a)+rig.gaze*a,.05);}
+  asleep(rig,t,a){lean(rig,.02+.008*sin(t*1.2));for(let i=0;i<2;i++){rig.legs[i].rotation.set(.02,0,0);rig.knees[i].rotation.x=-.05;rig.feet[i].rotation.x=-.55;}limb(rig,0,.10,.08,.26,1.02);limb(rig,1,.02,.10,.06,.04);rig.head.rotation.set(.04-.12*a,.36*(1-a)+rig.gaze*a,.05);}
 };
 const SITS=new Set(['seated','nap','study','slumped','reclined']),SHUT={nap:1,slumped:1,asleep:1,reclined:.8,kneel:1};
 
@@ -81,7 +81,7 @@ export function addCrew(zone,who,wing=null){
   const root=new THREE.Group(),{pose='stand',yaw=0,y=0,seat=.47,size=[1,1]}=who,flat=pose==='asleep',k=count++%7;
   root.name='Crew_'+who.id;root.scale.set(size[0],size[1],size[0]);zone.zoneGroup.add(root);
   const rig=jointedFigure(root);rig.gaze=0;
-  // Asleep he lies with his crown where he would have looked away from: turned back about the ankles.
+  // Asleep he lies on his back, his feet at x, z and his crown away from where he would look: at yaw P it points to -Z.
   const place=()=>{root.position.set(who.x,y,who.z);root.rotation.set(flat?P/2:0,yaw,0,'YXZ');};place();
   if(flat||SITS.has(pose)||pose==='kneel')for(const c of rig.contacts)c.visible=false;
   const held=who.holds?HELD[who.holds](root,rig):null;

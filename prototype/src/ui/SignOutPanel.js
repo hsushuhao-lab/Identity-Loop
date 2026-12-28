@@ -11,6 +11,7 @@
 import {CANDIDATES,DRAFTS,PLACES,SIGN_OUT_TEXT as TEXT,candidate,clockAt,greetingFor,judgePlace,proofNotes,settledIdentities,shiftRound,stalkerScratches,wrongNamePages} from '../story/CaseNotes.js';
 import {ODD_POINTS,asTerminal,judgeWhy} from '../story/OddPoints.js';
 import { heardBy } from '../story/Xiaoman.js';
+import { EXTRA_TEXT, crossedPlace } from '../story/OneTooMany.js';
 import { signOutLines } from '../story/YellowTags.js';
 import { ORDER_TEXT,orderAnswers,standing } from '../story/BedOrders.js';
 import { verdictOf } from '../story/CoreDilemma.js';
@@ -106,7 +107,7 @@ export class SignOutPanel{
   }
   placeButton(place){
     const person=candidate(place.who),closed=person!==this.me&&settledIdentities(this.manager).includes(person.identity);
-    return this.choice('where',place.id,place.label,{crossed:closed||this.draft.crossed.includes(place.id),note:closed?`${person.name}　${TEXT.closed}`:'',onclick:()=>this.answerWhere(place.id)});
+    return this.choice('where',place.id,place.label,{crossed:closed||this.draft.crossed.includes(place.id)||crossedPlace(this.manager)===place.id,note:closed?`${person.name}　${TEXT.closed}`:crossedPlace(this.manager)===place.id?EXTRA_TEXT.crossed:'',onclick:()=>this.answerWhere(place.id)});
   }
   whyButton(text){return this.choice('why',text,text,{crossed:this.draft.crossed.includes(text),onclick:()=>this.answerWhy(text)});}
 

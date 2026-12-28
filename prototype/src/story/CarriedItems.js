@@ -21,9 +21,10 @@ import {nightOf} from './NightQuestions.js';
 import {BAND,bandText} from './BedOrders.js';
 import {stalkerScratches} from './CaseNotes.js';
 import {TAG_TYPE,YELLOW,pocketText,tagState} from './YellowTags.js';
+import {HOUSE,rollPages} from './AwakeHouse.js';
 
 const items=new Map();
-export const ICONS=Object.freeze(['key','card','badge','paper','slip','photo','camera','pen','coat','tape']);
+export const ICONS=Object.freeze(['key','card','badge','paper','slip','photo','camera','pen','coat','tape','gauze','tray','milk']);
 
 export function registerItem(item){
   if(!item?.id||!item.name||!item.from||typeof item.has!=='function')throw new Error('registerItem needs id, name, from and has(): '+item?.id);
@@ -145,6 +146,14 @@ registerItem({id:'coat',name:'別人的白袍',icon:'coat',from:'二院五樓，
 registerItem({id:'chair-slip',name:'輪椅借用單',icon:'slip',from:'地下一樓調度室的鎖櫃。',
   text:'0217，借出 01:02，歸還欄是空的。\n乘坐者自述：「我自己上去的，跟他沒有關係。」',
   has:m=>on('CHEN')(m)&&done(m.runSave,'CHEN_M8_DISPATCH'),nights:['M9']});
+
+// For somebody else (story/AwakeHouse.js).
+const awake=(from,to)=>manager=>!!manager.runSave.evidence?.['awake:'+from]&&!manager.runSave.evidence?.['awake:'+to];
+registerItem({id:'awake-gauze',name:'踩扁的紗布',icon:'gauze',from:'一院五樓潔淨走道的地上。',text:'邊上縫著一條藍線。第二手術室少一塊。',has:awake('gauze-found','gauze-done'),optional:true});
+registerItem({id:'awake-strip',name:'半張名條',icon:'slip',from:'二院一樓洗衣房，月霞從床單裡撿出來的。',text:'上面寫著「阿福」。剪口很直，是用剪刀剪的。',has:awake('strip-asked','strip-done'),usableAt:['AWAKE_TAG504'],optional:true});
+registerItem({id:'awake-tray',name:'第三十三份飯',icon:'tray',from:'一院一樓中央廚房，阿鳳姨托我帶的。',text:'蓋子還是燙的。餐卡上沒有床號。',has:awake('tray-asked','tray-done'),optional:true});
+registerItem({id:'awake-milk',name:'草莓牛奶',icon:'milk',from:'一院一樓福利社，阿珠托我帶的。',text:'瓶身貼著一張紙：「差兩塊，不用還。」',has:awake('milk-asked','milk-done'),usableAt:['AWAKE_MILK'],optional:true});
+registerItem({id:'awake-roll',name:HOUSE.roll.name,icon:'paper',from:HOUSE.roll.from,text:manager=>rollPages(manager.runSave),has:manager=>!!manager.runSave.awakeMet?.length,optional:true});
 
 // From the wall of the service corridor (story/WallRecording.js).
 registerItem({id:'wall-tape',name:'牆裡的錄音',icon:'tape',from:'四樓檢修廊，貼著牆錄的。',

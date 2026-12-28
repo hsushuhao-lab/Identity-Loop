@@ -151,7 +151,7 @@ export function createFrameLoop(runtime,helpers,linear) {
     if(worldRouter.activeZoneInstance?.zoneGroup){
       const work=identityRouteDirector?.boundTarget?.object,place=work?.getWorldPosition?.(workPlace)||null;
       tendRooms(worldRouter.activeZoneInstance,worldRouter.activeZoneId,delta,{
-        seed:identityManager?.runSave?.runSeed||0,controller,sound:soundManager,ui:uiManager,torch:torchSwitch.checked&&torch.intensity>1,avoid:place,
+        seed:identityManager?.runSave?.runSeed||0,manager:identityLoopMode&&!exploring?identityManager:null,controller,sound:soundManager,ui:uiManager,torch:torchSwitch.checked&&torch.intensity>1,avoid:place,
         scares:document.getElementById('rounds-scares')?.checked!==false,calm:!!reducedMotionQuery?.matches,
         quiet:controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!controller.mouseLookBlocked()&&!identityRouteDirector?.busy&&
           !gameState.getFlag('PHONE_RING_ACTIVE')&&!runtime.stalkerEncounters?.busy&&!nightThreatDirector?.active&&!nightScareDirector?.stalker?.active

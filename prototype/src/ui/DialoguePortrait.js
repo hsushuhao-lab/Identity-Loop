@@ -1,4 +1,5 @@
 import {witnessesByName} from '../story/NightInterviews.js';
+import {MASKED_SPEAKERS} from '../story/CrewVoices.js';
 
 const base=(import.meta.env?.BASE_URL||'./')+'assets/characters/';
 // The anonymous doctor, deliberately the same for all four runs until the player commits a name, and the
@@ -11,6 +12,9 @@ const speakers=[
   // Whoever is awake on the other floors (art/NightFolk.js).
   [/阿鳳姨/,'witnesses/cook'],[/駱先生/,'witnesses/library'],[/宋以晴/,'witnesses/student'],[/鄭秋霞/,'witnesses/dialysis'],[/邱建成/,'witnesses/theatre'],[/曾先生/,'witnesses/waiting'],
   [/秀蓉/,'witnesses/carer'],[/余爺爺/,'witnesses/grandpa'],[/江奶奶/,'witnesses/grandma'],[/洪伯/,'witnesses/gardener'],[/游伯/,'witnesses/mail'],[/葉佩珊/,'witnesses/lab'],
+  // Whoever works at night and has a face (story/CrewVoices.js). The crews under cap and mask have none.
+  [/阿珠/,'witnesses/shop'],[/阿滿/,'witnesses/janitor'],[/阿輝/,'witnesses/porter'],[/月霞/,'witnesses/launder'],[/老葛/,'witnesses/tech'],[/高醫師/,'witnesses/sleeper'],[/余靜/,'witnesses/therapist'],
+  [new RegExp('^(?:'+MASKED_SPEAKERS.join('|')+')$'),null],[/^名單$/,null],
   // People lying in the open ward: it is dark and they stay under the blanket.
   [/^(留觀|重症) \d\d 床$/,null],
   // Whoever comes after the player with a knife. A coat and a mask are all anybody can describe.

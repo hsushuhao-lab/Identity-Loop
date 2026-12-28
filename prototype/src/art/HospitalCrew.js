@@ -6,10 +6,12 @@
 // goes to every one of them. yaw: he looks along -Z at 0, along +X at -H.
 import {addCrew} from './Crew.js';
 import {layDown} from './Sleepers.js';
-import {theatreField} from './CrewPieces.js';
+import {bedCover,seat,theatreField} from './CrewPieces.js';
+import {awakePieces} from './AwakePieces.js';
+import {CREW_VOICES} from '../story/CrewVoices.js';
 
 const P=Math.PI,H=P/2;
-const GREEN=0x4f7d63,TEAL=0x3f8078,BLUE=0x5a7ea0,WHITE=0xb9bdb6,PINK=0xa8787c,OCHRE=0xa08a56,SAND=0x9a8a70,PLUM=0x7d6680,GREY=0x7e8688,NAVY=0x48587a,MOSS=0x6f7a55,RUST=0x96604a;
+const GREEN=0x4f7d63,TEAL=0x3f8078,BLUE=0x5a7ea0,WHITE=0xb9bdb6,PINK=0xa8787c,OCHRE=0x9a8468,SAND=0x958a78,PLUM=0x7d6680,GREY=0x7e8688,NAVY=0x48587a,MOSS=0x6e6c5c,RUST=0x96604a;
 const at=(id,model,x,z,yaw,pose,more={})=>({id,model,x,z,yaw,pose,...more});
 /** On a cot (WingKit.js), whose head is at its own -X. */
 const onCot=(x,z,yaw,more={})=>({x,z,yaw:yaw+H,y:.675,...more});
@@ -56,6 +58,7 @@ export const CREW=Object.freeze({
       at('janitor','janitor',5.95,-3.95,-H+.3,'mop',{holds:'mop',voice:'janitor'}),
       at('bedside401','visitorf',-11.90,-3.85,H-.35,'slumped',{tint:PLUM,seat:.46,solid:false}),at('bedside406','visitorm',4.52,-19.6,H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'bedside406'})
     ],
+    pieces:zone=>{seat(zone,-11.90,-3.85,H-.35);seat(zone,4.52,-19.6,H);},
     beds:{'4f_pt':[{x:30.6,z:-7.75,yaw:0,y:.70,look:2,old:true}]},
     wards:{empty:['404A','408C','402D','403C','404B','405B','406B','407D','408D','401D']}
   },
@@ -64,14 +67,16 @@ export const CREW=Object.freeze({
       // The second theatre: the board says it was over at ten past seven.
       at('or2_lead','gown',26.05,-11.52,P,'operate',{tint:GREEN,voice:'or2_lead'}),at('or2_help','gown',26.30,-9.90,0,'operate',{tint:GREEN,size:[.97,.965]}),
       at('or2_scrub','crewf',24.98,-12.45,-H,'sort',{tint:GREEN,voice:'or2_scrub'}),at('or2_air','crewm',28.02,-11.15,H+.35,'chart',{tint:TEAL,holds:'chart',voice:'or2_air'}),at('or2_round','crewf',23.35,-9.30,-H-.5,'arms',{tint:TEAL,size:[1.02,1.03]}),
+      // The third, once somebody has fetched them (story/AwakeHouse.js).
+      at('or3_lead','gown',26.05,-18.82,P,'operate',{tint:GREEN,from:'wake-done'}),at('or3_nurse','crewf',24.98,-19.75,-H,'sort',{tint:GREEN,from:'wake-done'}),
       // The first: scrubbed at half past eight, and may not let his hands down.
       at('or1_wait','gown',24.55,-3.35,H,'scrubbed',{tint:GREEN,voice:'or1_wait',size:[.98,.98]}),
-      at('icu_nurse','crewf',3.45,-6.55,-H,'chart',{tint:BLUE,holds:'chart',voice:'icu_nurse'}),at('icu_second','crewf',-3.05,-8.35,H-.35,'sort',{tint:BLUE,size:[1.03,1.02]}),at('icu_doctor','crewm',.98,-9.78,P*.92,'study',{tint:TEAL,seat:.50,solid:false,voice:'icu_doctor'}),
+      at('icu_nurse','crewf',5.10,-6.42,P,'chart',{tint:BLUE,holds:'chart',voice:'icu_nurse'}),at('icu_second','crewf',-4.55,-8.62,P,'sort',{tint:BLUE,size:[1.03,1.02]}),at('icu_doctor','crewm',.98,-9.78,P*.92,'study',{tint:TEAL,seat:.50,solid:false,voice:'icu_doctor'}),
       inChair('dial1','visitorm',-13.05,-12.85,H,SAND),inChair('dial2','visitorf',-13.05,-10.65,H,PLUM,{voice:'dial2'}),inChair('dial3','visitorm',-13.05,-8.45,H,NAVY),inChair('dial4','visitorf',-13.05,-6.25,H,RUST),
       inChair('dial6','visitorm',-7.36,-4.55,-H,MOSS,{voice:'dial6'}),inChair('dial7','visitorf',-7.36,-6.70,-H,GREY),inChair('dial8','visitorm',-7.36,-8.85,-H,OCHRE),
       at('dial_nurse','crewf',-9.55,-9.35,.35,'chart',{tint:OCHRE,holds:'chart',voice:'dial_nurse'}),
-      at('scrubbing','crewm',18.92,-6.85,H,'wash',{tint:GREEN}),at('counting','crewf',14.55,-18.13,0,'sort',{tint:GREEN,voice:'counting'}),
-      at('rec_nurse','crewf',16.62,-8.62,-2.2,'chart',{tint:BLUE,holds:'chart',voice:'rec_nurse'}),at('prep_nurse','crewf',13.35,-4.10,H,'arms',{tint:BLUE}),
+      at('scrubbing','crewm',18.92,-5.95,H,'wash',{tint:GREEN}),at('counting','crewf',15.10,-18.13,0,'sort',{tint:GREEN,voice:'counting'}),
+      at('rec_nurse','crewf',16.50,-9.42,-2.2,'chart',{tint:BLUE,holds:'chart',voice:'rec_nurse'}),at('prep_nurse','crewf',13.35,-4.10,H,'arms',{tint:BLUE}),
       at('changing','crewm',18.72,6.25,-H,'seated',{tint:GREY,seat:.46,solid:false}),at('resting','visitorm',27.45,7.02,P,'nap',{tint:TEAL,seat:.46,solid:false}),
       at('talk_wife','visitorf',-12.98,7.75,-H,'nap',{tint:PLUM,seat:.44,solid:false,voice:'talk_wife'}),at('water_man','crewm',-12.35,-17.78,0,'chart',{tint:GREY,holds:'chart'}),at('stock_man','crewm',8.15,-15.85,H,'fold',{tint:MOSS}),
       at('spare_man','crewf',-9.42,-16.0,H,'sort',{tint:OCHRE})
@@ -90,7 +95,7 @@ export const CREW=Object.freeze({
     folk:[
       at('rice','crewf',-10.72,6.95,H,'sort',{tint:WHITE,voice:'rice'}),at('tea7','crewm',-10.74,-2.15,1.37,'study',{tint:MOSS,seat:.47,solid:false}),
       at('daughter','visitorf',-5.16,-6.58,P+.45,'seated',{tint:RUST,seat:.47,solid:false,voice:'daughter'}),at('checker','visitorm',4.33,-3.78,2.02,'nap',{tint:GREY,seat:.47,solid:false}),
-      at('wash7','launder',19.60,-11.72,0,'fold',{voice:'wash7'}),at('smoker','visitorm',23.10,-7.42,P,'seated',{tint:SAND,seat:.45,solid:false}),at('push7','crewm',25.2,5.15,H,'pushing',{tint:MOSS,holds:'wheelchair',voice:'push7'}),
+      at('wash7','launder',19.60,-11.72,0,'fold',{voice:'wash7'}),at('smoker','visitorm',23.10,-7.42,P,'seated',{tint:SAND,seat:.45,solid:false}),at('push7','crewm',-4.75,2.75,.5,'pushing',{tint:MOSS,holds:'wheelchair',voice:'push7'}),
       at('kneels','visitorf',28.62,-10.95,0,'kneel',{tint:NAVY})
     ],
     // What the beds of the new rooms are full of on the eve of an inspection.
@@ -120,16 +125,18 @@ export const CREW=Object.freeze({
   second_campus_2f:{
     folk:[
       at('tech2','tech',84.60,-1.62,P,'study',{seat:.52,solid:false,voice:'tech2'}),at('lab2','crewf',88.20,.16,0,'study',{tint:WHITE,seat:.52,solid:false}),
-      at('sleeper','sleeper',92.0,6.42,0,'asleep',{y:.70,voice:'sleeper'}),at('tapes','crewm',78.60,-16.30,-H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'tapes'}),
-      at('cold','crewm',83.40,-8.42,P,'chart',{tint:WHITE,holds:'chart',voice:'cold'}),at('smoke1','porter',74.9,-3.2,-.9,'smoke',{holds:'cigarette',voice:'porter'}),at('smoke2','visitorm',75.55,-2.35,.6,'smoke',{tint:SAND,holds:'cigarette'})
+      at('sleeper','sleeper',92.0,6.66,P,'asleep',{y:.74,voice:'sleeper',until:'wake-done'}),at('tapes','crewm',78.60,-16.30,-H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'tapes'}),
+      at('cold','crewm',83.40,-8.42,P,'chart',{tint:WHITE,holds:'chart',voice:'cold'}),at('smoke1','porter',71.70,-3.30,H,'smoke',{holds:'cigarette',voice:'porter'}),at('smoke2','visitorm',70.15,-3.80,P,'seated',{tint:SAND,seat:.45,solid:false})
     ],
+    pieces:zone=>bedCover(zone,92.0,.745,5.86,0x6f7f86),
     beds:{'s2_dorm':[{x:63.12,z:-18.36,y:.50,pose:'side',look:4,voice:'dorm'},{x:65.40,z:-18.36,y:.50,look:0}]}
   },
   second_campus_5f:{
     folk:[
       at('day5','visitorf',90.70,-2.55,0,'seated',{tint:PINK,seat:.44,solid:false,voice:'day5'}),at('drug5','crewf',85.32,-3.85,H,'sort',{tint:TEAL}),at('meals5','crewf',89.95,7.30,0,'sort',{tint:WHITE,voice:'meals5'}),
-      at('bedside502','visitorm',61.95,-9.95,H,'nap',{tint:MOSS,seat:.46,solid:false})
+      at('bedside502','visitorm',62.0,-11.0,H,'nap',{tint:MOSS,seat:.46,solid:false})
     ],
+    pieces:zone=>seat(zone,62.0,-11.0,H),
     wards:{empty:['504A','504B','502D','503B','505D','506B','507C','508B','509A','501C']}
   }
 });
@@ -138,20 +145,23 @@ export const CREW=Object.freeze({
 export function installCrew(zone,zoneId){
   const plan=CREW[zoneId];if(zone.crew||!plan)return zone.crew||null;
   const room=(x,z)=>(zone.wings||[]).find(({rect:[a,b,c,d]})=>x>=Math.min(a,c)&&x<=Math.max(a,c)&&z>=Math.min(b,d)&&z<=Math.max(b,d))||null;
-  const folk=(plan.folk||[]).map(who=>addCrew(zone,who,room(who.x,who.z)));
+  const said=who=>who.voice?{label:CREW_VOICES[who.voice].label,...who}:who;
+  const folk=(plan.folk||[]).map(who=>Object.assign(addCrew(zone,said(who),room(who.x,who.z)),{speaker:CREW_VOICES[who.voice]?.speaker||null}));
   // The wards: whoever is admitted sleeps, but for the beds that the story keeps for somebody or for nobody.
   const lie={...plan.beds},wardRooms=[];
   if(plan.wards)for(const area of zone.roomAreas||[]){
     if(area.kind!=='ward')continue;const list=(zone.bedAreas||[]).filter(b=>b.roomId===area.id&&!plan.wards.empty.includes(b.id));if(!list.length)continue;
     lie[area.id]=list.map(({position:[x,,z],bedIndex=0,id})=>{const n=id.charCodeAt(2)*3+id.charCodeAt(3)*5;return {x,z:z,y:.645,look:n%5,pose:['side','back','knees','side'][n%4],old:n%3===0,long:n%7<3,arm:n%5===1?1:0};});wardRooms.push(area.id);
   }
-  const beds=Object.entries(lie).map(([id,list])=>({...layDown(zone,zone.zoneGroup,id,plan.bedTop&&!list[0].y?list.map(one=>({y:plan.bedTop,...one})):list),wing:(zone.wings||[]).find(w=>w.id===id)||null,x:list[0].x,z:list[0].z}));
-  plan.pieces?.(zone);
-  return zone.crew={folk,beds};
+  const beds=Object.entries(lie).map(([id,list])=>({...layDown(zone,zone.zoneGroup,id,(plan.bedTop&&!list[0].y?list.map(one=>({y:plan.bedTop,...one})):list).map(said)),wing:(zone.wings||[]).find(w=>w.id===id)||null,x:list[0].x,z:list[0].z}));
+  plan.pieces?.(zone);zone.crew={folk,beds};
+  // The errands of the night and the one who is too many.
+  const story=zone.crew.story=awakePieces(zone,zoneId,room);zone.crew.changed=manager=>story.refresh(manager);
+  return zone.crew;
 }
 /** Who is out of sight is not moved, and who is in a room that is not drawn is not drawn either. */
-export function moveCrew(zone,dt,{eye,ui}={}){
-  if(!zone.crew)return;const line=ui?.dialogueSequence?.lines?.[0]?.speaker;
+export function moveCrew(zone,dt,{eye,ui,manager=null,quiet=false}={}){
+  if(!zone.crew)return;zone.crew.story.tick(dt,{manager,eye,ui,quiet});const line=ui?.dialogueSequence?.lines?.[0]?.speaker;
   for(const one of zone.crew.folk){
     const shown=!one.wing||one.wing.group.visible!==false;one.root.visible=shown&&!one.gone;if(!one.root.visible)continue;
     if(eye&&Math.hypot(one.root.position.x-eye.x,one.root.position.z-eye.z)>17&&one.moved)continue;one.moved=true;

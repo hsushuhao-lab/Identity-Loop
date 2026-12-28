@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {inMetres} from '../src/art/ModelUnits.js';
 const context=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};globalThis.ProgressEvent=class{};
 const say=console.log;console.log=console.info=console.warn=()=>{};
@@ -42,7 +44,7 @@ for(const [name,{x,z}] of Object.entries(PLACES))for(let k=0;k<=1;k+=.1){
 // 4. The body: at rest it is the body it was; walking, one sole is always on the floor and none under it.
 const bytes=readFileSync(new URL('../public/assets/remaster/guard.glb',import.meta.url)),end=20+bytes.readUInt32LE(12),gltf=JSON.parse(bytes.subarray(20,end));
 gltf.materials=gltf.materials.map(()=>({}));delete gltf.images;delete gltf.textures;gltf.buffers[0].uri='data:application/octet-stream;base64,'+bytes.subarray(end+8).toString('base64');
-const {scene,animations}=await new GLTFLoader().parseAsync(JSON.stringify(gltf),''),mesh=scene.getObjectByName('NightGuard_OnDuty'),before=[];scene.updateMatrixWorld(true);
+const {scene,animations}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(JSON.stringify(gltf),''),mesh=scene.getObjectByName('NightGuard_OnDuty'),before=[];inMetres(scene);scene.updateMatrixWorld(true);
 const count=mesh.geometry.attributes.position.count,skin=i=>mesh.getVertexPosition(i,v).clone();for(let i=0;i<count;i+=7)before.push(skin(i));
 legRig(mesh);assert.equal(legRig(mesh),mesh.skeleton,'once is enough');scene.updateMatrixWorld(true);mesh.skeleton.update();
 for(let i=0,k=0;i<count;i+=7,k++)assert(skin(i).distanceTo(before[k])<.002,'the legs moved him '+skin(i).distanceTo(before[k]));

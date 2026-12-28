@@ -23,6 +23,7 @@ import { nightGuardOnDuty } from './NightGuardPresence.js';
 import { traceLead } from './Xiaoman.js';
 import { pianoLead } from './FourHands.js';
 import { upperLead } from './UpperFloors.js';
+import { awakeLead, doorPages } from './AwakeHouse.js';
 import { tagLead } from './YellowTags.js';
 import { recall } from './TheyRemember.js';
 import { DIRECTIONS, wayTo } from './Directions.js';
@@ -867,7 +868,12 @@ export class IdentityRouteDirector {
       cue:(id,item)=>this.cue(id,item),
       act:item=>this.playAct(item),
       register:()=>this.uiManager.signDutyLog?.({earlier:Math.min(3,this.round-1)}),
-      puzzle:puzzle=>openBPanel({...puzzle,onLever:()=>soundManager.playDoorLockClack()}),
+      puzzle:async puzzle=>{
+        // Whoever was helped tonight holds a door (AwakeHouse.js).
+        const pages=puzzle.id==='b-panel'?doorPages(this.manager.runSave):[];
+        if(pages.length)await new Promise(done=>this.uiManager.showDialogue(pages.map(({who,text})=>({speaker:who,text})),done));
+        return openBPanel({...puzzle,onLever:()=>soundManager.playDoorLockClack()});
+      },
       opened:flag=>{if(flag)this.gameState.setFlag(flag,true);soundManager.playDoorLockClack();},
       drafts:()=>this.openDrafts(),
       sound:page=>playPageSound(page,soundManager,this.tape),
@@ -984,7 +990,7 @@ export class IdentityRouteDirector {
     this.objectiveZone=this.worldRouter.activeZoneId;
     const evidence=this.manager.runSave.evidence;
     this.worldRouter.activeZoneInstance?.showLastCall?.(callState(evidence));
-    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave),upper=upperLead(this.worldRouter.activeZoneId,this.manager.runSave),yellow=this.worldRouter.activeZoneInstance?.yellow?tagLead(this.worldRouter.activeZoneId,this.manager):'';
+    const lead=callLead(this.worldRouter.activeZoneId,evidence),trace=traceLead(this.worldRouter.activeZoneId,this.manager.runSave),piano=pianoLead(this.worldRouter.activeZoneId,this.manager.runSave),upper=upperLead(this.worldRouter.activeZoneId,this.manager.runSave),awake=awakeLead(this.worldRouter.activeZoneId,this.manager.runSave),yellow=this.worldRouter.activeZoneInstance?.yellow?tagLead(this.worldRouter.activeZoneId,this.manager):'';
     const person=!['M6','M7','B2','M8','M9'].includes(this.step)&&interviewLead(this.worldRouter.activeZoneId,this.manager.currentIdentity,evidence);
     const binding=this.bindingFor();
     const home=beat.zoneId||ROUTE_STEPS[this.step].zoneId,place=this.awaitingZone||home;
@@ -1015,6 +1021,7 @@ export class IdentityRouteDirector {
       ...(person?[{id:'night-interview',state:'optional',text:person}]:[]),
       ...(trace?[{id:'seventeen',state:'optional',text:trace}]:[]),
       ...(piano?[{id:'four-hands',state:'optional',text:piano}]:[]),
+      ...(awake?[{id:'awake-house',state:'optional',text:awake}]:[]),
       ...(upper?[{id:'upper-floors',state:'optional',text:upper}]:[]),
       ...(yellow?[{id:'yellow-tags',state:'optional',text:yellow}]:[]),
       ...(lead?[{id:'night-last-call',state:'optional',text:lead}]:[])].map(item=>({...item,tie:SIDE_TIES[item.id]||''}))

@@ -4,6 +4,8 @@ import {callFather,fatherCalled,fatherNamed,findTrace,hasAsked,traceById} from '
 import {askName} from './ui/NameCall.js';
 import {playPiano} from './ui/PianoKeys.js';
 import {placeCards} from './ui/BedCards.js';
+import {awakeThing,keepAwake} from './story/AwakeHouse.js';
+import {EXTRA_TEXT,boardLines,extraNow,extraPages,keepExtra} from './story/OneTooMany.js';
 import {BED_SIGNS,FIND_BY_ID,UPPER_TEXT,homePages,keepFind,keepHome,keepTogether,pagesOf,seeBed,upperState} from './story/UpperFloors.js';
 import {TAG_TYPE} from './story/YellowTags.js';
 import {tagActions} from './TagActions.js';
@@ -82,6 +84,20 @@ export function installInteractions(runtime,events) {
     }
     identityRouteDirector.renderObjective();
     controller.onHoverChange(controller.currentInteractable);
+  }
+  /** Whoever counts and says so (story/OneTooMany.js): he is gone, what he once wrote is known to be wrong, and then he comes. */
+  function faceExtra(manager,zone){
+    const extra=extraNow(manager);if(!extra)return;
+    controller.enabled=false;soundManager.playClick?.();
+    uiManager.openStoryChoice({title:EXTRA_TEXT.title,conversation:true,body:EXTRA_TEXT.look+'\n'+EXTRA_TEXT.body.replace('{單}',extra.count).replace('{數}',extra.found),primaryText:EXTRA_TEXT.say,secondaryText:EXTRA_TEXT.leave,
+      onPrimary:()=>{
+        const [he,gone,slip]=extraPages(manager.currentIdentity),line=({who,text},more={})=>({speaker:who,text,...more});
+        uiManager.showDialogue([line(he),line(gone,{onShow:()=>{soundManager.playIdentityGlitchCue?.();zone?.crew?.story.dismiss();}}),line(slip,{onShow:()=>soundManager.playPaperSign?.()})],()=>{
+          keepExtra(manager);identityRouteDirector?.renderObjective?.();uiManager.onTerminalClose();
+          setTimeout(()=>{if(worldRouter.activeZoneInstance===zone)runtime.stalkerEncounters?.trigger('hunt');},2600);
+        });
+      },
+      onSecondary:()=>uiManager.onTerminalClose()});
   }
   // A door that already stands open needs no key.
   const interactableOpen=item=>{const zone=worldRouter.activeZoneInstance,door=zone?.keyedDoors?.[item.doorId]||zone?.accessDoors?.[item.doorId];return !!door&&door.closed===false;};
@@ -395,7 +411,18 @@ export function installInteractions(runtime,events) {
       return;
     }
     if(interactable.type==='ward_voice'){
-      if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy){controller.cancelAutoMove();controller.resetInput();speakInWard(interactable.voice,uiManager,identityManager?.runSave);}
+      if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy){controller.cancelAutoMove();controller.resetInput();
+        const manager=identityLoopMode&&!exploring?identityManager:null;
+        if(interactable.voice==='extra'){if(manager)faceExtra(manager,worldRouter.activeZoneInstance);return;}
+        speakInWard(interactable.voice,uiManager,identityManager?.runSave,{manager,onDone:kept=>{if(kept){worldRouter.activeZoneInstance?.crew?.changed?.(manager);identityRouteDirector?.renderObjective?.();}}});}
+      return;
+    }
+    if(interactable.type==='awake_thing'){
+      const manager=identityLoopMode&&!exploring?identityManager:null,run=manager?.runSave;
+      if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||manager&&(identityRouteDirector.busy||run.runEnded))return;
+      const now=interactable.thing==='extra-board'?{lines:[{who:'名單',text:boardLines(interactable.identity).join('\n')}],keep:null}:awakeThing(interactable.thing,run);if(!now)return;
+      controller.cancelAutoMove();controller.resetInput();soundManager.playPaperSign?.();
+      uiManager.showDialogue(now.lines.map(line=>({speaker:line.who,text:line.text})),()=>{keepAwake(manager,now.keep);worldRouter.activeZoneInstance?.crew?.changed?.(manager);identityRouteDirector?.renderObjective?.();});
       return;
     }
     if(interactable.type==='explore_prop'){exploration.use(interactable);return;}

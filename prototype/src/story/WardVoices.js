@@ -2,6 +2,8 @@
 // each, never in two parts: whoever is asked again says the same. What they saw belongs to the
 // night of 0217, and nobody in here knows a name for the man in the white coat and the mask.
 import {standing} from './BedOrders.js';
+import {CREW_VOICES} from './CrewVoices.js';
+import {awakeTalk,keepAwake,meet} from './AwakeHouse.js';
 export const WARD_VOICES=Object.freeze({
   bed02:{speaker:'留觀 02 床',label:'問 02 床的病人',lines:[
     '「隔壁 01 床那個做工務的，手一直比：一，跟七。」',
@@ -103,16 +105,20 @@ export const FOLK_VOICES=Object.freeze({
     later:'「又送來一管，沒有姓名。抽血時間，是你剛剛進門的時候。」'}
 });
 const greeted=new WeakMap();
+const voiceOf=id=>WARD_VOICES[id]||SALON_VOICES[id]||FOLK_VOICES[id]||CREW_VOICES[id];
 /** What somebody says now. run: the shift that is saved; without one there is only what he always says. */
 export function wardLines(id,run=null){
-  const voice=WARD_VOICES[id]||SALON_VOICES[id]||FOLK_VOICES[id];if(!voice)return null;
-  if(!voice.later||!run||standing(run)<2)return voice.lines;
+  const voice=voiceOf(id);if(!voice)return null;
+  const errand=awakeTalk(id,run)?.lines,lines=errand||voice.lines;
+  if(!voice.later||!run||standing(run)<2)return lines;
   let met=greeted.get(run);if(!met)greeted.set(run,met=new Set());
-  if(met.has(id))return voice.lines;met.add(id);return [voice.later,...voice.lines.slice(1)];
+  if(met.has(id))return lines;met.add(id);return [voice.later,...(errand||voice.lines.slice(1))];
 }
-export function speakInWard(id,ui,run=null){
-  const voice=WARD_VOICES[id]||SALON_VOICES[id]||FOLK_VOICES[id];
+/** manager: whose shift it is; without one nothing is kept. onDone(what was kept) once he has finished. */
+export function speakInWard(id,ui,run=null,{manager=null,onDone=null}={}){
+  const voice=voiceOf(id);
   if(!voice||ui.dialogueSequence)return false;
-  ui.showDialogue(wardLines(id,run).map(text=>({speaker:voice.speaker,text,scripted:true})));
+  const keep=awakeTalk(id,run)?.keep||null;
+  ui.showDialogue(wardLines(id,run).map(text=>({speaker:voice.speaker,text,scripted:true})),()=>{meet(manager,id);onDone?.(keepAwake(manager,keep)?keep:null);});
   return true;
 }

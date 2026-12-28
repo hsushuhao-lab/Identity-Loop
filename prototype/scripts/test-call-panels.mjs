@@ -41,7 +41,7 @@ for(const id of Object.keys(router.zones)){
   if(id!=='first_campus_4f')continue;
   // The plate under the glass comes with the downloaded station: its place is read from the model itself.
   let file=readFileSync(new URL('../public/assets/remaster/station4.glb',import.meta.url));if(file[0]===0x1f)file=gunzipSync(file);
-  const bay=JSON.parse(file.subarray(20,20+file.readUInt32LE(12))).nodes.find(n=>n.name==='CallBay'),m=new THREE.Matrix4().fromArray(bay.matrix),at=V(-.82,.69,.235).applyMatrix4(m),face=V(0,0,1).transformDirection(m);
+  const bay=JSON.parse(file.subarray(20,20+file.readUInt32LE(12))).nodes.find(n=>n.name==='CallBay'),m=bay.matrix?new THREE.Matrix4().fromArray(bay.matrix):new THREE.Matrix4().compose(V(...bay.translation||[0,0,0]),new THREE.Quaternion(...bay.rotation||[0,0,0,1]),V(...bay.scale||[1,1,1])),at=V(-.82,.69,.235).applyMatrix4(m),face=V(0,0,1).transformDirection(m);
   panels++;seen(zone,'4F the lit call plate',at,face,.815,.285,b=>b.containsPoint(V(at.x-face.x*.25,at.y,at.z)));
   // Nor does she who works there: her post and the places she walks to are beside it, not before it.
   const [,,,x,z]=roster['14'];for(const [dx,dz] of [[0,0],...rounds.lin]){
