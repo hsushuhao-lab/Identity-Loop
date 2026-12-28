@@ -75,11 +75,11 @@ const kitchenette=s=>{
   for(const e of [-1,1]){const x=FLAME+e*.17;s.of('rubber');s.cylinder(x,.978,.0,.105,.112,.006,0x20282a,0,0,24);s.of('metal');s.lathe(x,.980,0,[[.045,0],[.048,.014],[.030,.020],[0,.020]],0x6f6a52,undefined,18);s.of('rubber');for(let i=0;i<4;i++)s.block(x+cos(i*H+.78)*.078,1.002,sin(i*H+.78)*.078,.085,.012,.012,.002,0x151b1b,0,-(i*H+.78));s.ring(x,1.000,0,.115,.006,0x151b1b,H);s.of('plain');s.cylinder(x,.932,.246,.024,.026,.026,0x1a2020,H,0,16);s.box(x,.946,.2605,.005,.018,.002,cream);}
   s.of('metal');s.lathe(FLAME+.17,1.008,0,[[.082,0],[.092,.010],[.094,.095],[.099,.100]],0xa9a294,undefined,26);s.lathe(FLAME+.17,1.108,0,[[.099,0],[.085,.014],[0,.026]],0xa9a294,undefined,26);s.of('rubber');s.cylinder(FLAME+.17,1.145,0,.014,.010,.022,0x151b1b,0,0,12);s.rounded(FLAME+.17,1.085,.165,.022,.018,.15,.006,0x151b1b);
   s.of('rubber');s.tube([[FLAME-.36,.94,-.10],[FLAME-.42,.94,-.16],[FLAME-.42,1.02,-.26]],.010,0xb6722e,8);
-  // The hood, its pipe; a rail with a ladle and a cloth.
-  s.of('metal');s.rounded(FLAME,1.70,-.06,.74,.11,.46,.012,0x8c968f);s.box(FLAME,1.643,-.06,.66,.006,.38,0x3b4542);for(let i=0;i<7;i++)s.box(FLAME-.27+i*.09,1.639,-.06,.012,.004,.36,0x6e7a75);s.cylinder(FLAME,2.42,-.16,.075,.075,1.34,0x87918b,0,0,20);s.box(FLAME,1.71,.172,.18,.03,.004,0x2b3431);
   s.of();
 };
-/** Hung under the hood, so that it can swing by itself: nothing of it is fixed. */
+/** Over the flames: the hood and its pipe. Nobody bumps into it. */
+const kitchenHood=s=>{s.of('metal');s.rounded(0,1.70,-.06,.74,.11,.46,.012,0x8c968f);s.box(0,1.643,-.06,.66,.006,.38,0x3b4542);for(let i=0;i<7;i++)s.box(-.27+i*.09,1.639,-.06,.012,.004,.36,0x6e7a75);s.cylinder(0,2.42,-.16,.075,.075,1.34,0x87918b,0,0,20);s.box(0,1.71,.172,.18,.03,.004,0x2b3431);s.of();};
+/** The rail under it, with a ladle and a cloth. */
 const utensils=s=>{s.of('metal');s.cylinder(0,0,0,.005,.005,.62,chrome,H,H,8);s.of('metal');s.cylinder(-.20,-.13,.006,.004,.005,.24,chrome,0,0,8);s.oval(-.20,-.27,.012,.034,.018,.034,steel);s.cylinder(-.07,-.12,.006,.004,.005,.22,chrome,0,0,8);s.box(-.07,-.26,.008,.06,.08,.003,steel);s.of('cloth');s.drape(.16,.002,.008,.20,-.30,2,.012,0x9c4a3c,.9);s.of();};
 /** The kettle that calls: it stands on the ring that is not lit (RoomMoments.js). */
 export const kettle=s=>{s.of('metal');s.lathe(0,0,0,[[.094,0],[.104,.014],[.100,.095],[.070,.142],[.030,.152]],0xb8b2a2,undefined,28);s.tube([[.088,.055,0],[.135,.10,0],[.150,.135,0]],.013,0xb8b2a2,8,.4);s.tube([[-.072,.135,0],[-.055,.225,0],[.055,.225,0],[.072,.135,0]],.007,iron,14);s.of('rubber');s.rounded(0,.232,0,.085,.018,.022,.007,0x1b201e);s.of();};
@@ -139,7 +139,7 @@ export function doctorsLounge(zone){
       // Letters on the wall of the bath, papers before it; books on the other side of the entrance.
       w.put('pigeonholes',pigeonholes,bx+.085,10.92,H,{name:'Wing_Pigeonholes'});w.put('bookcase-lounge',s=>K.bookcase(s,1.35,false,53),80.30,5.62,H);
       // Along the windows the kitchen.
-      w.put('kitchenette',kitchenette,KITCHEN,12.09,P,{name:'Wing_Kitchenette'});w.put('utensils',utensils,STOVE.x,12.335,P,{y:1.545,solid:false});w.put('fridge',K.fridge,89.20,12.02,P);w.put('paper-rack',paperRack,80.88,bz-.27,P);
+      w.put('kitchenette',kitchenette,KITCHEN,12.09,P,{name:'Wing_Kitchenette'});w.put('kitchen-hood',kitchenHood,STOVE.x,12.09,P,loose);w.put('utensils',utensils,STOVE.x,12.335,P,{y:1.545,solid:false});w.put('fridge',K.fridge,89.20,12.02,P);w.put('paper-rack',paperRack,80.88,bz-.27,P);
       nightWindow(w,1.75,1.05,86.55,12.365,P,41,false);nightWindow(w,1.2,1.05,92.655,7.85,-H,42,true);
       w.put('coat-rail-duty',coatRail,84.90,12.365,P,loose);
       // The far end.

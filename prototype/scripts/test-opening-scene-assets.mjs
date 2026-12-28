@@ -10,7 +10,7 @@ const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-u
 try{
   for(const [identity,zone] of [['CHEN','skybridge'],['ZHOU','first_campus_8f']]){
     const page=await browser.newPage();
-    if(process.env.CI)page.setDefaultTimeout(90000);
+    if(process.env.CI)page.setDefaultTimeout(180000);
     const requests=[],errors=[];
     const isTrainer=r=>new URL(r.url()).pathname.includes('/annie-trainer.glb');
     page.on('request',r=>{if(isTrainer(r))requests.push(r.url());});
@@ -75,7 +75,7 @@ try{
   const original=await readFile(new URL('../public/assets/characters/annie/annie-trainer.glb',import.meta.url));
   for(const mode of ['no-gzip-api','lost-packed-trainer']){
     const page=await browser.newPage();
-    if(process.env.CI)page.setDefaultTimeout(90000);
+    if(process.env.CI)page.setDefaultTimeout(180000);
     // Resource timing can fill up with room textures before the deferred
     // request. Keep its first-byte and decoded-byte checks on both paths.
     await page.addInitScript(()=>performance.setResourceTimingBufferSize(1500));

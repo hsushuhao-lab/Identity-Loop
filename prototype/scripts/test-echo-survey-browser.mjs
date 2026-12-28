@@ -17,7 +17,8 @@ const report={checks:[],errors:[]};let page,context,touch=false;
 const ok=async name=>{report.checks.push(name);await writeFile(out+'/result.json',JSON.stringify(report,null,2));console.log('PASS',name);};
 async function start(identity,viewport={width:1024,height:640},phone=false){
   await context?.close();touch=phone;
-  context=await browser.newContext({viewport,hasTouch:phone,isMobile:phone});page=await context.newPage();page.setDefaultTimeout(45000);watchPage(page);
+  context=await browser.newContext({viewport,hasTouch:phone,isMobile:phone});page=await context.newPage();page.setDefaultTimeout(process.env.CI?120000:45000); // drawn by the processor alone, a floor can take a minute there
+  watchPage(page);
   page.on('pageerror',e=>report.errors.push(e.message));
   await page.goto(base+'?qa=story&identity='+identity,{timeout:120000});
   await page.waitForFunction(()=>{const q=window.__storyQA,d=q?.identityRouteDirector;return q?.worldRouter?.activeZoneInstance&&(!d.busy||q.uiManager.dialogueSequence);},null,{timeout:120000});
