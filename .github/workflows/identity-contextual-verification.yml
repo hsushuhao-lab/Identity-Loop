@@ -193,9 +193,9 @@ jobs:
       matrix:
         include:
           - { route: ZHANG, round: 1 }
-          - { route: LI, round: 2 }
+          - { route: LI, round: 2, helped: '1' }
           - { route: ZHOU, round: 3 }
-          - { route: CHEN, round: 4 }
+          - { route: CHEN, round: 4, helped: '1' }
           - { route: REST, round: 1 }
     steps:
       - uses: actions/checkout@v4
@@ -218,6 +218,7 @@ jobs:
         env:
           IDENTITY_QA_ROUTE: ${{ matrix.route }}
           IDENTITY_QA_ROUND: ${{ matrix.round }}
+          IDENTITY_QA_HELPED: ${{ matrix.helped }}
         run: node scripts/test-identity-routes-browser.mjs qa-results/identity-route
       - uses: actions/upload-artifact@v4
         if: always()

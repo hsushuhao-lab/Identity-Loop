@@ -18,6 +18,8 @@ const out=process.argv[2]||'qa-results/identity-contextual';
 // the closure, one shift with every answer wrong, and the public entry. So the whole can be divided among machines.
 const rest=process.env.IDENTITY_QA_ROUTE==='REST',onlyIdentity=rest?undefined:process.env.IDENTITY_QA_ROUTE;
 const stopAfter=process.env.IDENTITY_QA_STOP_AFTER;
+// IDENTITY_QA_HELPED=1: all the errands of the night are done (story/AwakeHouse.js) and the one too many is named.
+const helped=process.env.IDENTITY_QA_HELPED==='1',HELPED=['gauze-told','wake-done','strip-done','tray-done','milk-done','extra'].map(id=>'awake:'+id);
 // The same doctor's shift changes once others have signed out: round 4 has the other three behind it.
 // One after another in the same browser, the routes get there by themselves.
 const startRound=Number(process.env.IDENTITY_QA_ROUND||0);
@@ -177,6 +179,8 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
   const run={identity,round,width:mobile?390:1440,answers:careful?'careful':'careless',steps:[],beats:0,actions:0,lines:0,wrong,asked:{},scars:0};
   const said=new Set();
   assert.match(await page.title(),/Identity Loop/);
+  // Somebody who has helped everybody he met (played in test-awake-house-browser.mjs): the story has to go on just the same.
+  if(helped)await page.evaluate(ids=>{const m=window.__storyQA.identityManager;for(const id of ids)m.recordEvidence({id,category:'witness',milestone:m.currentRouteStep,visibleText:'QA'});m.save();},HELPED);
 
   for(let action=0;action<3000;action++){
     const state=await ready();
@@ -366,6 +370,8 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
     }
     if(state.waiting==='act'){await useHands(state.act.kind);continue;}
     if(state.waiting==='panel'){
+      // Whoever was helped is seen on the monitors before the panel opens, and nobody otherwise.
+      assert.equal([...said].filter(text=>/^監視器｜[^]*(?:拖把|紫色插座|輪椅停在門檻)/.test(text)).length,helped?3:0,'the doors of 02:17');
       // Correct route QA follows the purple backup ventilation path.
       await shot(`${identity}${wrong?'-wrong':''}-b-panel`);
       await page.locator('#story-act [data-lever=key]').click();
