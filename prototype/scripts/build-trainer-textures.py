@@ -16,7 +16,7 @@ def main():
     options.add_argument("--check", action="store_true")
     args = options.parse_args()
     scripts = Path(__file__).resolve().parent
-    sources = scripts.parent / "public/assets/characters/annie"
+    sources = scripts.parent / "art-source/annie"
     output = scripts / "trainer-textures"
     output.mkdir(exist_ok=True)
     entries = {}

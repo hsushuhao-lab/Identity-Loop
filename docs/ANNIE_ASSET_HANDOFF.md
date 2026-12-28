@@ -45,11 +45,11 @@ upstream code/application was executed or included in this branch.
 - `prototype/scripts/preview-annie-asset.mjs`: interactive localhost 5F fixture,
   with `--smoke` validation and clean process shutdown.
 - `prototype/public/assets/characters/annie/annie-trainer.glb`: self-contained runtime asset.
-- Same asset directory: `vinyl-base.jpg`, `vinyl-normal.png`, `vinyl-orm.jpg`,
+- `prototype/art-source/annie/` (not sent to the players): `vinyl-base.jpg`, `vinyl-normal.png`, `vinyl-orm.jpg`,
   `wig-base.png`, `wig-normal.jpg`, `eyes-base.jpg`, `coat-base.jpg`,
   `coat-normal.jpg`, `scrubs-normal.jpg`, `shoes-base.jpg`: texture authoring sources.
 - Same directory: `vinyl-uv.png`, `coat-uv.png`, `scrubs-uv.png`: exact 1024² UV wire guides.
-- Same directory: `manifest.json`, `PROVENANCE.md`, `LICENSE-CC0.txt`.
+- Beside the GLB: `manifest.json`, `PROVENANCE.md`, `LICENSE-CC0.txt`.
 - `docs/ANNIE_ASSET_HANDOFF.md`, `docs/ANNIE_ASSET_QA.json`: handoff and saved verification.
 
 Only the GLB loads at runtime. Separate JPG/PNG authoring files and UV guides

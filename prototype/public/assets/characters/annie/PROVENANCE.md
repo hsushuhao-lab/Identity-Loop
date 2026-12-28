@@ -37,8 +37,8 @@ Build tools: existing Python/Pillow/NumPy and isolated official glTF Transform
 their source topology. Output is core glTF 2.0 with embedded PBR images; no runtime
 decoder, new package, NPC AI or shader extension is required.
 
-Runtime downloads only `annie-trainer.glb`. Separate JPG/PNG files are texture
-authoring sources; `*-uv.png` are exact 1024² UV wire guides, not runtime loads.
+Runtime downloads only `annie-trainer.glb`. The JPG/PNG files in
+`prototype/art-source/annie/` are texture authoring sources; `*-uv.png` are exact 1024² UV wire guides, not runtime loads.
 Their image origin is top-left; exported glTF UVs match these guides. Retain the
 UV guides' island placement when painting. Skin/coat/scrubs are 1024² UV guides;
 base color is sRGB, normals/roughness are linear. Do not replace the model with a

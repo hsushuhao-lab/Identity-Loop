@@ -13,6 +13,8 @@ ROOT=Path(__file__).resolve().parents[1]
 SOURCE=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else ROOT.parent/'.visual-work/annie-source'
 OUT=ROOT/'public/assets/characters/annie'
 OUT.mkdir(parents=True,exist_ok=True)
+PICTURES=ROOT/'art-source/annie' # authoring sources, not sent to the players
+PICTURES.mkdir(parents=True,exist_ok=True)
 
 def obj(path):
     v=[];uv=[];faces=[];groups={};group=''
@@ -87,7 +89,7 @@ def fitted(path,clo):
 
 def image_bytes(im,name,fmt='PNG',quality=87):
     b=io.BytesIO();im.save(b,format=fmt,quality=quality,optimize=True)
-    (OUT/name).write_bytes(b.getvalue());return name
+    (PICTURES/name).write_bytes(b.getvalue());return name
 
 # Source skin detail is retained as subdued molded vinyl, with no blood, facial
 # makeup, names, logos or new narrative cues. UV layout remains official hm08.
@@ -290,8 +292,8 @@ for label,uv,fs in [('vinyl',baseuv,visible),('coat',cuv,cf),('scrubs',suv,sf)]:
     im=Image.new('RGB',(1024,1024),(24,27,30));draw=ImageDraw.Draw(im)
     for g,f in fs:
         pts=[(float(uv[a[1],0]*1023),float((1-uv[a[1],1])*1023)) for a in f];draw.line(pts+[pts[0]],fill=(116,163,164),width=1)
-    im.save(OUT/(label+'-uv.png'),optimize=True)
-manifest={'version':1,'base':'539eb70','glbBytes':len(glb),'boneCount':nb,'nominalHeightMeters':1.65,'meshes':stats,'triangles':sum(s['triangles'] for s in stats),'textures':[{'name':p.name,'bytes':p.stat().st_size,'size':list(Image.open(p).size),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in OUT.iterdir() if p.suffix in ['.jpg','.png'] and '-uv' not in p.name],'sourceRevision':json.loads((SOURCE/'mpfb-tree.json').read_text(encoding='utf-8-sig'))['sha'],'sourceFiles':[{'path':str(p.relative_to(SOURCE)).replace('\\','/'),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(SOURCE.rglob('*')) if p.is_file() and p.suffix in ['.obj','.mhclo','.mhmat','.mhw','.gz','.zip']]+[{'path':'weights.game_engine.json','sha256':hashlib.sha256((SOURCE/'weights.game_engine.json').read_bytes()).hexdigest()},{'path':'rig.game_engine.json','sha256':hashlib.sha256((SOURCE/'rig.game_engine.json').read_bytes()).hexdigest()}]}
+    im.save(PICTURES/(label+'-uv.png'),optimize=True)
+manifest={'version':1,'base':'539eb70','glbBytes':len(glb),'boneCount':nb,'nominalHeightMeters':1.65,'meshes':stats,'triangles':sum(s['triangles'] for s in stats),'textures':[{'name':p.name,'bytes':p.stat().st_size,'size':list(Image.open(p).size),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in PICTURES.iterdir() if p.suffix in ['.jpg','.png'] and '-uv' not in p.name],'sourceRevision':json.loads((SOURCE/'mpfb-tree.json').read_text(encoding='utf-8-sig'))['sha'],'sourceFiles':[{'path':str(p.relative_to(SOURCE)).replace('\\','/'),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(SOURCE.rglob('*')) if p.is_file() and p.suffix in ['.obj','.mhclo','.mhmat','.mhw','.gz','.zip']]+[{'path':'weights.game_engine.json','sha256':hashlib.sha256((SOURCE/'weights.game_engine.json').read_bytes()).hexdigest()},{'path':'rig.game_engine.json','sha256':hashlib.sha256((SOURCE/'rig.game_engine.json').read_bytes()).hexdigest()}]}
 manifest['sourceFiles']=[{'path':str(p.relative_to(SOURCE)).replace('\\','/'),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(SOURCE.rglob('*')) if p.is_file() and (p.name in ['base.obj','weights.game_engine.json','rig.game_engine.json','LICENSE.ASSETS.md','asian-female-young.target.gz','caucasian-female-young.target.gz','system-assets.zip','suits01.zip'] or any(str(p.relative_to(SOURCE)).replace('\\','/').startswith(prefix) for prefix in ['system/hair/short02/','system/clothes/female_casualsuit01/','system/clothes/shoes01/','system/eyes/low-poly/','system/eyes/materials/grey','system/skins/middleage_asian_female/','suits/clothes/toigo_female_suit/']))]
 (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 (OUT/'LICENSE-CC0.txt').write_text((SOURCE/'LICENSE.ASSETS.md').read_text())

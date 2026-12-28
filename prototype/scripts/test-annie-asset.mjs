@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-const base=new URL('../public/assets/characters/annie/',import.meta.url);
+const base=new URL('../public/assets/characters/annie/',import.meta.url),pictures=new URL('../art-source/annie/',import.meta.url); // what it was made from is not sent to the players
 const manifest=JSON.parse(await readFile(new URL('manifest.json',base),'utf8'));
 const data=await readFile(new URL('annie-trainer.glb',base));
 assert.equal(data.readUInt32LE(0),0x46546c67);assert.equal(data.readUInt32LE(4),2);assert.equal(data.readUInt32LE(8),data.length);
@@ -25,7 +25,7 @@ assert.equal(doc.nodes[0].extras.characterId,'ANNIE_CPR_TRAINING_MANNEQUIN');
 assert.equal(doc.nodes[0].extras.nominalHeightMeters,1.65);
 assert(doc.materials.every(m=>m.pbrMetallicRoughness?.metallicFactor===0));
 assert(doc.materials.some(m=>m.name==='Annie_Vinyl'&&m.normalTexture&&m.pbrMetallicRoughness.metallicRoughnessTexture));
-for(const t of manifest.textures)assert.equal(createHash('sha256').update(await readFile(new URL(t.name,base))).digest('hex'),t.sha256);
+for(const t of manifest.textures)assert.equal(createHash('sha256').update(await readFile(new URL(t.name,pictures))).digest('hex'),t.sha256);
 assert((await readFile(new URL('LICENSE-CC0.txt',base),'utf8')).includes('CC0'));
 assert((await readFile(new URL('PROVENANCE.md',base),'utf8')).includes('Margaret Toigo'));
 console.log('PASS Annie asset: valid core embedded GLB, finite indexed geometry, normalized 53-bone weights, preserved anatomy, budget, PBR, clip, hashes and licenses',triangles,data.length);

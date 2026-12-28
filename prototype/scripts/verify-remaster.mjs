@@ -24,7 +24,9 @@ for(const key of ['room316','station4','guardDesk','guard','emergency2','gallery
   assert.deepEqual(gltf.extensionsRequired||[],packed?['EXT_meshopt_compression','EXT_texture_webp','KHR_mesh_quantization']:[],file+' must be standalone');
   assert(gltf.buffers.every(b=>!b.uri),file+' must be standalone');
   assert.equal(gltf.buffers.filter(b=>!b.extensions?.EXT_meshopt_compression?.fallback).length,1);assert.equal(gltf.buffers.length,packed?2:1);
-  if(packed){assert(bytes.length<650000,file+' is '+bytes.length+' bytes');assert(gltf.meshes.every(m=>m.extras.span>0),file+' does not say its unit');}
+  if(packed){assert(bytes.length<650000,file+' is '+bytes.length+' bytes');
+    // The last step of the pipeline (scripts/blender-people/repack.mjs) has been taken: triangles are packed as triangles.
+    assert(gltf.meshes.every(m=>m.primitives.every(p=>gltf.bufferViews[gltf.accessors[p.indices].bufferView].extensions.EXT_meshopt_compression.mode==='TRIANGLES')),file+' has not been through repack.mjs');assert(gltf.meshes.every(m=>m.extras.span>0),file+' does not say its unit');}
   assert(gltf.images.length && gltf.images.every(i=>i.bufferView!=null && ['image/jpeg','image/png',...(packed?['image/webp']:[])].includes(i.mimeType)));
   assert(gltf.materials.some(m=>m.pbrMetallicRoughness?.baseColorTexture),file+' should have a textured PBR surface');
   if(key==='guard'){

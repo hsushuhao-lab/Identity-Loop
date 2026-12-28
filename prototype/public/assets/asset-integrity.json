@@ -180,78 +180,13 @@
     },
     {
       "file": "characters/annie/PROVENANCE.md",
-      "bytes": 3648,
-      "sha256": "07a404d01f054551a301141c44c02c77e36fa3730e9eddbbc38be62e9b7175c2"
-    },
-    {
-      "file": "characters/annie/coat-base.jpg",
-      "bytes": 12662,
-      "sha256": "562fd19be2a0b50cb0a38b8df4acff29c6b3ca7f98a080cbcaeb74ef8753901f"
-    },
-    {
-      "file": "characters/annie/coat-normal.jpg",
-      "bytes": 21850,
-      "sha256": "b57ee28856cd7bf096ab85dd9cbab938e579540683f492a42f8c5b501d270999"
-    },
-    {
-      "file": "characters/annie/coat-uv.png",
-      "bytes": 69254,
-      "sha256": "cdd80f1a5a520c1d6d0901f52103c5dbb2cfad6fc076f3df5372b7f67284dcbf"
-    },
-    {
-      "file": "characters/annie/eyes-base.jpg",
-      "bytes": 7005,
-      "sha256": "3068e4af07cd5fff00908f9d41559c3706e938c33e4bad17ac5670382ac4c344"
+      "bytes": 3676,
+      "sha256": "cb92c1f9cf6e418cebb709b586a8952e7bb00ab38cf86d897dcc78b1c271212a"
     },
     {
       "file": "characters/annie/manifest.json",
       "bytes": 10320,
       "sha256": "bb15a0530a6b7d7bee7d0e839e187f95cc24fedb6953aa1e203a3f681ff21754"
-    },
-    {
-      "file": "characters/annie/scrubs-normal.jpg",
-      "bytes": 4570,
-      "sha256": "d12b56fda56da9edb775bcfc67e6b3daa5973378ad9430e438a1984f0d507cac"
-    },
-    {
-      "file": "characters/annie/scrubs-uv.png",
-      "bytes": 22283,
-      "sha256": "a67778b3ca8a98e86da357ae5dbeb92a675a838ef7fb30adfc9815afafc5edb4"
-    },
-    {
-      "file": "characters/annie/shoes-base.jpg",
-      "bytes": 9699,
-      "sha256": "4e0ec6df77a1c22fbd4eb8282a8f0de8f6e2f4b4125e989daad98169821ae1b6"
-    },
-    {
-      "file": "characters/annie/vinyl-base.jpg",
-      "bytes": 41450,
-      "sha256": "f9342fa81c1d82a160beedd1b6b75b68dfb6b8d89a26d1316e181b47eedaadd6"
-    },
-    {
-      "file": "characters/annie/vinyl-normal.png",
-      "bytes": 169914,
-      "sha256": "9bc6019e172941941de2e6f232a35bc5c846fca1435c5160b937f17bb7165b4d"
-    },
-    {
-      "file": "characters/annie/vinyl-orm.jpg",
-      "bytes": 2073,
-      "sha256": "3429bfe25859146b6db86f87ab9b2672f98ead82b97baf94c61830d757000674"
-    },
-    {
-      "file": "characters/annie/vinyl-uv.png",
-      "bytes": 54242,
-      "sha256": "dcaaebccf0f54028624098cbdc199c03c14005a37421163031ab110cc1e7e4b8"
-    },
-    {
-      "file": "characters/annie/wig-base.png",
-      "bytes": 193353,
-      "sha256": "76c9b60cc5a7ef56b4fa17d97a3f57f1a454a975d2758a01fa5aa8f5e1772ab3"
-    },
-    {
-      "file": "characters/annie/wig-normal.jpg",
-      "bytes": 8337,
-      "sha256": "b6284593d3c9b4177f0ae3609795616d436ae6147dd4e5df10fb5bc063d76c6a"
     },
     {
       "file": "textures/opening/PaintedPlaster017_1K-JPG_Color.avif",
@@ -480,193 +415,193 @@
     },
     {
       "file": "remaster/person-lin.glb",
-      "bytes": 425924,
-      "sha256": "35ac035f2d4477d924a3d0598c9f93caf82c2139cafaadcd5788b66cd7c33435"
+      "bytes": 352464,
+      "sha256": "5d38dbdd347a753b99e361e0c8dd9fb8c40716564170004ce616e01fdcc2a71a"
     },
     {
       "file": "remaster/person-watch.glb",
-      "bytes": 446192,
-      "sha256": "f5a885c980996ef543be2cdd56104f418f40ed8b91a45b821dd71f9ae16e0cab"
+      "bytes": 374300,
+      "sha256": "28a3ed3a2f54a484e9670239f7b077071ed5e78d742ce9931f46fd0415c6b043"
     },
     {
       "file": "remaster/person-resident.glb",
-      "bytes": 417280,
-      "sha256": "c88fdd7c06424e856a622bc2e7df6e661a56589473283546e971211f47327992"
+      "bytes": 345944,
+      "sha256": "7034b0bc904e3ff0e129a2f82ee845bf665ba05fc2d0fe078bababe5b36ae302"
     },
     {
       "file": "remaster/person-office.glb",
-      "bytes": 508704,
-      "sha256": "a02e0e60dba3c417607b99f6acc1b0bae338de44623e6f423bb7ed1b29e354b8"
+      "bytes": 445204,
+      "sha256": "761de2484e97fd27e1f6843f627c278aaac3ff6c1270243c5505542f94ed095f"
     },
     {
       "file": "remaster/person-bridge.glb",
-      "bytes": 346560,
-      "sha256": "98bd1dbb3703621e0e30687d55b4968b8c3aef9c8583d2bb4e011f462aec58ac"
+      "bytes": 281232,
+      "sha256": "f99ccb346ca8ea6249054c8960720311cbee281c5a8e3c0668723672014dce79"
     },
     {
       "file": "remaster/person-stalker.glb",
-      "bytes": 500460,
-      "sha256": "3b091b7bf3594f5201c247a3791b34965aa7f3e37fbc9af3351b93bb3409872f"
+      "bytes": 429256,
+      "sha256": "4e489d144d55412ccebcd44ebff63e7f025e8e72823e45bf7870faf318318b71"
     },
     {
       "file": "remaster/person-triage.glb",
-      "bytes": 397124,
-      "sha256": "af30a02d3ab5ec0b8171a5d556738958e864ed5f3073da592e23149b95133e2d"
+      "bytes": 333868,
+      "sha256": "cb3126efcf059fa3e8a2da9c3477f266639c686f15f9daa6cfa4b904048f86cf"
     },
     {
       "file": "remaster/person-ward5.glb",
-      "bytes": 426148,
-      "sha256": "884492f3cc595e5419ec3cd050bb1c1af0ec0bbfe3abca7546ccb1210b864ccc"
+      "bytes": 353224,
+      "sha256": "0bbd65573acd52571adcc58a258819570976680fd5c989cd3e9161439fc76a48"
     },
     {
       "file": "remaster/person-mother.glb",
-      "bytes": 484164,
-      "sha256": "851ebfacc0a013ebfd8f5ee4f63bbcb4e8a7082bdfe976945bbf22099ce54b4d"
+      "bytes": 415248,
+      "sha256": "f4fd93e17e06ca2723cedd3ebf2abb0817b78ca69bc68deaafbae85eb6f5bf43"
     },
     {
       "file": "remaster/person-outpatient.glb",
-      "bytes": 483088,
-      "sha256": "ed9597737978e629e87a7fa3c7c2356aae453a87f19365e736dcb521bfe6d154"
+      "bytes": 420024,
+      "sha256": "a06a721977194c4154f9bc71f1f05ba80d8d063f13d9753389ba4e2aae326ed6"
     },
     {
       "file": "remaster/person-pharmacist.glb",
-      "bytes": 497596,
-      "sha256": "da97257528c478addd9837c8775e518f6b133ec3423cd8c4ec000cc30018711a"
+      "bytes": 426332,
+      "sha256": "75d1221984bddee7e36eb844dd28174557a94e370cb1e9360f0b18fde119b37a"
     },
     {
       "file": "remaster/person-salon.glb",
-      "bytes": 516656,
-      "sha256": "2aa8ce5ba984efc7e552c2a261597c120c9f9c918ab4eee0594b13f13c64fb67"
+      "bytes": 426904,
+      "sha256": "f5598bdddc13daa5b5db12c6f3794ad21c4792fac2e241a08b5ef3971cc59006"
     },
     {
       "file": "remaster/person-volunteer.glb",
-      "bytes": 457664,
-      "sha256": "aaffdbdca19cdc3bd500252ceb7e87b0a206348ef29f7e8f51d427d2785a6308"
+      "bytes": 390944,
+      "sha256": "849c0f9ee1026d14731bf176fe7741677a6d80cb54eaf7e38613bc13530a4f8f"
     },
     {
       "file": "remaster/person-admin.glb",
-      "bytes": 370484,
-      "sha256": "0303cd0da82e28dab6fd3561e1d8b41ddd9bab3dddb350753d55d914d6759fd6"
+      "bytes": 303144,
+      "sha256": "5265338a664896298ff1c8ca1a0c92335e47c9216ffa074de14c1adad996207e"
     },
     {
       "file": "remaster/person-log.glb",
-      "bytes": 423096,
-      "sha256": "b3a7c5a67de3fd1544f26621aa8a441ce4442a57cbfdef140bb26ad7e4fd52f7"
+      "bytes": 356556,
+      "sha256": "2df7e38b86bb4dcf6d24482530e2234ce59ad05d0c9154ec05e6c5a433e0caae"
     },
     {
       "file": "remaster/person-rounds.glb",
-      "bytes": 444328,
-      "sha256": "23dd8e37147449242730a92c4095e293512df872e2c884685a62abc546107e53"
+      "bytes": 375320,
+      "sha256": "e8d7a4ef4e5df479c1cea4f57f33a6d84e632f18529263f1d24d2b892b14c5a6"
     },
     {
       "file": "remaster/person-technician.glb",
-      "bytes": 380816,
-      "sha256": "f514c49148eb5ee5189078457ffa575d1ca08f895e531f8836e4d615c7b8caa8"
+      "bytes": 311316,
+      "sha256": "34c0c6add689002c73e8f16f151ba2983479087bc35e97c03815a0a7e6c598fe"
     },
     {
       "file": "remaster/person-clerk.glb",
-      "bytes": 477272,
-      "sha256": "4f80090320206dd7c427ee4d22f38073a4e02acad507e6b7700f259440aae912"
+      "bytes": 390936,
+      "sha256": "6c355f1332e80c47fdae6de01a3fb74720531fe1486c3e07d188b971f8dd1e9d"
     },
     {
       "file": "remaster/person-cleaner.glb",
-      "bytes": 403276,
-      "sha256": "d37dfe0f488bbb550d7e3bf36593188a8a28eeb16aeb8bae4a4cc0161fdca5c0"
+      "bytes": 336184,
+      "sha256": "2b6d24194ccc8a9e795e02b7594e613017c67519f1be2399ee7508f27f4cde4e"
     },
     {
       "file": "remaster/person-history.glb",
-      "bytes": 453868,
-      "sha256": "82339cbbaf6b9bfb691c9eda1ab194b78925c1bf4b51a9180ee178354c220a20"
+      "bytes": 387212,
+      "sha256": "1fefeb495d81ce0becbd3c3ae6ba88f65718d4934980833e41e60d0bd8462919"
     },
     {
       "file": "remaster/person-monitor.glb",
-      "bytes": 502708,
-      "sha256": "a8793095ae924318cc73061ac8fef10067d5a1b7e009a5c815624b01d0f76058"
+      "bytes": 433672,
+      "sha256": "8541881b255427ca6e4a101d462b525c1f25a0aebec11919425c93575fc66df4"
     },
     {
       "file": "remaster/person-second.glb",
-      "bytes": 464032,
-      "sha256": "488e5ad8b8f4ad60514d31fadbf7f884a0b73aa5c45f1d08d209140d4d241656"
+      "bytes": 392900,
+      "sha256": "66d16c1c33627acbddc5dced0fb690388264a0bdcad1730e5ddbda915cc6db50"
     },
     {
       "file": "remaster/person-er.glb",
-      "bytes": 405380,
-      "sha256": "fe4dbc31278e3a12843d31917b4961b8dd644b49af2eec1a9ffef88d6a894269"
+      "bytes": 334040,
+      "sha256": "338dd216a313f9c285769dc0266f2ab8d3b5dabff5c83d6c06cb1229bb782ba0"
     },
     {
       "file": "remaster/person-patient.glb",
-      "bytes": 489896,
-      "sha256": "b5bc4bb07a0e7964688904a108efd4292d2666c57672dfeaa23d13f548d18f22"
+      "bytes": 423588,
+      "sha256": "423730bf4716fd29c651620dacd3a6b0a39c8170918dafa7aa59799c042ab62a"
     },
     {
       "file": "remaster/person-cook.glb",
-      "bytes": 447508,
-      "sha256": "ad660bb642ad7d1ac7934bacf1be189e88ff34d8e0d9e3455a3a1d00263a5e6f"
+      "bytes": 380612,
+      "sha256": "2cc5756afc3de2bbc8924fa99f3772875dafca074df554c6061fc7f2d8b03560"
     },
     {
       "file": "remaster/person-library.glb",
-      "bytes": 444640,
-      "sha256": "7a28327931c1fdbe9a3e044caa582dc587478ec71ec0403b47db948558d3fc1d"
+      "bytes": 384796,
+      "sha256": "55fdb6479eba36cba59c446b96eefe0e98821e68b05f84807473f012b372ebdf"
     },
     {
       "file": "remaster/person-student.glb",
-      "bytes": 419460,
-      "sha256": "d8b4f5fa8199a9ab59fb9e4f1702837e5283b95fdc7de98423226a518dda74e3"
+      "bytes": 356228,
+      "sha256": "d8ad1c723146d839056c832fd7d4a3f5eea06ae704148cb1133146ff53463be0"
     },
     {
       "file": "remaster/person-dialysis.glb",
-      "bytes": 447020,
-      "sha256": "9bbd88a7f5a76428e60c0ff4e71ecfe134416f445b67cb598c6950f051e88bcf"
+      "bytes": 375664,
+      "sha256": "351c405f14dc21fbac0463f8796e5e16ce91b2cb3beefa2098fe64f5d8a9e0cb"
     },
     {
       "file": "remaster/person-theatre.glb",
-      "bytes": 345000,
-      "sha256": "cfc4b92e6968bd6cea768512731c45f78b736c23ad7aa8afe06935247f05e335"
+      "bytes": 279404,
+      "sha256": "107fd12560df22425a221e20a049eaaf05b6e8762ec03a36e9720db2a79f80d7"
     },
     {
       "file": "remaster/person-waiting.glb",
-      "bytes": 474040,
-      "sha256": "b83aa3be1aeaf756759c250c2536c123e189a0249b92888e0b74f897493020e2"
+      "bytes": 405280,
+      "sha256": "832aacbf682e0f624aeedbf74a7a7de0c92ef2659ec74b539ac523bee8dac11d"
     },
     {
       "file": "remaster/person-carer.glb",
-      "bytes": 446892,
-      "sha256": "8b452a59864c57c4c18e494dc2372d8a8f5688e5612c5a5883928f9e45688cf8"
+      "bytes": 379368,
+      "sha256": "49f0ba8e7c591029b8a208d4899fd3d6edb13d7d110b0458142cfd606c003733"
     },
     {
       "file": "remaster/person-grandpa.glb",
-      "bytes": 502348,
-      "sha256": "97d1a1964aa3cc5d2e9acdad3d115ff2483837eb01f30fff2d15f7ce27a6043f"
+      "bytes": 436344,
+      "sha256": "c29828b1971ccd3693d7528b2069b2640710e11c6b7b5a3312ac874b04ad583a"
     },
     {
       "file": "remaster/person-grandma.glb",
-      "bytes": 543524,
-      "sha256": "528da0e171d86830e197dd62af7fd7fcdddeddf8fbbbbf799317b0cd8778d413"
+      "bytes": 475256,
+      "sha256": "355bf9c59380e01e2158a3051f9dbbf7036c98c3184e407b27dab1e1b62598f7"
     },
     {
       "file": "remaster/person-gardener.glb",
-      "bytes": 468956,
-      "sha256": "3024300acd109795ffd3e824be6abde2a3297129151be0f7f17695887d78e336"
+      "bytes": 401880,
+      "sha256": "1bcbc65471aa5f3f3c4a32b34fe8b69610aa17b9676b07d3e2fca027afdaa3a6"
     },
     {
       "file": "remaster/person-mail.glb",
-      "bytes": 507232,
-      "sha256": "6862848cdd7d6ad568684ada2f05a87f4878109ada2218315b1e4ffb29eba039"
+      "bytes": 438452,
+      "sha256": "c91a5236b3ebc7ab64401aa069b4ba440e6486e66e581bf37cd846f5101cc24a"
     },
     {
       "file": "remaster/person-lab.glb",
-      "bytes": 450632,
-      "sha256": "fb84bcbda328da7c596d4a52dada5fad8ee780563161dd3b367ace6474f0dd44"
+      "bytes": 379744,
+      "sha256": "89b5fe59cdcdae561fc4838a74d80303463155e5e9b32ceeb522bb64bf19063c"
     },
     {
       "file": "remaster/person-xiaoman.glb",
-      "bytes": 264368,
-      "sha256": "2a5feb14c0ac81760046f0904eef3e93bb32654a1902f325f9f7f6e81e6c9019"
+      "bytes": 209752,
+      "sha256": "c9b7eef65cd7c3ef59f23d0223cee7e4e8dee78ba7a811bbe43e3da039702dea"
     },
     {
       "file": "remaster/person-xiaoman-body.glb",
-      "bytes": 461476,
-      "sha256": "441f8a089b84c1ecc2e400bd0f927e7928295799296d249a45dcf0b897d18115"
+      "bytes": 365816,
+      "sha256": "cebc237757a90797717241c091046a407d607b4e052a7bf098d84ed11ef5587c"
     }
   ]
 }

@@ -89,4 +89,6 @@ cd ../.. && node scripts/verify-art-assets.mjs --write
 
 `scripts/test-child-figure.mjs` 核對：身高、腳踩在地上、頭接在脖子上、衣服底下沒有東西、只在暗的時候移動。
 
-`slim.py`：匯出的最後一步。貼圖轉 WebP，網格用 EXT_meshopt_compression 打包（解碼器是 three.js 內附、遊戲本來就用來讀樹的那一個）。座標照匯出時的 1/8192 公尺格點存，逐一比對沒有誤差；`src/art/ModelUnits.js` 讀進遊戲時換回公尺。一個人約 0.35–0.52 MB。
+`slim.py`：匯出的倒數第二步。貼圖轉 WebP，網格用 EXT_meshopt_compression 打包（解碼器是 three.js 內附、遊戲本來就用來讀樹的那一個）。座標照匯出時的 1/8192 公尺格點存，逐一比對沒有誤差；`src/art/ModelUnits.js` 讀進遊戲時換回公尺。
+
+`repack.mjs`：最後一步。三角形和頂點照繪製順序重排、改用同一格式的三角形編碼，數值一個都不變（寫檔前逐一比對），檔案再小約六分之一。編碼器用 npm 套件 `meshoptimizer`（MIT），遊戲本身不需要；`MESHOPT` 指到套件資料夾。一個人約 0.21–0.48 MB。所有素材合計上限 35 MB（`scripts/check-asset-budget.mjs`），目前 34.9 MB：再加人之前要先騰出空間。
