@@ -137,7 +137,13 @@ async function use(device, selector) {
 }
 async function readDialogue(device){
   // When nothing answers, say what the game was doing: a press that is lost cannot be told from one that is slow otherwise.
-  await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:7000}).catch(async error=>{
+  // The game answers a key two frames later. A machine without a graphics card can take seconds over one frame, so there the
+  // answer is owed within thirty frames; everywhere else within seven seconds.
+  const from=await page.evaluate(()=>{const f=window.__drawn??={n:0};if(!f.on){f.on=true;const next=()=>{f.n++;requestAnimationFrame(next);};requestAnimationFrame(next);}return {n:f.n,at:performance.now()};});
+  await page.waitForFunction(from=>{
+    if(window.__storyQA.uiManager.dialogueSequence)return true;
+    const frames=window.__drawn.n-from.n,ms=performance.now()-from.at;if(ms>7000&&frames>30)throw Error(`No answer in ${Math.round(ms)} ms, ${frames} frames`);return false;
+  },from,{timeout:60000}).catch(async error=>{
     const state=await page.evaluate(()=>{const q=window.__storyQA,d=q.identityRouteDirector,s=q.nightScareDirector,aim=q.controller.currentInteractable;return {enabled:q.controller.enabled,aim:aim?.userData?.id??aim?.id??null,busy:d.busy,hunting:!!d.hunting,awaitingZone:!!d.awaitingZone,beat:d.beatIndex,scare:s?.active?.type??s?.active?.id??!!s?.active,threat:q.nightThreatDirector?.activeThreat?.type??null,open:[...document.querySelectorAll('.active,dialog[open]')].map(n=>n.id||n.className).slice(0,8),said:document.getElementById('subtitle-text')?.innerText.slice(0,60)};}).catch(()=>null);
     throw new Error(error.message+' '+JSON.stringify(state));
   });

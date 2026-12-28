@@ -14,6 +14,4 @@ The head mesh supplies the profile of the nose, cheek, ear and skull. The gown a
 To verify clinical interaction and photograph the finished model, build the game and run the following from `prototype/`.
 
 ```sh
-node scripts/test-er-observation-patient.mjs dist qa-results/er-patient/art-er
-node scripts/test-er-observation-patient.mjs dist qa-results/er-patient/art-504 --candidate 504B
 ```
