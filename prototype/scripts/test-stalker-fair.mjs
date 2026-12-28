@@ -68,6 +68,8 @@ function chase(f,bot,at,close,seed){
       const to=!d.hidden&&plan?.points?.find((p,i)=>i>0&&Math.hypot(p.x-c.position.x,p.z-c.position.z)>.25)||null;
       if(to){
         const dx=to.x-c.position.x,dz=to.z-c.position.z,n=Math.hypot(dx,dz),step=Math.min(n,bot.pace*dt),was=c.position.clone();
+        // A door of a room that somebody left shut: its handle is within reach, and one press opens it.
+        const door=steps.doorBetween({x:c.position.x,z:c.position.z},{x:c.position.x+dx/n*Math.min(n,.6),z:c.position.z+dz/n*Math.min(n,.6)})?.door;if(door){door.setClosed(false);steps.refresh();d.nav.refresh();}
         c.moveWithCollision(dx/n*step,dz/n*step);
         c.speed=was.distanceTo(c.position)/dt;c.yaw=Math.atan2(-dx,-dz);
         if(c.speed<bot.pace*.2)next=0;

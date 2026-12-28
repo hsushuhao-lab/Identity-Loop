@@ -1,4 +1,5 @@
 // Isolate the architectural pieces. No renderer, game session or player state.
+import {hangRoomDoors} from '../src/world/shared/RoomDoor.js';
 import assert from 'node:assert/strict';
 import {Box3,Group,Vector3} from 'three';
 import {applyAct1CollisionHotfix} from '../src/world/CollisionHotfix.js';
@@ -28,7 +29,9 @@ function check208(){
   assert.ok(left&&right,'208 front wall must have a run on each side of the door');
   const frame=zoneGroup.getObjectByName('Doorway_12.5_-3.5');
   assert.ok(frame,'208 doorway');
-  const [lintel,,jamb,,leaf]=frame.children.map(bounds);
+  // Its door hangs in it when the floor is finished (RoomDoor.js), and stands open into the room.
+  hangRoomDoors(zone);const door=zone.roomDoors['2f_office'];assert.ok(door&&!door.closed,'208 door');zoneGroup.updateMatrixWorld(true);
+  const [lintel,,jamb]=frame.children.map(bounds),leaf=bounds(door.leaves[0]);
   near(left.max.x,lintel.min.x,'208 wall and left jamb');
   near(right.min.x,lintel.max.x,'208 wall and right jamb');
   near(left.min.x,8.2,'west edge');near(right.max.x,16,'east edge');

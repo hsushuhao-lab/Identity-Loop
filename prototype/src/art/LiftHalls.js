@@ -171,13 +171,13 @@ export function furnishLiftHall(zone,id,root){
     if(painted)group.rotation.y=kind==='lounge'?-Math.PI/2:kind==='desk'||kind==='meals'?Math.PI:0;
     else if(kind!=='lounge'&&kind!=='gurneys'&&kind!=='vitrine'&&kind!=='planted')group.rotation.y=i?-Math.PI/2:Math.PI/2;
     // The aisle to the painting runs along x=-5 here: a trough of full size would stand in it.
-    if(kind==='lounge')group.scale.setScalar(.85);else if(kind==='planted'&&campus==='second')group.scale.setScalar(.87);
+    if(kind==='lounge')group.scale.setScalar(id==='second_campus_1f'?.81:.85);else if(kind==='planted'&&campus==='second')group.scale.setScalar(.87);
     group.updateMatrix();group.geometry.computeBoundingBox();
     const span=group.geometry.boundingBox.clone().applyMatrix4(group.matrix);
     group.position.x=i?2.2-span.min.x:-2.2-span.max.x;
     // The paintings hang 1 m further in on 2F, so there the plants stand on the near side.
     // The other side leaves z=0 free too: on the wards that is the way to the duty room.
-    group.position.z=!painted?.62-span.min.z:id==='first_campus_2f'?.34-span.max.z:(campus==='first'?.62:id==='second_campus_1f'?-.52:-.42)-span.min.z;
+    group.position.z=!painted?.62-span.min.z:id==='first_campus_2f'?.34-span.max.z:(campus==='first'?.62:id==='second_campus_1f'?-.47:-.42)-span.min.z;
     group.updateWorldMatrix(true,false);claim(group,0,{lounge:[1.28,-.78,.92],gurneys:[0,-.95,1.05]}[kind]);
     if(kind==='planted')addModel(group,'hall-greens-'+campus,s=>trough(s,2.3,.36,.672,campus==='first'?1:4,[.46,.46,1.24,1.24])).name='Garden_Foliage';
     if(kind==='vitrine'){
