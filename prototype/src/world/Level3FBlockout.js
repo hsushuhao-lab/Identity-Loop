@@ -9,8 +9,10 @@ import { fitDutyDoorGlass } from '../art/PatrolGallery.js';
 
 /** The rooms south of the corridor: from its wall to the line of the lift wall. Each is entered from the corridor. */
 export const SOUTH=Object.freeze({front:2.7,back:11.39});
-/** 302 was drawn looking the other way. What was drawn at x,z stands at DOOR_302-x, or, further in, at DEPOSIT_302-x. */
-export const DOOR_302=Object.freeze([-7.7,-1.01]),DEPOSIT_302=Object.freeze([-7.65,4.015]);
+/** 302 was drawn looking the other way: what was drawn at x,z further in stands at DEPOSIT_302-x. Its door is turned a
+    quarter: it is on the wall of the lift hall, at the place where every floor has one, and what was drawn at x,z of it
+    stands at DOOR_302[0]-z, DOOR_302[1]+x. */
+export const DOOR_302=Object.freeze([-3.43,16.25]),DEPOSIT_302=Object.freeze([-7.65,4.015]);
 /** The board with the numbers was drawn beside that door; it hangs in the foyer, on the wall next to the corridor. */
 const BOARD_302=Object.freeze([-4.485,1.35]);
 /** 316, wall to wall, and the middle of its door. */
@@ -104,13 +106,13 @@ export class Level3FBlockout {
     this.scene=group;try{draw.call(this);}finally{this.scene=floor;}
     for(const box of this.colliders.slice(first))box.applyMatrix4(group.matrix);
   }
-  // 302 lies between the lift hall and 316, its door on the corridor. Its walls are part of the plan (FirstCampus3F.js).
+  // 302 lies between the lift hall and 316, its door in the lift hall. Its walls are part of the plan (FirstCampus3F.js).
   buildOffice302() {
     this.slab(0,3.6);
-    this.drawnAt('Room302',DOOR_302,Math.PI,this.drawDoor302);
+    this.drawnAt('Room302',DOOR_302,-Math.PI/2,this.drawDoor302);
     this.drawnAt('Room302_Deposit',DEPOSIT_302,Math.PI,this.drawDeposit302);
     this.drawnAt('Room302_Board',BOARD_302,-Math.PI/2,this.drawBoard302);
-    this.office302={id:'302',code:'3082',door:[1.8,1.2,2.46],bounds:[.11,SOUTH.front,3.49,SOUTH.back],bulletin:[-1.205,1.73,-5]};
+    this.office302={id:'302',code:'3082',door:[.04,1.2,6.75],bounds:[.11,SOUTH.front,3.49,SOUTH.back],bulletin:[-1.205,1.73,-5]};
   }
   drawDoor302() {
     // Complete jamb/header package around a full-height fire-rated wood door.
@@ -120,6 +122,7 @@ export class Level3FBlockout {
       const jamb=new THREE.Mesh(new THREE.BoxGeometry(.10,2.44,.16),frameMat);
       jamb.position.set(x,1.22,-3.43);this.scene.add(jamb);
     }
+    this.buildWall(-9.5,2.835,-3.43,1.22,.73,.22);
     const header=new THREE.Mesh(new THREE.BoxGeometry(1.22,.10,.16),frameMat);
     header.position.set(-9.5,2.42,-3.43);this.scene.add(header);
 
@@ -169,7 +172,7 @@ export class Level3FBlockout {
     // Small yellow note beside the lock. It gives direction, not the answer.
     const noteCanvas=document.createElement('canvas');noteCanvas.width=420;noteCanvas.height=300;const nctx=noteCanvas.getContext('2d');
     nctx.fillStyle='#f3e58f';nctx.fillRect(0,0,420,300);nctx.fillStyle='#51462d';nctx.font='bold 28px sans-serif';
-    ['每週一重設','請參照中廳','夜間告示'].forEach((t,i)=>nctx.fillText(t,28,70+i*72));
+    ['每週一重設','請看圖書館前','夜間告示'].forEach((t,i)=>nctx.fillText(t,28,70+i*72));
     const noteTex=new THREE.CanvasTexture(noteCanvas);noteTex.colorSpace=THREE.SRGBColorSpace;
     const note=new THREE.Mesh(new THREE.PlaneGeometry(.32,.23),new THREE.MeshBasicMaterial({map:noteTex}));
     note.position.set(-8.45,1.53,-3.285);this.scene.add(note);
@@ -277,9 +280,9 @@ export class Level3FBlockout {
     glass.position.set(7.6, 1.8, -2.35);
     this.scene.add(glass);
 
-    // The wall of the rooms south of it, with the doors of 302, 316 and the storeroom.
+    // The wall of the rooms south of it, with the doors of 316 and the storeroom.
     let from=-.11;
-    for(const [x,half,over] of [[1.8,.61,.72],[OFFICE_316.door,.6,.8],[13.5,.6,.8]]){
+    for(const [x,half,over] of [[OFFICE_316.door,.6,.8],[13.5,.6,.8]]){
       this.buildWall((from+x-half)/2,1.6,2.5,x-half-from,3.2,.4);this.buildWall(x,3.2-over/2,2.5,half*2,over,.4);from=x+half;
     }
     this.buildWall((from+16)/2,1.6,2.5,16-from,3.2,.4);
@@ -652,9 +655,9 @@ export class Level3FBlockout {
     railSouth.castShadow = false;
     this.scene.add(railSouth);
 
-    // Along the wall opposite it stops before each door: 302, 316, the storeroom.
+    // Along the wall opposite it stops before each door: 316, the storeroom.
     const railBracket=new THREE.BoxGeometry(.055,.055,.18);
-    for(const [a,b,name] of [[2.62,4.25],[5.75,12.75,'RailNorthEast_WestOfStorage'],[14.25,15.5,'RailNorthEast_EastOfStorage']]){
+    for(const [a,b,name] of [[.55,4.25],[5.75,12.75,'RailNorthEast_WestOfStorage'],[14.25,15.5,'RailNorthEast_EastOfStorage']]){
       const rail=new THREE.Mesh(new THREE.BoxGeometry(b-a,.10,.10),railMat);
       if(name)rail.name=name;rail.position.set((a+b)/2,1.05,2.31);rail.castShadow=false;this.scene.add(rail);
       const n=Math.max(1,Math.round((b-a)/2.4));

@@ -20,6 +20,8 @@ export function buildVerticalCore(zone,zoneId){
  if(OPEN_FOYERS.includes(zoneId)){walls.line('x',4,-8,8);for(const x of [-8,8])walls.line('z',x,-4,4);}
  else{walls.rect(-8,-4,8,4);walls.cut('x',-4,0,zone.wardDoor?2.4:3.2);}
  if(zoneId==='first_campus_4f'||zoneId==='first_campus_3f')walls.cut('z',-8,0,1.4);
+ // On the third floor 302 is entered from here (Level3FBlockout.js).
+ if(zoneId==='first_campus_3f')walls.cut('z',8,-.75,1.22);
  if(zoneId==='second_campus_5f'||zoneId==='second_campus_4f_story'||zoneId==='second_campus_std')walls.cut('z',8,0,1.4);
  buildNightNoteBay(zone,zoneId,local);
  walls.build();zone.gf.buildFloor(root,local.walkables,0,0,0,16,8,m.floorTile);zone.gf.buildCeiling(root,0,3.2,0,16,8);

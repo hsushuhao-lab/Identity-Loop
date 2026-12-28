@@ -26,7 +26,8 @@ import { attachRemaster } from '../../art/RemasterAsset.js';
 import { dressOfficeThreshold } from '../../art/OfficeThreshold.js';
 import { wearDoor316 } from '../../art/NightWear.js';
 import { watchedGlass } from '../../art/Afterimage.js';
-import { PlanWalls, glazing } from '../shared/PlanArchitecture.js';
+import { PlanWalls } from '../shared/PlanArchitecture.js';
+import { MEETING } from '../../art/MeetingRooms.js';
 
 /** Where the archive is entered, and by how much its things are moved: what was drawn at x,z stands at ARCHIVE_AT-x. */
 const ARCHIVE_DOOR_X=21.6,ARCHIVE_AT=Object.freeze([39.76,4.29]);
@@ -56,10 +57,10 @@ export class FirstCampus3F {
     this.walkables = this.levelInstance.walkables;
     this.interactables = this.levelInstance.interactables;
 
-    // One foyer from the lifts to the library, which takes the whole north-west corner. Beside the foyer, against the
-    // outer wall, lies the classroom, of glass where it meets the lift hall. The corridor leaves the foyer on the east
-    // side and ends at the guard post; south of it lie 302, 316, the storeroom and the archive, back to the line of the
-    // wall with the lifts. North of the corridor nothing of this floor is in use.
+    // A passage from the lifts to the library, which takes the whole north-west corner. Between the library and the lift
+    // hall, as far as the outer wall, lie two meeting rooms. The corridor leaves the passage on the east side and ends at
+    // the guard post; south of it lie 302, which is entered from the lift hall, 316, the storeroom and the archive, back
+    // to the line of the wall with the lifts. North of the corridor nothing of this floor is in use.
     this.planRooms();
 
     const m=this.gf.materials;
@@ -439,20 +440,18 @@ export class FirstCampus3F {
   /** Every wall of the floor but those of the corridor (Level3FBlockout.js) and of the lift hall. */
   planRooms() {
     const {gf,zoneGroup:root}=this,walls=new PlanWalls(this),tile=gf.materials.floorTile;
-    for(const [x1,z1,x2,z2] of [[-10.6,-9.1,-1,3.5],[-1,-2.5,0,3.5]]){
+    for(const [x1,z1,x2,z2] of [[MEETING.east,-9.1,-1,3.5],[-1,-2.5,0,3.5]]){
       gf.buildFloor(root,this.walkables,(x1+x2)/2,0,(z1+z2)/2,x2-x1,z2-z1,tile);gf.buildCeiling(root,(x1+x2)/2,3.2,(z1+z2)/2,x2-x1,z2-z1);
     }
-    // Library, classroom, foyer. The administrative office brings its own walls.
+    // Library, two meeting rooms, the passage beside them. The administrative office brings its own walls.
     walls.rect(-22,-20.5,-1,-9.1);walls.line('z',-1,-9.1,-2.44);walls.line('z',-22,-9.1,3.5);
-    walls.line('z',-10.6,-9.1,-.6);walls.line('z',-10.6,3.39,3.61);
+    walls.line('z',MEETING.east,-9.1,3.61);walls.line('x',MEETING.between,-22.11,MEETING.east);walls.line('x',3.5,-16.11,MEETING.east+.11);
     walls.line('z',0,2.3,3.5);
     // South of the corridor, and round the guard post.
     walls.line('x',11.5,0,23.61);for(const x of [3.6,11.5,16])walls.line('z',x,2.6,11.5);walls.line('z',23.5,-1.91,11.5);
     walls.line('x',-1.8,16,23.5);walls.line('x',1.8,16,23.5);walls.cut('x',1.8,ARCHIVE_DOOR_X,1.6);
     walls.build();
-    const glazed=glazing(this);glazed('x',3.5,-15.89,-10.71);glazed('z',-10.6,-.6,3.39);
-    gf.buildWall(root,this.colliders,-13.3,3.05,3.5,5.18,.3,.22);gf.buildWall(root,this.colliders,-10.6,3.05,1.395,.22,.3,3.99);
-    for(const [x,z] of [[-5.8,-6.4],[-5.8,-1.6],[-8,2.5]])gf.buildCeilingLight(root,x,3.15,z,.7,8);
+    for(const [x,z] of [[-3.15,-6.4],[-3.15,-.9]])gf.buildCeilingLight(root,x,3.15,z,.7,8);
   }
 
   install316Details(root) {

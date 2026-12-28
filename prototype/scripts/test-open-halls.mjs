@@ -47,18 +47,26 @@ assert.deepEqual([...OPEN_FOYERS].sort(),['first_campus_2f','first_campus_3f','f
   // Both sides are walls up to the corner of the plan: no narrow piece beside it that leads nowhere.
   for(const side of [-1,1])for(let z=-3.8;z>=-5.8;z-=.2)assert(tall(zone,cx+side*8,cz+z,.12,2.2),`${id}: the ${side<0?'west':'east'} side is open at ${z.toFixed(1)}`);
 }
-// Third floor: on the left the glass of the classroom, up to the corner; right of it one hall as far as the library.
+// Third floor: straight ahead of the lifts two meeting rooms, one behind the other, with solid walls and doors of wood; right of
+// them a passage of four metres to the library. Nothing of the old empty hall is left, and no glass one is looked at through.
 {
-  const id='first_campus_3f',zone=load(id),[cx,cz]=CORE_ORIGINS[id],room=zone.wings.find(w=>w.id==='3f_classroom'),library=zone.wings.find(w=>w.id==='3f_library'),into=library.openings[0],corner=-2.7;
-  for(let z=-4;z>=-16;z-=.5)for(let x=corner+.4;x<=(z<=-9.5?6.7:7.8);x+=.2)assert(!solids(zone).some(b=>b.max.y>2.2&&cx+x>b.min.x&&cx+x<b.max.x&&cz+z>b.min.z&&cz+z<b.max.z),`${id}: a wall in the hall at ${x.toFixed(1)},${z}`);
-  for(const [axis,at,from,to] of [['x',cz-4,cx-7.8,cx+corner],['z',cx-2.6,cz-8,cz-4.1]]){
-    let glass=0,n=0;for(let u=from;u<=to;u+=.2){n++;const [x,z]=axis==='x'?[u,at]:[at,u];assert(tall(zone,x,z,.12,2.2),`${id}: the classroom is open at ${x.toFixed(1)},${z.toFixed(1)}`);}
-    for(const pane of panes(zone,axis==='x'?new B(new V(from,1,at-.2),new V(to,2.6,at+.2)):new B(new V(at-.2,1,from),new V(at+.2,2.6,to))))glass+=axis==='x'?pane.max.x-pane.min.x:pane.max.z-pane.min.z;assert(glass>(to-from)*.9,`${id}: ${glass.toFixed(1)} m of glass before the classroom`);
-  }
-  assert(Math.abs(into.at-(cz-16.6))<.2&&into.axis==='x',id+': the library is not at the end of the hall');
-  assert.equal(walk([cx,cz+3],[cx,cz-14]),null,id+': not straight on from the lift');assert.equal(walk([cx,cz-14],[into.center,into.at+1.3])||walk([into.center,into.at+1.3],[into.center,into.at-1.5]),null,id+': not straight into the library');
-  assert.equal(walk([cx+1,cz-9.6],[room.openings[0].at-1.4,room.openings[0].center]),null,id+': not into the classroom');
-  const {showWings}=await import('../src/world/shared/FloorWings.js');for(const [x,z] of [[0,3],[-7,3],[7,3],[2,-5],[7,-7.5],[20,-7.5]]){showWings(zone,{x:cx+x,y:1.7,z:cz+z});assert(room.group.visible,`${id}: the classroom vanishes seen from ${x},${z}`);}
+  const id='first_campus_3f',zone=load(id),[cx,cz]=CORE_ORIGINS[id],rooms=['3f_classroom','3f_meeting'].map(n=>zone.wings.find(w=>w.id===n)),library=zone.wings.find(w=>w.id==='3f_library'),into=library.openings[0],west=2.7,east=6.9,front=-4,end=-16.5;
+  for(let z=front-.4;z>=end+.2;z-=.5)for(let x=west+.25;x<=(z<=-9.5?east-.15:east+.9);x+=.2)assert(!solids(zone).some(b=>b.max.y>2.2&&cx+x>b.min.x&&cx+x<b.max.x&&cz+z>b.min.z&&cz+z<b.max.z),`${id}: a wall in the passage at ${x.toFixed(1)},${z.toFixed(1)}`);
+  // Closed towards the lifts and towards the passage, but for the two doors; and not one pane in either wall.
+  for(let x=-7.8;x<=west;x+=.2)assert(tall(zone,cx+x,cz+front,.12,2.2),`${id}: a meeting room is open to the lifts at ${x.toFixed(1)}`);
+  const doors=rooms.map(r=>r.openings.find(o=>o.axis==='z'));for(let z=end+.3;z<=front;z+=.2)assert(tall(zone,cx+west,cz+z,.12,2.2)||doors.some(o=>Math.abs(cz+z-o.center)<o.width/2+.15),`${id}: a meeting room is open to the passage at ${z.toFixed(1)}`);
+  assert.equal(panes(zone,new B(new V(cx-7.8,.3,cz+front-.3),new V(cx+west+.3,2.8,cz+front+.3))).length+panes(zone,new B(new V(cx+west-.3,.3,cz+end+.3),new V(cx+west+.3,2.8,cz+front))).length,0,id+': one looks into the meeting rooms');
+  for(const o of doors)assert.equal(o.kind,'wood');
+  // Both are larger than the classroom was wide, and they share a wall with a door in it.
+  const area=r=>(r.rect[2]-r.rect[0])*(r.rect[3]-r.rect[1]);assert(area(rooms[0])>90&&area(rooms[1])>90,'small rooms: '+rooms.map(area));{const o=rooms[0].openings[1],aisle=o.at-1;assert.equal(walk([doors[0].at-1.2,doors[0].center],[doors[0].at-2.6,aisle])||walk([doors[0].at-2.6,aisle],[o.center,aisle]),null,id+': no way through the first room');}
+  assert.equal(walk([rooms[0].openings[1].center,rooms[0].openings[1].at-1],[rooms[0].openings[1].center,rooms[0].openings[1].at+1]),null,id+': no door between the meeting rooms');
+  assert(Math.abs(into.at-(cz-16.6))<.2&&into.axis==='x'&&into.center-into.width/2>cx+west&&into.center+into.width/2<cx+east+.1,id+': the library is not at the end of the passage');
+  const mid=(west+east)/2;assert.equal(walk([cx,cz+3],[cx,cz-.9]),null,id+': no way out of the lift');assert.equal(walk([cx,cz-.9],[cx+mid,cz-1.6]),null,id+': no way to the passage');assert.equal(walk([cx+mid,cz-1.6],[into.center,into.at+1.1])||walk([into.center,into.at+1.1],[into.center,into.at-1.5]),null,id+': not straight into the library');
+  for(const o of doors)assert.equal(walk([o.at+1.4,o.center],[o.at-1.3,o.center]),null,id+': not into a meeting room');
+  const {showWings}=await import('../src/world/shared/FloorWings.js');for(const [x,z] of [[mid,-1],[mid,-8],[mid,-15],[12,-7.5]]){showWings(zone,{x:cx+x,y:1.7,z:cz+z});assert(rooms.every(r=>r.group.visible),`${id}: a meeting room vanishes seen from ${x},${z}`);}
+  // 302 opens on the lift hall, where every floor has a door, and is no neighbour of the door of 316 any more.
+  const door=zone.levelInstance.office302Door.getWorldPosition(new V()),desk=zone.levelInstance.officeDoorLeaf.getWorldPosition(new V());assert(Math.abs(door.x-cx-8)<.8&&Math.abs(door.z-cz+.75)<.9,'302 is entered at '+door.toArray().map(v=>v.toFixed(1)));assert(Math.hypot(door.x-desk.x,door.z-desk.z)>5,'302 and 316 are door by door');
+  for(let x=.3;x<=3.4;x+=.2)assert(tall(zone,x,2.5,.12,2.2),'302 is still open to the corridor at '+x.toFixed(1));
   for(let z=-3.8;z>=-5;z-=.2)assert(tall(zone,cx+8,cz+z,.12,2.2),`${id}: the east side is open at ${z.toFixed(1)}`);
 }
 // Fifth floor: up to the front of the intensive care nothing stands; seventh: no wall at all, and on either side of the post of
@@ -67,7 +75,9 @@ for(const [id,wingId,wall] of [['first_campus_5f','5f_icu',true],['first_campus_
   const zone=load(id),wing=zone.wings.find(w=>w.id===wingId),{showWings}=await import('../src/world/shared/FloorWings.js');
   for(let x=-6.8;x<=7.6;x+=.2)assert(!tall(zone,x,2,0,2.2),`${id}: a wall in front of the lifts at ${x.toFixed(1)}`);
   let front=0;for(let x=-6.8;x<=6.8;x+=.2)if(tall(zone,x,0,.05,2.2))front++;assert(wall?front>50:front===0,`${id}: ${front} of 69 places in front of the lifts are walls`);
-  for(const [from,to] of wall?[[[0,9],[0,.7]]]:[[[-3.65,6.2],[-3.65,-4]],[[5.2,6.2],[5.2,-4.2]]])assert.equal(walk(from,to),null,id+': not straight on from the lift');assert.equal(walk([-6.6,4.6],[6.6,4.6]),null,id+': not across the hall from the left door to the right one');
+  for(const [from,to] of wall?[[[0,9],[0,.7]]]:[[[-3.65,6.2],[-3.65,-4]],[[5.2,6.2],[5.2,-4.2]]])assert.equal(walk(from,to),null,id+': not straight on from the lift');
+  // On the fifth floor rows of chairs stand on either side: from the left door one goes behind them, past the lifts, to the right one.
+  const across=wall?[[-6.9,4.6],[-6.9,8.1],[1.2,8.1],[2.4,6.0],[6.8,5.9]]:[[-6.6,4.6],[6.6,4.6]];for(let i=1;i<across.length;i++)assert.equal(walk(across[i-1],across[i]),null,id+': not across the hall from the left door to the right one');
   for(const [x,z] of [[0,9],[-7,9],[7,8.6],[-7,1],[7,1]]){showWings(zone,{x,y:1.7,z});assert(wing.group.visible,`${id}: the room in front vanishes seen from ${x},${z}`);}
   assert(!Object.keys(zone.accessDoors||{}).some(k=>/gate/.test(k)),id+' has a gate');
 }

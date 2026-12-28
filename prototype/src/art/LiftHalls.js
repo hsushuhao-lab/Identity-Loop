@@ -139,8 +139,8 @@ function numeral(root,floor,color){
   inlay.rotation.set(-Math.PI/2,0,0);inlay.position.set(0,.006,.6);inlay.name='LiftHallNumeral_floor';inlay.receiveShadow=true;root.add(inlay);
 }
 
-/** Every floor has a door on the right of the lifts. On these two it is not for visitors, and it stays shut. */
-const STAFF={first_campus_2f:['護理站','員工出入',.20],first_campus_3f:['302','由走廊進出',.11]};
+/** Every floor has a door on the right of the lifts. On the second it is not for visitors, and it stays shut. */
+const STAFF={first_campus_2f:['護理站','員工出入',.20]};
 function shutDoor(zone,root,[title,sub,wall]){
   const x=8-wall-.05,leaf=addModel(root,'lift-shut-door',door(0x5b6a63));leaf.name='LandingShutDoor';leaf.position.set(x,0,-.75);leaf.rotation.y=-Math.PI/2;leaf.updateWorldMatrix(true,false);
   zone.colliders.push(new THREE.Box3().setFromObject(leaf));

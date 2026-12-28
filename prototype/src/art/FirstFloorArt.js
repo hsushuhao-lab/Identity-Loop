@@ -56,9 +56,9 @@ export function applyFirstFloorArt(level) {
   for(const x of [x1+.025,x2-.025])box(x,.09,half,.045,.18,deep,m.wallBumper);
   for (let x=-.2;x<16;x+=1.4) {
     box(x,1.02,-2.24,.055,.14,.12);
-    const clear302Door=x>=.9&&x<=2.7,clear316Door=x>=door-.8&&x<=door+.8;
+    const clear316Door=x>=door-.8&&x<=door+.8;
     const clearStorageDoor=x>=12.75&&x<=14.25;
-    if (x>0 && !clear302Door && !clear316Door && !clearStorageDoor) box(x,1.02,2.28,.055,.14,.12);
+    if (x>0 && !clear316Door && !clearStorageDoor) box(x,1.02,2.28,.055,.14,.12);
   }
   // Standard 600 mm acoustic ceiling T-grid, with actual depth at each joint.
   [[8,0,16,5],[(x1+x2)/2,half,x2-x1,deep]].forEach(([x,z,w,d]) => {

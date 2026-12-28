@@ -70,7 +70,7 @@ try{
  await aim([21.5,1.7,.0],[21.6,1.4,1.8],'3F_ARCHIVE_DOOR');
  await shot('museum');await press();
  assert(await q(()=>window.__storyQA.gameState.getFlag('ARCHIVE_LOCKED_SEEN')));
- await aim([1.78,1.7,1.0],[1.8,1.24,2.46],'302_KEYPAD_DOOR');
+ await aim([-1.25,1.7,6.75],[.04,1.24,6.75],'302_KEYPAD_DOOR');
  await press();
  await page.fill('#office302-code','3082',{timeout:5000});await page.click('#btn-unlock-302');
  await page.waitForFunction(()=>window.__storyQA.controller.enabled);

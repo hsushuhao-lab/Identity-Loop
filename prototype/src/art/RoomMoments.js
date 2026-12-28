@@ -30,6 +30,7 @@ import {radiologyMoments} from './RadiologyRooms.js';
 import {northMoments} from './NorthRooms.js';
 import {mealMoments} from './MealCorner.js';
 import {mailMoments} from './MailRoom.js';
+import {meetingMoments} from './MeetingRooms.js';
 import {BATH,STOVE,kettle,kettleLid,showerJet,POOL,wetCoat} from './DoctorsLounge.js';
 import {DISPENSARY,bell,drugBag} from './Dispensary.js';
 import * as S from '../audio/RoomSounds.js';
@@ -137,6 +138,7 @@ const ROOMS={
   ...northMoments({piece,glow,lit,ramp,swell},S),
   ...mealMoments({piece,glow,lit,swell},S),
   ...mailMoments({piece,ramp,swell},S),
+  ...meetingMoments({piece,glow,lit,ramp,swell,bedPicture},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
@@ -190,10 +192,6 @@ const ROOMS={
       play:t=>{const shut=1-ramp(t,11,12.8);cover.rotation.z=P*.985*ramp(t,.1,.8)*shut;leaves.forEach((leaf,i)=>{leaf.rotation.z=P*(.975-.012*i)*ramp(t,.55+i*.32,1.15+i*.32)*shut;leaf.position.y=.044+.0008*i;});}});
     const reader=w.group.getObjectByName('Wing_FilmReader'),film=glow(reader,'film-strip',512,384,c=>{bedPicture(c,512,384);c.fillStyle='rgba(20,30,28,.28)';c.fillRect(0,0,512,384);c.fillStyle='#22302c';c.fillRect(0,0,512,46);c.fillStyle='#d9d6c0';c.font='bold 30px sans-serif';c.fillText('十月十二日　四樓',20,34);c.strokeStyle='#7a3a2c';c.lineWidth=5;c.strokeRect(392,128,84,54);},.50,.40,0,1.12,-.13);
     m.add(reader,{id:'READING_FILM',label:'搖一下縮微膠卷',long:7,hold:4,when:2.4,say:['膠卷自己往前跑，停在十月十二日。照片裡的床沒有號碼。','床頭的號碼框是空的。拍照的人也看見了，沒有寫。'],sound:(s,p)=>{S.motorSound(s,p,2.2);S.clickSound(s,p);},play:t=>{lit(film,swell(t,.1,.3,6.3,6.9)*(t<2.2?.55+.35*Math.sin(t*40):1));film.position.y=1.12+(t<2.2&&t>0?.012*Math.sin(t*31):0);}});
-  },
-  '3f_classroom'(w,m){
-    const lamp=w.group.getObjectByName('Wing_projector'),slide=glow(w.group,'slide',640,464,c=>{bedPicture(c,640,464);c.fillStyle='#2a332e';c.font='bold 54px sans-serif';c.fillText('409-A',40,86);c.font='28px sans-serif';c.fillText('病人：',40,130);c.fillStyle='rgba(255,240,196,.22)';c.fillRect(0,0,640,464);},1.98,1.43,23.700,1.75,7.1,-H);
-    m.add(lamp,{id:'CLASS_SLIDE',label:'打開投影機',long:8,hold:3,when:1.0,say:['投影片是一張空床，床頭寫 409-A。病人那一行沒有字。','下一張還是它。整盤投影片都是這張床。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,3.5);},play:t=>lit(slide,swell(t,.2,.7,7,7.8)*(t<1?.6+.4*Math.sin(t*46):.92))});
   },
   '4f_therapy'(w,m){
     const ball=piece(w.group,'gym-ball',s=>{s.of('rubber');s.oval(0,0,0,.27,.27,.27,0x3f6473);s.ring(0,0,0,.269,.004,0x2c4a57);s.ring(0,0,0,.269,.004,0x2c4a57,0,H);s.of();},18.5,.27,-6.75);

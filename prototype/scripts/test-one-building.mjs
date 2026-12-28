@@ -16,12 +16,12 @@ const CAMPUS={
 // Open air before a door of the house: the bay of the ambulances.
 const OUTSIDE={first_campus_2f:[31,-6,39.6,3]};
 // A door that nobody opens: behind it is the triage desk, or a room for machines.
-const SHUT={east:['first_campus_2f','first_campus_3f']};
+const SHUT={east:['first_campus_2f']};
 let floors=0,doors=0;
 for(const [name,{floors:list,outline:[x1,z1,x2,z2],west,east}] of Object.entries(CAMPUS))for(const [id,[ox,oz]] of Object.entries(list)){
   const zone=router.loadZone(id),box=new THREE.Box3();zone.zoneGroup.updateMatrixWorld(true);c.position.y=1.7;floors++;
   for(const d of [...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})])d.setClosed?.(false);
-  zone.setWardGateClosed?.(false);zone.setInnerWardGateClosed?.(false);
+  zone.setWardGateClosed?.(false);zone.setInnerWardGateClosed?.(false);zone.unlock302?.();
   for(const w of zone.walkables){
     box.setFromObject(w);const f=[box.min.x-ox,box.min.z-oz,box.max.x-ox,box.max.z-oz],o=OUTSIDE[id];
     if(o&&f[0]>o[0]&&f[1]>o[1]&&f[2]<o[2]&&f[3]<o[3])continue;
@@ -31,7 +31,8 @@ for(const [name,{floors:list,outline:[x1,z1,x2,z2],west,east}] of Object.entries
   const [cx,cz]=CORE_ORIGINS[id];assert(Math.abs(cx-ox)<.01&&Math.abs(cz-oz-6)<.01,id+': the lift is somewhere else');
   const free=(x,z)=>!c.checkCollision(x+ox,z+oz)&&c.supportedHeight(x+ox,z+oz)!==null,way=(a,b)=>{for(let i=0;i<=30;i++){const t=i/30;if(!free(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false;}return true;};
   // On the seventh floor the post of those who care stands in the middle, as it was drawn: there one goes on at either side of it.
-  assert(id==='first_campus_7f'?way([0,8.6],[0,6.2])&&way([-3.65,6.2],[-3.65,1])&&way([5.2,6.2],[5.2,1]):way([0,8.6],[0,1]),id+': one walks straight on from the lift');
+  // On the third two meeting rooms lie straight ahead, as they were drawn: one goes round their corner, into the passage to the library.
+  assert(id==='first_campus_3f'?way([0,8.6],[0,4.6])&&way([0,4.6],[4.8,4.6])&&way([4.8,4.6],[4.8,-9.8]):id==='first_campus_7f'?way([0,8.6],[0,6.2])&&way([-3.65,6.2],[-3.65,1])&&way([5.2,6.2],[5.2,1]):way([0,8.6],[0,1]),id+': one walks straight on from the lift');
   const doorway=(x,z)=>[...(zone.wings||[]).flatMap(w=>w.openings),...(zone.passages||[])].some(o=>o.axis==='z'&&Math.abs(o.at-ox-x)<.4&&Math.abs(o.center-oz-z)<o.width/2);
   for(const x of [-8,8])for(const z of [3,4,8.6,9.5])assert(c.checkCollision(x+ox,z+oz)||doorway(x,z),`${id}: neither wall nor door of the lift hall at ${x},${z}`);
   // On the fifth floor two rooms lie on the west, each with a door of its own: one for the dialysis, one to talk in.

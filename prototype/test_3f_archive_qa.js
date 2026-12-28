@@ -85,7 +85,7 @@ assert.deepEqual(zone.coreOffice3F?.door,[-16,1.7,7.5]);
 
 zone.levelInstance.unlock302();
 assert.equal(zone.levelInstance.claimSlip302.userData.interactable,true);
-const doorway302=new THREE.Box3(new THREE.Vector3(1.48,.10,2.28),new THREE.Vector3(2.12,1.8,3.05));
+const doorway302=new THREE.Box3(new THREE.Vector3(-.40,.10,6.45),new THREE.Vector3(.40,1.8,7.05));
 const blockers302=zone.colliders.filter(c=>c.intersectsBox(doorway302));
 console.log('302 doorway blockers',blockers302.map(b=>({min:b.min.toArray(),max:b.max.toArray()})));
 assert.equal(blockers302.length,0,'302 doorway must be physically passable after keypad unlock');

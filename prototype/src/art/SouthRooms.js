@@ -47,9 +47,10 @@ const guardTable=s=>{
 const [sx1,,sx2]=STORE_3F,{x1,x2}=OFFICE_316,{front,back}=SOUTH;
 /** Everything stands with its back to a wall or in the middle of the room, never before a door or a notice. */
 export function southRooms(zone){
-  // 302, x 0.1 to 3.5. On the left the numbered shelves, on the right the coats, at the far end the desk with the drawer.
-  stand(zone,'deposit-rack',depositRack,.33,5.0,H,{name:'South_DepositRack'});
-  stand(zone,'coat-rail',K.coatRail,3.16,4.75,H);stand(zone,'luggage',K.luggage,.42,7.35,H);stand(zone,'crates',K.crateStack,.45,8.4,H);
+  // 302, x 0.1 to 3.5. Left of the door the numbered shelves, right of it what is too big for them, over against it the
+  // coats, at the far end the desk with the drawer.
+  stand(zone,'deposit-rack',depositRack,.33,4.84,H,{name:'South_DepositRack'});
+  stand(zone,'coat-rail',K.coatRail,3.16,4.75,H);stand(zone,'luggage',K.luggage,.42,8.02,H);stand(zone,'crates',K.crateStack,.45,9.02,H);
   // 316: the desk and the screens stand in front. Behind them one sits down, when there is time.
   const east=x2-.44;stand(zone,'sofa-316',s=>F.sofa(s,2,0x5a4a3c),east,8.75,-H);stand(zone,'low-table',lowTable,east-1.05,8.75,H);stand(zone,'easy-316',s=>F.easyChair(s,0x4f5f58),east-1.1,7.55,.35);
   stand(zone,'coat-stand',K.coatStand,x2-.36,3.12);stand(zone,'plant-316',K.plantTall('dracaena',2),x2-.45,10.0,-.4);
