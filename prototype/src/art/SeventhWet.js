@@ -56,7 +56,7 @@ export function bathRoom(zone){
 export function showerRoom(zone,mirror){
   const X=-12.10,stalls=[-21.6,-19.75,-17.9,-16.05,-14.2,-12.35];
   addWing(zone,{id:'7f_shower',name:'浴室',rect:[-14.2,-21.6,-8.11,-10.52],shared:ALL,parent:'7f_day',through:[HALL,[-14.3,-10.4,-8,-5.2]],dado:null,casing:DOOR,
-    openings:[{axis:'z',at:-8,center:-11.2,width:1.2,kind:'glass'},{axis:'x',at:-10.41,center:-9.0,width:1.2,sign:{title:'浴室',width:1.35}}],sign:{title:'浴室',width:1.4},point:[-9.4,1.7,-11.4],
+    openings:[{axis:'z',at:-8,center:-11.2,width:1.2,kind:'glass'},{axis:'x',at:-10.41,center:-9.0,width:1.2,leaf:'slide',sign:{title:'浴室',width:1.35}}],sign:{title:'浴室',width:1.4},point:[-9.4,1.7,-11.4],
     lamps:[{x:-10.2,z:-14.4,color:0xdce6de,power:15,reach:9}],tubes:[[-10.1,-13.2],[-10.1,-16.6],[-10.1,-20.0]],cells:[[-14.3,-16.05,-8.1,-10.5],[-14.3,-21.7,-8.1,-16.05]],
     furnish(w){
       // Five places along the wall, a curtain before each: tiles, a tray, a rail, a stool for whoever cannot stand.
@@ -78,9 +78,10 @@ export function toilets(zone){
     openings:[{axis:'z',at:7,center:-10.8,width:1.5,kind:'glass'}],sign:{title:'無障礙廁所',width:1.6},point:[8.6,1.7,-11.6],
     lamps:[{x:11.0,z:-12.1,color:0xdce6de,power:15,reach:9}],tubes:[[9.0,-12.1,true],[13.0,-12.1,true],...MID.map(x=>[x,-14.6,true]),...MID.slice(1).map(x=>[x,-9.6,true])],cells:[[7,-15.9,15.2,-12.1],[7,-12.1,15.2,-8.3]],
     furnish(w){
-      // Three along the far wall, two over against them; between them room to turn. Each has a door of its own.
+      // Three along the far wall, two over against them; between them room to turn. Each has a wide door of its own that
+      // runs into the wall: whoever comes in a wheelchair has no leaf in the way.
       for(const x of X.slice(1,3)){w.wall(x,z1,x,FRONT,{thick:.10});w.wall(x,BACK,x,z2,{thick:.10});}
-      MID.forEach((x,i)=>{w.wall(X[i],FRONT,X[i+1],FRONT,{gap:[x+.55,1.0],kind:'wood',thick:.12});if(i)w.wall(X[i],BACK,X[i+1],BACK,{gap:[x-.55,1.0],kind:'wood',thick:.12});});
+      MID.forEach((x,i)=>{w.wall(X[i],FRONT,X[i+1],FRONT,{gap:[x+.42,1.25],kind:'wood',leaf:'slide',thick:.12});if(i)w.wall(X[i],BACK,X[i+1],BACK,{gap:[x-.42,1.25],kind:'wood',leaf:'slide',thick:.12});});
       const fit=(x,z,yaw,n)=>{const f=yaw?-1:1;w.put('toilet-pan',toiletPan,x-.30*f,z+.02*f,yaw);w.put('low-basin',lowBasin,x+.85*f,z+.02*f,yaw,{solid:true});w.put('tiled-25',s=>E.tiledWall(s,2.5),x,z+.005*f,yaw,loose);w.paper(...plate('♿ '+n,.36,.16,INK),x-.45*f,1.72,(yaw?BACK:FRONT)+(yaw?-.066:.066),yaw?P:0,{name:'WingPaper'});};
       MID.forEach((x,i)=>fit(x,z1,0,i+1));MID.slice(1).forEach((x,i)=>fit(x,z2,P,i+4));
       for(const x of [7.95,8.95])w.put('basin',basin,x,z2-.27,P);w.put('mirror-basin',s=>{s.of('metal');s.box(0,0,0,1.70,.70,.02,chrome);s.of('lamp');s.box(0,0,.012,1.64,.64,.004,0x6f8783);s.of();},8.45,z2-.02,P,{y:1.62,solid:false});w.put('bins',bins,9.45,-10.35,-H);

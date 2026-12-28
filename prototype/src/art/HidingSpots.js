@@ -109,7 +109,7 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'s2_dorm_locker',kind:'locker',x:69.46,z:-16.45,yaw:-Math.PI/2,wing:true},
     {id:'s2_tape_cupboard',...cupboard('器材櫃','green'),x:79.46,z:-13.5,yaw:-Math.PI/2},
     {id:'s2_cold_cupboard',...cupboard('器皿櫃','enamel'),x:83.75,z:-19.06,yaw:0},
-    {id:'s2_lounge_cupboard',...cupboard('雜誌櫃','wood'),x:90.92,z:12.08,yaw:Math.PI}
+    {id:'s2_lounge_cupboard',...cupboard('雜誌櫃','wood'),x:91.04,z:12.08,yaw:Math.PI}
   ]
 });
 

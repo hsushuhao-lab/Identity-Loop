@@ -60,11 +60,12 @@ export class RoomMoments{
     this.show(m);return m.text;
   }
   /** What begins by itself as soon as somebody comes in. room: a wing; inside: how far from its walls one has come
-      in. begin(eye) is told where the player stands, eye in the room's own measure.
+      in. begin(eye,n,look) is told where the player stands and which way he looks, in the room's own measure.
+      moves: it is shown as it goes even to whoever wants no movement; the event itself has to be gentle then (m.calm).
       watch(event,eye,dt) sees what he does while it runs, and may move it on. with: the moment that moves the
       same things. later: more lines, [[second, words], ...]. It comes again when one has been out for a while. */
-  event(room,{id,long,hold=long*.5,when=0,say,later=[],sound,begin,watch,play,rearm,with:other,inside=.6,again=40,scare=false}){
-    const e={id:'EVENT_'+id,room,long,hold,when,say:[say].flat(),later,sound,begin,watch,play,rearm,with:other&&'MOMENT_'+other,inside,again,scare,n:0,t:-1,armed:true,out:0};
+  event(room,{id,long,hold=long*.5,when=0,say,later=[],sound,begin,watch,play,rearm,with:other,inside=.6,again=40,scare=false,moves=false}){
+    const e={id:'EVENT_'+id,room,long,hold,when,say:[say].flat(),later,sound,begin,watch,play,rearm,with:other&&'MOMENT_'+other,inside,again,scare,moves,n:0,t:-1,armed:true,out:0};
     this.events.set(e.id,e);play(0,0);return e;
   }
   /** Whether somebody stands in the room, and where, in its own measure. */
@@ -72,21 +73,21 @@ export class RoomMoments{
     const [a,b,c,d]=e.room.rect,k=e.inside;if(eye.x<a+k||eye.x>c-k||eye.z<b+k||eye.z>d-k)return null;
     return e.room.group.worldToLocal(new THREE.Vector3(eye.x,eye.y??1.7,eye.z));
   }
-  startEvents(dt,{eye,quiet,scares=true,sound,ui}){
+  startEvents(dt,{eye,look,quiet,scares=true,sound,ui}){
     this.eye=eye||null;if(!eye)return;
     for(const e of this.events.values()){
       const at=this.within(e,eye);
       if(!at){if(e.t<0&&!e.armed&&(e.out+=dt)>e.again){e.armed=true;e.rearm?.();}continue;}
-      e.out=0;if(!e.armed||e.t>=0||!quiet||e.scare&&(!scares||this.calm)||e.with&&this.list.get(e.with)?.t>=0)continue;
+      e.out=0;if(!e.armed||e.t>=0||!quiet||e.scare&&(!scares||this.calm&&!e.moves)||e.with&&this.list.get(e.with)?.t>=0)continue;
       e.armed=false;e.n++;e.t=0;e.ui=ui;e.text=e.say[(e.n-1)%e.say.length];e.told=false;e.next=0;
-      e.begin?.(at,e.n);const point=e.room.group.localToWorld((e.from?.clone()||at.clone()));e.sound?.(sound,point,e.n);this.show(e);
+      e.begin?.(at,e.n,look?e.room.group.worldToLocal(new THREE.Vector3(eye.x+look.x,at.y??1.7,eye.z+look.z)).sub(at).setY(0):null);const point=e.room.group.localToWorld((e.from?.clone()||at.clone()));e.sound?.(sound,point,e.n);this.show(e);
     }
   }
   tell(m){if(m.told)return;m.told=true;this.speak(m,m.text);if(!m.later)m.ui=null;}
   speak(m,text){m.ui?.showSubtitle?.('內心',text,Math.max(3600,1400+text.length*110));}
-  show(m){m.play(this.calm&&m.t<m.long?m.hold:m.t,m.n);}
+  show(m){m.play(this.calm&&!m.moves&&m.t<m.long?m.hold:m.t,m.n);}
   update(dt,{calm=false,...state}={}){
-    this.calm=calm;this.startEvents(dt,state);
+    this.calm=calm;this.jolt=state.jolt;this.startEvents(dt,state);
     for(const e of this.events.values()){
       if(e.t<0)continue;
       e.t+=dt;e.watch?.(e,this.eye,dt);if(e.t>=e.when)this.tell(e);
@@ -296,27 +297,33 @@ const ROOMS={
   's1_court'(w,m){
     const ball=piece(w.group,'court-ball',A.basketball,66.3,.13,13.4),score=glow(w.group,'score',512,208,c=>{c.fillStyle='#120b08';c.fillRect(0,0,512,208);c.fillStyle='#ff7a4c';c.font='bold 170px monospace';c.textAlign='center';c.fillText('02',126,164);c.fillText('17',386,164);c.fillRect(248,66,16,16);c.fillRect(248,120,16,16);c.textAlign='left';},2.3,.93,70.9,3.7,8.172);
     m.add(ball,{id:'COURT_BALL',label:'把球推出去',long:9.4,hold:7.4,when:5.6,say:['球滾進暗的那頭，停一下，又滾回來。記分板亮了：02、17。','又滾回來了。那一頭沒有人，記分板還是 02、17。'],sound:(s,p)=>S.ballSound(s,p,[0,.5,.85,1.1,1.3,5.3]),play:t=>{const u=ramp(t,.05,3)-ramp(t,3.8,6.6);ball.position.x=66.3+10.6*u;ball.position.y=.13+(t<1.5?Math.abs(Math.sin(t*P/.5))*.26*Math.max(0,1-t/1.5):0);ball.rotation.z=-10.6*u/.12;lit(score,swell(t,5.3,5.5,8.4,9.2));}});
-    // Whoever comes in: it is bounced twice in the dark, and thrown. It misses by a hand, hits the wall behind, and
-    // rolls to the other one. It stays there; when he has been away for a while it is gone again, and may be thrown.
-    const V=THREE.Vector3,REST=new V(65.1,.13,12.2),HAND=new V(74.6,1.35,19.6),second=piece(w.group,'court-ball-2',A.basketball,REST.x,REST.y,REST.z);let path=null;second.visible=false;
-    const flight=eye=>{
-      const way=new V(eye.x-HAND.x,0,eye.z-HAND.z),far=way.length()||1;way.divideScalar(far);const beside=new V(-way.z,0,way.x).multiplyScalar(eye.x>68?-.40:.40),past=new V(eye.x,1.60,eye.z).add(beside);
-      // The wall behind him, or beside him, whichever it meets first.
-      const [x1,z1,x2]=[62.2,8.03,80.09],reach=[way.z<-.01?(z1+.16-past.z)/way.z:99,way.x<-.01?(x1+.16-past.x)/way.x:way.x>.01?(x2-.16-past.x)/way.x:99].filter(v=>v>0),wall=past.clone().addScaledVector(way,Math.min(...reach,9)).setY(1.42);
-      const at=(u,y=.13)=>wall.clone().lerp(REST,u).setY(y);
-      return [[.55,1.30,HAND,past,.30],[1.30,1.30+Math.max(.05,Math.min(.35,past.distanceTo(wall)/17)),past,wall,0],[0,.55,wall,at(.24),.02],[0,.52,at(.24),at(.42),.52],[0,.40,at(.42),at(.55),.28],[0,.30,at(.55),at(.64),.13],[0,3.2,at(.64),REST,0]];
+    // Whoever comes in: somebody bounces it three times, right where he is looking, and throws it at his face. It is still
+    // aimed while it flies, so that it finds him when he walks on. Then it falls before his feet, rolls a little way and
+    // stays there. Out of the hall and in again, and it is thrown again. Where nothing may fly at anybody it rolls up to him.
+    const V=THREE.Vector3,SIZE=.12,AREA=[62.5,8.35,79.8,21.5],THROW=1.02,HIT=1.52,second=piece(w.group,'court-ball-2',A.basketball,71,SIZE,15);let run=null;second.visible=false;
+    const edge=(p,d)=>Math.min(d.x>.01?(AREA[2]-p.x)/d.x:d.x<-.01?(AREA[0]-p.x)/d.x:99,d.z>.01?(AREA[3]-p.z)/d.z:d.z<-.01?(AREA[1]-p.z)/d.z:99);
+    const bodies=m.zone.colliders.filter(b=>b?.isBox3&&!b.isEmpty()&&b.min.y<.25),clear=p=>{const q=w.group.localToWorld(p.clone().setY(SIZE));return p.x>AREA[0]&&p.x<AREA[2]&&p.z>AREA[1]&&p.z<AREA[3]&&!bodies.some(b=>b.distanceToPoint(q)<SIZE+.03);};
+    const ahead=(from,far,aside=0)=>from.clone().addScaledVector(run.way,far).addScaledVector(run.side,aside).setY(SIZE);
+    const begin=(eye,n,look)=>{
+      const middle=new V(71.1-eye.x,0,15-eye.z).normalize();let way=look?.lengthSq()>.5?look.clone().setY(0).normalize():middle;if(edge(eye,way)<4)way=middle;
+      run={way,side:new V(-way.z,0,way.x),eye:eye.clone(),hit:null,gentle:m.calm};let far=Math.min(6.4,edge(eye,way)-.3);while(far>3.2&&!clear(ahead(eye,far)))far-=.2;run.hand=ahead(eye,far).setY(1.17);
+    };
+    const settle=()=>{ // where it comes to lie: before him, a little to one side, on free floor
+      run.hit=run.eye.clone();const spots=[[3.4,.8],[3.4,-.8],[2.8,.6],[2.8,-.6],[2.4,0],[2.0,.7],[2.0,-.7],[1.5,0]].map(([a,b])=>ahead(run.hit,a,b));run.rest=spots.find(clear)||spots.at(-1);
+      const to=(u,y=SIZE)=>run.hit.clone().lerp(run.rest,u).setY(y);run.fall=[[.40,run.hit.clone().addScaledVector(run.way,.30).setY(1.62),to(.42),.10],[.38,to(.42),to(.62),.34],[.28,to(.62),to(.75),.17],[.18,to(.75),to(.82),.06],[2.2,to(.82),run.rest,0]];
     };
     const thrown=t=>{
-      if(!path)return;let from=0;
-      if(t<.55){second.position.set(HAND.x,.13+Math.abs(Math.cos(t*P/.275))*(HAND.y-.13),HAND.z);return;}
-      for(const [i,[a,b,p,q,h]] of path.entries()){
-        const start=i<2?a:from,end=i<2?b:from+b;from=end;if(t>end&&i<path.length-1)continue;
-        const u=Math.min(1,(t-start)/(end-start)),k=i===path.length-1?1-(1-u)*(1-u):u;second.position.lerpVectors(p,q,k);second.position.y+=4*h*u*(1-u);second.rotation.z=-second.position.x/.12;second.rotation.x=second.position.z/.12;return;
-      }
+      if(!run)return;const at=second.position;
+      if(run.gentle){const u=1-(1-clamp(t/4.2))**2,rest=run.rest||ahead(run.eye,1.6,.5);at.copy(run.hand).setY(SIZE).lerp(rest,u);}
+      else if(t<THROW)at.copy(run.hand).setY(SIZE+Math.abs(Math.cos(t*P/(THROW/3)))*(run.hand.y-SIZE));
+      else if(t<HIT){const u=(t-THROW)/(HIT-THROW),face=run.eye.clone().addScaledVector(run.way,.30).setY(1.64);at.lerpVectors(run.hand,face,u);at.y+=.22*4*u*(1-u);}
+      else{if(!run.hit)settle();let s=t-HIT;for(const [i,[long,p,q,h]] of run.fall.entries()){if(s>long&&i<run.fall.length-1){s-=long;continue;}const u=clamp(s/long),k=i===run.fall.length-1?1-(1-u)*(1-u):u;at.lerpVectors(p,q,k);at.y+=4*h*u*(1-u);break;}}
+      const roll=run.hand.distanceTo(at)/SIZE;second.rotation.set(run.way.z*-roll*.8,0,run.way.x*roll*.8);
     };
-    const throwing=m.event(w,{id:'COURT_THROW',long:7.2,hold:7.2,when:1.7,scare:true,inside:.75,say:['球從暗的那頭飛過來，擦過我的臉。那一頭沒有人。','又是那顆球。這次，我聽見有人在數：二、一、七。'],
-      begin(eye){path=flight(eye);throwing.from=path[1][3].clone();},sound:(s,p)=>{S.ballSound(s,w.group.localToWorld(HAND.clone()),[.14,.41]);S.ballSound(s,p,[1.42,1.98,2.50,2.90,3.20]);},
-      play:t=>{if(t<=0)return;second.visible=true;if(t>=7.2){second.position.copy(REST);path=null;}else thrown(t);},rearm(){second.visible=false;}});
+    m.event(w,{id:'COURT_THROW',long:7.2,hold:7.2,when:1.9,scare:true,moves:true,inside:.55,again:5,say:['球從暗的那頭飛過來，砸在我臉上。那一頭沒有人。','又是那顆球。這次，我聽見有人在數：二、一、七。'],begin,
+      sound:(s,p)=>{const from=w.group.localToWorld(run.hand.clone());if(run.gentle)S.ballSound(s,from,[0,.3]);else{S.ballSound(s,from,[.17,.51,.85]);S.ballSound(s,p,[HIT,HIT+.40,HIT+.78,HIT+1.06,HIT+1.24]);}},
+      watch(e,eye){if(!run||run.hit||!eye)return;run.eye.copy(w.group.worldToLocal(new V(eye.x,1.7,eye.z)));if(e.t>=HIT&&!run.gentle){settle();m.jolt?.(.05);}},
+      play:t=>{if(t<=0)return;second.visible=true;thrown(t);},rearm(){second.visible=false;run=null;}});
   },
   's2_lab'(w,m){
     const rotor=piece(w.group,'rotor',s=>{s.of('metal');s.cylinder(0,0,0,.115,.115,.016,0x8d958e,0,0,24);s.cylinder(0,.02,0,.02,.02,.03,0x59625c);for(let i=0;i<4;i++){const a=i*H;s.of('rubber');s.cylinder(Math.cos(a)*.078,.030,Math.sin(a)*.078,.013,.013,.055,i?0x5e2a24:0xc6c3b2,0,0,10);s.of('plain');s.cylinder(Math.cos(a)*.078,.062,Math.sin(a)*.078,.014,.014,.012,i?0x33454d:0xd8a83c,0,0,10);}s.of();},84.82,1.100,-.17),body=piece(w.group,'centrifuge',s=>{s.of('paint');s.lathe(0,0,0,[[.158,0],[.163,.02],[.163,.135],[.150,.172],[.122,.19]],0xb9b5a2,undefined,26);s.of('rubber');s.box(0,.075,.158,.13,.06,.014,0x23282a);s.of('lamp');s.box(-.03,.08,.167,.04,.018,.003,0xd8a83c);s.of('metal');s.cylinder(.035,.075,.168,.013,.013,.012,0xa9b1ab,H);s.of();},84.82,.898,-.17);
@@ -333,11 +340,11 @@ const ROOMS={
       const far=n%2===0&&n>0,k=ramp(t,.78,far?2.1:1.5)-ramp(t,far?3.4:2.2,far?5.8:4.4);black.position.z=POOL.z-.62-(far?.44:.16)*k;black.position.x=POOL.x+.06-(far?.52:0)*k;
     }});
     // The kettle on the ring that is not lit, and the water in the bath.
-    const pot=piece(w.group,'suite-kettle',kettle,STOVE.x+.17,1.008,STOVE.z+.01,P-.5),lid=piece(pot,'suite-kettle-lid',kettleLid,0,.152,0);
+    const pot=piece(w.group,'suite-kettle',kettle,STOVE.x+STOVE.ring,.998,STOVE.z+.01,P-.5),lid=piece(pot,'suite-kettle-lid',kettleLid,0,.152,0);
     m.add(pot,{id:'SUITE_KETTLE',label:'看看爐子上的水壺',long:7,hold:3,when:1.6,say:['水壺自己響了起來。爐子沒有開火，壺身是冷的。','又響了。旁邊的兩個杯子，有一個還是濕的。'],sound:(s,p)=>S.spraySound(s,p,2.6),play:t=>{const k=swell(t,.2,1.0,3.6,4.6);lid.position.y=.152+.010*k*Math.abs(Math.sin(t*17));lid.rotation.z=.10*k*Math.sin(t*23);pot.rotation.z=.012*k*Math.sin(t*31);}});
     const basin=w.group.getObjectByName('Wing_SuiteBasin');
-    if(basin){const jet=piece(w.group,'suite-water',showerJet,BATH.closets[2],0,12.33,P);jet.scale.setScalar(.88);jet.visible=false;jet.raycast=()=>{};
-      m.add(basin,{id:'SUITE_SHOWER',label:'看看洗手台的鏡子',long:7,hold:3,when:2.4,say:['蓮蓬頭自己開了，又關上。地上是乾的，毛巾是濕的。','水又響了。鏡子上的霧，有人從裡面擦過一塊。'],sound:(s,p)=>S.waterSound(s,{x:BATH.closets[2],y:1.6,z:11.9}),play:t=>{jet.visible=t>.3&&t<3.4;jet.position.y=-.02*((t*40)%2);}});}
+    if(basin){const jet=piece(w.group,'suite-water',showerJet,BATH.showers[0],0,12.33,P);jet.visible=false;jet.raycast=()=>{};
+      m.add(basin,{id:'SUITE_SHOWER',label:'看看洗手台的鏡子',long:7,hold:3,when:2.4,say:['蓮蓬頭自己開了，又關上。地上是乾的，毛巾是濕的。','水又響了。鏡子上的霧，有人從裡面擦過一塊。'],sound:(s,p)=>S.waterSound(s,{x:BATH.showers[0],y:1.6,z:11.9}),play:t=>{jet.visible=t>.3&&t<3.4;jet.position.y=-.02*((t*40)%2);}});}
     // The game asks whether one goes on, and somebody holds the second pad. The roster on the screen finds tonight.
     const tv=w.group.getObjectByName('Wing_LoungeTv'),game=w.group.getObjectByName('Wing_GameBox');
     if(tv&&game){const show=(key,draw)=>glow(tv,key,320,250,draw,.435,.335,-.08,.895,.2125),ask=n=>c=>{c.fillStyle='#0c1026';c.fillRect(0,0,320,250);for(let i=0;i<40;i++){c.fillStyle=i%3?'#38406a':'#8a90b8';c.fillRect((i*73)%320,(i*41)%250,2,2);}c.fillStyle='#e8e2c4';c.font='bold 34px monospace';c.textAlign='center';c.fillText('CONTINUE?',160,92);c.fillStyle='#ffb45e';c.font='bold 92px monospace';c.fillText(String(n),160,186);c.textAlign='left';},counts=[3,2,1].map(n=>show('game-'+n,ask(n))),saved=show('game-save',c=>{c.fillStyle='#101a3a';c.fillRect(0,0,320,250);c.strokeStyle='#8a90b8';c.lineWidth=4;c.strokeRect(24,76,272,76);c.fillStyle='#e8e2c4';c.font='bold 24px monospace';c.fillText('FILE 1',38,58);c.fillText('NAME',42,122);c.fillStyle='#ffb45e';c.fillRect(150,132,120,4);});

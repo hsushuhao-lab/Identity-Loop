@@ -110,14 +110,25 @@ if(!only||only.includes('second_campus_1f')||only.includes('first_campus_8f')){
     return {zone,m,wing,e,lines,state,run,inside,out};
   };
   if(!only||only.includes('second_campus_1f')){
-    const {m,wing,e,lines,state,run,inside,out}=enter('second_campus_1f','s1_court','EVENT_COURT_THROW',(z=>{const w=z.wings.find(q=>q.id==='s1_court'),o=w.openings[0];return [o.center,1.7,o.at+(o.at<(w.rect[1]+w.rect[3])/2?1.2:-1.2)];})(router.loadZone('second_campus_1f')));
-    const balls=[];wing.group.traverse(o=>{if(o.name==='Moment_court-ball-2')balls.push(o);});assert.equal(balls.length,1);const [ball]=balls,at=new V();let near=99,far=0,speed=0,was=null;
-    while(e.t>=0){m.update(1/60,state(inside));if(e.t<0)break;ball.getWorldPosition(at);const gap=at.distanceTo(new V(inside.x,1.6,inside.z));near=Math.min(near,gap);far=Math.max(far,gap);if(was&&e.t>.6&&e.t<1.3)speed=Math.max(speed,was.distanceTo(at)*60);was=at.clone();
-      assert(at.y>=.12&&at.x>wing.rect[0]&&at.x<wing.rect[2]&&at.z>wing.rect[1]&&at.z<wing.rect[3],`the ball leaves the hall at ${e.t.toFixed(2)}: ${at.toArray().map(v=>v.toFixed(2))}`);}
-    assert(far>8,'it comes from the far end');assert(near>.25&&near<.6,`it passes close, and does not go through him: ${near.toFixed(2)}`);assert(speed>9,'it is thrown');assert.equal(lines.length,1);
-    ball.getWorldPosition(at);assert(ball.visible&&at.y<.14,'and it stays where it came to lie');
-    run(state(inside),60,.25);assert(e.t<0,'once for every time one comes in');run(state(out),20,.25);m.update(.1,state(inside));assert(e.t<0,'not at once again');
-    run(state(out),50,.25);assert(!ball.visible);m.update(.1,state(inside,{scares:false}));assert(e.t<0,'no ball for whoever has switched the frights off');m.update(.1,state(inside,{calm:true}));assert(e.t<0,'nor where nothing may move');m.update(.1,state(inside));assert(e.t>=0,'the next time it comes again');
+    const {zone,m,wing,e,lines,state,run,inside,out}=enter('second_campus_1f','s1_court','EVENT_COURT_THROW',(z=>{const w=z.wings.find(q=>q.id==='s1_court'),o=w.openings[0];return [o.center,1.7,o.at+(o.at<(w.rect[1]+w.rect[3])/2?1.2:-1.2)];})(router.loadZone('second_campus_1f')));
+    // Bounced where he looks, thrown at his face, and seen all the way; then it lies before his feet. Whichever way he has turned.
+    const balls=[];wing.group.traverse(o=>{if(o.name==='Moment_court-ball-2')balls.push(o);});assert.equal(balls.length,1);const [ball]=balls,at=new V(),into=new V(0,0,Math.sign((wing.rect[1]+wing.rect[3])/2-inside.z));
+    e.t=-1;e.armed=true;run(state(out),6,.25);const said=lines.length;let jolts=0;
+    for(const turn of [0,.6,-.7,Math.PI]){
+      const look=into.clone().applyAxisAngle(new V(0,1,0),turn),walk=new V(inside.x,1.7,inside.z);jolts=0;m.update(1/60,state(inside,{look,jolt:()=>jolts++}));assert(e.t>=0,'thrown at once, turned by '+turn);
+      let near=99,far=0,speed=0,was=null,off=0;
+      while(e.t>=0){if(e.t<1.5)walk.addScaledVector(look,turn===0?.02:0);m.update(1/60,state(walk,{look,jolt:()=>jolts++}));if(e.t<0)break;ball.getWorldPosition(at);const eye=new V(walk.x,1.64,walk.z),gap=at.distanceTo(eye);near=Math.min(near,gap);
+        if(e.t<1.45){far=Math.max(far,gap);const d=new V(at.x-eye.x,0,at.z-eye.z).normalize();if(turn!==Math.PI)off=Math.max(off,Math.acos(Math.min(1,d.dot(look))));}if(was&&e.t>1.05&&e.t<1.5)speed=Math.max(speed,was.distanceTo(at)*60);was=at.clone();
+        assert(at.y>=.119&&at.x>wing.rect[0]&&at.x<wing.rect[2]&&at.z>wing.rect[1]&&at.z<wing.rect[3],`the ball leaves the hall at ${e.t.toFixed(2)}: ${at.toArray().map(v=>v.toFixed(2))}`);}
+      assert(far>2.9&&far<7.5,`near enough to be seen, far enough to be thrown: ${far.toFixed(1)} m, turned by ${turn}`);assert(off<.12,`it comes from where he looks, not ${off.toFixed(2)} beside it`);assert(near>.2&&near<.45,`it hits him in the face: ${near.toFixed(2)}`);assert(speed>5,`it is thrown: ${speed.toFixed(1)} m/s`);assert.equal(jolts,1);
+      ball.getWorldPosition(at);assert(ball.visible&&at.y<.13&&at.distanceTo(new V(walk.x,.12,walk.z))<4,'and it stays where it came to lie, before him');assert(!zone.colliders.some(b=>b.isBox3&&!b.isEmpty()&&b.containsPoint(at)),'not inside of anything');
+      run(state(inside,{look}),20,.25);assert(e.t<0,'once for every time one comes in');run(state(out),2,.25);m.update(.1,state(inside,{look}));assert(e.t<0,'not at once again');run(state(out),6,.25);assert(!ball.visible);
+    }
+    assert.equal(lines.length,said+4);m.update(.1,state(inside,{scares:false}));assert(e.t<0,'no ball for whoever has switched the frights off');
+    // Where nothing may fly at anybody it comes rolling, slowly, and stops before him.
+    let top=0,fast=0,was=null,close=99;m.update(1/60,state(inside,{calm:true,look:into}));assert(e.t>=0,'but it comes');
+    while(e.t>=0){m.update(1/60,state(inside,{calm:true,look:into}));if(e.t<0)break;ball.getWorldPosition(at);top=Math.max(top,at.y);if(was)fast=Math.max(fast,was.distanceTo(at)*60);was=at.clone();close=Math.min(close,at.distanceTo(new V(inside.x,1.6,inside.z)));}
+    assert(top<.13&&fast<3.5&&close>1.2,`gently: ${top.toFixed(2)} m high, ${fast.toFixed(1)} m/s, ${close.toFixed(1)} m away`);
   }
   if(!only||only.includes('first_campus_8f')){
     const {zone,m,e,lines,state,run,inside}=enter('first_campus_8f','8f_auditorium','EVENT_HALL_FILM',[-11,1.7,2]),one=zone.zoneGroup.getObjectByName('Moment_film-eighth'),p=new V();

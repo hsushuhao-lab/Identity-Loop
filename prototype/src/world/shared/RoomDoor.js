@@ -131,6 +131,12 @@ function pocketFree(zone,{axis,center,width},mid,side,long){
   for(let u=.1;u<=long+.02;u+=.1){const along=center+side*(width/2+u);point.set(axis==='x'?along:mid,1.2,axis==='x'?mid:along);if(!zone.colliders.some(b=>b?.isBox3&&!b.door&&b.containsPoint(point)))return false;}
   return true;
 }
+/** How far it is, inside the room, from the edge of the doorway to the wall that stands across to it. */
+function toWall(zone,{axis,center,width},face,into,side){
+  const point=new V(),walls=zone.colliders.filter(b=>b?.isBox3&&!b.isEmpty()&&!b.door&&b.max.y>2.1&&b.min.y<.3);
+  for(let u=.02;u<4;u+=.06)for(const deep of [.45,.95]){const along=center+side*(width/2+u),across=face+into*deep;point.set(axis==='x'?along:across,1.2,axis==='x'?across:along);if(walls.some(b=>b.containsPoint(point)))return u;}
+  return 9;
+}
 /** Hangs a door in every doorway of the floor that has none yet. */
 export function hangRoomDoors(zone){
   const taken=[...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})].map(d=>d?.closedBox).filter(b=>b?.isBox3&&!b.isEmpty()),hung=[],places=[];
@@ -147,7 +153,9 @@ export function hangRoomDoors(zone){
     const height=o.height??2.4,along=o.axis==='x',mid=(o.near+o.far)/2,spot=along?[o.center,mid]:[mid,o.center];
     const volume=new B(new V(along?o.center-o.width/2+.05:mid-.3,.2,along?mid-.3:o.center-o.width/2+.05),new V(along?o.center+o.width/2-.05:mid+.3,2,along?mid+.3:o.center+o.width/2-.05));
     if(taken.some(b=>b.intersectsBox(volume)))continue;
-    const pair=o.width>1.56,sides=o.hinge?[o.hinge,-o.hinge]:[-1,1],half=pair?o.width/2:o.width,kind=kindFor(o.wing,o),opening={axis:o.axis,center:o.center,width:o.width,height};
+    const pair=o.width>1.56,half=pair?o.width/2:o.width,kind=kindFor(o.wing,o),opening={axis:o.axis,center:o.center,width:o.width,height};
+    // It hangs on the side of the nearer wall, so that it lies against that wall when it is open and hides nothing of the room.
+    const lies=o.hinge||(toWall(zone,opening,o.face,o.inside,1)<toWall(zone,opening,o.face,o.inside,-1)-.1?1:-1),sides=[lies,-lies];
     // Into the room, hinged at either side; into the wall, whole or in halves; at last to the outside.
     let pick=null;const swing=(into,face)=>{for(const side of pair?[1]:sides)if(swingFree(zone,opening,face,into,side,half,hung)&&(!pair||swingFree(zone,opening,face,into,-1,half,hung))){pick={mode:'swing',side,into,at:face-into*.06-mid};return true;}return false;};
     const slide=()=>{for(const side of pair?[1]:sides)if(pocketFree(zone,opening,mid,side,half-GRASP)&&(!pair||pocketFree(zone,opening,mid,-1,half-GRASP))){pick={mode:'slide',side,into:1,at:o.slideAt||0};return true;}return false;};
