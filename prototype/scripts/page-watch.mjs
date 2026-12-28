@@ -5,7 +5,7 @@
 // way loses the key, and on a slow machine a first look at a floor is enough to be asked about it.
 const ASK=15000,ANSWER=14000,GIVE_UP=4;
 export function watchPage(page,{limit=600000,doing=()=>'',exit=code=>process.exit(code)}={}){
-  let silent=0,cdp=null,busy=false;const began=Date.now(),stacks=[];
+  let silent=0,cdp=null,busy=false,step='';const began=Date.now(),stacks=[];
   page.on('crash',()=>console.error('PAGE CRASHED'));
   page.context().newCDPSession(page).then(async session=>{
     session.on('Debugger.paused',event=>{stacks.push(event.callFrames.slice(0,14).map(f=>`${f.functionName||'(anonymous)'} ${f.url.split('/').pop()}:${f.location.lineNumber+1}:${f.location.columnNumber+1}`));session.send('Debugger.resume').catch(()=>{});});
@@ -16,6 +16,8 @@ export function watchPage(page,{limit=600000,doing=()=>'',exit=code=>process.exi
     const state=page.evaluate(()=>{const q=window.__storyQA;return {floor:q?.worldRouter?.activeZoneId,scare:q?.nightScareDirector?.activeScare||null,talking:!!q?.uiManager?.dialogueSequence,loadFailed:!!document.getElementById('zone-load-recovery')};}).catch(()=>({closed:true}));
     const answer=await Promise.race([state,new Promise(done=>setTimeout(done,ANSWER,null))]);
     const late=Date.now()-began>limit;
+    // A check that has gone on to its next step had an answer from the page in between: slow, not frozen.
+    if(doing()!==step){step=doing();silent=0;}
     if(!answer){
       silent++;
       if(silent>=GIVE_UP){await cdp?.send('Debugger.pause').catch(()=>{});await new Promise(done=>setTimeout(done,1500));}
