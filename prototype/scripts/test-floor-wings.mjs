@@ -157,7 +157,7 @@ for(const zoneId of Object.keys(WANT)){
         ray.set(new V(spot[0],1.6,spot[1]),way);ray.far=60;
         if(ray.intersectObjects(near,false).length||doors.some(b=>ray.ray.intersectsBox(b)))continue;
         // Looking out through a doorway into the old building is fine.
-        const out=wings.flatMap(w=>w.openings).some(o=>{
+        const out=wings.flatMap(w=>[...w.openings,...(w.views||[])]).some(o=>{
           const along=o.axis==='x',t=along?(o.outer-spot[1])/way.z:(o.outer-spot[0])/way.x;if(!(t>0))return false;
           return Math.abs((along?spot[0]+way.x*t:spot[1]+way.z*t)-o.center)<o.width/2+.12;
         });

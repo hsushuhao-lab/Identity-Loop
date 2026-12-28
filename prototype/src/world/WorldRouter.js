@@ -38,7 +38,7 @@ import {installBedsideCabinets} from '../art/BedsideCabinets.js';
 import {annexDoor} from './shared/AnnexDoor.js';
 import {zoneFactories,prepareAllFloors,installFloorWings} from './ZoneModules.js';
 import {showWings} from './shared/FloorWings.js';
-import {hangRoomDoors,showRoomDoors} from './shared/RoomDoor.js';
+import {hangLockedDoors,hangRoomDoors,showRoomDoors} from './shared/RoomDoor.js';
 import {settlePanes} from '../art/SiteView.js';
 
 // Geometry tests build scenes synchronously outside Vite. Browser QA opts in from main.
@@ -196,7 +196,7 @@ export class WorldRouter {
     hangTraces(this.activeZoneInstance,zoneId);
     installPianos(this.activeZoneInstance,zoneId);
     embodyFurniture(this.activeZoneInstance);
-    hangRoomDoors(this.activeZoneInstance);
+    hangRoomDoors(this.activeZoneInstance);hangLockedDoors(this.activeZoneInstance,zoneId);
     settlePanes(this.activeZoneInstance,zoneId);
     this.activeZoneInstance.zoneGroup.updateMatrixWorld(true);
 

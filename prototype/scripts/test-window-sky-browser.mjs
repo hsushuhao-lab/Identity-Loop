@@ -54,12 +54,11 @@ try{
           const px=new Uint8Array(4);gl.readPixels(2,2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
           return Array.from(px).slice(0,3);
         }
-        // Crossing the original top edge and both azimuth joins must change continuously.
+        // Crossing the top edge of the shores and both azimuth joins must change continuously.
         for(const time of ['17:00','21:17','05:00']){
           q.gameState.setGameTime(time);
           for(const yaw of [0,90,180,-90]){
-            const bridge=zone==='skybridge';
-            const oldTop=Math.atan(bridge?21.5/(yaw%180===0?30:64.5):27/76)*180/Math.PI;
+            const {height,radiusTop}=banks[0].geometry.parameters,oldTop=Math.atan(height/2/radiusTop)*180/Math.PI;
             const pairs=[[yaw,oldTop-.08,yaw,oldTop+.08],[yaw-.08,12,yaw+.08,12],[yaw,89.8,yaw+180,89.8]];
             for(const [a,b,c,d] of pairs){
               const p=sample(a,b),n=sample(c,d);

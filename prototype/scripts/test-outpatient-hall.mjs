@@ -89,7 +89,8 @@ for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace','pian
   assert(seen,id+' cannot be aimed at from in front');
   checked.add(id);
 }
-assert.deepEqual(zone.interactables.filter(o=>!checked.has(o.userData.id)).map(o=>o.userData.id),[]);
+// The doors of the rooms are pressed in test-room-doors.mjs, every one of them from both sides.
+assert.deepEqual(zone.interactables.filter(o=>o.userData.type!=='room_door'&&!checked.has(o.userData.id)).map(o=>o.userData.id),[]);
 const ray=new THREE.Raycaster();
 function between(from,to){
   const eye=new THREE.Vector3(...from),target=new THREE.Vector3(...to);

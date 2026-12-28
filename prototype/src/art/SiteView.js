@@ -4,6 +4,7 @@
 // where it really is. Near windows of real glass look at the model of it (buildSiteView); the painted panes of the
 // rooms (nightGlass) and the night over the open terraces (paintNight) are drawn from the same measures.
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {nightTexture} from './ArtPass2Assets.js';
 import {printed} from './LiftLanding.js';
 
@@ -285,6 +286,12 @@ export function settlePanes(zone,zoneId){
     const at=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv,middle=atan2(-n.x,-n.z);
     for(let i=0;i<at.count;i++){ray.fromBufferAttribute(at,i).applyMatrix4(mesh.matrixWorld).sub(eye);let a=atan2(ray.x,ray.z)-middle;a=atan2(sin(a),cos(a))+middle;uv.setXY(i,a/(2*P)+1,(atan2(ray.y,hypot(ray.x,ray.z))*180/P-high[0])/(high[1]-high[0]));}
     uv.needsUpdate=true;mesh.material.map=map;
+  }
+  // They all show one picture now: the panes of a room are drawn at one go.
+  const rooms=new Map();for(const mesh of panes)if(mesh.material.isMeshBasicMaterial&&!mesh.children.length&&!mesh.userData.interactable){const key=mesh.parent.uuid+mesh.material.color.getHex();(rooms.get(key)||rooms.set(key,[]).get(key)).push(mesh);}
+  for(const list of rooms.values()){
+    if(list.length<2)continue;const [first]=list,parts=list.map(mesh=>{mesh.updateMatrix();return mesh.geometry.clone().applyMatrix4(mesh.matrix);}),one=new THREE.Mesh(mergeGeometries(parts),first.material);
+    parts.forEach(g=>g.dispose());one.name='RoomNight';one.raycast=()=>{};first.parent.add(one);for(const mesh of list){mesh.removeFromParent();mesh.geometry.dispose();if(mesh!==first)mesh.material.dispose();}
   }
   return panes.length;
 }

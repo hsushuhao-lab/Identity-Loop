@@ -39,10 +39,11 @@ for(const [id,paper] of Object.entries(HALL_PAPERS)){
 // Room 201 is found from anywhere in the hall: from the lift its plate on the wall, its door
 // or the plate that stands out over it is in plain view, and nothing hangs in front.
 const seenFrom=(x,z,targets)=>targets.filter(([tx,ty,tz])=>{const eye=new THREE.Vector3(x,1.7,z),dir=new THREE.Vector3(tx,ty,tz).sub(eye);ray.set(eye,dir.clone().normalize());ray.far=dir.length()-.06;
-  return !ray.intersectObject(root,true).some(h=>{for(let n=h.object;n;n=n.parent)if(!n.visible)return false;return h.object.material?.visible!==false&&!(h.object.material?.opacity<.1);});}).length;
-const plate=[[66.95,1.85,-4.24],[67.5,1.85,-4.24],[68.05,1.85,-4.24]],flag=side=>[[66+side*.03,2.94,-3.65],[66+side*.03,2.94,-4.15]];
+  return !ray.intersectObject(root,true).some(h=>{for(let n=h.object;n;n=n.parent)if(!n.visible)return false;if(h.object.userData.wardPane||/^RoomDoorPane$/.test(h.object.name))return false; // clear glass
+    return h.object.material?.visible!==false&&!(h.object.material?.opacity<.1);});}).length;
+const plate=[[63.95,1.85,-4.24],[64.5,1.85,-4.24],[65.05,1.85,-4.24]],flag=side=>[[66+side*.03,2.94,-3.65],[66+side*.03,2.94,-4.15]];
 for(const [x,z] of [[72,4.6],[72,3.6],[71.6,1.6],[69,1],[67.5,.8],[64,1.2],[62,0]])assert.equal(seenFrom(x,z,plate),3,`the plate of 201 is covered from ${x},${z}`);
-for(const [x,z] of [[74,1.4],[74.4,-.6],[73,.4],[72,3.6],[69,0]])assert(seenFrom(x,z,flag(1))===2,`201 cannot be made out from ${x},${z}`);
+for(const [x,z] of [[74,1.4],[74.4,-.6],[73,.4],[72,3.6],[69,0]])assert([0,.2,-.2].some(d=>seenFrom(x,z+d,flag(1))===2),`201 cannot be made out from ${x},${z}`); // past the slim posts of the glass room
 for(const [x,z] of [[61.4,0],[63,1.3]])assert(seenFrom(x,z,flag(-1))===2,`201 cannot be made out from the bridge at ${x},${z}`);
 let widest=0,where;
 for(let x=61;x<=79;x+=.25)for(let z=-4;z<=4;z+=.25){let room=Math.min(x-60.2,79.8-x,z+4.3,4.3-z);for(const b of zone.colliders)if(b.max.y>.3&&b.min.y<1.6)room=Math.min(room,Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z)));if(room>widest){widest=room;where=[x,z];}}

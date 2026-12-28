@@ -202,6 +202,7 @@ jobs:
           node scripts/test-walking.mjs
           node scripts/test-roomy-ways.mjs
           node scripts/test-door-fronts.mjs
+          node scripts/test-room-doors.mjs
           node scripts/test-who-is-where.mjs
           node scripts/test-guard-rounds.mjs
           node scripts/test-people-skin.mjs

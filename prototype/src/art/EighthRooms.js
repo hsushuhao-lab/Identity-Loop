@@ -113,7 +113,7 @@ const ROWS=9,ROW_Z=i=>-11.5+i*1.08;
 export function oldHall(zone){
   const [x1,z1,x2,z2]=HALL;
   addWing(zone,{id:'8f_auditorium',name:'舊禮堂',rect:[...HALL],height:TALL,floor:'floor',dado:DADO,point:[-11,1.7,2.0],
-    openings:[{axis:'x',at:3.5,center:-11,width:2.4},{axis:'z',at:HALL_DOOR[0],center:HALL_DOOR[1],width:1.3,sign:{title:'舊禮堂',width:1.35}}],sign:{title:'舊禮堂',width:1.7},
+    openings:[{axis:'x',at:3.5,center:-11,width:2.4},{axis:'z',at:HALL_DOOR[0],center:HALL_DOOR[1],width:1.3,hinge:1,sign:{title:'舊禮堂',width:1.35}}],sign:{title:'舊禮堂',width:1.7},
     lamps:[{x:MID,z:-15.05,y:3.30,color:0xffcf98,power:19,reach:11.5},{x:MID,z:-7.9,y:3.85,color:0xf0cf9c,power:40,reach:16},{x:-11.2,z:.4,y:3.5,color:0xffd7a6,power:20,reach:10.5}],
     cells:[[x1-.4,z1-.4,MID,-12.4],[MID,z1-.4,x2+.4,-12.4],[x1-.4,-12.4,MID,z2+.4],[MID,-12.4,x2+.4,z2+.4]],
     furnish(w){

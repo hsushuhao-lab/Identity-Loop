@@ -57,7 +57,7 @@ export class SecondCampus2F {
       (this.passages??=[]).push({id:['s2_201','s2_202'][index],axis:'x',at:-4.5,center:x,width:1.3,height:2.36,near:-4.7,far:-4.3,into:-1,kind:['wood','iron'][index],title:['警衛休息室','監控室'][index]});
       const code = index === 0 ? '201' : '202';
       const label = index === 0 ? '警衛休息室' : '監控室';
-      SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:x+1.50,y:1.85,z:-4.28,width:1.34,height:.48,rotationY:0,code,title:label,subtitle:index===0?'輪休・茶水':'即時值守・調帶',header:'第二院區 2F'});
+      SignAnchor.buildWallPlaque({scene:this.zoneGroup,x:x+(index?1.50:-1.50),y:1.85,z:-4.28,width:1.34,height:.48,rotationY:0,code,title:label,subtitle:index===0?'輪休・茶水':'即時值守・調帶',header:'第二院區 2F'});
       if(index===0){
         dressGuardBreakRoom(this);
         const tapeShell=new THREE.MeshStandardMaterial({color:0x272b28,roughness:.65});

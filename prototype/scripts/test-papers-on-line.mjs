@@ -92,6 +92,8 @@ const SIGNS=[
   ['the chief residents on the third floor, the last frame without one; the pictures of the eighth floor',/^總醫師民國八十([四五六]年|七年照片未送)$|^(山谷壁畫原稿一樓磁磚牆依此燒製|吊裝天橋開工那一天，到了六個人|舊禮堂坐滿的那一次|水庫黃昏攝於八樓花園|玉蘭病友作品，未署名)$/],
   ['the way to the bridge: a length of its girder with a hole left open, the washing lines on the roof',/^(天橋鋼樑一截八個孔，七顆鉚釘|屋頂曬衣場天亮以前，請把自己的收走)$/],
   ['the glass cases of the gallery: seven of something and then one that is missing',/^(護士帽三代最後一頂，沒有繡名字|跨院天橋模型兩院之間，六十公尺|候診號碼牌0217沒有歸還|巡夜燈・手鈴・懷錶錶停在四點零九分|第八件展品出借中借用人：)$|^0201(02(?!17)\d\d){22}$/],
+  ['the lounge of the doctors, the notice on the glass of the smoking room beside it, and the hatch where medicine is given out',/^(203醫師交誼廳|撞球本月積分內科七外科五十二最後那一格，誰寫的？|交誼廳公約一、球桿放回架上二、電視十二點關三、借躺寫全名四、有人叫，就去|請隨手關門煙會跑進202|配藥室領藥請按鈴報全名|三讀五對讀床號讀藥名讀姓名沒有姓名的，不發有人催，也不發)$/],
+  ['the doors to the stairs, locked at night',/^安全梯$/],
   ['what writes itself on the board of the doctors’ lounge 203, and on a pager without a battery',/^(起來，輪到你了|你叫什麼？|我在路上)$/],
   ['behind 201 and 202: who sleeps, the months on the racks of tapes, the card where one is missing, what the camera at the bridge shows',/^(有人在睡鞋子放外面燈只開一盞|(八月・九月|九月・十月)兩院區每日一箱|七月以前待消磁|已借出CAM02十月十二日在202桌上|消磁機消了就沒有了。先看清楚日期。|CAM04二樓連通口01:1[46])$/],
   ['the meals kept for the night on the fifth floor, one of them for a post and not for a name',/^(夜間留餐504A許阿福軟・吃完了507空退值班醫師留一份|值班)$/],

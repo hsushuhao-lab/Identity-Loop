@@ -37,7 +37,7 @@ const bench=s=>{
 const safe=s=>{s.of('paint');s.rounded(0,0,.11,.46,.44,.22,.014,0x48564f);s.box(0,0,.224,.38,.36,.010,0x566a62);s.of('metal');s.cylinder(-.10,.02,.236,.045,.045,.016,chrome,H);s.cylinder(.08,.02,.238,.030,.030,.022,iron,H);s.box(.08,.02,.254,.085,.014,.010,chrome);s.of('lamp');s.cylinder(.16,.15,.231,.008,.008,.004,0xd2472f,H);s.of();};
 /** The bag that comes out by itself, and what is written on it: nothing where the name belongs. */
 export const drugBag=s=>{s.of('plain');s.box(0,.055,0,.13,.11,.040,0xe6dfc9);s.box(0,.112,-.006,.13,.014,.030,0xd6cdb2,.3);s.box(0,.060,.0212,.105,.062,.001,0xf2eee0);s.box(0,.083,.0218,.105,.010,.001,0x35615c);for(const y of [.064,.050])s.box(-.018,y,.0218,.060,.004,.001,0x6d6a5c);s.of();};
-export const bell=s=>{s.of('wood');s.cylinder(0,.006,0,.050,.052,.012,walnut,0,0,22);s.of('metal');s.lathe(0,.014,0,[[.042,0],[.041,.016],[.026,.034],[0,.040]],brass,undefined,24);s.cylinder(0,.060,0,.007,.007,.018,chrome,0,0,12);s.of();};
+export const bell=s=>{s.of('wood');s.rounded(0,.006,-.02,.26,.012,.19,.004,walnut);s.of('plain');s.box(0,.0125,.045,.20,.001,.035,0xe4dcc3);s.of('metal');s.lathe(0,.014,0,[[.042,0],[.041,.016],[.026,.034],[0,.040]],brass,undefined,24);s.cylinder(0,.060,0,.007,.007,.018,chrome,0,0,12);s.of();};
 
 export function dispensary(w){
   const {rect:[x1,z1,x2,z2],hatch:[a,b],sill,slot,head,door}=DISPENSARY,mid=(a+b)/2,T=.16;
@@ -49,5 +49,5 @@ export function dispensary(w){
   w.put('dispensary-shelves',shelves,84.42,-3.88,H,{name:'Wing_DrugShelves'});w.put('dispensary-cooler',drugFridge,87.52,-5.00,0,{name:'Wing_DrugFridge'});w.put('stool',K.stool,86.15,-3.05,0,{solid:false});
   w.put('dispensary-safe',safe,x2-T/2,-4.18,-H,{y:1.48,solid:false,name:'Wing_DrugSafe'});
   w.paper(words(560,170,c=>{c.fillStyle='#203b36';c.fillRect(0,0,560,170);c.strokeStyle='#b2a37c';c.lineWidth=4;c.strokeRect(8,8,544,154);c.fillStyle='#f0eacb';c.textAlign='center';c.font='bold 66px serif';c.fillText('配藥室',280,84);c.fillStyle='#ffe0a3';c.font='bold 32px sans-serif';c.fillText('領藥請按鈴　報全名',280,138,520);c.textAlign='left';},'#203b36'),1.30,.395,mid,2.62,z2+T/2+.006,0,{name:'Dispensary_Sign'});
-  w.paper(printed(420,300,c=>{aged(c,420,300,'#e4dcc3');c.fillStyle='#7a2f24';c.fillRect(0,0,420,56);pen(c,'三讀五對',210,42,36,'#efe6cb',{align:'center',family:'serif'});['讀床號　讀藥名　讀姓名','沒有姓名的，不發','有人催，也不發'].forEach((t,i)=>pen(c,t,30,112+i*62,31,i===1?'#8a3a28':'#34403b',{family:'serif'}));}),.50,.357,84.62,1.62,z1+.09,0,{name:'Dispensary_Rule'});
+  w.paper(printed(420,300,c=>{aged(c,420,300,'#e4dcc3');c.fillStyle='#7a2f24';c.fillRect(0,0,420,56);pen(c,'三讀五對',210,42,36,'#efe6cb',{align:'center',family:'serif'});['讀床號　讀藥名　讀姓名','沒有姓名的，不發','有人催，也不發'].forEach((t,i)=>pen(c,t,30,112+i*62,31,i===1?'#8a3a28':'#34403b',{family:'serif'}));}),.50,.357,84.60,1.62,z2-T/2-.008,Math.PI,{name:'Dispensary_Rule'});
 }

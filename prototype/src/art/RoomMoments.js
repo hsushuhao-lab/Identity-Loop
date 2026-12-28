@@ -279,9 +279,9 @@ const ROOMS={
     // The board over the desk, where whoever sleeps here is meant to write his whole name.
     // The white ball: pushed, it touches another and comes back of its own accord; the second time the black one goes too.
     const ivory=(s,c)=>{s.of('paint');s.oval(0,0,0,.0285,.0285,.0285,c);s.of();},[from,y]=[.72,POOL.y+.0285],cue=piece(w.group,'pool-white',s=>ivory(s,0xe9e2ce),POOL.x+.06,y,POOL.z+from),black=piece(w.group,'pool-black',s=>ivory(s,0x171b1a),POOL.x+.06,y,POOL.z-.62);
-    const pool=w.group.getObjectByName('Wing_PoolTable');if(pool)m.add(pool,{id:'LOUNGE_POOL',label:'推一下白球',long:7.6,hold:3.6,when:3.0,say:['白球碰了一下黑球，又自己滾回來，停在原來的地方。','黑球掉進袋裡。桌子那一頭，沒有人握著球桿。'],sound:(s,p)=>{S.knockSound(s,p,[.75],1500);S.ballSound(s,p,[4.6]);},play:(t,n)=>{
+    const pool=w.group.getObjectByName('Wing_PoolTable');if(pool)m.add(pool,{id:'LOUNGE_POOL',label:'推一下白球',long:7.6,hold:3.6,when:3.0,say:['白球碰了一下黑球，又自己滾回來，停在原來的地方。','黑球滾到袋口停了一下，自己退回來。桌子那一頭，沒有人。'],sound:(s,p)=>S.knockSound(s,p,[.75],1500),play:(t,n)=>{
       const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);cue.position.z=POOL.z+from-(from+.555)*(go-back);cue.rotation.x=-(from+.555)*(go-back)/.0285;
-      if(n%2===0&&n>0||black.userData.sunk){const k=black.userData.sunk?1:ramp(t,.78,2.1);black.position.z=POOL.z-.62-.50*k;black.position.x=POOL.x+.06-.60*k*k;black.position.y=y-.16*ramp(k,.94,1);if(k>=1)black.userData.sunk=true;}else{const k=ramp(t,.78,1.5)-ramp(t,2.2,4.4);black.position.z=POOL.z-.62-.16*k;}
+      const far=n%2===0&&n>0,k=ramp(t,.78,far?2.1:1.5)-ramp(t,far?3.4:2.2,far?5.8:4.4);black.position.z=POOL.z-.62-(far?.44:.16)*k;black.position.x=POOL.x+.06-(far?.52:0)*k;
     }});
     const board=w.group.getObjectByName('Lounge203_Board');if(!board)return;
     const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,82.30,1.512,4.7535),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');
@@ -296,7 +296,7 @@ const ROOMS={
     // The hatch of the dispensary: nobody behind it, and something is dispensed all the same.
     {
       const [x,y,z]=DISPENSARY.bell,ring=piece(w.group,'drug-bell',bell,x,y,z),bag=piece(w.group,'drug-bag',drugBag,x-.42,y,z-.52);
-      m.add(ring,{id:'DAYROOM_HATCH',label:'按一下領藥鈴',long:7.4,hold:3.8,when:2.8,say:['窗口後面沒有人，藥袋自己推出來。床號寫了，姓名是空白。','又推出一包。姓名那一格寫著「值班醫師」，墨水還沒乾。'],sound:(s,p)=>{S.bellSound(s,p);S.slideSound(s,p,1.1);},play:t=>{ring.position.y=y-.004*swell(t,.02,.08,.12,.3);const k=ramp(t,1.4,2.6)-ramp(t,6.0,7.2);bag.position.z=z-.52+.50*k;bag.rotation.y=.22*k;}});
+      m.add(ring,{id:'DAYROOM_HATCH',label:'按一下領藥鈴',long:7.4,hold:3.8,when:2.8,say:['窗口後面沒有人，藥袋自己推出來。床號寫了，姓名是空白。','又推出一包。姓名那一格寫了字，墨水糊掉了，讀不出來。'],sound:(s,p)=>{S.bellSound(s,p);S.slideSound(s,p,1.1);},play:t=>{ring.position.y=y-.004*swell(t,.02,.08,.12,.3);const k=ramp(t,1.4,2.6)-ramp(t,6.0,7.2);bag.position.z=z-.52+.50*k;bag.rotation.y=.22*k;}});
     }
     isolation(w,m);
     // The winter garden behind: a picture that wants to be finished, and somebody who looks back.

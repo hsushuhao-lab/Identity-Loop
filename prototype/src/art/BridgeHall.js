@@ -171,8 +171,8 @@ function smokingRoom(zone,pool){
   k.box('plastic',x2-.20,1.082,-2.35,.20,.010,.27,0x9d9a86,{r:.002,ry:.24});k.box('plastic',x2-.20,1.088,-2.35,.17,.002,.05,0x5b6660,{r:.0004,ry:.24});
   // Butts trodden out on the floor.
   for(let i=0;i<20;i++)k.rod('plastic',68.95+(i*61%300)*.01,.006,-1.75-(i*37%190)*.01,.0042,.0042,.028,i%3?0xb98a52:0x8f8468,{rz:Math.PI/2,rx:i*.8,seg:6});
-  k.sheet(written(512,128,(c,w,h)=>{c.fillStyle='#204d37';c.fillRect(0,0,w,h);pen(c,'吸 菸 室',w/2-26,84,60,'#e9dfba',{align:'center'});c.fillStyle='#e9dfba';c.fillRect(404,66,62,12);c.fillStyle='#d9703a';c.fillRect(470,66,10,12);c.strokeStyle='#e9dfba';c.lineWidth=5;c.beginPath();c.moveTo(474,56);c.bezierCurveTo(462,44,488,38,474,24);c.stroke();}),1.04,.26,69.72,2.22,zf+.052,0,{name:'BridgeHall_SmokingSign'});
-  k.box('enamel',69.72,2.22,zf+.035,1.10,.31,.03,0x173a30,{r:.006});
+  k.sheet(written(512,128,(c,w,h)=>{c.fillStyle='#204d37';c.fillRect(0,0,w,h);pen(c,'吸 菸 室',w/2-26,84,60,'#e9dfba',{align:'center'});c.fillStyle='#e9dfba';c.fillRect(404,66,62,12);c.fillStyle='#d9703a';c.fillRect(470,66,10,12);c.strokeStyle='#e9dfba';c.lineWidth=5;c.beginPath();c.moveTo(474,56);c.bezierCurveTo(462,44,488,38,474,24);c.stroke();}),1.04,.26,door,2.70,zf+.052,0,{name:'BridgeHall_SmokingSign'});
+  k.box('enamel',door,2.70,zf+.035,1.10,.31,.03,0x173a30,{r:.006});
   k.sheet(written(360,150,(c,w,h)=>{aged(c,w,h,'#e4dcc3');pen(c,'請隨手關門',w/2,64,46,'#7a3328',{align:'center',family:'serif'});pen(c,'煙會跑進 202',w/2,118,30,'#3a4a44',{align:'center'});}),.36,.15,70.62,1.52,zf+.052,0,{roll:.02,name:'BridgeHall_Notice'});
   k.done();
   const warm=new THREE.PointLight(0xe8b768,8.2,5.6,2);warm.position.set(70.3,2.15,-2.75);warm.name='BridgeHall_SmokingLamp';zone.zoneGroup.add(warm);

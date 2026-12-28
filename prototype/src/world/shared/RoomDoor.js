@@ -1,10 +1,11 @@
 // RoomDoor.js - the doors of the rooms. Every doorway that is cut for a room (FloorWings.js) and every passage between
 // two rooms gets one here, after the floor is furnished: of wood, of iron or of glass, as the room asks for. A leaf
 // swings into the room where there is space for it, otherwise it runs into the wall. None of them has a lock: whoever
-// stands before it opens and shuts it. The ones that never open are in SHUT below.
+// stands before it opens and shuts it. The ones that never open are at the end.
 import * as THREE from 'three';
 import {addModel} from '../../art/NightFurnishings.js';
 import {inTheWay,travel} from '../../art/DoorTravel.js';
+import {printed} from '../../art/LiftLanding.js';
 
 const P=Math.PI,H=P/2,B=THREE.Box3,V=THREE.Vector3;
 const THICK=.046,AJAR=1.66,GRASP=.17;
@@ -108,7 +109,7 @@ export class RoomDoor{
 /** By the room's id, the first that fits. Everything else has a door of wood. */
 const KINDS=[
   [/_(kitchen|depot|laundry|water|film|cold|stock|sterile|tapes|linen|or1|or2|court|shop|stage|boiler|mortuary|garage)$/,'iron'],
-  [/^1f_clinics$|_(play|critical|garden|glasshouse|icu|recovery|dialysis|windows|reception|prep|scrub|terrace|activity|bath|day|dayroom|salon|lab|shuttle|therapy|pt|ot|library|reading|pantry|passage|weigh|meals)$/,'glass'],
+  [/^1f_clinics$|_(play|lookout|critical|garden|glasshouse|icu|recovery|dialysis|windows|reception|prep|scrub|terrace|activity|bath|day|dayroom|salon|lab|shuttle|therapy|pt|ot|library|reading|pantry|passage|weigh|meals)$/,'glass'],
 ];
 /** Rooms somebody has shut behind him: there is nothing in them one has to run to. */
 const LEFT_SHUT=/^(5f_(or1|or2|water|stock|linen|talk)|7f_(701|702|703|bath)|s2_(tapes|cold))$/;
@@ -157,6 +158,21 @@ export function hangRoomDoors(zone){
     door.wing=o.wing||null;
     if(pick.mode==='swing')for(const side of pair?[-1,1]:[pick.side]){const hinge=o.center+side*o.width/2,a=hinge-.06,b=hinge+.06,c=pick.into>0?o.face:o.face-half,d=pick.into>0?o.face+half:o.face;hung.push(along?new B(new V(a,0,c),new V(b,height,d)):new B(new V(c,0,a),new V(d,height,b)));}
   }
+}
+// ---- the ones that never open ----------------------------------------------------------------------------------------
+/** The stairs, beside the lifts of nearly every floor: [x, the face of the wall]. Locked at night, on both sides. */
+const STAIRS=Object.freeze({first_campus_1f:[-13.8,15.89],first_campus_4f:[-6.72,9.89],first_campus_5f:[-6.72,9.89],first_campus_7f:[5.55,9.89],first_campus_8f:[-4.8,13.39],second_campus_1f:[68.2,9.89],second_campus_2f:[68.2,12.39],second_campus_5f:[68.2,9.89],second_campus_std:[68.2,9.89]});
+export function hangLockedDoors(zone,zoneId){
+  const at=STAIRS[zoneId];if(!at)return;
+  lockedDoor(zone,{id:'stairs',x:at[0],z:at[1],yaw:P,title:'安全梯',fixed:'「安全梯鎖著。門上貼了張紙：夜間請搭電梯。」'});
+}
+/** A shut door on a wall: its frame, its leaf, a plate over it. yaw: the way it looks. */
+export function lockedDoor(zone,{id,x,z,yaw,title,fixed,width=1.06,kind='iron'}){
+  const height=2.2,frame=addModel(zone.zoneGroup,`room-door-frame-${width}`,s=>{s.of('metal');for(const e of [-1,1])s.box(e*(width/2+.045),height/2,.045,.09,height+.09,.10,0x3f4b46);s.box(0,height+.035,.045,width+.18,.09,.10,0x3f4b46);s.box(0,.006,.05,width,.012,.09,steel);s.of();});
+  frame.name='RoomDoor_frame';frame.position.set(x,0,z);frame.rotation.y=yaw;
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(.86,.24),new THREE.MeshBasicMaterial({map:printed(430,120,c=>{c.fillStyle='#17403b';c.fillRect(0,0,430,120);c.strokeStyle='#a18452';c.lineWidth=5;c.strokeRect(5,5,420,110);c.fillStyle='#ede4c6';c.textAlign='center';c.textBaseline='middle';c.font='bold 62px sans-serif';c.fillText(title,215,64,390);})}));
+  plate.name='RoomDoor_plate';plate.position.set(x+Math.sin(yaw)*.012,height+.30,z+Math.cos(yaw)*.012);plate.rotation.y=yaw;zone.zoneGroup.add(plate);
+  return new RoomDoor(zone,{id,x:x+Math.sin(yaw)*.045,z:z+Math.cos(yaw)*.045,yaw,width,height,kind,mode:'swing',side:-1,into:1,at:0,fixed,title});
 }
 /** A door is drawn while the room behind it is, and from outside as long as one can see that far. */
 export function showRoomDoors(zone,eye){

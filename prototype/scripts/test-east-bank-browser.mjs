@@ -64,13 +64,12 @@ try{
         const q=window.__storyQA,z=q.worldRouter.activeZoneInstance,c=q.controller;
         c.camera.updateMatrixWorld(true);
         const world=z.bankViewPoint;
-        const pixel=(u,y)=>{
-          const theta=(u/1920-.5)*Math.PI;
-          const pt=world.clone().set(30-64.5*Math.sin(theta),3+(0.5-y/640)*43,-30*Math.cos(theta)).project(c.camera);
+        const pixel=at=>{
+          const pt=at.clone().project(c.camera);
           return [Math.round((pt.x+1)*innerWidth/2),Math.round((1-pt.y)*innerHeight/2)];
         };
         q.qualitySettings.lastRender=0;q.qualitySettings.render(performance.now());
-        return {text:q.uiManager.subtitleTextEl.textContent,ward:pixel(464,234),water:pixel(464,396),aim:world.clone().project(c.camera).toArray()};
+        return {text:q.uiManager.subtitleTextEl.textContent,ward:pixel(z.bankPoints.ward),water:pixel(z.bankPoints.water),aim:world.clone().project(c.camera).toArray()};
       });
       assert(Math.abs(data.aim[0])<.01&&Math.abs(data.aim[1])<.01);
       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{

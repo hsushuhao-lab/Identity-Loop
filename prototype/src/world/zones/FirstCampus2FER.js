@@ -255,9 +255,9 @@ export class FirstCampus2FER {
       wallHeight: 3.2,
       wallThickness: 0.4,
       isAlongX: true,
-      isOpen: true,
-      doorMaterial: this.gf.materials.stainless
+      includeLeaf: false
     });
+    (this.passages??=[]).push({id:'2f_acute',axis:'x',at:-3.5,center:3.5,width:1.4-.1,height:2.36,near:-3.7,far:-3.3,into:-1,kind:'iron',title:'急性處置室'});
 
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
@@ -272,8 +272,8 @@ export class FirstCampus2FER {
     });
 
     // Treatment table
-    asset(this.art, 'hospitalBed', [3.5, 0, -6.5], [1.1 / .992, 1, 2.2 / 2.135]);
-    CollisionFactory.addBox(this.colliders, 3.5, 0.4, -6.5, 1.1, 0.8, 2.2);
+    asset(this.art, 'hospitalBed', [3.5, 0, -6.6], [1.1 / .992, 1, 2.2 / 2.135]);
+    CollisionFactory.addBox(this.colliders, 3.5, 0.4, -6.6, 1.1, 0.8, 2.2);
 
     this.gf.buildCeilingLight(this.zoneGroup, 3.5, 3.15, -6.5, 0.9, 6.5, 0xffffff);
     buildSupplyCabinet(this.art,this,{x:.75,z:-9.5,name:'ER_TreatmentSupply_A'});
@@ -306,9 +306,9 @@ export class FirstCampus2FER {
       wallHeight: 3.2,
       wallThickness: 0.4,
       isAlongX: true,
-      isOpen: true,
-      doorMaterial: this.gf.materials.doorWood
+      includeLeaf: false
     });
+    (this.passages??=[]).push({id:'2f_office',axis:'x',at:-3.5,center:12.5,width:officeDoorWidth-.1,height:2.36,near:-3.7,far:-3.3,into:-1,kind:'wood',title:'急診醫師室'});
 
     SignAnchor.buildWallPlaque({
       scene: this.zoneGroup,
