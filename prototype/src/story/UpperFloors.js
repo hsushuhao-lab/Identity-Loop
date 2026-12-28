@@ -14,7 +14,7 @@
 import {standing} from './BedOrders.js';
 
 const freeze=o=>{Object.values(o).forEach(v=>v&&typeof v==='object'&&freeze(v));return Object.freeze(o);};
-/** Four residents, by the bed that is theirs: 702 door, 702 window, 703 door, 703 window. */
+/** Four residents, by the bed that is theirs: 701 at the door, 701 further in, 704 at the door, 704 further in. */
 export const BEDS=freeze(['JIAN','LIAN','LU','TU']);
 const FIVE='first_campus_5f',SEVEN='first_campus_7f';
 const find=(id,zone,title,label,learn,...pages)=>({id,zone,title,label,learn,pages});
@@ -50,8 +50,8 @@ export const FINDS=freeze([
   find('night',SEVEN,'七樓夜班紀錄','翻開夜班紀錄','簡爺爺聽見水管裡有人在敲。紀錄上寫的是：住民躁動。',
     '01:40　簡爺爺不睡，說水管裡有人在打電報。\n他要我抄下來：四下，停，九下。一直重複。',
     '處理：住民夜間躁動，已安撫。\n交班：無特殊事項。\n\n紙邊有四個點，空一格，九個點。描了很多次。'),
-  find('gallery',SEVEN,'天井的窗','從撕開的角往下看','從七樓的天井，看得到一層電梯上沒有的樓。',
-    '天井四面都貼了霧面紙。旁邊的告示寫著：\n「請勿往下看。底下那一層沒有人。」\n有一個角被撕開，高度剛好到眼睛。',
+  find('gallery',SEVEN,'安全梯的小窗','從撕開的角往下看','從七樓安全梯的小窗，看得到一層電梯上沒有的樓。',
+    '安全梯的門鎖著，門上的小窗貼了霧面紙。旁邊的告示寫著：\n「請勿往下看。底下那一層沒有人。」\n有一個角被撕開，高度剛好到眼睛。',
     '底下是六樓。燈亮著。\n四個穿白袍的人圍著一張床。躺在上面的那個也穿白袍，他在笑。',
     '我眨了一下眼睛。燈滅了。\n床還在，燒得只剩下架子。'),
   find('stand',SEVEN,'人偶架','看看空的人偶架','照護練習的人偶不在架子上。借出單寫著四樓，沒有寫誰借的。',
@@ -62,10 +62,10 @@ export const FIND_BY_ID=Object.freeze(Object.fromEntries(FINDS.map(item=>[item.i
 
 /** What is to be seen at each bed, and who it fits. */
 export const BED_SIGNS=freeze({
-  JIAN:{label:'看看 702 靠門的床',see:'床欄的漆敲掉了一排。枕頭邊有一本小本子，寫滿了點跟線。'},
-  LIAN:{label:'看看 702 靠窗的床',see:'床欄上掛著一雙白手套。床頭釘著一塊舊的樓層牌，六的地方磨得最亮。'},
-  LU:{label:'看看 703 靠門的床',see:'點名簿翻在今晚。前面都打了勾。最後一行寫著「值班醫師」，沒有打勾。'},
-  TU:{label:'看看 703 靠窗的床',see:'針線盒開著，一疊衣服的領口都縫了名條。最上面那件是白袍，名條是空的。'}
+  JIAN:{label:'看看 701 靠門的床',see:'床欄的漆敲掉了一排。枕頭邊有一本小本子，寫滿了點跟線。'},
+  LIAN:{label:'看看 701 靠裡的床',see:'床欄上掛著一雙白手套。床頭釘著一塊舊的樓層牌，六的地方磨得最亮。'},
+  LU:{label:'看看 704 靠門的床',see:'點名簿翻在今晚。前面都打了勾。最後一行寫著「值班醫師」，沒有打勾。'},
+  TU:{label:'看看 704 靠裡的床',see:'針線盒開著，一疊衣服的領口都縫了名條。最上面那件是白袍，名條是空的。'}
 });
 export const SURNAMES=freeze({JIAN:'簡',LIAN:'連',LU:'盧',TU:'涂'});
 export const UPPER_TEXT=freeze({
@@ -75,11 +75,11 @@ export const UPPER_TEXT=freeze({
     {speaker:'內心',text:'照舊手冊拉，備援先停。他不是在擔心排煙。那天是星期一，她在五樓。'},
     {speaker:'內心',text:'20:00 她下樓去等他。20:05 他被送進急診，電腦替他取了一個名字，叫「不詳男」。'}],
   togetherLearn:'報修四次的人，有個小孩一、三、五晚上在五樓洗腎。備援一停，她的機器也會停。',
-  box:{label:'打開裝名牌的鐵盒',title:'四張名牌',lead:'盒子裡有四張名牌，只寫了姓。702、703 床頭的名牌套都是空的。',ask:'哪一張床是誰的？',where:'走廊牆上貼著一張提醒單。',unseen:'這張床還沒有去看。',none:'還沒有放',
+  box:{label:'打開裝名牌的鐵盒',title:'四張名牌',lead:'盒子裡有四張名牌，只寫了姓。701、704 床頭的名牌套都是空的。',ask:'哪一張床是誰的？',where:'走廊牆上貼著一張提醒單。',unseen:'這張床還沒有去看。',none:'還沒有放',
     done:'放好了',leave:'先不放',missing:'還有床沒有名牌。',some:'放對了{張數}張。對不上的那幾張，照提醒單再看一次。',zero:'一張都沒有對上。走廊牆上有提醒單，床邊有東西。'},
   beds:[
     {speaker:'內心',text:'四張名牌都回到床頭。盒底還壓著一張紙，是打字的。'},
-    {speaker:'盒底的紙',text:'「明早評鑑。702、703 沒有立案，名牌先收起來。人請到交誼廳坐，問起來就說是來探病的。」'},
+    {speaker:'盒底的紙',text:'「明早評鑑。701、704 沒有立案，名牌先收起來。人請到交誼廳坐，問起來就說是來探病的。」'},
     {speaker:'內心',text:'四位都住在這裡，住了好幾年。只是紙上沒有。'},
     {speaker:'內心',text:'交誼廳有四張椅子，排成一排，對著電梯。茶倒好了。沒有人坐。'}],
   bedsLearn:'評鑑前一晚，有四位住民的名牌被收起來。人住在這裡，紙上沒有。',
@@ -87,12 +87,12 @@ export const UPPER_TEXT=freeze({
     ZHANG:'點名簿最後一行，寫的是「值班醫師」。她念到那一行，我答過「有」。她說，聲音太小。',
     LI:'這張紙的格式，我認得。日期在右上角，章蓋左下角。我的手先找到那個角。',
     ZHOU:'四張椅子，四杯茶。我退後一步，想把它們都放進同一格。我手上沒有相機。',
-    CHEN:'從後面兩間到交誼廳，二十二步，輪椅要轉一個彎。我沒有量過，我推過。'},
+    CHEN:'從那兩間到交誼廳，二十二步，輪椅要轉一個彎。我沒有量過，我推過。'},
   leads:{
     board:'洗腎室有一台機器沒有關，沒有人坐在那裡',chair:'第五床那台機器，不知道是誰的',tag:'第五床的機器接在紫色插座上，水處理室有吊牌',
     schedule:'手術室的燈亮著，排程板上有一行被劃掉',
     vigil:'加護病房的六號床沒有人，螢幕還在跳',rounds:'加護病房的看視紀錄，六床每個小時都有人簽',
-    rules:'七樓後面兩間房，床頭的名牌都不見了',box:'走廊底的鐵盒裡有四張名牌，可以放回床頭',night:'照護站的夜班紀錄，今晚只寫了一件事',gallery:'天井貼了霧面紙，有一個角被撕開'}
+    rules:'七樓 701、704 兩間房，床頭的名牌都不見了',box:'走廊底的鐵盒裡有四張名牌，可以放回床頭',night:'照護站的夜班紀錄，今晚只寫了一件事',gallery:'走廊底安全梯的小窗貼了霧面紙，有一個角被撕開'}
 });
 export const CHAIN=freeze(['board','chair','tag']);
 

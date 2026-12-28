@@ -5,7 +5,7 @@ import {addWing} from '../world/shared/FloorWings.js';
 import {written,aged,pen} from './FittedPieces.js';
 import * as K from './WingKit.js';
 import * as E from './CareHomeKit.js';
-import {ALL,board,loose,nightPane,paneFrame} from './UpperParts.js';
+import {ALL,board,loose} from './UpperParts.js';
 
 const H=Math.PI/2,P=Math.PI,TAU=P*2,{words}=K,{sin,cos}=Math;
 const {cream,brass,iron}=K.C;
@@ -85,33 +85,31 @@ const scroll=text=>words(150,900,c=>{aged(c,150,900,'#d8c79a');c.fillStyle='#5a2
 const plaque=()=>words(900,220,c=>{c.fillStyle='#3a1a14';c.fillRect(0,0,900,220);c.strokeStyle='#b39245';c.lineWidth=12;c.strokeRect(14,14,872,192);c.fillStyle='#c9a552';c.font='bold 128px serif';c.textAlign='center';c.textBaseline='middle';[...'慈光普照'].forEach((t,i)=>c.fillText(t,168+i*188,116));});
 const roll=()=>written(520,420,(c,w,h)=>{aged(c,w,h,'#ddd3b0');c.fillStyle='#5a3a30';c.fillRect(0,0,w,70);pen(c,'點燈要先寫名字',w/2,49,36,'#efe6cb',{align:'center'});['姓名寫在燈下面，一人一盞。','不知道名字的，也點。','條子先空著，等人來說。'].forEach((t,i)=>pen(c,t,36,142+i*74,31,i===2?'#8d3b30':'#3a2f22'));pen(c,'盧',w-60,h-40,40,'#8d3b30',{align:'center'});});
 
-/** East of the room for a guest, as far as the outer wall. The garden has the door to it, and the guest room a second. */
+/** The last of the three equal parts in the north, up to the outer wall. Two doors, both to the garden. */
 export function prayerHall(zone){
-  addWing(zone,{id:'7f_quiet',name:'佛堂',rect:[21.82,-15.8,31.4,-8.4],shared:ALL,parent:'7f_guest',floor:'floorWood',dado:0x5a3a30,casing:DOOR,
-    openings:[{axis:'x',at:-8.29,center:26.6,width:1.6},{axis:'z',at:21.71,center:-9.35,width:1.3,sign:{title:'佛堂',width:1.35}}],sign:{title:'佛堂',width:1.6},point:[26.6,1.7,-9.6],
-    lamps:[{x:26.6,z:-13.0,y:2.35,color:0xffb673,power:23,reach:11}],borrow:['7f_activity'],
+  addWing(zone,{id:'7f_quiet',name:'佛堂',rect:[23.45,-15.8,31.4,-8.4],shared:ALL,parent:'7f_terrace',through:[7,-8.3,31.5,0],floor:'floorWood',dado:0x5a3a30,casing:DOOR,
+    openings:[{axis:'x',at:-8.29,center:25.0,width:1.5},{axis:'x',at:-8.29,center:28.0,width:1.5,sign:{title:'佛堂',width:1.4}}],sign:{title:'佛堂',width:1.4},point:[26.6,1.7,-9.5],
+    lamps:[{x:27.4,z:-13.0,y:2.35,color:0xffb673,power:23,reach:11}],
     furnish(w){
-      const mid=26.6;
+      const mid=27.42;
       w.put('altar-screen',altarScreen,mid,-15.62,0);w.put('altar',E.altar,mid,-14.98,0,{name:'Upper_Altar',scale:1.2});w.paper(plaque(),1.36,.33,mid,2.93,-15.20,0);w.put('plaque-back',s=>{s.of('wood');s.box(0,0,0,1.46,.42,.03,DEEP);s.of();},mid,-15.22,0,{y:2.93,solid:false});
       for(const [e,text] of [[-1,'心安就是歸處'],[1,'燈在就有人等']])w.paper(scroll(text),.25,1.50,mid+e*1.95,1.62,-15.50,0);
-      w.put('lamp-rack',lampRack(false),22.84,-15.50,0);w.put('lamp-rack-blank',lampRack(true),30.36,-15.50,0,{name:'Seventh_LampRack'});
+      w.put('lamp-rack',lampRack(false),23.75,-14.15,H);w.put('lamp-rack-blank',lampRack(true),31.10,-14.15,-H,{name:'Seventh_LampRack'});
       w.put('censer',censer,mid,-13.35,0);
-      w.put('bell-frame',bellFrame,23.35,-13.35,H*.42,{name:'Seventh_BellFrame'});w.put('drum',drum,29.95,-13.35,-H*.42);
+      w.put('bell-frame',bellFrame,24.45,-12.25,H*.55,{name:'Seventh_BellFrame'});w.put('drum',drum,30.55,-12.1,-H*.5);
       // Four and four, the way to the altar between them.
-      w.put('runner-hall',s=>{s.of('cloth');s.box(0,.006,0,1.44,.010,4.1,0x6b3a30);s.box(0,.008,0,1.30,.010,3.96,0x8a6a34);s.box(0,.010,0,1.22,.010,3.88,0x6b3a30);for(let i=0;i<5;i++)s.box(0,.0115,-1.55+i*.78,.26,.010,.26,0x8a6a34,0,H/2);s.of();},mid,-10.95,0,{solid:false,name:'Upper_Mat_floor'});
+      w.put('runner-hall',s=>{s.of('cloth');s.box(0,.006,0,1.30,.010,3.4,0x6b3a30);s.box(0,.008,0,1.16,.010,3.26,0x8a6a34);s.box(0,.010,0,1.08,.010,3.18,0x6b3a30);for(let i=0;i<4;i++)s.box(0,.0115,-1.2+i*.78,.26,.010,.26,0x8a6a34,0,H/2);s.of();},mid,-10.95,0,{solid:false,name:'Upper_Mat_floor'});
       for(const e of [-1,1]){
-        w.put('row-mat',s=>{s.of('cloth');s.box(0,.006,0,1.9,.010,2.1,0x5d3a30);s.box(0,.008,0,1.78,.010,1.98,0x6f4a38);s.of();},mid+e*1.95,-11.55,0,{solid:false,name:'Upper_Mat_floor'});
-        for(const x of [1.52,2.38])for(const z of [-12.05,-10.95])w.put('kneeler',E.kneeler,mid+e*x,z,P);
-        w.put('lotus-lamp',lotusLamp,mid+e*2.2,-13.0,0,loose);w.put('lotus-lamp',lotusLamp,mid+e*2.2,-10.2,0,loose);
+        w.put('row-mat',s=>{s.of('cloth');s.box(0,.006,0,1.5,.010,1.9,0x5d3a30);s.box(0,.008,0,1.38,.010,1.78,0x6f4a38);s.of();},mid+e*1.55,-11.35,0,{solid:false,name:'Upper_Mat_floor'});
+        for(const x of [1.20,1.92])for(const z of [-11.85,-10.85])w.put('kneeler',E.kneeler,mid+e*x,z,P);
+        w.put('lotus-lamp',lotusLamp,mid+e*2.2,-13.0,0,loose);w.put('lotus-lamp',lotusLamp,mid+e*2.2,-10.0,0,loose);
       }
-      w.put('sutra-desk',sutraDesk,28.9,-9.75,P);
-      // Whoever cannot kneel sits along the wall. The books and the night window are on the side of the outer wall.
-      for(const x of [22.55,23.3])w.put('home-chair-0',E.homeChair(0x5f6a4c),x,-8.78,P,loose);for(const x of [29.75,30.5])w.put('home-chair-tea',E.homeChair(0x7a4f4a),x,-8.78,P,loose);w.put('walker-b',E.walker(0x7a5a5a),24.35,-8.80,P);
-      w.put('scripture-shelf',s=>K.bookcase(s,1.4,false,9),31.18,-10.15,-H);
-      w.paper(nightPane(7),1.3,1.0,31.385,1.78,-12.0,-H);w.put('pane-frame-13',paneFrame(1.3,1.0),31.39,-12.0,-H,{y:1.78,solid:false});
-      w.paper(roll(),.74,.60,24.75,1.66,-8.415,P);w.paper(board('早晚課','早上六點，晚上七點。\n名單由盧老師念。','#5b4632'),.74,.35,28.55,1.72,-8.415,P);
+      w.put('sutra-desk',sutraDesk,31.05,-10.75,-H);
+      // Whoever cannot kneel sits by the wall, between the doors. The books are at the outer wall.
+      for(const x of [26.15,26.85])w.put('home-chair-0',E.homeChair(0x5f6a4c),x,-8.78,P,loose);w.put('home-chair-tea',E.homeChair(0x7a4f4a),29.35,-8.78,P,loose);
+      w.put('scripture-shelf',s=>K.bookcase(s,1.4,false,9),30.45,-8.62,P);
+      w.paper(roll(),.74,.60,23.465,1.66,-10.55,H);w.paper(board('早晚課','早上六點，晚上七點。\n名單由盧老師念。','#5b4632'),.74,.35,26.5,1.72,-8.415,P);
     }});
-  zone.wings.at(-1).bias=0; // the activity room keeps its lamp until one is nearer to the hall
 }
 
 /** What answers in it (RoomMoments.js). */

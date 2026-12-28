@@ -6,7 +6,7 @@ import {OFFICE_316,SOUTH,STORE_3F} from '../world/Level3FBlockout.js';
 import * as K from './WingKit.js';
 import * as F from './FinishPieces.js';
 import {stand,hang} from './CorridorKit.js';
-import {tallLockers} from './FifthRooms.js';
+import {tallLockers} from './FifthPieces.js';
 import {aged,pen} from './FittedPieces.js';
 
 const H=Math.PI/2,P=Math.PI,{words}=K,loose={solid:false},{oak,walnut,brass,steel,chrome,iron}=K.C;

@@ -16,12 +16,12 @@ for(const id of Object.keys(router.zones)){
   const zone=router.loadZone(id);zone.zoneGroup.updateMatrixWorld(true);
   const leaves=[...Object.values(zone.accessDoors||{}),...Object.values(zone.keyedDoors||{})],own=new Set(leaves.map(d=>d.closedBox)),list=[];
   for(const w of zone.wings||[])for(const o of w.openings||[])list.push([w.name||w.id,o.axis==='x'?o.center:o.at,o.axis==='x'?o.at:o.center,o.axis!=='x',o.width||1.2]);
-  for(const d of leaves){const b=d.closedBox;if(!b||b.isEmpty())continue;const w=b.max.x-b.min.x,l=b.max.z-b.min.z;list.push([d.id||'door',(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,l>w,Math.max(w,l)]);}
+  for(const d of leaves){const b=d.closedBox;if(!b||b.isEmpty())continue;const w=b.max.x-b.min.x,l=b.max.z-b.min.z;list.push([d.id||'door',(b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,l>w,Math.max(w,l),d.fixed?Math.sign(l>w?Math.sin(d.root.rotation.y):Math.cos(d.root.rotation.y)):0]);}
   for(const r of zone.roomAreas||[])if(r.door&&r.rect&&!r.wing)list.push([r.name||r.id,r.door[0],r.door[2],Math.abs(r.door[0]-r.rect[0])<.3||Math.abs(r.door[0]-r.rect[2])<.3,1.2]);
   const seen=new Set();
-  for(const [name,x,z,across,width] of list){
+  for(const [name,x,z,across,width,front=0] of list){
     const key=Math.round(x*2)+','+Math.round(z*2);if(seen.has(key))continue;seen.add(key);doors++;const half=Math.min(width,1.9)/2-.08;
-    for(const side of [-1,1])for(const [deep,most] of RULES){
+    for(const side of front?[front]:[-1,1])for(const [deep,most] of RULES){ // behind one that never opens there is nothing
       const from=side>0?.12:-deep,to=side>0?deep:-.12,lane=new THREE.Box3(new THREE.Vector3(across?x+from:x-half,.2,across?z-half:z+from),new THREE.Vector3(across?x+to:x+half,1.9,across?z+half:z+to));
       const cover=new Array(40).fill(false);let who='';
       for(const b of zone.colliders){

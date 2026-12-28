@@ -45,7 +45,8 @@ for(const id of Object.keys(CORE_ORIGINS)){
     const swept=new THREE.Box3().setFromCenterAndSize(point(x,1,z),new THREE.Vector3(w,1.96,d));
     assert(!zone.colliders.some(b=>swept.intersectsBox(b)),id+' blocked passage');
   };
-  if(id.startsWith('first')){
+  if(id==='first_campus_5f')walk(1.43,1.6,2.2,1.3); // beside the lifts, before the wall the beds do not go through
+  else if(id.startsWith('first')){
     walk(0,2.64,4.32,1.06);
     walk(0,6.1,4.2,1.06);
   }else{
@@ -53,7 +54,8 @@ for(const id of Object.keys(CORE_ORIGINS)){
     walk(-2.5,4.78,5.8,1.06);
   }
   // The old stair footprint now offers a wide cross aisle in front of the furnishings.
-  if(id.startsWith('first'))walk(1.52,1.74,1.44,2.12);
+  if(id==='first_campus_5f');
+  else if(id.startsWith('first'))walk(1.52,1.74,1.44,2.12);
   else walk(1.52,1.74,2.12,1.44);
   // The painting hangs where it did, in clear view, and asks nothing of the player.
   {

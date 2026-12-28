@@ -215,6 +215,12 @@ export function cutOpening(zone,opening){
   return {near:Number.isFinite(near)?near:opening.at-.11,far:Number.isFinite(far)?far:opening.at+.11};
 }
 
+/** Where two rooms share a wall and a doorway, one of them is built first: the skirting of the other was laid across it. */
+export function trimLinings(zone){
+  const linings=[],box=new B();zone.zoneGroup.updateMatrixWorld(true);zone.zoneGroup.traverse(o=>{if(o.isMesh&&o.name==='WingLining'&&!o.isInstancedMesh)linings.push([o,new B().setFromObject(o)]);});
+  for(const wing of zone.wings||[])for(const o of wing.openings){if(o.free)continue;const cut=volumeOf({...o,height:2.4});for(const [mesh,around] of linings)if(box.copy(around).intersectsBox(cut)&&mesh.parent!==wing.group)cutSurface(mesh,cut,o.axis);}
+}
+
 const steel=0x7f8a85,iron=0x2c3532;
 function casing(group,opening,depth,paint){
   const {axis,center,width,height=2.4}=opening,mid=(depth.near+depth.far)/2,d=depth.far-depth.near+.07;

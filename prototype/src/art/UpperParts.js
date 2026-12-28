@@ -26,8 +26,8 @@ export const whiteboard=(title,rows,ink)=>written(900,560,(c,w,h)=>{
 /** The night behind a window that is not one. */
 export const nightPane=()=>nightGlass();
 /** Furniture in the corridor: no room of its own to stand in. */
-export function stand(zone,kind,build,x,z,yaw=0,{y=0,solid=true,data,name}={}){
-  const model=addModel(zone.zoneGroup,'upper-'+kind,build);model.name=name||'Upper_'+kind;model.position.set(x,y,z);model.rotation.y=yaw;model.updateWorldMatrix(true,false);
+export function stand(zone,kind,build,x,z,yaw=0,{y=0,solid=true,data,name,scale=1}={}){
+  const model=addModel(zone.zoneGroup,'upper-'+kind,build);model.name=name||'Upper_'+kind;model.position.set(x,y,z);model.rotation.y=yaw;model.scale.setScalar(scale);model.updateWorldMatrix(true,false);
   if(solid){const box=new THREE.Box3().setFromObject(model);box.min.y=Math.max(0,box.min.y);zone.colliders.push(box);}
   if(data){model.userData={interactable:true,...data};zone.interactables.push(model);}
   return model;

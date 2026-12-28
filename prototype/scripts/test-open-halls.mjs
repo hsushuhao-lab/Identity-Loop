@@ -61,12 +61,13 @@ assert.deepEqual([...OPEN_FOYERS].sort(),['first_campus_2f','first_campus_3f','f
   const {showWings}=await import('../src/world/shared/FloorWings.js');for(const [x,z] of [[0,3],[-7,3],[7,3],[2,-5],[7,-7.5],[20,-7.5]]){showWings(zone,{x:cx+x,y:1.7,z:cz+z});assert(room.group.visible,`${id}: the classroom vanishes seen from ${x},${z}`);}
   for(let z=-3.8;z>=-5;z-=.2)assert(tall(zone,cx+8,cz+z,.12,2.2),`${id}: the east side is open at ${z.toFixed(1)}`);
 }
-// Fifth floor: up to the front of the intensive care nothing stands; seventh: nothing at all, one is in the day room.
+// Fifth floor: up to the front of the intensive care nothing stands; seventh: no wall at all, and on either side of the post of
+// those who care, which stands in the middle, a way into the day room.
 for(const [id,wingId,wall] of [['first_campus_5f','5f_icu',true],['first_campus_7f','7f_day',false]]){
   const zone=load(id),wing=zone.wings.find(w=>w.id===wingId),{showWings}=await import('../src/world/shared/FloorWings.js');
   for(let x=-6.8;x<=7.6;x+=.2)assert(!tall(zone,x,2,0,2.2),`${id}: a wall in front of the lifts at ${x.toFixed(1)}`);
   let front=0;for(let x=-6.8;x<=6.8;x+=.2)if(tall(zone,x,0,.05,2.2))front++;assert(wall?front>50:front===0,`${id}: ${front} of 69 places in front of the lifts are walls`);
-  assert.equal(walk([0,9],wall?[0,.7]:[0,-4]),null,id+': not straight on from the lift');assert.equal(walk([-6.6,4.6],[6.6,4.6]),null,id+': not across the hall from the left door to the right one');
+  for(const [from,to] of wall?[[[0,9],[0,.7]]]:[[[-3.65,6.2],[-3.65,-4]],[[5.2,6.2],[5.2,-4.2]]])assert.equal(walk(from,to),null,id+': not straight on from the lift');assert.equal(walk([-6.6,4.6],[6.6,4.6]),null,id+': not across the hall from the left door to the right one');
   for(const [x,z] of [[0,9],[-7,9],[7,8.6],[-7,1],[7,1]]){showWings(zone,{x,y:1.7,z});assert(wing.group.visible,`${id}: the room in front vanishes seen from ${x},${z}`);}
   assert(!Object.keys(zone.accessDoors||{}).some(k=>/gate/.test(k)),id+' has a gate');
 }

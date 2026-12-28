@@ -9,10 +9,10 @@ export const TAG_PLACES={
   first_campus_3f:[['3f',{}]],
   // speech room
   first_campus_4f:[['4f',{}]],
-  // relatives' lounge
-  first_campus_5f:[['5f',{}]],
-  // dining room
-  first_campus_7f:[['7f',{}]],
+  // the hall where the relatives wait
+  first_campus_5f:[['5f',{x:-7.885,y:1.42,z:6.1,yaw:Math.PI/2}]],
+  // the round table in the middle of the hall
+  first_campus_7f:[['7f',{x:-.55,z:-6.75,chair:[-.55,-5.33]}]],
   // glazed passage
   first_campus_8f:[['8f',{}]],
   // second campus: laundry

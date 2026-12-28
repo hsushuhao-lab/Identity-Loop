@@ -24,11 +24,14 @@ const [hx0,hz0,hx1]=SKELETON.hall,[bx0,bz0,bx1]=SKELETON.box;
 const measure=id=>{
   const zone=load(id),box=new B(),floors=zone.walkables.map(m=>new B().setFromObject(m));let area=0;for(const f of floors)box.union(f);
   for(let x=box.min.x+.125;x<box.max.x;x+=.25)for(let z=box.min.z+.125;z<box.max.z;z+=.25)if(floors.some(f=>x>f.min.x&&x<f.max.x&&z>f.min.z&&z<f.max.z))area+=.0625;
-  const door=x=>{let a=null,b=null;for(let z=2.2;z<9.8;z+=.05)if(!solidAt(x,z)){a??=z;b=z;}return a===null?null:(a+b)/2;};
-  const covers=([x1,z1,x2,z2])=>{for(let x=x1+.35;x<x2-.2;x+=.4)for(let z=z1+.35;z<z2-.2;z+=.4)if(!floors.some(f=>x>f.min.x&&x<f.max.x&&z>f.min.z&&z<f.max.z))return false;return true;};
+  // The door in that wall; where there are two, as on the fifth floor, the place between them on the left, the wide one on the right.
+  const door=x=>{const runs=[];let from=null;for(let z=2.2;z<9.85;z+=.05){const free=!solidAt(x,z);if(free&&from===null)from=z;if(!free&&from!==null){runs.push([from,z-.05]);from=null;}}if(from!==null)runs.push([from,9.8]);if(!runs.length)return null;
+    if(x<0)return (runs[0][0]+runs.at(-1)[1])/2;const [a,b]=runs.sort((p,q)=>q[1]-q[0]-(p[1]-p[0]))[0];return (a+b)/2;};
+  const covers=([x1,z1,x2,z2])=>{for(let x=x1+.35;x<x2-.2;x+=.4)for(let z=z1+.35;z<z2-.2;z+=.4)if(!floors.some(f=>x>f.min.x&&x<f.max.x&&z>f.min.z&&z<f.max.z)&&!solidAt(x,z))return false;return true;}; // or a wall between two rooms
   return {outline:[box.min.x,box.min.z,box.max.x,box.max.z],area,west:door(-8),east:door(8.1),rooms:Object.values(BESIDE).map(covers),
-    // Straight on from the lifts, and across: walls or not.
-    ahead:[[0,8],[0,5],[0,3],[0,2],[0,1],[-6.4,2],[-5,2],[-3,2],[3,2],[5,2],[6.4,2]].map(([x,z])=>solidAt(x,z)||c.checkCollision(x,z)?'shut':'open')};
+    // Straight on from the lifts nothing at all; across, no wall. What stands there to sit on is no wall.
+    // (On the seventh floor the post of those who care stands there: one passes it on either side.)
+    ahead:[...(id===SEVEN?[[-5.4,5],[-5.4,3],[-5.4,1],[5.4,3],[5.4,1]]:[[0,8],[0,5],[0,3],[0,2],[0,1]]),[-6.4,2],[-5,2],[-3,2],[3,2],[5,2],[6.4,2]].map(([x,z],i)=>solidAt(x,z)||i<5&&c.checkCollision(x,z)?'shut':'open')};
 };
 assert.deepEqual(['first_campus_4f',FIVE,SEVEN].map(id=>CORE_ORIGINS[id]),[[0,6],[0,6],[0,6]],'one lift shaft');
 const fourth=measure('first_campus_4f'),text=v=>v.map(n=>n.toFixed(1)).join(', ');
@@ -49,11 +52,14 @@ for(const id of [FIVE,SEVEN]){load(id);assert(![[bx0,-3],[bx0,-7],[bx1,-3],[bx1,
 
 // ---- every room, everything in it ---------------------------------------------------------------------------
 const wanted={[FIVE]:['board','chair','tag','schedule','check','vigil','rounds','visit'],[SEVEN]:['rules','night','gallery','stand']};let rooms=0,things=0;
-const NAMES={[FIVE]:['更衣間','手術準備區','刷手區','第一手術室','第二手術室','器械室','恢復室','加護病房','洗腎室','洗腎等候區','洗腎準備區','水處理室','洗腎報到處','會談室','器材室','被服間','家屬休息室'],[SEVEN]:['七樓配膳間','交誼廳','701 住房','702 住房','703 住房','704 住房','助浴室','洗衣間','照護練習室','露台花園','活動室','照服員值班室','家屬陪宿室','佛堂']};
-// Small rooms with one door. Everything else has to have another way out: somebody is being hunted here.
-const ONE_DOOR=['第一手術室','水處理室','701 住房','702 住房','703 住房','704 住房','會談室'];
+const NAMES={[FIVE]:['洗腎報到處','會談室','洗腎準備區','洗腎室','水處理室','洗腎備品室','加護病房','手術報到區','醫護專用通道','醫護更衣室','醫護休息區','術前等候區','恢復室','器材・被服室','器械準備室','潔淨走道','第一手術室','第二手術室','第三手術室'],[SEVEN]:['配膳室','照服員休息間','交誼廳','701 住房','702 住房','703 住房','704 住房','助浴間','浴室','露台花園','東側走廊','705 住房','706 住房','707 住房','708 住房','709 住房','710 住房','無障礙廁所','洗衣間','佛堂']};
+// Small rooms with one door. Everything else has to have another way out: somebody is being hunted here. A theatre has
+// one door as well, to the clean corridor, but room enough to go round the table.
+// The toilets have one door too, to the hall, because that was wished for; each of the five places in them can be shut.
+const ROUND=['第一手術室','第二手術室','第三手術室','無障礙廁所'];
+const ONE_DOOR=['水處理室','器械準備室','701 住房','702 住房','703 住房','704 住房','705 住房','706 住房','708 住房','709 住房','710 住房','會談室'];
 for(const [zoneId,ids] of Object.entries(wanted)){
-  const zone=load(zoneId),chairs=[];assert.deepEqual(zone.wingConflicts||[],[]);zone.zoneGroup.traverse(o=>{if(o.name==='Wing_TeaChair')chairs.push(o);}); // before the furniture is drawn together
+  const zone=load(zoneId),chairs=[],places=[],sleeping=[],pans=[];assert.deepEqual(zone.wingConflicts||[],[]);zone.zoneGroup.traverse(o=>{if(o.name==='Wing_TeaChair')chairs.push(o);if(/^(Wing_dialysis-chair|Upper_FifthChair)/.test(o.name))places.push(o);const at=o.getWorldPosition(new V());if(/^(Wing_care-bed|Upper_Bed_|Seventh_NewBed_)/.test(o.name))sleeping.push([at.x,at.z]);if(o.name==='Wing_toilet-pan')pans.push([at.x,at.z]);}); // before the furniture is drawn together
  assert.deepEqual(zone.wings.map(w=>w.name),NAMES[zoneId]);
   const s=.25,key=(i,j)=>i+','+j,start=[Math.round(c.position.x/s),Math.round(c.position.z/s)];
   const flood=stop=>{const seen=new Set([key(...start)]),queue=[start];while(queue.length){const [i,j]=queue.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(seen.has(k)||stop((i+a)*s,(j+b)*s)||c.supportedHeight((i+a)*s,(j+b)*s)===null)continue;seen.add(k);queue.push([i+a,j+b]);}}return seen;};
@@ -66,7 +72,7 @@ for(const [zoneId,ids] of Object.entries(wanted)){
   // Shut any one doorway of the floor: who is locked in?
   for(const wing of zone.wings)for(const o of wing.openings){
     const along=o.axis==='x',shut=flood((x,z)=>Math.abs((along?z:x)-o.at)<.3&&Math.abs((along?x:z)-o.center)<o.width/2+.1||c.checkCollision(x,z));
-    for(const w of zone.wings)if(!has(shut,w.point))assert(ONE_DOOR.includes(w.name),`${w.name} has only the door of ${wing.name}`);
+    for(const w of zone.wings)if(!has(shut,w.point))assert(ONE_DOOR.includes(w.name)||ROUND.includes(w.name),`${w.name} has only the door of ${wing.name}`);
   }
   for(const wing of zone.wings){
     const [x1,z1,x2,z2]=wing.rect,inside=spots.filter(([x,z])=>x>x1&&x<x2&&z>z1&&z<z2).length*s*s,area=(x2-x1)*(z2-z1);if(ONE_DOOR.includes(wing.name))assert(area<34,wing.name+' is large and has one door');
@@ -90,34 +96,52 @@ for(const [zoneId,ids] of Object.entries(wanted)){
     assert(from>=3,`${thing.userData.id} can be pressed from ${from} places`);assert([...thing.userData.label].length<=14,thing.userData.label);things++;
   }
   if(zoneId===FIVE){
-    // Three departments, three doors on the lift hall, each with its name over it: from the lifts one is at any of them without going through another.
+    // Three departments, three doors on the lift hall, each with its name over it: from the lifts one is at any of them without
+    // going through another. A fourth is for those who work here, a fifth for a talk.
     const wingOf=id=>zone.wings.find(w=>w.id===id),hall=(x,z)=>x>-8&&x<8.3&&z>-.2&&z<10,start5=flood((x,z)=>!hall(x,z)||c.checkCollision(x,z));
-    for(const id of ['5f_change','5f_icu','5f_reception']){const door=wingOf(id).openings.find(o=>hall(o.corridor[0],o.corridor[2]));assert(door,id+' has no door on the lift hall');assert(has(start5,door.corridor),id+' cannot be reached straight from the lifts');assert(wingOf(id).group.getObjectByName('WingSign'),id+' has no name over its door');}
-    // Over the duty room one changes for the theatres, over the pantry one is received for the dialysis.
-    for(const [id,[x1,z1,x2,z2]] of [['5f_change',BESIDE.west],['5f_reception',BESIDE.east]]){const r=wingOf(id).rect,mx=(x1+x2)/2,mz=(z1+z2)/2;assert(mx>r[0]&&mx<r[2]&&mz>r[1]&&mz<r[3],id+' is not over the room of the fourth floor');}
-    // Changing room, preparation, the taps, the theatres, recovery, and through the electric door into the intensive care: never by way of the lift hall.
-    const order=['5f_change','5f_prep','5f_scrub','5f_or1','5f_or2','5f_recovery','5f_icu'],inner=(from,to)=>{const at=wingOf(from).point,seen=new Set([key(Math.round(at[0]/s),Math.round(at[2]/s))]),queue=[[Math.round(at[0]/s),Math.round(at[2]/s)]];while(queue.length){const [i,j]=queue.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(seen.has(k)||hall((i+a)*s,(j+b)*s)||c.checkCollision((i+a)*s,(j+b)*s)||c.supportedHeight((i+a)*s,(j+b)*s)===null)continue;seen.add(k);queue.push([i+a,j+b]);}}return has(seen,wingOf(to).point);};
-    for(let i=1;i<order.length;i++)assert(inner(order[i-1],order[i]),`no way from ${order[i-1]} to ${order[i]} inside`);
-    assert(inner('5f_reception','5f_dialysis')&&inner('5f_dialysis','5f_icu'),'no way from the dialysis to the intensive care inside');
-    const door=zone.electricDoor,[ex,ez]=[door?.root.position.x,door?.root.position.z],rec=wingOf('5f_recovery').rect,icu=wingOf('5f_icu').rect;assert(door&&ex>rec[2]-.2&&ex<icu[0]+.2&&ez>rec[1]&&ez<rec[3],'the electric door is not between recovery and intensive care');
-    const at=zone.wings.filter(w=>['5f_prep','5f_icu','5f_dialysis'].includes(w.id)).map(w=>w.rect);for(const [i,j] of [[0,1],[1,2],[0,2]])assert(at[i][2]<=at[j][0]+.01,'two departments share their ground');
-    // The hall goes on to the outer wall, and the relatives have one door to it and one to the reception.
-    const seats=wingOf('5f_windows').rect,lounge=wingOf('5f_lounge');assert(Math.abs(wingOf('5f_dialysis').rect[2]-seats[0])<.02&&seats[2]>31.2&&lounge.rect[2]>31.2,'something is left between the dialysis and the outer wall');
-    assert(inner('5f_reception','5f_lounge')&&inner('5f_lounge','5f_dialysis')&&inner('5f_dialysis','5f_windows'));for(const o of lounge.openings)assert(has(seen,o.door)&&has(seen,o.corridor));
+    for(const id of ['5f_reception','5f_icu','5f_checkin','5f_staffway','5f_talk']){const door=wingOf(id).openings.find(o=>hall(o.corridor[0],o.corridor[2]));assert(door,id+' has no door on the lift hall');assert(has(start5,door.corridor),id+' cannot be reached straight from the lifts');assert(wingOf(id).group.getObjectByName('WingSign'),id+' has no name over its door');}
+    const inside=(id,[x,,z])=>{const [a,b,d,e]=wingOf(id).rect;return x>a&&x<d&&z>b&&z<e;},way=(ids,{r=0,from=ids[0],to=ids.at(-1)}={})=>{
+      // Only over the floor of these rooms and through their doorways, r clear on every side.
+      const boxes5=zone.colliders.filter(b=>b?.isBox3&&!b.isEmpty()&&b.min.y<1.7&&b.max.y>.36),open=(x,z)=>c.supportedHeight(x,z)!==null&&(r?!boxes5.some(b=>Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z))<r):!c.checkCollision(x,z));
+      const rooms5=ids.map(id=>id==='hall'?[-8,0,8.3,10]:wingOf(id).rect),t=.125,at=(x,z)=>Math.round(x/t)+','+Math.round(z/t),point=id=>id==='hall'?[1.2,8.4]:[wingOf(id).point[0],wingOf(id).point[2]],[sx,sz]=point(from),[tx,tz]=point(to),known=new Set([at(sx,sz)]),queue=[[Math.round(sx/t)*t,Math.round(sz/t)*t]];
+      while(queue.length){const [x,z]=queue.pop();if(Math.hypot(x-tx,z-tz)<.6)return true;for(const [a,b] of [[t,0],[-t,0],[0,t],[0,-t]]){const X=x+a,Z=z+b,k=at(X,Z);if(known.has(k)||!rooms5.some(([p,q,u,v])=>X>p-.32&&X<u+.32&&Z>q-.32&&Z<v+.32)||!open(X,Z))continue;known.add(k);queue.push([X,Z]);}}return false;};
+    // The bed: from the lifts to the desk, to wait, over the clean corridor into each theatre, back to wake up, and through the electric
+    // door to intensive care, a metre and forty wide all the way. Never through the rooms of those who work here.
+    const WIDE=.70;assert(way(['hall','5f_checkin'],{r:WIDE}),'no way for a bed from the lifts to the desk');assert(way(['5f_checkin','5f_prep'],{r:WIDE}),'no way for a bed to where it waits');
+    for(const id of ['5f_or1','5f_or2','5f_or3']){assert(way(['5f_prep','5f_scrub',id],{r:WIDE}),'no way for a bed into '+id);assert(way([id,'5f_scrub','5f_recovery'],{r:WIDE}),'no way for a bed out of '+id);}
+    assert(way(['5f_recovery','5f_icu'],{r:WIDE}),'no way for a bed to intensive care');assert(way(['5f_recovery','5f_prep','5f_checkin','hall'],{r:WIDE}),'no way back to the ward');
+    // Those who work here: a door of their own, change, and scrub, without crossing the desk or the beds that wait.
+    assert(way(['hall','5f_staffway','5f_change','5f_scrub','5f_or1'])&&way(['5f_staffway','5f_change','5f_rest']),'no way of their own for the staff');assert(!way(['hall','5f_checkin','5f_change'])&&!way(['hall','5f_checkin','5f_scrub']),'one walks from the desk into the clean corridor');
+    assert(way(['hall','5f_reception','5f_weigh','5f_dialysis','5f_icu']),'no way from the dialysis to the intensive care inside');
+    const door=zone.electricDoor,[ex,ez]=[door?.root.position.x,door?.root.position.z],rec=wingOf('5f_recovery').rect,icu=wingOf('5f_icu').rect;assert(door&&ex>icu[2]-.2&&ex<rec[0]+.2&&ez>rec[1]&&ez<rec[3],'the electric door is not between recovery and intensive care');
+    for(const id of ['5f_or1','5f_or2','5f_or3']){const [a,b,d,e]=wingOf(id).rect;assert((d-a)*(e-b)>60,id+' is too small');}
+    const at=zone.wings.filter(w=>['5f_dialysis','5f_icu','5f_recovery','5f_scrub','5f_or1'].includes(w.id)).map(w=>w.rect).sort((a,b)=>a[0]-b[0]);for(let i=1;i<at.length;i++)assert(at[i-1][2]<=at[i][0]+.01,'two departments share their ground');
+    // Eight places in use and one kept ready.
+    assert.equal(places.length,9);
+    // The relatives wait in the hall itself, and the way of the beds through it stays free.
+    for(const name of ['Fifth_PictureShelf','Fifth_PlayCorner','Fifth_Steamer','Fifth_JacketChair']){const o=zone.zoneGroup.getObjectByName(name),p=o?.getWorldPosition(new V());assert(p&&hall(p.x,p.z),name+' is not in the hall of the relatives');}
     // Through every pane of the outer wall there is the night, however one stands before it, and none of it hangs in a room.
-    const night=zone.zoneGroup.getObjectByName('WingNight'),panes=[];zone.zoneGroup.traverse(m=>{if(m.name==='WingPane'&&m.getWorldPosition(new V()).x>31.4)panes.push(m);});assert(night&&panes.length>=7,panes.length+' windows to the east');
+    const night=zone.zoneGroup.getObjectByName('WingNight'),panes=[];zone.zoneGroup.traverse(m=>{if(m.name==='WingPane'&&m.getWorldPosition(new V()).x>31.4)panes.push(m);});assert(night&&panes.length>=3,panes.length+' windows to the east');
     assert(new B().setFromObject(night).min.x>31.6,'the night hangs in a room');const sill=new V();
     for(const m of panes){const box=new B().setFromObject(m);for(const back of [.5,2,6])for(const side of [-3,0,3])for(const u of [.1,.5,.9])for(const h of [.04,.96]){
-      const eye=new V(31.3-back,1.7,(box.min.z+box.max.z)/2+side);sill.set(31.51,box.min.y+(box.max.y-box.min.y)*h,box.min.z+(box.max.z-box.min.z)*u);
+      const eye=new V(31.3-back,1.7,Math.min(10.4,Math.max(.4,(box.min.z+box.max.z)/2+side)));sill.set(31.51,box.min.y+(box.max.y-box.min.y)*h,box.min.z+(box.max.z-box.min.z)*u);
       assert(new THREE.Raycaster(eye,sill.sub(eye).normalize(),0,90).intersectObject(night).length,`nothing outside the window at ${u} from ${eye.toArray().map(v=>v.toFixed(1))}`);
     }}
     // The bed that is kept is made and watched; the other five are not. The post repeats it.
     assert(zone.zoneGroup.getObjectByName('Upper_SixthScreen'));assert(zone.zoneGroup.getObjectByName('Upper_PostScreen_6'));assert.equal(zone.zoneGroup.getObjectByName('Upper_PostScreens').geometry.attributes.position.count,20,'five more screens, nothing on them');
   }else{
     // Two beds to a room; the four without a name are in the two rooms at the back. The chairs look at the lifts.
-    const room=id=>zone.wings.find(w=>w.id===id).rect,of=thing=>{const p=thing.getWorldPosition(new V());return ['7f_702','7f_703'].find(id=>{const [a,b,d,e]=room(id);return p.x>a&&p.x<d&&p.z>b&&p.z<e;});};
-    assert.deepEqual(U.BEDS.map(id=>of(stories.find(o=>o.userData.bed===id))),['7f_702','7f_702','7f_703','7f_703']);for(const id of U.BEDS)assert(U.BED_SIGNS[id].label.includes(of(stories.find(o=>o.userData.bed===id)).slice(3)),id);
-    assert.equal(chairs.length,4);assert(chairs.every(o=>Math.abs(o.rotation.y)<.01&&o.position.z<-4));
+    const room=id=>zone.wings.find(w=>w.id===id).rect,of=thing=>{const p=thing.getWorldPosition(new V());return ['7f_701','7f_704'].find(id=>{const [a,b,d,e]=room(id);return p.x>a&&p.x<d&&p.z>b&&p.z<e;});};
+    assert.deepEqual(U.BEDS.map(id=>of(stories.find(o=>o.userData.bed===id))),['7f_701','7f_701','7f_704','7f_704']);for(const id of U.BEDS)assert(U.BED_SIGNS[id].label.includes(of(stories.find(o=>o.userData.bed===id)).slice(3)),id);
+    assert.equal(chairs.length,4);assert(chairs.every(o=>Math.abs(o.rotation.y)<.01&&o.position.z<-2));
+    // How many sleep where: two and two, one and one, six times three; and of eighteen beds in the east one is slept in.
+    const beds=id=>{let n=0;const r=room(id);for(const [x,z] of sleeping)if(x>r[0]&&x<r[2]&&z>r[1]&&z<r[3])n++;return n;};assert.deepEqual(['701','702','703','704','705','706','707','708','709','710'].map(n=>beds('7f_'+n)),[2,1,1,2,3,3,3,3,3,3]);
+    // Three toilets over against two, each behind a door of its own and wide enough to turn a wheelchair; one way out, to the hall.
+    const wc=zone.wings.find(w=>w.id==='7f_wc');assert.equal(wc.openings.length,1);assert.equal(wc.openings[0].at,7);assert.equal(pans.length,5);assert.equal(pans.filter(([,z])=>z<-12).length,3);assert.equal(wc.inner.length,5);
+    // Three equal parts in the north-east.
+    const third=['7f_wc','7f_laundry','7f_quiet'].map(id=>{const r=room(id);return r[2]-r[0];});assert(Math.max(...third)-Math.min(...third)<.05,third.join());
+    // The post stands in the middle, and from it one sees the lifts, the tables and both corridors.
+    const post=zone.zoneGroup.getObjectByName('Upper_NightLog').getWorldPosition(new V());assert(Math.abs(post.x)<3&&post.z>0&&post.z<3);
   }
 }
 
@@ -129,7 +153,7 @@ for(const text of [...strings(U.FINDS.map(({title,label,learn,pages})=>({title,l
   for(const name of names)assert(!text.includes(name),'a whole name in: '+text);assert.doesNotMatch(text,/任務|玩家|通關|支線|宿舍|寢室/);
   for(const line of text.split('\n'))if(line&&!/[{}]/.test(line)){assert([...line].length<=62,line);assert(doc.includes(line),'not in the document: '+line);}
 }
-const moments=['UpperMoments','FifthRooms','DialysisUnit','SeventhRooms','SeventhDining','SeventhHall'].map(n=>readFileSync(new URL(`../src/art/${n}.js`,import.meta.url),'utf8')).join('\n');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
+const moments=['UpperMoments','TheatreSuite','DialysisUnit','FamilyHall','SeventhRooms','SeventhDining','SeventhHall','SeventhWet'].map(n=>readFileSync(new URL(`../src/art/${n}.js`,import.meta.url),'utf8')).join('\n');for(const [,label,...lines] of moments.matchAll(/label:'([^']+)'.*?say:\['([^']+)','([^']+)'\]/g))for(const line of [label,...lines])assert(doc.includes(line),'not in the document: '+line);
 // The residents have their own names: none of the staff's, none of the patients on the dialysis board.
 for(const n of Object.values(U.SURNAMES))assert(!names.some(name=>name.startsWith(n)),n+' is somebody else already');assert.equal(new Set(Object.values(U.SURNAMES)).size,4);
 const roles=['ZHANG','LI','ZHOU','CHEN'];assert.deepEqual(Object.keys(U.UPPER_TEXT.mine).sort(),[...roles].sort());

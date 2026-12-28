@@ -11,18 +11,19 @@ export {SKELETON};
 /** Fifth and seventh floor of the first campus. What a visitor knows from every other floor is where it always
     is: the lifts, on their left the place of the ward's duty room, on their right that of its pantry, and how far the
     whole reaches. After that each floor is a building of its own. Here are the slabs that are always there and every
-    wall between two rooms; the rooms themselves are art/FifthFloor.js, art/FifthRooms.js, art/DialysisUnit.js and
-    art/SeventhFloor.js.
+    wall between two rooms; the rooms themselves are art/FifthFloor.js, art/DialysisUnit.js,
+    art/TheatreSuite.js, art/SeventhFloor.js, art/SeventhRooms.js and art/SeventhWet.js.
 
-    5F, three departments, three doors on the foyer:    7F, a home. No wall between the lifts and the day room
-                                                        with its light well; bedrooms behind it on a passage of
-      +------------ back corridor -------------+        their own, wet rooms west, garden east:
-      |recovery=ICU            |linen|weigh|water+------+   +----| 702 |hall| 703 |
-      | OR 2   | beds round    |stock|dialysis   |seats |   train|-701-|    | 704 |activity|guest|hall|
-      | OR 1   | the post      |talk |hall, nurses' by  | laundry|  day room      |  terrace, vegetables
-      |prepare |[gowns]        |=====|desk       |window|    bath|  with the well |--[  windows  ]--+
-      +--------+----[ICU]------+-----+--[  ]----[ ]-----+    +---+                +             |
-      | change [   foyer, lifts      ] reception [lounge|    |duty[ lifts         ] pantry, tables |            */
+    5F, three departments round the hall where          7F, a home: one hall with the post of those who care and
+    the relatives wait:                                 the tables, everything else round it:
+
+    +---------- back corridor ----------+------+        +--------+------+--+------+------+-------+------+
+    |water|spare|           |stock|tools| clean| OR 3 |        | showers | 702  |  | 703  |toilet|laundry|Buddha|
+    | dialysis  = ICU, beds =  recovery |corri-| OR 2 |        |         | 701  |  | 704  | (5)  |       | hall |
+    | nine      | round the |  waiting  | dor  | OR 1 |        | bath    =    tables    =  terrace, vegetables  |
+    | scales    |  [post]   |---[  ]----+-[ ]--+------+        | rest    =              |--705---706---707------|
+    | desk    [ relatives, lifts ] check-in | change|rest      | pantry [ post, lifts ]= corridor               |
+    | talk    [                  ] staff way =      |   |      |        [             ]|--708---709---710-------| */
 export class FirstCampusUpper {
   constructor(scene,gf,{floor=5}={}){
     Object.assign(this,{scene,gf,floor,campus:'first'});this.colliders=[];this.walkables=[];this.interactables=[];this.roomAreas=[];this.workstations=[];this.clinicalProps=[];this.accessDoors={};this.keyedDoors={};
@@ -48,34 +49,37 @@ export class FirstCampusUpper {
     this.entryPoint=[0,1.7,3.2];this.vestibulePoint=[0,1.7,1];this.hallPoint=[0,1.7,1];
     root.updateWorldMatrix(true,true);return this;
   }
-  /** Theatres west, intensive care in the middle, dialysis east; between those two a strip of small rooms with the
-      way from one to the other. The dialysis hall goes on to the outer wall. Over the ward's duty room one changes for the theatres, over its pantry one is
-      received for dialysis (both are rooms of their own, art/FifthRooms.js); the relatives wait east of that. */
+  /** Dialysis west, intensive care in the middle, the operating suite east: before the theatres a clean corridor, before
+      that the rooms where one waits and wakes up. South of the line of the lifts' front the rooms one comes in through; they
+      build their own outer walls (art/DialysisUnit.js, art/TheatreSuite.js). */
   departments(walls){
-    const {gf,zoneGroup:root}=this,[W,E,N,FAR]=[-14.21,20.21,-21.71,31.62];
-    this.slab(-14.1,-21.6,20.1,-19.42);this.slab(7.11,-2.3,12.09,-.11);
-    walls.line('x',2,W-.11,-6.89);walls.line('z',W,N-.11,2.11);walls.line('z',E,N-.11,-14.2);walls.line('x',N,W-.11,E+.11);walls.line('x',-19.31,W,E);
-    walls.line('x',0,-7.11,FAR);walls.cut('x',0,4.2,3);
+    const {gf,zoneGroup:root}=this,[W,E,N,FAR]=[-14.21,21.3,-21.71,31.62];
+    this.slab(-14.1,-21.6,21.19,-19.42);
+    walls.line('x',2,W-.11,-6.89);walls.line('z',W,N-.11,2.11);walls.line('x',N,W-.11,FAR);walls.line('x',-19.31,W,E);walls.line('x',0,-7.11,FAR);walls.cut('x',0,4.2,3);
     walls.line('z',-7,-3.11,2);walls.line('z',-6.2,-19.31,0);walls.line('z',7,-19.31,0);
-    // The operating suite: prepare, scrub, two theatres, stores, recovery.
-    walls.line('x',-3.11,W,-6.2);walls.line('x',-8.71,W,-8.89);walls.line('x',-14.31,W,-6.2);walls.line('z',-8.89,-14.31,-3.11);walls.cut('z',-8.89,-7.72,1.3);walls.line('z',-11,-19.31,-14.31);
-    // The strip: the way through, a room to talk in, machines, linen. Dialysis: hall, weighing, water.
-    walls.line('z',12.2,-19.31,0);for(const z of [-2.41,-7.7])walls.line('x',z,7,12.2);
-    walls.line('x',-14.31,7,FAR);walls.line('z',15.71,-19.31,-14.31);
-    walls.build();this.windowIn('x',0,2.7,5.7);this.windowIn('z',-8.89,-8.37,-7.07,{sill:1.1,head:2.05});
-    for(const [x,z,turned] of [[-3.6,1],[3.6,1],[9.6,-1.2,true],[-11,-20.5],[-2,-20.5],[7,-20.5],[15.5,-20.5]])gf.buildCeilingLight(root,x,3.15,z,.7,8,undefined,turned);
+    // Dialysis: weighing, the hall, water and stores.
+    walls.line('x',-3.11,W,-6.2);walls.line('x',-14.31,W,-6.2);walls.line('z',-10.4,-19.31,-14.31);
+    // The suite: waiting, waking up, two store rooms; the corridor; three theatres up to the outer wall.
+    walls.line('x',-6.5,7,17.9);walls.line('x',-14.31,7,17.9);walls.line('z',12.4,-19.31,-14.31);walls.line('z',17.9,-19.31,0);
+    walls.line('z',E,N,0);walls.line('x',-7.1,E,FAR);walls.line('x',-14.31,E,FAR);walls.line('z',31.51,N-.11,.11);
+    // South of all that the walls between two rooms: each is seen from both sides, so none of them belongs to one room.
+    walls.line('x',5.8,-14,-8);walls.line('x',8.1,8.3,16.3);walls.line('z',16.3,0,10.8);walls.line('z',23.5,0,10.8);
+    walls.build();this.windowIn('x',0,2.7,5.7);
+    for(const [x,z,turned] of [[-3.6,1],[3.6,1],[-11,-20.5],[-2,-20.5],[7,-20.5],[15.5,-20.5]])gf.buildCeilingLight(root,x,3.15,z,.7,8,undefined,turned);
     // The doors of the departments are hung when the rooms behind them stand (art/FifthFloor.js).
   }
-  /** One roof over people who live here. */
+  /** One roof over people who live here: the hall in the middle, wet rooms west, a passage with four rooms behind, a corridor
+      with six in the east, and between that and the three equal rooms in the north the terrace. */
   home(walls){
-    const {gf,zoneGroup:root}=this,W=-14.31,E=14.31,FAR=31.51;
+    const {gf,zoneGroup:root}=this,W=-14.31,FAR=31.51;
     this.slab(-1.6,-21.6,.6,-12.12,gf.materials.floorWood);
     walls.line('x',0,W-.11,-8);walls.line('x',0,7,FAR+.11);for(const [mid,long] of GARDEN_WINDOWS)walls.cut('x',0,mid,long);walls.line('z',-8,-21.71,0);walls.line('z',7,-21.71,0);walls.line('x',-12.1,-8,7);walls.line('x',-21.71,W-.11,7.11);
     walls.line('z',-1.71,-21.71,-12.1);walls.line('z',.71,-21.71,-12.1);walls.line('x',-16.71,-8,-1.71);walls.line('x',-16.71,.71,7);
-    // West: bath, laundry, practice room. East: activity room, the room for a guest, the Buddhist hall, and before them
-    // the terrace; the dining room looks out on it.
+    // West: a room to rest, the bath, the showers. North-east: toilets, laundry, Buddhist hall; before them the terrace.
     walls.line('z',W,-21.82,.11);walls.line('x',-5.11,W,-8);walls.line('x',-10.41,W,-8);
-    walls.line('z',E,-15.91,-8.29);walls.line('z',21.71,-15.91,-8.29);walls.line('x',-15.91,7,FAR+.11);walls.line('z',FAR,-15.91,-8.18);walls.line('x',-8.29,7,FAR);
+    walls.line('z',15.17,-15.91,-8.29);walls.line('z',23.34,-15.91,-8.29);walls.line('x',-15.91,7,FAR+.11);walls.line('z',FAR,-15.91,-8.18);walls.line('x',-8.29,7,FAR);
+    // South of the terrace the corridor, three rooms on either side.
+    walls.line('z',8.3,0,10.8);for(const z of [3.94,6.36])walls.line('x',z,8.3,FAR+.11);for(const x of [16.01,23.75]){walls.line('z',x,0,3.94);walls.line('z',x,6.36,10.8);}walls.line('z',FAR,0,10.8);
     walls.build();for(const [mid,long] of GARDEN_WINDOWS)this.windowIn('x',0,mid-long/2,mid+long/2,{sill:1.06,head:2.3});
     for(const [x,z,turned] of [[-3.8,1],[4.4,1],[-.5,-14.4,true],[-.5,-19,true]])gf.buildCeilingLight(root,x,3.15,z,.7,8,0xffe9c4,turned);
   }

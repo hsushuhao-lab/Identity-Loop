@@ -88,9 +88,11 @@ function galleryBench(s){
 export function buildNightNoteBay(zone,id,local){
   const first=id.startsWith('first');
   const bay=new THREE.Group();bay.name='NightNoteBay';
-  if(first)bay.position.set(7.78,0,id==='first_campus_2f'?1:0);
+  // On the fifth floor the beds go out through that wall: there it hangs beside the lifts.
+  if(id==='first_campus_5f')bay.position.set(6.73,0,3.78);
+  else if(first)bay.position.set(7.78,0,id==='first_campus_2f'?1:0);
   else bay.position.set(-5,0,3.78);
-  bay.rotation.y=first?-Math.PI/2:Math.PI;
+  bay.rotation.y=first&&id!=='first_campus_5f'?-Math.PI/2:Math.PI;
   local.zoneGroup.add(bay);
   const m=zone.gf.materials;
   const bench=addModel(bay,'gallery-bench',galleryBench);

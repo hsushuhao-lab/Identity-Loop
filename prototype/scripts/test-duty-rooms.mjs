@@ -10,7 +10,7 @@ const {FPSController}=await import('../src/player/FPSController.js');
 const camera=new THREE.PerspectiveCamera(),scene=new THREE.Scene(),c=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,c);
 const ROOMS=[
   ['first_campus_4f','DutyRoom4F',[-14,2,-8,10],[-9.4,6],['4F_DUTY_PHONE','4F_DUTY_COMPUTER','cabinet:west','duty_bathroom','duty_room']],
-  ['second_campus_2f','Lounge203',[80.1,4.7,92.7,12.4],[81.35,8.5],['MOMENT_DUTY_BOARD','MOMENT_DUTY_COAT','MOMENT_LOUNGE_POOL']],
+  ['second_campus_2f','Lounge203',[80.1,4.7,92.7,12.4],[81.35,8.5],['MOMENT_DUTY_BOARD','MOMENT_DUTY_COAT','MOMENT_LOUNGE_POOL','MOMENT_SUITE_KETTLE','MOMENT_SUITE_SHOWER']],
   ['second_campus_5f','DutyRoom5F',[80,2,86,10],[80.8,6],['CHEN_5042_LOCKBOX','CHEN_GREY_BADGE','CHEN_5F_DUTY_PHONE','cabinet:east','second_duty_bathroom']]
 ];
 const signatures=[],report=[];

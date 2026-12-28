@@ -55,25 +55,25 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'3f_reading_cupboard',...cupboard('報紙櫃','wood'),x:-21.55,z:-11.3,yaw:Math.PI/2}
   ],
   first_campus_5f:[
-    {id:'t5_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
+    {id:'t5_hall_locker',kind:'locker',x:15.86,z:7.3,yaw:-Math.PI/2},
     {id:'t5_curtain',kind:'curtain',x:6.47,z:-3.35,yaw:-Math.PI/2,wing:true},
-    {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:-13.77,z:-15.32,yaw:Math.PI/2},
-    {id:'t5_locker_dialysis',...cupboard('更衣櫃','enamel'),x:15.28,z:-18.5,yaw:-Math.PI/2},
-    {id:'t5_dialysis_curtain',kind:'curtain',x:30.25,z:-.56,yaw:Math.PI,wing:true},
-    {id:'t5_lounge_cupboard',...cupboard('被毯櫃','wood'),x:27.3,z:.45,yaw:0},
-    {id:'t5_change_locker',kind:'locker',x:-8.42,z:9.04,yaw:-Math.PI/2},
+    {id:'t5_or_cabinet',...cupboard('器械櫃','enamel'),x:12.84,z:-15.32,yaw:Math.PI/2},
+    {id:'t5_locker_dialysis',...cupboard('更衣櫃','enamel'),x:-7.98,z:1.55,yaw:Math.PI},
+    {id:'t5_dialysis_curtain',kind:'curtain',x:17.42,z:.56,yaw:0,wing:true},
+    {id:'t5_lounge_cupboard',...cupboard('被毯櫃','wood'),x:28.75,z:.45,yaw:0},
+    {id:'t5_change_locker',kind:'locker',x:23.06,z:6.94,yaw:-Math.PI/2,wing:true},
     {id:'t5_gurney',kind:'gurney',x:5.6,z:-21.18,yaw:0}
   ],
   first_campus_7f:[
-    {id:'r7_hall_locker',kind:'locker',x:7.58,z:8.9,yaw:-Math.PI/2},
-    {id:'r7_wardrobe',...cupboard('棉被櫃','wood'),x:-5.02,z:-12.53,yaw:Math.PI},
-    {id:'r7_laundry',...cupboard('被單櫃','enamel'),x:-8.43,z:-8.98,yaw:-Math.PI/2},
-    {id:'r7_practice',...cupboard('教具櫃','wood'),x:-8.83,z:-21.28,yaw:0},
-    {id:'r7_craft',...cupboard('材料櫃','wood'),x:12.1,z:-15.48,yaw:0},
-    {id:'r7_duty_locker',kind:'locker',x:-9.75,z:9.55,yaw:Math.PI},
-    {id:'r7_guest_wardrobe',...cupboard('客房衣櫃','wood'),x:14.75,z:-14.4,yaw:Math.PI/2},
-    {id:'r7_704_wardrobe',...cupboard('空衣櫃','wood'),x:5.35,z:-12.53,yaw:Math.PI},
-    {id:'r7_dining_cupboard',...cupboard('碗盤櫃','wood'),x:21.15,z:10.36,yaw:Math.PI}
+    {id:'r7_hall_locker',kind:'locker',x:-7.58,z:7.75,yaw:Math.PI/2},
+    {id:'r7_wardrobe',...cupboard('棉被櫃','wood'),x:-4.9,z:-12.53,yaw:Math.PI},
+    {id:'r7_laundry',...cupboard('被單櫃','enamel'),x:15.62,z:-13.3,yaw:Math.PI/2},
+    {id:'r7_showers',...cupboard('毛巾櫃','wood'),x:-11.45,z:-21.28,yaw:0},
+    {id:'r7_toilets',...cupboard('清潔用具櫃','enamel'),x:7.43,z:-12.46,yaw:Math.PI/2},
+    {id:'r7_duty_locker',kind:'locker',x:-9.62,z:9.55,yaw:Math.PI,wing:true},
+    {id:'r7_702_wardrobe',...cupboard('衣櫃','wood'),x:-5.6,z:-17.13,yaw:Math.PI},
+    {id:'r7_704_wardrobe',...cupboard('空衣櫃','wood'),x:5.0,z:-12.53,yaw:Math.PI},
+    {id:'r7_new_wardrobe',...cupboard('新衣櫃','wood'),x:31.08,z:9.0,yaw:-Math.PI/2}
   ],
   second_campus_5f:[
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},

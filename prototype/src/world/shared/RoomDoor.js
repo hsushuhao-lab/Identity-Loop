@@ -112,7 +112,7 @@ const KINDS=[
   [/^1f_clinics$|_(play|lookout|critical|garden|glasshouse|icu|recovery|dialysis|windows|reception|prep|scrub|terrace|activity|bath|day|dayroom|salon|lab|shuttle|therapy|pt|ot|library|reading|pantry|passage|weigh|meals)$/,'glass'],
 ];
 /** Rooms somebody has shut behind him: there is nothing in them one has to run to. */
-const LEFT_SHUT=/^(5f_(or1|or2|water|stock|linen|talk)|7f_(701|702|703|bath)|s2_(tapes|cold))$/;
+const LEFT_SHUT=/^(5f_(or1|or2|or3|water|spare|stock|talk)|7f_(702|703|707|709|710|bath|rest)|s2_(tapes|cold))$/;
 const kindFor=(wing,opening)=>opening.kind||KINDS.find(([test])=>test.test(wing?.id||''))?.[1]||'wood';
 
 /** What stands in the way of a leaf that swings: tried along the whole quarter circle, from the floor to the head. */

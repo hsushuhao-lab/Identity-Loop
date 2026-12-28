@@ -124,7 +124,7 @@ function baggage(s){
 const LAYOUT={
   first_campus_1f:[[planted,'planted'],[desk,'desk']],first_campus_2f:[[gurneys,'gurneys'],[planted,'planted']],
   first_campus_3f:[[lounge,'lounge'],[desk,'desk']],first_campus_4f:[[lounge,'lounge'],[meals,'meals']],
-  first_campus_5f:[[planted,'planted'],[desk,'desk']],first_campus_7f:[[lounge,'lounge'],[planted,'planted']],
+  first_campus_5f:[],first_campus_7f:[[lounge,'lounge'],[planted,'planted']],
   first_campus_8f:[[vitrine,'vitrine'],[planted,'planted']],second_campus_1f:[[lounge,'lounge'],[baggage,'baggage']],
   second_campus_2f:[[planted,'planted'],[gurneys,'gurneys']],second_campus_5f:[[meals,'meals'],[lounge,'lounge']]
 };

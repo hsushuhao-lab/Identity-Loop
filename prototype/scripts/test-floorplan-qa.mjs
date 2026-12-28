@@ -38,7 +38,8 @@ for(const id of Object.keys(CORE_ORIGINS).filter(s=>s!=='second_campus_std')){
   }
   assert(z.zoneGroup.getObjectByName('LiftPaperSeal'));
  });
- check(id+' core entrance reachable',()=>walk([x,1.7,z0+1.5],[x,1.7,z0-(z.wardDoor?2.8:4.6)]));
+ // On the seventh floor the post of those who care stands in the middle: one goes in on either side of it.
+ for(const u of id==='first_campus_7f'?[-3.65,5.2]:[0])check(id+' core entrance reachable'+(u?' at '+u:''),()=>walk([x+u,1.7,z0+(u?0:1.5)],[x+u,1.7,z0-(z.wardDoor?2.8:4.6)]));
  for(const [key,spawn] of Object.entries(WORLD_SPAWNS).filter(([,v])=>v.zoneId===id))check(key+' collision and ground',()=>{c.teleport(...spawn.pos);assert(!c.checkCollision(c.position.x,c.position.z));assert.notEqual(c.supportedHeight(c.position.x,c.position.z),null);});
  check(id+' painting mounted on a solid wall, lift travel only',()=>{
   const bay=z.zoneGroup.getObjectByName('NightNoteBay');

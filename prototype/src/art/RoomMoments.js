@@ -17,6 +17,7 @@ import {PARCEL_WALL} from './SecondRooms.js';
 import {PARCELS} from './WingKit.js';
 import {upperMoments} from './UpperMoments.js';
 import {foyerMoments} from './FoyerPieces.js';
+import {familyMoments} from './FamilyHall.js';
 import {eighthMoments} from './EighthRooms.js';
 import {passageMoments} from './BridgePassage.js';
 import {emergencyMoments} from './EmergencyRooms.js';
@@ -28,7 +29,7 @@ import {boneArm,skull} from './ClinicKit.js';
 import {radiologyMoments} from './RadiologyRooms.js';
 import {northMoments} from './NorthRooms.js';
 import {mealMoments} from './MealCorner.js';
-import {POOL,wetCoat} from './DoctorsLounge.js';
+import {STOVE,kettle,kettleLid,showerJet,POOL,wetCoat} from './DoctorsLounge.js';
 import {DISPENSARY,bell,drugBag} from './Dispensary.js';
 import * as S from '../audio/RoomSounds.js';
 
@@ -283,6 +284,12 @@ const ROOMS={
       const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);cue.position.z=POOL.z+from-(from+.555)*(go-back);cue.rotation.x=-(from+.555)*(go-back)/.0285;
       const far=n%2===0&&n>0,k=ramp(t,.78,far?2.1:1.5)-ramp(t,far?3.4:2.2,far?5.8:4.4);black.position.z=POOL.z-.62-(far?.44:.16)*k;black.position.x=POOL.x+.06-(far?.52:0)*k;
     }});
+    // The kettle on the ring that is not lit, and the water in the bath.
+    const pot=piece(w.group,'suite-kettle',kettle,STOVE.x+.17,1.008,STOVE.z+.01,P-.5),lid=piece(pot,'suite-kettle-lid',kettleLid,0,.152,0);
+    m.add(pot,{id:'SUITE_KETTLE',label:'看看爐子上的水壺',long:7,hold:3,when:1.6,say:['水壺自己響了起來。爐子沒有開火，壺身是冷的。','又響了。旁邊的兩個杯子，有一個還是濕的。'],sound:(s,p)=>S.spraySound(s,p,2.6),play:t=>{const k=swell(t,.2,1.0,3.6,4.6);lid.position.y=.152+.010*k*Math.abs(Math.sin(t*17));lid.rotation.z=.10*k*Math.sin(t*23);pot.rotation.z=.012*k*Math.sin(t*31);}});
+    const basin=w.group.getObjectByName('Wing_SuiteBasin');
+    if(basin){const jet=piece(w.group,'suite-water',showerJet,80.175,0,11.56,P/2);jet.visible=false;jet.raycast=()=>{};
+      m.add(basin,{id:'SUITE_SHOWER',label:'看看洗手台的鏡子',long:7,hold:3,when:2.4,say:['蓮蓬頭自己開了，又關上。地上是乾的，毛巾是濕的。','水又響了。鏡子上的霧，有人從裡面擦過一塊。'],sound:(s,p)=>S.waterSound(s,{x:80.6,y:1.6,z:11.6}),play:t=>{jet.visible=t>.3&&t<3.4;jet.position.y=-.02*((t*40)%2);}});}
     const board=w.group.getObjectByName('Lounge203_Board');if(!board)return;
     const line=(key,text)=>glow(w.group,key,440,80,c=>{c.fillStyle='#7a3328';c.font='46px cursive';c.fillText(text,6,56,428);},.60,.109,82.30,1.512,4.7535),first=line('duty-line','起來，輪到你了'),second=line('duty-line-2','你叫什麼？');
     m.add(board,{id:'DUTY_BOARD',label:'看看值班白板',long:7.8,hold:3.4,when:2.2,say:['板子上自己多了一行字：「起來，輪到你了。」筆還掛在下面。','那一行擦掉了，換成：「你叫什麼？」棉被底下還是暖的。'],sound:(s,p)=>S.knockSound(s,p,[.5,.8,1.1,1.5,1.8,2.1],950),play:(t,n)=>{const k=swell(t,.4,2.0,5.8,7.4),again=n%2===0&&n>0;lit(first,again?0:k);lit(second,again?k:0);}});
@@ -370,7 +377,7 @@ function isolation(w,m){
 
 // ---- places that are not wings ------------------------------------------------------------------------------
 const PLACES={
-  ...foyerMoments({piece,glow,lit,ramp,swell}),
+  ...foyerMoments({piece,glow,lit,ramp,swell}),...familyMoments({piece,ramp,swell},S),
   // The pigeonhole behind the second counter of the hall.
   second_campus_1f(zone,m){
     const [x,z,yaw]=PARCEL_WALL,{pitch,rise,base,open:[col,row]}=PARCELS,cx=(col-2)*pitch,y=base+.016+row*rise;
