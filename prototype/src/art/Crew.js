@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {jointedFigure} from './EquipmentAttendant.js';
 import {addModel} from './NightFurnishings.js';
+import {wheelchair} from './FinishPieces.js';
 import {dressAs} from './PeopleSkin.js';
 
 const {damp,clamp,smoothstep}=THREE.MathUtils,sin=Math.sin,P=Math.PI;
@@ -65,6 +66,7 @@ const HOLDS={
   cigarette:s=>{s.of('plain');s.cylinder(0,0,0,.004,.004,.060,0xe8e2d2,0,0,6);s.of('lamp');s.cylinder(0,-.033,0,.0044,.0044,.008,0xff7a3a,0,0,6);s.of();}
 };
 const HELD={ // which hand, or none: before him on the floor
+  wheelchair:root=>{const m=addModel(root,'crew-wheelchair',s=>wheelchair(s,0,0,0x4b5c60));m.position.set(0,0,-.78);m.rotation.y=P;return m;},
   mop:root=>{const m=addModel(root,'crew-mop',HOLDS.mop);m.position.set(.02,0,-.42);m.rotation.x=.24;return m;},
   chart:(root,rig)=>{const m=addModel(rig.hands[0],'crew-chart',HOLDS.chart);m.position.set(.02,-.13,-.02);m.rotation.set(-1.25,.1,.2);return m;},
   cigarette:(root,rig)=>{const m=addModel(rig.hands[1],'crew-cigarette',HOLDS.cigarette);m.position.set(0,-.10,-.02);m.rotation.set(1.2,0,0);return m;}

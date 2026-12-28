@@ -18,6 +18,47 @@ const onIcu=(x,z,yaw,more={})=>({x,z,yaw,y:.70,raised:true,breathes:-1,...more})
 const inChair=(id,model,x,z,yaw,tint,more={})=>at(id,model,x,z,yaw+P,'reclined',{seat:.53,y:0,tint,solid:false,...more});
 
 export const CREW=Object.freeze({
+  first_campus_1f:{
+    folk:[
+      at('shop','shop',11.66,12.55,-H,'stand',{voice:'shop'}),at('shopper','visitorm',17.95,15.30,P,'arms',{tint:NAVY}),
+      at('pray','visitorf',-18.75,5.75,P,'kneel',{tint:PLUM,voice:'pray'}),at('musalla','visitorm',-19.75,12.70,H,'kneel',{tint:WHITE}),
+      at('records','crewm',-17.70,-1.04,0,'study',{tint:SAND,seat:.47,solid:false,voice:'records'}),at('depot','crewf',-17.35,-14.72,0,'sort',{tint:SAND}),
+      at('play','visitorf',-3.98,-11.79,1.87,'nap',{tint:RUST,seat:.45,solid:false,voice:'play'}),
+      at('clinic','crewf',10.42,-12.67,H,'sort',{tint:PINK,voice:'clinic'}),at('mopping1','crewm',16.55,-10.35,.4,'mop',{tint:GREY,holds:'mop',voice:'mopping'}),
+      at('kitchen1','crewm',9.18,12.75,H,'sort',{tint:WHITE,voice:'kitchen'}),at('kitchen2','crewf',9.74,14.90,-H,'wash',{tint:WHITE})
+    ]
+  },
+  first_campus_2f:{
+    folk:[
+      at('tech','tech',-7.88,-19.02,H,'type',{voice:'tech'}),at('rad_nurse','crewf',-12.75,-16.55,-.5,'arms',{tint:TEAL}),at('film_man','crewm',-20.45,-15.62,P,'sort',{tint:SAND}),
+      at('sono','crewf',-2.62,-18.98,P,'study',{tint:TEAL,seat:.50,solid:false,voice:'sono'}),
+      at('critical','crewf',17.40,-5.84,P,'study',{tint:BLUE,seat:.46,solid:false}),at('clinic201','crewm',-20.62,2.14,1.92,'nap',{tint:WHITE,seat:.48,solid:false,voice:'clinic201'}),at('dental','crewf',-18.24,-10.98,P,'wash',{tint:PINK}),
+      at('drugs','crewf',4.35,11.12,P,'sort',{tint:TEAL,voice:'drugs'}),
+      at('wait1','visitorm',-10.83,-3.80,0,'seated',{tint:MOSS,seat:.44,solid:false,voice:'wait1'}),at('wait2','visitorf',-10.27,-2.40,0,'nap',{tint:PLUM,seat:.44,solid:false}),at('wait3','visitorm',-5.55,-1.00,0,'nap',{tint:RUST,seat:.44,solid:false}),
+      at('wait4','visitorf',-4.99,-3.80,0,'seated',{tint:NAVY,seat:.44,solid:false,voice:'wait4'}),at('wait5','visitorm',-9.71,-1.00,0,'slumped',{tint:GREY,seat:.44,solid:false})
+    ],
+    beds:{'2f_ultrasound':[{x:-2.43,z:-17.89,yaw:H,y:.80,look:1,long:true,flip:1}],'2f_radiology':[{x:-11.28,z:-18.04,yaw:H,y:.80,look:2,old:true}],
+      '2f_duty':[onCot(-21.39,5.03,-H,{pose:'side',look:0,y:.60,voice:'duty2'})]}
+  },
+  first_campus_3f:{
+    folk:[
+      at('reader','visitorf',-3.20,-13.36,0,'study',{tint:PLUM,seat:.47,solid:false,voice:'reader'}),at('reader2','visitorm',-9.80,-17.84,P,'slumped',{tint:MOSS,seat:.47,solid:false}),at('carrel','visitorm',-18.30,-10.17,P,'slumped',{tint:NAVY,seat:.50,solid:false}),
+      at('meet1','crewm',-16.77,-7.12,P,'study',{tint:TEAL,seat:.50,solid:false}),at('meet2','crewf',-14.74,-7.18,P,'seated',{tint:PINK,seat:.50,solid:false}),at('meet3','visitorm',-12.80,-7.14,P,'nap',{tint:NAVY,seat:.50,solid:false}),
+      at('meet4','crewf',-15.80,-4.96,0,'study',{tint:BLUE,seat:.50,solid:false,voice:'meet4'}),at('meet5','crewm',-11.79,-4.88,0,'seated',{tint:GREY,seat:.50,solid:false})
+    ]
+  },
+  first_campus_4f:{
+    folk:[
+      at('pantry','crewf',14.20,8.42,0,'sort',{tint:WHITE,voice:'pantry'}),at('eating','crewm',21.86,5.75,-H,'study',{tint:TEAL,seat:.45,solid:false}),at('eating2','visitorf',23.14,7.10,H,'study',{tint:RUST,seat:.45,solid:false}),at('eating3','crewf',24.62,6.95,-H,'slumped',{tint:PINK,seat:.46,solid:false}),
+      at('walker','visitorm',15.10,-4.55,-H,'bars',{tint:GREY,solid:false}),at('therapist','therapist',16.95,-5.75,2.55,'chart',{holds:'chart',voice:'therapist'}),
+      at('hand','visitorf',16.70,-12.18,0,'study',{tint:PLUM,seat:.46,solid:false}),at('hand2','crewf',17.90,-13.98,P,'study',{tint:TEAL,seat:.46,solid:false}),
+      at('speech','visitorm',24.15,-16.12,0,'seated',{tint:MOSS,seat:.46,solid:false,voice:'speech'}),
+      at('janitor','janitor',5.95,-3.95,-H+.3,'mop',{holds:'mop',voice:'janitor'}),
+      at('bedside401','visitorf',-11.90,-3.85,H-.35,'slumped',{tint:PLUM,seat:.46,solid:false}),at('bedside406','visitorm',4.52,-19.6,H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'bedside406'})
+    ],
+    beds:{'4f_pt':[{x:30.6,z:-7.75,yaw:0,y:.70,look:2,old:true}]},
+    wards:{empty:['404A','408C','402D','403C','404B','405B','406B','407D','408D','401D']}
+  },
   first_campus_5f:{
     folk:[
       // The second theatre: the board says it was over at ten past seven.
@@ -44,6 +85,52 @@ export const CREW=Object.freeze({
       '5f_rest':[onCot(30.75,8.9,H,{look:0,pose:'side'})]
     },
     pieces:zone=>{for(const [id,x,z] of [['5f_or2',26.6,-10.7],['5f_or3',26.6,-18.0]])theatreField(zone,x,z,id==='5f_or3');}
+  },
+  first_campus_7f:{
+    folk:[
+      at('rice','crewf',-10.72,6.95,H,'sort',{tint:WHITE,voice:'rice'}),at('tea7','crewm',-10.74,-2.15,1.37,'study',{tint:MOSS,seat:.47,solid:false}),
+      at('daughter','visitorf',-5.16,-6.58,P+.45,'seated',{tint:RUST,seat:.47,solid:false,voice:'daughter'}),at('checker','visitorm',4.33,-3.78,2.02,'nap',{tint:GREY,seat:.47,solid:false}),
+      at('wash7','launder',19.60,-11.72,0,'fold',{voice:'wash7'}),at('smoker','visitorm',23.10,-7.42,P,'seated',{tint:SAND,seat:.45,solid:false}),at('push7','crewm',25.2,5.15,H,'pushing',{tint:MOSS,holds:'wheelchair',voice:'push7'}),
+      at('kneels','visitorf',28.62,-10.95,0,'kneel',{tint:NAVY})
+    ],
+    // What the beds of the new rooms are full of on the eve of an inspection.
+    beds:{
+      '7f_705':[{x:13.36,z:1.21,look:1,old:true,pose:'side'}],
+      '7f_706':[{x:17.25,z:1.21,look:0,voice:'filler1'},{x:19.15,z:1.21,look:3,long:true,pose:'side'},{x:21.05,z:1.21,look:4}],
+      '7f_708':[{x:9.56,z:9.59,yaw:P,look:2,pose:'knees'},{x:11.46,z:9.59,yaw:P,look:1,long:true},{x:13.36,z:9.59,yaw:P,look:0,pose:'side'}],
+      '7f_709':[{x:17.25,z:9.59,yaw:P,look:4,pose:'side'},{x:21.05,z:9.59,yaw:P,look:2,long:true}],
+      '7f_710':[{x:25.05,z:9.59,yaw:P,look:3},{x:28.85,z:9.59,yaw:P,look:0,pose:'side'}],
+      '7f_rest':[onCot(-13.12,-.62,0,{look:4,pose:'side'})]
+    },
+    bedTop:.655
+  },
+  first_campus_8f:{
+    folk:[
+      ...[[-21.2,-9.33,NAVY,'seated'],[-18.4,-9.33,PLUM,'nap'],[-13.1,-8.25,MOSS,'seated'],[-14.86,-8.25,GREY,'seated'],[-20.1,-6.05,RUST,'nap'],[-12.6,-5.01,SAND,'seated']].map(([x,z,tint,pose],i)=>at('seat'+(i+1),i%2?'visitorf':'visitorm',x,z,0,pose,{tint,seat:.46,solid:false,...(i===3?{voice:'seat4'}:{})})),
+      at('mopping8','crewm',4.20,-9.95,-H+.3,'mop',{tint:GREY,holds:'mop'}),at('glass8','visitorf',10.02,6.40,-H,'seated',{tint:PINK,seat:.45,solid:false,voice:'glass8'}),at('history8','visitorm',-22.0,11.55,P,'arms',{tint:SAND})
+    ]
+  },
+  skybridge:{folk:[at('lookout','visitorm',31.22,5.02,P,'seated',{tint:NAVY,seat:.44,solid:false,voice:'lookout'})]},
+  second_campus_1f:{
+    folk:[
+      at('launder','launder',90.21,-.92,P,'fold',{voice:'launder'}),at('laundry2','crewm',91.10,-4.55,-H,'sort',{tint:GREY}),at('laundry3','crewf',91.48,3.20,-H,'sort',{tint:GREY,voice:'laundry3'}),
+      at('court','visitorm',67.52,-8.58,0,'seated',{tint:RUST,seat:.44,solid:false,voice:'court'}),at('perm','visitorf',84.55,9.30,0,'nap',{tint:PLUM,seat:.44,solid:false})
+    ]
+  },
+  second_campus_2f:{
+    folk:[
+      at('tech2','tech',84.60,-1.62,P,'study',{seat:.52,solid:false,voice:'tech2'}),at('lab2','crewf',88.20,.16,0,'study',{tint:WHITE,seat:.52,solid:false}),
+      at('sleeper','sleeper',92.0,6.42,0,'asleep',{y:.70,voice:'sleeper'}),at('tapes','crewm',78.60,-16.30,-H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'tapes'}),
+      at('cold','crewm',83.40,-8.42,P,'chart',{tint:WHITE,holds:'chart',voice:'cold'}),at('smoke1','porter',74.9,-3.2,-.9,'smoke',{holds:'cigarette',voice:'porter'}),at('smoke2','visitorm',75.55,-2.35,.6,'smoke',{tint:SAND,holds:'cigarette'})
+    ],
+    beds:{'s2_dorm':[{x:63.12,z:-18.36,y:.50,pose:'side',look:4,voice:'dorm'},{x:65.40,z:-18.36,y:.50,look:0}]}
+  },
+  second_campus_5f:{
+    folk:[
+      at('day5','visitorf',90.70,-2.55,0,'seated',{tint:PINK,seat:.44,solid:false,voice:'day5'}),at('drug5','crewf',85.32,-3.85,H,'sort',{tint:TEAL}),at('meals5','crewf',89.95,7.30,0,'sort',{tint:WHITE,voice:'meals5'}),
+      at('bedside502','visitorm',61.95,-9.95,H,'nap',{tint:MOSS,seat:.46,solid:false})
+    ],
+    wards:{empty:['504A','504B','502D','503B','505D','506B','507C','508B','509A','501C']}
   }
 });
 
@@ -52,7 +139,13 @@ export function installCrew(zone,zoneId){
   const plan=CREW[zoneId];if(zone.crew||!plan)return zone.crew||null;
   const room=(x,z)=>(zone.wings||[]).find(({rect:[a,b,c,d]})=>x>=Math.min(a,c)&&x<=Math.max(a,c)&&z>=Math.min(b,d)&&z<=Math.max(b,d))||null;
   const folk=(plan.folk||[]).map(who=>addCrew(zone,who,room(who.x,who.z)));
-  const beds=Object.entries(plan.beds||{}).map(([id,list])=>({...layDown(zone,zone.zoneGroup,id,list),wing:(zone.wings||[]).find(w=>w.id===id)||null,x:list[0].x,z:list[0].z}));
+  // The wards: whoever is admitted sleeps, but for the beds that the story keeps for somebody or for nobody.
+  const lie={...plan.beds},wardRooms=[];
+  if(plan.wards)for(const area of zone.roomAreas||[]){
+    if(area.kind!=='ward')continue;const list=(zone.bedAreas||[]).filter(b=>b.roomId===area.id&&!plan.wards.empty.includes(b.id));if(!list.length)continue;
+    lie[area.id]=list.map(({position:[x,,z],bedIndex=0,id})=>{const n=id.charCodeAt(2)*3+id.charCodeAt(3)*5;return {x,z:z,y:.645,look:n%5,pose:['side','back','knees','side'][n%4],old:n%3===0,long:n%7<3,arm:n%5===1?1:0};});wardRooms.push(area.id);
+  }
+  const beds=Object.entries(lie).map(([id,list])=>({...layDown(zone,zone.zoneGroup,id,plan.bedTop&&!list[0].y?list.map(one=>({y:plan.bedTop,...one})):list),wing:(zone.wings||[]).find(w=>w.id===id)||null,x:list[0].x,z:list[0].z}));
   plan.pieces?.(zone);
   return zone.crew={folk,beds};
 }

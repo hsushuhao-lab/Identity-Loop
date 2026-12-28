@@ -20,7 +20,12 @@ export function watchPage(page,{limit=600000,doing=()=>'',exit=code=>process.exi
     if(doing()!==step){step=doing();silent=0;}
     if(!answer){
       silent++;
-      if(silent>=GIVE_UP){await cdp?.send('Debugger.pause').catch(()=>{});await new Promise(done=>setTimeout(done,1500));}
+      if(silent>=GIVE_UP){
+        await cdp?.send('Debugger.pause').catch(()=>{});
+        // The last look takes a while. If the page answers after all, or the check has gone on meanwhile, it was only slow.
+        const after=await Promise.race([state,new Promise(done=>setTimeout(done,ANSWER,null))]);
+        if(after||doing()!==step){console.error('PAGE SLOW',step,JSON.stringify(stacks.splice(0)));step=doing();silent=0;busy=false;return;}
+      }
       console.error('PAGE SILENT',silent,doing(),JSON.stringify(stacks.splice(0)));
     }else silent=0;
     if(silent>=GIVE_UP||late&&!answer?.closed){console.error(silent?'PAGE FROZEN':'CHECK STUCK, the page answers: '+JSON.stringify(answer)+' '+doing());stop();exit(1);}
