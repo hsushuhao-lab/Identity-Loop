@@ -130,8 +130,9 @@ try{
      const q=window.__storyQA,c=q.controller,z=q.worldRouter.activeZoneInstance;
      const witness=z.interactables.find(o=>o.userData?.id==='staff:mother');
      z.zoneGroup.updateMatrixWorld(true);
-     c.teleport(11.96,1.7,3.45);
-     if(c.checkCollision(11.96,3.45)||c.supportedHeight(11.96,3.45)===null)throw Error('No approach to family room');
+     // She sits before the ward now: a step in front of her, wherever her chair is.
+     const at=witness.getWorldPosition(c.position.clone()),here=[...Array(16).keys()].map(i=>[at.x+Math.sin(i*Math.PI/8)*1.25,at.z+Math.cos(i*Math.PI/8)*1.25]).find(([x,z])=>{if(c.checkCollision(x,z)||c.supportedHeight(x,z)===null)return false;c.teleport(x,1.7,z);return q.lookAt([at.x,1.45,at.z]).current==='staff:mother';});
+     if(!here)throw Error('No approach to the family of 404');
      const target=witness.getWorldPosition(c.position.clone()).setY(1.45);
      return {focus:q.lookAt(target.toArray()).current,step:q.identityManager.currentRouteStep};
    });
