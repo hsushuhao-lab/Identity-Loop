@@ -148,7 +148,7 @@ export function dressLanding(zone,id){
       for(const y of [-.613,.613])s.box(0,y,.038,1.036,.026,.029,brass);
     });
     directory.position.set(3.37,1.72,3.852);directory.rotation.y=Math.PI;directory.name='LandingDirectory';
-    const floors=second?[[5,'病房・日光室'],[2,'監控室・檢驗科'],[1,'候車室・洗衣房','運動場・理髮部']]:
+    const floors=second?[[5,'病房・日光室'],[2,'監控室・檢驗科'],[1,'收發室・洗衣房','運動場・理髮部']]:
       [[8,'院史館・跨院天橋','空中花園・舊禮堂'],[7,'老人安養中心','露台花園・佛堂'],[5,'手術室・加護病房','洗腎室'],[4,'病房・復健室','物理治療・職能復健'],[3,'316・文史館','圖書館・晨會教室'],[2,'急診・放射科','門診 201–205'],[1,'掛號・門診','福利社・兒童遊戲室']];
     face(directory,printed(400,492,c=>{
       c.fillStyle=second?'#422d26':'#17332f';c.fillRect(0,0,400,492);

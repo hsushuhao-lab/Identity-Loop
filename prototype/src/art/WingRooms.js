@@ -5,6 +5,7 @@ import {installTags} from './YellowTag.js';
 import * as THREE from 'three';
 import {addWing} from '../world/shared/FloorWings.js';
 import * as K from './WingKit.js';
+import {mailRoom} from './MailRoom.js';
 import {nightWindow as window_} from './WingWindows.js';
 import {steriliser} from './ClinicKit.js';
 import {galleryHall} from './GalleryHall.js';
@@ -206,22 +207,7 @@ function lookout(zone){
     }});
 }
 function handoverFloor(zone){
-  addWing(zone,{id:'s1_shuttle',name:'接駁候車室',rect:[60.11,-7.78,65.78,1.78],openings:[{axis:'z',at:66,center:-3.2,width:1.45}],
-    sign:{title:'接駁候車室',width:1.45},dado:0x5b4a3a,lamps:[{x:62.6,z:-3.4,color:0xf1ddb4,power:17,reach:9.5}],tubes:[[62.6,-5.4],[62.6,-1.2]],point:[64.4,1.7,-3.2],
-    furnish(w){
-      // Counter and timetable at the far wall; three rows look at them.
-      for(const z of [-3.75,-1.95,-.15])w.put('row-shuttle',row(4,0x8a5a3a),62.05,z,P);
-      w.put('ticket-booth',s=>K.ticketBooth(s),61.6,-7.30);
-      w.paper(words(900,420,c=>{
-        c.fillStyle='#17332f';c.fillRect(0,0,900,420);c.fillStyle='#e0cb92';c.font='bold 44px sans-serif';c.fillText('跨院接駁　夜間班次',34,64);c.font='34px sans-serif';
-        [['091','20:30','已開'],['092','21:40','已開'],['093','22:50','已開'],['094','23:40','到院'],['095','—','停駛']].forEach((r,i)=>{c.fillStyle=i===3?'#f0b765':'#c9c6a8';r.forEach((t,k)=>c.fillText(t,[50,300,620][k],132+i*58));});
-      }),1.75,.82,63.62,1.85,-7.755,0,{glow:true,name:'Wing_Timetable',data:doc('S1_TIMETABLE','看看牆上的班次表','跨院接駁班次表',
-        '今晚最後一班是 094，23:40 開。再下一班停駛。',
-        '094 那一列後面用鉛筆補了一句：「隨車文件一封。」\n\n要送去哪裡，寫了。要接的人叫什麼名字，沒有寫。')});
-      w.put('luggage',K.luggage,64.95,1.25,0);w.put('plant-tall-ivy-1',K.plantTall('ivy',1),60.6,1.25);w.put('bin',K.binSmall,65.45,-1.75);w.put('coat-stand',K.coatStand,60.55,-5.6);
-      for(const [i,z] of [-4.2,-1.2].entries())window_(w,1.75,1.0,60.135,z,H,1+i,false);
-      w.paper(notice('候車請先登記','姓名、單位、去哪裡。'),.62,.44,65.755,1.65,-.4,-H);
-    }});
+  mailRoom(zone);
   // One long room along the outer wall. What stands in its middle can be walked round on both sides: nobody is caught at the
   // far end, and there is a cupboard to hide in.
   addWing(zone,{id:'s1_laundry',name:'洗衣房',rect:[88.62,-7.8,92.7,9.9],openings:[{axis:'z',at:88.51,center:-3.2,width:1.4}],
@@ -282,14 +268,11 @@ function dayRoom(zone){
       w.put('window-box-24',G.windowBox(2.4,2),92.4,-2.0,-H);
       w.put('television',K.television,91.95,-8.9);w.put('bench-3',row(3),91.7,-6.75,P);
       w.put('bookcase-low',s=>K.bookcase(s,1.8,false,31),87.6,1.58,P);
-      // Isolation ante-room: one more door nobody opens.
-      w.wall(84.22,-9.28,88.22,-9.28);
+      // Isolation: through the ante-room and no other way. Behind the glass and the door the room itself; nobody is in it.
+      w.wall(84.22,-9.28,88.22,-9.28,{gap:[87.22,1.12],kind:'iron',shut:true,hinge:1,title:'隔離室'});w.wall(84.22,-11.68,88.22,-11.68);
       w.put('sink-unit',s=>K.sinkUnit(s),84.52,-8.45,H);w.put('gown-rack',K.gownRack,84.27,-7.0,H,loose);w.put('bin',K.binSmall,87.95,-8.9);
-      w.put('sealed-door',G.sealedDoor,87.2,-9.15);
-      w.paper(notice('隔離室　停用','內無病人。','#7a2f24'),.44,.31,87.2,1.16,-9.088,0);
-      // The room itself: whoever walks round finds it open, and nobody in it.
-      w.wall(84.22,-11.68,88.22,-11.68,{gap:[87.3,1.2]});
-      w.put('sealed-door',G.sealedDoor,87.2,-9.41,P);w.put('blind',G.blind,85.72,-9.36,P,loose);w.put('iron-bed',K.ironBed,85.42,-10.05);w.put('iv-pole',K.ivPole,84.6,-10.95);
+      w.paper(notice('隔離室　停用','內無病人。','#7a2f24'),.44,.31,88.205,1.66,-8.62,-H);
+      w.put('blind',G.blind,85.72,-9.36,P,loose);w.put('iron-bed',K.ironBed,85.42,-10.05);w.put('iv-pole',K.ivPole,84.6,-10.95);
       w.put('round-sheet',s=>clipboard(s,0,0,0),86.05,-9.98,.35,{y:.62,solid:false,name:'Wing_RoundSheet',data:doc('S5_ROUNDS','看看床上的巡房單','隔離室巡房單',
         '「隔離室，內無病人。」一個小時一格，每一格都打了勾。\n\n只有四點那一格，旁邊多了鉛筆字：「有人敲玻璃。四下。」',
         '「進去看過，沒有人。枕頭是溫的，床單壓著一圈印子，跟手圈一樣寬。」\n\n最後一欄問：「有沒有問他姓名？」沒有人填。')});
@@ -300,7 +283,7 @@ function dayRoom(zone){
 function winterGarden(w,sage){
   w.wall(91.1,-9.28,92.7,-9.28,{tall:1.02});w.put('divide_over_',G.lowWallTop(1.6),91.9,-9.28,0,loose);
   w.put('beams_over_',G.beams([['x',-9.28,88.38,92.7,.42,.18],...[-12.9,-15.7,-18.5].map(z=>['x',z,84.22,92.7,.14,.11])]),0,0,0,loose);
-  w.put('wainscot_over_',G.wainscot([['x',-9.2,1,84.22,88.22],['x',-9.2,1,91.1,92.7],['x',-9.36,-1,91.1,92.7],['x',-11.76,-1,84.22,86.63],['x',-11.76,-1,87.97,88.38],['z',88.38,1,-11.76,-7.97],['z',88.38,1,-6.63,-3.60],['z',88.38,1,-2.30,-1.67],['x',-1.67,1,84.22,88.38]],sage),0,0,0,loose);
+  w.put('wainscot_over_',G.wainscot([['x',-9.2,1,84.22,86.58],['x',-9.2,1,87.86,88.22],['x',-9.2,1,91.1,92.7],['x',-9.36,-1,91.1,92.7],['x',-11.76,-1,84.22,88.38],['z',88.38,1,-11.76,-7.97],['z',88.38,1,-6.63,-3.60],['z',88.38,1,-2.30,-1.67],['x',-1.67,1,84.22,88.38]],sage),0,0,0,loose);
   for(const x of [85.95,88.46,90.97])G.tallWindow(w,x,-21.83,0);
   for(const z of [-18.6,-15.8,-13.0,-10.2])G.tallWindow(w,92.63,z,-H);
   // The long table, a picture of a thousand pieces and four chairs, one of them pushed back in a hurry.

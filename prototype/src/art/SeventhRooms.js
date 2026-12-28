@@ -120,9 +120,9 @@ export function corridorRooms(zone){
     +Z. Corrugated sheets on beams, a gutter, posts at the places given, a pipe down the last of them. */
 export const awning=(long,deep,posts,{high=2.98,fall=.26}={})=>s=>{
   const tilt=Math.atan2(fall,deep),slope=Math.hypot(deep,fall),low=high-fall,mid=(high+low)/2,z=deep/2,steelwork=0x5c6a63;
-  s.of('paint');s.block(0,mid,z,long,.014,slope+.16,.002,0x74847b,tilt);for(let i=0;i<Math.round(long/.19);i++)s.block(-long/2+.095+i*.19,mid+.012,z,.075,.020,slope+.14,.006,i%7===3?0x66766d:0x7d8d84,tilt);
+  s.of('paint');s.block(0,mid,z,long,.014,slope+.16,.002,0x74847b,tilt);for(let i=0;i<Math.round(long/.25);i++)s.box(-long/2+.12+i*.25,mid+.012,z,.095,.020,slope+.14,i%7===3?0x66766d:0x7d8d84,tilt);
   // Two sheets have been changed; one of them lets the light through.
-  s.of('metal');for(let i=0;i<Math.max(2,Math.round(long/1.25)+1);i++)s.block(-long/2+.04+i*(long-.08)/Math.max(1,Math.round(long/1.25)),mid-.050,z,.045,.075,slope,.006,steelwork,tilt);
+  s.of('metal');for(let i=0;i<Math.max(2,Math.round(long/1.25)+1);i++)s.box(-long/2+.04+i*(long-.08)/Math.max(1,Math.round(long/1.25)),mid-.050,z,.045,.075,slope,steelwork,tilt);
   s.box(0,high-.10,.03,long,.10,.05,steelwork);s.box(0,low-.115,deep-.06,long,.12,.07,steelwork);
   s.of('paint');s.tube([[-long/2,low-.035,deep+.10],[long/2,low-.055,deep+.10]],.050,0x59655f,1);
   for(const [i,x] of posts.entries()){s.of('metal');s.box(x,(low-.17)/2,deep-.06,.07,low-.17,.07,steelwork);s.box(x,.008,deep-.06,.17,.016,.17,iron);for(const e of [-1,1])s.tube([[x,low-.55,deep-.06],[x+e*.36,low-.17,deep-.06]],.014,steelwork,1);if(i===posts.length-1){s.of('paint');s.tube([[x+.09,low-.07,deep+.09],[x+.09,.10,deep+.02],[x+.09,.04,deep+.12]],.032,0x59655f,5);}}

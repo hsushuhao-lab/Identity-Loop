@@ -51,7 +51,7 @@ export class SecondCampus1F {
       text: '↑　運動場　　警衛台・洗衣房　→', reverseText: '↑　電梯・理髮部'
     });
     // Across the way to the laundry, for whoever comes from the desk and for whoever goes back.
-    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:80.6,y:2.65,z:-3.2,ceilingY:3.2,rotationY:-Math.PI/2,text:'←　山側平台　　↑　洗衣房',reverseText:'←　電梯・理髮部　　↑　候車室'});
+    SignAnchor.buildHangingSign({scene:this.zoneGroup,x:80.6,y:2.65,z:-3.2,ceilingY:3.2,rotationY:-Math.PI/2,text:'←　山側平台　　↑　洗衣房',reverseText:'←　電梯・理髮部　　↑　收發室'});
 
     // Towards the court and the laundry a thin wall: those rooms bring their own and are not always drawn. The same goes for
     // the side of the court that is seen from the landing. Their doors are cut when they are built.

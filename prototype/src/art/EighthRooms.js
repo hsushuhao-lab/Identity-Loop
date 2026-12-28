@@ -122,9 +122,9 @@ function standOn(zone,w){
   const flat=(x1,z1,x2,z2,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(x2-x1,z2-z1),new THREE.MeshBasicMaterial({visible:false}));m.rotation.x=-H;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Eighth_StageGround';m.updateWorldMatrix(true,false);w.group.add(m);zone.walkables.push(m);};
   const e=OPEN+.15,f=OPEN+.25,back=HALL[1]+.03,front=WALL+FRONT;
   flat(MID-e,back,MID+e,WALL,UP);flat(MID-f,WALL-.02,MID+f,front,UP);
-  for(let i=0;i<3;i++){const y=UP-RISE*(i+1);flat(MID-.75,front+i*TREAD-.01,MID+.75,front+(i+1)*TREAD,y);flat(MID+e+i*TREAD-.01,-17.8,MID+e+(i+1)*TREAD,-16.8,y);}
+  for(let i=0;i<3;i++){const y=UP-RISE*(i+1);flat(MID-.75,front+i*TREAD-.01,MID+.75,front+(i+1)*TREAD,y);flat(MID+e+i*TREAD-.01,-15.92,MID+e+(i+1)*TREAD,-14.92,y);}
   for(const [x1,z1,x2,z2] of [[MID-e,back,MID+e,WALL],[MID-f,WALL,MID+f,front]])w.solid((x1+x2)/2,(z1+z2)/2,x2-x1,z2-z1,.44).raised=UP;
-  for(const x of [-.80,.80])w.solid(MID+x,front+1.5*TREAD,.06,3*TREAD,.95);for(const z of [-17.85,-16.75])w.solid(MID+e+1.5*TREAD,z,3*TREAD,.06,.95);
+  for(const x of [-.80,.80])w.solid(MID+x,front+1.5*TREAD,.06,3*TREAD,.95);for(const z of [-15.97,-14.87])w.solid(MID+e+1.5*TREAD,z,3*TREAD,.06,.95);
 }
 const ROWS=9,ROW_Z=i=>-11.5+i*1.08;
 export function oldHall(zone){
@@ -137,7 +137,7 @@ export function oldHall(zone){
       // The stage. Behind its wall: on the right a corner one can walk into, on the left scenery to the ceiling.
       w.wall(x1,WALL,MID+OPEN,WALL,{gap:[MID,2*OPEN],over:TOP,thick:.2,bare:true});w.wall(MID+OPEN,WALL,x2,WALL,{gap:[-7.86,1.25],thick:.2});
       w.put('hall-stage',stage,MID,WALL,0,{solid:false});standOn(zone,w);
-      w.put('stage-steps',stageSteps(),MID,WALL+FRONT,0,{solid:false,name:'Eighth_StageSteps'});w.put('stage-steps-10',stageSteps(1.0),MID+OPEN+.15,-17.3,H,{solid:false,name:'Eighth_StageSteps'});w.put('hall-arch',arch,MID,WALL+.10,0,over('Arch'));w.put('hall-velvet',velvet,MID,WALL-.36,0,over('Velvet'));w.put('hall-backdrop',backdrop,MID,z1+.22,0,over('Backdrop'));
+      w.put('stage-steps',stageSteps(),MID,WALL+FRONT,0,{solid:false,name:'Eighth_StageSteps'});w.put('stage-steps-10',stageSteps(1.0),MID+OPEN+.15,-15.42,H,{solid:false,name:'Eighth_StageSteps'});w.put('hall-arch',arch,MID,WALL+.10,0,over('Arch'));w.put('hall-velvet',velvet,MID,WALL-.36,0,over('Velvet'));w.put('hall-backdrop',backdrop,MID,z1+.22,0,over('Backdrop'));
       w.put('hall-screen',screen,MID,-17.35,0,over('Screen'));w.put('hall-panel',panelChairs,MID,-16.55,0,{y:UP,solid:false,name:'Eighth_PanelChairs'});w.put('lectern',K.lectern,MID-4.35,-13.86,0,{y:UP,solid:false});
       w.put('hall-flats',flats,-23.05,z1+.42,0,over('Flats'));w.solid(-23.16,-16.44,3.44,3.86,1.3);
       w.paper(banner(),7.6,.71,MID,4.195,WALL+.215,0);for(const [text,x] of [['視病猶親',-23.16],['守夜如晝',-9.42]])w.paper(couplet(text),.62,2.48,x,2.72,WALL+.108,0);
@@ -398,7 +398,7 @@ export const eighthMoments=({piece,glow,lit,ramp,swell},S)=>({
     const machine=w.group.getObjectByName('Eighth_Projector');
     if(machine){
       const wheels=[[.098,1.62,.24],[.098,1.34,-.42]].map(p=>piece(machine,'film-reel',reel,...p)),eye=[MID,1.16,-1.25-.28],shine=lightShaft(eye,[MID,2.42,-17.34],4.05,2.30);for(const q of wheels)q.rotation.y=H;w.group.add(shine);
-      const pictures=[true,false].map(k=>glow(w.group,'film-'+(k?'eight':'seven'),640,368,film(k),4.06,2.33,MID,2.42,-17.338)),eighth=eighthOne(m.zone,w.group,MID+.10,UP,-14.95);
+      const pictures=[true,false].map(k=>glow(w.group,'film-'+(k?'eight':'seven'),640,368,film(k),4.06,2.33,MID,2.42,-17.338)),eighth=eighthOne(m.zone,m.zone.zoneGroup,MID+.10,UP,-14.95);
       const flicker=t=>.90+.10*sin(t*43)*sin(t*29+1);
       const run=(t,long)=>{wheels.forEach((q,i)=>{q.rotation.z=t<=0||t>=long?0:(i?1.7:2.3)*t;});};
       const light=(on,t,eight)=>{shine.visible=on>.01;shine.material.opacity=on*flicker(t);lit(pictures[0],eight?on*flicker(t):0);lit(pictures[1],eight?0:on*flicker(t));};

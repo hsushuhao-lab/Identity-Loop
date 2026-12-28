@@ -71,7 +71,7 @@ export function fifthFloor(zone){
       w.put('post-sign',s=>{s.of('metal');for(const x of [-1.9,1.9])for(const z of [-1.5,1.5])s.cylinder(x,2.98,z,.009,.009,.44,0x59645d);for(const z of [-1.62,1.62])s.box(0,2.62,z,4.2,.30,.06,0x2c3b42);for(const x of [-2.07,2.07])s.box(x,2.62,0,.06,.30,3.2,0x2c3b42);s.of();},.4,-9.3,0,loose);
       const name=words(900,100,c=>{c.fillStyle='#2c4a58';c.fillRect(0,0,900,100);c.fillStyle='#ede4c6';c.font='bold 58px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('看　視　站',450,53);});w.paper(name,2.6,.27,.4,2.62,-7.645);w.paper(name,2.6,.27,.4,2.62,-10.955,P);
       // North: what the bay lives from, and the room of glass for whoever must lie alone.
-      w.put('crash-cart',I.crashCart,-5.72,-15.3,H);overDoor(w,'洗腎室',-6.09,-12.9,H);w.put('sink-unit-12',s=>K.sinkUnit(s,1.2),-5.78,-18.5,H);
+      w.put('crash-cart',I.crashCart,-5.72,-15.3,H);w.put('sink-unit-12',s=>K.sinkUnit(s,1.2),-5.78,-18.5,H);
       w.put('steel-table-16',s=>K.steelTable(s,1.6,.7),-.95,-14.7);w.put('dressing-set',s=>{K.deskSet(s);},-.95,-14.7,0,{y:.885,solid:false,scale:.8});w.put('mobile-xray',I.mobileXray,1.75,-13.9,-.5);
       w.put('sterile-shelf',U.sterileShelf,-2.86,-18.95);w.put('steel-table-14',s=>K.steelTable(s,1.4,.66),-4.3,-18.8);w.put('linen-stack',U.linenStack,-4.3,-18.8,0,{y:.885,solid:false});w.put('stock-lockers',I.smallLockers,1.6,-18.96);w.put('cot-icu',s=>K.cot(s,0x8c9c94),1.55,-16.7,H);
       w.wall(3.3,-19.2,3.3,-18.0);w.window(3.3,-18.0,3.3,-16.35,{sill:1,head:2.35});w.wall(3.3,-16.35,3.3,-14.92,{gap:[-15.65,1.2]});w.window(3.22,-15,5.3,-15,{sill:1,head:2.35});w.wall(5.3,-15,6.89,-15);

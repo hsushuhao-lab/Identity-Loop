@@ -29,6 +29,7 @@ import {boneArm,skull} from './ClinicKit.js';
 import {radiologyMoments} from './RadiologyRooms.js';
 import {northMoments} from './NorthRooms.js';
 import {mealMoments} from './MealCorner.js';
+import {mailMoments} from './MailRoom.js';
 import {STOVE,kettle,kettleLid,showerJet,POOL,wetCoat} from './DoctorsLounge.js';
 import {DISPENSARY,bell,drugBag} from './Dispensary.js';
 import * as S from '../audio/RoomSounds.js';
@@ -135,6 +136,7 @@ const ROOMS={
   ...radiologyMoments({piece,glow,lit,ramp,swell},S),
   ...northMoments({piece,glow,lit,ramp,swell},S),
   ...mealMoments({piece,glow,lit,swell},S),
+  ...mailMoments({piece,ramp,swell},S),
   '1f_shop'(w,m){
     const door=piece(w.group,'oven',s=>{s.of('metal');s.box(0,0,0,.31,.225,.012,0x2b3230);s.of('rubber');s.box(-.02,0,.007,.24,.17,.004,0x0f1413);s.of('metal');s.box(.13,0,.016,.014,.20,.018,0xa9b1ab);s.of();},15.942,1.165,13.575,-H);
     const light=glow(w.group,'oven',128,72,c=>{const g=c.createRadialGradient(64,40,4,64,40,70);g?.addColorStop?.(0,'#ffe2a0');g?.addColorStop?.(1,'#7a4a1c');c.fillStyle=g||'#d9a050';c.fillRect(0,0,128,72);c.fillStyle='#4a2f18';c.beginPath();c.ellipse(64,54,34,7,0,0,7);c.fill();c.fillStyle='#c9c4ae';c.beginPath();c.ellipse(64,50,26,8,0,0,7);c.fill();},.23,.16,15.930,1.165,13.555,-H);
@@ -264,10 +266,6 @@ const ROOMS={
     const table=w.group.getObjectByName('Wing_lookout-table');if(!table)return;
     const lamps=Array.from({length:6},(_,i)=>{const k=-.5+i*.2,mesh=piece(w.group,'map-lamp-'+(i===5?'red':'warm'),s=>{s.of('lamp');s.oval(0,0,0,.020,.016,.020,i===5?0xd8452a:0xf0c668);s.of();},32.7-k,1.018-.04,6.72-.20);mesh.visible=false;return mesh;});
     m.add(table,{id:'LOOKOUT_LAMPS',label:'按亮說明台上的燈',long:7,hold:4,when:3.2,say:['燈從一樓亮到八樓。最後那顆沒有標名字，一直閃。','沒有名字的那顆，在四樓最邊邊。'],sound:(s,p)=>S.knockSound(s,p,[.3,.8,1.3,1.8,2.3,2.8],620),play:t=>lamps.forEach((lamp,i)=>{lamp.visible=t>.3+i*.5&&t<6.4&&(i<5||Math.sin(t*7)>-.2);})});
-  },
-  's1_shuttle'(w,m){
-    const bell=piece(w.group,'counter-bell',s=>{s.of('cloth');s.rounded(0,.008,0,.30,.016,.24,.006,0x33453f);s.of('metal');s.cylinder(0,.028,0,.09,.098,.03,0x2b3230);s.lathe(0,.042,0,[[.085,0],[.078,.045],[.04,.078],[0,.086]],0xb69961,undefined,22);s.cylinder(0,.135,0,.012,.012,.03,0x9c8450);s.of();},62.05,1.06,-7.00),ticket=piece(w.group,'ticket',s=>{s.of('plain');s.box(0,0,.06,.09,.002,.13,0xd8ccaa);s.box(0,.0012,.04,.06,.001,.008,0x4b4a40);s.box(0,.0012,.07,.05,.001,.006,0x4b4a40);s.box(0,.0012,.10,.06,.001,.012,0x8d3b30);s.of();},61.4,1.075,-7.02);
-    m.add(bell,{id:'SHUTTLE_BELL',label:'按一下票口的鈴',long:7,hold:3,when:1.8,say:['票自己吐出來：094，乘客一名。姓名那一格沒有印。','又一張 094。背面有人寫：車上沒有人問他。'],sound:(s,p)=>{S.bellSound(s,p,1480,1.6);S.typeSound(s,p,[.9,1.05,1.2]);},play:t=>{const k=ramp(t,.9,1.5)-ramp(t,5.8,6.8);ticket.visible=k>.02;ticket.position.z=-7.08+.17*k;}});
   },
   's1_salon'(w,m){
     // The middle chair: it comes round from the mirror, and the sheet over it fills as if somebody sat there.

@@ -18,7 +18,7 @@ export const PARCEL_WALL=Object.freeze([85.3,1.58,P]);
 const shuttleBoard=()=>K.words(900,420,c=>{
   c.fillStyle='#17332f';c.fillRect(0,0,900,420);c.fillStyle='#e0cb92';c.font='bold 50px sans-serif';c.fillText('跨院接駁　今晚',34,72);c.fillStyle='#e0cb9255';c.fillRect(34,98,832,3);
   c.font='46px sans-serif';[['末班　094','已到院'],['下一班','停駛']].forEach(([a,b],i)=>{c.fillStyle=i?'#c9c6a8':'#f0b765';c.fillText(a,50,178+i*78);c.fillText(b,600,178+i*78);});
-  c.fillStyle='#efe6cb';c.font='bold 46px sans-serif';c.fillText('←　候車室',50,366);
+  c.fillStyle='#efe6cb';c.font='bold 46px sans-serif';c.fillText('←　收發室',50,366);
 });
 export function entranceHall(zone){
   const {z1,z2}=HALL;

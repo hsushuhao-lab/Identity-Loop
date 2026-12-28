@@ -90,7 +90,7 @@ export function theatreSuite(zone){
       w.put('shoe-bench-20',s=>I.shoeBench(s,2.0),21.65,.38,0);w.put('line-red-w',lineOf(w,[[0,0,3.4,.09]],0x8d3b30),19.6,1.35,0,{solid:false,name:'Upper_RedLine_floor'});
       for(const z of [1.85,3.55]){w.put('curtain-cubicle',s=>K.curtain(s,1.1,1.75,0x8fa79b),17.3,z,0,loose);w.put('stool',K.stool,16.85,z-.75,0,loose);}
       for(const x of [18.2,19.9]){w.put('basin',basin,x,10.42,P);w.put('mirror-basin',s=>{s.of('metal');s.box(0,0,0,.62,.80,.02,chrome);s.of('lamp');s.box(0,0,.012,.56,.74,.004,0x6f8783);s.of();},x,10.66,P,{y:1.60,solid:false});}
-      w.put('hamper',hamper(),22.35,10.35);w.put('hamper-2',hamper(0x5a6b74),21.75,10.35);w.put('screen-gown',s=>K.gownRack(s),23.345,7.13,-H);
+      w.put('hamper',hamper(),23.02,10.35);w.put('hamper-2',hamper(0x5a6b74),22.42,10.35);w.put('screen-gown',s=>K.gownRack(s),21.16,10.645,P);
       w.paper(board('紅線以內','換鞋，戴帽，說出名字。','#6b332b'),.74,.35,21.65,1.72,.125,0);
       w.paper(written(420,560,(c,W,Y)=>{aged(c,W,Y,'#d8cda8');pen(c,'更衣櫃　十月',W/2,52,34,'#3a2f22',{align:'center'});['一　林','二　麻醉科','三　流動','四　刷手'].forEach((t,i)=>pen(c,t,44,116+i*56,28,'#26332d'));for(let i=4;i<7;i++){c.fillStyle='rgba(70,60,44,.35)';c.fillRect(96,104+i*56,210,3);pen(c,['五','六','七'][i-4],44,116+i*56,28,'#26332d');}pen(c,'七號：誰的？',W-40,Y-40,28,'#8d3b30',{align:'right'});}),.40,.53,16.425,1.55,4.42,H);
     }});
