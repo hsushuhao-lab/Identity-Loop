@@ -96,4 +96,7 @@ for(const id of IDS){
   assert.equal(O.crossedPlace(m),null);const body=story.extra.body;assert(zone.colliders.includes(body));assert(O.keepExtra(m));assert(!O.keepExtra(m));story.dismiss();assert(!zone.colliders.includes(body)&&!story.extra.root.visible);
   assert.equal(O.extraNow(m),null);assert.equal(O.crossedPlace(m),e.place);story.tick(1,{manager:m});assert(!story.extra.root.visible);assert.equal(O.extraPages(id).length,3);assert(O.extraPages(id)[2].text.includes(place.label));
 }
+{ // At the sign-out the button that is known to be wrong is shut and says why; without him every place is open.
+  const source=readFileSync(new URL('../src/ui/SignOutPanel.js',import.meta.url),'utf8');assert.match(source,/const returned=crossedPlace\(this\.manager\)===place\.id;/);assert.match(source,/said:returned\?EXTRA_TEXT\.crossed:''/);assert.match(source,/disabled:crossed/);
+}
 say('PASS 5 errands in any order, 6 doors, 4 lists that are right about everybody but one');process.exit(0);

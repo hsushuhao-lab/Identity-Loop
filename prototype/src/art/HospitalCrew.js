@@ -24,15 +24,15 @@ export const CREW=Object.freeze({
     folk:[
       at('shop','shop',11.66,12.55,-H,'stand',{voice:'shop'}),at('shopper','visitorm',17.95,15.30,P,'arms',{tint:NAVY}),
       at('pray','visitorf',-18.75,5.75,P,'kneel',{tint:PLUM,voice:'pray'}),at('musalla','visitorm',-19.75,12.70,H,'kneel',{tint:WHITE}),
-      at('records','crewm',-17.70,-1.04,0,'study',{tint:SAND,seat:.47,solid:false,voice:'records'}),at('depot','crewf',-17.35,-14.72,0,'sort',{tint:SAND}),
+      at('records','crewm',-17.70,-1.04,0,'study',{tint:SAND,seat:.47,solid:false,voice:'records'}),at('depot','crewf',-20.40,-10.72,0,'sort',{tint:SAND}),
       at('play','visitorf',-3.98,-11.79,1.87,'nap',{tint:RUST,seat:.45,solid:false,voice:'play'}),
       at('clinic','crewf',10.42,-12.67,H,'sort',{tint:PINK,voice:'clinic'}),at('mopping1','crewm',16.55,-10.35,.4,'mop',{tint:GREY,holds:'mop',voice:'mopping'}),
-      at('kitchen1','crewm',9.18,12.75,H,'sort',{tint:WHITE,voice:'kitchen'}),at('kitchen2','crewf',9.74,14.90,-H,'wash',{tint:WHITE})
+      at('kitchen1','crewm',9.18,12.75,H,'sort',{tint:WHITE,voice:'kitchen'}),at('kitchen2','crewf',9.80,14.40,-H,'wash',{tint:WHITE})
     ]
   },
   first_campus_2f:{
     folk:[
-      at('tech','tech',-7.88,-19.02,H,'type',{voice:'tech'}),at('rad_nurse','crewf',-12.75,-16.55,-.5,'arms',{tint:TEAL}),at('film_man','crewm',-20.45,-15.62,P,'sort',{tint:SAND}),
+      at('tech','tech',-7.88,-19.02,H,'type',{voice:'tech'}),at('rad_nurse','crewf',-10.75,-16.45,.25,'arms',{tint:TEAL}),at('film_man','crewm',-18.90,-15.62,P,'sort',{tint:SAND}),
       at('sono','crewf',-2.62,-18.98,P,'study',{tint:TEAL,seat:.50,solid:false,voice:'sono'}),
       at('critical','crewf',17.40,-5.84,P,'study',{tint:BLUE,seat:.46,solid:false}),at('clinic201','crewm',-20.62,2.14,1.92,'nap',{tint:WHITE,seat:.48,solid:false,voice:'clinic201'}),at('dental','crewf',-18.24,-10.98,P,'wash',{tint:PINK}),
       at('drugs','crewf',4.35,11.12,P,'sort',{tint:TEAL,voice:'drugs'}),

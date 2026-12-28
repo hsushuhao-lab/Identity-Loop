@@ -87,6 +87,8 @@ export function installInteractions(runtime,events) {
   }
   /** What he thinks once the other has finished (story/AwakeHouse.js). */
   const thinkOnce=manager=>{const text=remark(manager);if(text)uiManager.showSubtitle('內心',text,5200);};
+  /** The light goes down for the blink of an eye, once; not a flash. */
+  const dimOnce=()=>{const dark=document.createElement('div');dark.style.cssText='position:fixed;inset:0;background:#000;opacity:.88;pointer-events:none;z-index:5;transition:opacity .5s';document.body.append(dark);setTimeout(()=>{dark.style.opacity='0';},260);setTimeout(()=>dark.remove(),900);};
   /** Whoever counts and says so (story/OneTooMany.js): he is gone, what he once wrote is known to be wrong, and then he comes. */
   function faceExtra(manager,zone){
     const extra=extraNow(manager);if(!extra)return;
@@ -94,7 +96,7 @@ export function installInteractions(runtime,events) {
     uiManager.openStoryChoice({title:EXTRA_TEXT.title,conversation:true,body:EXTRA_TEXT.look+'\n'+EXTRA_TEXT.body.replace('{單}',extra.count).replace('{數}',extra.found),primaryText:EXTRA_TEXT.say,secondaryText:EXTRA_TEXT.leave,
       onPrimary:()=>{
         const [he,gone,slip]=extraPages(manager.currentIdentity),line=({who,text},more={})=>({speaker:who,text,...more});
-        uiManager.showDialogue([line(he),line(gone,{onShow:()=>{soundManager.playIdentityGlitchCue?.();zone?.crew?.story.dismiss();}}),line(slip,{onShow:()=>soundManager.playPaperSign?.()})],()=>{
+        uiManager.showDialogue([line(he),line(gone,{onShow:()=>{soundManager.playIdentityGlitchCue?.();zone?.crew?.story.dismiss();dimOnce();}}),line(slip,{onShow:()=>soundManager.playPaperSign?.()})],()=>{
           keepExtra(manager);identityRouteDirector?.renderObjective?.();uiManager.onTerminalClose();
           setTimeout(()=>{if(worldRouter.activeZoneInstance===zone)runtime.stalkerEncounters?.trigger('hunt');},2600);
         });

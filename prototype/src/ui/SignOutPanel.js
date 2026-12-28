@@ -102,12 +102,14 @@ export class SignOutPanel{
   }
   focusStep(){(this.step==='sign'?this.signButton:this.options.querySelector('button:not([disabled])')||this.root).focus();}
 
-  choice(kind,value,label,{crossed=false,note='',onclick}){
-    return el('button',{type:'button',class:'so-choice','data-kind':kind,'data-value':value,disabled:crossed,onclick},el('span',{text:label}),note&&el('small',{text:note}));
+  choice(kind,value,label,{crossed=false,note='',said='',onclick}){
+    return el('button',{type:'button',class:'so-choice','data-kind':kind,'data-value':value,disabled:crossed,onclick},el('span',{text:label}),(note||said)&&el('small',{text:note||said}));
   }
   placeButton(place){
     const person=candidate(place.who),closed=person!==this.me&&settledIdentities(this.manager).includes(person.identity);
-    return this.choice('where',place.id,place.label,{crossed:closed||this.draft.crossed.includes(place.id)||crossedPlace(this.manager)===place.id,note:closed?`${person.name}　${TEXT.closed}`:crossedPlace(this.manager)===place.id?EXTRA_TEXT.crossed:'',onclick:()=>this.answerWhere(place.id)});
+    // Somebody has written that before, and it came back (story/OneTooMany.js).
+    const returned=crossedPlace(this.manager)===place.id;
+    return this.choice('where',place.id,place.label,{crossed:closed||this.draft.crossed.includes(place.id)||returned,note:closed?`${person.name}　${TEXT.closed}`:'',said:returned?EXTRA_TEXT.crossed:'',onclick:()=>this.answerWhere(place.id)});
   }
   whyButton(text){return this.choice('why',text,text,{crossed:this.draft.crossed.includes(text),onclick:()=>this.answerWhy(text)});}
 

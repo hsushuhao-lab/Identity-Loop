@@ -90,8 +90,8 @@ for(const o of zone.interactables.filter(item=>['explore_prop','x17_trace','pian
   checked.add(id);
 }
 // The doors of the rooms are pressed in test-room-doors.mjs, every one of them from both sides; whoever is awake in the
-// kitchen is spoken to in test-night-folk.mjs.
-assert.deepEqual(zone.interactables.filter(o=>o.userData.type!=='room_door'&&!/^FOLK_/.test(o.userData.id)&&!checked.has(o.userData.id)).map(o=>o.userData.id),[]);
+// kitchen is spoken to in test-night-folk.mjs, and everybody else on the floor in test-crew.mjs.
+assert.deepEqual(zone.interactables.filter(o=>o.userData.type!=='room_door'&&!/^(FOLK|CREW)_/.test(o.userData.id)&&!checked.has(o.userData.id)).map(o=>o.userData.id),[]);
 const ray=new THREE.Raycaster();
 function between(from,to){
   const eye=new THREE.Vector3(...from),target=new THREE.Vector3(...to);
