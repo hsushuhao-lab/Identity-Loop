@@ -107,7 +107,7 @@ export class RoomDoor{
 // ---- which door a room has -----------------------------------------------------------------------------------------
 /** By the room's id, the first that fits. Everything else has a door of wood. */
 const KINDS=[
-  [/_(kitchen|depot|laundry|water|film|cold|stock|sterile|tapes|linen|or1|or2|court|shop|stage)$/,'iron'],
+  [/_(kitchen|depot|laundry|water|film|cold|stock|sterile|tapes|linen|or1|or2|court|shop|stage|boiler|mortuary|garage)$/,'iron'],
   [/^1f_clinics$|_(play|critical|garden|glasshouse|icu|recovery|dialysis|windows|reception|prep|scrub|terrace|activity|bath|day|dayroom|salon|lab|shuttle|therapy|pt|ot|library|reading|pantry|passage|weigh|meals)$/,'glass'],
 ];
 /** Rooms somebody has shut behind him: there is nothing in them one has to run to. */

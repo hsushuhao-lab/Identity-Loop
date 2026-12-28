@@ -136,7 +136,7 @@ export const EXPLORE_LAYOUT=Object.freeze({
     p('XB2_LAMP','desk',2.75,1.58,P,{top:'lamp',toggle:'lamp',label:'檯燈'}),
     p('XB2_SHELF','shelf',-4.58,-12.07,H),
     p('XB2_INDEX','drawers',4.58,-4.6,-H),
-    p('XB2_EXT','wallbox',-4.78,-.25,H)
+    p('XB2_EXT','wallbox',-4.78,.02,H)
   ],
   b1_dispatch_hub:[
     p('XB1_TOOLBOX','workbench',5.75,2.58,P,{top:'toolbox',puzzle:'toolbox',label:'工務鐵盒'}),

@@ -65,7 +65,7 @@ for(const zoneId of Object.keys(WANT)){
         if(!m.isMesh||m.isInstancedMesh||m.userData.wallpaper||!m.geometry.attributes.position)return;
         const names=chain(m,zone.zoneGroup);
         // The door that is hung in it belongs there; test-press-the-door has it opened.
-        if(names.includes('FloorWing_'+wing.id)||/ExteriorCampus|Hillside|Skirting|SmallPropContacts|CeilingGrid|AccessDoor_/.test(names)||m.material?.visible===false||m.material?.opacity===0)return;
+        if(names.includes('FloorWing_'+wing.id)||/ExteriorCampus|Hillside|Skirting|SmallPropContacts|CeilingGrid|AccessDoor_|RoomDoor_/.test(names)||m.material?.visible===false||m.material?.opacity===0)return;
         // Panelling, skirting and rails run up to the frame and stop behind it.
         const runs=/NightWardJoinery|WingLining|ArtRoot_Bridge$|^VerticalCore_\w+$/.test(names)||!names&&m.geometry.parameters?.height<1.3||/^BufferGeometry$/.test(m.geometry.type)&&!names;
         for(const [what,frame] of volumes){

@@ -14,7 +14,7 @@ for(const name of ['DoorFlag_201','DoorFlag_202','CounterThings','Lectern','Noti
 const open=(x,z)=>!c.checkCollision(x,z)&&c.supportedHeight(x,z)!==null;
 // Straight ways: off the bridge, past the counter, to the lift passage, both rooms and the laboratory.
 const line=(what,...p)=>{for(let i=0;i+3<p.length;i+=2){const [x1,z1,x2,z2]=p.slice(i,i+4),n=Math.ceil(Math.hypot(x2-x1,z2-z1)/.1);for(let k=0;k<=n;k++){const x=x1+(x2-x1)*k/n,z=z1+(z2-z1)*k/n;assert(open(x,z),`${what} is blocked at ${x.toFixed(1)},${z.toFixed(1)}`);}}};
-line('bridge to lift',61.4,0,63.5,1.3,71.9,1.3,72,5.2);line('the bed-wide way past the counter',61.4,0,63,-1.1,74,-1.1);
+line('bridge to lift',61.4,0,63.5,1.3,71.9,1.3,72,5.2);line('the way past the smoking room',61.4,0,63,-.6,74,-.6);line('the way past the counter',61.4,0,63,.4,74.4,.4);
 line('door of 201',66,.2,66,-5.2);line('door of 202',74,1.2,74,-5.2);line('laboratory',72,1.6,73.5,2.6,79,3.2,81,3.2);
 // No barrier across the hall: from the counter to the far side there is nothing in the way.
 assert(!root.getObjectByName('BridgeHall_Checkpoint'));

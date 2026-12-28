@@ -183,7 +183,7 @@ export function dialysisHall(zone,inner){
       nightOutside(w);outerWall(w,-14.2,-.11,[[-13.6,-11.5],[-10.3,-7.9],[-6.9,-4.5],[-3.6,-1.2]]);
       // Seats that look out, something to read, a corner for children.
       w.put('sofa-3',s=>sofa(s,3,0x5f5a45),26.98,-8.2,H);w.put('armchair-hall',s=>K.armchair(s,0x5b5a45),30.45,-5.0,-H-.25);w.put('armchair-hall',s=>K.armchair(s,0x5b5a45),30.45,-6.5,-H+.25);w.put('low-table',lowTable,29.2,-5.75,H);
-      w.put('play-corner',playCorner,30.05,-8.62,-.1,{name:'Fifth_PlayCorner'});w.put('plant-tall-h2',K.plantTall('snake',4),31.0,-7.35);
+      w.put('play-corner',playCorner,30.05,-8.02,-.1,{name:'Fifth_PlayCorner'});w.put('plant-tall-h2',K.plantTall('snake',4),31.0,-6.75);
       // Along the south wall what is kept ready, bay by bay.
       for(const x of [26.7,29.05])halfWall(w,x,-1.9,x,-.11,1.24);w.put('stock-shelf-3',s=>K.stockShelf(s,1.5,9),27.62,-.36,P);w.put('iv',K.ivPole,28.68,-.55,0,loose);w.put('iv',K.ivPole,28.66,-1.05,.6,loose);
       // Behind glass, with a way in: the tanks everything here lives from.
