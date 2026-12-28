@@ -86,7 +86,7 @@ export const CREW=Object.freeze({
       '5f_or2':[{x:26.60,z:-10.70,yaw:-H,y:.875,look:3,long:false,tone:0x4f7a62,gown:0x4f7a62,flip:1,cap:true}],
       '5f_or3':[{x:26.60,z:-18.00,yaw:-H,y:.875,look:4,tone:0x4f7a62,gown:0x4f7a62,flip:1,cap:true,voice:'or3'}],
       '5f_prep':[onCot(8.45,-5.33,-H,{look:1,pose:'back'}),onCot(16.45,-5.33,-H,{look:2,old:true,pose:'side'})],
-      '5f_recovery':[onCot(12.35,-13.14,-H,{look:0,pose:'back',arm:1}),onCot(16.35,-13.14,-H,{look:3,long:true,old:true,pose:'side'}),onCot(8.75,-7.67,H,{look:4,pose:'knees'})],
+      '5f_recovery':[onCot(12.35,-13.14,-H,{look:0,pose:'back',arm:1}),onCot(14.35,-13.14,-H,{look:3,long:true,old:true,pose:'side'}),onCot(8.75,-7.67,H,{look:4,pose:'knees'})],
       '5f_rest':[onCot(30.75,8.9,H,{look:0,pose:'side'})]
     },
     pieces:zone=>{for(const [id,x,z] of [['5f_or2',26.6,-10.7],['5f_or3',26.6,-18.0]])theatreField(zone,x,z,id==='5f_or3');}
@@ -126,7 +126,7 @@ export const CREW=Object.freeze({
     folk:[
       at('tech2','tech',84.60,-1.62,P,'study',{seat:.52,solid:false,voice:'tech2'}),at('lab2','crewf',88.20,.16,0,'study',{tint:WHITE,seat:.52,solid:false}),
       at('sleeper','sleeper',92.0,6.66,P,'asleep',{y:.74,voice:'sleeper',until:'wake-done'}),at('tapes','crewm',78.60,-16.30,-H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'tapes'}),
-      at('cold','crewm',83.40,-8.42,P,'chart',{tint:WHITE,holds:'chart',voice:'cold'}),at('smoke1','porter',71.70,-3.30,H,'smoke',{holds:'cigarette',voice:'porter'}),at('smoke2','visitorm',70.15,-3.80,P,'seated',{tint:SAND,seat:.45,solid:false})
+      at('cold','crewm',83.40,-8.42,P,'chart',{tint:WHITE,holds:'chart',voice:'cold'}),at('smoke1','porter',71.70,-3.30,H,'smoke',{holds:'cigarette',voice:'runner'}),at('smoke2','visitorm',70.15,-3.80,P,'seated',{tint:SAND,seat:.45,solid:false})
     ],
     pieces:zone=>bedCover(zone,92.0,.745,5.86,0x6f7f86),
     beds:{'s2_dorm':[{x:63.12,z:-18.36,y:.50,pose:'side',look:4,voice:'dorm'},{x:65.40,z:-18.36,y:.50,look:0}]}

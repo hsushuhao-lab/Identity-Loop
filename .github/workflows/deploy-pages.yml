@@ -111,6 +111,11 @@ jobs:
           node scripts/test-press-the-door.mjs
           node scripts/test-portraits.mjs
           node scripts/test-night-folk.mjs
+          node scripts/test-awake-house.mjs
+          node scripts/test-crew.mjs first_campus_1f,first_campus_2f,first_campus_3f
+          node scripts/test-crew.mjs first_campus_4f,second_campus_5f,second_campus_1f
+          node scripts/test-crew.mjs first_campus_5f,skybridge
+          node scripts/test-crew.mjs first_campus_7f,first_campus_8f,second_campus_2f
           node scripts/test-papers-on-walls.mjs
           node scripts/test-hair.mjs
           node scripts/test-floor-shaders.mjs

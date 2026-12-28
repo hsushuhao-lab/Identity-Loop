@@ -13,8 +13,8 @@ const P=Math.PI,H=P/2;
 const EVERY=.4;
 /** A gauze somebody has walked on: folds, the thread by which it is counted, and half a sole. */
 const gauze=s=>{
-  s.of('cloth');s.block(0,.006,0,.19,.010,.17,.005,0xd9dacf,0,.1);s.block(.018,.013,-.012,.14,.008,.12,.004,0xe4e5da,.02,-.16);s.block(-.062,.017,.050,.07,.010,.06,.005,0xd2d3c6,0,.5);
-  s.of('plain');s.box(-.072,.0165,-.01,.0045,.0022,.15,0x2f5f9c,0,.1);s.box(.090,.012,.03,.0045,.0022,.10,0x2f5f9c,0,-.2);
+  s.of('cloth');s.block(0,.006,0,.25,.010,.22,.005,0xefefe6,0,.1);s.block(.018,.013,-.012,.18,.008,.15,.004,0xf6f6ee,.02,-.16);s.block(-.062,.017,.050,.07,.010,.06,.005,0xd2d3c6,0,.5);
+  s.of('plain');s.box(-.092,.0135,-.01,.008,.0030,.20,0x2f5f9c,0,.1);s.box(.090,.012,.03,.0045,.0022,.10,0x2f5f9c,0,-.2);
   for(let i=0;i<5;i++)s.box(.034,.0178,-.052+i*.019,.060-.006*Math.abs(i-2),.0012,.009,0x8f8a7c,0,-.16);s.of();
 };
 /** A glass bottle of strawberry milk with its lid, a straw and a slip of paper round it. */
@@ -37,8 +37,8 @@ const listSheet=identity=>written(520,700,(c,w,h)=>{
 /** Where the list hangs and where he stands who is not on it: x, z, yaw of either. He is dressed like the others there. */
 export const PLACE=Object.freeze({
   ZHANG:{board:[88.665,-1.55,H],stands:[90.0,-6.55,P],model:'crewm',tint:0x7e8688},
-  LI:{board:[-5.475,-7.55,-H],stands:[-20.75,-7.55,-H],model:'crewm',tint:0x3f8078},
-  ZHOU:{board:[.385,12.70,H],stands:[1.55,14.95,-H],model:'crewm',tint:0xb9bdb6},
+  LI:{board:[-5.475,-7.95,-H],stands:[-20.75,-7.55,-H],model:'crewm',tint:0x3f8078},
+  ZHOU:{board:[.385,13.75,H],stands:[1.55,14.95,-H],model:'crewm',tint:0xb9bdb6},
   CHEN:{board:[-10.05,-14.68,P],stands:[-6.35,-17.0,H],model:'crewf',tint:0x3f8078}
 });
 
@@ -59,7 +59,7 @@ const LYING={
       it.visible=!got;near.userData.interactable=!got;bottle.visible=brought;table.userData.interactable=!!run?.evidence?.['awake:milk-asked']&&!brought;};
   },
   second_campus_5f(zone){
-    const card=sheet(zone,'Awake_Tag504',.30,.186,65.1,.62,-19.52,0),cut=bedCard(false),whole=bedCard(true);card.userData={interactable:true,id:'AWAKE_TAG504',type:'awake_thing',thing:'tag504',label:THINGS.tag504.label};zone.interactables.push(card);
+    const card=sheet(zone,'Awake_Tag504',.44,.272,65.03,.80,-19.535,0),cut=bedCard(false),whole=bedCard(true);card.userData={interactable:true,id:'AWAKE_TAG504',type:'awake_thing',thing:'tag504',label:THINGS.tag504.label};zone.interactables.push(card);
     return run=>{const back=!!run?.evidence?.['awake:strip-done'];card.material.map=back?whole:cut;card.material.needsUpdate=!card.userData.drawn;card.userData.drawn=true;card.userData.label=thingLabel('tag504',run);card.userData.interactable=!back;};
   }
 };
@@ -69,7 +69,7 @@ export function awakePieces(zone,zoneId,room){
   function extra(manager){
     const identity=manager?.currentIdentity,here=EXTRA[identity]?.zone===zoneId?EXTRA[identity]:null,place=PLACE[identity];
     if(here&&!story.board){
-      const [x,z,yaw]=place.board,list=sheet(zone,'Awake_List',.52,.70,x,1.58,z,yaw);list.material.map=listSheet(identity);list.userData={interactable:true,id:'AWAKE_LIST',type:'awake_thing',thing:'extra-board',identity,label:EXTRA_TEXT.board};zone.interactables.push(list);story.board=list;
+      const [x,z,yaw]=place.board,list=sheet(zone,'Awake_List',.62,.835,x,1.60,z,yaw);list.material.map=listSheet(identity);list.userData={interactable:true,id:'AWAKE_LIST',type:'awake_thing',thing:'extra-board',identity,label:EXTRA_TEXT.board};zone.interactables.push(list);story.board=list;
     }
     const wanted=!!here&&!!extraNow(manager);
     if(wanted&&!story.extra){

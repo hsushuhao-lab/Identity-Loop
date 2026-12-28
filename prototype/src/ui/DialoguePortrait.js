@@ -13,7 +13,7 @@ const speakers=[
   [/阿鳳姨/,'witnesses/cook'],[/駱先生/,'witnesses/library'],[/宋以晴/,'witnesses/student'],[/鄭秋霞/,'witnesses/dialysis'],[/邱建成/,'witnesses/theatre'],[/曾先生/,'witnesses/waiting'],
   [/秀蓉/,'witnesses/carer'],[/余爺爺/,'witnesses/grandpa'],[/江奶奶/,'witnesses/grandma'],[/洪伯/,'witnesses/gardener'],[/游伯/,'witnesses/mail'],[/葉佩珊/,'witnesses/lab'],
   // Whoever works at night and has a face (story/CrewVoices.js). The crews under cap and mask have none.
-  [/阿珠/,'witnesses/shop'],[/阿滿/,'witnesses/janitor'],[/阿輝/,'witnesses/porter'],[/月霞/,'witnesses/launder'],[/老葛/,'witnesses/tech'],[/高醫師/,'witnesses/sleeper'],[/余靜/,'witnesses/therapist'],
+  [/阿珠/,'witnesses/shop'],[/阿滿/,'witnesses/janitor'],[/阿輝/,'witnesses/porter'],[/月霞/,'witnesses/launder'],[/小葛/,'witnesses/tech'],[/高醫師/,'witnesses/sleeper'],[/余靜/,'witnesses/therapist'],
   [new RegExp('^(?:'+MASKED_SPEAKERS.join('|')+')$'),null],[/^名單$/,null],
   // People lying in the open ward: it is dark and they stay under the blanket.
   [/^(留觀|重症) \d\d 床$/,null],

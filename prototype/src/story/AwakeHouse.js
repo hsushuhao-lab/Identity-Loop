@@ -33,7 +33,7 @@ export const LEARNED=freeze({
 
 /** What somebody says in the middle of an errand, by voice. The first entry that holds is spoken; then: what is kept
     afterwards. Without one he says what he always says (CrewVoices.js, WardVoices.js). */
-const TALK=freeze({
+export const TALK=freeze({
   or2_scrub:[
     {when:['gauze-done'],lines:['「關好了。板子上那一行，還是寫七點十分。」']},
     {when:['gauze-found'],lines:['「藍線的。……十塊。可以關了。」','「板子不用改。你去跟她先生講一聲，他在電梯廳坐了三個鐘頭。」'],then:'gauze-done'},
@@ -127,7 +127,7 @@ export function meet(manager,voice){
   const run=manager?.runSave;if(!run||run.runEnded||!CREW_VOICES[voice]&&!TALK[voice])return;
   const met=run.awakeMet??=[];if(!met.includes(voice)){met.push(voice);manager.save?.();}
 }
-const OPEN=freeze([['gauze-asked','gauze-found','第二手術室少一塊紗布。去潔淨走道的地上找。'],['gauze-found','gauze-done','紗布撿到了。拿回第二手術室，給刷手護理師。'],['gauze-done','gauze-told','跟五樓電梯廳的曾先生說，他太太在第二手術室。'],
+export const OPEN=freeze([['gauze-asked','gauze-found','第二手術室少一塊紗布。去潔淨走道的地上找。'],['gauze-found','gauze-done','紗布撿到了。拿回第二手術室，給刷手護理師。'],['gauze-done','gauze-told','跟五樓電梯廳的曾先生說，他太太在第二手術室。'],
   ['wake-asked','wake-done','第三手術室有人躺在檯上。去二院二樓 203 叫醒高醫師。'],['strip-asked','strip-done','把半張名條還給二院五樓 504A。'],['tray-asked','tray-done','第三十三份飯，帶給四樓 409 門口拖地的阿滿。'],['milk-asked','milk-done','草莓牛奶，放到一院五樓洗腎室的第五床。']]);
 export const openErrands=run=>OPEN.filter(([from,to])=>has(run,from)&&!has(run,to)).map(([,,text])=>text);
 /** The sheet in the pocket. */

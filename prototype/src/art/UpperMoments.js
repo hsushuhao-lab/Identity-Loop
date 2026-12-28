@@ -33,7 +33,7 @@ export const upperMoments=({piece,glow,lit,ramp,swell})=>({
   '5f_prep'(w,m){
     // The box over the way in. It is on for as long as somebody lies in there.
     const box=piece(w.group,'theatre-sign',doorLamp,17.72,2.66,-3.3,-H),on=glow(w.group,'theatre-words',420,120,c=>{c.fillStyle='#b8402c';c.fillRect(0,0,420,120);c.fillStyle='#ffe9c4';c.font='bold 78px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('手術中',210,63);},.80,.21,17.645,2.66,-3.3,-H);
-    m.add(box,{id:'THEATRE_SIGN',label:'看看手術中的燈',long:7.2,hold:3,when:1.6,say:['「手術中」亮了。裡面沒有人，刀已經取消了。','又亮起來。它在等那個沒有名字的人出來。'],sound:(s,p)=>S.lampSound(s,p,true),
+    m.add(box,{id:'THEATRE_SIGN',label:'看看手術中的燈',long:7.2,hold:3,when:1.6,say:['「手術中」亮了。板子上寫，今晚都開完了。','又亮起來。裡面有人小聲報數：八，九。沒有報十。'],sound:(s,p)=>S.lampSound(s,p,true),
       play:t=>lit(on,(t>.25&&t<.36||t>.55?.95:0)*(1-ramp(t,5.6,7))*(t>3.2&&t<3.3?.3:1))});
   },
   '5f_scrub'(w,m){

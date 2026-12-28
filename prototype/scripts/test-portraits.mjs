@@ -7,7 +7,7 @@ globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElement
 const log=console.log;console.log=console.info=console.warn=()=>{};
 const {portraitFor,setPortrait,SELF,TURNED}=await import('../src/ui/DialoguePortrait.js'),{speakerRole}=await import('../src/ui/AskWitness.js'),{voiceOf}=await import('../src/ui/DialogueStage.js');
 const {IDENTITY_ROUTES}=await import('../src/story/IdentityRoutes.js'),{getIdentityRouteScene}=await import('../src/story/IdentityRouteScenes.js');
-const {people}=await import('../src/story/NightInterviews.js'),{clinicStaff}=await import('../src/story/WardWitnesses.js'),{FOLK_VOICES,SALON_VOICES,WARD_VOICES}=await import('../src/story/WardVoices.js');
+const {people}=await import('../src/story/NightInterviews.js'),{clinicStaff}=await import('../src/story/WardWitnesses.js'),{FOLK_VOICES,SALON_VOICES,WARD_VOICES}=await import('../src/story/WardVoices.js'),{CREW_VOICES,MASKED_SPEAKERS}=await import('../src/story/CrewVoices.js');
 
 // ---- people: picture, what is on it, and every name he speaks under -------------------------------
 const FACES={
@@ -51,6 +51,13 @@ const FACES={
   'witnesses/gardener':['man with a moustache in a khaki shirt',['園藝志工・洪伯']],
   'witnesses/mail':['broad grizzled man in a green working shirt',['收發室・游伯']],
   'witnesses/lab':['young woman with a fringe, white coat',['檢驗科・葉佩珊']],
+  'witnesses/shop':['woman with dark curls in a wine red shirt',['福利社・阿珠']],
+  'witnesses/janitor':['round woman near seventy in a green waistcoat with a yellow band',['清潔・阿滿']],
+  'witnesses/porter':['broad man in a blue shirt, soot on his cheek',['傳送・阿輝']],
+  'witnesses/launder':['tired woman near sixty in a blue flowered blouse',['洗衣房・月霞']],
+  'witnesses/tech':['man in his thirties, white coat and dark tie',['放射師・小葛']],
+  'witnesses/sleeper':['unshaven man with long hair, green scrubs',['外科・高醫師']],
+  'witnesses/therapist':['young woman with a bob, green scrubs',['復健師・余靜']],
   masked:['a white coat, a surgical mask, no face to be seen',['他']]
 };
 const reviewed=new Map();
@@ -64,6 +71,8 @@ const FACELESS=new Set(['聲音','門裡','門外','坐著的人','沙啞男聲'
   '紙條','盒底的紙','樂譜背面','便條','便條壓痕','門邊的便條','值班簿扉頁','班表第十四頁','分機表','桌墊底下的分機表','值勤簿','值勤簿 01:30','值勤簿 02:14','急診紀錄','四樓護理紀錄','紙本紀錄','封套背面','二院交班簿',
   '通報單','報修單','借用單','手圈','終端','316','監視器 02:16:54','錄音','封存錄音','清晨的錄音','院內廣播','全院廣播','大廳廣播','門外的廣播','過號廣播','廣播','收音機','值班紀錄','封存終端','316 舊資料終端','316 舊終端',
   '背面的接回單','工務識別吊牌','夜間出入口告示','櫃內的複寫紙','聽診器胸件背面','急診掛號系統','算術作業簿','值班簿裡多出一行字','玻璃背面',
+  // Under cap and mask, or in a bed: a post and no name (story/CrewVoices.js); the list on a wall, the monitors of the desk.
+  ...MASKED_SPEAKERS,'名單','監視器',
   '小滿','說話機','白卡','畫面','正面的鉛筆字','現場','門禁','讀卡機','門鎖','文史館','316 總醫師辦公室','封存層','電梯樓層顯示器','電梯','東岸病房','觀察','操作','最後交班','載入失敗','現場核對','現場筆記','清晨','HIS','HIS SYSTEM',
   // where a page of the epilogue takes place
   '一樓','三樓','四樓','地下二樓','螢幕右上角']);
@@ -79,7 +88,8 @@ for(const file of files('../src/')){
 }
 for(const [,name] of Object.values(people)){add(name,'NightInterviews');add(name+'・分機','OpenRounds');}
 for(const {name} of Object.values(clinicStaff))add(name,'WardWitnesses');
-for(const {speaker} of [...Object.values(WARD_VOICES),...Object.values(SALON_VOICES)])add(speaker,'WardVoices');
+for(const {speaker} of [...Object.values(WARD_VOICES),...Object.values(SALON_VOICES),...Object.values(CREW_VOICES)])add(speaker,'WardVoices');
+for(const {speaker,label} of Object.values(CREW_VOICES))assert(/・/.test(speaker)?reviewed.has(speaker):MASKED_SPEAKERS.includes(speaker)&&portraitFor(speaker)==null,label);
 const unknown=[],wrong=[];
 for(const [who,where] of said){
   const key=portraitFor(who);

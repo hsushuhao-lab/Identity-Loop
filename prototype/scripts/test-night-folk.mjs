@@ -9,7 +9,7 @@ globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],getElementBy
 const say=console.log;console.log=console.info=console.warn=()=>{};
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js');
 const {FOLK,moveFolk}=await import('../src/art/NightFolk.js'),{FOLK_VOICES,WARD_VOICES,SALON_VOICES,speakInWard,wardLines}=await import('../src/story/WardVoices.js'),{portraitFor}=await import('../src/ui/DialoguePortrait.js');
-const {standing}=await import('../src/story/BedOrders.js');
+const {standing}=await import('../src/story/BedOrders.js'),{awakeTalk}=await import('../src/story/AwakeHouse.js');
 const V=THREE.Vector3,B=THREE.Box3,all=Object.entries(FOLK).flatMap(([zone,list])=>list.map(one=>({zone,...one})));
 assert(all.length>=12);assert.deepEqual(all.map(o=>o.id).sort(),Object.keys(FOLK_VOICES).sort());assert.equal(new Set(all.map(o=>o.id)).size,all.length);
 for(const floor of ['first_campus_1f','first_campus_3f','first_campus_5f','first_campus_7f','first_campus_8f','second_campus_1f','second_campus_2f'])assert(FOLK[floor]?.length,floor+' has nobody new');
@@ -20,10 +20,11 @@ for(const [id,v] of Object.entries(FOLK_VOICES)){
   for(const text of [...v.lines,v.later]){assert(text.length<=62&&/^「.*」$/.test(text),text);assert(!said.has(text),text);said.add(text);assert.doesNotMatch(text,/李承禮|張守恆|周啟文|陳柏勳|任務|玩家|選項/);}
   const face=portraitFor(v.speaker);assert.equal(face,'witnesses/'+id,v.speaker);assert(!faces.has(face));faces.add(face);assert(existsSync(new URL(`../public/assets/characters/${face}.webp`,import.meta.url)),face);assert(existsSync(new URL(`../public/assets/remaster/person-${id}.glb`,import.meta.url)),id+' has no figure');
   const shown=[],ui={showDialogue:lines=>shown.push(lines)};assert(speakInWard(id,ui));assert.deepEqual(shown[0].map(l=>l.text),[...v.lines]);assert(shown[0].every(l=>l.speaker===v.speaker));assert(!speakInWard(id,{...ui,dialogueSequence:{}}),'not into somebody else\'s words');
-  const calm={evidence:{}},doubted={evidence:{}};assert.deepEqual(wardLines(id,calm),v.lines);
+  // Two of them have an errand to give in a shift (story/AwakeHouse.js): then they speak of that, and the check of the errands reads it.
+  const calm={evidence:{}},doubted={evidence:{}},now=awakeTalk(id,calm)?.lines||v.lines;assert.deepEqual(wardLines(id,calm),now);if(now!==v.lines)assert.equal(now[0],v.lines[0],id);
   // Whoever refused enough orders is a visitor, then a patient: they say so once, and then what they always say.
   for(const k of ['o1','o2','o3'])(doubted.orders??={})[k]='refused';
-  if(standing(doubted)>=2){assert.equal(wardLines(id,doubted)[0],v.later);assert.deepEqual(wardLines(id,doubted),v.lines);}else assert.fail('the hospital has not begun to doubt: '+standing(doubted));
+  if(standing(doubted)>=2){assert.equal(wardLines(id,doubted)[0],v.later);assert.deepEqual(wardLines(id,doubted),now);}else assert.fail('the hospital has not begun to doubt: '+standing(doubted));
 }
 // ---- where they are
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c),free=(x,z)=>!c.checkCollision(x,z)&&c.supportedHeight(x,z)!==null;let near=9;

@@ -207,7 +207,7 @@ export const theatreMoments=({piece,glow,lit,ramp,swell},S)=>({
   },
   '5f_or3'(w,m){
     const set=w.group.getObjectByName('Fifth_Suction');if(!set)return;const float=piece(set,'suction-float',s=>{s.of('plain');s.cylinder(0,0,0,.062,.062,.012,0x5b7a78,0,0,18);s.of();},.12,.60,.05);
-    m.add(set,{id:'SUCTION',label:'看看抽吸瓶',long:7,hold:2.6,when:2.0,say:['瓶子咕嚕了一聲，管子抖了一下。瓶子是乾的，今晚沒有排刀。','又響了一聲。管子垂在地上，另一頭沒有接人。'],sound:(s,p)=>S.waterSound(s,p),play:t=>{float.position.y=.60+.10*swell(t,.2,1.6,2.4,5.8)+.006*Math.sin(t*21)*swell(t,.2,.6,2.6,3.6);}});
+    m.add(set,{id:'SUCTION',label:'看看抽吸瓶',long:7,hold:2.6,when:2.0,say:['瓶子咕嚕了一聲，管子抖了一下。板子上寫，今晚沒有排刀。','又響了一聲。管子垂在地上，沒有人來撿。'],sound:(s,p)=>S.waterSound(s,p),play:t=>{float.position.y=.60+.10*swell(t,.2,1.6,2.4,5.8)+.006*Math.sin(t*21)*swell(t,.2,.6,2.6,3.6);}});
   },
   '5f_stock'(w,m){
     const {cos}=Math,set=w.group.getObjectByName('Fifth_Shrouded');
