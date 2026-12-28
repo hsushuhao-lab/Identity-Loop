@@ -27,3 +27,5 @@ docs/story/qa-*/
 
 # Import dropboxes
 DutyNight_progress_*/
+
+__pycache__/
