@@ -155,7 +155,8 @@ export function hangRoomDoors(zone){
     if(taken.some(b=>b.intersectsBox(volume)))continue;
     const pair=o.width>1.56,half=pair?o.width/2:o.width,kind=kindFor(o.wing,o),opening={axis:o.axis,center:o.center,width:o.width,height};
     // It hangs on the side of the nearer wall, so that it lies against that wall when it is open and hides nothing of the room.
-    const lies=o.hinge||(toWall(zone,opening,o.face,o.inside,1)<toWall(zone,opening,o.face,o.inside,-1)-.1?1:-1),sides=[lies,-lies];
+    // In the middle of a wide room it does not matter.
+    const right=toWall(zone,opening,o.face,o.inside,1),lies=o.hinge||(right<1.6&&right<toWall(zone,opening,o.face,o.inside,-1)-.1?1:-1),sides=[lies,-lies];
     // Into the room, hinged at either side; into the wall, whole or in halves; at last to the outside.
     let pick=null;const swing=(into,face)=>{for(const side of pair?[1]:sides)if(swingFree(zone,opening,face,into,side,half,hung)&&(!pair||swingFree(zone,opening,face,into,-1,half,hung))){pick={mode:'swing',side,into,at:face-into*.06-mid};return true;}return false;};
     const slide=()=>{for(const side of pair?[1]:sides)if(pocketFree(zone,opening,mid,side,half-GRASP)&&(!pair||pocketFree(zone,opening,mid,-1,half-GRASP))){pick={mode:'slide',side,into:1,at:o.slideAt||0};return true;}return false;};

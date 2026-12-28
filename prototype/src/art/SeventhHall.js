@@ -88,7 +88,7 @@ const roll=()=>written(520,420,(c,w,h)=>{aged(c,w,h,'#ddd3b0');c.fillStyle='#5a3
 /** The last of the three equal parts in the north, up to the outer wall. Two doors, both to the garden. */
 export function prayerHall(zone){
   addWing(zone,{id:'7f_quiet',name:'佛堂',rect:[23.45,-15.8,31.4,-8.4],shared:ALL,parent:'7f_terrace',through:[7,-8.3,31.5,0],floor:'floorWood',dado:0x5a3a30,casing:DOOR,
-    openings:[{axis:'x',at:-8.29,center:25.0,width:1.5},{axis:'x',at:-8.29,center:28.0,width:1.5,sign:{title:'佛堂',width:1.4}}],sign:{title:'佛堂',width:1.4},point:[28.0,1.7,-9.8],
+    openings:[{axis:'x',at:-8.29,center:25.0,width:1.5},{axis:'x',at:-8.29,center:28.0,width:1.5,sign:{title:'佛堂',width:1.4}}],sign:{title:'佛堂',width:1.4},point:[25.5,1.7,-9.9],
     lamps:[{x:27.4,z:-13.0,y:2.35,color:0xffb673,power:23,reach:11}],
     furnish(w){
       const mid=27.42;
@@ -108,7 +108,7 @@ export function prayerHall(zone){
       // Whoever cannot kneel sits by the wall, between the doors. The books are at the outer wall.
       for(const x of [26.15,26.85])w.put('home-chair-0',E.homeChair(0x5f6a4c),x,-8.78,P,loose);w.put('home-chair-tea',E.homeChair(0x7a4f4a),29.35,-8.78,P,loose);
       w.put('scripture-shelf',s=>K.bookcase(s,1.4,false,9),30.45,-8.62,P);
-      w.paper(roll(),.74,.60,23.465,1.66,-10.55,H);w.paper(board('早晚課','早上六點，晚上七點。\n名單由盧老師念。','#5b4632'),.74,.35,26.5,1.72,-8.415,P);
+      w.paper(roll(),.74,.60,23.465,1.66,-10.55,H);w.paper(board('早晚課','早上六點，晚上七點。\n名單由盧老師念。','#5b4632'),.74,.35,26.5,2.04,-8.415,P);
     }});
 }
 

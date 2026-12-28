@@ -148,7 +148,7 @@ export function theatreSuite(zone){
     furnish(w){
       w.put('steriliser',steriliser,13.0,-18.86);w.put('steel-table-19',s=>K.steelTable(s,1.9,.72),14.6,-18.80);w.put('kettle',kettle,14.0,-18.78,0,{y:.9,solid:false,scale:.55});w.put('linen-stack',U.linenStack,15.0,-18.80,.05,{y:.88,solid:false});w.put('sterile-shelf',U.sterileShelf,16.75,-18.95);
       w.put('cabinet-glass-s3',s=>K.cabinetGlass(s,3),15.25,-14.70,P);w.put('trolley-green',s=>K.trolley(s,GREEN),15.05,-16.75,.2);w.put('anaesthesia-spare',U.anaesthesia,12.98,-17.4,H);
-      w.paper(board('器械三遍','開刀前點，縫合前點，\n離開前再點一次。','#4d6a5a'),.86,.41,16.4,1.72,-14.435,P);
+      w.paper(board('器械三遍','開刀前點，縫合前點，\n離開前再點一次。','#4d6a5a'),.86,.41,13.7,1.72,-14.435,P);
     }});
 
   // ---- the clean corridor and the three theatres ---------------------------------------------------------------------------
