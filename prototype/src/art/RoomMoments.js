@@ -31,7 +31,7 @@ import {northMoments} from './NorthRooms.js';
 import {mealMoments} from './MealCorner.js';
 import {mailMoments} from './MailRoom.js';
 import {meetingMoments} from './MeetingRooms.js';
-import {BATH,STOVE,kettle,kettleLid,showerJet,POOL,wetCoat} from './DoctorsLounge.js';
+import {BATH,COAT,STOVE,kettle,kettleLid,showerJet,POOL,wetCoat} from './DoctorsLounge.js';
 import {DISPENSARY,bell,drugBag} from './Dispensary.js';
 import * as S from '../audio/RoomSounds.js';
 
@@ -330,18 +330,20 @@ const ROOMS={
     m.add(body,{id:'LAB_ROTOR',label:'按停那台離心機',long:4.8,hold:4.8,when:2.8,say:['離心機慢慢停下來。四支管子，一支沒有姓名：0217。','又停在同一支前面。標籤寫著：無法核對。'],sound:(s,p)=>S.motorSound(s,p,3.6),play:t=>{rotor.rotation.y=-P*22*(1-Math.pow(1-clamp(t/3.8),3));}});
   },
   's2_lounge'(w,m){
-    const coat=piece(w.group,'duty-coat',wetCoat,83.75,1.79,BATH.front-.18,P);
+    const coat=piece(w.group,'duty-coat',wetCoat,COAT.x-.18,1.79,COAT.z,-H);
     m.add(coat,{id:'DUTY_COAT',label:'摸摸晾著的白袍',long:3.6,hold:.9,when:.8,say:['白袍只濕到膝蓋。別名牌的地方有兩個小洞，名牌不在。','還是濕的。口袋裡有張捏過的紙條：「借躺十分鐘。」沒有名字。'],sound:(s,p)=>S.flutter(s,p),play:t=>{coat.rotation.z=.10*Math.sin(t*4.2)*swell(t,0,.25,.9,3.5);}});
     // The board over the desk, where whoever sleeps here is meant to write his whole name.
     // The white ball: pushed, it touches another and comes back of its own accord; the second time the black one goes too.
-    const ivory=(s,c)=>{s.of('paint');s.oval(0,0,0,.0285,.0285,.0285,c);s.of();},[from,y]=[.72,POOL.y+.0285],cue=piece(w.group,'pool-white',s=>ivory(s,0xe9e2ce),POOL.x+.06,y,POOL.z+from),black=piece(w.group,'pool-black',s=>ivory(s,0x171b1a),POOL.x+.06,y,POOL.z-.62);
+    const {x:px,z:pz,scale:small}=POOL,ball=.0285*small,ivory=(s,c)=>{s.of('paint');s.oval(0,0,0,ball,ball,ball,c);s.of();},[from,y]=[.72,POOL.y*small+ball],cue=piece(w.group,'pool-white',s=>ivory(s,0xe9e2ce),px,y,pz),black=piece(w.group,'pool-black',s=>ivory(s,0x171b1a),px,y,pz);
+    // It stands crosswise: what is along the table is across the room.
+    const lay=(o,across,along)=>{o.position.x=px+along*small;o.position.z=pz-across*small;};lay(cue,.06,from);lay(black,.06,-.62);
     const pool=w.group.getObjectByName('Wing_PoolTable');if(pool)m.add(pool,{id:'LOUNGE_POOL',label:'推一下白球',long:7.6,hold:3.6,when:3.0,say:['白球碰了一下黑球，又自己滾回來，停在原來的地方。','黑球滾到袋口停了一下，自己退回來。桌子那一頭，沒有人。'],sound:(s,p)=>S.knockSound(s,p,[.75],1500),play:(t,n)=>{
-      const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);cue.position.z=POOL.z+from-(from+.555)*(go-back);cue.rotation.x=-(from+.555)*(go-back)/.0285;
-      const far=n%2===0&&n>0,k=ramp(t,.78,far?2.1:1.5)-ramp(t,far?3.4:2.2,far?5.8:4.4);black.position.z=POOL.z-.62-(far?.44:.16)*k;black.position.x=POOL.x+.06-(far?.52:0)*k;
+      const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);lay(cue,.06,from-(from+.555)*(go-back));cue.rotation.z=(from+.555)*(go-back)/.0285;
+      const far=n%2===0&&n>0,k=ramp(t,.78,far?2.1:1.5)-ramp(t,far?3.4:2.2,far?5.8:4.4);lay(black,.06-(far?.52:0)*k,-.62-(far?.44:.16)*k);
     }});
     // The kettle on the ring that is not lit, and the water in the bath.
-    const pot=piece(w.group,'suite-kettle',kettle,STOVE.x+STOVE.ring,.998,STOVE.z+.01,P-.5),lid=piece(pot,'suite-kettle-lid',kettleLid,0,.152,0);
-    m.add(pot,{id:'SUITE_KETTLE',label:'看看爐子上的水壺',long:7,hold:3,when:1.6,say:['水壺自己響了起來。爐子沒有開火，壺身是冷的。','又響了。旁邊的兩個杯子，有一個還是濕的。'],sound:(s,p)=>S.spraySound(s,p,2.6),play:t=>{const k=swell(t,.2,1.0,3.6,4.6);lid.position.y=.152+.010*k*Math.abs(Math.sin(t*17));lid.rotation.z=.10*k*Math.sin(t*23);pot.rotation.z=.012*k*Math.sin(t*31);}});
+    const pot=piece(w.group,'suite-kettle',kettle,STOVE.x+STOVE.ring,STOVE.top,STOVE.z+.01,P-.5),lid=piece(pot,'suite-kettle-lid',kettleLid,0,.152,0);
+    m.add(pot,{id:'SUITE_KETTLE',label:'看看爐子上的水壺',long:7,hold:3,when:1.6,say:['水壺自己響了起來。電磁爐沒有開，壺身是冷的。','又響了。旁邊的兩個杯子，有一個還是濕的。'],sound:(s,p)=>S.spraySound(s,p,2.6),play:t=>{const k=swell(t,.2,1.0,3.6,4.6);lid.position.y=.152+.010*k*Math.abs(Math.sin(t*17));lid.rotation.z=.10*k*Math.sin(t*23);pot.rotation.z=.012*k*Math.sin(t*31);}});
     const basin=w.group.getObjectByName('Wing_SuiteBasin');
     if(basin){const jet=piece(w.group,'suite-water',showerJet,BATH.showers[0],0,12.33,P);jet.visible=false;jet.raycast=()=>{};
       m.add(basin,{id:'SUITE_SHOWER',label:'看看洗手台的鏡子',long:7,hold:3,when:2.4,say:['蓮蓬頭自己開了，又關上。地上是乾的，毛巾是濕的。','水又響了。鏡子上的霧，有人從裡面擦過一塊。'],sound:(s,p)=>S.waterSound(s,{x:BATH.showers[0],y:1.6,z:11.9}),play:t=>{jet.visible=t>.3&&t<3.4;jet.position.y=-.02*((t*40)%2);}});}

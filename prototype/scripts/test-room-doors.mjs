@@ -55,7 +55,7 @@ if(!only){
   // The one who hunts: an open door does not hold him, a shut one does, and no longer than a few seconds.
   const zone=router.loadZone('second_campus_2f'),door=zone.roomDoors.s2_lounge,nav=new StalkerNav({colliders:zone.colliders,groundAt:makeGroundProbe(zone.walkables),opens:true}),times=[];
   for(const closed of [false,true]){
-    door.setClosed(closed);nav.refresh();const brain=new StalkerBrain({nav,random:()=>.5}),prey={x:86.4,z:8.8,speed:0,hidden:false},log=[];brain.place({x:75,z:8.6},{mode:'pursuit',lastKnown:prey});let t=0;
+    door.setClosed(closed);nav.refresh();const brain=new StalkerBrain({nav,random:()=>.5}),prey={x:85.6,z:7.9,speed:0,hidden:false},log=[];brain.place({x:75,z:8.6},{mode:'pursuit',lastKnown:prey});let t=0;
     for(;t<30&&brain.state!=='hold';t+=.05)for(const e of brain.update(.05,prey)){log.push(e.type);if(e.type==='opens'){assert(e.forced&&e.box.door===door);door.setClosed(false);nav.refresh();}}
     assert.equal(brain.state,'hold','he never came through: '+log);assert.equal(log.includes('opens'),closed);assert.equal(log.includes('pound'),closed);times.push(t);
   }
