@@ -136,7 +136,11 @@ async function use(device, selector) {
   else await page.keyboard.press('e');
 }
 async function readDialogue(device){
-  await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:7000});
+  // When nothing answers, say what the game was doing: a press that is lost cannot be told from one that is slow otherwise.
+  await page.waitForFunction(()=>!!window.__storyQA.uiManager.dialogueSequence,null,{timeout:7000}).catch(async error=>{
+    const state=await page.evaluate(()=>{const q=window.__storyQA,d=q.identityRouteDirector,s=q.nightScareDirector,aim=q.controller.currentInteractable;return {enabled:q.controller.enabled,aim:aim?.userData?.id??aim?.id??null,busy:d.busy,hunting:!!d.hunting,awaitingZone:!!d.awaitingZone,beat:d.beatIndex,scare:s?.active?.type??s?.active?.id??!!s?.active,threat:q.nightThreatDirector?.activeThreat?.type??null,open:[...document.querySelectorAll('.active,dialog[open]')].map(n=>n.id||n.className).slice(0,8),said:document.getElementById('subtitle-text')?.innerText.slice(0,60)};}).catch(()=>null);
+    throw new Error(error.message+' '+JSON.stringify(state));
+  });
   const lines=[],waiting=()=>page.evaluate(()=>({line:!!window.__storyQA.uiManager.dialogueSequence,card:document.getElementById('story-choice-modal').classList.contains('active'),busy:window.__storyQA.identityRouteDirector.busy}));
   for(let n=0,now=await waiting();n<400&&(now.line||now.card||now.busy);n++,now=await waiting()){
     if(now.line){
