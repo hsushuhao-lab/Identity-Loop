@@ -335,10 +335,9 @@ const ROOMS={
     // The board over the desk, where whoever sleeps here is meant to write his whole name.
     // The white ball: pushed, it touches another and comes back of its own accord; the second time the black one goes too.
     const {x:px,z:pz,scale:small}=POOL,ball=.0285*small,ivory=(s,c)=>{s.of('paint');s.oval(0,0,0,ball,ball,ball,c);s.of();},[from,y]=[.72,POOL.y*small+ball],cue=piece(w.group,'pool-white',s=>ivory(s,0xe9e2ce),px,y,pz),black=piece(w.group,'pool-black',s=>ivory(s,0x171b1a),px,y,pz);
-    // It stands crosswise: what is along the table is across the room.
-    const lay=(o,across,along)=>{o.position.x=px+along*small;o.position.z=pz-across*small;};lay(cue,.06,from);lay(black,.06,-.62);
+    const lay=(o,across,along)=>{o.position.x=px+across*small;o.position.z=pz+along*small;};lay(cue,.06,from);lay(black,.06,-.62);
     const pool=w.group.getObjectByName('Wing_PoolTable');if(pool)m.add(pool,{id:'LOUNGE_POOL',label:'推一下白球',long:7.6,hold:3.6,when:3.0,say:['白球碰了一下黑球，又自己滾回來，停在原來的地方。','黑球滾到袋口停了一下，自己退回來。桌子那一頭，沒有人。'],sound:(s,p)=>S.knockSound(s,p,[.75],1500),play:(t,n)=>{
-      const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);lay(cue,.06,from-(from+.555)*(go-back));cue.rotation.z=(from+.555)*(go-back)/.0285;
+      const go=ramp(t,.05,.85),back=ramp(t,1.6,4.6);lay(cue,.06,from-(from+.555)*(go-back));cue.rotation.x=-(from+.555)*(go-back)/.0285;
       const far=n%2===0&&n>0,k=ramp(t,.78,far?2.1:1.5)-ramp(t,far?3.4:2.2,far?5.8:4.4);lay(black,.06-(far?.52:0)*k,-.62-(far?.44:.16)*k);
     }});
     // The kettle on the ring that is not lit, and the water in the bath.
