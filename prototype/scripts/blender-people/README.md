@@ -49,6 +49,12 @@ BODY_DATA=<…> WORK=<…> "$PYTHON" scripts/blender-people/person_picture.py
 BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh cook library student dialysis theatre waiting carer grandpa grandma gardener mail lab
 ```
 
+第四批是整間醫院夜裡在做事、等候、睡覺的人（`src/art/HospitalCrew.js`）。七位有名字、有頭像（porter janitor shop launder tech sleeper therapist，頭像同樣由 `person_picture.py` 產生）；另外五種戴帽子和口罩（crewm crewf gown visitorm visitorf，`person_mask.py`），一個檔案給很多人穿，衣服的顏色在遊戲裡換，臉不辨識是誰，所以貼圖只有一半大。
+
+```sh
+BODY_DATA=<…> WORK=<…> PYTHON=<…> scripts/blender-people/make-person.sh porter janitor shop launder tech sleeper therapist crewm crewf gown visitorm visitorf
+```
+
 加一個人：在 `people.py` 加一筆（414 px 頭像上的座標），再寫一份或沿用一份制服。遊戲裡由 `src/art/PeopleSkin.js` 讓模型跟著原有的關節動作走，關節名稱要留著。新人物要列進 `NightWitnesses.js` 的 `MODELLED`。
 
 ## 只有一顆頭的那一位

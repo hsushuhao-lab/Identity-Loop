@@ -22,7 +22,7 @@ for(const key of Object.keys(NAMES)){
   for(const [from,,text] of A.OPEN)if(from.startsWith(key))out.push(`  - 提示：${text}`);
 }
 out.push('','**02:17，拉下配電盤之前**（有幫過人才出現）','',...A.HOUSE.doors.map(t=>'- （內心）'+t),...A.ALLIES.map(a=>`- 監視器（${a.name}）：${a.door}`),'','**好結局的最後**','',...A.HOUSE.arrive.map(t=>'- （內心）'+t),'',
-  '**口袋裡的名單**','',...Object.values(A.HOUSE.roll).map(t=>'- '+t),'','**多一個人**（`src/story/OneTooMany.js`）','',
+  '**想一次**','','- 問過第一個人之後：'+A.HOUSE.first,'- 幫完第一個人之後：'+A.HOUSE.ally,'','**口袋裡的名單**','',...Object.values(A.HOUSE.roll).map(t=>'- '+t),'','**多一個人**（`src/story/OneTooMany.js`）','',
   '每一輪、這條路線本來就會經過的一層樓，有一個房間比牆上的名單多一個人。說出來，他就露出他上一次在 316 寫的地點；那個答案在簽退時先劃掉。不說也不會少什麼。','',
   '| 路線 | 房間 | 名單 | 劃掉的答案 |','| --- | --- | --- | --- |',...Object.entries(O.EXTRA).map(([id,e])=>`| ${id} | ${FLOORS[e.zone]} | ${O.boardLines(id).join('；')} | ${O.extraPages(id)[2].text.match(/「(.+?)」/)[1]} |`),'',...Object.values(O.EXTRA_TEXT).map(t=>'- '+t),'','');
 const text=out.join('\n'),from=doc.search(/^### 6\.15 /m),to=doc.indexOf('\n## 還醒著的人')+1;

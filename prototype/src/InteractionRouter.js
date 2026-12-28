@@ -4,7 +4,7 @@ import {callFather,fatherCalled,fatherNamed,findTrace,hasAsked,traceById} from '
 import {askName} from './ui/NameCall.js';
 import {playPiano} from './ui/PianoKeys.js';
 import {placeCards} from './ui/BedCards.js';
-import {awakeThing,keepAwake} from './story/AwakeHouse.js';
+import {awakeThing,keepAwake,remark} from './story/AwakeHouse.js';
 import {EXTRA_TEXT,boardLines,extraNow,extraPages,keepExtra} from './story/OneTooMany.js';
 import {BED_SIGNS,FIND_BY_ID,UPPER_TEXT,homePages,keepFind,keepHome,keepTogether,pagesOf,seeBed,upperState} from './story/UpperFloors.js';
 import {TAG_TYPE} from './story/YellowTags.js';
@@ -85,6 +85,8 @@ export function installInteractions(runtime,events) {
     identityRouteDirector.renderObjective();
     controller.onHoverChange(controller.currentInteractable);
   }
+  /** What he thinks once the other has finished (story/AwakeHouse.js). */
+  const thinkOnce=manager=>{const text=remark(manager);if(text)uiManager.showSubtitle('內心',text,5200);};
   /** Whoever counts and says so (story/OneTooMany.js): he is gone, what he once wrote is known to be wrong, and then he comes. */
   function faceExtra(manager,zone){
     const extra=extraNow(manager);if(!extra)return;
@@ -414,7 +416,7 @@ export function installInteractions(runtime,events) {
       if(controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy){controller.cancelAutoMove();controller.resetInput();
         const manager=identityLoopMode&&!exploring?identityManager:null;
         if(interactable.voice==='extra'){if(manager)faceExtra(manager,worldRouter.activeZoneInstance);return;}
-        speakInWard(interactable.voice,uiManager,identityManager?.runSave,{manager,onDone:kept=>{if(kept){worldRouter.activeZoneInstance?.crew?.changed?.(manager);identityRouteDirector?.renderObjective?.();}}});}
+        speakInWard(interactable.voice,uiManager,identityManager?.runSave,{manager,onDone:kept=>{if(kept){worldRouter.activeZoneInstance?.crew?.changed?.(manager);identityRouteDirector?.renderObjective?.();}thinkOnce(manager);}});}
       return;
     }
     if(interactable.type==='awake_thing'){
@@ -422,7 +424,7 @@ export function installInteractions(runtime,events) {
       if(!controller.enabled||uiManager.dialogueSequence||cinematicDirector.activeId||manager&&(identityRouteDirector.busy||run.runEnded))return;
       const now=interactable.thing==='extra-board'?{lines:[{who:'名單',text:boardLines(interactable.identity).join('\n')}],keep:null}:awakeThing(interactable.thing,run);if(!now)return;
       controller.cancelAutoMove();controller.resetInput();soundManager.playPaperSign?.();
-      uiManager.showDialogue(now.lines.map(line=>({speaker:line.who,text:line.text})),()=>{keepAwake(manager,now.keep);worldRouter.activeZoneInstance?.crew?.changed?.(manager);identityRouteDirector?.renderObjective?.();});
+      uiManager.showDialogue(now.lines.map(line=>({speaker:line.who,text:line.text})),()=>{keepAwake(manager,now.keep);worldRouter.activeZoneInstance?.crew?.changed?.(manager);identityRouteDirector?.renderObjective?.();thinkOnce(manager);});
       return;
     }
     if(interactable.type==='explore_prop'){exploration.use(interactable);return;}

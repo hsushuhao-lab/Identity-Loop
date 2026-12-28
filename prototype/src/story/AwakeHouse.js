@@ -108,6 +108,7 @@ const COUNT=['','一','兩','三','四','五','六'];
 export const HOUSE=freeze({
   doors:['警衛台的監視器一格一格亮起來。每一層的防火門都在往下放。','{數}道門沒有關到底。有人擋著。我還來得及先看紫色那一顆。'],
   arrive:['走廊上站著人。{人}。','那一晚，每個人都說再等十分鐘。今晚來了的人，沒有一個在看錶。'],
+  first:'今晚每一層都有人醒著。問過一個，我就在紙上記一個。',ally:'他記得我了。等一下要是真的有事，有人可以叫。',
   roll:{name:'今晚醒著的人',from:'我自己記的。問過一個，寫一個。',none:'還沒有人。',open:'還沒做完：',met:'今晚問過{數}個人。'}
 });
 /** 02:17, before the hand goes to the panel. Nothing when nobody was helped. */
@@ -126,6 +127,12 @@ export function arrivalPages(run){
 export function meet(manager,voice){
   const run=manager?.runSave;if(!run||run.runEnded||!CREW_VOICES[voice]&&!TALK[voice])return;
   const met=run.awakeMet??=[];if(!met.includes(voice)){met.push(voice);manager.save?.();}
+}
+/** What one thinks once: after the first of them, and after the first who was helped. */
+export function remark(manager){
+  const run=manager?.runSave;if(!run||run.runEnded)return '';const said=run.awakeSaid??=[];
+  const now=!said.includes('ally')&&ALLIES.some(one=>one.id!=='home'&&run.evidence?.[one.when])?'ally':!said.length&&run.awakeMet?.length?'first':'';
+  if(!now)return '';said.push(now);manager.save?.();return HOUSE[now];
 }
 export const OPEN=freeze([['gauze-asked','gauze-found','第二手術室少一塊紗布。去潔淨走道的地上找。'],['gauze-found','gauze-done','紗布撿到了。拿回第二手術室，給刷手護理師。'],['gauze-done','gauze-told','跟五樓電梯廳的曾先生說，他太太在第二手術室。'],
   ['wake-asked','wake-done','第三手術室有人躺在檯上。去二院二樓 203 叫醒高醫師。'],['strip-asked','strip-done','把半張名條還給二院五樓 504A。'],['tray-asked','tray-done','第三十三份飯，帶給四樓 409 門口拖地的阿滿。'],['milk-asked','milk-done','草莓牛奶，放到一院五樓洗腎室的第五床。']]);

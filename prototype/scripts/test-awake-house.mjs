@@ -49,6 +49,9 @@ for(const [n,order] of orders.entries()){
   for(const [id,a,b] of [['gauze',STEPS.gauze[1],STEPS.gauze[2]],['strip',...STEPS.strip],['tray',...STEPS.tray],['milk',...STEPS.milk]]){assert(!has(id));step(m,a);assert(has(id),id);step(m,b);assert(!has(id),id);}
   assert(has('roll'));const pages=A.rollPages(m.runSave);assert(pages[0].includes('今晚問過'+m.runSave.awakeMet.length+'個人'));assert(pages.at(-1).includes('曾先生'),'what is still open is on the sheet');
 }
+{ // Two thoughts, each once.
+  const m=shift();assert.equal(A.remark(m),'');step(m,['say','lookout']);assert.equal(A.remark(m),A.HOUSE.first);assert.equal(A.remark(m),'');step(m,STEPS.tray[0]);assert.equal(A.remark(m),'');step(m,STEPS.tray[1]);assert.equal(A.remark(m),A.HOUSE.ally);step(m,STEPS.milk[0]);step(m,STEPS.milk[1]);assert.equal(A.remark(m),'');
+}
 { // One hint on the floor where it goes on, and none anywhere else.
   const m=shift();assert.equal(A.awakeLead('second_campus_2f',m.runSave),'');step(m,STEPS.wake[0]);assert.match(A.awakeLead('second_campus_2f',m.runSave),/203/);assert.equal(A.awakeLead('first_campus_4f',m.runSave),'');
   m.runSave.runEnded=true;assert.equal(A.awakeTalk('sleeper',m.runSave),null,'nothing goes on in a shift that is over');
