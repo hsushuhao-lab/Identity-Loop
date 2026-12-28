@@ -55,7 +55,7 @@ export const CREW=Object.freeze({
       at('walker','visitorm',15.10,-4.55,-H,'bars',{tint:GREY,solid:false}),at('therapist','therapist',16.95,-5.75,2.55,'chart',{holds:'chart',voice:'therapist'}),
       at('hand','visitorf',16.70,-12.18,0,'study',{tint:PLUM,seat:.46,solid:false}),at('hand2','crewf',17.90,-13.98,P,'study',{tint:TEAL,seat:.46,solid:false}),
       at('speech','visitorm',24.15,-16.12,0,'seated',{tint:MOSS,seat:.46,solid:false,voice:'speech'}),
-      at('janitor','janitor',6.50,-1.55,.05,'mop',{holds:'mop',voice:'janitor'}),
+      at('janitor','janitor',5.02,-3.05,-H-.15,'mop',{holds:'mop',voice:'janitor'}),
       at('bedside401','visitorf',-11.90,-3.85,H-.35,'slumped',{tint:PLUM,seat:.46,solid:false}),at('bedside406','visitorm',4.52,-19.6,H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'bedside406'})
     ],
     pieces:zone=>{seat(zone,-11.90,-3.85,H-.35);seat(zone,4.52,-19.6,H);},
