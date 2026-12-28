@@ -20,7 +20,7 @@ export {SKELETON};
     +---------- back corridor ----------+------+        +--------+------+--+------+------+-------+------+
     |water|spare|           |stock|tools| clean| OR 3 |        | showers | 702  |  | 703  |toilet|laundry|Buddha|
     | dialysis  = ICU, beds =  recovery |corri-| OR 2 |        |         | 701  |  | 704  | (5)  |       | hall |
-    | nine      | round the |  waiting  | dor  | OR 1 |        | bath    =    tables    =  terrace, vegetables  |
+    | twelve    | round the |  waiting  | dor  | OR 1 |        | bath    =    tables    =  terrace, vegetables  |
     | scales    |  [post]   |---[  ]----+-[ ]--+------+        | rest    =              |--705---706---707------|
     | desk    [ relatives, lifts ] check-in | change|rest      | pantry [ post, lifts ]= corridor               |
     | talk    [                  ] staff way =      |   |      |        [             ]|--708---709---710-------| */
@@ -57,8 +57,8 @@ export class FirstCampusUpper {
     this.slab(-14.1,-21.6,21.19,-19.42);
     walls.line('x',2,W-.11,-6.89);walls.line('z',W,N-.11,2.11);walls.line('x',N,W-.11,FAR);walls.line('x',-19.31,W,E);walls.line('x',0,-7.11,FAR);walls.cut('x',0,4.2,3);
     walls.line('z',-7,-3.11,2);walls.line('z',-6.2,-19.31,0);walls.line('z',7,-19.31,0);
-    // Dialysis: weighing, the hall, water and stores.
-    walls.line('x',-3.11,W,-6.2);walls.line('x',-14.31,W,-6.2);walls.line('z',-10.4,-19.31,-14.31);
+    // Dialysis: one hall as far as the desk, water and stores. By the lifts it is a little narrower.
+    walls.line('x',-3.11,-7.11,-6.2);walls.line('x',-14.31,W,-6.2);walls.line('z',-10.4,-19.31,-14.31);
     // The suite: waiting, waking up, two store rooms; the corridor; three theatres up to the outer wall.
     walls.line('x',-6.5,7,17.9);walls.line('x',-14.31,7,17.9);walls.line('z',12.4,-19.31,-14.31);walls.line('z',17.9,-19.31,0);
     walls.line('z',E,N,0);walls.line('x',-7.1,E,FAR);walls.line('x',-14.31,E,FAR);walls.line('z',31.51,N-.11,.11);

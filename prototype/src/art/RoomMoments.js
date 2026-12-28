@@ -58,10 +58,11 @@ export class RoomMoments{
     this.show(m);return m.text;
   }
   /** What begins by itself as soon as somebody comes in. room: a wing; inside: how far from its walls one has come
-      in. begin(eye) is told where the player stands, eye in the room's own measure. with: the moment that moves the
+      in. begin(eye) is told where the player stands, eye in the room's own measure.
+      watch(event,eye,dt) sees what he does while it runs, and may move it on. with: the moment that moves the
       same things. later: more lines, [[second, words], ...]. It comes again when one has been out for a while. */
-  event(room,{id,long,hold=long*.5,when=0,say,later=[],sound,begin,play,rearm,with:other,inside=.6,again=40,scare=false}){
-    const e={id:'EVENT_'+id,room,long,hold,when,say:[say].flat(),later,sound,begin,play,rearm,with:other&&'MOMENT_'+other,inside,again,scare,n:0,t:-1,armed:true,out:0};
+  event(room,{id,long,hold=long*.5,when=0,say,later=[],sound,begin,watch,play,rearm,with:other,inside=.6,again=40,scare=false}){
+    const e={id:'EVENT_'+id,room,long,hold,when,say:[say].flat(),later,sound,begin,watch,play,rearm,with:other&&'MOMENT_'+other,inside,again,scare,n:0,t:-1,armed:true,out:0};
     this.events.set(e.id,e);play(0,0);return e;
   }
   /** Whether somebody stands in the room, and where, in its own measure. */
@@ -86,7 +87,7 @@ export class RoomMoments{
     this.calm=calm;this.startEvents(dt,state);
     for(const e of this.events.values()){
       if(e.t<0)continue;
-      e.t+=dt;if(e.t>=e.when)this.tell(e);
+      e.t+=dt;e.watch?.(e,this.eye,dt);if(e.t>=e.when)this.tell(e);
       while(e.next<e.later.length&&e.t>=e.later[e.next][0])this.speak(e,e.later[e.next++][1]);
       if(e.t>=e.long){e.play(e.long,e.n);e.t=-1;e.ui=null;}else this.show(e);
     }

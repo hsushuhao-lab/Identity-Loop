@@ -8,6 +8,11 @@ import {Box3,Vector3,Ray,Raycaster} from 'three';
 const DOWN=new Vector3(0,-1,0);
 
 /** Ground probe over the zone's walkable meshes. Returns the floor height or null. */
+/** How much higher than the floor one stands there: on a stage. Its box carries raised; he climbs it anywhere. */
+export function liftAt(colliders,x,z){
+  let lift=0;for(const box of colliders||[])if(box?.raised&&x>box.min.x-.1&&x<box.max.x+.1&&z>box.min.z-.1&&z<box.max.z+.1)lift=Math.max(lift,box.raised);
+  return lift;
+}
 export function makeGroundProbe(walkables=[],{stepLimit=.35}={}){
   const caster=new Raycaster(),origin=new Vector3(),bounds=[];
   for(const mesh of walkables){
@@ -124,7 +129,7 @@ export class StalkerNav{
     const y=this.floorY;
     this._body.min.set(x-radius,y+this.bodyMin,z-radius);
     this._body.max.set(x+radius,y+this.bodyMax,z+radius);
-    for(const box of this.colliders)if(box?.isBox3&&!box.isEmpty()&&!(this.opens&&box.yields)&&box.intersectsBox(this._body))return true;
+    for(const box of this.colliders)if(box?.isBox3&&!box.isEmpty()&&!box.raised&&!(this.opens&&box.yields)&&box.intersectsBox(this._body))return true;
     return false;
   }
 

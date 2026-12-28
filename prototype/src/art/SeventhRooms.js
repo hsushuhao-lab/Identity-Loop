@@ -51,7 +51,7 @@ export const bookLeaf=s=>{s.of('plain');s.box(.112,0,0,.220,.0016,.31,0xe2d9bd);
 /** Between the pantry and the bath: whoever has the night here lies down for a while. */
 export function restRoom(zone){
   addWing(zone,{id:'7f_rest',name:'照服員休息間',rect:[-14.2,-5,-8.11,-.11],shared:ALL,parent:'7f_day',through:[[-7.9,-12,6.9,0],[-13.9,.1,-8.1,9.9]],dado:DADO,casing:DOOR,floor:'floorWood',
-    openings:[{axis:'z',at:-8,center:-3.4,width:1.3},{axis:'x',at:0,center:-10.6,width:1.3,sign:{title:'照服員休息間',width:1.5}}],sign:{title:'休息間',width:1.4},point:[-9.5,1.7,-3.0],
+    openings:[{axis:'z',at:-8,center:-3.4,width:1.3}],sign:{title:'照服員休息間',width:1.6},point:[-9.5,1.7,-3.0],
     lamps:[{x:-11.2,z:-2.6,color:0xffdcae,power:14,reach:8}],borrow:['7f_corridor'],tubes:[[-11.2,-2.4,true]],tubeColor:0xffe9c4,
     furnish(w){
       for(const z of [-4.5,-.62])w.put('cot-duty',s=>K.cot(s,0x7a6a4c),-13.12,z);w.put('curtain-rest-7',s=>K.curtain(s,.9,2.0,0x9c8f74),-13.15,-3.86,0,loose);
@@ -116,6 +116,18 @@ export function corridorRooms(zone){
   room(709,1,false,(w,{x1})=>w.put('hanger-rail',hangerRail,x1+.02,8.6,H,{y:1.82,solid:false,name:'Seventh_Hangers'}));
   room(710,2,false,(w,{x1})=>w.put('wall-clock',wallClock,x1+.015,8.4,H,{y:1.86,solid:false,name:'Seventh_NewClock'}));
 }
+/** A roof along a wall, long by deep, so that one stays dry on the way: its back is the wall, at z 0, and it falls towards
+    +Z. Corrugated sheets on beams, a gutter, posts at the places given, a pipe down the last of them. */
+export const awning=(long,deep,posts,{high=2.98,fall=.26}={})=>s=>{
+  const tilt=Math.atan2(fall,deep),slope=Math.hypot(deep,fall),low=high-fall,mid=(high+low)/2,z=deep/2,steelwork=0x5c6a63;
+  s.of('paint');s.block(0,mid,z,long,.014,slope+.16,.002,0x74847b,tilt);for(let i=0;i<Math.round(long/.19);i++)s.block(-long/2+.095+i*.19,mid+.012,z,.075,.020,slope+.14,.006,i%7===3?0x66766d:0x7d8d84,tilt);
+  // Two sheets have been changed; one of them lets the light through.
+  s.of('metal');for(let i=0;i<Math.max(2,Math.round(long/1.25)+1);i++)s.block(-long/2+.04+i*(long-.08)/Math.max(1,Math.round(long/1.25)),mid-.050,z,.045,.075,slope,.006,steelwork,tilt);
+  s.box(0,high-.10,.03,long,.10,.05,steelwork);s.box(0,low-.115,deep-.06,long,.12,.07,steelwork);
+  s.of('paint');s.tube([[-long/2,low-.035,deep+.10],[long/2,low-.055,deep+.10]],.050,0x59655f,1);
+  for(const [i,x] of posts.entries()){s.of('metal');s.box(x,(low-.17)/2,deep-.06,.07,low-.17,.07,steelwork);s.box(x,.008,deep-.06,.17,.016,.17,iron);for(const e of [-1,1])s.tube([[x,low-.55,deep-.06],[x+e*.36,low-.17,deep-.06]],.014,steelwork,1);if(i===posts.length-1){s.of('paint');s.tube([[x+.09,low-.07,deep+.09],[x+.09,.10,deep+.02],[x+.09,.04,deep+.12]],.032,0x59655f,5);}}
+  s.of();
+};
 const MARKS=['連','簡','涂','盧','江','余','　'];
 /** What grows at the end of the terrace, x 14.6 to 31.2: seven plots, six of them with a name. */
 export function vegetableGarden(w){

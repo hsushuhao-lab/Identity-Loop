@@ -51,13 +51,19 @@ const plans=['first_campus_4f',FIVE,SEVEN].map(walls);for(const [i,j] of [[0,1],
 for(const id of [FIVE,SEVEN]){load(id);assert(![[bx0,-3],[bx0,-7],[bx1,-3],[bx1,-7],[0,bz0],[-3,0],[3,0]].every(([x,z])=>solidAt(x,z)),id+' still has the glass box with a corridor round it');}
 
 // ---- every room, everything in it ---------------------------------------------------------------------------
+const {HIDING_SPOTS}=await import('../src/art/HidingSpots.js');
+const {CARE_POST}=await import('../src/art/SeventhFloor.js');
 const wanted={[FIVE]:['board','chair','tag','schedule','check','vigil','rounds','visit'],[SEVEN]:['rules','night','gallery','stand']};let rooms=0,things=0;
-const NAMES={[FIVE]:['洗腎報到處','會談室','洗腎準備區','洗腎室','水處理室','洗腎備品室','加護病房','手術報到區','醫護專用通道','醫護更衣室','醫護休息區','術前等候區','恢復室','器材・被服室','器械準備室','潔淨走道','第一手術室','第二手術室','第三手術室'],[SEVEN]:['配膳室','照服員休息間','交誼廳','701 住房','702 住房','703 住房','704 住房','助浴間','浴室','露台花園','東側走廊','705 住房','706 住房','707 住房','708 住房','709 住房','710 住房','無障礙廁所','洗衣間','佛堂']};
+const NAMES={[FIVE]:['洗腎報到處','會談室','洗腎室','洗腎室','水處理室','洗腎備品室','加護病房','手術報到區','醫護專用通道','醫護更衣室','醫護休息區','術前等候區','恢復室','器材・被服室','器械準備室','潔淨走道','第一手術室','第二手術室','第三手術室'],[SEVEN]:['配膳室','照服員休息間','交誼廳','701 住房','702 住房','703 住房','704 住房','助浴間','浴室','露台花園','東側走廊','705 住房','706 住房','707 住房','708 住房','709 住房','710 住房','無障礙廁所','洗衣間','佛堂']};
 // Small rooms with one door. Everything else has to have another way out: somebody is being hunted here. A theatre has
 // one door as well, to the clean corridor, but room enough to go round the table.
-// The toilets have one door too, to the hall, because that was wished for; each of the five places in them can be shut.
-const ROUND=['第一手術室','第二手術室','第三手術室','無障礙廁所'];
-const ONE_DOOR=['水處理室','器械準備室','701 住房','702 住房','703 住房','704 住房','705 住房','706 住房','708 住房','709 住房','710 住房','會談室'];
+// The toilets have one door too, to the hall, because that was wished for; each of the five places in them can be shut. So
+// has the pantry, since it is no longer the way to the room where the staff rests: one goes round its table. And since no
+// bedroom opens on the terrace any more, that is left by the door of the hall only: there one runs in a circle, through the
+// laundry or the Buddhist hall, each of which has two doors on it; and in the corridor of the new rooms one can
+// hide on either side (both tested below).
+const ROUND=['第一手術室','第二手術室','第三手術室','無障礙廁所','配膳室','露台花園','洗衣間','佛堂','東側走廊'];
+const ONE_DOOR=['水處理室','器械準備室','701 住房','702 住房','703 住房','704 住房','705 住房','706 住房','707 住房','708 住房','709 住房','710 住房','照服員休息間'];
 for(const [zoneId,ids] of Object.entries(wanted)){
   const zone=load(zoneId),chairs=[],places=[],sleeping=[],pans=[];assert.deepEqual(zone.wingConflicts||[],[]);zone.zoneGroup.traverse(o=>{if(o.name==='Wing_TeaChair')chairs.push(o);if(/^(Wing_dialysis-chair|Upper_FifthChair)/.test(o.name))places.push(o);const at=o.getWorldPosition(new V());if(/^(Wing_care-bed|Upper_Bed_|Seventh_NewBed_)/.test(o.name))sleeping.push([at.x,at.z]);if(o.name==='Wing_toilet-pan')pans.push([at.x,at.z]);}); // before the furniture is drawn together
  assert.deepEqual(zone.wings.map(w=>w.name),NAMES[zoneId]);
@@ -69,8 +75,9 @@ for(const [zoneId,ids] of Object.entries(wanted)){
   const boxes=zone.colliders.filter(b=>b?.isBox3&&!b.isEmpty()&&b.min.y<1.7&&b.max.y>.36),near=(x,z,r)=>boxes.some(b=>Math.hypot(Math.max(b.min.x-x,0,x-b.max.x),Math.max(b.min.z-z,0,z-b.max.z))<r),has=(set,[x,,z])=>[-1,0,1].some(a=>[-1,0,1].some(b=>set.has(key(Math.round(x/s)+a,Math.round(z/s)+b))));
   {const t=.1,at=(x,z)=>Math.round(x/t)+','+Math.round(z/t),known=new Set([at(0,7.5)]),queue=[[0,7.5]];while(queue.length){const [x,z]=queue.pop();for(const [a,b] of [[t,0],[-t,0],[0,t],[0,-t]]){const k=at(x+a,z+b);if(known.has(k)||near(x+a,z+b,.58)||c.supportedHeight(x+a,z+b)===null)continue;known.add(k);queue.push([x+a,z+b]);}}
     for(const wing of zone.wings)assert(known.has(at(wing.point[0],wing.point[2])),`${wing.name}: the way there is narrower than 1.16 m`);}
-  // Shut any one doorway of the floor: who is locked in?
+  // Shut any one doorway of the floor: who is locked in? Where the floor simply goes on there is nothing to shut.
   for(const wing of zone.wings)for(const o of wing.openings){
+    if(o.free)continue;
     const along=o.axis==='x',shut=flood((x,z)=>Math.abs((along?z:x)-o.at)<.3&&Math.abs((along?x:z)-o.center)<o.width/2+.1||c.checkCollision(x,z));
     for(const w of zone.wings)if(!has(shut,w.point))assert(ONE_DOOR.includes(w.name)||ROUND.includes(w.name),`${w.name} has only the door of ${wing.name}`);
   }
@@ -116,10 +123,15 @@ for(const [zoneId,ids] of Object.entries(wanted)){
     const door=zone.electricDoor,[ex,ez]=[door?.root.position.x,door?.root.position.z],rec=wingOf('5f_recovery').rect,icu=wingOf('5f_icu').rect;assert(door&&ex>icu[2]-.2&&ex<rec[0]+.2&&ez>rec[1]&&ez<rec[3],'the electric door is not between recovery and intensive care');
     for(const id of ['5f_or1','5f_or2','5f_or3']){const [a,b,d,e]=wingOf(id).rect;assert((d-a)*(e-b)>60,id+' is too small');}
     const at=zone.wings.filter(w=>['5f_dialysis','5f_icu','5f_recovery','5f_scrub','5f_or1'].includes(w.id)).map(w=>w.rect).sort((a,b)=>a[0]-b[0]);for(let i=1;i<at.length;i++)assert(at[i-1][2]<=at[i][0]+.01,'two departments share their ground');
-    // Eight places in use and one kept ready.
-    assert.equal(places.length,9);
+    // One hall for the dialysis, from the desk to the water: no wall and no door across it, the scale in it, and twelve places,
+    // eight in use, one kept ready, three that are new. Between the desk and the room for a talk there is a door.
+    assert.equal(places.length,12);const [near5,far5]=[wingOf('5f_weigh'),wingOf('5f_dialysis')];assert(Math.abs(near5.rect[1]-far5.rect[3])<.01&&near5.name===far5.name);
+    for(let x=-13.9;x<=-7.4;x+=.2)for(const y of [.4,1.4,2.6,3.05]){const hit=new THREE.Raycaster(new V(x,y,-2.7),new V(0,0,-1),0,.7).intersectObject(zone.zoneGroup,true).find(h=>!/curtain|dialysis|lamp|tube|Light/i.test(h.object.name)&&h.object.material?.name!=='x'&&h.object.geometry.parameters?.width>.5);assert(!hit,`something stands across the hall at ${x.toFixed(1)}, ${y}: ${hit?.object.name}`);}
+    assert(near5.group.getObjectByName('Wing_scale')&&!zone.wings.some(w=>w.name.includes('準備區')));assert(way(['5f_reception','5f_talk']),'no door between the desk and the room for a talk');assert(zone.roomDoors['5f_reception_2'],'nothing to shut there');
     // The relatives wait in the hall itself, and the way of the beds through it stays free.
-    for(const name of ['Fifth_PictureShelf','Fifth_PlayCorner','Fifth_Steamer','Fifth_JacketChair']){const o=zone.zoneGroup.getObjectByName(name),p=o?.getWorldPosition(new V());assert(p&&hall(p.x,p.z),name+' is not in the hall of the relatives');}
+    for(const name of ['Fifth_PictureShelf','Fifth_PlayCorner','Fifth_Lunch','Fifth_JacketChair']){const o=zone.zoneGroup.getObjectByName(name),p=o?.getWorldPosition(new V());assert(p&&hall(p.x,p.z),name+' is not in the hall of the relatives');}
+    // There are many of them: rows of five and six, besides the sofas.
+    {let seats=0;zone.zoneGroup.traverse(o=>{if(o.name==='Fifth_Seats'){const p=o.getWorldPosition(new V());assert(hall(p.x,p.z));seats+=new B().setFromObject(o).getSize(new V()).x>3?6:5;}});assert(seats>=25,seats+' chairs in rows');assert(!zone.zoneGroup.getObjectByName('Fifth_Steamer'));}
     // Through every pane of the outer wall there is the night, however one stands before it, and none of it hangs in a room.
     const night=zone.zoneGroup.getObjectByName('WingNight'),panes=[];zone.zoneGroup.traverse(m=>{if(m.name==='WingPane'&&m.getWorldPosition(new V()).x>31.4)panes.push(m);});assert(night&&panes.length>=3,panes.length+' windows to the east');
     assert(new B().setFromObject(night).min.x>31.6,'the night hangs in a room');const sill=new V();
@@ -141,7 +153,20 @@ for(const [zoneId,ids] of Object.entries(wanted)){
     // Three equal parts in the north-east.
     const third=['7f_wc','7f_laundry','7f_quiet'].map(id=>{const r=room(id);return r[2]-r[0];});assert(Math.max(...third)-Math.min(...third)<.05,third.join());
     // The post stands in the middle, and from it one sees the lifts, the tables and both corridors.
-    const post=zone.zoneGroup.getObjectByName('Upper_NightLog').getWorldPosition(new V());assert(Math.abs(post.x)<3&&post.z>0&&post.z<3);
+    const post=zone.zoneGroup.getObjectByName('Upper_NightLog').getWorldPosition(new V());assert(Math.abs(post.x)<3&&post.z>-1.1&&post.z<3);
+    // It is a square: a counter on every side, as deep as it is wide or nearly, and one way in, from the lifts.
+    const {x:half,z1:top,z2:low,gap}=CARE_POST,mid=(top+low)/2,side=low-top;assert(side/(2*half)>.85&&side/(2*half)<1.18,'no square');const solidPost=(x,z)=>c.colliders.some(b=>b?.isBox3&&b.min.y<.6&&b.max.y>.9&&x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z);
+    for(let u=-half+.15;u<=half-.1;u+=.1){assert(solidPost(u,top+.14),'open to the north at '+u.toFixed(1));assert(Math.abs(u)<gap?!solidPost(u,low-.14):solidPost(u,low-.14)||Math.abs(Math.abs(u)-gap)<.08,'the side of the lifts at '+u.toFixed(1));}
+    for(let z=top+.15;z<=low-.1;z+=.1)for(const e of [-1,1])assert(solidPost(e*(half-.14),z),`open to the side at ${e}, ${z.toFixed(1)}`);assert(!c.checkCollision(0,low-.3)&&!c.checkCollision(0,mid),'one cannot go in');
+    // Nobody's bedroom opens on the terrace, and the staff's room does not open on the pantry.
+    const terrace=zone.wings.find(w=>w.id==='7f_terrace'),doorway=(a,b)=>zone.wings.some(w=>w.openings.some(o=>{const [x,z]=o.axis==='x'?[o.center,o.at]:[o.at,o.center],[p,q]=o.axis==='x'?[[x,z-.4],[x,z+.4]]:[[x-.4,z],[x+.4,z]],is=([u,v],r)=>u>r[0]-.05&&u<r[2]+.05&&v>r[1]-.05&&v<r[3]+.05;return is(p,a)&&is(q,b)||is(q,a)&&is(p,b);}));
+    for(const n of ['705','706','707'])assert(!doorway(room('7f_'+n),terrace.rect),n+' opens on the terrace');assert(!doorway(room('7f_rest'),zone.wings.find(w=>w.name==='配膳室').rect),'the pantry opens on the room beside it');
+    for(const id of ['7f_laundry','7f_quiet']){const doors=zone.wings.find(w=>w.id===id).openings;assert(doors.length===2&&Math.abs(doors[0].center-doors[1].center)>2.5&&doors.every(o=>o.at===-8.29),id+' is no way round');}
+    {const hide=(HIDING_SPOTS.first_campus_7f||[]).filter(h=>h.x>8.4);assert(hide.some(h=>h.z<4&&h.z>0)&&hide.some(h=>h.z>6.3),'nowhere to hide along the corridor of the new rooms');}
+    // Under a roof from the door of the hall to the laundry and to the Buddhist hall.
+    const dry=(x,z)=>new THREE.Raycaster(new V(x,1.7,z),new V(0,1,0),0,1.5).intersectObject(terrace.group,true).length>0,out=terrace.openings[0],path=[[out.at+.6,out.center],[out.at+.9,-6.7]];assert(!dry(20,-3)&&!dry(11,-3),'there is still sky over the garden');
+    for(const id of ['7f_laundry','7f_quiet'])for(const o of zone.wings.find(w=>w.id===id).openings)path.push([o.center,-6.7]);
+    for(let i=1;i<path.length;i++){const [a,b]=[path[i-1],path[i]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.25);for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;assert(dry(x,z),`rain at ${x.toFixed(1)}, ${z.toFixed(1)}`);assert(!c.checkCollision(x,z),`something stands under the roof at ${x.toFixed(1)}, ${z.toFixed(1)}`);}}
   }
 }
 

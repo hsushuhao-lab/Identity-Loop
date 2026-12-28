@@ -48,8 +48,14 @@ const stage=s=>{
   for(let i=0;i<5;i++)s.box(0,UP-.013,(i+.5)*FRONT/5,W+.06,.030,FRONT/5-.007,i%2?0x6f5238:0x7c5d40);for(let i=0;i<13;i++)s.box(0,UP-.013,-(i+.5)*DEEP/13,2*OPEN+.28,.030,DEEP/13-.007,[0x6a4d35,0x745639,0x63482f][i%3]);
   for(let i=0;i<12;i++)s.rounded(-W/2+(i+.5)*W/12,UP*.46,FRONT+.010,W/12-.09,UP-.22,.024,.006,0x5b4130);s.box(0,.045,FRONT+.010,W,.09,.030,0x2c211a);s.rounded(0,UP-.062,FRONT+.014,W+.06,.045,.036,.008,0x8a6a3c);
   // The lights along the edge look at the stage, their hoods at the hall.
-  for(let i=0;i<9;i++){const x=-4.72+i*1.18,dead=i%4===2;s.of('metal');s.shell(x,UP,FRONT-.17,[[.070,0],[.075,.09],[.045,.135],[-.01,.150],[0,.135],[.035,.115],[.055,.08],[.052,0]],.30,0x39423f);s.of(dead?'plain':'lamp');s.box(x,UP+.045,FRONT-.17,.22,.045,.03,dead?0x5b5648:0xf0c678);}
+  for(let i=0;i<9;i++){if(i===4)continue;const x=-4.72+i*1.18,dead=i%4===2;s.of('metal');s.shell(x,UP,FRONT-.17,[[.070,0],[.075,.09],[.045,.135],[-.01,.150],[0,.135],[.035,.115],[.055,.08],[.052,0]],.30,0x39423f);s.of(dead?'plain':'lamp');s.box(x,UP+.045,FRONT-.17,.22,.045,.03,dead?0x5b5648:0xf0c678);}
   s.of();
+};
+/** Three steps up to it and a rail on either side; one climbs towards -Z. deep: one tread. */
+const TREAD=.32,RISE=UP/4;
+const stageSteps=(w=1.5)=>s=>{
+  s.of('wood');for(let i=0;i<3;i++){const h=RISE*(3-i),z=(i+.5)*TREAD;s.box(0,h/2-.012,z,w,h-.024,TREAD-.004,0x3a2a20);s.box(0,h-.012,z+.012,w+.04,.026,TREAD+.02,[0x7c5d40,0x6f5238,0x7c5d40][i]);s.of('metal');s.box(0,h-.004,z+TREAD/2+.008,w+.02,.010,.022,0x9c8450);s.of('wood');}
+  for(const e of [-1,1]){s.of('metal');s.tube([[e*(w/2+.05),.02,2.9*TREAD],[e*(w/2+.05),.92,2.9*TREAD],[e*(w/2+.05),1.46,.10],[e*(w/2+.05),UP,.10]],.018,0x8a7440,1);s.box(e*(w/2+.05),.012,2.9*TREAD,.09,.024,.09,0x59645e);}s.of();
 };
 /** The edge of the opening: dark red, with two lines of gilt that has seen better days. */
 const arch=s=>{
@@ -111,6 +117,15 @@ const carpetRoll=s=>{s.of('cloth');s.cylinder(0,.19,0,.19,.19,2.3,0x5a2624,0,H,2
 const banner=()=>words(1600,150,c=>{c.fillStyle='#8d2f25';c.fillRect(0,0,1600,150);c.fillStyle='rgba(60,14,10,.35)';for(let i=0;i<14;i++)c.fillRect(i*118+20*sin(i*3),0,26+10*(i%3),150);c.strokeStyle='#b99a5a';c.lineWidth=5;c.strokeRect(9,9,1582,132);c.fillStyle='#ecd9a0';c.font='bold 88px serif';c.textAlign='center';c.fillText('青嶺醫療中心　評鑑說明會',800,107);});
 const couplet=text=>words(150,600,c=>{c.fillStyle='#7d2a22';c.fillRect(0,0,150,600);c.strokeStyle='#b99a5a';c.lineWidth=4;c.strokeRect(8,8,134,584);c.fillStyle='#ecd9a0';c.font='bold 104px serif';c.textAlign='center';[...text].forEach((k,i)=>c.fillText(k,75,122+i*142));});
 
+/** The boards of the stage and its steps are ground one stands on; nobody walks in below them. */
+function standOn(zone,w){
+  const flat=(x1,z1,x2,z2,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(x2-x1,z2-z1),new THREE.MeshBasicMaterial({visible:false}));m.rotation.x=-H;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Eighth_StageGround';m.updateWorldMatrix(true,false);w.group.add(m);zone.walkables.push(m);};
+  const e=OPEN+.15,f=OPEN+.25,back=HALL[1]+.03,front=WALL+FRONT;
+  flat(MID-e,back,MID+e,WALL,UP);flat(MID-f,WALL-.02,MID+f,front,UP);
+  for(let i=0;i<3;i++){const y=UP-RISE*(i+1);flat(MID-.75,front+i*TREAD-.01,MID+.75,front+(i+1)*TREAD,y);flat(MID+e+i*TREAD-.01,-17.8,MID+e+(i+1)*TREAD,-16.8,y);}
+  for(const [x1,z1,x2,z2] of [[MID-e,back,MID+e,WALL],[MID-f,WALL,MID+f,front]])w.solid((x1+x2)/2,(z1+z2)/2,x2-x1,z2-z1,.44).raised=UP;
+  for(const x of [-.80,.80])w.solid(MID+x,front+1.5*TREAD,.06,3*TREAD,.95);for(const z of [-17.85,-16.75])w.solid(MID+e+1.5*TREAD,z,3*TREAD,.06,.95);
+}
 const ROWS=9,ROW_Z=i=>-11.5+i*1.08;
 export function oldHall(zone){
   const [x1,z1,x2,z2]=HALL;
@@ -121,11 +136,13 @@ export function oldHall(zone){
     furnish(w){
       // The stage. Behind its wall: on the right a corner one can walk into, on the left scenery to the ceiling.
       w.wall(x1,WALL,MID+OPEN,WALL,{gap:[MID,2*OPEN],over:TOP,thick:.2,bare:true});w.wall(MID+OPEN,WALL,x2,WALL,{gap:[-7.86,1.25],thick:.2});
-      w.put('hall-stage',stage,MID,WALL);w.put('hall-arch',arch,MID,WALL+.10,0,over('Arch'));w.put('hall-velvet',velvet,MID,WALL-.36,0,over('Velvet'));w.put('hall-backdrop',backdrop,MID,z1+.22,0,over('Backdrop'));
+      w.put('hall-stage',stage,MID,WALL,0,{solid:false});standOn(zone,w);
+      w.put('stage-steps',stageSteps(),MID,WALL+FRONT,0,{solid:false,name:'Eighth_StageSteps'});w.put('stage-steps-10',stageSteps(1.0),MID+OPEN+.15,-17.3,H,{solid:false,name:'Eighth_StageSteps'});w.put('hall-arch',arch,MID,WALL+.10,0,over('Arch'));w.put('hall-velvet',velvet,MID,WALL-.36,0,over('Velvet'));w.put('hall-backdrop',backdrop,MID,z1+.22,0,over('Backdrop'));
       w.put('hall-screen',screen,MID,-17.35,0,over('Screen'));w.put('hall-panel',panelChairs,MID,-16.55,0,{y:UP,solid:false,name:'Eighth_PanelChairs'});w.put('lectern',K.lectern,MID-4.35,-13.86,0,{y:UP,solid:false});
       w.put('hall-flats',flats,-23.05,z1+.42,0,over('Flats'));w.solid(-23.16,-16.44,3.44,3.86,1.3);
       w.paper(banner(),7.6,.71,MID,4.195,WALL+.215,0);for(const [text,x] of [['視病猶親',-23.16],['守夜如晝',-9.42]])w.paper(couplet(text),.62,2.48,x,2.72,WALL+.108,0);
       w.put('hall-flag-green',flag(0x2f5c54),-22.35,-13.72);
+      for(let i=0;i<8;i++)w.solid(MID-3.5+i,-16.55,.46,.46,.9,UP);w.solid(MID-4.35,-13.86,.62,.5,1.15,UP);
       // Eighteen half rows. A few seats have stayed down.
       for(let i=0;i<ROWS;i++)for(const [k,x] of [-19.955,-11.995].entries()){const v=(i*2+k)%4;w.put('hall-seats-'+v,seats(11,v,[[2],[7,8],[],[4]][v]),x,ROW_Z(i),P);}
       w.put('hall-strips',strips,-19.955,ROW_Z(0),P,over('Strips'));w.put('hall-runner',runner,MID,-5.3,0,{solid:false,name:'Wing_Runner_floor'});
@@ -312,21 +329,25 @@ const scrapedFace=()=>printed(256,320,c=>{
   c.lineCap='round';for(let i=0;i<150;i++){const a=-.85+.35*sin(i*2.7),x=128+82*sin(i*1.31),y=160+116*cos(i*2.17),l=16+20*((i*7)%5)/4;c.strokeStyle=['rgba(214,200,170,.62)','rgba(52,36,26,.85)','rgba(168,148,116,.7)','rgba(34,22,16,.85)'][i%4];c.lineWidth=1.6+(i*3)%5;c.beginPath();c.moveTo(x-l*cos(a),y-l*sin(a));c.lineTo(x+l*cos(a),y+l*sin(a));c.stroke();}
   for(const e of [-1,1]){const h=c.createRadialGradient(128+e*46,128,2,128+e*46,128,26);h?.addColorStop?.(0,'rgba(24,16,12,.92)');h?.addColorStop?.(1,'rgba(40,28,20,0)');c.fillStyle=h||'rgba(30,20,16,.6)';c.fillRect(128+e*46-26,102,52,52);}
 });
-/** The eighth, on the edge of the stage: a white coat whose plate is blank. He is brought when he is wanted first. */
-function eighthOne(parent,x,y,z){
+/** The eighth, on the stage: he watches the screen, his back to the seats. Whoever goes up and round him is looked at by
+    a face that has been scraped away; the plate on his white coat is blank. His model is brought when he is wanted. */
+function eighthOne(zone,parent,x,y,z){
   const root=new THREE.Group();root.name='Moment_film-eighth';root.position.set(x,y,z);root.userData.moves=true;root.visible=false;parent.add(root);const rig=buildEquipmentAttendant(root);let person=null,last=0;
+  const body=new THREE.Box3(new THREE.Vector3(x-.24,y,z-.22),new THREE.Vector3(x+.24,y+1.75,z+.22));
   const patch=back=>{
     const m=new THREE.Mesh(new THREE.SphereGeometry(1,26,20,H-1.12,2.24,.46,2.18),new THREE.MeshStandardMaterial({map:scrapedFace(),transparent:true,roughness:.9,emissive:0xffffff,emissiveIntensity:.05}));m.material.emissiveMap=m.material.map;
     m.name='Eighth_ScrapedFace';m.scale.set(.079,.112,.106);m.position.set(0,.018,back*.022);if(back<0)m.rotation.y=P;m.raycast=()=>{};m.renderOrder=2;return m;
   };
   rig.head.add(patch(-1));root.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});
-  return {root,
-    /** facing: 0 with his back to the seats, 1 towards them. Once he has turned, his head follows whoever is there. */
-    show(on,facing,t,eye){
-      root.visible=on;if(!on){last=t;root.rotation.y=0;rig.head.rotation.set(0,0,0);return;}
+  // The figure looks along its own -Z, and that is where the screen is.
+  const before=eye=>!!eye&&eye.y>y+1.4&&eye.z<z-.30&&Math.hypot(eye.x-x,eye.z-z)<3.2;
+  return {root,before,
+    show(on,t,eye){
+      root.visible=on;const i=zone.colliders.indexOf(body);if(on&&i<0)zone.colliders.push(body);if(!on&&i>=0)zone.colliders.splice(i,1);
+      if(!on){last=t;rig.head.rotation.set(0,0,0);return;}
       person??=dressAs(root,rig,'person-second',{glow:.26,onReady:model=>model.getObjectByName('Head')?.add(patch(1))});
-      root.rotation.y=P*facing;const p=root.getWorldPosition(new THREE.Vector3()),wide=eye?Math.atan2(p.x-eye.x,p.z-eye.z)-root.rotation.y:0,turn=Math.atan2(sin(wide),cos(wide));
-      rig.head.rotation.set(facing>.98?-.10:0,facing>.98?Math.max(-.8,min(.8,turn)):0,0);person.wear(Math.max(0,t-last),{lids:0});last=t;
+      const dt=Math.max(0,Math.min(.1,t-last)),want=before(eye)?Math.max(-1.05,min(1.05,Math.atan2(x-eye.x,z-eye.z))):0;last=t;
+      rig.head.rotation.y+=(want-rig.head.rotation.y)*min(1,dt*2.6);rig.head.rotation.x=.06*(1-min(1,abs(rig.head.rotation.y)*2));person.wear(dt,{lids:0});
     }};
 }
 let shaft;
@@ -377,17 +398,24 @@ export const eighthMoments=({piece,glow,lit,ramp,swell},S)=>({
     const machine=w.group.getObjectByName('Eighth_Projector');
     if(machine){
       const wheels=[[.098,1.62,.24],[.098,1.34,-.42]].map(p=>piece(machine,'film-reel',reel,...p)),eye=[MID,1.16,-1.25-.28],shine=lightShaft(eye,[MID,2.42,-17.34],4.05,2.30);for(const q of wheels)q.rotation.y=H;w.group.add(shine);
-      const pictures=[true,false].map(k=>glow(w.group,'film-'+(k?'eight':'seven'),640,368,film(k),4.06,2.33,MID,2.42,-17.338)),eighth=eighthOne(w.group,MID+.10,UP,-14.05);
+      const pictures=[true,false].map(k=>glow(w.group,'film-'+(k?'eight':'seven'),640,368,film(k),4.06,2.33,MID,2.42,-17.338)),eighth=eighthOne(m.zone,w.group,MID+.10,UP,-14.95);
       const flicker=t=>.90+.10*sin(t*43)*sin(t*29+1);
       const run=(t,long)=>{wheels.forEach((q,i)=>{q.rotation.z=t<=0||t>=long?0:(i?1.7:2.3)*t;});};
       const light=(on,t,eight)=>{shine.visible=on>.01;shine.material.opacity=on*flicker(t);lit(pictures[0],eight?on*flicker(t):0);lit(pictures[1],eight?0:on*flicker(t));};
-      m.add(machine,{id:'HALL_PROJECTOR',label:'碰一下放映機',long:14.5,hold:8,when:4.4,say:['又放了一遍。八個人走向開刀房，最後一個回頭看我。','這次片子裡只有七個人。第八個站在台上，面對著我。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,11.5);},
-        play:(t,n)=>{const again=n%2===0&&n>0;run(t,14.5);light(swell(t,.5,1.0,12.4,13.6),t,!again);eighth.show(again&&t>2.4&&t<13.2,ramp(t,2.8,4.4),t,m.eye);}});
-      // Nobody has touched it: it starts as soon as somebody is in the hall. First there are eight in the film. Then
-      // there are seven, and the last one stands on the stage, turns round, and looks for whoever is watching.
-      m.event(w,{id:'HALL_FILM',with:'HALL_PROJECTOR',long:30,hold:20,when:3.6,again:60,say:['放映機自己轉起來。八個人走向開刀房，最後一個回頭看我。'],later:[[15.4,'片子裡剩下七個人。第八個站在台上，臉被刮掉了。']],
-        sound:(s,p)=>{const at=machine.getWorldPosition(new THREE.Vector3());S.clickSound(s,at);S.motorSound(s,at,27);},
-        play:t=>{const eight=t<10.4;run(t,30);light(swell(t,.5,1.1,28,29.4)*(1-swell(t,10.0,10.35,10.6,11.0)),t,eight);eighth.show(t>10.45&&t<29.2,ramp(t,12.4,15.0),t,m.eye);}});
+      m.add(machine,{id:'HALL_PROJECTOR',label:'碰一下放映機',long:14.5,hold:8,when:4.4,say:['又放了一遍。八個人走向開刀房，最後一個回頭看我。','這次片子裡只有七個人。第八個站在台上，背對著我。'],sound:(s,p)=>{S.clickSound(s,p);S.motorSound(s,p,11.5);},
+        play:(t,n)=>{const again=n%2===0&&n>0;run(t,14.5);light(swell(t,.5,1.0,12.4,13.6),t,!again);eighth.show(again&&t>2.4&&t<13.2,t,m.eye);}});
+      // Nobody has touched it: it starts as soon as somebody is in the hall. First there are eight in the film. Then there
+      // are seven, and the last one stands on the stage and looks at the screen. There is time to go up to him; when his
+      // face has been seen the light goes out.
+      m.event(w,{id:'HALL_FILM',with:'HALL_PROJECTOR',long:90,hold:20,when:3.6,again:60,say:['放映機自己轉起來。八個人走向開刀房，最後一個回頭看我。'],later:[[12.2,'片子裡剩下七個人。第八個站在台上，面對著布幕。']],
+        sound:(s,p)=>{const at=machine.getWorldPosition(new THREE.Vector3());S.clickSound(s,at);S.motorSound(s,at,40);},
+        begin(){this.seen=0;this.met=0;},
+        watch(e,eye,dt){
+          if(e.t<11.5||e.t>86)return;
+          if(!e.met){e.seen=eighth.before(eye)?(e.seen||0)+dt:0;if(e.seen>1.1){e.met=e.t;m.speak(e,'我走到他前面。他轉過頭來，臉被刮掉了。');}}
+          else if(e.t>e.met+7.5){e.t=87.2;e.met=1e9;}
+        },
+        play:t=>{const eight=t<10.4;run(t,90);light(swell(t,.5,1.1,87.4,89.2)*(1-swell(t,10.0,10.35,10.6,11.0)),t,eight);eighth.show(t>10.45&&t<88.6,t,m.eye);}});
     }
     const table=w.group.getObjectByName('Eighth_Dresser');
     if(table){

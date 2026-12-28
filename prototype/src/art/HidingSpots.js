@@ -73,7 +73,9 @@ export const HIDING_SPOTS=Object.freeze({
     {id:'r7_duty_locker',kind:'locker',x:-9.62,z:9.55,yaw:Math.PI,wing:true},
     {id:'r7_702_wardrobe',...cupboard('衣櫃','wood'),x:-5.6,z:-17.13,yaw:Math.PI},
     {id:'r7_704_wardrobe',...cupboard('空衣櫃','wood'),x:5.0,z:-12.53,yaw:Math.PI},
-    {id:'r7_new_wardrobe',...cupboard('新衣櫃','wood'),x:31.08,z:9.0,yaw:-Math.PI/2}
+    {id:'r7_new_wardrobe',...cupboard('新衣櫃','wood'),x:31.08,z:9.0,yaw:-Math.PI/2},
+    // The corridor of the new rooms has one way out: somewhere to hide on either side of it.
+    {id:'r7_707_wardrobe',...cupboard('新衣櫃','wood'),x:30.62,z:.43,yaw:0,wing:true}
   ],
   second_campus_5f:[
     {id:'5f_locker',kind:'locker',x:64.42,z:8.25,yaw:Math.PI/2},

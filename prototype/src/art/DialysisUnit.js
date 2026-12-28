@@ -1,5 +1,6 @@
 // DialysisUnit.js - the west of the fifth floor. Left of the lifts one says one's name (5f_reception) or is told something
-// sitting down (5f_talk); behind the reception stand the scales (5f_weigh), then the hall with its nine places in two rows
+// sitting down (5f_talk), with a door between the two; behind the reception begins the hall with its twelve places in two
+// rows: by the door the scales and three places nobody has had yet (5f_weigh), further in the nine of the old hall
 // (5f_dialysis), eight in use and one kept ready, from where a glass door leads to intensive care. North of the hall what
 // it lives from: the water (5f_water) and the stores (5f_spare). The pieces for those who wait are made here as well; where
 // they stand is in FamilyHall.js. The walls stand already (world/zones/FirstCampusUpper.js).
@@ -63,9 +64,17 @@ export const teaCounter=w=>s=>{
   const t=-w/2+1.32;s.of('metal');s.lathe(t,.90,-.03,[[.16,0],[.165,.02],[.165,.42],[.15,.47],[.06,.50],[.02,.53]],0xa9b1ab,undefined,26);for(const e of [-.06,.06]){s.cylinder(t+e,1.0,.15,.012,.012,.06,brass,H);s.of('plain');s.cylinder(t+e,1.03,.17,.018,.018,.02,e<0?0x8d3b30:0x2f4c6b);s.of('metal');}s.rounded(t,.905,.18,.26,.014,.14,.005,0x6d7871);
   for(let i=0;i<6;i++)mug(s,-w/2+1.72+(i%3)*.12,.90,-.10+Math.floor(i/3)*.13,[0x7a4d3f,0x9a9a88,0x5b6d64][i%3]);s.of('metal');for(let i=0;i<3;i++){s.cylinder(-w/2+2.16+i*.14,.98,-.14,.055,.055,.16,[0x7a4238,0x4d6a5a,0x9a854a][i],0,0,16);s.cylinder(-w/2+2.16+i*.14,1.066,-.14,.057,.057,.018,brass,0,0,16);}s.of();
 };
-/** For lunch boxes, a drawer of steam. Its door is a piece of its own. */
-export const steamer=s=>{s.of('metal');s.box(0,.22,-.19,.56,.44,.02,chrome);for(const e of [-1,1])s.box(e*.27,.22,0,.02,.44,.40,chrome);for(const y of [.01,.43])s.box(0,y,0,.56,.02,.40,chrome);s.box(0,.22,-.01,.52,.008,.36,steel);s.of('plain');s.box(0,.22,-.178,.52,.40,.004,0x2b3230);s.of('metal');s.rounded(-.02,.262,.01,.24,.07,.17,.018,0xb9bfb8);s.box(-.02,.300,.01,.25,.008,.18,0xa9b1ab);s.of('plain');s.box(-.02,.3055,.03,.13,.002,.09,cream,0,.12);s.of('wood');for(const z of [-.05,-.03])s.box(.20,.232,z,.012,.010,.22,0xc9a26a);s.of('rubber');s.cylinder(.22,.455,.10,.03,.03,.03,rubber);s.of();};
-export const steamerDoor=s=>{s.of('metal');s.rounded(-.27,0,0,.54,.42,.018,.006,0xa9b1ab);s.box(-.46,0,.035,.018,.24,.018,chrome);for(const y of [-.10,.10])s.box(-.46,y,.020,.014,.014,.030,chrome);s.of('plain');s.box(-.22,.06,.0105,.22,.10,.002,0x16211e);s.box(-.22,-.10,.0105,.16,.05,.002,cream);s.of();};
+/** Somebody's lunch: a tin box on the cloth it was tied up in, a note leaning on it, chopsticks for two. The lid is a piece
+    of its own. */
+export const lunch=s=>{
+  s.of('cloth');s.box(0,.003,0,.44,.004,.40,0x5b6d86);for(const [x,z,a] of [[-.17,.15,.5],[.18,.14,-.6],[-.18,-.15,-.5],[.17,-.16,.6]])s.block(x,.010,z,.13,.012,.09,.005,0x6d7f98,0,a);
+  s.of('metal');s.rounded(0,.040,0,.24,.068,.165,.016,0xb9bfb8);s.of('plain');s.box(0,.0745,0,.212,.002,.138,0xe6e2d2);s.box(.055,.0765,.0,.085,.006,.12,0x7a8a4a);s.box(.055,.081,-.03,.07,.006,.05,0xa8703a);s.oval(-.05,.077,.0,.012,.006,.012,0xa03a30);
+  s.box(-.02,.075,-.118,.15,.105,.003,cream,-.18);for(let i=0;i<4;i++)s.box(-.03+.006*(i%2),.105-i*.020,-.1155+.0036*i,.10-.02*(i%2),.004,.002,0x59503f,-.18);
+  s.of('wood');for(const z of [.115,.128,.150,.163])s.box(.02,.012,z,.21,.007,.007,z<.14?0xc9a26a:0x8a4639,0,.04);s.of();
+};
+export const lunchLid=s=>{s.of('metal');s.rounded(0,.006,0,.248,.014,.173,.007,0xc3c9c2);s.box(0,.014,0,.16,.002,.10,0xa9b1ab);s.of();};
+/** n chairs on one rail, for a hall in which one waits long. */
+export const rowSeat=n=>seat(n,n%2?0x6f6a4a:0x5b6d64);
 /** Picture books with their fronts to the room; one lies open on the lowest board. */
 export const pictureShelf=s=>{
   const C=[0x8a4639,0x47606a,0x9a854a,0x566d5c,0x7d6a86,0xa07850];s.of('wood');for(const x of [-.74,.74])s.box(x,.60,0,.03,1.20,.34,0x84673f);s.box(0,.60,-.155,1.46,1.16,.012,walnut);
@@ -121,56 +130,61 @@ function station(w,i,x,z,yaw){
 // ---- where one is received, and where one is told ------------------------------------------------------------------
 const CARE=[-14.2,-14.3,-6.2,-3.1],FRONT=[-14.1,-3.1,-7,2];
 export function dialysisUnit(zone){
-  addWing(zone,{id:'5f_reception',name:'洗腎報到處',rect:[-13.89,2.11,-8.11,5.69],shared:['north','east','south'],through:[[-8.2,.2,4,10],FRONT],dado:OCHRE,casing:CASING,
-    openings:[{axis:'z',at:-8,center:4.2,width:1.4,kind:'glass'}],sign:{title:'洗腎室　報到',width:1.5},point:[-9.9,1.7,4.2],
+  addWing(zone,{id:'5f_reception',name:'洗腎報到處',rect:[-13.89,2.11,-8.11,5.69],shared:['north','east','south'],through:[[-8.2,.2,4,10],FRONT,[-13.9,5.9,-8.1,9.9]],dado:OCHRE,casing:CASING,
+    openings:[{axis:'z',at:-8,center:4.2,width:1.4,kind:'glass'},{axis:'x',at:5.8,center:-11.55,width:1.1,kind:'wood',shut:true,sign:{title:'會談室',width:1.2}}],sign:{title:'洗腎室　報到',width:1.5},point:[-9.9,1.7,4.2],
     lamps:[{x:-10.4,z:4.0,color:0xe9e2c8,power:12,reach:8}],borrow:['5f_prep'],tubes:[[-11.2,3.9]],
     furnish(w){
       w.put('reception-22',reception(2.2),-11.75,3.28,H);w.put('chair',K.chair,-12.65,3.2,H,loose);w.put('file-shelf',s=>K.bookcase(s,2.4,false,23),-13.68,3.95,H);
       w.put('reception-sign',s=>{s.of('metal');for(const x of [-.55,.55])s.box(x,.42,0,.02,.72,.02,steel);s.of('wood');s.rounded(0,.0,0,1.5,.34,.06,.012,walnut);s.of();},-11.45,3.28,H,{y:2.42,solid:false});
       const name=words(640,130,c=>{c.fillStyle='#6a552c';c.fillRect(0,0,640,130);c.fillStyle='#f0e6c6';c.font='bold 74px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('報　到',320,68);c.textAlign='left';});w.paper(name,1.42,.28,-11.415,2.42,3.28,H);w.paper(name,1.42,.28,-11.485,2.42,3.28,-H);
       w.put('row-family-4',seat(4,OCHRE),-9.6,5.36,P);w.put('magazines',magazines,-12.95,5.50,P);w.put('plant-tall-r1',K.plantTall('snake',7),-8.42,2.45);
-      w.paper(words(520,700,c=>{aged(c,520,700,'#dcd5bb');c.fillStyle='#6a552c';c.fillRect(0,0,520,92);c.fillStyle='#efe6cb';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText('洗腎時段',260,62);c.textAlign='left';[['一、三、五','早　午　夜'],['二、四、六','早　午'],['夜班','17:00 – 21:00']].forEach(([a,b],i)=>{const y=126+i*112;c.fillStyle=i%2?'#cfc7aa':'#e3dcc4';c.fillRect(28,y,464,96);c.fillStyle='#3a3a30';c.font='bold 34px sans-serif';c.fillText(a,48,y+60);c.font='32px sans-serif';c.fillText(b,250,y+60);});c.fillStyle='#8d3b30';c.font='bold 32px sans-serif';c.fillText('下機後請等家屬來接。',48,520);c.font='26px serif';c.fillStyle='#5d5846';c.fillText('沒有人來的，請先到一樓大廳等。',48,570);}),.62,.835,-11.5,1.62,5.675,P);
+      w.paper(words(520,700,c=>{aged(c,520,700,'#dcd5bb');c.fillStyle='#6a552c';c.fillRect(0,0,520,92);c.fillStyle='#efe6cb';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText('洗腎時段',260,62);c.textAlign='left';[['一、三、五','早　午　夜'],['二、四、六','早　午'],['夜班','17:00 – 21:00']].forEach(([a,b],i)=>{const y=126+i*112;c.fillStyle=i%2?'#cfc7aa':'#e3dcc4';c.fillRect(28,y,464,96);c.fillStyle='#3a3a30';c.font='bold 34px sans-serif';c.fillText(a,48,y+60);c.font='32px sans-serif';c.fillText(b,250,y+60);});c.fillStyle='#8d3b30';c.font='bold 32px sans-serif';c.fillText('下機後請等家屬來接。',48,520);c.font='26px serif';c.fillStyle='#5d5846';c.fillText('沒有人來的，請先到一樓大廳等。',48,570);}),.62,.835,-9.6,1.72,5.675,P);
       w.paper(...plate('5',.46,.30,'#3a1f12'),-11.0,2.44,2.128,0,{name:'Fifth_CallLamp'});overDoor(w,'洗腎室',-9.6,2.11,0);
       w.put('line-ochre-r',s=>{s.of('paint');s.box(.75,.004,0,1.6,.003,.12,0xb58f3c);s.box(0,.004,-1.0,.12,.003,2.1,0xb58f3c);s.of();},-9.6,4.2,0,{solid:false,name:'Upper_Lines_floor'});
     }});
-  addWing(zone,{id:'5f_talk',name:'會談室',rect:[-13.89,5.91,-8.11,9.89],shared:['north','east'],through:[-8.2,.2,4,10],dado:0x5a5346,casing:0x4c3f34,floor:'floorWood',
+  addWing(zone,{id:'5f_talk',name:'會談室',rect:[-13.89,5.91,-8.11,9.89],shared:['north','east'],through:[[-8.2,.2,4,10],[-13.9,2.1,-8.1,5.7],[-12,-4,-8,2]],dado:0x5a5346,casing:0x4c3f34,floor:'floorWood',
     openings:[{axis:'z',at:-8,center:7.8,width:1.3}],sign:{title:'會談室',width:1.4},point:[-9.4,1.7,7.8],
     lamps:[{x:-11.2,z:7.9,y:2.3,color:0xffdcae,power:11,reach:6}],borrow:['5f_recovery'],
     furnish(w){
-      w.put('talk-table',talkTable,-11.45,7.85);for(const [x,z,yaw] of [[-12.95,7.75,H],[-11.65,9.35,P],[-10.55,6.6,-.45]])w.put('armchair-talk',s=>K.armchair(s,0x5b5a45),x,z,yaw);w.put('chair',K.chair,-10.3,9.1,-2.4,loose);
-      w.put('low-cabinet',s=>{s.of('wood');s.rounded(0,.40,0,1.5,.74,.40,.012,0x6b4c35);for(const x of [-.37,.37]){s.rounded(x,.40,.204,.70,.64,.012,.006,0x7d5b40);s.of('metal');s.box(x*.16,.44,.215,.02,.10,.016,brass);s.of('wood');}s.of();},-12.55,6.13);w.put('lamp-desk',K.lampDesk,-13.05,6.13,0,{y:.775,solid:false});
+      w.put('talk-table',talkTable,-11.45,7.85);for(const [x,z,yaw] of [[-12.95,7.75,H],[-11.65,9.35,P],[-10.05,6.7,-.55]])w.put('armchair-talk',s=>K.armchair(s,0x5b5a45),x,z,yaw);w.put('chair',K.chair,-10.3,9.1,-2.4,loose);
+      w.put('low-cabinet',s=>{s.of('wood');s.rounded(0,.40,0,1.5,.74,.40,.012,0x6b4c35);for(const x of [-.37,.37]){s.rounded(x,.40,.204,.70,.64,.012,.006,0x7d5b40);s.of('metal');s.box(x*.16,.44,.215,.02,.10,.016,brass);s.of('wood');}s.of();},-13.02,6.13);w.put('lamp-desk',K.lampDesk,-13.45,6.13,0,{y:.775,solid:false});
       w.put('plant-tall-t',K.plantTall('snake',3),-13.55,9.5);w.put('tissue-box',tissueBox,-11.36,8.06,.3,{y:.60,solid:false,name:'Fifth_Tissues'});
       w.paper(board('會談室','講病情之前，\n先核對病人的姓名。','#4c3f34'),.74,.35,-13.875,1.72,6.75,H);
       w.paper(words(400,300,c=>{const g=c.createLinearGradient(0,0,0,300);g?.addColorStop?.(0,'#8fa3a0');g?.addColorStop?.(1,'#5d7468');c.fillStyle=g||'#7f9488';c.fillRect(0,0,400,300);c.fillStyle='#4c6156';c.beginPath();c.moveTo(0,190);c.lineTo(120,120);c.lineTo(210,180);c.lineTo(300,110);c.lineTo(400,170);c.lineTo(400,300);c.lineTo(0,300);c.fill();c.fillStyle='#a9b7a6';c.fillRect(0,230,400,70);}),.96,.70,-11.65,1.66,9.875,P);w.put('frame-talk',s=>{s.of('wood');for(const e of [-1,1]){s.box(e*.505,0,.01,.05,.80,.04,walnut);s.box(0,e*.375,.01,1.06,.05,.04,walnut);}s.of();},-11.65,9.885,P,{y:1.66,solid:false});
     }});
-  // ---- first the scale, chair and all, then the locker, then through --------------------------------------------------
-  addWing(zone,{id:'5f_weigh',name:'洗腎準備區',rect:[-14.1,-3,-7.11,1.89],shared:ALL,through:[CARE,[-13.9,2.1,-8.1,5.7]],parent:'5f_reception',dado:OCHRE,casing:CASING,
-    openings:[{axis:'x',at:2,center:-9.6,width:1.4}],point:[-9.7,1.7,-.6],
-    lamps:[{x:-10.4,z:-.6,color:0xe6dcc0,power:12,reach:8}],borrow:['5f_or3'],tubes:[[-9.8,-.6,true],[-12.6,-.6,true]],
+  // ---- one hall. What lies next to the door is a room of its own only for the lamps: the scale, chair and all, the locker,
+  // the basin, and three of the twelve places --------------------------------------------------------------------------------
+  addWing(zone,{id:'5f_weigh',name:'洗腎室',rect:[-14.1,-3,-7.11,1.89],shared:ALL,free:['north'],through:[CARE,[-13.9,2.1,-8.1,5.7],[-6.1,-15,-2,-10]],parent:'5f_reception',dado:OCHRE,casing:CASING,
+    openings:[{axis:'x',at:2,center:-9.6,width:1.4},{axis:'x',at:-3,center:-10.6,width:6.98}],point:[-9.7,1.7,.6],
+    lamps:[{x:-10.4,z:-.6,color:0xe6dcc0,power:12,reach:8}],borrow:['5f_or3'],tubes:[[-9.8,-.6,true],[-12.4,-.6,true]],
     furnish(w){
-      w.put('scale',s=>{s.of('metal');s.rounded(0,.045,0,.62,.09,.62,.02,0x59645d);s.of('rubber');s.box(0,.093,0,.54,.008,.54,0x23292a);s.of('metal');s.box(0,.72,-.30,.05,1.30,.05,0xa9b1ab);s.rounded(0,1.40,-.28,.36,.36,.08,.02,0x3b4744);s.of('plain');s.cylinder(0,1.41,-.236,.145,.145,.006,0xd2d1c5,H,0,28);for(let i=0;i<16;i++){const a=(i/16*1.6-.8)*P;s.box(Math.sin(a)*.122,1.41+Math.cos(a)*.122,-.2325,.004,i%4?.012:.026,.002,0x2b3230,-a);}s.of();},-13.66,-1.75,H);
-      w.put('ramp-scale',rampScale,-12.0,-.45);w.put('height-scale',heightScale,-13.35,-2.7,0);w.put('basin',basin,-12.0,1.62,P);w.put('bins',bins,-13.1,1.62,P);
-      w.put('low-seat',s=>{s.of('wood');s.rounded(0,.42,0,1.5,.05,.36,.012,0x76543b);for(const x of [-.6,.6])s.box(x,.20,0,.06,.40,.30,0x4a3528);s.of();},-13.86,.35,H);for(const z of [-2.3,-.92])w.put('small-lockers',I.smallLockers,-7.36,z,-H);
-      w.paper(written(520,360,(c,W,Y)=>{aged(c,W,Y,'#d8cda8');pen(c,'體重　上機前／下機後',W/2,48,30,'#3a2f22',{align:'center'});for(let i=0;i<8;i++){const y=92+i*32;pen(c,String(i+1),30,y,22,'#5a4a36');for(let k=0;k<6;k++)pen(c,i===4?'21':String(48+(i*7+k)%19),96+k*70,y,20,i===4?'#8d3b30':'#26332d');}}),.78,.54,-14.085,1.62,-.65,H);
-      w.paper(board('上機以前','量體重，連輪椅一起量。\n再說一次自己的名字。','#6a552c'),.86,.41,-12.05,1.86,-2.985,0);
-      w.put('line-ochre-w',s=>{s.of('paint');s.box(.2,.004,1.05,.12,.003,1.7,0xb58f3c);s.box(0,.004,.2,.52,.003,.12,0xb58f3c);s.box(-.2,.004,-1.35,.12,.003,3.2,0xb58f3c);s.of();},-9.8,0,0,{solid:false,name:'Upper_Lines_floor'});
+      w.put('scale',s=>{s.of('metal');s.rounded(0,.045,0,.62,.09,.62,.02,0x59645d);s.of('rubber');s.box(0,.093,0,.54,.008,.54,0x23292a);s.of('metal');s.box(0,.72,-.30,.05,1.30,.05,0xa9b1ab);s.rounded(0,1.40,-.28,.36,.36,.08,.02,0x3b4744);s.of('plain');s.cylinder(0,1.41,-.236,.145,.145,.006,0xd2d1c5,H,0,28);for(let i=0;i<16;i++){const a=(i/16*1.6-.8)*P;s.box(Math.sin(a)*.122,1.41+Math.cos(a)*.122,-.2325,.004,i%4?.012:.026,.002,0x2b3230,-a);}s.of();},-13.70,1.0,H);
+      w.put('ramp-scale',rampScale,-12.05,.98);w.put('height-scale',heightScale,-13.72,-.42,H);w.put('basin',basin,-10.95,1.62,P);w.put('bins',bins,-13.72,1.66,P);
+      w.put('small-lockers',I.smallLockers,-8.36,1.65,P);
+      w.paper(written(520,360,(c,W,Y)=>{aged(c,W,Y,'#d8cda8');pen(c,'體重　上機前／下機後',W/2,48,30,'#3a2f22',{align:'center'});for(let i=0;i<8;i++){const y=92+i*32;pen(c,String(i+1),30,y,22,'#5a4a36');for(let k=0;k<6;k++)pen(c,i===4?'21':String(48+(i*7+k)%19),96+k*70,y,20,i===4?'#8d3b30':'#26332d');}}),.78,.54,-14.085,1.66,.02,H);
+      w.paper(board('上機以前','量體重，連輪椅一起量。\n再說一次自己的名字。','#6a552c'),.86,.41,-12.75,1.80,1.875,P);
+      // Ten to twelve: put up in summer, for the ones who are to come after the inspection.
+      station(w,9,-14.1,-1.85,H);station(w,10,-7.11,-2.25,-H);station(w,11,-7.11,-.15,-H);
+      w.put('curtain-bay',s=>K.curtain(s,.42,1.9,0x9c9a80),-13.1,-1.15,0,loose);w.put('curtain-bay',s=>K.curtain(s,.42,1.9,0x9c9a80),-8.1,-.85,P,loose);w.put('curtain-bay',s=>K.curtain(s,.42,1.9,0x9c9a80),-13.1,-3.35,0,loose);
+      w.put('loop-door-west',waterLoop(2.2,[.35],.8),-14.1,-2.5,H,{...loose,name:'WingLining'});w.put('loop-door-east',waterLoop(3.6,[-.35,1.75],1.5),-7.11,-.9,-H,{...loose,name:'WingLining'});
+      w.put('line-ochre-w',s=>{s.of('paint');s.box(.2,.004,-.55,.12,.003,4.9,0xb58f3c);s.box(-.62,.004,.98,1.55,.003,.12,0xb58f3c);s.of();},-9.8,0,0,{solid:false,name:'Upper_Lines_floor'});
     }});
   // ---- the hall ------------------------------------------------------------------------------------------------------
-  addWing(zone,{id:'5f_dialysis',name:'洗腎室',rect:[-14.1,-14.2,-6.31,-3.22],shared:ALL,through:[FRONT,[-6.1,-15,-2,-10]],parent:'5f_weigh',dado:OCHRE,casing:CASING,
-    openings:[{axis:'x',at:-3.11,center:-10,width:2,kind:'glass'},{axis:'z',at:-6.2,center:-12.9,width:1.6,kind:'glass',sign:{title:'洗腎室',width:1.5}}],sign:{title:'洗腎室',width:1.5},point:[-9.2,1.7,-4.6],
+  addWing(zone,{id:'5f_dialysis',name:'洗腎室',rect:[-14.1,-14.2,-6.31,-2.995],shared:ALL,free:['south'],through:[FRONT,[-6.1,-15,-2,-10],[-13.9,2.1,-8.1,5.7]],parent:'5f_weigh',dado:OCHRE,casing:CASING,
+    openings:[{axis:'z',at:-6.2,center:-12.9,width:1.6,kind:'glass'}],sign:{title:'洗腎室',width:1.5},point:[-9.2,1.7,-4.6],
     lamps:[{x:-10.2,z:-10.8,color:0xd6e6e2,power:15,reach:9.5},{x:-10.2,z:-5.8,color:0xe2e4d2,power:14,reach:9.5}],
-    tubes:[[-11.4,-5.2],[-11.4,-9.2],[-11.4,-12.6],[-8.6,-5.2],[-8.6,-9.2]],cells:[[-14.3,-14.3,-10.5,-3.1],[-10.5,-14.3,-6.2,-3.1]],
+    tubes:[[-11.4,-5.2],[-11.4,-9.2],[-11.4,-12.6],[-8.6,-5.2],[-8.6,-9.2]],cells:[[-14.3,-14.3,-10.5,-3],[-10.5,-14.3,-6.2,-3]],
     furnish(w){
       // One to five along the west, the small one nearest to the way in; six to eight over against them, and one kept ready.
       const west=[-12.85,-10.65,-8.45,-6.25,-4.05],east=[-4.55,-6.7,-8.85,-11.0];
       west.forEach((z,i)=>station(w,i,-14.1,z,H));east.forEach((z,i)=>station(w,i+5,-6.31,z,-H));
       for(const z of west.slice(0,4))w.put('curtain-bay',s=>K.curtain(s,.42,1.9,0x9c9a80),-13.1,z+.70,0,loose);for(const z of east.slice(0,3))w.put('curtain-bay',s=>K.curtain(s,.42,1.9,0x9c9a80),-7.3,z-.70,P,loose);
       w.put('loop-west',waterLoop(10.1,[4.85,2.65,.45,-1.75,-3.95],-4.75),-14.1,-9.0,H,{...loose,name:'WingLining'});w.put('loop-east',waterLoop(7.2,[3.35,1.2,-.95,-3.1],-3.4),-6.31,-6.9,-H,{...loose,name:'WingLining'});
-      // The board of the night, and the desk under it: from there one sees all nine.
+      // The board of the night, and the desk under it: from there one sees all of them.
       w.put('desk-nurse',s=>K.desk(s,1.4),-9.8,-13.8);w.put('desk-set',K.deskSet,-9.8,-13.8,0,{y:.775,solid:false});w.put('chair',K.chair,-10.05,-13.05,P,loose);w.put('register',I.register,-9.35,-13.75,0,{y:.775,solid:false});
       w.paper(whiteboard('洗腎室　一、三、五　夜班',[['1','林○○　✓'],['2','高○○　✓'],['3','吳○○　✓'],['4','蔡○○　✓'],['5','小朋友（爸爸在院內）　✓　20:00 下機','late'],['6','鄭○○　✓'],['7','王○○　✓'],['8','何○○　✓']],'#6a552c'),1.55,.96,-9.8,1.72,-14.185,0,{name:'Upper_DialysisBoard',data:read('board')});
-      w.put('steel-table-14',s=>K.steelTable(s,1.4,.66),-10.2,-8.75,H);w.put('jug-row',I.jugs,-10.2,-8.75,H,{y:.885,solid:false});w.put('trolley-dressing',dressing,-10.2,-6.55,H);w.put('trolley-dressing-2',s=>K.trolley(s,OCHRE),-10.3,-10.85,.2);w.put('bins',bins,-11.75,-3.45,P);
-      w.paper(board('下機以後','壓好傷口，再量一次體重。\n家屬在電梯廳，請先叫一聲。','#6a552c'),.86,.41,-8.05,1.80,-3.235,P);overDoor(w,'加護病房',-6.31,-12.9,-H);overDoor(w,'洗腎報到',-10,-3.22,P);
+      w.put('steel-table-14',s=>K.steelTable(s,1.4,.66),-10.2,-8.75,H);w.put('jug-row',I.jugs,-10.2,-8.75,H,{y:.885,solid:false});w.put('trolley-dressing',dressing,-10.2,-6.55,H);w.put('trolley-dressing-2',s=>K.trolley(s,OCHRE),-10.3,-10.85,.2);
+      w.paper(board('下機以後','壓好傷口，再量一次體重。\n家屬在電梯廳，請先叫一聲。','#6a552c'),.86,.41,-6.325,1.80,-3.72,-H);overDoor(w,'加護病房',-6.31,-12.9,-H);
       w.put('line-ochre-h',s=>{s.of('paint');s.box(0,.004,-.85,.12,.003,1.7,0xb58f3c);s.box(.62,.004,-1.7,1.3,.003,.12,0x4a86a6);s.box(1.27,.004,-5.7,.12,.003,8.0,0x4a86a6);s.box(2.45,.004,-9.66,2.45,.003,.12,0x4a86a6);s.of();},-10,-3.22,0,{solid:false,name:'Upper_Lines_floor'});
     }});
   // ---- what it lives from ----------------------------------------------------------------------------------------------

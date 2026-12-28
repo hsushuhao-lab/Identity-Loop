@@ -8,6 +8,7 @@ const context=new Proxy({},{get:(o,k)=>k==='measureText'?t=>({width:t.length*20}
 globalThis.document??={querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){},createElement:()=>({getContext:()=>context,style:{}})};
 const say=console.log;console.log=console.info=console.warn=console.error=()=>{};
 const {WorldRouter}=await import('../src/world/WorldRouter.js'),{FPSController}=await import('../src/player/FPSController.js'),{useFixture}=await import('../src/art/Fixtures.js'),{tendRooms}=await import('../src/art/RoomLife.js'),{showWings}=await import('../src/world/shared/FloorWings.js');
+const {StalkerNav,liftAt,makeGroundProbe}=await import('../src/art/StalkerNav.js');
 const ROOMS={
   first_campus_1f:['1f_shop','1f_kitchen','1f_prayer','1f_musalla','1f_records','1f_depot','1f_play','1f_clinics','1f_clinics_east'],first_campus_2f:['2f_radiology','2f_film','2f_ultrasound','2f_clinics','2f_dental','2f_duty','2f_drugs','2f_critical'],first_campus_3f:['3f_library','3f_reading','3f_classroom'],
   first_campus_4f:['4f_pantry','4f_therapy','4f_pt','4f_ot','4f_speech'],first_campus_8f:['8f_history','8f_auditorium','8f_garden','8f_glasshouse','8f_passage'],
@@ -15,7 +16,7 @@ const ROOMS={
   second_campus_2f:['s2_lab','s2_lounge','s2_dorm','s2_tapes','s2_cold'],second_campus_5f:['s5_dayroom','s5_meals'],phantom_6f:['6f_mirror'],b1_dispatch_hub:['b1_mortuary','b1_garage'],b2_archive:['b2_boiler'],ward_service_annex:['annex_water']
 };
 // Things that stand outside the added rooms.
-const ELSEWHERE={first_campus_5f:['MOMENT_PLAY_CRAYON','MOMENT_LOUNGE_STEAMER','MOMENT_LOUNGE_BOOK'],second_campus_2f:['MOMENT_SMOKING_FAN'],first_campus_1f:['CHECKUP_SCALE','CHECKUP_EYES'],second_campus_1f:['MOMENT_HALL_PARCEL']};
+const ELSEWHERE={first_campus_5f:['MOMENT_PLAY_CRAYON','MOMENT_LOUNGE_LUNCH','MOMENT_LOUNGE_BOOK'],second_campus_2f:['MOMENT_SMOKING_FAN'],first_campus_1f:['CHECKUP_SCALE','CHECKUP_EYES'],second_campus_1f:['MOMENT_HALL_PARCEL']};
 const only=process.argv[2]?.split(','),V=THREE.Vector3,B=THREE.Box3;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),controller=new FPSController(camera,{addEventListener(){}},[],[],[]),router=new WorldRouter(scene,camera,controller);
 const pose=root=>{const list=new Map();root.traverse(o=>{if(/^Life_|^RoomLife/.test(o.name))return;if(!o.visible){list.set(o,[0]);return;}list.set(o,[1,...o.position.toArray(),...[o.rotation.x,o.rotation.y,o.rotation.z].flatMap(a=>[Math.sin(a),Math.cos(a)]),...o.scale.toArray(),o.visible?1:0,o.visible&&o.name.startsWith('Moment_')&&o.material?.transparent?o.material.opacity:1]);});return list;};
@@ -121,12 +122,24 @@ if(!only||only.includes('second_campus_1f')||only.includes('first_campus_8f')){
   if(!only||only.includes('first_campus_8f')){
     const {zone,m,e,lines,state,run,inside}=enter('first_campus_8f','8f_auditorium','EVENT_HALL_FILM',[-11,1.7,2]),one=zone.zoneGroup.getObjectByName('Moment_film-eighth'),p=new V();
     assert(!one.visible);assert.equal(m.use('MOMENT_HALL_PROJECTOR',{}),'','the machine is running already');run(state(inside),8);assert(!one.visible,'first he is in the film');assert(zone.zoneGroup.getObjectByName('Moment_film-eight').visible);
-    run(state(inside),10);one.getWorldPosition(p);assert(one.visible&&p.y>.5,'then he is on the stage');assert(!zone.zoneGroup.getObjectByName('Moment_film-eight').visible&&zone.zoneGroup.getObjectByName('Moment_film-seven').visible);
-    // The figure looks along its own -Z: whoever sits in the hall sees his front, from every seat.
-    const front=new V(0,0,-1).transformDirection(one.matrixWorld),head=one.getObjectByName('Attendant_Head');for(const [x,z] of [[-20,-11],[-12,-11],[-16,-2],[-11,2]]){const way=new V(x-p.x,0,z-p.z).normalize();assert(front.dot(way)>.5,`he turns his front to the seat at ${x}, ${z}`);}
-    zone.zoneGroup.updateMatrixWorld(true);const look=new V(0,0,-1).transformDirection(head.matrixWorld),way=inside.clone().sub(p).setY(0).normalize();assert(look.setY(0).normalize().dot(way)>.97,'and his face to whoever is there');
-    assert(one.getObjectByName('Eighth_ScrapedFace'));run(state(inside),14);assert(e.t<0&&!one.visible,'when the light goes out he is gone');assert.equal(lines.length,2);
-    const press=m.list.get('MOMENT_HALL_PROJECTOR');m.use(press.id,{});run(state(inside),16);m.use(press.id,{});run(state(inside),8);one.getWorldPosition(p);assert(one.visible&&new V(0,0,-1).transformDirection(one.matrixWorld).z>.9,'pressed twice he comes again, his front to the seats');
+    run(state(inside),10);one.getWorldPosition(p);assert(one.visible&&p.y>.5,'then he is on the stage');assert(!zone.zoneGroup.getObjectByName('Moment_film-eight').visible&&zone.zoneGroup.getObjectByName('Moment_film-seven').visible);assert.equal(lines.length,2);
+    // The figure looks along its own -Z: from every seat one sees his back, he looks at the screen.
+    const front=()=>new V(0,0,-1).transformDirection(one.matrixWorld),head=one.getObjectByName('Attendant_Head');zone.zoneGroup.updateMatrixWorld(true);
+    for(const [x,z] of [[-20,-11],[-12,-11],[-16,-2],[-11,2]]){const way=new V(x-p.x,0,z-p.z).normalize();assert(front().dot(way)<-.5,`he turns his back to the seat at ${x}, ${z}`);}
+    // Up the steps in the middle of the aisle, round him, and down again behind the scenes: on foot, as a player goes.
+    const go=(x,z,seconds=12)=>{for(let t=0;t<seconds;t+=1/30){const dx=x-controller.position.x,dz=z-controller.position.z,d=Math.hypot(dx,dz);if(d<.07)return;const k=Math.min(d,2.6/30)/d;controller.moveWithCollision(dx*k,dz*k);m.update(1/30,state(controller.position));}const c=controller.position;throw Error(`stuck at ${c.x.toFixed(2)}, ${c.y.toFixed(2)}, ${c.z.toFixed(2)} on the way to ${x}, ${z}`);};
+    controller.teleport(-15.975,1.7,-10,0);go(-15.975,-11.9);assert(Math.abs(controller.position.y-1.7)<1e-6);go(-15.975,-13.7);assert(Math.abs(controller.position.y-2.32)<.01,'on the boards one stands higher');
+    assert(controller.checkCollision(p.x,p.z),'one does not walk through him');go(-14.9,-14.4);go(-14.9,-15.95);assert(e.t<80&&one.visible);go(-15.87,-15.98);
+    const eye=controller.position;for(let k=0;k<70;k++)m.update(1/30,state(eye));zone.zoneGroup.updateMatrixWorld(true);const look=new V(0,0,-1).transformDirection(head.matrixWorld),way=new V(eye.x-p.x,0,eye.z-p.z).normalize();
+    assert(look.setY(0).normalize().dot(way)>.9&&front().dot(way)>.9,'there one sees his face');assert.equal(lines.at(-1),'我走到他前面。他轉過頭來，臉被刮掉了。');assert(one.getObjectByName('Eighth_ScrapedFace'));
+    run(state(eye),12);assert(e.t<0&&!one.visible,'and then the light goes out, and he is gone');assert(!controller.checkCollision(p.x,p.z));assert.equal(lines.length,3);
+    go(-11.2,-15.9);go(-10.75,-17.3);go(-9.1,-17.3);assert(Math.abs(controller.position.y-1.7)<1e-6);go(-8.7,-15.4);go(-7.9,-14.9);go(-7.9,-13.2);
+    // From the hall itself nobody gets onto it but by the steps, and he who hunts does.
+    const nav=new StalkerNav({colliders:zone.colliders,groundAt:makeGroundProbe(zone.walkables),floorY:0,opens:true});for(const [x,z] of [[-20,-13],[-12,-13],[-17.5,-13]]){controller.teleport(x,1.7,z+.6,0);for(let k=0;k<40;k++)controller.moveWithCollision(0,-.08);assert(Math.abs(controller.position.y-1.7)<1e-6&&controller.position.z>-13.1,'the edge of the stage is too high at '+x);}
+    assert(nav.canStand(-15.2,-15.6)&&nav.findPath?.({x:-16,z:-9},{x:-15.2,z:-15.6})?.length,'nobody is safe up there');assert.equal(liftAt(zone.colliders,-15.2,-15.6),.62);assert.equal(liftAt(zone.colliders,-16,-9),0);
+    // Whoever does not go up is given time; it ends by itself.
+    run(state(new V(-30,1.7,20)),70,.25);const before=lines.length;run(state(inside),70);assert(e.t>60&&one.visible);run(state(inside),25);assert(e.t<0&&!one.visible);assert.equal(lines.length,before+2);
+    const press=m.list.get('MOMENT_HALL_PROJECTOR');m.use(press.id,{});run(state(inside),16);m.use(press.id,{});run(state(inside),8);assert(one.visible&&front().z<-.9,'pressed twice he stands there again');
   }
 }
 say(`PASS ${rooms} rooms answer, ${moments} moments of at most ${longest} s end where they began, ${thread} of them about the night of 409, ${events} begin by themselves`);process.exit(0);

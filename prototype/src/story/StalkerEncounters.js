@@ -1,6 +1,6 @@
 import {preloadPeople} from '../art/PeopleSkin.js';
 import {StalkerBrain,STALKER_TUNING,STALKER_RUN_SPEED,stalkerStride,buildKnifeStalker} from '../art/KnifeStalker.js';
-import {StalkerNav,makeGroundProbe} from '../art/StalkerNav.js';
+import {StalkerNav,makeGroundProbe,liftAt} from '../art/StalkerNav.js';
 import {CaughtView} from '../art/CaughtView.js';
 import {installHidingSpots} from '../art/HidingSpots.js';
 import {hallOccupied,occupyHall} from '../art/HallEncounter.js';
@@ -226,6 +226,8 @@ export class StalkerEncounters{
   // -------------------------------------------------------------------------
   // Floor
 
+  /** On a stage he stands higher than in the hall. */
+  lift(x,z){return liftAt(this.zone?.colliders,x,z);}
   attach(zone,zoneId){
     this.zone=zone||null;this.zoneId=zoneId||null;
     try{this.props.install(this.zone,this.zoneId);}catch(error){console.warn('[stalker] slips unavailable',error);}
@@ -493,7 +495,7 @@ export class StalkerEncounters{
   placeFigure(dt,mode,speed=this.brain?.speed||0,strike=0){
     const f=this.figure,b=this.brain;
     if(!f||!b)return;
-    f.root.position.set(b.position.x,this.floorY,b.position.z);
+    f.root.position.set(b.position.x,this.floorY+this.lift(b.position.x,b.position.z),b.position.z);
     f.root.rotation.y=b.heading;
     const p=this.controller.position;
     const gaze=wrap(Math.atan2(b.position.x-p.x,b.position.z-p.z)-b.heading);
@@ -737,7 +739,7 @@ export class StalkerEncounters{
     // One blow runs into the next, each a little sooner than the one before.
     let n=0;while(n<T.blows.length&&t>=T.blows[n])n++;
     const from=n?T.blows[n-1]:0,to=T.blows[n]??from+.4;
-    this.figure.root.position.set(at.x,this.floorY,at.z);this.figure.root.rotation.y=at.heading;
+    this.figure.root.position.set(at.x,this.floorY+this.lift(at.x,at.z),at.z);this.figure.root.rotation.y=at.heading;
     this.figure.pose(dt,{speed:0,mode:'strike',gaze:0,near:keep,strike:.25+.75*Math.min(1,(t-from)/(to-from))});
     if(n>cut.struck){cut.struck=n;this.audio.slash();if(!calm)c.triggerCameraJolt?.(.030+.004*n);}
     // The red only ever comes up. Never a strobe.
@@ -836,7 +838,7 @@ export class StalkerEncounters{
         const dx=b.position.x-c.position.x,dz=b.position.z-c.position.z,gap=Math.hypot(dx,dz)||1e-3;
         // He was closer while he held the knife over it: he steps back for the swing.
         cut.from??=Math.min(gap,1.25);const s=Math.min(1,t/.24),keep=cut.from+(1.25-cut.from)*s*s*(3-2*s);
-        if(gap<1.25)this.figure.root.position.set(c.position.x+dx/gap*keep,this.floorY,c.position.z+dz/gap*keep);
+        if(gap<1.25){const x=c.position.x+dx/gap*keep,z=c.position.z+dz/gap*keep;this.figure.root.position.set(x,this.floorY+this.lift(x,z),z);}
       }
       if(!cut.slashed&&t>=T.cutStrike){
         cut.slashed=true;
@@ -874,7 +876,7 @@ export class StalkerEncounters{
     if(cut.off){
       const b=this.brain,off=cut.off;off.x+=off.side*1.5*dt;
       b.position.x=off.x;b.position.z=off.z;b.heading=off.side>0?-Math.PI/2:Math.PI/2;
-      this.figure.root.position.set(off.x,this.floorY,off.z);this.figure.root.rotation.y=b.heading;
+      this.figure.root.position.set(off.x,this.floorY+this.lift(off.x,off.z),off.z);this.figure.root.rotation.y=b.heading;
       this.figure.pose(dt,{speed:1.5,mode:'stand',gaze:0,strike:0,near:Infinity,since:null});
     }
     if(!cut.woke&&t>=T.wakeHold+T.wakeFade*.45){
