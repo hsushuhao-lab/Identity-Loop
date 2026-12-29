@@ -24,7 +24,8 @@ for(const [id,v] of Object.entries(CREW_VOICES)){
 const EMPTY={
   '5f_weigh':'three places nobody has had yet','5f_staffway':'a way through','7f_corridor':'a way through','6f_mirror':'the sixth floor is as it always was',
   '7f_701':'the four whose names are missing','7f_702':'the four whose names are missing','7f_703':'the four whose names are missing','7f_704':'the four whose names are missing',
-  '7f_bath':'one bathes alone','7f_shower':'one bathes alone','7f_wc':'one is alone there','7f_707':'made up for the inspection, nobody found for it'
+  '7f_bath':'one bathes alone','7f_shower':'one bathes alone','7f_wc':'one is alone there','7f_707':'made up for the inspection, nobody found for it',
+  '1f_prayer':'nobody is to be in a prayer room','1f_musalla':'nobody is to be in a prayer room'
 };
 const c=new FPSController(new THREE.PerspectiveCamera(),{addEventListener(){}},[],[],[]),router=new WorldRouter(new THREE.Scene(),c.camera,c),free=(x,z)=>!c.checkCollision(x,z)&&c.supportedHeight(x,z)!==null;
 let people=0,sleeping=0,spoken=0,nearest=9;const bad=[];
@@ -45,6 +46,8 @@ for(const [zoneId,plan] of Object.entries(CREW)){
   zone.zoneGroup.updateMatrixWorld(true);const at=[],p=new V();
   zone.zoneGroup.traverse(o=>{if(/^(NightWitness_|NightFolk_|Patient|Crew_(?!Field|Chair|Blanket)|Sleeper_|Annie)/.test(o.name)&&o.visible){o.getWorldPosition(p);at.push([p.x,p.z]);}});
   for(const w of zone.wings||[]){if(w.outside)continue;const [a,b,e,d]=w.rect;if(!EMPTY[w.id]&&!at.some(([x,z])=>x>=a-.05&&x<=e+.05&&z>=b-.05&&z<=d+.05)&&!(zone.folk||[]).some(f=>f.actor.position.x>=a&&f.actor.position.x<=e&&f.actor.position.z>=b&&f.actor.position.z<=d))(bad.lonely??=[]).push(`${zoneId} ${w.id} ${w.name}`);}
+  // The two prayer rooms are empty, and nobody is put there later either.
+  for(const w of zone.wings||[])if(/^1f_(prayer|musalla)$/.test(w.id)){const [a,b,e,d]=w.rect;for(const [x,z] of at)if(x>a&&x<e&&z>b&&z<d)bad.push('somebody is in '+w.id);}
   // Speaking to them: three places from which the reticle finds them, or two for whoever lies or sits in a corner.
   const mouths=zone.interactables.filter(o=>/^CrewVoice_/.test(o.name||'')&&o.userData.interactable);
   for(const hit of mouths){

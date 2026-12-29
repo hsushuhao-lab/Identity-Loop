@@ -303,31 +303,15 @@ export class FilmKit{
     const holder=new THREE.Group();holder.position.set(...at);group.add(holder);holder.add(hold.root);
     return {root:hold.root,head:hold.head,holder};
   }
-  /** The first-line doctor's own face, from the shoulders up. */
-  face(color=0x87988e){
-    const shell=new THREE.Group(),someone=this.person(shell,['er','','',color],[0,0,0],0,{film:false});
-    const head=someone.head;head.removeFromParent();head.position.set(0,0,0);head.rotation.set(0,0,0);
-    return head;
-  }
   bed(group,at=[0,0,0],turn=0){return asset(group,'hospitalBed',at,[1,1,1],turn)||solid(group,this.m.bedSheet,[at[0],.55,at[2]],[.95,.2,2]);}
-  /** The man in 409-A on his back, head towards -z unless turned. Four straps with their buckles. */
+  /** The man in 409-A on his back, head towards -z unless turned. Four straps with their buckles. head.rotation.z turns his face. */
   lying(group,at,{strapped=true,turn=Math.PI}={}){
     const patient=new THREE.Group();patient.name='Patient409A';patient.position.set(...at);patient.rotation.y=turn;group.add(patient);
-    const skin=new THREE.MeshStandardMaterial({color:0xb58a70,roughness:.8});
-    addBedsidePatient(patient,skin,1,new THREE.MeshStandardMaterial({color:0xe9e5d3,roughness:.4}));
-    // The folded blanket is there before the first picture. It does not jump into place while someone looks.
-    patient.children[0].onBeforeRender();
-    // Everyone else in the hospital's beds has a face already. This one is his.
-    for(const part of ['_Face','_Neck']){const mesh=patient.getObjectByName(patient.name+part);if(mesh&&part==='_Face')mesh.visible=false;}
-    for(const mesh of patient.children)if(mesh.geometry?.type==='SphereGeometry')mesh.visible=false;
-    const head=this.face();head.rotation.order='YXZ';
-    const pillow=new THREE.Group();pillow.position.set(0,.03,.62);pillow.rotation.x=Math.PI/2;pillow.add(head);patient.add(pillow);
-    // Hands of his own, on the blanket where they can be seen: under the straps nobody has mittens.
-    for(const part of ['UpperArm','Forearm','Hand'])for(const side of [-1,1]){const old=patient.getObjectByName(`${patient.name}_${part}_${side}`);if(old)old.visible=false;}
-    const old=patient.getObjectByName(patient.name+'_Wristband');if(old)old.visible=false;
+    // His own face under the same blanket as everybody's; only the arms are the ones that the films can move.
+    addBedsidePatient(patient,null,1,null,{arms:[],now:true});const {face:head}=patient.userData.lying;
     const arms={};
     for(const side of [-1,1]){
-      const arm=arms[side]=this.own(patient,{side,bare:true,upper:true,band:side===1,sleeve:0x9fb9ac});
+      const arm=arms[side]=this.own(patient,{side,bare:true,upper:true,band:side===1,sleeve:0x8ba396});
       arm.hang([side*.185,.015,.235],[side*.293,-.074,-.215],[side*-.10,-1,.04],[side,.12,0]);arm.hand.set('rest','claw',.25);
     }
     const leather=new THREE.MeshStandardMaterial({color:0x4b3626,roughness:.86}),steel=new THREE.MeshStandardMaterial({color:0xc9cdc8,metalness:.6,roughness:.3,emissive:0x30342f,emissiveIntensity:.4});
@@ -340,7 +324,7 @@ export class FilmKit{
       const pin=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.042,8),steel);pin.rotation.z=Math.PI/2;pin.position.copy(buckle.position);strap.add(pin);
       straps.push({strap,over,tail,buckle,pin,open:0});
     }
-    return {patient,skin,straps,head,arms};
+    return {patient,straps,head,arms};
   }
   pen(group,at,turn=[0,0,0],ink=0x8f1f1c){
     const pen=new THREE.Group();pen.position.set(...at);pen.rotation.set(...turn);group.add(pen);

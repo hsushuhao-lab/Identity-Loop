@@ -79,7 +79,7 @@ export function buildPatientizationScene({name='不詳男'}={}){
   kit.bed(ward,[-.35,0,.1],Math.PI);
   const lying=kit.lying(ward,[-.35,.74,.1],{turn:0});
   // The hand in the strap is his own; the hands that pull it tight are not.
-  lying.arms[-1].root.visible=false;{const neck=lying.patient.getObjectByName(lying.patient.name+'_Neck');if(neck)neck.visible=false;}
+  lying.arms[-1].root.visible=false;
   const bound=kit.own(ward,{side:-1,bare:true,upper:true}),pull=kit.own(ward,{side:1,sleeve:TEAL,tail:.4}),press=kit.own(ward,{side:-1,sleeve:TEAL,tail:.4}),strap=lying.straps[0];
   kit.shot('strap',ward,[-.3,1.16,.42],[-.4,1.08,.26],[-.64,.66,-.12],{light:{at:[.5,2.4,.7],look:[-.6,.7,-.1],power:7.5,angle:.6,fill:.4}});
   kit.shot('shut',ward,[-.36,1.12,.82],[-.36,1.1,.76],[.2,1.02,-2.4],{light:{at:[.9,2.5,-.9],look:[.4,1,-2.3],power:5,color:0xb8c6b4,fill:.5,ambient:.28}});

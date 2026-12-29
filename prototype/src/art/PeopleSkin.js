@@ -5,6 +5,7 @@
 // Until the model has come, or if it never does, the figure itself is what the player sees.
 import * as THREE from 'three';
 import {attachRemaster,preloadRemaster,takeRemaster} from './RemasterAsset.js';
+import {GRIP} from './HumanHand.js';
 
 const {clamp,damp,lerp}=THREE.MathUtils,V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
 /** The figure looks along -Z and the models along +Z: half a turn between them. */
@@ -24,7 +25,8 @@ export function bonesOf(model){
 /**
  * Returns wear(dt, state): turns the model's bones after the figure's joints. Both must already share a root.
  * reach: hands go exactly where the figure's hands are. state: {jaw, lids, brow, cover, hands};
- * a hand may have {wrist, hand: {pose}, twist}.
+ * a hand may have {wrist, hand: {pose}, twist, hold}. hold {at, q}: the wrist goes there and is turned so, whatever the arm of the
+ * figure does, in metres from the feet of the figure; gripAt() below says where a wrist has to be to hold a handle.
  */
 export function wearer(model,rig,root,{reach=false}={}){
   const {bone,rest,thigh,calf,ankle,...arms}=bonesOf(model),s=root.scale;let {upper,fore}=arms;
@@ -79,10 +81,11 @@ export function wearer(model,rig,root,{reach=false}={}){
       const n=SIDE[i],arm=bone['Arm'+n],elbow=bone['Elbow'+n],wrist=bone['Wrist'+n],hand=hands?.[i]?.wrist||rig.elbows[i].children.find(c=>c.isGroup);
       // twist: how the hand is turned about the forearm. 0 the back of it forward, 1 the thumb forward, 2 the palm forward or, with the arm bent, up.
       const turned=hands?.[i]?.twist,k=i?-1:1,turn=turned===undefined?twist[i]:turnA.setFromAxisAngle(UP,k*turned*Math.PI/2),part=turned===undefined?half[i]:turnB.setFromAxisAngle(UP,k*turned*.62);
-      if(reach){
+      const hold=hands?.[i]?.hold;
+      if(reach||hold){
         limbQ.copy(torsoQ).multiply(rig.arms[i].quaternion);at.copy(rig.arms[i].position).applyQuaternion(torsoQ).add(torsoP);
         at.add(way.copy(rig.elbows[i].position).applyQuaternion(limbQ));turnV(eye,at);limbQ.multiply(rig.elbows[i].quaternion);at.add(way.copy(hand.position).applyQuaternion(limbQ));
-        footQ.copy(limbQ).multiply(hand.quaternion);turnQ(world,footQ).multiply(turn);turnV(side,at);side.z+=rest.Hips.p.z+rest.LegL.p.z;eye.z+=rest.Hips.p.z+rest.LegL.p.z;
+        footQ.copy(limbQ).multiply(hand.quaternion);if(hold){footQ.copy(hold.q);at.copy(hold.at);}turnQ(world,footQ).multiply(turn);turnV(side,at);side.z+=rest.Hips.p.z+rest.LegL.p.z;eye.z+=rest.Hips.p.z+rest.LegL.p.z;
         side.addScaledVector(way.set(0,1,0).applyQuaternion(world),-.004);
         at.copy(rest['Arm'+n].p).applyQuaternion(spineQ).add(spineP);
         // The shoulder gives a little towards what is just out of reach.
@@ -104,7 +107,13 @@ export function wearer(model,rig,root,{reach=false}={}){
         a.quaternion.setFromEuler(e.set(p?p[0]*.92:.13+.05*k+loose,0,p?sg*p[3]*.7:0));b.quaternion.setFromEuler(e.set(p?p[1]*.88:.36+.05*k+loose,0,0));c.quaternion.setFromEuler(e.set(p?p[2]*.88:.22+.04*k,0,0));
       }
       const t=pose?.thumb,sg=i?1:-1;
-      bone['Thumb'+n].quaternion.setFromEuler(e.set(t?t[0]*.55:.10,t?sg*t[0]*.75:sg*.1,t?-sg*t[3]*.6:0));bone['Thumb'+n+'b'].quaternion.setFromEuler(e.set(t?t[1]*.5:.12,0,t?sg*t[1]*.45:0));bone['Thumb'+n+'c'].quaternion.setFromEuler(e.set(t?t[2]*.5:.1,0,t?sg*t[2]*.45:0));
+      // wrap: a thumb that closes over what the fingers have hold of, turned at its root and bent at both joints.
+      if(pose?.wrap){
+        const [x,y,z,f,g]=pose.wrap,over=wrapAxis.set(-.778,-sg*.185,-sg*.60).normalize();
+        bone['Thumb'+n].quaternion.setFromEuler(e.set(x,sg*y,sg*z));bone['Thumb'+n+'b'].quaternion.setFromAxisAngle(over,f);bone['Thumb'+n+'c'].quaternion.setFromAxisAngle(over,g);
+      }else{
+        bone['Thumb'+n].quaternion.setFromEuler(e.set(t?t[0]*.55:.10,t?sg*t[0]*.75:sg*.1,t?-sg*t[3]*.6:0));bone['Thumb'+n+'b'].quaternion.setFromEuler(e.set(t?t[1]*.5:.12,0,t?sg*t[1]*.45:0));bone['Thumb'+n+'c'].quaternion.setFromEuler(e.set(t?t[2]*.5:.1,0,t?sg*t[2]*.45:0));
+      }
     }
 
     // --- the long coat: four panels, pushed by the thighs, late in coming back
@@ -130,12 +139,49 @@ export function wearer(model,rig,root,{reach=false}={}){
     if(bone.Mask&&cover){turnV(at,cover.position);bone.Mask.position.copy(rest.Mask.p).add(at);turnQ(bone.Mask.quaternion,cover.quaternion);bone.Mask.scale.copy(cover.scale);}
   };
 }
+const gripA=new THREE.Vector3(),gripB=new THREE.Vector3(),gripC=new THREE.Vector3(),gripD=new THREE.Vector3(),gripQ=new THREE.Quaternion();
+/**
+ * out {at, q}: the wrist of a hand that is closed round a handle. point: on the handle, in the middle of the hand; along: the way the
+ * handle leaves the hand on the thumb's side; from: where the forearm comes from. side: -1 his left hand, 1 his right. All in metres
+ * from the figure's feet, the figure looking along -Z.
+ */
+export function gripAt(out,point,along,from,side,{at=GRIP.at,axis=GRIP.axis}={}){
+  gripA.set(axis[0]*side,axis[1],axis[2]).normalize();gripB.copy(along).normalize();out.q.setFromUnitVectors(gripA,gripB);
+  // What is still free is how the hand is turned about the handle: the forearm goes to the elbow.
+  gripC.set(0,1,0).applyQuaternion(out.q);gripC.addScaledVector(gripB,-gripC.dot(gripB)).normalize();gripA.subVectors(from,point);gripA.addScaledVector(gripB,-gripA.dot(gripB)).normalize();
+  const turn=Math.atan2(gripD.crossVectors(gripC,gripA).dot(gripB),gripC.dot(gripA));out.q.premultiply(gripQ.setFromAxisAngle(gripB,turn));
+  out.at.set(at[0]*side,at[1],at[2]).applyQuaternion(out.q).negate().add(point);return out;
+}
+/** Thumbs of the Blender hand (its own bones, a right hand): round a handle, and over the edge of a board that lies on the palm. */
+export const WRAP=Object.freeze({handle:Object.freeze([.716,-.055,-.478,.534,.919]),board:Object.freeze([.636,-.065,-.484,.625,.757]),cup:Object.freeze([.935,.466,-.294,.051,.943])}),wrapAxis=new THREE.Vector3();
+/** Bends the thumb of a Blender hand as WRAP says, k of the way. thumb: its three bones; side: -1 a left hand. */
+export function wrapThumb(thumb,wrap,side,k=1){
+  const [x,y,z,f,g]=wrap,over=wrapAxis.set(-.778,-side*.185,-side*.60).normalize();if(!thumb[0])return;
+  thumb[0].quaternion.slerp(armQ.setFromEuler(armE.set(x,side*y,side*z)),k);thumb[1]?.quaternion.slerp(armQ.setFromAxisAngle(over,f),k);thumb[2]?.quaternion.slerp(armQ.setFromAxisAngle(over,g),k);
+}
+const armE=new THREE.Euler(),armQ=new THREE.Quaternion(),armP=new THREE.Quaternion(),armR=new THREE.Quaternion(),armS=new THREE.Vector3(),armM=new THREE.Vector3(),armW=new THREE.Vector3(),armD=new THREE.Vector3(),armB=new THREE.Vector3(),armX=new THREE.Vector3(),armY=new THREE.Vector3(),armZ=new THREE.Vector3(),arm4=new THREE.Matrix4();
+/**
+ * Lays an arm whose bones hang along -Y: the wrist to `hold` (gripAt), the elbow towards `pole`, k of the way from where the arm is.
+ * Everything in the metres of `root`, which looks along +Z; its matrices are to be up to date.
+ */
+export function armTo(root,arm,elbow,wrist,hold,pole,k=1){
+  root.getWorldQuaternion(armP).invert();arm.parent.getWorldQuaternion(armR).premultiply(armP);
+  root.worldToLocal(arm.getWorldPosition(armS));armW.set(-hold.at.x,hold.at.y,-hold.at.z);
+  const a=elbow.position.length(),b=wrist.position.length();armD.subVectors(armW,armS);const d=Math.min(armD.length(),a+b-.002);armD.normalize();
+  armB.copy(pole).addScaledVector(armD,-pole.dot(armD)).normalize();const x=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x));
+  armM.copy(armS).addScaledVector(armD,x).addScaledVector(armB,h);armW.copy(armS).addScaledVector(armD,d);
+  const lie=(from,to)=>{armY.subVectors(from,to).normalize();armX.crossVectors(armD,armB).normalize();armX.addScaledVector(armY,-armX.dot(armY)).normalize();armZ.crossVectors(armX,armY);return new THREE.Quaternion().setFromRotationMatrix(arm4.makeBasis(armX,armY,armZ));};
+  const upper=lie(armS,armM),fore=lie(armM,armW),own=new THREE.Quaternion(-hold.q.x,hold.q.y,-hold.q.z,hold.q.w).multiply(armQ.setFromAxisAngle(UP,-Math.PI/2));
+  // Half of what the hand is turned about the forearm belongs to the forearm.
+  armQ.copy(fore).invert().multiply(own);fore.multiply(armP.set(0,armQ.y,0,armQ.w).normalize().slerp(new THREE.Quaternion(),.45));
+  arm.quaternion.slerp(armQ.copy(armR).invert().multiply(upper),k);elbow.quaternion.slerp(armQ.copy(upper).invert().multiply(fore),k);wrist.quaternion.slerp(armQ.copy(fore).invert().multiply(own),k);
+}
 const turnA=new THREE.Quaternion(),turnB=new THREE.Quaternion();
 const eye=new THREE.Vector3(),hingeOf=new THREE.Vector3(),x2=new THREE.Vector3();
 
 function inScene(o){for(;o;o=o.parent)if(o.isScene)return true;return false;}
 /** What the films need before their first picture. */
-export const FILM_PEOPLE=Object.freeze(['person-stalker','person-lin','guard']);
+export const FILM_PEOPLE=Object.freeze(['person-stalker','person-lin','guard','person-resident','person-visitorm']);
 export const preloadPeople=(keys=FILM_PEOPLE)=>preloadRemaster(keys);
 
 /**

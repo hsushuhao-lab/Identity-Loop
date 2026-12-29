@@ -10,6 +10,7 @@ import {asset} from './ArtDetails.js';
 import {finishMaterial} from './FinishSurface.js';
 import {numberBeds} from './BedNumbers.js';
 import {addStaff} from './NightWitnesses.js';
+import {LyingRoom,lookOf} from './LyingPeople.js';
 import {WARD_VOICES} from '../story/WardVoices.js';
 import * as K from './WingKit.js';
 import {printed} from './LiftLanding.js';
@@ -83,7 +84,7 @@ const strip=(pose,flip)=>{ // the sheet turned back over the edge of the blanket
   const nx=20,position=[],index=[];
   for(let j=0;j<=3;j++)for(let i=0;i<=nx;i++){
     const u=i/nx*2-1,z=-.43+j*.05,edge=Math.max(0,(Math.abs(u)-.80)/.20),x=Math.sign(u)*Math.min(Math.abs(u),.80)/.80*.428+Math.sign(u)*.021*edge;
-    position.push(x,.030+BODY[pose](x*flip,Math.max(-.40,z))+.004*Math.sin(x*24)-.12*edge*edge-(j===0?.03:0),z);
+    position.push(x,.038+BODY[pose](x*flip,Math.max(-.40,z))+.004*Math.sin(x*24)-.12*edge*edge-(j===0?.03:0),z);
   }
   for(let j=0;j<3;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;index.push(a,b,a+1,a+1,b,b+1);}
   return {position,index};
@@ -225,7 +226,7 @@ export function join(root,name,list){
   one.name=name;one.castShadow=one.receiveShadow=true;root.add(one);return one;
 }
 function furnishBeds(zone,root,beds,name){
-  const ward=zone.openWard??={beds:[],people:[],life:[],tick:null},still=[];
+  const ward=zone.openWard??={beds:[],people:[],life:[],tick:null},still=[],people=new LyingRoom();
   const put=(kind,build,x,y,z,yaw,parent=root)=>{const m=addModel(parent,'ward-'+kind,build);m.position.set(x,y,z);m.rotation.y=yaw;return m;};
   for(const [number,kind,x,z,yaw,pose,look=0,voice,more={}] of beds){
     const lying=Math.abs(Math.sin(yaw))>.5,w=lying?BED.length:BED.width,d=lying?BED.width:BED.length;
@@ -240,17 +241,21 @@ function furnishBeds(zone,root,beds,name){
     if(pose==='thrown'){still.push(over);continue;}
     const skin=SKIN[look],hair=more.old?HAIR[look===3?2:1]:HAIR[look===1?3:look===2?4:0],gown=GOWN[number%3];
     const body=new THREE.Group();body.name='WardPatient_'+String(number).padStart(2,'0');body.position.set(x,top,z);body.rotation.y=yaw;root.add(body);
-    const chest=put(`torso-${number%3}-${look}`,torso(gown,skin),pose==='side'?.02*flip:0,.02,0,0,body);if(pose==='side')chest.rotation.z=-flip*.55;chest.scale.x=narrow;
-    const face=put(`head-${look}-${more.old?1:0}-${more.long?1:0}`,head(skin,hair,more.old,more.long),(pose==='side'?.03*flip:0),.145,-.66,0,body);
-    const rest=more.breathes?0:pose==='side'?-flip*1.12:(number%2?-1:1)*(voice?.16:.34);face.rotation.set(-.10,0,rest,'ZYX');
+    // One of the people made in Blender (LyingPeople.js); what is drawn here is only for a hospital without them.
+    const life=voice||more.turns||more.lifts,like=lookOf({look,old:more.old,long:more.long,n:number});
+    const {chest,face}=people.bust(like,{lids:voice?.35:1},to=>{const m=put(`torso-${number%3}-${look}`,torso(gown,skin),0,0,0,0,to);if(!more.turns)still.push(m);},to=>{const m=put(`head-${look}-${more.old?1:0}-${more.long?1:0}`,head(skin,hair,more.old,more.long),0,0,0,0,to);if(!life)still.push(m);},!life);
+    body.add(chest,face);chest.position.set(pose==='side'?.02*flip:0,.02,0);if(pose==='side')chest.rotation.z=-flip*.55;chest.scale.x=narrow;
+    face.position.set(pose==='side'?.03*flip:0,.145,-.66);const rest=more.breathes?0:pose==='side'?-flip*1.12:(number%2?-1:1)*(voice?.16:.34);face.rotation.set(-.10,0,rest,'ZYX');
     let limb=null;
-    if(more.arm){limb=put(`arm-${more.arm}-${number%3}-${look}-${more.band||0}`,arm(gown,skin,more.arm,more.band),more.arm*.21*narrow,.10,-.40,0,body);limb.rotation.set(.0,-more.arm*.10,0);}
+    if(more.arm){
+      limb=people.piece('arm',like,{side:more.arm,band:more.band||0},to=>{const m=put(`arm-${more.arm}-${number%3}-${look}-${more.band||0}`,arm(gown,skin,more.arm,more.band),0,0,0,0,to);if(!life||voice)still.push(m);},!more.lifts);
+      limb.position.set(more.arm*.21*narrow,.125,-.40);limb.rotation.set(0,-more.arm*.10,0);body.add(limb);
+    }
     if(more.breathes)still.push(put(`breath-${more.breathes}`,breathing(more.breathes),0,0,0,0,body));
     if(more.breathes)over.userData.breathes=more.breathes;
-    const life=voice||more.turns||more.lifts;
-    if(life)ward.life.push({number,body,face,rest,limb,over,flip,voice,turns:more.turns,lifts:more.lifts,near:0,t:number*1.7});
+    if(life)ward.life.push({number,body,face,chest,rest,limb,over,flip,voice,turns:more.turns,lifts:more.lifts,near:0,t:number*1.7});
     if(more.turns)over.geometry=over.geometry.clone();
-    if(!more.turns)still.push(over,chest);if(!life){still.push(face);if(limb)still.push(limb);}else if(voice){if(limb)still.push(limb);}
+    if(!more.turns)still.push(over);
     if(voice){
       const hit=new THREE.Mesh(new THREE.BoxGeometry(.80*narrow,.42,1.30),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
       hit.name='WardVoice_'+voice;hit.position.set(0,.17,-.22);body.add(hit);
@@ -258,7 +263,7 @@ function furnishBeds(zone,root,beds,name){
     }
   }
   numberBeds(root,beds.map(([n,kind,x,z,yaw])=>Math.abs(Math.sin(yaw))>.5?[n,x,z+(z>0?-1:1)*BED.width/2,z>0?-1:1]:[n,x,z+Math.cos(yaw)*1.05,Math.cos(yaw)]));
-  return {ward,still,put:(...a)=>{const m=put(...a);still.push(m);return m;},done:()=>join(root,name,still)};
+  return {ward,still,put:(...a)=>{const m=put(...a);still.push(m);return m;},done:()=>{people.done(root);return join(root,name,still);}};
 }
 const rail=(root,long,x,z,yaw)=>{const m=addModel(root,'ward-headrail-'+long,headrail(long));m.position.set(x,0,z);m.rotation.y=yaw;m.name='ER_MedicalHeadwall';return m;};
 const block=(zone,x,z,w,d,h=1)=>zone.colliders.push(new B(new V(x-w/2,0,z-d/2),new V(x+w/2,h,z+d/2)));
@@ -368,5 +373,5 @@ function turn(one,dt){
   const lift=1+.55*Math.sin(Math.PI*k);
   for(let i=0;i<p.count;i++){p.array[i*3]=one.a[i*3]+(one.b[i*3]-one.a[i*3])*k;const y=one.a[i*3+1]+(one.b[i*3+1]-one.a[i*3+1])*k;p.array[i*3+1]=y>.03?.03+(y-.03)*(k>0&&k<1?1+(lift-1)*.45:1):y;}
   p.needsUpdate=true;g.computeVertexNormals();
-  const side=1-2*k;one.face.rotation.z=-one.flip*1.12*side;one.face.position.x=.03*one.flip*side;one.face.position.y=.145+.05*Math.sin(Math.PI*k);
+  const side=1-2*k;one.face.rotation.z=-one.flip*1.12*side;one.face.position.x=.03*one.flip*side;one.face.position.y=.145+.05*Math.sin(Math.PI*k);if(one.chest)one.chest.rotation.z=-one.flip*.55*side;
 }

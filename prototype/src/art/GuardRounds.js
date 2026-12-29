@@ -4,9 +4,12 @@
 // the book and faces them. He never leaves the floor behind the desk.
 // The model had arms and a face but no legs to walk with: legRig() gives it hips, knees and ankles.
 import * as THREE from 'three';
+import {armTo,gripAt,wrapThumb,WRAP} from './PeopleSkin.js';
 
 const {smoothstep,damp,clamp}=THREE.MathUtils,{PI,sin,cos,abs,max,min,hypot,atan2}=Math;
 const SIDES=['R','L'];
+/** How far each finger bends at its three joints round a cup, and where the middle of the cup is in the hand (HumanHand.js). */
+const ROUND=[[.48,.50,.55],[.88,.30,.75],[.96,.20,.70],[.76,.30,.50]],CUP={at:[-.0535,-.088,0]};
 /** Joint heights, as the trousers are cut. */
 const HIP=.90,KNEE=.50,ANKLE=.095;
 
@@ -81,7 +84,7 @@ export class GuardRounds{
   get weight(){if(!this.act)return 0;const [,long]=this.act;return smoothstep(this.time,0,.75)*(1-smoothstep(this.time,long-.8,long-.05));}
 }
 
-const DOWN=new THREE.Vector3(0,-1,0),aim=new THREE.Vector3(),q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),euler=new THREE.Euler();
+const DOWN=new THREE.Vector3(0,-1,0),aim=new THREE.Vector3(),q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),q3=new THREE.Vector3(),euler=new THREE.Euler();
 const toward=(out,x,y,z)=>out.setFromUnitVectors(DOWN,aim.set(x,y,z).normalize());
 /** Puts what GuardRounds says into the bones, over whatever the recorded clips have set. */
 export function guardBody(root){
@@ -89,12 +92,13 @@ export function guardBody(root){
   const floor=bone.Hips.position.y;let w=0,name='',t=0,long=1,stride=0;
   // Fingers: loose at his side, round the cup, on the page. The model bends them at every joint.
   const fingers=Object.fromEntries(SIDES.map(s=>[s,[0,1,2,3].map(k=>['Digit'+k+s,'Digit'+k+s+'b','Digit'+k+s+'c'].map(n=>root.getObjectByName(n)))])),thumbs=Object.fromEntries(SIDES.map(s=>[s,root.getObjectByName('Thumb'+s)]));let grip=0;
-  const hold=(side,to)=>{for(const [k,[a,b,c]] of fingers[side].entries()){const bend=2*Math.atan2(a.quaternion.x,a.quaternion.w);if(to>.001)a.quaternion.setFromEuler(euler.set(bend+(.55+.05*k-bend)*to,0,0));if(!b)continue;const curl=.30+.05*k+max(0,bend)*.9;b.quaternion.setFromEuler(euler.set(curl+(1.05-curl)*to,0,0));c.quaternion.setFromEuler(euler.set(curl*.65+(.62-curl*.65)*to,0,0));}};
+  const hold=(side,to)=>{for(const [k,[a,b,c]] of fingers[side].entries()){const bend=2*Math.atan2(a.quaternion.x,a.quaternion.w);if(to>.001)a.quaternion.setFromEuler(euler.set(bend+(ROUND[k][0]-bend)*to,0,0));if(!b)continue;const curl=.30+.05*k+max(0,bend)*.9;b.quaternion.setFromEuler(euler.set(curl+(ROUND[k][1]-curl)*to,0,0));c.quaternion.setFromEuler(euler.set(curl*.65+(ROUND[k][2]-curl*.65)*to,0,0));}};
   const turnBy=(b,x,y,z,k)=>{if(k)b.quaternion.multiply(q0.setFromEuler(euler.set(x*k,y*k,z*k)));};
   const arm=(side,upper,fore,k)=>{if(k<.001)return;toward(q0,...upper);toward(q1,...fore);q2.copy(q0).invert().multiply(q1);bone['Arm'+side].quaternion.slerp(q0,k);bone['Elbow'+side].quaternion.slerp(q2,k);};
   // His own cup: it is in his hand only while he drinks.
   const cup=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.026,0],[.034,.006],[.037,.075],[.033,.075],[.030,.010],[0,.010]].map(([a,b])=>new THREE.Vector2(a,b)),18),new THREE.MeshStandardMaterial({color:0xc9c4ae,roughness:.6}));
-  cup.name='Guard_TeaCup';cup.position.set(.018,-.088,.042);cup.visible=false;cup.raycast=()=>{};bone.WristR.add(cup);
+  cup.name='Guard_TeaCup';cup.visible=false;cup.raycast=()=>{};root.add(cup);
+  const held={at:new THREE.Vector3(),q:new THREE.Quaternion()},where=new THREE.Vector3(),lips=new THREE.Vector3(),up3=new THREE.Vector3(),pole=new THREE.Vector3(-.55,-1,-.10),thumb=['ThumbR','ThumbRb','ThumbRc'].map(n=>root.getObjectByName(n));
   return (rounds,dt)=>{
     const act=rounds.act;if(act){name=act[0];t=rounds.time;long=act[1];w=rounds.weight;}else w=damp(w,0,8,dt);
     stride=damp(stride,clamp(rounds.speed/PACE,0,1.3),10,dt);
@@ -106,7 +110,7 @@ export function guardBody(root){
     }
     bone.Hips.position.y=floor-.016*stride*(.5-.5*cos(rounds.phase*2));
     turnBy(bone.Spine,.03*stride,.05*sin(rounds.phase)*stride,.016*cos(rounds.phase)*stride,1);
-    grip=damp(grip,name==='tea'&&w>.2?1:0,9,dt);hold('R',grip);hold('L',0);
+    grip=damp(grip,name==='tea'&&w>.2?1:0,9,dt);hold('R',grip);if(grip>.001)wrapThumb(thumb,WRAP.cup,1,grip);hold('L',0);
     cup.visible=false;
     if(w<.001)return;
     if(name==='ledger'){
@@ -115,12 +119,12 @@ export function guardBody(root){
       turnBy(bone.Spine,.13,0,0,w);turnBy(bone.Neck,.20,.05-.12*sweep,0,w);turnBy(bone.Head,.17,.04-.10*sweep,0,w);
     }else if(name==='tea'){
       const up=smoothstep(t,.5,1.5)*(1-smoothstep(t,long-1.7,long-.8)),sip=up*(.5+.5*sin((t-1.5)*2.2))*(t>1.5?1:0);
-      arm('R',[-.36-.02*up,-.80+.10*up,.46+.12*up],[.30+.27*up,-.10+1.06*up,.92-.90*up],w);
-      // The hand lies round the cup, fingers to the left; the cup stays level until he drinks.
-      toward(q1,.30+.27*up,-.10+1.06*up,.92-.90*up);toward(q0,.62+.30*up,.02+.12*up,.60-.72*up);q2.copy(q1).invert().multiply(q0);bone.WristR.quaternion.slerp(q2,w);
       turnBy(bone.Neck,.07*up-.10*sip,-.05*up,0,w);turnBy(bone.Head,.05*up-.13*sip,-.03*up,0,w);
-      cup.visible=w>.25;bone.WristR.updateWorldMatrix(true,false);root.getWorldQuaternion(q1);bone.WristR.getWorldQuaternion(q0).invert().multiply(q1);
-      cup.quaternion.copy(q0).multiply(q2.setFromEuler(euler.set(-.42*sip,0,.05*up)));cup.position.set(.086,-.004,-.012).applyQuaternion(q0);
+      // From over the desk to his lips; the hand is where the cup is, not the other way about.
+      root.updateWorldMatrix(true,true);bone.Head.updateWorldMatrix(true,false);root.worldToLocal(lips.set(0,.018,.118).applyMatrix4(bone.Head.matrixWorld));
+      const tilt=.62*sip+.10*up;up3.set(0,cos(tilt),-sin(tilt));where.set(-.17,1.16,.33).lerp(lips.addScaledVector(up3,-.050).add(q3.set(0,-.012,.034)),up);
+      cup.visible=w>.25;cup.position.copy(where).addScaledVector(up3,-.0215);cup.quaternion.setFromUnitVectors(q3.set(0,1,0),up3);
+      gripAt(held,q3.set(-where.x,where.y,-where.z),up3.set(-up3.x,up3.y,-up3.z),lips.set(.34,1.12,-.12),1,{at:CUP.at});armTo(root,bone.ArmR,bone.ElbowR,bone.WristR,held,pole,w);
     }else if(name==='watch'){
       arm('L',[.20,-.80,.52],[-.72,.16,.66],w);turnBy(bone.Neck,.17,.14,0,w);turnBy(bone.Head,.16,.12,.05,w);
     }else if(name==='count'){

@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import {jointedFigure} from './EquipmentAttendant.js';
 import {addModel} from './NightFurnishings.js';
 import {wheelchair} from './FinishPieces.js';
-import {dressAs} from './PeopleSkin.js';
+import {dressAs,gripAt,WRAP} from './PeopleSkin.js';
+import {HAND_POSES} from './HumanHand.js';
+import {HOLDS as ON_THE_PALM,layInHand} from './NightWitnesses.js';
 
 const {damp,clamp,smoothstep}=THREE.MathUtils,sin=Math.sin,P=Math.PI;
 const B=THREE.Box3,V=THREE.Vector3;
@@ -39,7 +41,7 @@ export const POSES={
   mop(rig,t,a){const s=sin(t*1.45)*(1-a);lean(rig,-.17,.24*s);limb(rig,0,.50,.02,1.10,.40);limb(rig,1,.42,.05,.66,.34);look(rig,.42,a,-.10*s);},
   pushing(rig,t,a){lean(rig,-.105+.014*sin(t*3));limb(rig,0,.84,.07,.69);limb(rig,1,.84,.07,.69);look(rig,.06,a);},
   /** A chart held before him. */
-  chart(rig,t,a){lean(rig,-.04);limb(rig,0,.42,.05,1.18,.34);limb(rig,1,.46,.05,1.06+.05*sin(t*4.3)*(1-a),.40);look(rig,.34*(.6+.4*sin(t*.42)),a);},
+  chart(rig,t,a){lean(rig,-.04);rig.arms[0].rotation.set(.17,0,-.05);rig.elbows[0].rotation.set(1.12,-.28,.19);limb(rig,1,.46,.05,1.06+.05*sin(t*4.3)*(1-a),.40);look(rig,.34*(.6+.4*sin(t*.42)),a);},
   arms(rig,t,a){lean(rig,.01+.006*sin(t*1.1));limb(rig,0,.36,.02,1.42,.86);limb(rig,1,.42,.02,1.36,.86);look(rig,.06,a,.16*sin(t*.29));},
   /** Two bars, and one step that does not come. */
   bars(rig,t,a){const s=sin(t*.9);lean(rig,-.08,.05*s,.03*s);limb(rig,0,.22+.10*s,.20,.32);limb(rig,1,.22-.10*s,.20,.32);look(rig,.24,a);},
@@ -63,14 +65,39 @@ const wood=0x8a6b48,steel=0x9ca49e;
 const HOLDS={
   mop:s=>{s.of('wood');s.cylinder(0,.72,-.02,.013,.013,1.34,wood,.0,0,8);s.of('metal');s.box(0,.07,-.02,.26,.03,.05,steel);s.of('cloth');for(let i=0;i<9;i++)s.tube([[-.11+i*.0275,.07,-.02],[-.13+i*.033,.03,-.05-.02*(i%3)],[-.16+i*.040,.010,-.10-.03*(i%2)]],.012,0xb9b7a6,4);s.of();},
   chart:s=>{s.of('wood');s.box(0,0,0,.22,.30,.010,0x76543b);s.of('plain');s.box(0,-.005,.007,.19,.26,.003,0xdcd5bd);for(let i=0;i<7;i++)s.box(-.01,.08-i*.026,.009,.13-(i%3)*.02,.004,.001,0x6b675a);s.of('metal');s.box(0,.140,.008,.07,.03,.014,steel);s.of();},
+  pen:s=>{s.of('plain');s.cylinder(0,.070,0,.0042,.0042,.118,0x26384f,0,0,8);s.cylinder(0,.006,0,.0012,.0042,.012,0x2a2a28,0,0,8);s.cylinder(0,.122,0,.0047,.0047,.026,0x18242f,0,0,8);s.of();},
   cigarette:s=>{s.of('plain');s.cylinder(0,0,0,.004,.004,.060,0xe8e2d2,0,0,6);s.of('lamp');s.cylinder(0,-.033,0,.0044,.0044,.008,0xff7a3a,0,0,6);s.of();}
 };
-const HELD={ // which hand, or none: before him on the floor
-  wheelchair:root=>{const m=addModel(root,'crew-wheelchair',s=>wheelchair(s,0,0,0x4b5c60));m.position.set(0,0,-.78);m.rotation.y=P;return m;},
-  mop:root=>{const m=addModel(root,'crew-mop',HOLDS.mop);m.position.set(.02,0,-.42);m.rotation.x=.24;return m;},
-  chart:(root,rig)=>{const m=addModel(rig.hands[0],'crew-chart',HOLDS.chart);m.position.set(.02,-.13,-.02);m.rotation.set(-1.25,.1,.2);return m;},
-  cigarette:(root,rig)=>{const m=addModel(rig.hands[1],'crew-cigarette',HOLDS.cigarette);m.position.set(0,-.10,-.02);m.rotation.set(1.2,0,0);return m;}
+/**
+ * Whoever holds something has his hand on it. A thing that stands by itself (the mop, the chair) is where it is, and the hands go
+ * to it: grips() says for each hand where on it, and which way it leaves the hand on the thumb's side. What is light lies in the
+ * hand of the model (fit), and goes where the hand goes. free: how the fingers are of a hand that has nothing to hold.
+ */
+const GRASP={pose:{...HAND_POSES.grip,wrap:WRAP.handle}},BOARD={...ON_THE_PALM[0],hand:{pose:{...ON_THE_PALM[0].hand.pose,wrap:WRAP.board}}},at=new V(),way=new V(),elbow=new V(),R=new THREE.Quaternion();
+/** Something in the metres of a hand (HumanHand.js: along -Y, the palm to -X, the thumb to -Z), on the wrist of a model. */
+const inHand=(model,i,thing)=>{const space=new THREE.Group();space.rotation.y=P-(i?-1:1)*P/2;space.add(thing);model.getObjectByName(i?'WristR':'WristL').add(space);return space;};
+/** The pen between thumb and two fingers: where its point is, and the way it leans back over the hand. */
+const PEN={at:[-.1106,-.1083,-.0112],axis:[.939,.1955,-.283]};
+const grab=(one,i,x,y,z,ax,ay,az,ex,ey,ez,kind)=>{const s=one.root.scale;at.set(x*s.x,y*s.y,z*s.z);gripAt(one.grip[i],at,way.set(ax,ay,az),elbow.set(ex,ey,ez),i?1:-1,kind);};
+const HELD={
+  wheelchair:{make(root){const m=addModel(root,'crew-wheelchair',s=>wheelchair(s,0,.56,0x4b5c60));m.position.set(0,0,-.80);m.rotation.y=P;return m;},
+    hands(one){for(let i=0;i<2;i++){const s=i?1:-1;grab(one,i,s*.25,.943,-.365,0,0,-1,s*.33,1.02,.14);}return one.both;}},
+  mop:{make(root){const m=addModel(root,'crew-mop',HOLDS.mop);m.position.set(.02,0,-.46);m.rotation.x=.24;return m;},
+    hands(one){
+      const m=one.held;m.updateMatrix();way.set(0,1,0).applyQuaternion(R.setFromRotationMatrix(m.matrix));const {x,y,z}=way;
+      at.set(0,1.17,-.02).applyMatrix4(m.matrix);grab(one,0,at.x,at.y,at.z,x,y,z,-.34,1.10,.04);at.set(0,.84,-.02).applyMatrix4(m.matrix);grab(one,1,at.x,at.y,at.z,x,y,z,.34,1.02,.08);return one.both;}},
+  chart:{reach:true,
+    // The board lies on his left hand and forearm, the thumb over its edge; the right one writes on it.
+    fit(model){const lies=new THREE.Group(),m=addModel(lies,'crew-chart',HOLDS.chart);m.rotation.x=-P/2;layInHand(lies,model.getObjectByName('WristL'));lies.position.x+=.035;
+      const pen=addModel(new THREE.Group(),'crew-pen',HOLDS.pen);pen.quaternion.setFromUnitVectors(new V(0,1,0),new V(...PEN.axis).normalize());pen.position.set(...PEN.at);pen.name='Crew_Pen';inHand(model,1,pen);return m;},
+    hands(one,t,a){
+      const m=one.held;if(!m)return null;const u=t*.33%1,line=Math.floor(t*.33)%5;
+      m.updateWorldMatrix(true,false);at.set(-.05+.10*Math.min(1,u*1.3),.07-line*.026,.012+.05*a).applyMatrix4(m.matrixWorld);one.root.worldToLocal(at);
+      grab(one,1,at.x,at.y,at.z,.42,.72,.50,.36,1.02,.02,PEN);return [BOARD,{hand:{pose:HAND_POSES.pen},hold:one.grip[1]}];}},
+  cigarette:{fit(model){const m=addModel(new THREE.Group(),'crew-cigarette',HOLDS.cigarette);m.position.set(-.020,-.136,-.0145);m.rotation.set(0,0,P/2-.30);inHand(model,1,m);return m;},
+    hands:()=>SMOKES}
 };
+const SMOKES=[null,{hand:{pose:{...HAND_POSES.rest,index:[.30,.42,.20,.05],middle:[.36,.46,.24,-.03],ring:[.86,1.0,.5,0],little:[.98,1.06,.5,0],thumb:[.30,.34,.30,-.05]}}}];
 
 let count=0;
 /**
@@ -84,10 +111,13 @@ export function addCrew(zone,who,wing=null){
   // Asleep he lies on his back, his feet at x, z and his crown away from where he would look: at yaw P it points to -Z.
   const place=()=>{root.position.set(who.x,y,who.z);root.rotation.set(flat?P/2:0,yaw,0,'YXZ');};place();
   if(flat||SITS.has(pose)||pose==='kneel')for(const c of rig.contacts)c.visible=false;
-  const held=who.holds?HELD[who.holds](root,rig):null;
-  const person=dressAs(root,rig,'person-'+who.model,{onReady(model){
+  const holds=HELD[who.holds],held=holds?.make?.(root)||null;
+  const person=dressAs(root,rig,'person-'+who.model,{reach:!!holds?.reach,onReady(model){
+    if(holds?.fit)one.held=holds.fit(model);
     // rig.hips is what the figure is seen by: here there is nothing but what he holds.
     rig.hips.visible=true;
+    // Under a blanket nobody has legs: they would only stand out of it.
+    if(who.covered)model.traverse(o=>{if(o.isBone&&/^Leg/.test(o.name))o.scale.setScalar(.02);});
     if(who.tint!==undefined)model.traverse(o=>{const m=o.isMesh&&o.material;if(!m||!/Cloth/.test(m.name))return;m.color.setHex(who.tint).multiplyScalar(1.5);m.emissive.copy(m.color).multiplyScalar(.10);});
   }});
   if(who.voice){
@@ -97,7 +127,8 @@ export function addCrew(zone,who,wing=null){
   let body=null;
   if(who.solid!==false&&!flat&&!who.walk){body=new B(new V(who.x-.20,0,who.z-.18),new V(who.x+.20,1.75,who.z+.18));body.person=true;zone.colliders.push(body);}
   let time=k*1.7+(who.x%1),attention=0,near=0;
-  const one={id:who.id,who,root,rig,person,body,wing,speaker:null,z:who.z,
+  const grip=[0,1].map(()=>({at:new V(),q:new THREE.Quaternion()})),both=grip.map(hold=>({hand:GRASP,hold}));
+  const one={id:who.id,who,root,rig,person,body,wing,held,grip,both,speaker:null,z:who.z,
     tick(dt,{eye=null,speaking=false}={}){
       time+=dt;const far=eye?Math.hypot(who.x-eye.x,who.z-eye.z):9;
       near=damp(near,far<2.6&&!SHUT[pose]?.55:0,3,dt);attention=damp(attention,speaking?1:near,5,dt);
@@ -107,7 +138,7 @@ export function addCrew(zone,who,wing=null){
       POSES[pose](rig,time,attention,k,seat);
       if(held&&who.holds==='mop'){held.position.x=.02+.16*sin(time*1.45)*(1-attention);held.rotation.y=.24*sin(time*1.45)*(1-attention);}
       const blink=Math.max(0,1-Math.abs((time+k)%4.3-.13)/.12);
-      person.wear(dt,{lids:Math.max(blink,(SHUT[pose]||0)*(1-attention)),jaw:speaking?Math.abs(sin(time*12)+.22*sin(time*19))*.55:0,brow:.14+.3*attention});
+      person.wear(dt,{lids:Math.max(blink,(SHUT[pose]||0)*(1-attention)),jaw:speaking?Math.abs(sin(time*12)+.22*sin(time*19))*.55:0,brow:.14+.3*attention,hands:holds?.hands(one,time,attention)});
     }};
   one.tick(0);return one;
 }

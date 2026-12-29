@@ -115,7 +115,8 @@ const name={碎花衫的母親:'碎花衫的母親',阿坤:'工務・阿坤',老
 for(const [id,who] of figures){const face=who==='張守恆'?'resident':id;assert.equal(portraitFor(name[who]||who),'witnesses/'+face,`${who} stands there with the face of ${id}`);}
 // In bed as well: 408C has a head of his own, and 劉志遠 in bed 01 is the man he is on his feet.
 assert.match(readFileSync(new URL('../src/world/zones/FirstCampus2FER.js',import.meta.url),'utf8'),/userData\.portrait='monitor'/);
-assert.match(readFileSync(new URL('../src/art/BedsidePatientArt.js',import.meta.url),'utf8'),/\n  monitor:\{/);
+assert.match(readFileSync(new URL('../src/art/BedsidePatient.js',import.meta.url),'utf8'),/ER_UnknownMale_ObservationPatient:\{is:'monitor'/);
+assert.match(readFileSync(new URL('../src/art/LyingPeople.js',import.meta.url),'utf8'),/\n  monitor:\{key:'person-monitor'/);
 
 // ---- titles of decisions ---------------------------------------------------------------------------------
 // A place or a form at the head of a decision is not a person: nobody looks out of it.

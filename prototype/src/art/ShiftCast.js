@@ -13,19 +13,18 @@ function bedside404(zone){
  patient.position.set(x,.83,z);patient.rotation.y=Math.PI;
  zone.zoneGroup.add(patient);
  addBedsidePatient(patient,new T.MeshStandardMaterial({color:0xba8970}),-1,zone.gf.materials.lightWarm);
+ const {arms:{[-1]:hand},face:head}=patient.userData.lying;
  patient.userData={interactable:true,id:'404A_PATIENT',type:'round_staff',label:'聽 404 A 床病人敲杯'};
  zone.interactables.push(patient);
  // The cup, the hand and the blanket all stay within the existing bed collision.
  const enamel=new T.MeshStandardMaterial({color:0x456e82,roughness:.29});
  const cup=new T.Mesh(new T.CylinderGeometry(.047,.039,.094,24),enamel);
  cup.name='Ward404A_Cup';
- cup.position.set(-.283,-.113,-.451);patient.add(cup);
- const hand=patient.getObjectByName('Ward404A_Hand_-1');
+ cup.position.set(-.292,-.113,-.375);patient.add(cup);
  const handle=new T.Mesh(new T.TorusGeometry(.031,.006,8,24),enamel);
  handle.position.x=-.049;cup.add(handle);
  const rim=new T.Mesh(new T.TorusGeometry(.046,.003,8,28),zone.gf.materials.lightWarm);
  rim.rotation.x=Math.PI/2;rim.position.y=.047;cup.add(rim);
- const head=patient.getObjectByName('Ward404A_Face');
  let t=0;
  return (dt,p,run)=>{
    cup.visible=!run.evidence['4b:bed404'];
@@ -37,11 +36,11 @@ function bedside404(zone){
    patient.position.y=.83+breath*.002;
    const sheet=patient.getObjectByName('Ward404A_Blanket');
    if(sheet)sheet.scale.y=1+breath*.023;
-   head.rotation.z=T.MathUtils.damp(head.rotation.z,near?.42:.09,3,dt);
+   head.rotation.z=T.MathUtils.damp(head.rotation.z,near?-.42:-.09,3,dt);
    const beat=t%6;
    const tap=near&&cup.visible?Math.max(0,1-Math.abs(beat-.12)/.10,
      1-Math.abs(beat-.5)/.10,1-Math.abs(beat-1.06)/.29):0;
-   hand.rotation.x=Math.PI/2-.105*tap;
+   hand.rotation.x=-.055*tap;
    cup.rotation.x=.066*tap;
  };
 }

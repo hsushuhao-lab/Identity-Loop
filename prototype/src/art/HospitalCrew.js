@@ -1,4 +1,4 @@
-// HospitalCrew.js - every place in the house has somebody in it. Whoever works, waits or lies there on each floor: where, in which
+// HospitalCrew.js - every place in the house has somebody in it, but for the two prayer rooms on the ground floor: those stay empty. Whoever works, waits or lies there on each floor: where, in which
 // pose, in which colour, and whether he says something (story/WardVoices.js). The figures are Crew.js, whoever lies in a bed
 // Sleepers.js; the twelve who stood here before are NightFolk.js.
 //
@@ -14,8 +14,8 @@ const P=Math.PI,H=P/2;
 const GREEN=0x4f7d63,TEAL=0x3f8078,BLUE=0x5a7ea0,WHITE=0xb9bdb6,PINK=0xa8787c,OCHRE=0x9a8468,SAND=0x958a78,PLUM=0x7d6680,GREY=0x7e8688,NAVY=0x48587a,MOSS=0x6e6c5c,RUST=0x96604a;
 const at=(id,model,x,z,yaw,pose,more={})=>({id,model,x,z,yaw,pose,...more});
 /** On a cot (WingKit.js), whose head is at its own -X. */
-const onCot=(x,z,yaw,more={})=>({x,z,yaw:yaw+H,y:.675,...more});
-const onIcu=(x,z,yaw,more={})=>({x,z,yaw,y:.70,raised:true,breathes:-1,...more});
+const onCot=(x,z,yaw,more={})=>({x,z,yaw:yaw+H,y:.662,...more});
+const onIcu=(x,z,yaw,more={})=>({x,z,yaw,y:.645,raised:true,breathes:-1,...more});
 /** In a dialysis chair that stands with its back to the wall, yaw as the chair's. */
 const inChair=(id,model,x,z,yaw,tint,more={})=>at(id,model,x,z,yaw+P,'reclined',{seat:.53,y:0,tint,solid:false,...more});
 
@@ -23,7 +23,6 @@ export const CREW=Object.freeze({
   first_campus_1f:{
     folk:[
       at('shop','shop',11.66,12.55,-H,'stand',{voice:'shop'}),at('shopper','visitorm',17.95,15.30,P,'arms',{tint:NAVY}),
-      at('pray','visitorf',-18.75,5.75,P,'kneel',{tint:PLUM,voice:'pray'}),at('musalla','visitorm',-19.75,12.70,H,'kneel',{tint:WHITE}),
       at('records','crewm',-17.70,-1.04,0,'study',{tint:SAND,seat:.47,solid:false,voice:'records'}),at('depot','crewf',-20.40,-10.72,0,'sort',{tint:SAND}),
       at('play','visitorf',-3.98,-11.79,1.87,'nap',{tint:RUST,seat:.45,solid:false,voice:'play'}),
       at('clinic','crewf',10.42,-12.67,H,'sort',{tint:PINK,voice:'clinic'}),at('mopping1','crewm',16.55,-10.35,.4,'mop',{tint:GREY,holds:'mop',voice:'mopping'}),
@@ -39,8 +38,8 @@ export const CREW=Object.freeze({
       at('wait1','visitorm',-10.83,-3.80,0,'seated',{tint:MOSS,seat:.44,solid:false,voice:'wait1'}),at('wait2','visitorf',-10.27,-2.40,0,'nap',{tint:PLUM,seat:.44,solid:false}),at('wait3','visitorm',-5.55,-1.00,0,'nap',{tint:RUST,seat:.44,solid:false}),
       at('wait4','visitorf',-4.99,-3.80,0,'seated',{tint:NAVY,seat:.44,solid:false,voice:'wait4'}),at('wait5','visitorm',-9.71,-1.00,0,'slumped',{tint:GREY,seat:.44,solid:false})
     ],
-    beds:{'2f_ultrasound':[{x:-2.43,z:-17.89,yaw:H,y:.80,look:1,long:true,flip:1}],'2f_radiology':[{x:-11.28,z:-18.04,yaw:H,y:.80,look:2,old:true}],
-      '2f_duty':[onCot(-21.39,5.03,-H,{pose:'side',look:0,y:.60,voice:'duty2'})]}
+    beds:{'2f_ultrasound':[{x:-2.43,z:-17.89,yaw:H,y:.738,look:1,long:true,flip:1}],'2f_radiology':[{x:-11.28,z:-18.04,yaw:H,y:.760,look:2,old:true}],
+      '2f_duty':[onCot(-21.39,5.03,-H,{pose:'side',look:0,y:.607,voice:'duty2'})]}
   },
   first_campus_3f:{
     folk:[
@@ -59,7 +58,7 @@ export const CREW=Object.freeze({
       at('bedside401','visitorf',-11.90,-3.85,H-.35,'slumped',{tint:PLUM,seat:.46,solid:false}),at('bedside406','visitorm',4.52,-19.6,H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'bedside406'})
     ],
     pieces:zone=>{seat(zone,-11.90,-3.85,H-.35);seat(zone,4.52,-19.6,H);},
-    beds:{'4f_pt':[{x:30.6,z:-7.75,yaw:0,y:.70,look:2,old:true}]},
+    beds:{'4f_pt':[{x:30.6,z:-7.75,yaw:0,y:.483,look:2,old:true}]},
     wards:{empty:['404A','408C','402D','403C','404B','405B','406B','407D','408D','401D']}
   },
   first_campus_5f:{
@@ -107,7 +106,7 @@ export const CREW=Object.freeze({
       '7f_710':[{x:25.05,z:9.59,yaw:P,look:3},{x:28.85,z:9.59,yaw:P,look:0,pose:'side'}],
       '7f_rest':[onCot(-13.12,-.62,0,{look:4,pose:'side'})]
     },
-    bedTop:.655
+    bedTop:.692
   },
   first_campus_8f:{
     folk:[
@@ -125,11 +124,11 @@ export const CREW=Object.freeze({
   second_campus_2f:{
     folk:[
       at('tech2','tech',84.60,-1.62,P,'study',{seat:.52,solid:false,voice:'tech2'}),at('lab2','crewf',88.20,.16,0,'study',{tint:WHITE,seat:.52,solid:false}),
-      at('sleeper','sleeper',92.0,6.66,P,'asleep',{y:.74,voice:'sleeper',until:'wake-done'}),at('tapes','crewm',78.60,-16.30,-H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'tapes'}),
+      at('sleeper','sleeper',92.0,6.66,P,'asleep',{y:.602,covered:true,voice:'sleeper',until:'wake-done'}),at('tapes','crewm',78.60,-16.30,-H,'nap',{tint:NAVY,seat:.46,solid:false,voice:'tapes'}),
       at('cold','crewm',83.40,-8.42,P,'chart',{tint:WHITE,holds:'chart',voice:'cold'}),at('smoke1','porter',71.70,-3.30,H,'smoke',{holds:'cigarette',voice:'runner'}),at('smoke2','visitorm',70.15,-3.80,P,'seated',{tint:SAND,seat:.45,solid:false})
     ],
-    pieces:zone=>bedCover(zone,92.0,.745,5.86,0x6f7f86),
-    beds:{'s2_dorm':[{x:63.12,z:-18.36,y:.50,pose:'side',look:4,voice:'dorm'},{x:65.40,z:-18.36,y:.50,look:0}]}
+    pieces:zone=>bedCover(zone,92.0,.575,5.86,0x6f7f86),
+    beds:{'s2_dorm':[{x:63.12,z:-18.36,y:.542,pose:'side',look:4,voice:'dorm'},{x:65.40,z:-18.36,y:.542,look:0}]}
   },
   second_campus_5f:{
     folk:[
@@ -148,17 +147,19 @@ export function installCrew(zone,zoneId){
   const said=who=>who.voice?{label:CREW_VOICES[who.voice].label,...who}:who;
   const folk=(plan.folk||[]).map(who=>Object.assign(addCrew(zone,said(who),room(who.x,who.z)),{speaker:CREW_VOICES[who.voice]?.speaker||null}));
   // The wards: whoever is admitted sleeps, but for the beds that the story keeps for somebody or for nobody.
-  const lie={...plan.beds},wardRooms=[];
+  const lie={...plan.beds},behind={};
   if(plan.wards)for(const area of zone.roomAreas||[]){
     if(area.kind!=='ward')continue;const list=(zone.bedAreas||[]).filter(b=>b.roomId===area.id&&!plan.wards.empty.includes(b.id));if(!list.length)continue;
-    lie[area.id]=list.map(({position:[x,,z],bedIndex=0,id})=>{const n=id.charCodeAt(2)*3+id.charCodeAt(3)*5;return {x,z:z,y:.645,look:n%5,pose:['side','back','knees','side'][n%4],old:n%3===0,long:n%7<3,arm:n%5===1?1:0};});wardRooms.push(area.id);
+    lie[area.id]=list.map(({position:[x,,z],bedIndex=0,id})=>{const n=id.charCodeAt(2)*3+id.charCodeAt(3)*5;return {x,z:z,y:.660,look:n%5,pose:['side','back','knees','side'][n%4],old:n%3===0,long:n%7<3,arm:n%5===1?1:0};});behind[area.id]=area;
   }
-  const beds=Object.entries(lie).map(([id,list])=>({...layDown(zone,zone.zoneGroup,id,(plan.bedTop&&!list[0].y?list.map(one=>({y:plan.bedTop,...one})):list).map(said)),wing:(zone.wings||[]).find(w=>w.id===id)||null,x:list[0].x,z:list[0].z}));
+  const beds=Object.entries(lie).map(([id,list])=>({...layDown(zone,zone.zoneGroup,id,(plan.bedTop&&!list[0].y?list.map(one=>({y:plan.bedTop,wide:1.075,...one})):list).map(said)),wing:(zone.wings||[]).find(w=>w.id===id)||null,area:behind[id]||null,door:zone.keyedDoors?.[behind[id]?.accessDoorId]||null,x:list[0].x,z:list[0].z}));
   plan.pieces?.(zone);zone.crew={folk,beds};
   // The errands of the night and the one who is too many.
   const story=zone.crew.story=awakePieces(zone,zoneId,room);zone.crew.changed=manager=>story.refresh(manager);
   return zone.crew;
 }
+/** Behind the shut door of a ward room (they have no pane) nobody is drawn, unless one stands in the room oneself. */
+const seenBeds=(row,eye)=>{if(!row.door?.closed||!eye||!row.area?.rect)return true;const [a,b,c,d]=row.area.rect;return eye.x>Math.min(a,c)-.6&&eye.x<Math.max(a,c)+.6&&eye.z>Math.min(b,d)-.6&&eye.z<Math.max(b,d)+.6;};
 /** Who is out of sight is not moved, and who is in a room that is not drawn is not drawn either. */
 export function moveCrew(zone,dt,{eye,ui,manager=null,quiet=false}={}){
   if(!zone.crew)return;zone.crew.story.tick(dt,{manager,eye,ui,quiet});const line=ui?.dialogueSequence?.lines?.[0]?.speaker;
@@ -167,5 +168,5 @@ export function moveCrew(zone,dt,{eye,ui,manager=null,quiet=false}={}){
     if(eye&&Math.hypot(one.root.position.x-eye.x,one.root.position.z-eye.z)>17&&one.moved)continue;one.moved=true;
     one.tick(dt,{eye,speaking:!!line&&line===one.speaker});
   }
-  for(const row of zone.crew.beds){row.group.visible=!row.wing||row.wing.group.visible!==false;if(row.group.visible&&(!eye||Math.hypot(row.x-eye.x,row.z-eye.z)<14))row.tick(dt);}
+  for(const row of zone.crew.beds){row.group.visible=(!row.wing||row.wing.group.visible!==false)&&seenBeds(row,eye);if(row.group.visible&&(!eye||Math.hypot(row.x-eye.x,row.z-eye.z)<14))row.tick(dt);}
 }

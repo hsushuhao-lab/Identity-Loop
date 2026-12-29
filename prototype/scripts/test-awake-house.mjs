@@ -60,7 +60,7 @@ for(const [n,order] of orders.entries()){
 for(const id of IDS){
   const m=shift(id),plain=goodEndingPages(id,{...endingContext(m),scars:0,left:3});step(m,STEPS.tray[0]);step(m,STEPS.tray[1]);
   const more=goodEndingPages(id,{...endingContext(m),scars:0,left:3}),added=more.filter(p=>!plain.some(q=>q.text===p.text));
-  assert.equal(more.length,plain.length+2,id);assert.deepEqual(added.map(p=>p.text),A.arrivalPages(m.runSave).map(p=>p.text));assert(added.every(p=>p.shot==='end'&&p.who==='內心'));assert.match(added[0].text,/阿滿/);
+  assert.equal(more.length,plain.length+2,id);assert.deepEqual(added.map(p=>p.text),A.arrivalPages(m.runSave).map(p=>p.text));assert(added.every(p=>p.shot==='came'&&p.who==='內心'),'whoever came is seen, not a desk');assert.match(added[0].text,/阿滿/);
   const doors=A.doorPages(m.runSave);assert.equal(doors.length,3);assert.match(doors[2].text,/^一道門/);assert(doors.every(p=>p.text&&(p.who==='內心'||portraitFor(p.who)==null)));
 }
 assert.match(readFileSync(new URL('../src/story/IdentityRouteDirector.js',import.meta.url),'utf8'),/puzzle\.id==='b-panel'\?doorPages\(this\.manager\.runSave\):\[\]/);

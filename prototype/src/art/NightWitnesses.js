@@ -9,18 +9,22 @@ import {addBedsidePatient} from './BedsidePatient.js';
 import {CollisionFactory} from '../world/shared/CollisionFactory.js';
 import {people,posts} from '../story/NightInterviews.js';
 import {firstWorldSurface} from '../player/TapDestination.js';
-import {dressAs} from './PeopleSkin.js';
+import {dressAs,gripAt,WRAP} from './PeopleSkin.js';
+import {HAND_POSES} from './HumanHand.js';
 
 // Made in Blender: scripts/blender-people. The others are still the figure itself.
 // Not the one who is suddenly behind the player: he is to stay as he is (docs/narrative-v3/keep.md).
 const MODELLED=new Set(['lin','watch','office','resident','bridge','triage','ward5','mother','outpatient','pharmacist','salon',
   'volunteer','admin','log','rounds','technician','clerk','cleaner','history','monitor','second','er','patient']);
 /** Who has a sheet of paper in the left hand: the fingers under it, the thumb on top. */
-export const HOLDS=Object.freeze([{twist:1.9,hand:{pose:{index:[-.20,.04,.04,.10],middle:[-.18,.05,.05,.03],ring:[-.14,.06,.06,-.04],little:[-.10,.08,.08,-.12],thumb:[.66,.30,.20,0]}}},{twist:1.2}]);
+export const HOLDS=Object.freeze([{twist:1.9,hand:{pose:{index:[-.20,.04,.04,.10],middle:[-.18,.05,.05,.03],ring:[-.14,.06,.06,-.04],little:[-.10,.08,.08,-.12],thumb:[.66,.30,.20,0],wrap:WRAP.board}}},{twist:1.2}]);
+/** Both hands closed round the bar at the head of the empty bed (NightTransfer.js), the thumbs towards each other. */
+const BAR=[-1,1].map(side=>({hand:{pose:{...HAND_POSES.grip,wrap:WRAP.handle}},hold:{at:new T.Vector3(),q:new T.Quaternion()},side}));
+function onTheBar(root){for(const {hold,side} of BAR)gripAt(hold,new T.Vector3(side*.19*root.scale.x,1.103*root.scale.y,-.534*root.scale.z),new T.Vector3(-side,0,0),new T.Vector3(side*.31,1.06,-.10),side);return BAR;}
 /** On the open palm (it looks along -Z, the thumb is on the -X side), a little steeper than the hand, the near edge under
     the thumb and the writing to whoever stands before her. */
 export function layInHand(paper,wrist){
- const c=Math.cos(.17),n=Math.sin(.17);wrist.add(paper);paper.position.set(.043,-.156,-.041);paper.scale.setScalar(1);
+ const c=Math.cos(.17),n=Math.sin(.17);wrist.add(paper);paper.position.set(.058,-.156,-.041);paper.scale.setScalar(1);
  paper.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(1,0,0),new T.Vector3(0,n,-c),new T.Vector3(0,c,n)));
 }
 /** Which model somebody wears: by the face he has here, and Wang by his name. */
@@ -491,7 +495,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
        rig.elbows[i].rotation.y=i?-.39:.39;
      }
    }
-   person?.wear(dt,{lids:expression[0],jaw:expression[1],brow:expression[2],hands:paper?HOLDS:null});
+   person?.wear(dt,{lids:expression[0],jaw:expression[1],brow:expression[2],hands:paper?HOLDS:pose.pushing?onTheBar(root):null});
  };
 }
 
@@ -527,12 +531,12 @@ export function addClinicStaff(zone,staff){
 
 export function installWitnesses(zone,floor,patientOnly=false){
  const animate=!patientOnly&&roster[floor]?addStaff(zone,roster[floor]):null;
- let patient;
+ let patient,bedFace;
  if(floor==='14'){
    const [x,,z]=zone.bedAreas.find(b=>b.id==='408C').position;
    patient=new T.Group();patient.name='Ward408C_Witness';
    patient.position.set(x,.83,z);patient.rotation.y=Math.PI;zone.zoneGroup.add(patient);
-   addBedsidePatient(patient,new T.MeshStandardMaterial({color:0xb98e76}),-1,zone.gf.materials.lightWarm);
+   addBedsidePatient(patient,new T.MeshStandardMaterial({color:0xb98e76}),-1,zone.gf.materials.lightWarm);bedFace=patient.userData.lying.face;
    if(patientOnly){
      patient.userData={interactable:true,id:'408C_PATIENT',type:'ward_call',bed:'408C',label:'與 408C 病人說話'};
      zone.interactables.push(patient);
@@ -563,10 +567,10 @@ export function installWitnesses(zone,floor,patientOnly=false){
        concealed=false;beds.visible=patient.visible=true;
      }
      time+=dt;
-     const face=patient.getObjectByName('Ward408C_Witness_Face');
+     const face=bedFace;
      turn=T.MathUtils.damp(turn,avoids==='bed'?-.44:speaker==='bed'?.35:p.distanceTo(patient.position)<2?.16:0,3,dt);
-     face.rotation.z=-.065+turn*Math.sign(p.x-patient.position.x);
-     face.rotation.x=.025*Math.sin(time*1.5)+turn*.18;
+     face.rotation.z=.065-turn*Math.sign(p.x-patient.position.x);
+     face.rotation.x=-.10+.025*Math.sin(time*1.5)+turn*.18;
      patient.position.y=.83+Math.sin(time*1.5)*.002;
      const cloth=patient.getObjectByName('Ward408C_Witness_Blanket');
      if(cloth)cloth.scale.y=1+Math.sin(time*1.5)*.028;

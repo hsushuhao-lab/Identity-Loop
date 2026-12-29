@@ -353,7 +353,7 @@ function deposit(kit,move,{scars,flag}){
     signing.update(dt,working,[.12+(order<1?-.14+.26*across:.02+.11*across),top+.005,-.6+(order<1?-.052+row*.0325:.088)+(still?0:.0016*Math.sin(time*23))],[.42,.76,.50],0,still);
     camera.position.y=top+.055+.12*(1-move.get('camera'));
     const entry=move.at.ledger||0;if(entry!==drawn&&(shot==='ledger'||entry===1)){drawn=entry;book.redraw({entry});}
-    lying.head.rotation.y=-.95*move.get('turn');
+    lying.head.rotation.z=.95*move.get('turn');
     // His shoulder keeps the third-floor door from closing; the knife is behind his back.
     him.pose(dt,{speed:0,mode:'stand',gaze:-.25});
     him.rig.arms[1].rotation.set(-.55,0,.25);him.rig.elbows[1].rotation.set(.75,0,0);him.rig.arms[0].rotation.set(.1,0,-.35);
@@ -446,7 +446,7 @@ function refuse(kit,move,{scars,flag}){
       strap.buckle.rotation.z=1.2*t*side;strap.over.rotation.z=-1.35*t*side;strap.over.position.set(side*.075*t,-.045*t,0);strap.buckle.position.x=side*.15*t;strap.buckle.position.y=.075-.055*t;strap.pin.rotation.x=1.2*t;
     }
     // He has been looking at the door since it opened.
-    lying.head.rotation.y=-.8;
+    lying.head.rotation.z=.8;
     const amount=wrote?1:move.at.slip||0;if(amount!==added&&(shot==='slip'||amount===1)){added=amount;slip.redraw({added:amount});}
     const laid=move.get('loan');loan.mesh.position.y=.722+.13*(1-laid);open.hand.set('rest','claw',.15+.55*laid);
     const sheets=(move.at.print||0)*6;pile.forEach((mesh,i)=>{mesh.visible=sheets>i+.3||still&&sheets>0;});desk4.light.material.color.setHex(sheets>0&&sheets<5.5?0xffc46b:0x9fd6b0);
