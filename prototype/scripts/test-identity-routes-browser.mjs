@@ -1,3 +1,4 @@
+import {dutyState} from '../src/story/DutyRules.js';
 import {checkCandidates,confirmSignOut,fillSignOut} from './sign-out-steps.mjs';
 import {spawnSync} from 'node:child_process';
 import {chromium} from 'playwright';
@@ -270,7 +271,11 @@ async function walk(identity,{wrong=false,mobile=false,careful=!wrong}={}){
       assert(run.signedOver.length<=1&&(round===2||!run.signedOver.length),'he signs once, and only in the second round');
       for(const [flag,value] of Object.entries(run.asked))if(!his(flag))assert.equal(flags[flag],value,'the answer on file: '+flag);
       assert(run.lines>150,'only '+run.lines+' pages were read');
-      assert.equal((state.run.runSave.stalker?.scratches||0)>=run.scars,true,'every price was paid');
+      // A rule of the sheet that was kept has taken one scratch off again (src/story/DutyRules.js), each of them once and only one that was kept.
+      const duty=state.run.runSave.duty||{},relieved=duty.spent||[],kept=dutyState(state.run.runSave);run.duty=kept;run.relieved=relieved;
+      assert(relieved.length<=5&&new Set(relieved).size===relieved.length,'a kept rule counts once');
+      assert.equal((state.run.runSave.stalker?.scratches||0)+relieved.length>=run.scars,true,'every price was paid');
+      assert(kept.bridge,'the rule of the bridge was put to the test');console.log('RULES',identity,JSON.stringify(kept),'took off',relieved.length);
       await checkCandidates(page);
       const selected=wrong?Object.keys(IDENTITY_PROFILES).find(x=>x!==identity):identity;
       run.evidence=Object.values(await fillSignOut(page,selected)).map(note=>note.id);
