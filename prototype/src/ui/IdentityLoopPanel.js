@@ -1,6 +1,7 @@
 import {prepareSignOut,SIGN_OUT_TEXT} from '../story/CaseNotes.js';
 import {SignOutPanel} from './SignOutPanel.js';
 import {ruleEnding} from '../story/HospitalRules.js';
+import {dutyEnding} from '../story/DutyRules.js';
 import {archiveEnding} from '../story/WardTape.js';
 import { IDENTITY_PROFILES } from '../core/IdentityManager.js';
 import {interviewEnding} from '../story/NightInterviews.js';
@@ -89,7 +90,7 @@ export class IdentityLoopPanel{
         const note=document.createElement('blockquote');
         note.className='night-letter';note.textContent='封存調查　'+report;body.append(note);
       }
-      const after=ruleEnding(this.manager.runSave.evidence);
+      const after=dutyEnding(this.manager.runSave)+ruleEnding(this.manager.runSave.evidence);
       if(after){
         const note=document.createElement('blockquote');
         note.className='night-letter';note.textContent='值班守則　'+after;body.append(note);

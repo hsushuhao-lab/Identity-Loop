@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {IdentityManager} from '../src/core/IdentityManager.js';
 import {induction,shiftChapter} from '../src/story/ShiftStory.js';
+import {DUTY_TEXT} from '../src/story/DutyRules.js';
 import {fileReview,reviewDossier} from '../src/story/WardTape.js';
 const director=readFileSync('src/story/IdentityRouteDirector.js','utf8');
 assert.doesNotMatch(director,/await onWardFloor\(/,'A routine round must never open the optional 404 story.');
@@ -12,7 +13,7 @@ assert.match(main,/get\('mode'\)==='explore'/);
 assert.match(main,/get\('mode'\)!=='linear'/);
 assert.equal(induction.length,5);
 assert.doesNotMatch(induction.flat().join(''),/主線|支線|逃離|輪迴|404|408C|跳房子/);
-assert.match(induction.flat().join(''),/名字.*本人.*簽全名/);
+assert.match(induction.flat().join('')+DUTY_TEXT.foot,/名字.*本人.*不要簽.*自己的全名/);
 for(const role of ['LI','ZHOU','ZHANG','CHEN']){
  const m=IdentityManager.createForTest(role),run=m.runSave;
  let revealed=false;

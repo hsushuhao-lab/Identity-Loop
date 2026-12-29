@@ -11,7 +11,7 @@ import {IDENTITY_ROUTES} from './IdentityRoutes.js';
 
 const call=(id,at,real,said,asked,told)=>Object.freeze({id,at,real,said:Object.freeze(said),asked:Object.freeze(asked),told:Object.freeze(told)});
 export const CALL_TEXT=Object.freeze({
-  ring:'電話響了。來電：警衛台。',pick:'接電話',ask:'先問他是誰',tell:'告訴他我在哪一樓',title:'電話　／　警衛台',
+  ring:'電話響了。來電：警衛台。',pick:'接電話',ask:'先問他是誰',tell:'告訴他我在哪一樓',title:'電話　／　守則一',
   missed:'電話響到停了。',cut:'（掛斷了。）',who:'電話'
 });
 export const CALLS=Object.freeze([

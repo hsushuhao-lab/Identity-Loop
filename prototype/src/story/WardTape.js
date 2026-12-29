@@ -2,16 +2,6 @@ import {porterAccount} from './NightPorter.js';
 import {ruleTestimony} from './HospitalRules.js';
 import {backupVoice} from './WardWitnesses.js';
 
-// The night rules every conversation card can show. Each one was broken for 0217.
-export const rules=[
- '先問名字，再上手圈。問不出來，就再問一次。',
- '單子上寫「不詳」的，由值班醫師親自去床邊確認。',
- '約束以前，先問他叫什麼、會不會太緊。多久來看一次，要寫下來。',
- '鑰匙要有書面才能借。借走的人寫全名，不寫職稱。',
- '聽見敲牆，先去看床上的人，再寫紀錄。',
- '紀錄寫「無病人」以前，開門看過。',
- '別人替你簽好的單子，不要跟著簽。'
-];
 const comparison={
  ZHANG:'四下，停，再九下。我找了一晚的敲牆人。409-A 的約束紀錄寫著：帶子留了長度，左手搆得到牆。',
  LI:'行政室的班表和文史館的底聯都在這裡。同一格寫過兩個名字，正本上留下的那個，墨色比較新。',

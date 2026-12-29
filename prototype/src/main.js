@@ -1,5 +1,6 @@
 import {chooseShift} from './ui/ShiftMenu.js';
 import {showShiftSheet} from './ui/ShiftSheet.js';
+import {ruleWatch} from './ui/RuleSlip.js';
 import {enableQuestionKeys} from './ui/AskWitness.js';
 import {enableConfrontationKey} from './ui/ConfrontationPanel.js';
 import './ui/confrontation.css';
@@ -375,7 +376,7 @@ if (identityLoopMode && !exploring) {
 if(identityLoopMode&&!exploring){
   const sheetButton=document.getElementById('journal-sheet');
   sheetButton.hidden=false;
-  sheetButton.onclick=()=>showShiftSheet(false,()=>sheetButton.focus());
+  sheetButton.onclick=()=>showShiftSheet(false,()=>sheetButton.focus(),undefined,identityManager.runSave);
   uiManager.currentShift=chapter;
   uiManager.shiftManager=identityManager;
   enableConfrontationKey();
@@ -533,6 +534,7 @@ const identityRouteDirector=new IdentityRouteDirector({manager:identityManager,p
 const warningLamp = { value: 1 };
 const sightings=identityLoopMode&&!exploring?ruleSightings(identityManager,worldRouter,camera,controller,uiManager,()=>identityRouteDirector.renderObjective(),
   item=>identityRouteDirector.matchesBinding(item),makeShiftWarning(warningLamp,soundManager)):null;
+const dutyWatch=identityLoopMode&&!exploring?ruleWatch(identityManager,{sound:soundManager}):null;
 if (identityLoopMode && !exploring) {
   uiManager.travelObjectiveResolver = (currentZone, destinations) => {
     if (identityManager.runSave.runEnded) return null;
@@ -713,7 +715,7 @@ const runtime = {
   identityLoopMode, exploring, identityManager, loadingMask, prefetchDestinationAssets,
   persistentMemory, scene, camera, renderer, output, qualitySettings, torchSwitch, torch, updateAir,
   torchSpill, controller, cinematicDirector, worldRouter, hospitalSimulation, dutyEvents, uiManager,
-  nightEquipment, touchControls, identityLoopPanel, identityRouteDirector, warningLamp, sightings,
+  nightEquipment, touchControls, identityLoopPanel, identityRouteDirector, warningLamp, sightings, dutyWatch,
   hospitalCasePanel, hospitalExcursion, echoSurvey,
   wallRecording, isBaseScareBlocked, goldenOpeningShock, nightThreatDirector, nightScareDirector,
   stalkerEncounters, nightPhone,

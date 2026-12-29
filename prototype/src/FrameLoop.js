@@ -18,7 +18,7 @@ export function createFrameLoop(runtime,helpers,linear) {
   const {
     identityLoopMode, exploring, identityManager, loadingMask, camera, output, qualitySettings,
     torchSwitch, torch, updateAir, torchSpill, controller, cinematicDirector, worldRouter,
-    uiManager, identityRouteDirector, warningLamp, sightings, hospitalExcursion,
+    uiManager, identityRouteDirector, warningLamp, sightings, dutyWatch, hospitalExcursion,
     isBaseScareBlocked, goldenOpeningShock, nightThreatDirector,
     nightScareDirector
   } = runtime;
@@ -161,6 +161,8 @@ export function createFrameLoop(runtime,helpers,linear) {
     worldRouter.activeZoneInstance?.yellow?.update(delta,{manager:identityLoopMode&&!exploring?identityManager:null,eye:controller.position,sound:soundManager,ui:uiManager,
       calm:!!reducedMotionQuery?.matches,torch:torchSwitch.checked,hunted:!!identityRouteDirector?.hunting||!!runtime.stalkerEncounters?.busy,quiet:controller.enabled&&!uiManager.dialogueSequence&&!cinematicDirector.activeId&&!identityRouteDirector?.busy});
     const stop=porterStops[worldRouter.activeZoneId];
+    // What a rule on the sheet of 316 has come to (story/DutyRules.js): said when nobody is speaking and nobody is after him.
+    dutyWatch?.(delta,canInspect()&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE')&&!identityRouteDirector?.busy&&!identityRouteDirector?.hunting&&!runtime.stalkerEncounters?.busy);
     if(sightings||stop){
       const quiet=(exploring?rounds.canAct():canInspect())&&!controller.mouseLookBlocked()&&!gameState.getFlag('PHONE_RING_ACTIVE');
       sightings?.tick(delta,quiet);

@@ -3,6 +3,7 @@
 // about floors or chapters; IdentityRouteDirector decides when a beat starts and
 // what happens after it.
 import { holds, isPage, page } from './StoryScript.js';
+import { dutyOf, dutyTag } from './DutyRules.js';
 
 const wait=ms=>new Promise(done=>setTimeout(done,ms));
 /** A cue that never answers must not hold the story. */
@@ -21,10 +22,10 @@ export class BeatPlayer{
   alive(){return this.hooks.alive?.()!==false;}
   say(lines){return lines.length?new Promise(done=>this.ui.showDialogue(lines,done)):Promise.resolve();}
 
-  ask({title,body,options}){
+  ask({title,body,options,flag}){
     return new Promise(done=>{
       const pick=index=>()=>{this.ui.closeStoryChoice?.(false);done(index);};
-      this.ui.openStoryChoice({title,body,conversation:true,required:true,
+      this.ui.openStoryChoice({title:dutyOf(flag)?title+'　／　'+dutyTag(dutyOf(flag)):title,body,conversation:true,required:true,
         primaryText:options[0],secondaryText:options[1],onPrimary:pick(0),onSecondary:pick(1)});
     });
   }
@@ -107,7 +108,7 @@ export class BeatPlayer{
 
   async choose(choice){
     const {round}=this.context();
-    const index=await this.ask({title:choice.title,body:choice.bodyIn?.[round]||choice.body,options:choice.options.map(o=>o.text)});
+    const index=await this.ask({title:choice.title,body:choice.bodyIn?.[round]||choice.body,options:choice.options.map(o=>o.text),flag:choice.flag});
     if(!this.alive())return {stopped:true};
     const option=choice.options[index];
     this.hooks.flag?.(choice.flag,option.value);
@@ -125,7 +126,7 @@ export class BeatPlayer{
   async rollcall(item){
     const shown=await within(this.hooks.cue?.('roll_call',{prompt:true,calls:3,...item}),150);
     if(shown?.shown)return !!shown.answered;
-    return await this.ask({title:'點名',body:this.call||'',options:['〔答到〕','〔不出聲〕']})===0;
+    return await this.ask({title:'點名',body:this.call||'',options:['〔答到〕','〔不出聲〕'],flag:item.rollcall})===0;
   }
 
   /** Lets the player run. 'ran' when there was a chase, true when there was none. */

@@ -13,7 +13,7 @@ import {IDENTITY_ROUTES} from './IdentityRoutes.js';
 
 const order=(id,at,time,body,signed,refused)=>Object.freeze({id,at,time,body,signed:Object.freeze(signed),refused:Object.freeze(refused)});
 export const ORDER_TEXT=Object.freeze({
-  title:'醫囑系統　／　待簽章',lead:'電腦上有一張單，等值班醫師簽章',label:'看電腦上等簽章的單子',beep:'電腦響了一聲。畫面上有一張單在等簽章。',
+  title:'待簽章　／　守則二',lead:'電腦上有一張單，等值班醫師簽章',label:'看電腦上等簽章的單子',beep:'電腦響了一聲。畫面上有一張單在等簽章。',
   sign:'簽章',refuse:'不簽，床上沒有人',refuseLast:'把筆放下',late:'上一張單等太久了。系統自己填：醫師未到。',cleared:'409-A 的單子全部撤銷。值班欄：{姓名}。',patient:'病人，請回到床上。簽名欄限值班醫師使用。'
 });
 export const ORDERS=Object.freeze([

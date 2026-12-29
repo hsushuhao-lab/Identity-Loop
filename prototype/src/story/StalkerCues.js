@@ -5,6 +5,7 @@ import {occupyHall} from '../art/HallEncounter.js';
 import {StalkerProps} from './StalkerProps.js';
 import {paperCloseup} from '../ui/PaperCloseup.js';
 import {QUOTED,b2Lines,badgeSeenLine,readSection,stalkerShared,stalkerVoice} from './EndingScript.js';
+import {dutyTag} from './DutyRules.js';
 import {shiftRound,stalkerScratches} from './CaseNotes.js';
 
 // What the route scripts can ask of the other duty doctor, by name. A cue moves the
@@ -275,7 +276,7 @@ export class StalkerCues{
   // Props
 
   /** One key, or the button itself. `wait` keeps a key still held down from answering it. */
-  prompt(onAnswer,{text=QUOTED.answer,wait=450,seconds=0}={}){
+  prompt(onAnswer,{text=QUOTED.answer,wait=450,seconds=0,tag=''}={}){
     const doc=this.d.doc;
     if(!doc?.createElement||!doc.body)return;
     this.hidePrompt();
@@ -283,6 +284,8 @@ export class StalkerCues{
     button.id='roll-call';button.type='button';
     const key=doc.createElement('kbd');key.textContent='E';
     button.append(key,text);
+    // The rule on the sheet of 316 that this is about.
+    if(tag){const mark=doc.createElement('small');mark.textContent=tag;button.append(mark);}
     const shown=globalThis.performance?.now?.()||0;
     const answer=event=>{
       event?.preventDefault?.();event?.stopImmediatePropagation?.();
@@ -489,7 +492,7 @@ const CUES={
     const across=d.nav.flood(a,5,700).filter(cell=>cell.distance>1.6&&cell.distance<4.2&&gap(cell,p)>5);
     const said=line||stalkerVoice(d.identityManager).call;
     let answered=null;
-    if(prompt)this.prompt(()=>{answered=true;});
+    if(prompt)this.prompt(()=>{answered=true;},{tag:dutyTag('name')});
     a.clean.push(()=>this.hidePrompt());
     for(let i=0;i<calls&&answered===null&&this.actor===a;i++){
       d.audio.pound({...this.where(),distance:Math.max(5,this.where().distance)});

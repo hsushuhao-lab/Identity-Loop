@@ -7,7 +7,8 @@ import {interviewTopic,interviewLead} from '../story/NightInterviews.js';
 import {setPortrait} from './DialoguePortrait.js';
 import {dialogueStage} from './DialogueStage.js';
 import {annieStory,noteRule} from '../story/HospitalRules.js';
-import {rules,reviewDossier,fileReview} from '../story/WardTape.js';
+import {reviewDossier,fileReview} from '../story/WardTape.js';
+import {dutyPaper} from './ShiftSheet.js';
 import {conversation,clinicConversation,showBottle} from '../story/WardWitnesses.js';
 import {recall} from '../story/TheyRemember.js';
 
@@ -25,7 +26,7 @@ function openCard(manager){
  <header><span></span><button type="button">醫院守則　E</button></header>
  <div class="dialogue-face"><img alt="" hidden></div><h2 id="ward-title"></h2><p aria-live="polite"></p><div class="ward-inquiry"></div><nav></nav>
  </section>
- <article hidden><small>值班紀錄</small><h2>夜班守則</h2><ol>${rules.map(r=>'<li>'+r+'</li>').join('')}</ol>
+ <article hidden><small>值班紀錄</small><h2>夜間值班守則</h2>${dutyPaper(manager.runSave)}
  <button type="button">收起守則　E</button></article>`;
  const paper=d.querySelector('article'),tab=d.querySelector('header button'),nav=d.querySelector('nav');
  const toggle=()=>{
@@ -141,7 +142,7 @@ export function askAnnie(manager,sound){
  card.d.dataset.cut='annie';
  const image=still(annieHand);
  playCue(sound,'playGlassTaps',0);
- card.render('值班守則　／　窗上的血手印','安妮的左手',memory.body,'訓練人偶　／　安妮',image,[
+ card.render('守則四　／　窗上的血手印','安妮的左手',memory.body,'訓練人偶　／　安妮',image,[
    ['不回答。用複寫紙拓下她的左掌','print'],
    ['握住她的手，輕聲回答自己的姓','tell'],
    ['先鬆手，稍後再來','leave']
@@ -151,7 +152,7 @@ export function askAnnie(manager,sound){
    told=!keep;
    const text=noteRule(manager,'annie',keep?memory.clue:memory.tell,keep);
    playCue(sound,keep?'playPaperSign':'playIntercomBurst');
-   card.render('值班守則　／　窗上的血手印',keep?memory.object:'兩條一樣的手環',text,keep?'封存層可採用的旁證':'安妮記住了你的姓',image,[['鬆開安妮的手','done']],card.close);
+   card.render('守則四　／　窗上的血手印',keep?memory.object:'兩條一樣的手環',text,keep?'封存層可採用的旁證':'安妮記住了你的姓',image,[['鬆開安妮的手','done']],card.close);
  });
  return card.result.then(()=>told);
 }

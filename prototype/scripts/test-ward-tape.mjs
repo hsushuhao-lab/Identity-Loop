@@ -6,7 +6,10 @@ import {IdentityRouteDirector} from '../src/story/IdentityRouteDirector.js';
 import {getIdentityRouteScene} from '../src/story/IdentityRouteScenes.js';
 import {people} from '../src/story/NightInterviews.js';
 import {conversation,arrivalMode,backupVoice} from '../src/story/WardWitnesses.js';
-import {reviewDossier,fileReview,archiveEnding,rules} from '../src/story/WardTape.js';
+import {reviewDossier,fileReview,archiveEnding} from '../src/story/WardTape.js';
+import {DUTY,DUTY_TEXT} from '../src/story/DutyRules.js';
+// The card and the wall of 316 show the same five.
+const rules=[...DUTY.map(({text})=>text),DUTY_TEXT.foot];
 import {SIDE_IDS,basementVoices,guardRemarks,playSide,sideCaseReady,sideOffers} from '../src/story/SideReplies.js';
 import {ruleSightings} from '../src/art/RuleSightings.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
@@ -37,7 +40,7 @@ function toB2(m){
 }
 // The rule sheet every card can open says what should have been done for 0217.
 assert.equal(new Set(rules).size,rules.length);
-for(const word of [/名字/,/不詳/,/鑰匙/,/無病人/,/簽/])assert(rules.some(rule=>word.test(rule)),String(word));
+for(const word of [/名字/,/本人/,/名單/,/點名/,/回頭/,/簽/])assert(rules.some(rule=>word.test(rule)),String(word));
 assert.doesNotMatch(rules.join(''),/404|408C|貨梯|小滿|林主任|冰箱/);
 let paths=0;
 for(const role of roles){

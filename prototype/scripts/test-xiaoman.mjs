@@ -8,7 +8,8 @@ import {PersistentMemory} from '../src/core/PersistentMemory.js';
 import {WorldRouter} from '../src/world/WorldRouter.js';
 import {addShiftCast} from '../src/art/ShiftCast.js';
 import {nightEntries} from '../src/story/NightPromises.js';
-import {reviewDossier,archiveEnding,rules} from '../src/story/WardTape.js';
+import {reviewDossier,archiveEnding} from '../src/story/WardTape.js';
+import {DUTY} from '../src/story/DutyRules.js';
 import {violations} from '../src/story/ShiftWarning.js';
 import {conversation} from '../src/story/WardWitnesses.js';
 import {people} from '../src/story/NightInterviews.js';
@@ -45,7 +46,7 @@ for(const role of ['LI','ZHANG','ZHOU','CHEN']){
  m.startNewRun({restart:true});
  assert(!m.runSave.xiaomanMistakes&&!m.runSave.evidence['rule:homecoming']);
 }
-assert(rules.length>=6&&rules.every(rule=>rule.length>=10));
+assert(DUTY.length===5&&DUTY.every(({text})=>text.length>=10));
 
 const ctx=new Proxy({measureText:t=>({width:t.length*20})},{get:(o,k)=>o[k]||(()=>({addColorStop(){}}))});
 global.document={addEventListener(){},querySelector:()=>null,createElement:()=>({getContext:()=>ctx})};
