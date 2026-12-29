@@ -130,8 +130,12 @@ for(const [zoneId,prefix] of [['first_campus_4f','40'],['second_campus_5f','50']
     assert(!zone.roomAreas.some(r=>r.id==='DOCTOR'));
     const patient=zone.zoneGroup.getObjectByName('SecondCampus_ChestPainPatient');
     assert(patient?.isGroup,'M4 ordinary patient must have a visible scene model');
-    assert(patient.getObjectByName('SecondCampus_ChestPainPatient_Face')?.isMesh,'M4 patient must include a face');
-    assert(patient.getObjectByName('SecondCampus_ChestPainPatient_Wristband')?.isMesh,'M4 patient must include a wristband');
+    // The people in the beds are made of the same pieces as those who stand beside them (LyingPeople.js): the band is part of the arm it is on.
+    const drawn=name=>{let points=0;patient.getObjectByName('SecondCampus_ChestPainPatient_'+name)?.traverse(o=>{if(o.isMesh&&o.visible)points+=o.geometry.attributes.position.count;});return points;};
+    assert(drawn('Face'),'M4 patient must include a face');
+    const tie=patient.getObjectByName('SecondCampus_ChestPainPatient_Wristband');
+    assert.equal(tie?.parent?.name,'SecondCampus_ChestPainPatient_Hand_1','M4 patient must have a place for the tag at the wrist');
+    assert(drawn('Hand_1')>drawn('Hand_-1'),'M4 patient must include a wristband');
   }
 }
 assert.match(main,/STAFF_ACCESS_CARD/);

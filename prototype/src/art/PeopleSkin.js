@@ -152,6 +152,13 @@ export function gripAt(out,point,along,from,side,{at=GRIP.at,axis=GRIP.axis}={})
   const turn=Math.atan2(gripD.crossVectors(gripC,gripA).dot(gripB),gripC.dot(gripA));out.q.premultiply(gripQ.setFromAxisAngle(gripB,turn));
   out.at.set(at[0]*side,at[1],at[2]).applyQuaternion(out.q).negate().add(point);return out;
 }
+const openA=new THREE.Vector3(),openB=new THREE.Vector3(),openC=new THREE.Vector3(),openM=new THREE.Matrix4();
+/** The same for an open hand that carries something: point: under the middle of the palm; fingers: where they lead; palm: where it looks. */
+export function carryAt(out,point,fingers,palm,side){
+  openB.copy(fingers).normalize();openA.copy(palm).addScaledVector(openB,-palm.dot(openB)).normalize();openC.crossVectors(openB,openA).multiplyScalar(-side);
+  out.at.copy(point).addScaledVector(openB,-.088).addScaledVector(openA,-.020);
+  out.q.setFromRotationMatrix(openM.makeBasis(openA.multiplyScalar(-side),openB.negate(),openC));return out;
+}
 /** Thumbs of the Blender hand (its own bones, a right hand): round a handle, and over the edge of a board that lies on the palm. */
 export const WRAP=Object.freeze({handle:Object.freeze([.716,-.055,-.478,.534,.919]),board:Object.freeze([.636,-.065,-.484,.625,.757]),cup:Object.freeze([.935,.466,-.294,.051,.943])}),wrapAxis=new THREE.Vector3();
 /** Bends the thumb of a Blender hand as WRAP says, k of the way. thumb: its three bones; side: -1 a left hand. */

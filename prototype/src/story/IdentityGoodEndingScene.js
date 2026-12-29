@@ -460,6 +460,7 @@ function refuse(kit,move,{scars,flag}){
 function portrait(done){
   const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900;
   const c=canvas.getContext('2d');c.fillStyle='#040807';c.fillRect(0,0,1600,900);
+  if(typeof Image==='undefined')return;
   const image=new Image();
   // The head fills the picture above the dialogue box, chin included.
   const box={x:66,y:26,size:282},to={x:430,y:-26,size:740},s=to.size/box.size,at=(x,y)=>[to.x+(x-box.x)*s,to.y+(y-box.y)*s];

@@ -1,5 +1,6 @@
 // A shift without a building: the real director, script, save and rules, with a
 // floor that is only a name and a screen that answers at once. Import it first.
+import {dutyOf,dutyTag} from '../../src/story/DutyRules.js';
 import assert from 'node:assert/strict';
 const noop=()=>{};
 export const soft=base=>new Proxy(base,{get:(t,k)=>k in t?t[k]:(k==='then'||typeof k==='symbol'?undefined:noop)});
@@ -172,7 +173,9 @@ export async function askedIn(identity,step,flag,options={}){
   const card=cardOf(identity,step,flag),beat=getIdentityRouteScene(step,identity).findIndex(({key})=>key===card.key);
   const run=await openAt(identity,step,{beat,...options}),{screen}=run;
   await screen.begin();
-  for(let n=0;screen.card?.title!==card.title;n++){
+  // Where the question puts one of the five rules to the test, its head says which (src/story/DutyRules.js).
+  const head=card.title+(dutyOf(flag)?'　／　'+dutyTag(dutyOf(flag)):'');
+  for(let n=0;screen.card?.title!==head;n++){
     if(n>99)throw new Error(card.key+' never asks '+flag);
     if(screen.card)await screen.answer(1);
     else if(screen.lines)await screen.read();

@@ -392,6 +392,8 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
  const model=(!pose.apparition||pose.film)&&(pose.model?'person-'+pose.model:modelOf(id,faceId,name)),person=model?dressAs(root,rig,model,{reach:!!paper||!!pose.pushing,onReady(dressed){
    if(paper)layInHand(paper,dressed.getObjectByName('WristL'));
    hit.scale.set(1.25,1.9,1.25);hit.position.y=.93;}}):null;
+ // In a film nobody moves her but the film, and that says where her hands are.
+ if(pose.film&&pose.hands)person?.wear(0,{hands:pose.hands});
  return (dt,p,speaking,avoiding,flinch=0)=>{
    let stride=0;
    const walk=stroll(dt,p,speaking||flinch>0||pose.seated||pose.pushing||pose.still);
@@ -495,7 +497,7 @@ export function addStaff(zone,[id,name,job,x,z,yaw,color],interview=false,shift=
        rig.elbows[i].rotation.y=i?-.39:.39;
      }
    }
-   person?.wear(dt,{lids:expression[0],jaw:expression[1],brow:expression[2],hands:paper?HOLDS:pose.pushing?onTheBar(root):null});
+   person?.wear(dt,{lids:expression[0],jaw:expression[1],brow:expression[2],hands:pose.hands||(paper?HOLDS:pose.pushing?onTheBar(root):null)});
  };
 }
 

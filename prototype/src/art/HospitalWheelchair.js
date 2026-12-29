@@ -161,8 +161,8 @@ export function buildHospitalWheelchair(parent,{old=false}={}){
     // Back cane becomes the push handle. The welded side frame supports the
     // footrest hanger, swivel barrel and two short rear axle stubs.
     frame.bent([[x,.203,.214],[x,.485,.143],[x,.900,.223],[x,.925,.258],[x,.925,.365]],.014,steel);
-    trim.tube([x,.925,.245],[x,.925,.375],.021,grip,12);
-    trim.roundedEnd([x,.925,.375],.021,grip);
+    trim.tube([x,.925,.245],[x,.925,.375],.0165,grip,12);
+    trim.roundedEnd([x,.925,.375],.0165,grip);
     frame.bent([[x,.210,.22],[x,.210,-.257],[x,.455,-.270],[x,.483,-.241],[x,.483,.149]],.014,steel);
     frame.tube([x,.21,.16],[x,.487,.12],.013,steel);
     frame.tube([x,.300,.130],[side*.292,.300,.130],.023,rod,12);

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import {solid} from '../art/ArtDetails.js';
 import {buildHospitalWheelchair} from '../art/HospitalWheelchair.js';
 import {buildKnife} from '../art/KnifeStalker.js';
-import {GRIP} from '../art/HumanHand.js';
+import {GRIP,HAND_POSES} from '../art/HumanHand.js';
+import {WRAP,carryAt,gripAt} from '../art/PeopleSkin.js';
 import {placeInGrip} from '../art/StalkerBody.js';
 import {FilmKit,TYPED,BLADE,aim,sheet,print,rule,gouges,glide,smooth} from '../art/FilmKit.js';
 import {corridor} from './FilmPlaces.js';
@@ -13,6 +14,8 @@ import {corridor} from './FilmPlaces.js';
 const {lerp,smoothstep,clamp}=THREE.MathUtils;
 const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
 const TEAL=0x9fb3ae;
+/** Round the handles of the wheelchair, and flat under folded cloth with the thumb up its side. */
+const GRASP={pose:{...HAND_POSES.grip,index:[.86,1.36,.72,.02],middle:[1.0,1.42,.76,0],ring:[1.14,1.42,.76,-.02],little:[1.28,1.30,.68,-.02],wrap:WRAP.handle}},CARRY={pose:{wrap:WRAP.board,thumb:[.10,.10,.05,.10],index:[.10,.12,.08,.06],middle:[.10,.12,.08,0],ring:[.12,.14,.08,-.04],little:[.16,.16,.10,-.10]}},HANDLE=[.224,.922,.312];
 
 export function buildPatientizationScene({name='不詳男'}={}){
   const kit=new FilmKit('Patientization'),{m}=kit;
@@ -44,7 +47,9 @@ export function buildPatientizationScene({name='不詳男'}={}){
   // --- the wheelchair and the nurse
   const hall=corridor(kit,'WheelchairHall',{zone:'first_campus_3f',length:12});
   const chair=new THREE.Group();chair.position.set(.12,0,-2.1);chair.rotation.y=Math.PI-.35;hall.group.add(chair);buildHospitalWheelchair(chair,{old:true});
-  const nurse=kit.person(hall.group,['ward5','','護理師',TEAL],[.05,0,-2.95],Math.PI-.1);
+  // Her hands: on the handles of the chair, then under what she brings.
+  const on=[-1,1].map(()=>({at:new THREE.Vector3(),q:new THREE.Quaternion()})),under=on.map(()=>({at:new THREE.Vector3(),q:new THREE.Quaternion()})),holding=on.map(()=>({hand:{pose:{...HAND_POSES.rest}},hold:{at:new THREE.Vector3(),q:new THREE.Quaternion()}}));
+  const nurse=kit.person(hall.group,['ward5','','護理師',TEAL],[.05,0,-2.95],Math.PI-.1,{hands:holding});
   for(const paper of ['Shift_Carbon','Shift_Grip']){const o=nurse.root.getObjectByName(paper);if(o)o.visible=false;}
   const limb=part=>nurse.root.getObjectByName('Attendant_'+part),her={arms:[limb('Shoulder_-1'),limb('Shoulder_1')],leg:limb('Hip_1')};
   her.elbows=her.arms.map(arm=>arm?.children.find(child=>child.isGroup));her.knee=her.leg?.children.find(child=>child.isGroup);
@@ -54,6 +59,18 @@ export function buildPatientizationScene({name='不詳男'}={}){
   [[.36,.030,.27,0],[.35,.026,.262,.028],[.342,.024,.255,.053]].forEach(([w,h,d,y],i)=>solid(folded,linen,[.004*i,y,-.003*i],[w,h,d],.012));
   for(const side of [-1,1]){const lapel=solid(folded,linen,[side*.06,.069,-.045],[.075,.008,.16],.004);lapel.rotation.y=side*.42;}
   solid(folded,m.stainless,[.085,.074,.05],[.10,.006,.062],.002);
+  const handle=new THREE.Vector3(),back=new THREE.Vector3(),her2=new THREE.Vector3();
+  function herHands(k){
+    chair.updateWorldMatrix(true,false);nurse.root.updateWorldMatrix(true,false);
+    holding.forEach((one,i)=>{
+      const side=i?1:-1;nurse.root.worldToLocal(chair.localToWorld(handle.set(side*HANDLE[0],HANDLE[1],HANDLE[2])));nurse.root.worldToLocal(chair.localToWorld(back.set(side*HANDLE[0],HANDLE[1],HANDLE[2]+.1))).sub(handle).multiplyScalar(-1);
+      gripAt(on[i],handle,back,her2.set(handle.x+side*.07,handle.y+.09,-.06),side);
+      on[i].at.multiply(nurse.root.scale);
+      carryAt(under[i],handle.set(side*.150,folded.position.y-.017,folded.position.z+.02),back.set(-side,.02,-.22),her2.set(0,1,0),side);under[i].at.multiply(nurse.root.scale);
+      one.hold.at.lerpVectors(on[i].at,under[i].at,k);one.hold.q.slerpQuaternions(on[i].q,under[i].q,k);one.hand=k<.5?GRASP:CARRY;
+    });
+    return holding;
+  }
   kit.shot('behind',hall.group,[-.62,.42,-.95],[-.45,.4,-1.15],[.1,.4,-2.3],{light:{at:[-.4,2.6,-3.4],look:[.1,.5,-2.1],power:11,fill:.9}});
   kit.shot('nurse',hall.group,[-.14,1.12,-1.62],[-.1,1.14,-1.74],[.06,1.36,-2.95],{light:{at:[.5,2.7,-4.1],look:[0,1.3,-2.9],power:15,fill:.7,fillAt:[-.6,1.2,-1.2],ambient:.5}});
 
@@ -120,9 +137,9 @@ export function buildPatientizationScene({name='不詳男'}={}){
   // A fingertip that reads what is not there; or, when it has just been done, his blade on its way out.
   const reader=kit.own(chest,{side:-1});reader.hand.set('point');
   const his=kit.knife(chest,[0,0,0]);
-  const newcomer=kit.him(third.group,[.25,0,-9.4],0);
+  const newcomer=kit.him(third.group,[.25,0,-5.4],0);
   newcomer.knife.visible=false;newcomer.root.visible=false;
-  kit.shot('newcomer',third.group,[-.35,1.56,-.2],[-.3,1.56,-.7],[.1,1.2,-9.6],{secs:14,light:{at:[0,2.75,-8.2],look:[.2,.8,-9.6],power:12,fill:.4,ambient:.5}});
+  kit.shot('newcomer',third.group,[-.35,1.56,-.2],[-.3,1.56,-.7],[.1,1.2,-9.6],{secs:14,light:{at:[.15,2.75,-6.9],look:[.22,1.3,-7.4],power:15,angle:1.0,fill:.9,fillAt:[-.5,2.1,-5.4],ambient:.5}});
 
   // --- the two ways a shift ends in the middle
   const er=kit.room('ER',{zone:'first_campus_2f',size:[3.6,2.8,3.4]});
@@ -190,10 +207,12 @@ export function buildPatientizationScene({name='不詳男'}={}){
       const t=shot==='behind'?clock:99,step=smoothstep(t,.05,.30)*(1-smoothstep(t,.36,.52)),free=smoothstep(t,.50,1.5);
       if(her.leg){her.leg.rotation.x=.55*step;her.knee.rotation.x=-.85*step;}
       chair.position.z=-2.1+.16*free;chair.position.x=.12-.03*free;chair.rotation.x=still?0:.02*Math.exp(-Math.max(0,t-.5)*5)*Math.sin(Math.max(0,t-.5)*22)*(t>.5?1:0);
+      // Square behind the chair, both handles in her hands; she goes with it when it rolls.
+      if(shot==='behind'){nurse.holder.position.set(chair.position.x+.225,0,chair.position.z-.62);nurse.holder.rotation.y=-.25;}else{nurse.holder.position.set(.05,0,-2.95);nurse.holder.rotation.y=0;}
       coat=glide(coat,shot==='nurse'?coatTo:0,still?9:.9,dt);const k=smooth(coat),push=shot==='behind'?1:0;
       her.arms.forEach((arm,i)=>{const side=i?1:-1;if(!arm)return;arm.rotation.set(lerp(.05+.62*push,.42,k)+(still?0:.012*Math.sin(time*1.4+i)),0,side*lerp(.05,-.10,k));her.elbows[i].rotation.x=lerp(.16+.30*push,1.16,k);});
       folded.visible=k>.02;folded.position.set(.0,lerp(.70,1.128,k),lerp(-.18,-.335,k));folded.rotation.set(-.10-.06*k,.04,0);
-      nurse.head.rotation.x=lerp(-.06,-.24,k);
+      nurse.head.rotation.x=lerp(-.06,-.24,k);herHands(k);
     }
     if(shot==='bridge')lap.hold(smooth(jolt),still?0:Math.sin(time*1.7));
     // Someone's arm over his shoulder opens 409; it lets go, and the door comes back by itself.
@@ -266,7 +285,7 @@ export function buildPatientizationScene({name='不詳男'}={}){
       puller.put(GRIP.at,at,{from:[.12+.5*at[0],1.28,-.86],palm:[-.12,-1,-.10],pole:[.8,-1,.2]});
       red.intensity=2.4*(.45+.55*levers.filter(l=>l.dot.material.color.getHex()===0xff4027).length/3);
     }
-    if(walking&&newcomer.root.visible&&!still){if(newcomer.root.position.z>-13.4)newcomer.root.position.z-=dt*.72;newcomer.pose(dt,{speed:newcomer.root.position.z>-13.4?.72:0,mode:'stand'});}
+    if(walking&&newcomer.root.visible&&!still){if(newcomer.root.position.z>-9.8)newcomer.root.position.z-=dt*.72;newcomer.pose(dt,{speed:newcomer.root.position.z>-9.8?.72:0,mode:'stand'});}
     jolt=glide(jolt,0,2.4,dt);
   });
   // The head goes with the chair, the breath and the pillow. The horizon stays where it is.
