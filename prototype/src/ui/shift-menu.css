@@ -71,3 +71,7 @@
   margin:2px 0 0; padding:9px 12px; border-left:3px solid #e1be7e; background:#061919c4;
   color:#f2e3bd; font:14px/1.7 system-ui; letter-spacing:.04em;
 }
+/* A small phone held sideways: four buttons under the title are higher than the screen, two and two are not. */
+@media (orientation:landscape) and (max-height:350px) {
+  #shift-menu:not([hidden]) { grid-template-columns:1fr 1fr; width:min(560px,calc(100vw - 80px)); }
+}
