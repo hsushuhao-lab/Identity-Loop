@@ -34,7 +34,7 @@ export const HALL_DOOR=Object.freeze([-6.62,-12.9]); // the side door, out into 
 
 const BACK=[[-.155,.40],[-.172,.55],[-.200,.72],[-.240,.90],[-.262,.965],[-.282,.958],[-.260,.90],[-.220,.72],[-.192,.55],[-.175,.40]];
 const TIPPED=[[-.118,.40],[-.128,.58],[-.146,.765],[-.128,.770],[-.108,.58],[-.098,.41]],DOWN=[[-.135,.405],[.235,.432],[.262,.418],[.240,.398],[-.135,.372]];
-/** n seats of bent plywood; those in open have not come up again. */
+/** n seats of bent plywood; those in open have not come up again, or somebody sits on them (HospitalCrew.js). */
 const seats=(n,seed,open=[])=>s=>{
   const p=.56,x0=-(n-1)*p/2;
   for(let i=0;i<=n;i++){const x=x0-p/2+i*p;s.of('metal');s.box(x,.31,-.03,.020,.62,.26,0x2c3331);s.box(x,.012,-.03,.052,.024,.42,0x2c3331);s.of('wood');s.box(x,.640,-.02,.052,.026,.42,oak);}
@@ -144,7 +144,7 @@ export function oldHall(zone){
       w.put('hall-flag-green',flag(0x2f5c54),-22.35,-13.72);
       for(let i=0;i<8;i++)w.solid(MID-3.5+i,-16.55,.46,.46,.9,UP);w.solid(MID-4.35,-13.86,.62,.5,1.15,UP);
       // Eighteen half rows. A few seats have stayed down.
-      for(let i=0;i<ROWS;i++)for(const [k,x] of [-19.955,-11.995].entries()){const v=(i*2+k)%4;w.put('hall-seats-'+v,seats(11,v,[[2],[7,8],[],[4]][v]),x,ROW_Z(i),P);}
+      for(let i=0;i<ROWS;i++)for(const [k,x] of [-19.955,-11.995].entries()){const v=(i*2+k)%4;w.put('hall-seats-'+v,seats(11,v,[[2,7],[6,8],[5],[4,7,10]][v]),x,ROW_Z(i),P);}
       w.put('hall-strips',strips,-19.955,ROW_Z(0),P,over('Strips'));w.put('hall-runner',runner,MID,-5.3,0,{solid:false,name:'Wing_Runner_floor'});
       // West: four tall windows, and what the moon makes of them.
       for(const [i,z] of [-11.4,-7.8,-4.2,-.6].entries()){

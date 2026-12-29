@@ -25,7 +25,7 @@ export function bonesOf(model){
 /**
  * Returns wear(dt, state): turns the model's bones after the figure's joints. Both must already share a root.
  * reach: hands go exactly where the figure's hands are. state: {jaw, lids, brow, cover, hands};
- * a hand may have {wrist, hand: {pose}, twist, hold}. hold {at, q}: the wrist goes there and is turned so, whatever the arm of the
+ * a hand may have {wrist, hand: {pose}, twist, hold, pole}. pole: the way the elbow points, where it is not the figure's own. hold {at, q}: the wrist goes there and is turned so, whatever the arm of the
  * figure does, in metres from the feet of the figure; gripAt() below says where a wrist has to be to hold a handle.
  */
 export function wearer(model,rig,root,{reach=false}={}){
@@ -91,7 +91,7 @@ export function wearer(model,rig,root,{reach=false}={}){
         // The shoulder gives a little towards what is just out of reach.
         way.subVectors(side,at);const far=way.length()-(upper+fore-.003);if(far>0)at.addScaledVector(way.normalize(),Math.min(far,.075));
         arm.position.copy(at).sub(spineP).applyQuaternion(q1.copy(spineQ).invert());
-        const pole=eye.sub(x.addVectors(at,side).multiplyScalar(.5));if(pole.lengthSq()<1e-5)pole.set(0,0,-1);pole.normalize();
+        const own=hands?.[i]?.pole,pole=own?turnV(eye,own):eye.sub(x.addVectors(at,side).multiplyScalar(.5));if(pole.lengthSq()<1e-5)pole.set(0,0,-1);pole.normalize();
         middle(at,side,upper,fore,pole);
         // The hinge keeps to the outside, whichever way the elbow points, so the sleeve is not wrung.
         turnQ(q2,limbQ);

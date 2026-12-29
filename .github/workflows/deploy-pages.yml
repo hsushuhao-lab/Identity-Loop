@@ -125,6 +125,7 @@ jobs:
           node scripts/test-crew.mjs first_campus_5f,skybridge
           node scripts/test-lying-and-holding.mjs
           node scripts/test-duty-rules.mjs
+          node scripts/test-people-and-things.mjs
           node scripts/test-crew.mjs first_campus_7f,first_campus_8f,second_campus_2f
           node scripts/test-papers-on-walls.mjs
           node scripts/test-hair.mjs

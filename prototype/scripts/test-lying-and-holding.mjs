@@ -73,6 +73,8 @@ for(const who of holders){
       const pen=root.getObjectByName('Crew_Pen'),tip=board.worldToLocal(pen.localToWorld(new V(0,0,0)));
       assert(tip.z>.002&&tip.z<.024&&Math.abs(tip.x)<.10&&Math.abs(tip.y)<.14,`${what}: the pen is on the paper ${tip.toArray().map(n=>n.toFixed(3))}`);
     }else if(who.holds==='cigarette'){const c=one.held.localToWorld(new V(0,.015,0)),a=line(c,at(root,'Digit0Rb'),at(root,'Digit0Rc')),b=line(c,at(root,'Digit1Rb'),at(root,'Digit1Rc'));assert(a<.034&&b<.034,`${what}: ${a.toFixed(3)} and ${b.toFixed(3)} m from his two fingers`);}
+    // The two bars are .38 m to either side, their top .8725 over the soles.
+    else if(who.holds==='bars')for(const [s,x] of [['L',-.38],['R',.38]]){const p=root.worldToLocal(at(root,`Digit1${s}`));assert(Math.abs(p.x-x)<.03&&p.y-.8725>0&&p.y-.8725<.035,`${what}: his hand ${p.toArray().map(n=>n.toFixed(3))} on the bar`);}
     else assert.fail(who.holds+' has no check');
   }
   root.removeFromParent();

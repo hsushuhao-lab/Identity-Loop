@@ -211,7 +211,7 @@ function laboratory(zone){
     tubes:[[83,1.4],[87.6,1.4],[83.6,-2.6],[89.6,-2.6]],point:[82,1.7,2.7],
     furnish(w){
       w.put('lab-bench',s=>K.labBench(s),84.7,-.55);w.put('lab-bench',s=>K.labBench(s),89.0,-.95);
-      for(const [x,z] of [[83.8,.5],[85.5,.5],[84.6,-1.6],[88.2,.1],[89.9,-2.0]])w.put('stool',K.stool,x,z,0,loose);
+      for(const [x,z] of [[83.8,.5],[85.5,.5],[84.6,-1.6],[88.2,.1],[89.9,-2.02]])w.put('stool',K.stool,x,z,0,loose);
       // Along the north wall, wet work on both sides of the door to the cold store; what is finished waits by the window.
       w.put('sink-unit-2',s=>K.sinkUnit(s,1.6),82.0,-4.11);w.put('cabinet-glass-4',s=>K.cabinetGlass(s,13),83.6,-4.15);
       w.put('fume-hood',K.fumeHood,88.5,-3.98);w.put('dark-sink',K.darkSink,90.75,-4.01);

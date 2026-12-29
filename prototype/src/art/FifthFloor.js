@@ -67,7 +67,7 @@ export function fifthFloor(zone){
       const quiet=w.idle??=idle(),sixth=vitals();w.paper(sixth,.355,.265,lit[0]+I.MONITOR_SPOTS[5][0],lit[1]+I.MONITOR_SPOTS[5][1],lit[2]+.1525,0,{glow:true,name:'Upper_PostScreen_6'});
       // The other five show the same, which is nothing: one mesh.
       const dark=w.paper(quiet,.355,.265,...lit.slice(0,2),lit[2]+.1525,0,{glow:true,name:'Upper_PostScreens'});dark.geometry=mergeGeometries(I.MONITOR_SPOTS.slice(0,5).map(([x,y])=>new PlaneGeometry(.355,.265).translate(x,y,0)));
-      w.put('doctor-chair',doctorChair,.75,-9.75,P*.92);w.put('register',I.register,-1.18,-10.72,0,{y:.769,solid:false,name:'Upper_Rounds',data:read('rounds')});w.put('desk-set',K.deskSet,1.2,-7.72,P,{y:.769,solid:false});w.put('lamp-desk',K.lampDesk,1.95,-10.8,0,{y:.769,solid:false});
+      w.put('doctor-chair',doctorChair,1.30,-10.28,P);w.put('register',I.register,-1.18,-10.72,0,{y:.769,solid:false,name:'Upper_Rounds',data:read('rounds')});w.put('desk-set',K.deskSet,1.2,-7.72,P,{y:.769,solid:false});w.put('lamp-desk',K.lampDesk,1.95,-10.8,0,{y:.769,solid:false});
       w.put('post-sign',s=>{s.of('metal');for(const x of [-1.9,1.9])for(const z of [-1.5,1.5])s.cylinder(x,2.98,z,.009,.009,.44,0x59645d);for(const z of [-1.62,1.62])s.box(0,2.62,z,4.2,.30,.06,0x2c3b42);for(const x of [-2.07,2.07])s.box(x,2.62,0,.06,.30,3.2,0x2c3b42);s.of();},.4,-9.3,0,loose);
       const name=words(900,100,c=>{c.fillStyle='#2c4a58';c.fillRect(0,0,900,100);c.fillStyle='#ede4c6';c.font='bold 58px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('看　視　站',450,53);});w.paper(name,2.6,.27,.4,2.62,-7.645);w.paper(name,2.6,.27,.4,2.62,-10.955,P);
       // North: what the bay lives from, and the room of glass for whoever must lie alone.

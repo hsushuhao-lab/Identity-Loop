@@ -253,7 +253,7 @@ function records(zone){
     furnish(wing){
       for(const z of [-6.95,-5.35,-3.3,-1.7])wing.put('records-shelf',rollingShelf,-20.65,z,0,{name:'RecordsShelf'});
       wing.put('records-rails',s=>{for(const x of [-.8,.8])s.box(x,.006,0,.05,.01,6.6,steel);},-20.65,-4.2,0,{solid:false,name:'RecordsRails_floor'});
-      wing.put('records-desk',readingDesk,-17.75,-2.05,0,{name:'RecordsDesk'});wing.put('records-chair',woodChair,-17.7,-1.07,Math.PI,{name:'RecordsChair'});wing.put('records-chair',woodChair,-18.2,-3.02,.3,{name:'RecordsChair'});
+      wing.put('records-desk',readingDesk,-17.75,-2.05,0,{name:'RecordsDesk'});wing.put('records-chair',woodChair,-17.7,-1.25,Math.PI,{name:'RecordsChair'});wing.put('records-chair',woodChair,-18.2,-3.02,.3,{name:'RecordsChair'});
       const index=wing.put('records-index',s=>{s.box(0,.62,0,1.35,1.24,.46,oak);for(let r=0;r<4;r++)for(let i=0;i<5;i++){s.box(-.53+i*.265,.2+r*.27,.235,.25,.25,.02,edge);s.box(-.53+i*.265,.24+r*.27,.25,.12,.06,.01,ivory);s.cylinder(-.53+i*.265,.15+r*.27,.26,.014,.014,.03,steel);}
         s.box(-.265,.2+3*.27,.42,.25,.22,.36,0x8b643f);for(let i=0;i<8;i++)s.box(-.265,1.03,.29+i*.036,.2,.18,.006,i===4?0x7d4c3c:ivory);},-16.46,-4.55,-Math.PI/2,{name:'RecordsIndex',
         data:{id:'1F_RECORDS_INDEX',type:'archive_document',label:'翻看拉開的病歷索引卡',documentTitle:'病歷室　／　不詳者索引',
