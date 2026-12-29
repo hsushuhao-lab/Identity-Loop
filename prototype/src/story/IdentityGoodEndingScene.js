@@ -3,7 +3,8 @@ import {solid} from '../art/ArtDetails.js';
 import {hospitalKey} from '../art/HospitalKey.js';
 import {BLADE,FilmKit,INKS,aim,TYPED,sheet,paperGround,print,rule,stamp,written,glide,smooth} from '../art/FilmKit.js';
 import {paperWall} from '../art/HospitalWallpaper.js';
-import {corridor,office,screenLines,rosterPage,station,guardCounter} from './FilmPlaces.js';
+import {arrivals,corridor,office,screenLines,rosterPage,station,guardCounter} from './FilmPlaces.js';
+import {materialForSurface} from '../art/MaterialRegistry.js';
 
 // The four good endings (shared.md section 4). Each page of EndingScript.js names one
 // of the shots below. What the player does with their hands is drawn here as it
@@ -37,6 +38,7 @@ export function buildIdentityGoodEnding(identity,context={}){
   const build={ZHANG:discharge,LI:remain,ZHOU:deposit,CHEN:refuse}[identity];
   if(!build)throw Error('Unknown ending identity');
   const kit=new FilmKit('IdentityGoodEnding_'+identity);
+  arrivals(kit,context.allies);
   const film=build(kit,new Motions(kit),{scars:0,flag:()=>undefined,...context}),page=film.page;
   film.page=now=>{
     page?.(now);
@@ -311,12 +313,13 @@ function deposit(kit,move,{scars,flag}){
   const well=kit.place('ZHOU_Stairs');
   for(let i=0;i<11;i++){solid(well,m.floorTile,[0,.08+i*.165,-.5-i*.28],[1.5,.05,.31]);solid(well,m.wallDark,[0,i*.165,-.36-i*.28],[1.5,.165,.03]);}
   solid(well,m.floorTile,[0,1.88,-4.3],[2.6,.06,1.7]);
-  for(const x of [-.82,.82]){const wall=solid(well,m.wall,[x+(x<0?-.05:.05),2.2,-2.4],[.1,4.6,5.8]);wall.receiveShadow=true;}
-  solid(well,m.wall,[-.86,3.3,-5.12],[.5,2.9,.1]);solid(well,m.wall,[.72,3.3,-5.12],[.4,2.9,.1]);solid(well,m.wall,[0,4.4,-5.12],[1.3,.6,.1]);
+  const papered=(at,size)=>{const wall=paperWall(solid(well,m.wall,at,size),'first_campus_3f');wall.receiveShadow=true;};
+  for(const x of [-.82,.82])papered([x+(x<0?-.05:.05),2.2,-2.4],[.1,4.6,5.8]);
+  papered([-.86,3.3,-5.12],[.5,2.9,.1]);papered([.72,3.3,-5.12],[.4,2.9,.1]);papered([0,4.4,-5.12],[1.3,.6,.1]);
   for(const x of [-.7,.7]){const rail=solid(well,m.metal,[x,1.55,-1.9],[.04,.04,3.5]);rail.rotation.x=.533;}
   const third=kit.door(well,[0,1.9,-5.1],{number:'',size:[1,2.05]});third.pivot.rotation.y=1.15;
   const beyond=new THREE.Mesh(new THREE.PlaneGeometry(1,2.05),new THREE.MeshBasicMaterial({color:0xcfc4a4}));beyond.position.set(0,2.92,-5.35);well.add(beyond);
-  const three=new THREE.PointLight(0xffe7bf,6,6,1.6);three.position.set(0,3.3,-4.9);well.add(three);
+  const three=new THREE.PointLight(0xffe7bf,2.6,6,1.6);three.position.set(0,3.2,-4.6);well.add(three);
   const him=kit.him(well,[-.36,1.91,-4.86],Math.PI/2+.5);
   kit.shot('stairs',well,[.16,1.35,.55],[.1,2.55,-1.75],[-.08,2.75,-5],{secs:7,light:{at:[.3,4.3,-2.4],look:[0,1.6,-3],power:10,fill:.5,ambient:.35}});
   kit.shot('stairwell',well,[.1,3.5,-4.0],[.1,3.42,-3.8],[0,.2,-.2],{secs:9,light:{at:[.1,3.9,-3],look:[0,.4,-.6],power:12,fill:.4,ambient:.32}});
@@ -377,14 +380,18 @@ function refuse(kit,move,{scars,flag}){
   const wedge=kit.knife(bridge.group,[.02,.95,-3.17],[.25,.2,-1.15]);wedge.knife.name='CHEN_WedgedKnife';
   const left=kit.own(bridge.group,{side:-1});left.hand.set('rest','carry',.3);left.lay([-.40,1.16,.02],[-.29,1.235,-.205],[.10,1,.20]);
   const brass=hospitalKey('CHEN_BrassKey','帶',{desk:true});brass.scale.setScalar(.42);brass.position.set(-.252,1.282,-.288);brass.rotation.set(.16,-.35,0);bridge.group.add(brass);
-  kit.shot('bridge',bridge.group,[-.06,1.56,.36],[-.02,1.5,.2],[.02,1.02,-2.6],{secs:8,light:{at:[-.2,2.7,-1.2],look:[.1,.9,-3.1],power:12,fill:.7,ambient:.42}});
+  kit.shot('bridge',bridge.group,[-.06,1.56,.36],[-.02,1.5,.2],[.02,1.02,-2.6],{secs:8,light:{at:[-.2,2.7,-1.2],look:[.1,.9,-3.1],power:12,fill:1.5,fillAt:[.35,1.75,.25],ambient:.5}});
 
   const {room:outside,door}=kit.doorway('CHEN_409',[-.2,0,-1.93]);kit.seal(door);
   kit.shot('doorway',outside,[.5,1.5,.75],[.28,1.48,.1],[-.2,1.22,-1.95],{light:{at:[1,2.7,-.1],look:[0,1.1,-1.9],power:15}});
 
   const {room:ward,lying}=ward409(kit,'CHEN_409A');
   kit.shot('bed',ward,[.78,1.46,.75],[.62,1.36,.2],[-.2,.84,-1.35],{secs:8,light:{at:[1.2,2.5,.2],look:[-.2,.8,-1.4],power:9,color:0xdfe4d3,fill:.45,ambient:.34}});
-  kit.shot('face',ward,[.3,1.3,-1.0],[.24,1.22,-1.2],[-.18,.83,-1.68],{still:()=>portrait(),light:{at:[.9,2.3,-.4],look:[-.2,.85,-1.7],power:6}});
+  // His face, near. It hangs in the same air as everything else, so the same brush goes over it.
+  const near=kit.place('CHEN_Face'),face=sheet(near,{at:[0,1.4,0],size:[1.6,.9],turn:[0,0,0],px:1600,glow:.92},(c,W,H,picture)=>{c.fillStyle='#040807';c.fillRect(0,0,W,H);if(picture)c.drawImage(picture,0,0,W,H);});
+  solid(near,new THREE.MeshBasicMaterial({color:0x040807}),[0,1.4,-.04],[9,6,.01]);
+  portrait(picture=>face.redraw(picture));
+  kit.shot('face',near,[.02,1.42,.90],[0,1.41,.80],[0,1.395,0],{secs:14,light:{at:[.9,2.3,1],power:1,fill:0,ambient:.2}});
   kit.shot('straps',ward,[-.08,2.3,-.62],[-.12,2.16,-.5],[-.2,.72,-.6],{secs:5,light:{at:[.9,2.6,-.1],look:[-.2,.7,-.8],power:15,fill:.7,ambient:.5}});
   // Clipped to the foot of the bed: his own delivery slip.
   const board=new THREE.Group();board.position.set(-.2,.92,.09);board.rotation.x=-.16;ward.add(board);
@@ -399,9 +406,11 @@ function refuse(kit,move,{scars,flag}){
     written(c,'陳柏勳',W*.58,H*.875,H*.058,{slant:.3,color:INKS.blue,amount:added*2.4-1.4});
   });slip.mesh.name='CHEN_DeliverySlip';
   kit.shot('slip',ward,[-.14,1.18,.62],[-.18,1.08,.5],[-.2,.9,.09],{light:{at:[.5,2.4,.9],look:[-.2,.9,.1],power:9,angle:.6,fill:.4}});
-  const loan=sheet(ward,{at:[-.46,.735,-1.0],size:[.13,.09],turn:[-Math.PI/2,0,.5],px:640},(c,W,H)=>{paperGround(c,W,H,'#e6dcc0');print(c,'輪椅借用單',W*.07,H*.2,H*.13,{weight:'700'});written(c,'我自己上去的，',W*.05,H*.5,H*.13,{color:INKS.blue});written(c,'跟他沒有關係。',W*.05,H*.7,H*.13,{color:INKS.blue});print(c,'01:02',W*.72,H*.92,H*.11,{font:TYPED});});
+  const loan=sheet(ward,{at:[-.488,.735,-.752],size:[.13,.09],turn:[-Math.PI/2+.10,-.12,-1.25],px:640},(c,W,H)=>{paperGround(c,W,H,'#e6dcc0');print(c,'輪椅借用單',W*.07,H*.2,H*.13,{weight:'700'});written(c,'我自己上去的，',W*.05,H*.5,H*.13,{color:INKS.blue});written(c,'跟他沒有關係。',W*.05,H*.7,H*.13,{color:INKS.blue});print(c,'01:02',W*.72,H*.92,H*.11,{font:TYPED});});
   loan.mesh.visible=false;
-  kit.shot('hand',ward,[-.02,1.2,-.62],[-.12,1.1,-.72],[-.47,.7,-.93],{light:{at:[.6,2.3,-.2],look:[-.45,.7,-.9],power:9,angle:.6,fill:.4}});
+  // His right hand lies open.
+  const open=lying.arms[1];open.hang([.185,.015,.235],[.300,-.066,-.205],[.12,1,.10],[1,.12,0]);
+  kit.shot('hand',ward,[-.10,1.18,-.36],[-.20,1.07,-.46],[-.48,.70,-.79],{light:{at:[.6,2.3,-.2],look:[-.45,.7,-.9],power:9,angle:.6,fill:.4}});
   const chair=kit.chair(ward,[.95,0,-.6],-Math.PI/2);
   kit.shot('chair',ward,[1.35,1.6,1.35],[1.2,1.5,1.05],[.05,.72,-1.1],{secs:12,light:{at:[1.2,2.6,.2],look:[0,.7,-1.1],power:11,color:0xf2e6cc,fill:.6,ambient:.42}});
 
@@ -439,7 +448,7 @@ function refuse(kit,move,{scars,flag}){
     // He has been looking at the door since it opened.
     lying.head.rotation.y=-.8;
     const amount=wrote?1:move.at.slip||0;if(amount!==added&&(shot==='slip'||amount===1)){added=amount;slip.redraw({added:amount});}
-    loan.mesh.position.y=.75+.12*(1-move.get('loan'));
+    const laid=move.get('loan');loan.mesh.position.y=.722+.13*(1-laid);open.hand.set('rest','claw',.15+.55*laid);
     const sheets=(move.at.print||0)*6;pile.forEach((mesh,i)=>{mesh.visible=sheets>i+.3||still&&sheets>0;});desk4.light.material.color.setHex(sheets>0&&sheets<5.5?0xffc46b:0x9fd6b0);
     const seat=move.get('chair');chair.position.set(1.55-.75*seat,0,-.2-.55*seat);
     lamp.material.color.setHex(shot==='card'?0xff3b28:0x4fe07c);card.set.visible=true;brass.visible=left.root.visible=shot==='bridge';
@@ -448,7 +457,7 @@ function refuse(kit,move,{scars,flag}){
 }
 
 /** The first face he looks at tonight. Close, dark, and a scar through the left eyebrow. */
-function portrait(){
+function portrait(done){
   const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900;
   const c=canvas.getContext('2d');c.fillStyle='#040807';c.fillRect(0,0,1600,900);
   const image=new Image();
@@ -466,7 +475,7 @@ function portrait(){
     c.globalAlpha=1;
     // Everything but the face goes back into the dark of the room.
     const shade=c.createRadialGradient(800,330,150,800,350,470);shade.addColorStop(0,'#04080700');shade.addColorStop(.5,'#04080738');shade.addColorStop(.66,'#040807a8');shade.addColorStop(.78,'#040807');c.fillStyle=shade;c.fillRect(0,0,1600,900);
+    done(canvas);
   };
   image.src=(import.meta.env?.BASE_URL||'/')+'assets/characters/witnesses/resident.webp';
-  return canvas;
 }

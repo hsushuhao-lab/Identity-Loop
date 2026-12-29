@@ -42,13 +42,16 @@ export function buildClosingScene(){
   kit.shot('chain',room,[.12,1.12,-.42],[.04,1.06,-.52],[-.44,top-.2,-1.06],{secs:6,light:{at:[.2,2.3,-.2],look:[-.45,.6,-1.05],power:11,angle:.6,fill:.4}});
   kit.shot('clock',room,[.1,1.42,-.55],[.2,1.36,-.75],[.42,top+.28,-1.58],{secs:12,light:{at:[-.7,2.4,-.2],power:6,fill:.5,ambient:.38}});
 
-  const four=station(kit,'M10_4F',{lin:false});
+  const four=station(kit,'M10_4F',{lin:true});four.nurse.holder.position.set(.34,0,-1.30);four.nurse.holder.rotation.y=.62;
   const rack=new THREE.Group();rack.position.set(-.5,four.top,-.68);four.room.add(rack);
   solid(rack,m.stainless,[0,.02,0],[.42,.012,.28]);for(let i=0;i<9;i++)solid(rack,m.stainless,[-.18+i*.045,.05,0],[.006,.05,.26]);
   const cup=kit.cup(rack,[.04,.17,.02],{chip:.5,full:false});cup.cup.rotation.set(Math.PI,.5,0);
   kit.shot('cup',four.room,[-.95,four.top+.42,.08],[-.86,four.top+.34,-.06],[-.47,four.top+.09,-.68],{secs:12,light:{at:[.1,2.4,.2],look:[-.5,1.1,-.65],power:9,angle:.6,fill:.4,ambient:.42}});
 
-  const one=guardCounter(kit,'M10_1F',{guard:false});
+  const one=guardCounter(kit,'M10_1F',{guard:true});
+  // He stands at his cabinet until the lid is shut, his hand on it.
+  one.guard.holder.position.set(.30,0,-1.42);one.guard.holder.rotation.y=-Math.PI+.05-.80;
+  const his={arm:one.guard.root.getObjectByName('Attendant_Shoulder_1')};his.elbow=his.arm?.children.find(child=>child.isGroup);
   sheet(one.room,{at:[-.1,one.top+.012,-.66],size:[.46,.31],turn:[-Math.PI/2,0,.06],px:1200},(c,W,H)=>{paperGround(c,W,H);print(c,'警衛值勤簿',W*.05,H*.12,H*.07,{weight:'700'});for(let i=0;i<7;i++)rule(c,W*.04,H*(.2+i*.115),W*.96,H*(.2+i*.115),{color:'#a49f8a',width:2});});
   kit.shot('keys',one.room,[-.75,1.62,.45],[-.55,1.58,.2],[.62,1.42,-1.6],{secs:12,light:{at:[-.6,2.5,.1],look:[.6,1.4,-1.7],power:11,fill:.5,ambient:.4}});
 
@@ -56,6 +59,11 @@ export function buildClosingScene(){
   const pair=new THREE.Group();pair.position.set(.05,deskTop+.004,-.62);three.add(pair);
   sheet(pair,{at:[.012,0,.012],size:[.42,.28],turn:[-Math.PI/2,0,.03],px:1100},(c,W,H)=>{paperGround(c,W,H,'#d5dbe2');print(c,'底　聯',W*.94,H*.93,H*.06,{align:'right',color:INKS.carbon});});
   sheet(pair,{at:[0,.003,0],size:[.42,.28],turn:[-Math.PI/2,0,0],px:1300},(c,W,H)=>rosterPage(c,W,H,{plain:true}));
+  // The drawer it goes into stands open, and she waits for it with the stapler in her hand.
+  const clerk=kit.person(three,['history','謝玉琴','文史管理員',0x884b42],[.22,0,-1.30],Math.PI);clerk.head.rotation.x=-.42;
+  for(const [side,forward] of [[-1,.52],[1,.60]]){const arm=clerk.root.getObjectByName('Attendant_Shoulder_'+side);if(!arm)continue;arm.rotation.set(forward,0,side*.02);arm.children.find(child=>child.isGroup).rotation.set(.78,0,-side*.28);}
+  const box=new THREE.Group();box.position.set(-.52,deskTop,-.92);box.rotation.y=.12;three.add(box);
+  solid(box,m.wallDark,[0,.05,0],[.34,.10,.26],.01);for(let i=0;i<9;i++)solid(box,new THREE.MeshStandardMaterial({color:i%3?0xcfc6a6:0xb9ae8c,roughness:.95}),[0,.115+.004*(i%2),-.10+i*.024],[.30,.07,.008],.002);
   const staple=solid(pair,m.stainless,[-.18,.0065,-.115],[.026,.003,.003],.001);staple.rotation.y=.6;
   kit.shot('archive',three,[-.3,deskTop+.55,.0],[-.18,deskTop+.46,-.14],[.05,deskTop,-.62],{secs:12,light:{at:[-.6,2.2,0],look:[0,deskTop,-.6],power:10,angle:.55,fill:.4}});
 
@@ -99,6 +107,7 @@ export function buildClosingScene(){
     fan.rotation.z-=dt*(still?0:1.6);
     desk.phone.lamp.material.emissiveIntensity=shot==='phone'&&time<1.2?2:0;
     if(shot==='keys')shut=glide(shut,1,still?99:.55,dt);one.lid.rotation.y=-2.1*(1-smooth(shut));
+    if(his.arm){his.arm.rotation.set(1.25,0,.10);his.elbow.rotation.set(.30,0,0);}
   });
   return film;
 }

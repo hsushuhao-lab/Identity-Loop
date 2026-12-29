@@ -1,5 +1,9 @@
 import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {disposeZoneArt} from '../art/ArtResources.js';
+import {paintNight} from '../art/PaintedNight.js';
 import {StoryAudio} from '../audio/StoryAudio.js';
 import {Typewriter,TEXT_SPEEDS,dialogueStage,loadPrefs,nameParts,voiceOf} from '../ui/DialogueStage.js';
 import {portraitFor,setPortrait} from '../ui/DialoguePortrait.js';
@@ -14,6 +18,8 @@ import './PageFilm.css';
 
 const ease=t=>{t=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t);};
 const FOV=52;
+/** What the player chose for the game's own picture (art/QualitySettings.js) holds for the films too. */
+const chosen=(key,usual)=>{try{const value=globalThis.localStorage?.getItem(key);return value==null||value===''||!Number.isFinite(+value)?usual:+value;}catch{return usual;}};
 const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!=null)node.textContent=text;return node;};
 const isConfirm=event=>['KeyE','Space','Enter','NumpadEnter'].includes(event.code);
 const held=event=>['KeyW','KeyA','KeyS','KeyD','KeyF','KeyJ','KeyL','KeyQ','KeyR','KeyM','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape'].includes(event.code);
@@ -110,9 +116,10 @@ export class PageFilm{
       this.renderer=new THREE.WebGLRenderer({antialias:true});
       this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
       this.renderer.outputColorSpace=THREE.SRGBColorSpace;
-      this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=set.exposure||1;
+      this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=(set.exposure||1)*chosen('rounds-exposure',1.4)/1.4;
       this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       this.camera=new THREE.PerspectiveCamera(FOV,innerWidth/innerHeight,.02,40);
+      this.finishPicture();
       this.ui.stage.append(this.renderer.domElement);
       this.resize();
     }catch(error){
@@ -130,10 +137,20 @@ export class PageFilm{
     return true;
   }
 
+  /** The same painted night as the game: pigment, dark outlines, malachite shadows. Without it a film looks like another game. */
+  finishPicture(){
+    const target=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:globalThis.matchMedia?.('(pointer: coarse)').matches?2:4});
+    this.composer=new EffectComposer(this.renderer,target);
+    this.composer.addPass(new RenderPass(this.set.scene,this.camera));
+    const output=new OutputPass();paintNight(output).value=chosen('paint-strength',1);
+    this.finishing=output;this.composer.addPass(output);
+  }
+
   resize(){
     if(!this.renderer)return;
     const aspect=innerWidth/innerHeight;
     this.renderer.setSize(innerWidth,innerHeight);
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio());this.composer?.setSize(innerWidth,innerHeight);
     this.camera.aspect=aspect;
     // Upright phones keep the width of the picture; the subject sits above the dialogue box.
     this.camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV/2))*Math.max(1,1.05/aspect)));
@@ -165,7 +182,7 @@ export class PageFilm{
       this.camera.lookAt(...look.map((v,i)=>v+(lookTo[i]-v)*p));
       this.set.camera?.(this.camera,this.shotTime);
       if(this.doing?.act.kind==='tap')this.placeMarks();
-      if(this.ui.still.hidden){this.renderer.render(this.set.scene,this.camera);this.frameCount++;}
+      if(this.ui.still.hidden){if(!this.reducedMotion())this.finishing.uniforms.uTime.value=this.shotTime;this.composer.render();this.frameCount++;}
     }
   }
 
@@ -319,6 +336,7 @@ export class PageFilm{
   stop(){
     cancelAnimationFrame(this.frame);this.listeners?.abort();this.audio.hush();
     if(this.set){disposeZoneArt(this.set.scene);this.set=null;}
+    if(this.composer){for(const pass of this.composer.passes)pass.dispose?.();this.finishing.uniforms.pigment.value.dispose();this.composer.dispose();this.composer=null;}
     this.renderer?.dispose();this.renderer?.forceContextLoss?.();this.renderer=null;
     this.typer=null;this.doing=null;this.status='done';
   }

@@ -2,7 +2,8 @@ import {PageFilm} from './PageFilm.js';
 import {goodEndingPages,endingTitle} from './EndingScript.js';
 import {buildIdentityGoodEnding,ENDING_CODAS} from './IdentityGoodEndingScene.js';
 import {FILM_ASSETS,FILM_SURFACES} from '../art/FilmKit.js';
-import {preloadPeople} from '../art/PeopleSkin.js';
+import {FILM_PEOPLE,preloadPeople} from '../art/PeopleSkin.js';
+import {cameModels} from './FilmPlaces.js';
 import {preloadAssetNames} from '../art/AssetRegistry.js';
 import {preloadMaterialSurfaces} from '../art/MaterialRegistry.js';
 import {IDENTITY_PROFILES} from '../core/IdentityManager.js';
@@ -42,7 +43,7 @@ export class IdentityGoodEndingDirector{
     let music=null,reason='failed';
     try{
       await film.open(async()=>{
-        await Promise.all([preloadAssetNames(FILM_ASSETS),preloadMaterialSurfaces(FILM_SURFACES),preloadPeople()]);
+        await Promise.all([preloadAssetNames(FILM_ASSETS),preloadMaterialSurfaces(FILM_SURFACES),preloadPeople([...FILM_PEOPLE,...cameModels(context.allies)])]);
         return buildIdentityGoodEnding(result.identity,context);
       });
       film.root.dataset.identity=result.identity;

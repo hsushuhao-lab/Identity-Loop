@@ -1,34 +1,63 @@
 import * as THREE from 'three';
 import {solid} from '../art/ArtDetails.js';
 import {hospitalKey} from '../art/HospitalKey.js';
-import {TYPED,INKS,sheet,paperGround,print,rule,stamp,written} from '../art/FilmKit.js';
+import {TYPED,INKS,sheet,paperGround,print,rule,smooth,stamp,written} from '../art/FilmKit.js';
+import {materialForSurface} from '../art/MaterialRegistry.js';
+import {paperWall} from '../art/HospitalWallpaper.js';
+import {addCrew} from '../art/Crew.js';
+import {buildHospitalWheelchair} from '../art/HospitalWheelchair.js';
 
 // Places more than one film goes to: the corridors, 316, the fourth-floor station
 // and the guard's counter. Each call builds a new copy in the given kit.
 
-/** A corridor running away from the camera, with one lamp panel for each two metres. */
+const HANGING={first_campus_3f:'三樓　316　行政區',first_campus_4f:'四樓　護理站　409'};
+/** The night outside the bridge: the hill, and the other house with a few windows still lit. */
+function nightOutside(c,W,H){
+  const sky=c.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#101d25');sky.addColorStop(.62,'#22383d');sky.addColorStop(1,'#2c4341');c.fillStyle=sky;c.fillRect(0,0,W,H);
+  const hill=(base,rise,k,colour)=>{c.fillStyle=colour;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=8)c.lineTo(x,H*(base-rise*(.55*Math.sin(x*.0041*k+k)+.3*Math.sin(x*.0113*k)+.15*Math.sin(x*.031*k+2))));c.lineTo(W,H);c.fill();};
+  hill(.52,.16,1,'#182a2d');
+  // Drawn by the height of the strip: it runs the whole length of the bridge.
+  for(let at=H*.7,k=0;at<W;at+=H*3.1,k++){
+    const w=H*(k%2?1.15:1.75),top=H*(k%2?.40:.26);c.fillStyle='#111d20';c.fillRect(at,top,w,H-top);
+    for(let y=top+H*.07,row=0;y<H*.92;y+=H*.135,row++)for(let x=at+H*.07,i=0;x<at+w-H*.07;x+=H*.105,i++){c.fillStyle=(row*5+i*3+k*4)%13===0?'#d9b877':'#20323a';c.fillRect(x,y,H*.055,H*.062);}
+  }
+  hill(.86,.05,2.3,'#0c1618');
+}
+/** A corridor running away from the camera, with one lamp panel for each two metres. Paper, floor and rail are the
+    game's own: a film may not look like another house. */
 export function corridor(kit,name,{zone='first_campus_3f',length=16,width=2.7,windows=false}={}){
   const group=kit.place(name),{m}=kit,z=-length/2;
-  solid(group,m.floor,[0,-.05,z],[width,.1,length]);
+  if(windows)zone='skybridge';
+  solid(group,materialForSurface('floorTile',width,length),[0,-.05,z],[width,.1,length]);
+  const wall=(at,size)=>paperWall(solid(group,m.wall,at,size),zone);
   for(const side of [-1,1]){
     const x=side*width/2;
     if(windows){
-      solid(group,m.wall,[x,.45,z],[.12,.9,length]);solid(group,m.wall,[x,2.6,z],[.12,.6,length]);
+      wall([x,.45,z],[.12,.9,length]);wall([x,2.6,z],[.12,.6,length]);
+      solid(group,m.wallBumper,[x-side*.03,.915,z],[.16,.03,length]);
       for(let i=0;i<=length/2;i++)solid(group,m.metal,[x,1.6,-i*2],[.1,1.5,.09]);
-      const night=new THREE.Mesh(new THREE.PlaneGeometry(length,1.5),new THREE.MeshBasicMaterial({color:0x16262b}));
-      night.rotation.y=-side*Math.PI/2;night.position.set(x+side*.3,1.6,z);group.add(night);
+      solid(group,m.metal,[x,1.62,z],[.05,.04,length]);
+      sheet(group,{at:[x+side*.3,1.6,z],size:[length,1.5],turn:[0,-side*Math.PI/2,0],px:3200,glow:.85},nightOutside);
     }else{
-      solid(group,m.wall,[x,1.45,z],[.12,2.9,length]);
+      wall([x,1.45,z],[.12,2.9,length]);
       solid(group,m.wallBumper,[x-side*.075,.95,z],[.03,.14,length]);
+      solid(group,m.wallDark,[x-side*.066,.06,z],[.012,.12,length]);
       for(const at of [3.2,7.4,11.6])if(at<length-1){
         solid(group,m.doorWood,[x-side*.065,1.05,-at],[.03,2.1,1]);
         for(const edge of [-.54,.54])solid(group,m.metal,[x-side*.07,1.06,-at+edge],[.05,2.16,.07]);
         solid(group,m.metal,[x-side*.07,2.16,-at],[.05,.07,1.15]);
+        solid(group,m.stainless,[x-side*.11,1.02,-at+.38],[.05,.024,.13]);
+        solid(group,m.stainless,[x-side*.083,.17,-at],[.006,.24,.88]);
       }
     }
   }
-  solid(group,m.ceiling,[0,2.95,z],[width,.1,length]);
-  solid(group,m.wall,[0,1.45,-length],[width,2.9,.12]);
+  solid(group,materialForSurface('ceiling',width,length),[0,2.95,z],[width,.1,length]);
+  wall([0,1.45,-length],[width,2.9,.12]);
+  if(HANGING[zone]&&length>10){
+    // The green board every floor of the house has over the way.
+    solid(group,m.wallDark,[0,2.42,-5.32],[1.34,.27,.035],.008);for(const x of [-.56,.56])solid(group,m.metal,[x,2.72,-5.32],[.012,.36,.012]);
+    sheet(group,{at:[0,2.42,-5.299],size:[1.3,.235],turn:[0,0,0],px:900,rough:.6},(c,W,H)=>{c.fillStyle='#1f5748';c.fillRect(0,0,W,H);c.strokeStyle='#c9c3a6';c.lineWidth=4;c.strokeRect(9,9,W-18,H-18);print(c,HANGING[zone],W/2,H*.66,H*.42,{align:'center',weight:'700',color:'#e9e3cc'});});
+  }
   const lamps=[];
   for(let at=1;at<length;at+=2.4){
     const glow=new THREE.MeshBasicMaterial({color:0xfff0d2});
@@ -130,4 +159,37 @@ export function guardCounter(kit,name,{guard=true}={}){
   const lampFoot=solid(room,m.wallDark,[-1.25,top+.02,-.75],[.16,.03,.16]);solid(room,m.wallDark,[-1.25,top+.2,-.8],[.02,.36,.02]);
   const shade=new THREE.Mesh(new THREE.ConeGeometry(.12,.12,28,1,true),new THREE.MeshStandardMaterial({color:0x2b4a3d,roughness:.4,side:THREE.DoubleSide}));shade.position.set(-1.2,top+.4,-.74);shade.rotation.z=.25;room.add(shade);
   return {room,top,guard:him,lid,lampFoot};
+}
+
+
+// ---------------------------------------------------------------------------
+// Whoever was helped tonight, in the corridor before 316 (story/AwakeHouse.js, ALLIES).
+
+const P=Math.PI,H=P/2;
+/** model: who it is (scripts/blender-people); at: where he stands while the lamps come on, one after the other. */
+const CAME=Object.freeze({
+  tray:[{model:'janitor',holds:'mop',pose:'stand',at:[-.78,-3.05],yaw:P-.35}],
+  gauze:[{model:'waiting',pose:'stand',at:[.80,-3.85],yaw:P+.38}],
+  milk:[{model:'dialysis',pose:'arms',at:[-.86,-4.95],yaw:P-.30}],
+  home:[{model:'grandma',pose:'stand',at:[.34,-6.15],yaw:P+.10},{model:'grandpa',pose:'stand',at:[-.18,-6.55],yaw:P-.05},{model:'visitorf',pose:'stand',tint:0x7d6680,at:[.86,-6.95],yaw:P+.25},{model:'visitorm',pose:'stand',tint:0x958a78,at:[-.72,-7.10],yaw:P-.20}],
+  wake:[{model:'sleeper',pose:'stand',at:[.90,-5.05],yaw:P+.34}],
+  strip:[{model:'visitorm',pose:'seated',seat:.50,tint:0x8fa79c,at:[-.10,-4.35],yaw:P,chair:true}]
+});
+export const cameModels=(ids=[])=>[...new Set(ids.flatMap(id=>(CAME[id]||[]).map(who=>'person-'+who.model)))];
+/** Nobody hurries them and nobody looks at the time. The lamps come on over them, from the door outwards. */
+export function arrivals(kit,ids=[]){
+  if(!ids.length)return null;
+  const hall=corridor(kit,'WhoCame',{zone:'first_campus_3f',length:15}),zone={zoneGroup:hall.group,interactables:[],colliders:[]};
+  const folk=ids.flatMap(id=>(CAME[id]||[]).map((who,i)=>{
+    const [x,z]=who.at;
+    if(who.chair){const chair=new THREE.Group();chair.position.set(x,0,z);chair.rotation.y=who.yaw;hall.group.add(chair);buildHospitalWheelchair(chair,{old:true});}
+    return addCrew(zone,{...who,id:'came_'+id+i,x,z});
+  }));
+  kit.shot('came',hall.group,[.06,1.60,.55],[.02,1.60,-.35],[.0,1.22,-4.6],{secs:16,light:{at:[.2,2.7,-.6],look:[0,.9,-4.6],power:16,fill:.55,fillAt:[-.5,1.4,-1],ambient:.42}});
+  kit.tick((dt,{shot,time,still})=>{
+    if(shot!=='came')return;
+    hall.lamps.forEach((lamp,i)=>hall.set(lamp,still?1:.12+.88*smooth((time-.3-i*.5)/.7)));hall.lit();
+    const eye={x:0,z:time>9?-.35:.4};for(const one of folk)one.tick(still?.016:dt,{eye});
+  });
+  return hall;
 }

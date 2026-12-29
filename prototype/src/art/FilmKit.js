@@ -16,6 +16,8 @@ export * from './PaperPaint.js';
 // is a small room of its own, set far apart from the others in one scene; the
 // fog hides the rest and one lamp moves along with the camera.
 
+/** The player's own skin and cotton, as they look by torch light in the game and not by the lamp of a photographer. */
+const OWN_SKIN=0x9a7a68,OWN_SLEEVE=0xb9b6a8;
 export const FILM_ASSETS=Object.freeze(['workDesk','hospitalBed','officeChair','printer']);
 export const FILM_SURFACES=Object.freeze(['wood','plaster','terrazzo','vinyl']);
 
@@ -138,8 +140,9 @@ export class FilmKit{
   /** A corridor wall with a real doorway in it: the leaf swings into a dark room behind. */
   doorway(name,at,{number='409',zone='first_campus_4f'}={}){
     const room=this.room(name,{zone,size:[4.2,2.9,6]}),{m}=this,[x,,z]=at,l=x-.51-.09,r=x+.51+.09;
-    for(const [a,b] of [[-2.1,l],[r,2.1]])solid(room,m.wall,[(a+b)/2,1.45,z-.02],[b-a,2.9,.10],.004);
-    solid(room,m.wall,[x,2.56,z-.02],[r-l+.02,.68,.10],.004);solid(room,new THREE.MeshBasicMaterial({color:0x030504}),[0,1.45,-2.9],[4.2,2.9,.012]);
+    const papered=(at,size)=>paperWall(solid(room,m.wall,at,size),zone);
+    for(const [a,b] of [[-2.1,l],[r,2.1]]){papered([(a+b)/2,1.45,z-.02],[b-a,2.9,.10]);solid(room,m.wallBumper,[(a+b)/2,.95,z+.045],[b-a-.02,.14,.03]);solid(room,m.wallDark,[(a+b)/2,.06,z+.036],[b-a,.12,.012]);}
+    papered([x,2.56,z-.02],[r-l+.02,.68,.10]);solid(room,new THREE.MeshBasicMaterial({color:0x030504}),[0,1.45,-2.9],[4.2,2.9,.012]);
     return {room,door:this.door(room,at,{number})};
   }
   door(group,at,{number='409',size=[1.02,2.12],turn=0,glass=true,hinge=-1,leafColor=0x9eac9f}={}){
@@ -179,12 +182,12 @@ export class FilmKit{
     return {set,...face};
   }
   /** A forearm and hand, from the elbow at `at` along `towards`. roll turns it about its own length. */
-  arm(group,at,towards,{side=1,bare=false,band=false,roll=0,sleeve=0xe6e3d6,pose='rest'}={}){
+  arm(group,at,towards,{side=1,bare=false,band=false,roll=0,sleeve=OWN_SLEEVE,pose='rest'}={}){
     const holder=new THREE.Group(),elbow=new THREE.Group();holder.position.set(...at);group.add(holder);holder.add(elbow);
     const along=new THREE.Vector3(...towards).normalize();
     holder.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),along).premultiply(new THREE.Quaternion().setFromAxisAngle(along,roll));
     // The palm looks along -Z of the holder, the thumb to the side the hand is on.
-    const own=new OwnArm({side,bare,sleeve,skin:0xb4886d,pose});own.root.rotation.y=-side*Math.PI/2;elbow.add(own.root);
+    const own=new OwnArm({side,bare,sleeve,skin:OWN_SKIN,pose});own.root.rotation.y=-side*Math.PI/2;elbow.add(own.root);
     const hand=new THREE.Group();hand.position.y=-WRIST;elbow.add(hand);
     const made={holder,elbow,skin:own.skin,hand,own,fingers:own.hand,side};
     if(band)made.band=this.band(elbow,[0,-.222,0]);
@@ -192,7 +195,7 @@ export class FilmKit{
   }
   /** An arm that is laid where it is wanted from one moment to the next: own(...).aim(elbow, wrist, palm). */
   own(group,{band=false,...options}={}){
-    const arm=new OwnArm({skin:0xb4886d,upper:!options.bare,...options});group.add(arm.root);
+    const arm=new OwnArm({skin:OWN_SKIN,sleeve:OWN_SLEEVE,upper:!options.bare,...options});group.add(arm.root);
     if(band)arm.band=this.band(arm.root,[0,-.222,0],{radius:.0335});
     const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
     const d=new THREE.Vector3(),e=new THREE.Vector3();
@@ -312,11 +315,21 @@ export class FilmKit{
     const patient=new THREE.Group();patient.name='Patient409A';patient.position.set(...at);patient.rotation.y=turn;group.add(patient);
     const skin=new THREE.MeshStandardMaterial({color:0xb58a70,roughness:.8});
     addBedsidePatient(patient,skin,1,new THREE.MeshStandardMaterial({color:0xe9e5d3,roughness:.4}));
+    // The folded blanket is there before the first picture. It does not jump into place while someone looks.
+    patient.children[0].onBeforeRender();
     // Everyone else in the hospital's beds has a face already. This one is his.
     for(const part of ['_Face','_Neck']){const mesh=patient.getObjectByName(patient.name+part);if(mesh&&part==='_Face')mesh.visible=false;}
     for(const mesh of patient.children)if(mesh.geometry?.type==='SphereGeometry')mesh.visible=false;
     const head=this.face();head.rotation.order='YXZ';
     const pillow=new THREE.Group();pillow.position.set(0,.03,.62);pillow.rotation.x=Math.PI/2;pillow.add(head);patient.add(pillow);
+    // Hands of his own, on the blanket where they can be seen: under the straps nobody has mittens.
+    for(const part of ['UpperArm','Forearm','Hand'])for(const side of [-1,1]){const old=patient.getObjectByName(`${patient.name}_${part}_${side}`);if(old)old.visible=false;}
+    const old=patient.getObjectByName(patient.name+'_Wristband');if(old)old.visible=false;
+    const arms={};
+    for(const side of [-1,1]){
+      const arm=arms[side]=this.own(patient,{side,bare:true,upper:true,band:side===1,sleeve:0x9fb9ac});
+      arm.hang([side*.185,.015,.235],[side*.293,-.074,-.215],[side*-.10,-1,.04],[side,.12,0]);arm.hand.set('rest','claw',.25);
+    }
     const leather=new THREE.MeshStandardMaterial({color:0x4b3626,roughness:.86}),steel=new THREE.MeshStandardMaterial({color:0xc9cdc8,metalness:.6,roughness:.3,emissive:0x30342f,emissiveIntensity:.4});
     const straps=[];
     if(strapped)for(const [x,y,z,w] of [[-.292,-.085,-.17,.15],[.292,-.085,-.17,.15],[-.13,-.05,-.66,.25],[.13,-.05,-.66,.25]]){
@@ -327,7 +340,7 @@ export class FilmKit{
       const pin=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.042,8),steel);pin.rotation.z=Math.PI/2;pin.position.copy(buckle.position);strap.add(pin);
       straps.push({strap,over,tail,buckle,pin,open:0});
     }
-    return {patient,skin,straps,head};
+    return {patient,skin,straps,head,arms};
   }
   pen(group,at,turn=[0,0,0],ink=0x8f1f1c){
     const pen=new THREE.Group();pen.position.set(...at);pen.rotation.set(...turn);group.add(pen);
@@ -340,7 +353,7 @@ export class FilmKit{
 
   finish(){
     const kit=this;
-    return {scene:this.scene,shots:this.shots,exposure:1.08,enter:name=>kit.enter(name),
+    return {scene:this.scene,shots:this.shots,exposure:.98,enter:name=>kit.enter(name),
       update(dt,state){for(const tick of kit.ticks)tick(dt,state);}};
   }
 }
