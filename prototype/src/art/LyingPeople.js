@@ -65,7 +65,7 @@ function pictureOf(key,part,map){
 }
 function finishOf(key,part){
   const id=/^Band/.test(part)?part:key+'/'+part;if(finish.has(id))return finish.get(id);
-  if(/^Band/.test(part)){const band=new THREE.MeshStandardMaterial({color:+part.slice(4),roughness:.45});band.userData.sharedAsset=true;finish.set(id,band);return band;}
+  if(/^Band/.test(part)){const band=new THREE.MeshStandardMaterial({color:+part.slice(4),roughness:.8,side:THREE.DoubleSide});band.color.multiplyScalar(.78);band.userData.sharedAsset=true;finish.set(id,band);return band;}
   let from=null;fetchedRemaster(key).scene.traverse(o=>{if(o.isMesh&&o.material.name==='Person_'+part)from=o.material;});
   const mat=from.clone();mat.name='Lying/'+id;mat.vertexColors=true;mat.map=pictureOf(key,part,from.map);mat.map&&(mat.map.userData.sharedAsset=true);
   mat.bumpMap=/Hair|Eyes/.test(part)?null:mat.map;mat.bumpScale=.8;mat.emissiveMap=mat.map;mat.emissive.setScalar(part==='Eyes'?.05:.10);mat.userData={...mat.userData,sharedAsset:true};
@@ -139,7 +139,13 @@ const BUILD={
     for(let k=0;k<4;k++){turn(made.bone['Digit'+k+n],.12+.05*k,0,0);turn(made.bone['Digit'+k+n+'b'],.30+.05*k,0,0);turn(made.bone['Digit'+k+n+'c'],.18,0,0);}
     made.holder.updateMatrixWorld(true);const o=made.shoulder[side],lay=p=>{const z=-(p.y-o.y);return [p.x-o.x,p.z-o.z+(flat?.004:.050)*smoothstep(z,.10,.42),z];};
     const out=cut(made,{keep:{share:.5,bone:b=>new RegExp('^(Arm|Elbow|Wrist|Digit\\d|Thumb)'+n).test(b)},place:lay,colour:part=>part==='Cloth'?look.cloth:part==='Skin'?look.skin:PLAIN});
-    if(band){const at=new THREE.Vector3().setFromMatrixPosition(made.bone['Wrist'+n].matrixWorld),up=new THREE.Vector3().setFromMatrixPosition(made.bone['Elbow'+n].matrixWorld),to=new THREE.Vector3(...lay(at)),from=new THREE.Vector3(...lay(up)),g=new THREE.TorusGeometry(.0335,.0065,8,28);g.scale(1,.80,2.1);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),from.clone().sub(to).normalize()));to.addScaledVector(from.sub(to).normalize(),.035);g.translate(to.x,to.y,to.z);g.userData.sharedAsset=true;out.push({part:'Band'+band,geometry:g});}
+    // A strip of paper that goes round this wrist and no other: as wide as the arm is there.
+    if(band){
+      const point=b=>new THREE.Vector3(...lay(new THREE.Vector3().setFromMatrixPosition(made.bone[b+n].matrixWorld))),to=point('Wrist'),way=point('Elbow').sub(to).normalize();to.addScaledVector(way,.035);
+      const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),way),back=q.clone().invert(),v=new THREE.Vector3(),low=new THREE.Vector2(9,9),high=new THREE.Vector2(-9,-9);
+      for(const {geometry} of out){const a=geometry.attributes.position;for(let k=0;k<a.count;k++){v.fromBufferAttribute(a,k).sub(to).applyQuaternion(back);if(Math.abs(v.y)<.014&&Math.hypot(v.x,v.z)<.06){low.set(Math.min(low.x,v.x),Math.min(low.y,v.z));high.set(Math.max(high.x,v.x),Math.max(high.y,v.z));}}}
+      const g=new THREE.CylinderGeometry(1,1,.024,28,1,true);g.scale((high.x-low.x)/2+.0050,1,(high.y-low.y)/2+.0050);g.translate((high.x+low.x)/2,0,(high.y+low.y)/2);g.applyQuaternion(q);g.translate(to.x,to.y,to.z);g.userData.sharedAsset=true;out.push({part:'Band'+band,geometry:g});
+    }
     return out;
   }
 };
